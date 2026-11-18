@@ -1,0 +1,201 @@
+# Project: NEXUS Engine (`nexus-engine`)
+
+## Architecture
+
+NEXUS Engine is a dual-track AI systems monorepo comprising:
+1. **Track 1: NEXUS-CT / NEXUS-MCP Middleware (Model-Agnostic Production Runtime)**
+   - **Data Airlock (`crates/nexus-airlock`)**: Intercepts MCP tool outputs exceeding `> 250` tokens, writes raw uncompressed payloads losslessly to SQLite (`artifacts` table), and replaces in-context tool results with a `~30-token` structural Concept Map (`artifact_id`, JSON keys, section headers, line counts, byte size). Supports structural extraction via `artifact.query(artifact_id, query)` (line slicing, JSONPath, section headers, and ReDoS-safe regex).
+   - **Unified State & Hybrid Retrieval Store (`crates/nexus-store`)**: Embedded transactional SQLite engine (`rusqlite` with `bundled` + `fts5`) managing 5 core tables (`artifacts`, `episodic_memories`, `task_nodes`, `task_edges`, `tool_cards`), FTS5 virtual tables (`bm25()`), and float32 vector embeddings (cosine similarity). Powers hybrid `memory.recall` and top-k (`1–5`) `ToolCard` engram routing.
+   - **Context Packer & Working Memory Scrubber (`crates/nexus-packer`)**: Enforces a compact active Working Memory budget (~500 words), locks deterministic KV-cache prefix ordering (`System Instructions -> Goal & Hard Constraints -> Stable Task Graph Slice -> Top Retrieved Episodic Concepts -> Top-k Tool Cards -> Dynamic Working Memory`), scrubs completed subgoals into single verified `Fact` nodes in the Task Graph, and executes the 4 built-in virtual tools (`capability.find`, `artifact.query`, `memory.recall`, `task.update`).
+   - **HTTP/SSE Reverse Proxy, Cache, Failure Memory & Verifier (`crates/nexus-proxy`)**: High-speed Rust `axum` + `tokio` proxy listening on `127.0.0.1:11435` and forwarding packed requests to upstream Ollama on `127.0.0.1:11434` (`/api/chat`, `/v1/chat/completions`, `/api/embed`, `/api/tags`), with an embedded deterministic Mock Ollama mode (`--mock-ollama` / `NEXUS_MOCK_OLLAMA=1`) for headless CI/VM verification. Implements lazy schema expansion (`NEED_CAPABILITY: <tag>` / `capability.find`), exact + semantic caching exclusively for `readonly` tools (with TTL/ETag), idempotency keys for `write`/`destructive` tools, Failure Memory loop prevention, the Verifier (JSON schema argument validation, side-effect permissions, task-graph duplicate check, mandatory `source_artifact_id`/`provenance_id` on facts), and declarative multi-step workflow execution.
+   - **TypeScript MCP Gateway (`packages/mcp-gateway`) & Developer CLI (`packages/nexus-cli`)**: Connects to stdio/SSE MCP servers via `@modelcontextprotocol/sdk`, validates schemas with `zod`, enforces allow-lists/rate-limits/secret redaction, and compiles verbose MCP JSON schemas into compact `ToolCard` engrams stored in `nexus-store`. `nexus-cli` provides operational CLI commands for status, tool registration/routing, task graph inspection, airlock queries, IR inspection, and benchmarking.
+2. **Track 2: NEXUS Weight Compiler & Ternary Runtime (Model-Native Execution Track)**
+   - **Zero-Copy Universal IR & Paged Block Streamer (`crates/nexus-ir`)**: Uses `memmap2` to inspect `.gguf` (v2/v3) and `.safetensors` model headers without loading full weights into RAM, generating `.nexus-ir` manifests (layer/tensor offset maps, standardized Attention Topology $L, H_q, H_{kv}, d_{head}$, sparsity bitmasks, and paged concept blocks) and a CPU Lookahead Router ($L_0 - L_3$) targeting `2%–15%` active parameters per token.
+   - **1.58-Bit Ternary Execution Kernels (`crates/nexus-ternary-kernels`)**: Packs ternary weights ($W \in \{-1, 0, +1\}$) into 2-bit physical storage (4 weights/byte), skips zero states, and executes matrix-vector products via integer addition/subtraction and Absmean scaling ($\alpha$) across CPU SIMD (AVX2/AVX-512/NEON) and `wgpu` compute shaders (with automatic CPU SIMD fallback when no GPU adapter is present).
+   - **SVD & Ternary Weight Distillation Pipeline (`research/weight-compiler`)**: Python calibration, SVD low-rank analysis, Absmean 1.58-bit ternary quantization, layer-by-layer cosine similarity validation, and activation sparsity domain clustering across coding, math, tool-routing, and summarization prompts.
+3. **Comparative Benchmark Suite (`benchmarks/baseline-runner`) & Living Security/Documentation Suite (`docs/`)**:
+   - Evaluates Vanilla Ollama+MCP (20 full schemas in prompt) vs. NEXUS-CT Middleware vs. Track 2 Ternary Helper Runtime across prompt tokens/turn, schema token reduction (>=90%), TTFT, tokens/sec, RAM footprint, cache hit rate, redundant tool calls, and task completion accuracy.
+   - Complies strictly with `CLAUDE.md` (NIST SP 800-218 SSDF, NIST SP 800-53 Rev. 5, DISA STIG, OWASP ASVS L2, CWE Top 25: parameterized SQL, SHA-256 hashing, allow-lists, file security headers, docstrings, `SECURITY:` inline comments, and full `docs/` tree).
+
+---
+
+## Feature Inventory
+
+Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigned to an implementation milestone below (none unassigned):
+
+| # | Feature | Description | Milestone | Source |
+|---|---------|-------------|-----------|--------|
+| F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | Unified Cargo workspace (`crates/*`), Node/TypeScript workspace (`packages/*`, `benchmarks/*`), Python `research/weight-compiler/`, `docs/` mirror, and `.gitignore` excluding `.agents/`, `target/`, `node_modules/`, `.venv/`, `*.db*`. | M1 | `00_NEXUS` §4–5, `01_NEXUS` §2, `02_NEXUS` Task 0.1 |
+| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | Measures vanilla Ollama `/api/chat` with 20 MCP tool schemas loaded across multi-step tasks vs. NEXUS-CT and Track 2 across prompt tokens, TTFT, tokens/sec, RAM usage, cache hits, and redundant calls (supporting both live Ollama and deterministic mock server). | M4 | `02_NEXUS` Task 0.2 & Task 5.3, `PDF` pp. 17–20 |
+| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | Embedded SQLite (`rusqlite` bundled + FTS5 + float32 vector cosine similarity) managing `artifacts`, `episodic_memories`, `task_nodes`, `task_edges`, and `tool_cards` with parameterized queries (`CWE-89`). | M1 | `01_NEXUS` §1, §3.1–3.3, `02_NEXUS` Task 1.1 |
+| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | Rust `axum` + `tokio` HTTP/SSE proxy on `127.0.0.1:11435` forwarding packed payloads to `127.0.0.1:11434` (`/api/chat`, `/v1/chat/completions`, `/api/embed`, `/api/tags`, `/health`) + deterministic mock upstream mode. | M2 | `00_NEXUS` §4, `01_NEXUS` §1–2, `02_NEXUS` Task 1.2 |
+| F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | Intercepts MCP tool outputs `> 250` tokens (passing `<= 250` tokens through), archives lossless raw payload in `artifacts`, and returns a `~30-token` structural Concept Map (`artifact_id`, JSON keys, line counts, section headers). | M1 | `00_NEXUS` §2–3, `01_NEXUS` §2, §3.1, `02_NEXUS` Task 1.3 |
+| F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | Maintains ~500-word active Working Memory budget and locks deterministic prefix order (`System Instructions -> Goal/Constraints -> Stable Task Graph Slice -> Episodic Concepts -> Top-k Tool Cards -> Working Memory`). | M1 | `00_NEXUS` §3, `01_NEXUS` §2, `02_NEXUS` Task 1.4 & 3.2 |
+| F-07 | Built-In Virtual Tool: `capability.find` (`crates/nexus-packer` & `crates/nexus-proxy`) | Queries `tool_cards` hybrid index to dynamically discover and mount full JSON schemas (`full_schema_json`) when invoked or when `NEED_CAPABILITY: <tag>` is emitted. | M1 | `00_NEXUS` §3, `01_NEXUS` §4.1, `02_NEXUS` Task 2.3 |
+| F-08 | Built-In Virtual Tool: `artifact.query` (`crates/nexus-airlock` & `crates/nexus-packer`) | Executes structural extraction (line slicing `lines:A-B`, JSONPath `$.key`, section headers, ReDoS-safe regex) against raw payloads in `artifacts` with provenance citations. | M1 | `01_NEXUS` §4.2, `02_NEXUS` Task 1.4 |
+| F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | Searches `episodic_memories` via hybrid FTS5 BM25 + float32 vector cosine similarity rank fusion within `budget_tokens`. | M1 | `01_NEXUS` §4.3, `02_NEXUS` Task 1.4 |
+| F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | Updates `task_nodes` status (`active`, `completed`, `pruned`, `failed`), scrubs intermediate Working Memory turns for completed subgoals, and collapses them into a single verified `Fact` node with `provenance_id`. | M1 | `01_NEXUS` §4.4, `02_NEXUS` Task 3.1 |
+| F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | Connects to stdio/SSE MCP servers (`@modelcontextprotocol/sdk`), validates schemas (`zod`), enforces permissions/rate-limits/secret redaction, and compiles tools into compact `ToolCard` records in `nexus-store`. | M4 | `00_NEXUS` §3–4, `01_NEXUS` §3.3, `02_NEXUS` Task 2.1 |
+| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | Combines FTS5 BM25, vector cosine similarity, and `capability_tags` to inject only top `1–5` compact `ToolCard` summaries per turn (~90%+ schema token reduction), lazily expanding `full_schema_json` on selection. | M1 | `00_NEXUS` §2–3, `01_NEXUS` §3.3, `02_NEXUS` Task 2.2 |
+| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | Exact (`tool_name + SHA-256 args_hash + server_version`) and semantic cache strictly for `readonly` tools with TTL/ETag, idempotency keys for `write`/`destructive` tools, and Failure Memory blocking repeated broken calls. | M2 | `02_NEXUS` Task 2.3, `PDF` pp. 13, 15, 18–20 |
+| F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | Validates tool arguments against full MCP JSON schema, checks permissions/side-effects, links `contradicts`/`supersedes`/`supports`/`depends_on`/`derived_from`/`produced_by` edges, and rejects summarized facts lacking valid `source_artifact_id`/`provenance_id`. | M2 | `01_NEXUS` §3.2, `02_NEXUS` Task 3.1 & 3.3 |
+| F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | Executes compact multi-step declarative tool workflows in a single turn, pausing immediately on errors, ambiguity, or `write`/`destructive` side-effect boundaries. | M2 | `PDF` p. 19 |
+| F-16 | Developer CLI (`packages/nexus-cli`) | CLI (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`) for inspecting SQLite state, managing MCP tool cards, querying artifacts, and running benchmarks. | M4 | `01_NEXUS` §2, `CLAUDE.md` §5 |
+| F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | Zero-copy `memmap2` parser for `.gguf` (v2/v3) and `.safetensors` headers producing `.nexus-ir` manifests (layer/tensor offsets, Attention Topology, sparsity masks, paged concept blocks) and CPU Lookahead Router ($L_0 - L_3$). | M3 | `01_NEXUS` §5.1, §5.3, `02_NEXUS` Task 4.1 & 5.2 |
+| F-18 | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`research/weight-compiler`) | Python pipeline (`numpy`, `scipy`, `safetensors`) performing SVD/calibration, Absmean 1.58-bit ternary quantization ($\alpha = \frac{1}{N}\sum |W_{ij}|$), layer-by-layer cosine similarity validation, and 3D Concept Graph sparsity clustering. | M3 | `01_NEXUS` §5.2–5.3, `02_NEXUS` Task 4.2 & 5.1 |
+| F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | 2-bit packed ternary (`-1, 0, +1`) zero-skipping integer addition/subtraction matrix kernels with CPU SIMD (AVX2/NEON) and `wgpu` compute pipeline (with automatic CPU fallback). | M3 | `01_NEXUS` §5.2, `02_NEXUS` Task 4.3 |
+| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | NIST/STIG/OWASP/CWE security headers, docstrings, `SECURITY:` comments, dependency CVE audit logs, and complete `docs/` tree (`README.md`, `CHANGELOG.md`, `SECURITY-LOG.md`, `specs/`, `features/`, `commands/`, `configuration/`, `files/`). | M1 | `CLAUDE.md` §1–8, `01_NEXUS` §2 |
+
+---
+
+## Milestones
+
+| # | Name | Scope | Dependencies | Status |
+|---|------|-------|-------------|--------|
+| 1 | **M1: Monorepo Foundation, Track 1 Storage (`nexus-store`), Data Airlock (`nexus-airlock`) & Context Packer (`nexus-packer`)** | Create `.gitignore`, root `Cargo.toml` workspace (all 6 member crates initialized so workspace builds cleanly), root `package.json` + `tsconfig.json`, initial `docs/` suite (`README.md`, `CHANGELOG.md`, `SECURITY-LOG.md`, `specs/`), and full production implementations + unit/security tests of `crates/nexus-store`, `crates/nexus-airlock`, and `crates/nexus-packer` (`F-01`, `F-03`, `F-05`, `F-06`, `F-07`, `F-08`, `F-09`, `F-10`, `F-12`, `F-20`). Commit & push to `origin/main`. | none | IN_PROGRESS |
+| 2 | **M2: Track 1 HTTP/SSE Proxy, Lazy Schema Expansion, Caching, Failure Memory, Verifier & Workflow Executor (`nexus-proxy`)** | Implement `crates/nexus-proxy` (`F-04`, `F-13`, `F-14`, `F-15`) including `axum` HTTP/SSE proxy (`11435 -> 11434`), `/api/chat`, `/v1/chat/completions`, `/api/embed`, `/api/tags`, `/health`, `/nexus/airlock/ingest`, `/nexus/tools/execute`, `/nexus/state/summary`, `--mock-ollama` mode, lazy schema expansion, `readonly` exact/semantic cache, Failure Memory, Verifier schema/provenance checks, and declarative workflow execution. Commit & push to `origin/main`. | M1 | PLANNED |
+| 3 | **M3: Track 2 Zero-Copy Universal IR (`nexus-ir`), Ternary Execution Kernels (`nexus-ternary-kernels`) & Python Weight Compiler (`research/weight-compiler`)** | Implement `crates/nexus-ir` (`F-17`), `crates/nexus-ternary-kernels` (`F-19`), and `research/weight-compiler` (`F-18`) covering zero-copy `memmap2` `.gguf`/`.safetensors` inspection, `.nexus-ir` manifest generation, CPU Lookahead Router ($L_0 - L_3$), 2-bit packed ternary Absmean quantization, CPU AVX2/SIMD + `wgpu` zero-skipping addition/subtraction kernels, and Python SVD/ternary distillation + cosine similarity & sparsity clustering scripts. Commit & push to `origin/main`. | M1 | PLANNED |
+| 4 | **M4: Track 1 TypeScript MCP Gateway (`mcp-gateway`), Developer CLI (`nexus-cli`), Comparative Benchmark Runner (`baseline-runner`) & Full `docs/` Sync** | Implement `packages/mcp-gateway` (`F-11`), `packages/nexus-cli` (`F-16`), `benchmarks/baseline-runner` (`F-02`), and complete all `docs/features/`, `docs/commands/`, `docs/configuration/`, `docs/files/`, `docs/CHANGELOG.md`, and `docs/SECURITY-LOG.md` (`F-20`). Commit & push to `origin/main`. | M1, M2, M3 | PLANNED |
+| 5 | **M5: Final Milestone — Phase 1 (100% E2E Test Suite Pass Tiers 1–4) & Phase 2 (Tier 5 Adversarial Coverage Hardening)** | Wait for `TEST_READY.md` from E2E Testing Track; run and pass 100% of E2E tests sequentially across Tiers 1, 2, 3, and 4; execute Phase 2 Tier 5 white-box adversarial coverage hardening (Challenger -> Worker -> Reviewer loop); push final verified production state to `origin/main`. | M1, M2, M3, M4, `TEST_READY.md` | PLANNED |
+
+---
+
+## Interface Contracts
+
+### 1. `crates/nexus-store` ↔ `nexus-airlock`, `nexus-packer`, `nexus-proxy`, `mcp-gateway`
+- **Database File**: SQLite database at path configured by `NEXUS_DB_PATH` (default `./nexus_state.db`) with `PRAGMA foreign_keys = ON;` and `PRAGMA journal_mode = WAL;`.
+- **Tables**:
+  1. `artifacts (id TEXT PRIMARY KEY, tool_name TEXT NOT NULL, args_hash TEXT NOT NULL, raw_payload BLOB NOT NULL, byte_size INTEGER NOT NULL, structure_map TEXT NOT NULL, created_at INTEGER NOT NULL, ttl INTEGER)`
+  2. `episodic_memories (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, entry_type TEXT NOT NULL CHECK(entry_type IN ('fact','observation','summary','decision','artifact')), content TEXT NOT NULL, source_artifact_id TEXT REFERENCES artifacts(id), confidence REAL NOT NULL CHECK(confidence >= 0.0 AND confidence <= 1.0), embedding BLOB, created_at INTEGER NOT NULL)` + FTS5 virtual table `episodic_memories_fts(id UNINDEXED, session_id UNINDEXED, content)`
+  3. `task_nodes (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, node_type TEXT NOT NULL CHECK(node_type IN ('Goal','Subgoal','Constraint','Fact','Artifact','ToolCall','Observation','Decision','Error')), status TEXT NOT NULL CHECK(status IN ('active','completed','pruned','failed')), summary TEXT NOT NULL, provenance_id TEXT)`
+  4. `task_edges (source_id TEXT NOT NULL REFERENCES task_nodes(id), target_id TEXT NOT NULL REFERENCES task_nodes(id), relation TEXT NOT NULL CHECK(relation IN ('depends_on','derived_from','produced_by','contradicts','supports','supersedes')), PRIMARY KEY (source_id, target_id, relation))`
+  5. `tool_cards (id TEXT PRIMARY KEY, server_name TEXT NOT NULL, tool_name TEXT NOT NULL, capability_tags TEXT NOT NULL, one_line_purpose TEXT NOT NULL, compact_signature TEXT NOT NULL, full_schema_json TEXT NOT NULL, side_effect_level TEXT NOT NULL CHECK(side_effect_level IN ('readonly','write','destructive')), embedding BLOB)` + FTS5 virtual table `tool_cards_fts(id UNINDEXED, tool_name, capability_tags, one_line_purpose)`
+- **Rust API (`nexus_store::NexusStore`)**:
+  - `NexusStore::open(path: impl AsRef<Path>) -> Result<Self, StoreError>`
+  - `NexusStore::open_in_memory() -> Result<Self, StoreError>`
+  - `insert_artifact(&self, artifact: &Artifact) -> Result<(), StoreError>`
+  - `get_artifact(&self, id: &str, now_ms: i64) -> Result<Option<Artifact>, StoreError>` (enforces `ttl` expiration check)
+  - `insert_memory(&self, mem: &EpisodicMemory) -> Result<(), StoreError>`
+  - `recall_memories(&self, session_id: Option<&str>, query: &str, query_embedding: Option<&[f32]>, budget_tokens: usize) -> Result<Vec<ScoredMemory>, StoreError>` (hybrid FTS5 BM25 + cosine similarity rank fusion within token budget)
+  - `upsert_task_node(&self, node: &TaskNode) -> Result<(), StoreError>`
+  - `insert_task_edge(&self, edge: &TaskEdge) -> Result<(), StoreError>`
+  - `get_session_task_graph(&self, session_id: &str) -> Result<(Vec<TaskNode>, Vec<TaskEdge>), StoreError>`
+  - `upsert_tool_card(&self, card: &ToolCard) -> Result<(), StoreError>`
+  - `route_tools(&self, query: &str, query_embedding: Option<&[f32]>, top_k: usize) -> Result<Vec<ScoredToolCard>, StoreError>`
+  - `compute_deterministic_embedding(text: &str, dims: usize) -> Vec<f32>` (normalized L2 float32 embedding for offline/deterministic fallback when Ollama `/api/embed` is unavailable)
+
+### 2. `crates/nexus-airlock` ↔ `nexus-store` & `nexus-packer`
+- **Threshold**: Default `250` estimated tokens (`estimate_tokens(text: &str) -> usize`).
+- **Interception Contract (`Airlock::intercept`)**:
+  - Input: `tool_name: &str`, `normalized_args_json: &str`, `raw_payload: &[u8]`, `ttl: Option<i64>`, `store: &NexusStore`.
+  - If token count `<= threshold` (e.g., `250`): returns `AirlockOutcome::PassThrough { text, token_count }`.
+  - If token count `> threshold`: computes SHA-256 `args_hash` and deterministic SHA-256 `artifact_id`, extracts structural outline (`structure_map` JSON with `kind`, `line_count`, `byte_size`, `json_keys`, `headers`), persists `Artifact` in `NexusStore`, and returns `AirlockOutcome::Intercepted { artifact_id, concept_map, structure_map, byte_size, original_tokens, compressed_tokens }` where `concept_map` is `~30 tokens` (`[AIRLOCK artifact_id=<id> bytes=<B> lines=<L> keys=<K> sections=<S>] Use artifact.query(artifact_id, query) to inspect slices.`).
+- **Query Contract (`Airlock::query_artifact`)**:
+  - Supports `lines:<start>-<end>` (1-indexed inclusive), `jsonpath:<$.path.to.field>` (or `$.path` directly), `section:<header_substring>`, and `regex:<pattern>` (bounded via Rust `regex` crate).
+  - Returns `ArtifactQueryResult { artifact_id, query, matched_content, provenance: String }` or `AirlockError` (`NotFound`, `Expired`, `InvalidQuery`).
+
+### 3. `crates/nexus-packer` ↔ `nexus-store`, `nexus-airlock`, `nexus-proxy`
+- **Prefix Stability Contract (`ContextPacker::pack_prompt`)**:
+  - Assembles prompt sections in strict deterministic order:
+    1. `[SYSTEM_INSTRUCTIONS]`
+    2. `[GOAL_AND_CONSTRAINTS]`
+    3. `[STABLE_TASK_GRAPH_SLICE]` (verified `Goal`, `Constraint`, completed `Fact` nodes, active `Subgoal`s)
+    4. `[EPISODIC_CONCEPTS]` (top recalled memories within budget)
+    5. `[AVAILABLE_TOOL_ENGRAMS]` (4 built-in virtual tools + top-k compact `ToolCard` summaries; 0 raw external MCP schemas unless explicitly mounted)
+    6. `[DYNAMIC_WORKING_MEMORY]` (bounded to `~500 words` / configured token budget; preserves exact variable names, numbers, file paths, code blocks, and latest errors)
+  - Exposes `prefix_hash: String` (SHA-256 of sections 1–3) so KV-cache prefix stability across turns can be verified deterministically.
+- **Working Memory Scrubber (`ContextPacker::scrub_subgoal`)**:
+  - Triggered by `task.update(subgoal_id, "completed", distilled_summary, provenance_id)`.
+  - Requires a non-empty `provenance_id` (`source_artifact_id` or existing node/memory ID) when recording verified facts; collapses intermediate `ToolCall`/`Observation` nodes/turns for `subgoal_id` into a single verified `Fact` node in `task_nodes` (`derived_from` edge to `subgoal_id`) and removes raw intermediate turns from the active Working Memory buffer.
+- **Built-In Virtual Tools Dispatcher (`ContextPacker::execute_virtual_tool`)**:
+  - `capability.find({ "description": "..." })` -> returns matching `ToolCard`s with `full_schema_json` mounted.
+  - `artifact.query({ "artifact_id": "...", "query": "..." })` -> delegates to `Airlock::query_artifact`.
+  - `memory.recall({ "query": "...", "budget_tokens": 256 })` -> delegates to `NexusStore::recall_memories`.
+  - `task.update({ "subgoal_id": "...", "status": "completed|active|pruned|failed", "distilled_summary": "...", "provenance_id": "..." })` -> updates Task Graph and triggers Scrubber when `status == "completed"`.
+
+### 4. `crates/nexus-proxy` HTTP/SSE & CLI Contract
+- **Binary**: `nexus-proxy`
+  - CLI Flags: `--host <ip>` (default `127.0.0.1`), `--port <u16>` (default `11435`), `--ollama-url <url>` (default `http://127.0.0.1:11434`), `--db-path <path>` (default `./nexus_state.db`), `--token-budget <usize>` (default `2048`), `--airlock-threshold <usize>` (default `250`), `--top-k-tools <usize>` (default `5`), `--mock-ollama` (enables built-in deterministic mock Ollama upstream).
+- **HTTP Endpoints**:
+  - `GET /health` -> `200 OK` `{"status":"ok","service":"nexus-proxy"}`
+  - `POST /api/chat` -> Accepts Ollama chat payload (`model`, `messages`, `stream`, `tools`). Packs prompt via `nexus-packer`, routes top-k tools via `nexus-store`, forwards to upstream Ollama (or `--mock-ollama`), intercepts large tool outputs via `nexus-airlock`, and returns JSON (`stream: false`) or NDJSON/SSE stream (`stream: true`).
+  - `POST /v1/chat/completions` -> OpenAI-compatible chat completions (`stream: false` JSON and `stream: true` SSE).
+  - `POST /api/embed` -> Proxies to Ollama `/api/embed` or returns deterministic local float32 embedding vector `{"Embeddings": [[...]]}`.
+  - `GET /api/tags` -> Returns available models JSON.
+  - `POST /nexus/airlock/ingest` -> Direct Airlock ingestion endpoint for tool outputs.
+  - `POST /nexus/tools/execute` -> Executes a tool call through **Verifier -> Failure Memory -> Readonly Cache -> Executor -> Airlock**, returning:
+    `{ "tool_call_id": "...", "success": true|false, "summary": "...", "extracted_facts": [...], "error": null|"...", "raw_artifact_id": null|"...", "next_capabilities": [...], "cache_hit": true|false }`
+  - `POST /nexus/workflows/execute` -> Executes a declarative multi-step workflow (`steps: [{ tool_name, args, side_effect_level }]`), pausing immediately on `write`/`destructive` side effects requiring approval, schema errors, or ambiguity.
+  - `GET /nexus/state/summary` -> Returns counts of `artifacts`, `episodic_memories`, `task_nodes`, `task_edges`, and `tool_cards`.
+
+### 5. Track 2 Contracts (`crates/nexus-ir`, `crates/nexus-ternary-kernels`, `research/weight-compiler`)
+- **`nexus-ir` CLI & Library**:
+  - Zero-copy `memmap2` parser supporting `.gguf` (magic `GGUF`, v2/v3) and `.safetensors` (8-byte little-endian header length + JSON header).
+  - Rejects truncated, out-of-bounds, or invalid header files safely without panicking.
+  - Outputs `.nexus-ir` JSON manifest containing `source_format`, `file_size_bytes`, `attention_topology` (`num_layers`, `num_q_heads`, `num_kv_heads`, `head_dim`, `kv_bytes_per_token`), `tensors` (`name`, `shape`, `dtype`, `strides`, `byte_offset`, `byte_length`), `sparsity_masks`, and `paged_blocks`.
+  - CLI: `nexus-ir inspect <path> [--output <out.json>]` and `nexus-ir route <manifest.json> --domain <coding|math|tool_routing|summarization>`.
+- **`nexus-ternary-kernels` CLI & Library**:
+  - Absmean quantization: $\alpha = \frac{1}{N}\sum |W_{ij}|$ (with $\alpha = 0$ safe handling), $\tilde{W}_{ij} = \text{Clip}(\text{Round}(W_{ij}/\alpha), -1, +1) \in \{-1, 0, +1\}$.
+  - 2-bit physical bit-packing: 4 ternary weights per byte (`0b00 = 0`, `0b01 = +1`, `0b10 = -1`).
+  - Zero-skipping integer addition/subtraction matrix-vector multiplication with final scaling by $\alpha$, implemented across scalar CPU, x86_64 AVX2/SIMD (and ARM NEON), and `wgpu` compute pipeline (gracefully falling back to CPU SIMD when no hardware/software GPU adapter is present).
+  - CLI: `nexus-ternary quantize --rows <R> --cols <C> --input <json> [--output <file>]` and `nexus-ternary matmul --rows <R> --cols <C> --weights <json_or_bin> --input <json> [--backend auto|cpu|simd|wgpu]`.
+- **`research/weight-compiler/compile_weights.py`**:
+  - CLI: `python3 research/weight-compiler/compile_weights.py --input <safetensors_or_json> --output <out_dir> [--calibrate] [--profile-sparsity]`
+  - Performs SVD analysis, Absmean 1.58-bit ternary quantization, layer-by-layer cosine similarity validation (reporting per-layer cosine similarity and mean squared error), and 3D Concept Graph domain block clustering.
+
+### 6. TypeScript Packages (`packages/mcp-gateway`, `packages/nexus-cli`, `benchmarks/baseline-runner`)
+- **`packages/mcp-gateway`**:
+  - Compiles MCP tool definitions into `ToolCard` rows (`id = "<server>:<tool>"`, `one_line_purpose` <= 15 words, `compact_signature`, `full_schema_json`, `side_effect_level` in `readonly|write|destructive`, `capability_tags`, deterministic float32 `embedding`), validates tool arguments via `zod`/JSON Schema, redacts secrets (`API_KEY`, `TOKEN`, `PASSWORD`, `SECRET`, Bearer tokens), enforces server allow-lists and rate limits, and writes directly to SQLite (`nexus_state.db`).
+- **`packages/nexus-cli`**:
+  - CLI `node packages/nexus-cli/dist/index.js <command>`:
+    - `status [--db <path>]`
+    - `tools register --file <tools.json> [--db <path>]`
+    - `tools route --query <text> [--top-k <n>] [--db <path>]`
+    - `graph inspect [--session <id>] [--db <path>]`
+    - `airlock query --artifact-id <id> --query <q> [--db <path>]`
+    - `benchmark [--mode mock|live] [--output <report.json>]`
+- **`benchmarks/baseline-runner`**:
+  - CLI `node benchmarks/baseline-runner/dist/index.js [--mode mock|live] [--output <report.json>]`
+  - Runs 20 realistic MCP tool schemas across multi-step agent tasks comparing Vanilla Baseline vs. NEXUS-CT Middleware vs. Track 2 Ternary Runtime, verifying `>= 90%` tool schema token reduction, `> 85%` airlock payload token reduction on large outputs, positive cache hit rate on repeated readonly calls, and loop prevention on failing calls.
+
+---
+
+## Code Layout
+
+```text
+/home/antigravity/Shatoshinakamoto/nexus-engine/
+├── .gitignore                        # [M1] Excludes .agents/, target/, node_modules/, dist/, .venv/, *.db*, .env*
+├── Cargo.toml                        # [M1] Rust Cargo Workspace manifest
+├── Cargo.lock                        # [M1] Pinned Rust dependency lockfile
+├── package.json                      # [M1] Node/TS Workspace manifest
+├── package-lock.json                 # [M1/M4] Pinned Node dependency lockfile
+├── tsconfig.json                     # [M1] Shared TypeScript configuration
+├── PROJECT.md                        # [Orchestrator] Single source of truth project plan
+├── TEST_INFRA.md                     # [E2E Track] E2E test infrastructure specification
+├── TEST_READY.md                     # [E2E Track] E2E test suite completion signal
+├── crates/
+│   ├── nexus-store/                  # [M1] SQLite state DB, FTS5, vector search, ToolCard router
+│   ├── nexus-airlock/                # [M1] >250 token interceptor, Concept Map builder, artifact.query
+│   ├── nexus-packer/                 # [M1] Token budgeter, KV-prefix stabilizer, Scrubber, 4 virtual tools
+│   ├── nexus-proxy/                  # [M2] Axum HTTP/SSE proxy (11435->11434), Cache, Failure Memory, Verifier
+│   ├── nexus-ir/                     # [M3] Zero-copy memmap2 GGUF/safetensors parser, .nexus-ir & Lookahead Router
+│   └── nexus-ternary-kernels/        # [M3] 1.58-bit ternary (-1, 0, +1) CPU SIMD & WGPU execution kernels
+├── packages/
+│   ├── mcp-gateway/                  # [M4] TypeScript MCP host manager, Zod validator & ToolCard compiler
+│   └── nexus-cli/                    # [M4] Developer CLI for proxy, tools, task graph, airlock & benchmarks
+├── benchmarks/
+│   └── baseline-runner/              # [M4] 20-tool Vanilla Ollama vs. NEXUS-CT & Track 2 benchmark harness
+├── research/
+│   └── weight-compiler/              # [M3] Python SVD, Absmean 1.58-bit ternary distillation & sparsity profiler
+├── docs/                             # [M1–M4] Mandatory CLAUDE.md documentation suite & Drive spec mirror
+│   ├── README.md
+│   ├── CHANGELOG.md
+│   ├── SECURITY-LOG.md
+│   ├── specs/
+│   ├── features/
+│   ├── commands/
+│   ├── configuration/
+│   └── files/
+└── tests/
+    └── e2e/                          # [E2E Track] Opaque-box E2E test runner and Tier 1–4 test suites
+```

@@ -1,0 +1,28 @@
+# =============================================================================
+# File: crates/nexus-airlock/Cargo.toml
+# Purpose: Cargo manifest for the NEXUS Data Airlock crate (`nexus-airlock`),
+#          responsible for intercepting MCP tool outputs > 250 tokens, archiving
+#          lossless raw payloads in SQLite (`nexus-store`), building ~30-token
+#          structural Concept Maps, and executing bounded structural queries.
+# Inputs/Outputs: Compiles the `nexus_airlock` library crate.
+# Security Controls:
+#   - Uses `sha2` (SHA-256) for FIPS 140-3 / NIST SP 800-53 SC-13 compliant
+#     deterministic hashing of tool arguments and artifact payloads.
+#   - Uses Rust's linear-time `regex` engine with bounded DFA/NFA size limits to
+#     prevent Regular Expression Denial of Service (ReDoS, CWE-1333).
+# =============================================================================
+
+[package]
+name = "nexus-airlock"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nexus-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+regex.workspace = true
+thiserror.workspace = true

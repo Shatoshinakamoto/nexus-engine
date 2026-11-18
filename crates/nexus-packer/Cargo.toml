@@ -1,0 +1,29 @@
+# =============================================================================
+# File: crates/nexus-packer/Cargo.toml
+# Purpose: Cargo manifest for `crates/nexus-packer` (Token-Budgeted Context
+#          Packer, KV-Prefix Stabilizer, Working Memory Scrubber, and the 4
+#          Built-In Virtual Tools: capability.find, artifact.query,
+#          memory.recall, task.update).
+# Inputs/Outputs: Compiles the `nexus_packer` library crate.
+# Security Controls:
+#   - NIST SP 800-218 (SSDF) PW.4
+#   - FIPS 140-3 / NIST SP 800-53 SC-13 (`sha2` SHA-256 prefix hashing)
+#   - CWE-345 (Provenance verification on completed subgoals / Fact nodes)
+#   - CWE-400 (Working memory word/token budget enforcement)
+# =============================================================================
+
+[package]
+name = "nexus-packer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nexus-store.workspace = true
+nexus-airlock.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+regex.workspace = true
+thiserror.workspace = true

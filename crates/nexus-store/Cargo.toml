@@ -1,0 +1,25 @@
+# =============================================================================
+# File: crates/nexus-store/Cargo.toml
+# Purpose: Cargo manifest for the NEXUS Unified Transactional SQLite State &
+#          Hybrid Retrieval Store (artifacts, episodic_memories, task_nodes,
+#          task_edges, tool_cards, FTS5 BM25, float32 vector cosine similarity).
+# Inputs/Outputs: Compiles the `nexus_store` library crate.
+# Security Controls:
+#   - CWE-89 (SQL Injection prevention via rusqlite parameterized queries)
+#   - NIST SP 800-53 SI-10 (Information Input Validation)
+#   - OWASP ASVS L2 V5.3 (Output Encoding and Injection Prevention)
+# =============================================================================
+
+[package]
+name = "nexus-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+thiserror.workspace = true

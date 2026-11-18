@@ -1,0 +1,21 @@
+# =============================================================================
+# File: crates/nexus-ir/Cargo.toml
+# Purpose: Manifest for Track 2 Zero-Copy Universal IR Inspector & Paged Block
+#          Streamer (Milestone 3).
+# Inputs/Outputs: Compiles the `nexus_ir` library crate.
+# Security Controls:
+#   - NIST SP 800-218 (SSDF) PW.4
+#   - CWE-125 (Out-of-bounds Read prevention)
+# =============================================================================
+
+[package]
+name = "nexus-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+memmap2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

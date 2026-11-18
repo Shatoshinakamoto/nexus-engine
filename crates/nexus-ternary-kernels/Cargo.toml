@@ -1,0 +1,21 @@
+# =============================================================================
+# File: crates/nexus-ternary-kernels/Cargo.toml
+# Purpose: Manifest for Track 2 1.58-Bit Ternary (-1, 0, +1) Execution Kernels
+#          (Milestone 3).
+# Inputs/Outputs: Compiles the `nexus_ternary_kernels` library crate.
+# Security Controls:
+#   - NIST SP 800-218 (SSDF) PW.4
+#   - CWE-369 (Divide By Zero protection in Absmean quantization)
+# =============================================================================
+
+[package]
+name = "nexus-ternary-kernels"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

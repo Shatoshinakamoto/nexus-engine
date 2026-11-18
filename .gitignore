@@ -1,0 +1,42 @@
+# =============================================================================
+# File: .gitignore
+# Purpose: Git exclusion rules for the NEXUS Engine monorepo (Rust Cargo
+#          workspace, Node/TypeScript packages, Python Track 2 pipeline,
+#          SQLite runtime databases, secrets, and agent state directories).
+# Inputs/Outputs: Read by git status/add/commit to filter untracked files.
+# Security Controls:
+#   - CWE-200 (Exposure of Sensitive Information to an Unauthorized Actor)
+#   - CWE-540 (Inclusion of Sensitive Information in Source Code)
+#   - CWE-798 (Use of Hard-coded Credentials)
+#   - NIST SP 800-53 Rev. 5 SC-28 (Protection of Information at Rest) & SA-10
+#   - OWASP ASVS L2 V14.3 (Unintended Security Disclosure)
+# =============================================================================
+
+# SECURITY: Never commit multi-agent orchestration state or temporary scratch files
+.agents/
+
+# SECURITY: Never commit compiled Rust binaries, build caches, or debug symbols
+target/
+
+# SECURITY: Never commit third-party Node.js modules or compiled JS bundles
+node_modules/
+dist/
+
+# SECURITY: Never commit Python virtual environments or bytecode caches
+.venv/
+__pycache__/
+*.pyc
+
+# SECURITY: Never commit runtime SQLite state databases, WAL logs, or shared-memory files (CWE-200)
+*.db
+*.db-shm
+*.db-wal
+
+# SECURITY: Never commit environment secrets, API tokens, or cryptographic private keys (CWE-798, NIST SC-12)
+.env
+.env.*
+*.pem
+*.key
+
+# OS metadata files
+.DS_Store
