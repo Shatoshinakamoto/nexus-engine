@@ -1,0 +1,24 @@
+// =============================================================================
+// File: crates/nexus-proxy/src/routes/mod.rs
+// Purpose: Route handler module exports (Track 1 - Feature F-04).
+// Security Controls:
+//   - NIST SP 800-53 SC-7 (Boundary Protection)
+// =============================================================================
+
+pub mod airlock;
+pub mod chat;
+pub mod embed;
+pub mod health;
+pub mod state;
+pub mod tags;
+pub mod tools;
+pub mod workflows;
+
+pub use airlock::airlock_ingest_handler;
+pub use chat::{api_chat_handler, openai_chat_completions_handler};
+pub use embed::embed_handler;
+pub use health::health_handler;
+pub use state::state_summary_handler;
+pub use tags::tags_handler;
+pub use tools::tools_execute_handler;
+pub use workflows::workflows_execute_handler;

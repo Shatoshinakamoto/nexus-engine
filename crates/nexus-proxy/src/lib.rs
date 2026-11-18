@@ -1,20 +1,39 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/lib.rs
-// Purpose: Configuration and foundational types for the NEXUS HTTP/SSE Reverse
-//          Proxy, Tool Call Cache, Failure Memory, and Verifier (Track 1, M2).
-// Inputs/Outputs: Provides validated proxy configuration defaults (`ProxyConfig`)
-//                 binding to loopback `127.0.0.1:11435` and forwarding to
-//                 upstream Ollama (`127.0.0.1:11434`).
-// Trust Boundaries: Local HTTP/SSE proxy boundary between LLM clients, MCP tool
-//                   executors, and upstream Ollama runtime.
+// Purpose: Library interface for the NEXUS HTTP/SSE Reverse Proxy, Tool Call
+//          Cache, Failure Memory, Verifier, and Workflow Executor (Track 1 - M2).
+// Inputs/Outputs: Exports configuration types, middleware pipelines, and server
+//                 lifecycle handlers.
 // Security Controls:
-//   - NIST SP 800-53 SC-7 (Boundary Protection) & CM-6 (Configuration Settings):
-//     Defaults bind strictly to loopback `127.0.0.1` rather than `0.0.0.0`.
-//   - OWASP ASVS L2 V14.1 / CWE-400 (Resource Consumption): Enforces explicit
-//     token budgets (`2048`), Airlock thresholds (`250`), and top-k tool routing
-//     limits (`5`).
-// Dependencies: `serde` for configuration serialization.
+//   - NIST SP 800-53 SC-7 (Boundary Protection) & CM-6 (Configuration Settings)
+//   - OWASP ASVS L2 V14.1 / CWE-400 (Resource Limits)
+//   - CWE-20 (Improper Input Validation) & CWE-345 (Provenance Integrity)
+//   - FIPS 180-4 / NIST SP 800-131A (SHA-256 Hashing)
 // =============================================================================
+
+pub mod cache;
+pub mod error;
+pub mod executor;
+pub mod failure_memory;
+pub mod routes;
+pub mod server;
+pub mod verifier;
+pub mod workflows;
+
+pub use cache::{
+    canonicalize_json_str, canonicalize_json_value, compute_canonical_args_hash, now_epoch_ms,
+    CachedToolResult, ToolCache,
+};
+pub use error::ProxyError;
+pub use executor::{
+    execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse,
+};
+pub use failure_memory::{FailureMemory, FailureRecord};
+pub use server::{build_router, run_server, AppState};
+pub use verifier::Verifier;
+pub use workflows::{
+    execute_workflow_pipeline, WorkflowRequest, WorkflowResponse, WorkflowStep,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -50,7 +69,6 @@ impl Default for ProxyConfig {
     /// Binds to `127.0.0.1` (`NIST SC-7`) and caps `airlock_threshold` at `250`
     /// tokens (`CWE-400`).
     fn default() -> Self {
-        // SECURITY: Default host is strictly loopback 127.0.0.1 (NIST SC-7, CWE-284).
         Self {
             host: "127.0.0.1".to_string(),
             port: 11435,
@@ -67,6 +85,10 @@ impl Default for ProxyConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nexus_airlock::Airlock;
+    use nexus_store::{Artifact, NexusStore, TaskNode, ToolCard};
+    use serde_json::json;
+    use std::sync::Arc;
 
     #[test]
     fn test_default_proxy_config_is_loopback_bound() {
@@ -77,5 +99,307 @@ mod tests {
         assert_eq!(cfg.airlock_threshold, 250);
         assert_eq!(cfg.top_k_tools, 5);
         assert!(!cfg.mock_ollama);
+    }
+
+    #[test]
+    fn test_canonical_json_args_hash_is_order_independent() {
+        let v1 = json!({ "path": "/etc/hosts", "limit": 10, "nested": { "b": 2, "a": 1 } });
+        let v2 = json!({ "limit": 10, "nested": { "a": 1, "b": 2 }, "path": "/etc/hosts" });
+
+        let h1 = compute_canonical_args_hash(&v1);
+        let h2 = compute_canonical_args_hash(&v2);
+        assert_eq!(h1, h2, "Hashes must match regardless of key order");
+    }
+
+    #[test]
+    fn test_readonly_cache_ttl_and_version_invalidation() {
+        let cache = ToolCache::new();
+        let args_hash = "abc123hash";
+        let res = CachedToolResult {
+            tool_call_id: "c1".to_string(),
+            success: true,
+            summary: "output 1".to_string(),
+            extracted_facts: vec![],
+            error: None,
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            created_at_ms: 1000,
+            ttl_ms: Some(500),
+        };
+
+        cache.put_readonly("fs:read", args_hash, "1.0.0", res);
+
+        // Hit within TTL
+        let hit = cache.get_readonly("fs:read", args_hash, "1.0.0", 1200);
+        assert!(hit.is_some());
+
+        // Miss on different version
+        let diff_version = cache.get_readonly("fs:read", args_hash, "1.0.1", 1200);
+        assert!(diff_version.is_none());
+
+        // Miss after TTL expiration
+        let expired = cache.get_readonly("fs:read", args_hash, "1.0.0", 1600);
+        assert!(expired.is_none());
+    }
+
+    #[test]
+    fn test_idempotency_key_caching() {
+        let cache = ToolCache::new();
+        let res = CachedToolResult {
+            tool_call_id: "c-idem".to_string(),
+            success: true,
+            summary: "write completed".to_string(),
+            extracted_facts: vec![],
+            error: None,
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            created_at_ms: 1000,
+            ttl_ms: None,
+        };
+
+        cache.put_idempotent("idem-key-42", res);
+        let hit = cache.get_idempotent("idem-key-42");
+        assert!(hit.is_some());
+        assert_eq!(hit.unwrap().summary, "write completed");
+
+        let miss = cache.get_idempotent("idem-key-99");
+        assert!(miss.is_none());
+    }
+
+    #[test]
+    fn test_failure_memory_blocks_exact_and_allows_changed_args() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let fail_mem = FailureMemory::new();
+
+        assert!(!fail_mem.is_blocked("sess-1", "tool-a", "hash1"));
+
+        fail_mem.record_failure("sess-1", "tool-a", "hash1", "timeout", &store);
+
+        // Exact match blocked
+        assert!(fail_mem.is_blocked("sess-1", "tool-a", "hash1"));
+
+        // Different args allowed
+        assert!(!fail_mem.is_blocked("sess-1", "tool-a", "hash2"));
+
+        // Different session allowed
+        assert!(!fail_mem.is_blocked("sess-2", "tool-a", "hash1"));
+
+        // Error node persisted in SQLite
+        let (nodes, _) = store.get_session_task_graph("sess-1").unwrap();
+        assert!(nodes.iter().any(|n| n.node_type == "Error"));
+    }
+
+    #[test]
+    fn test_verifier_schema_validation() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let verifier = Verifier::new();
+
+        // Seed tool card
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "path": { "type": "string" },
+                "count": { "type": "integer" }
+            },
+            "required": ["path"]
+        });
+        let card = ToolCard {
+            id: "fs:read".to_string(),
+            server_name: "fs".to_string(),
+            tool_name: "fs:read".to_string(),
+            capability_tags: "fs,read".to_string(),
+            one_line_purpose: "Read file".to_string(),
+            compact_signature: "read(path: str)".to_string(),
+            full_schema_json: schema.to_string(),
+            side_effect_level: "readonly".to_string(),
+            embedding: None,
+        };
+        store.upsert_tool_card(&card).unwrap();
+
+        // Valid args pass
+        let valid = json!({ "path": "file.txt", "count": 5 });
+        assert!(verifier.validate_args_against_schema(&valid, &schema.to_string()).is_ok());
+
+        // Missing required field fails
+        let missing = json!({ "count": 5 });
+        assert!(verifier.validate_args_against_schema(&missing, &schema.to_string()).is_err());
+
+        // Type mismatch fails
+        let bad_type = json!({ "path": 12345 });
+        assert!(verifier.validate_args_against_schema(&bad_type, &schema.to_string()).is_err());
+    }
+
+    #[test]
+    fn test_verifier_side_effect_permissions() {
+        let verifier = Verifier::new();
+
+        // Destructive unapproved fails
+        let dest_unapproved = verifier.verify_side_effect_permissions(
+            "delete_table",
+            "destructive",
+            Some(false),
+            None,
+            None,
+        );
+        assert!(dest_unapproved.is_err());
+
+        // Destructive approved succeeds
+        let dest_approved = verifier.verify_side_effect_permissions(
+            "delete_table",
+            "destructive",
+            Some(true),
+            None,
+            None,
+        );
+        assert!(dest_approved.is_ok());
+
+        // Readonly always succeeds
+        let ro = verifier.verify_side_effect_permissions(
+            "read_file",
+            "readonly",
+            None,
+            None,
+            None,
+        );
+        assert!(ro.is_ok());
+    }
+
+    #[test]
+    fn test_verifier_provenance_check_on_completed_subgoal() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let verifier = Verifier::new();
+
+        // Seed an artifact
+        let art = Artifact {
+            id: "art-123".to_string(),
+            tool_name: "tool".to_string(),
+            args_hash: "hash".to_string(),
+            raw_payload: b"data".to_vec(),
+            byte_size: 4,
+            structure_map: "{}".to_string(),
+            created_at: 1000,
+            ttl: None,
+        };
+        store.insert_artifact(&art).unwrap();
+
+        // Seed a subgoal
+        let node = TaskNode {
+            id: "sub-1".to_string(),
+            session_id: "s1".to_string(),
+            node_type: "Subgoal".to_string(),
+            status: "active".to_string(),
+            summary: "subgoal 1".to_string(),
+            provenance_id: None,
+        };
+        store.upsert_task_node(&node).unwrap();
+
+        // Completed with valid provenance passes
+        let valid_args = json!({
+            "subgoal_id": "sub-1",
+            "status": "completed",
+            "distilled_summary": "fact summary",
+            "provenance_id": "art-123"
+        });
+        assert!(verifier.verify_tool_call("task.update", &valid_args, "write", Some(true), None, None, &store).is_ok());
+
+        // Completed with empty provenance fails (EC-05)
+        let empty_prov = json!({
+            "subgoal_id": "sub-1",
+            "status": "completed",
+            "distilled_summary": "fact summary",
+            "provenance_id": ""
+        });
+        assert!(verifier.verify_tool_call("task.update", &empty_prov, "write", Some(true), None, None, &store).is_err());
+
+        // Completed with nonexistent provenance fails
+        let nonexist_prov = json!({
+            "subgoal_id": "sub-1",
+            "status": "completed",
+            "distilled_summary": "fact summary",
+            "provenance_id": "ghost-artifact-999"
+        });
+        assert!(verifier.verify_tool_call("task.update", &nonexist_prov, "write", Some(true), None, None, &store).is_err());
+    }
+
+    #[test]
+    fn test_declarative_workflow_execution() {
+        let store = Arc::new(NexusStore::open_in_memory().unwrap());
+        let airlock = Arc::new(Airlock::new());
+        let cache = Arc::new(ToolCache::new());
+        let failure_memory = Arc::new(FailureMemory::new());
+        let verifier = Arc::new(Verifier::new());
+
+        // 3-step readonly workflow succeeds
+        let req = WorkflowRequest {
+            session_id: Some("wf-test".to_string()),
+            steps: vec![
+                WorkflowStep {
+                    tool_name: "filesystem:list_dir".to_string(),
+                    args: json!({ "path": "." }),
+                    side_effect_level: Some("readonly".to_string()),
+                    mock_output: None,
+                    approved: None,
+                    ambiguous: None,
+                    idempotency_key: None,
+                    server_version: None,
+                    ttl: None,
+                },
+                WorkflowStep {
+                    tool_name: "math:calculate".to_string(),
+                    args: json!({ "expression": "10 * 5" }),
+                    side_effect_level: Some("readonly".to_string()),
+                    mock_output: None,
+                    approved: None,
+                    ambiguous: None,
+                    idempotency_key: None,
+                    server_version: None,
+                    ttl: None,
+                },
+            ],
+            approved: None,
+            allow_write: None,
+            allow_destructive: None,
+        };
+
+        let resp = execute_workflow_pipeline(req, &store, &airlock, &cache, &failure_memory, &verifier);
+        assert_eq!(resp.status, "completed");
+        assert_eq!(resp.completed_steps, 2);
+
+        // Workflow pauses at unapproved destructive step
+        let dest_req = WorkflowRequest {
+            session_id: Some("wf-dest".to_string()),
+            steps: vec![
+                WorkflowStep {
+                    tool_name: "filesystem:list_dir".to_string(),
+                    args: json!({ "path": "." }),
+                    side_effect_level: Some("readonly".to_string()),
+                    mock_output: None,
+                    approved: None,
+                    ambiguous: None,
+                    idempotency_key: None,
+                    server_version: None,
+                    ttl: None,
+                },
+                WorkflowStep {
+                    tool_name: "filesystem:delete_file".to_string(),
+                    args: json!({ "path": "prod.db" }),
+                    side_effect_level: Some("destructive".to_string()),
+                    mock_output: None,
+                    approved: Some(false),
+                    ambiguous: None,
+                    idempotency_key: None,
+                    server_version: None,
+                    ttl: None,
+                },
+            ],
+            approved: Some(false),
+            allow_write: None,
+            allow_destructive: None,
+        };
+
+        let dest_resp = execute_workflow_pipeline(dest_req, &store, &airlock, &cache, &failure_memory, &verifier);
+        assert_eq!(dest_resp.status, "paused");
+        assert_eq!(dest_resp.completed_steps, 1);
+        assert_eq!(dest_resp.paused_at_step, Some(1));
     }
 }
