@@ -30,11 +30,40 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/nexus-store.md`](./features/nexus-store.md) | Unified transactional SQLite state engine, FTS5 `bm25()` keyword indexing, float32 vector cosine similarity, `memory.recall`, and hybrid `ToolCard` routing (`F-03`, `F-09`, `F-12`). |
 | [`docs/features/nexus-airlock.md`](./features/nexus-airlock.md) | `> 250`-token MCP tool output interceptor, SHA-256 artifact archival, `~30-token` structural Concept Map generator, and 4-mode `artifact.query` engine (`F-05`, `F-08`). |
 | [`docs/features/nexus-packer.md`](./features/nexus-packer.md) | ~500-word active Working Memory budgeter, deterministic 6-section KV-Prefix Stabilizer (`prefix_hash`), Working Memory Scrubber (`scrub_subgoal`), and 4 built-in virtual tools (`F-06`, `F-07`, `F-08`, `F-09`, `F-10`). |
+| [`docs/features/nexus-proxy.md`](./features/nexus-proxy.md) | Rust Axum HTTP/SSE reverse proxy on `127.0.0.1:11435`, mock Ollama engine, lazy schema expansion, readonly caching, failure memory, and verifier (`F-04`, `F-13`, `F-14`, `F-15`). |
+| [`docs/features/mcp-gateway.md`](./features/mcp-gateway.md) | TypeScript MCP host pool (`@modelcontextprotocol/sdk`), Zod schema validation, allow-lists, rate-limiting, secret scrubbing, and ToolCard compilation (`F-11`). |
+| [`docs/features/nexus-cli.md`](./features/nexus-cli.md) | Developer CLI for state inspection, MCP tool routing, task graph visualization, airlock queries, and benchmarks (`F-16`). |
+| [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Empirical comparative benchmark evaluating 20 MCP tools across Vanilla vs NEXUS-CT vs Track 2 (`F-02`). |
+| [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
+| [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
 
 ---
 
-## 4. Supporting Files & Schemas (`docs/files/`)
+## 4. Command Documentation (`docs/commands/`)
+
+| Document | One-Line Description |
+|---|---|
+| [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
+| [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for `baseline-runner` comparative benchmark runner. |
+| [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
+| [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
+| [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
+
+---
+
+## 5. Configuration Documentation (`docs/configuration/`)
+
+| Document | One-Line Description |
+|---|---|
+| [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
+| [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
+
+---
+
+## 6. Supporting Files & Schemas (`docs/files/`)
 
 | Document | One-Line Description |
 |---|---|
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
+| [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
+| [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |

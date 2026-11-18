@@ -1,0 +1,32 @@
+# Feature Specification: Zero-Copy Universal IR Inspector (`crates/nexus-ir`)
+
+- **Document Path**: `docs/features/nexus-ir.md`
+- **Feature ID**: `F-17` (Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer)
+- **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Feature Specification)
+
+---
+
+## 1. Overview
+
+`crates/nexus-ir` implements Track 2's zero-copy model weight header inspector and CPU Lookahead Router. It uses memory-mapped I/O (`memmap2`) to parse `.gguf` (v2/v3) and `.safetensors` model files without loading entire weight tensors into RAM.
+
+It generates standardized `.nexus-ir` manifests detailing:
+1. Attention Topology: $L$ (layers), $H_q$ (query heads), $H_{kv}$ (key-value heads), $d_{head}$ (head dimension), and KV-cache byte footprint per token.
+2. Tensor offset maps (byte offsets, lengths, data types).
+3. 3D Concept Graph domain blocks and CPU Lookahead Router masks ($L_0 - L_3$) targeting $2\%–15\%$ active parameters per token.
+
+---
+
+## 2. How It Works
+
+- **Zero-Copy Parser**: Validates magic headers (`GGUF` or Safetensors 8-byte length prefix) safely and parses metadata in $O(1)$ memory.
+- **Attention Topology Computation**:
+  $$\text{KV Bytes per Token} = 2 \times L \times H_{kv} \times d_{head} \times 2 \text{ bytes (FP16)}$$
+- **Lookahead Routing**: Routes input tokens through early layers ($L_0–L_3$) to activate only relevant domain clusters (coding, math, tool-routing, summarization), bypassing unnecessary weights.
+
+---
+
+## 3. How It Is Secure
+
+- **Bounds Checking (`CWE-125`, `CWE-787`)**: All tensor byte offsets and string lengths are checked against total file size before indexing.
+- **Fail-Safe Parsing (`CWE-20`)**: Rejects corrupted, truncated, or malicious header files without panicking.

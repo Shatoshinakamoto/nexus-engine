@@ -1,0 +1,87 @@
+# Feature Specification: Developer CLI (`packages/nexus-cli`)
+
+- **Document Path**: `docs/features/nexus-cli.md`
+- **Feature ID**: `F-16` (Developer CLI)
+- **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Feature Specification)
+
+---
+
+## 1. Overview
+
+The **NEXUS Developer CLI** (`packages/nexus-cli`, executable as `nexus-cli` or `node packages/nexus-cli/dist/index.js`) provides operational command-line facilities for engineers and AI orchestrators to inspect runtime state, manage and test MCP `ToolCard` routing, inspect the Task State Graph, query archived Data Airlock artifacts, and launch comparative benchmarks.
+
+---
+
+## 2. How It Works
+
+### Architecture
+
+```
+                    ┌─────────────────┐
+                    │    nexus-cli    │
+                    └────────┬────────┘
+                             │
+     ┌───────────────┬───────┴───────┬───────────────┬──────────────┐
+     ▼               ▼               ▼               ▼              ▼
+  status           tools           graph          airlock       benchmark
+ (DB / Proxy)  (register/route)  (inspect)        (query)        (runner)
+     │               │               │               │              │
+     └───────────────┼───────────────┴───────────────┴──────────────┘
+                     ▼
+          [Embedded SQLite Store]
+```
+
+### Command Registry
+
+- **`status`**: Queries table row counts across `artifacts`, `episodic_memories`, `task_nodes`, `task_edges`, and `tool_cards`. Pings the proxy health endpoint (`http://127.0.0.1:11435/health`).
+- **`tools register`**: Loads tool definitions from JSON files, runs them through the MCP Gateway compiler, and upserts them into `tool_cards` and `tool_cards_fts`.
+- **`tools route`**: Simulates the hybrid tool router (BM25 FTS5 + vector cosine similarity) against a natural language query, outputting top-k ranked tool engrams.
+- **`graph inspect`**: Renders task nodes (Goals, Subgoals, Facts) and relational directed edges for a session.
+- **`airlock query`**: Executes structural slice queries (`lines:A-B`, `jsonpath:$.path`, `section:header`, `regex:pattern`) directly against archived raw artifacts with provenance citations.
+- **`benchmark`**: Launches the comparative baseline runner evaluating 20 MCP tools across Vanilla, NEXUS-CT, and Track 2 modes.
+
+---
+
+## 3. How It Is Secure
+
+- **CWE-89 (SQL Injection)**: All database interactions use parameterized SQL statements through `SqliteStore`.
+- **CWE-22 (Path Traversal)**: File resolution paths for tool schemas and database locations are sanitized with `path.resolve`.
+- **CWE-1333 (ReDoS)**: Airlock regex queries enforce a strict 256-character pattern ceiling and bounded iteration limit.
+- **CWE-918 (SSRF)**: Proxy health check bounds requests strictly to loopback (`127.0.0.1`) with short 2-second timeouts.
+
+---
+
+## 4. How to Use It
+
+```bash
+# Check runtime status
+node packages/nexus-cli/dist/index.js status --db ./nexus_state.db
+
+# Register tools from a JSON specification
+node packages/nexus-cli/dist/index.js tools register --file tools.json --server filesystem
+
+# Test hybrid routing
+node packages/nexus-cli/dist/index.js tools route --query "read file contents" --top-k 3
+
+# Inspect task graph
+node packages/nexus-cli/dist/index.js graph inspect --session main-session
+
+# Query an airlock artifact slice
+node packages/nexus-cli/dist/index.js airlock query --artifact-id art-12345 --query "lines:1-25"
+
+# Run comparative benchmark
+node packages/nexus-cli/dist/index.js benchmark --mode mock --output report.json
+```
+
+---
+
+## 5. Dependencies
+
+- `@nexus-engine/mcp-gateway` (Internal workspace package)
+- `commander` (`^12.1.0`): Command-line argument parsing and help generator.
+
+---
+
+## 6. Limitations & Known Risks
+
+- The CLI connects directly to the local SQLite database file; avoid concurrent process write locks by ensuring `PRAGMA journal_mode = WAL;` is enabled.

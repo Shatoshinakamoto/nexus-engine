@@ -1,0 +1,23 @@
+{
+  "name": "@nexus-engine/nexus-cli",
+  "version": "0.1.0",
+  "description": "NEXUS Engine Developer CLI for state inspection, MCP tool routing, task graph inspection, and benchmarks",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "nexus-cli": "dist/index.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/index.js 2>/dev/null || true",
+    "test": "npx tsx --test tests/nexus-cli.test.ts"
+  },
+  "dependencies": {
+    "@nexus-engine/mcp-gateway": "*",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.3"
+  }
+}

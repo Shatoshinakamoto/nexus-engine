@@ -1,0 +1,23 @@
+{
+  "name": "@nexus-engine/baseline-runner",
+  "version": "0.1.0",
+  "description": "Comparative benchmark runner comparing 20 MCP tools across Vanilla Baseline vs NEXUS-CT vs Track 2",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "nexus-benchmark": "dist/index.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/index.js 2>/dev/null || true",
+    "test": "npx tsx --test tests/baseline-runner.test.ts"
+  },
+  "dependencies": {
+    "@nexus-engine/mcp-gateway": "*",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.3"
+  }
+}

@@ -54,3 +54,33 @@ This log records every security control, hardening change, vulnerability check, 
   3. Enforced the ~500-word / ~650-token active Working Memory budget while preserving high-signal tokens in `[PRESERVED_SIGNALS]`.
 - **Why it is secure now:** Satisfies **NIST SP 800-53 AU-10 (Non-repudiation / Provenance)**, **FIPS 140-3 / NIST SC-13**, and mitigates **CWE-345** and **CWE-400**.
 - **Verification:** `cargo test -p nexus-packer` — including `test_scrub_subgoal_enforces_provenance_ec05` and `test_kv_prefix_stability_across_working_memory_changes_ec08` (6/6 tests pass).
+
+---
+
+## 2026-11-18 — Milestone 4 Secret Redaction, Allow-Lists, Rate Limiting & Schema Validation (`mcp-gateway`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-532 (Information Exposure Through Log Files), CWE-284 (Improper Access Control), CWE-400 (Uncontrolled Resource Consumption), CWE-20 (Improper Input Validation)
+- **Severity:** High-Risk Prevention (CVSS N/A, EPSS N/A, KEV listed: no)
+- **Affected:** `packages/mcp-gateway/src/security/*`, `packages/mcp-gateway/src/compiler/*`, `packages/mcp-gateway/src/store/*`
+- **What changed:**
+  1. Implemented `SecretRedactor` with regex patterns scrubbing Bearer tokens, OpenAI/Anthropic API keys (`sk-...`), AWS credentials (`AKIA...`), passwords, and private keys.
+  2. Implemented `AllowListEnforcer` for server and tool names with default-deny semantics.
+  3. Implemented `RateLimiter` sliding-window counter protecting downstream tool executions from call flooding.
+  4. Implemented `McpToolSchema` using `zod` validating all incoming MCP tool schemas at the trust boundary.
+  5. Implemented 100% parameterized SQLite statements via `node:sqlite` in `SqliteStore`.
+- **Why it is secure now:** Satisfies **OWASP ASVS L2 V8.3** (credential sanitization), **NIST SP 800-53 IA-9** & **AC-3** (least privilege / authorization), **NIST SP 800-53 SC-5** (rate limiting), and **CWE-532 / CWE-89 / CWE-20 / CWE-284**.
+- **Verification:** `npm test --workspace @nexus-engine/mcp-gateway` (9/9 unit and security tests pass).
+
+---
+
+## 2026-11-18 — Milestone 4 CLI Path Safety, Regex Bounds & Loopback Health Checks (`nexus-cli`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22 (Path Traversal), CWE-1333 (ReDoS), CWE-918 (SSRF)
+- **Severity:** Medium-Risk Prevention (CVSS N/A, EPSS N/A, KEV listed: no)
+- **Affected:** `packages/nexus-cli/src/commands/*`
+- **What changed:**
+  1. Sanitized all user filesystem paths using `path.resolve`.
+  2. Enforced maximum regex pattern length of 256 characters with match ceilings in `airlock query`.
+  3. Bound proxy health check requests strictly to loopback (`127.0.0.1`) with a 2-second timeout abort signal.
+- **Why it is secure now:** Prevents SSRF attacks (`CWE-918`), catastrophic regex backtracking (`CWE-1333`), and arbitrary path disclosure (`CWE-22`).
+- **Verification:** `npm test --workspace @nexus-engine/nexus-cli` (6/6 tests pass).

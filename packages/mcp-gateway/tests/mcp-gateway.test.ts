@@ -1,0 +1,170 @@
+// =============================================================================
+// File: packages/mcp-gateway/tests/mcp-gateway.test.ts
+// Purpose: Unit and security test suite for @nexus-engine/mcp-gateway (`F-11`).
+// =============================================================================
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SecretRedactor,
+  RateLimiter,
+  AllowListEnforcer,
+  compileToolCard,
+  computeDeterministicEmbedding,
+  inferSideEffectLevel,
+  buildOneLinePurpose,
+  SqliteStore,
+  McpHostPool,
+} from '../src/index.js';
+
+describe('SecretRedactor (CWE-532, OWASP ASVS V8.3)', () => {
+  it('should redact sk- API keys and bearer tokens', () => {
+    const raw = 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9 and sk-1234567890abcdef1234567890';
+    const redacted = SecretRedactor.redactString(raw);
+    assert.match(redacted, /Bearer \[REDACTED_TOKEN\]/);
+    assert.match(redacted, /\[REDACTED_API_KEY\]/);
+    assert.doesNotMatch(redacted, /sk-1234567890abcdef/);
+  });
+
+  it('should redact AWS access keys and password fields', () => {
+    const raw = 'AKIAIOSFODNN7EXAMPLE and password: "SuperSecretPassword123!"';
+    const redacted = SecretRedactor.redactString(raw);
+    assert.match(redacted, /\[REDACTED_AWS_KEY\]/);
+    assert.match(redacted, /\[REDACTED_SECRET\]/);
+    assert.doesNotMatch(redacted, /SuperSecretPassword123!/);
+  });
+
+  it('should recursively redact objects and arrays', () => {
+    const payload = {
+      user: 'alice',
+      password: 'mypassword',
+      tokens: ['Bearer abcdef1234567890', 'safe-token'],
+      nested: {
+        api_key: 'sk-abcdef1234567890123456',
+      },
+    };
+    const sanitized = SecretRedactor.redactObject(payload);
+    assert.equal(sanitized.user, 'alice');
+    assert.equal(sanitized.password, '[REDACTED_CREDENTIAL]');
+    assert.match(sanitized.tokens[0]!, /\[REDACTED_TOKEN\]/);
+    assert.equal(sanitized.nested.api_key, '[REDACTED_CREDENTIAL]');
+  });
+});
+
+describe('RateLimiter (CWE-400)', () => {
+  it('should enforce request limits within sliding window', () => {
+    const limiter = new RateLimiter(3, 1000);
+    const now = Date.now();
+
+    assert.equal(limiter.checkLimit('srv1', now).allowed, true);
+    assert.equal(limiter.checkLimit('srv1', now + 10).allowed, true);
+    assert.equal(limiter.checkLimit('srv1', now + 20).allowed, true);
+
+    // 4th request must be rejected
+    const blocked = limiter.checkLimit('srv1', now + 30);
+    assert.equal(blocked.allowed, false);
+    assert.equal(blocked.remaining, 0);
+
+    // After window expires, requests should be permitted again
+    assert.equal(limiter.checkLimit('srv1', now + 1100).allowed, true);
+  });
+});
+
+describe('AllowListEnforcer (CWE-284, CWE-863)', () => {
+  it('should deny unlisted servers and tools', () => {
+    const enforcer = new AllowListEnforcer(['github', 'fs'], ['github:read_file', 'fs:list_dir']);
+
+    assert.equal(enforcer.isServerAllowed('github'), true);
+    assert.equal(enforcer.isServerAllowed('malicious_srv'), false);
+
+    assert.equal(enforcer.isToolAllowed('github', 'read_file'), true);
+    assert.equal(enforcer.isToolAllowed('github', 'delete_repo'), false);
+    assert.equal(enforcer.isToolAllowed('malicious_srv', 'list_dir'), false);
+  });
+});
+
+describe('ToolCard Compiler (F-11, CWE-20)', () => {
+  it('should compile an MCP tool definition into a valid ToolCard', () => {
+    const rawTool = {
+      name: 'fs_read_file',
+      description: 'Reads the entire contents of a file from disk losslessly.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'File path' },
+          encoding: { type: 'string', description: 'Encoding' },
+        },
+        required: ['path'],
+      },
+    };
+
+    const card = compileToolCard('filesystem', rawTool);
+
+    assert.equal(card.id, 'filesystem:fs_read_file');
+    assert.equal(card.server_name, 'filesystem');
+    assert.equal(card.tool_name, 'fs_read_file');
+    assert.equal(card.side_effect_level, 'readonly');
+    assert.equal(card.compact_signature, 'fs_read_file(path: string, [encoding]: string): object');
+
+    // Verify word count <= 15
+    const words = card.one_line_purpose.split(/\s+/);
+    assert.ok(words.length <= 15, `Purpose exceeds 15 words: ${card.one_line_purpose}`);
+
+    // Verify embedding length (64 floats = 256 bytes)
+    assert.equal(card.embedding.byteLength, 256);
+  });
+
+  it('should infer destructive side-effect level accurately', () => {
+    assert.equal(inferSideEffectLevel('db_drop_table', 'Permanently drop table'), 'destructive');
+    assert.equal(inferSideEffectLevel('git_status', 'Check repository status'), 'readonly');
+    assert.equal(inferSideEffectLevel('http_post', 'Post data to endpoint'), 'write');
+  });
+
+  it('should compute deterministic normalized L2 embeddings', () => {
+    const v1 = computeDeterministicEmbedding('file read filesystem');
+    const v2 = computeDeterministicEmbedding('file read filesystem');
+    assert.deepEqual(Array.from(v1), Array.from(v2));
+
+    // Verify L2 norm is ~1.0
+    let normSq = 0;
+    for (let i = 0; i < v1.length; i++) {
+      normSq += v1[i]! * v1[i]!;
+    }
+    assert.ok(Math.abs(Math.sqrt(normSq) - 1.0) < 1e-4);
+  });
+});
+
+describe('SqliteStore & Hybrid Router (F-03, F-12, CWE-89)', () => {
+  it('should store and retrieve ToolCards and compute state summary', () => {
+    const store = new SqliteStore(':memory:');
+
+    const card1 = compileToolCard('github', {
+      name: 'git_status',
+      description: 'Show working tree status and branch info',
+      inputSchema: { type: 'object' },
+    });
+
+    const card2 = compileToolCard('filesystem', {
+      name: 'fs_read_file',
+      description: 'Read contents of a file',
+      inputSchema: { type: 'object' },
+    });
+
+    store.upsertToolCard(card1);
+    store.upsertToolCard(card2);
+
+    const fetched = store.getToolCard('github:git_status');
+    assert.ok(fetched);
+    assert.equal(fetched.tool_name, 'git_status');
+
+    const summary = store.getStateSummary();
+    assert.equal(summary.toolCards, 2);
+
+    // Hybrid routing
+    const routed = store.routeTools('git repository branch', 2);
+    assert.ok(routed.length > 0);
+    assert.equal(routed[0]?.card.tool_name, 'git_status');
+
+    store.close();
+  });
+});

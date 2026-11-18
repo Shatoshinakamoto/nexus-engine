@@ -6,6 +6,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.1.0-m4] - 2026-11-18
+
+### Added
+- **TypeScript MCP Gateway (`packages/mcp-gateway`, `F-11`)**:
+  - Implemented `McpHostPool` using `@modelcontextprotocol/sdk` supporting both stdio child processes (`StdioClientTransport`) and remote SSE streams (`SSEClientTransport`).
+  - Implemented `compileToolCard` compiling verbose MCP JSON schemas into compact SQLite `ToolCard` rows (`id = "<server>:<tool>"`, `capability_tags`, `one_line_purpose <= 15 words`, `compact_signature`, `full_schema_json`, `side_effect_level`, `embedding`).
+  - Implemented multi-granular signed feature-hashing for deterministic 64-dimensional float32 L2-normalized embeddings (`computeDeterministicEmbedding`) matching `crates/nexus-store`.
+  - Implemented `SecretRedactor` automatically scrubbing Bearer tokens, OpenAI/Anthropic API keys (`sk-...`), AWS credentials (`AKIA...`), passwords, and private keys.
+  - Implemented `RateLimiter` sliding-window throttling per server/tool bucket.
+  - Implemented `AllowListEnforcer` for server and tool authorization gating.
+  - Implemented `SqliteStore` embedding `node:sqlite` `DatabaseSync` with WAL journaling, FTS5 triggers, and parameterized queries.
+  - Added full test suite (`packages/mcp-gateway/tests/mcp-gateway.test.ts`) covering redactions, rate limits, allow-lists, compilation, and storage.
+- **Developer CLI (`packages/nexus-cli`, `F-16`)**:
+  - Implemented developer command-line interface executable via `node packages/nexus-cli/dist/index.js` or `nexus-cli`.
+  - Implemented `status` command inspecting row counts in SQLite tables (`artifacts`, `episodic_memories`, `task_nodes`, `task_edges`, `tool_cards`) and checking HTTP proxy health (`127.0.0.1:11435/health`).
+  - Implemented `tools register` command importing tool definitions from JSON files into SQLite.
+  - Implemented `tools route` command testing hybrid BM25 + vector cosine similarity search.
+  - Implemented `graph inspect` command visualizing task nodes and directed relational edges.
+  - Implemented `airlock query` command executing structural slice queries (`lines:A-B`, `jsonpath:$.path`, `section:hdr`, `regex:pat`).
+  - Implemented `benchmark` command executing comparative baseline benchmarks.
+  - Added integration test suite (`packages/nexus-cli/tests/nexus-cli.test.ts`).
+- **Comparative Baseline Runner (`benchmarks/baseline-runner`, `F-02`)**:
+  - Implemented comparative benchmark runner executable via `node benchmarks/baseline-runner/dist/index.js` or `nexus-benchmark`.
+  - Defined 20 realistic MCP tools with complete, realistic schemas (`fs_read_file`, `fs_write_file`, `fs_list_dir`, `git_status`, `git_log`, `git_diff`, `db_query`, `db_execute`, `http_fetch`, `http_post`, `docker_ps`, `docker_logs`, `search_code`, `search_docs`, `lint_check`, `test_run`, `secret_scan`, `jira_get_issue`, `slack_post_message`, `s3_download`).
+  - Implemented multi-step evaluation tasks comparing Vanilla Baseline vs. NEXUS-CT Middleware vs. Track 2 Ternary Runtime.
+  - Empirically verified $\ge 90\%$ schema token reduction (**97.57%** achieved).
+  - Empirically verified $> 85\%$ Data Airlock payload token reduction (**99.84%** achieved).
+  - Empirically verified $100\%$ cache hit on repeated `readonly` invocations.
+  - Empirically verified Failure Memory runaway loop prevention ($0$ redundant calls).
+  - Added unit test suite (`benchmarks/baseline-runner/tests/baseline-runner.test.ts`).
+- **Full Documentation & Security Suite (`docs/`, `F-20`)**:
+  - Updated `docs/README.md` master index.
+  - Added feature specifications: `docs/features/{mcp-gateway,nexus-cli,baseline-runner,nexus-proxy,nexus-ir,nexus-ternary-kernels}.md`.
+  - Added command documentation: `docs/commands/{nexus-cli,baseline-runner,nexus-proxy,nexus-ir,nexus-ternary}.md`.
+  - Added configuration guides: `docs/configuration/{environment-variables,mcp-servers}.md`.
+  - Added supporting file schemas: `docs/files/{tool-card-schema,nexus-ir-manifest}.md`.
+
+### Security
+- Enforced strict `zod` declarative schema validation on untrusted MCP tool schemas and arguments (`CWE-20`, `NIST SP 800-53 SI-10`).
+- Enforced automated credential scrubbing in `SecretRedactor` (`CWE-532`, `OWASP ASVS V8.3`).
+- Enforced server and tool allow-lists via `AllowListEnforcer` (`CWE-284`, `CWE-863`).
+- Enforced throughput ceilings in `RateLimiter` (`CWE-400`, `NIST SP 800-53 SC-5`).
+- Enforced 100% parameterized SQLite bindings in `SqliteStore` (`CWE-89`).
+- Enforced loopback restriction (`127.0.0.1`) and bounded timeouts on proxy health probes (`CWE-918`).
+
+---
+
 ## [0.1.0-m1] - 2026-11-18
 
 ### Added
