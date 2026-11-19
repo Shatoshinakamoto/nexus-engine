@@ -74,6 +74,7 @@ Everything above L2 is either shipped or scaffolded today. **L2 is the frontier.
 | L5 | Tauri + React/TS shell | 🟡 scaffold, never compiled |
 | L5 | Model catalog, pull plans, swarm graph editor | ✅ implemented + tested (M7) |
 | L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | ⏳ planned (N7 / M8); no device tuner or real inference benchmark loop yet |
+| Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N8 / M9); no living feasibility notebook yet |
 | — | Vision (image encoder path) | ⛔ not implemented |
 
 ---
@@ -280,6 +281,57 @@ explicit throughput target and quality/resource budgets on a supported test
 machine, and a deliberately infeasible target is rejected with an evidence-based
 explanation. No feature completion claim until real inference trials, quality
 checks and reproducible reports run in CI or a documented hardware test lane.
+
+### N8 / M9 — Persistent feasibility research loop (north-star goal)
+
+The long-term ambition—making very large, high-quality models usable at
+interactive rates on increasingly modest devices—must remain an active research
+goal even when a particular model/hardware combination is currently infeasible.
+Do not convert “not feasible on this profile with today's methods” into “never
+possible,” and do not convert the aspiration into an unsupported product claim.
+Revisit it as model architectures, algorithms, compilers, runtimes, and hardware
+evolve.
+
+Maintain a living feasibility notebook that records the question, model/task,
+quality target, hardware assumptions, estimates, measured results, bottlenecks,
+failed ideas, and what new evidence would change the conclusion. Revisit at each
+major runtime/model-format milestone and at least once per release-planning cycle;
+trigger an earlier review when a relevant model architecture, quantization or
+distillation method, accelerator, memory technology, interconnect, compiler, or
+published result materially changes an assumption. Each review should update
+“what is feasible now,” “what remains a hard limit,” “what might change,” and a
+small set of falsifiable experiments. Keep dated notes so old conclusions are
+not mistaken for current ones.
+
+Candidate avenues to keep testing—not claims that any one will meet a particular
+rate or quality bar:
+
+- **Reduce work per generated token:** learned MoE / conditional computation,
+  token-adaptive depth, early exits, structured sparsity, recurrent or
+  state-space/hybrid architectures, and distillation into smaller task-capable
+  models. Structural changes require training or distillation; they are not
+  generally recoverable by rewriting a dense checkpoint.
+- **Avoid recomputing or rereading everything:** draft-model/speculative and
+  multi-token decoding, prefix/KV reuse, adaptive context, retrieval or external
+  memory where task quality allows, and batching when aggregate throughput—not
+  single-user latency—is the objective.
+- **Use the hardware hierarchy better:** low-bit and mixed-precision formats,
+  cache-aware kernels, memory mapping and tiered RAM/VRAM/SSD placement,
+  prefetching, GPU/NPU/FPGA/ASIC acceleration, and eventually pooled memory or
+  expert-parallel/disaggregated serving over fast interconnects. Transfers,
+  synchronization and power/thermal limits must be measured, not hidden.
+- **Make the goal precise:** distinguish per-request decode speed from aggregate
+  batch tokens/sec, and record TTFT, inter-token latency, quality, context,
+  concurrency, power and cost. A claimed 100 tok/s is meaningful only with a
+  declared workload and quality budget.
+
+For each hypothesis, estimate the resource lower bound first, then design the
+smallest experiment that could falsify or support it. Compare against a strong
+baseline on the same model/task and report quality as well as speed. Preserve
+negative results and uncertainty; a better algorithm or future hardware may
+change the answer. The exit gate is not “solve the physics”: it is that every
+release-planning cycle records a real review, refreshes the experiment backlog,
+and updates the best-known evidence without erasing the north-star objective.
 
 ---
 

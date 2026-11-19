@@ -15,6 +15,7 @@ fixing whatever the E2E suite surfaces.
 | M6 – Desktop Command Center (`desktop/`) | ✅ DONE (68 node tests + coverage gate) |
 | M7 – Model catalog + swarm topology editor | 🔄 IN PROGRESS (F-22, F-23 shipped; GGUF ingestion pending) |
 | M8 – Adaptive device benchmark & target-rate tuner | ⏳ PLANNED (documented in N7; requires runnable inference + repeated hardware trials) |
+| M9 – Persistent feasibility-research loop | ⏳ PLANNED (documented in N8; revisit as algorithms, models and hardware evolve) |
 
 ---
 
@@ -58,6 +59,10 @@ fixing whatever the E2E suite surfaces.
 - The 600B at 100 tok/s example is a feasibility test, not a speed commitment.
   Start with working small/medium models, then validate on genuinely large/MoE
   cases when those runtimes and hardware are available.
+- N8 / M9 keeps the broader large-model/low-resource goal alive: re-review it at
+  major milestones and release planning, date the evidence, retain failed ideas,
+  and refresh experiments when relevant model, compiler, algorithm or hardware
+  advances change the assumptions. “Not feasible today” is not “never.”
 
 ### 1. Bootstrap (one command)
 

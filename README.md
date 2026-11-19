@@ -236,6 +236,7 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | M6 | Desktop Command Center (`desktop/`) | ✅ DONE |
 | M7 | Model catalog + swarm topology editor | 🔄 IN PROGRESS |
 | M8 | Adaptive hardware benchmarking & target-rate tuning (planned) | ⏳ PLANNED |
+| M9 | Persistent feasibility research loop for the large-model / low-resource north star | ⏳ PLANNED |
 
 Feature inventory, interface contracts, and milestone definitions live in
 [PROJECT.md](PROJECT.md). Current agent notes live in [HANDOFF.md](HANDOFF.md).

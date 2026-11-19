@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Persistent feasibility-research goal (N8 / M9)**: keep the large-model/low-resource north star active through model, compiler, runtime and hardware changes; revisit it each major milestone and release-planning cycle, record dated evidence and failed hypotheses, and maintain falsifiable experiments without treating current infeasibility as permanent impossibility.
 - **Adaptive benchmark & user-targeted tuning roadmap (N7 / M8)**: documented a future opt-in desktop workflow where users specify an output tok/s target (e.g. 100), model/context and quality/resource constraints; NEXUS profiles the actual device, runs bounded repeated inference trials, ranks measured configurations and explains infeasible targets rather than promising impossible speed. This is a plan, not implemented functionality; see `docs/roadmap/NXLLM-ROADMAP.md` §6 and `docs/features/baseline-runner.md`.
 - **GGUF / Ollama ingestion prototype (roadmap N2)**: `research/converter/gguf_reader.py` — dependency-free, bounds-checked GGUF v2/v3 reader; dequantisation for F32, F16, BF16, Q8_0, Q4_0 and Q4_K; Absmean ternary quantisation; 2-bit trit packing; per-tensor fidelity (cosine/MSE/sparsity/compression); `convert.py` CLI for inspecting a model or an Ollama blob; 12 offline unit tests; wired into `make converter-test`, `make validate`, CI and release-check Gate A4.
 - **Desktop space split (F-21)**: `desktop/electron` (shipping shell) and `desktop/rust` (Tauri 2 + React/TS port target) with per-shell READMEs and a shared-contract umbrella doc. CI, Makefile, coverage audit and release-check follow the new paths.
@@ -17,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Command Center UI v2**: five tabs (Overview, Models, Swarm graph, Chat, Settings) with a node board, generated inspector controls (sliders/selects/toggles), model inventory, catalog search and pull planner, preferences persisted to storage.
 - **Browser preview**: `preview.html` + `mock-bridge.js` render the identical markup with demo data (drift guarded by a test).
 - **Tauri scaffold**: `desktop/rust` with `models.rs` (std-only scanner + unit tests), Tauri commands, and a React/TypeScript frontend shell.
-- **Roadmap**: `docs/roadmap/NXLLM-ROADMAP.md` — layered architecture, honest status board, the two user paths, Ollama compression specifics, and the N1–N6 plan with exit gates.
+- **Roadmap**: `docs/roadmap/NXLLM-ROADMAP.md` — layered architecture, honest status board, the two user paths, Ollama compression specifics, and the N1–N8 plan with exit gates.
 - Desktop/electron tests: **68** cases (was 28).
 - **Desktop Command Center (`desktop/`, F-21 / M6)**: Electron shell that supervises `nexus-proxy` and surfaces the HTTP contract.
   - `src/lib/supervisor.js` — `shell:false` spawn, `/health` readiness polling, exponential restart backoff (500 ms → 15 s, max 3), bounded 400-entry log ring buffer, `SIGTERM` → `SIGKILL` shutdown.
