@@ -334,7 +334,8 @@ impl GgufFile {
 
     /// Returns `general.architecture` if present.
     pub fn architecture(&self) -> Option<&str> {
-        self.get_meta("general.architecture").and_then(|v| v.as_str())
+        self.get_meta("general.architecture")
+            .and_then(|v| v.as_str())
     }
 
     /// Looks up a tensor descriptor by exact GGUF name.

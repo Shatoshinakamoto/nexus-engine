@@ -54,7 +54,9 @@ pub enum NexusIrError {
     #[error("Unsupported GGUF version {0} (only versions 2 and 3 are supported)")]
     UnsupportedVersion(u32),
 
-    #[error("Out-of-bounds header length: {header_len} bytes exceeds file payload ({file_size} bytes)")]
+    #[error(
+        "Out-of-bounds header length: {header_len} bytes exceeds file payload ({file_size} bytes)"
+    )]
     HeaderOutOfBounds { header_len: u64, file_size: u64 },
 
     #[error("Out-of-bounds tensor offset: tensor '{tensor}' offset {offset} exceeds file size {file_size}")]
@@ -64,7 +66,9 @@ pub enum NexusIrError {
         file_size: u64,
     },
 
-    #[error("Inverted tensor data offsets: tensor '{tensor}' start offset {start} > end offset {end}")]
+    #[error(
+        "Inverted tensor data offsets: tensor '{tensor}' start offset {start} > end offset {end}"
+    )]
     InvertedOffsets {
         tensor: String,
         start: u64,
@@ -307,12 +311,13 @@ fn parse_safetensors(data: &[u8], file_size: u64) -> Result<NexusIrManifest, Nex
     }
 
     let header_start = 8usize;
-    let header_end = header_start
-        .checked_add(header_len as usize)
-        .ok_or(NexusIrError::HeaderOutOfBounds {
-            header_len,
-            file_size,
-        })?;
+    let header_end =
+        header_start
+            .checked_add(header_len as usize)
+            .ok_or(NexusIrError::HeaderOutOfBounds {
+                header_len,
+                file_size,
+            })?;
 
     if header_end > data.len() {
         return Err(NexusIrError::HeaderOutOfBounds {
@@ -322,12 +327,13 @@ fn parse_safetensors(data: &[u8], file_size: u64) -> Result<NexusIrManifest, Nex
     }
 
     let header_bytes = &data[header_start..header_end];
-    let header_json: serde_json::Value = serde_json::from_slice(header_bytes)
-        .map_err(|e| NexusIrError::CorruptModel(format!("Invalid safetensors JSON header: {}", e)))?;
+    let header_json: serde_json::Value = serde_json::from_slice(header_bytes).map_err(|e| {
+        NexusIrError::CorruptModel(format!("Invalid safetensors JSON header: {}", e))
+    })?;
 
-    let header_obj = header_json
-        .as_object()
-        .ok_or_else(|| NexusIrError::CorruptModel("Safetensors header root must be an object".into()))?;
+    let header_obj = header_json.as_object().ok_or_else(|| {
+        NexusIrError::CorruptModel("Safetensors header root must be an object".into())
+    })?;
 
     // Extract metadata
     let metadata_obj = header_obj.get("__metadata__").and_then(|v| v.as_object());
@@ -373,9 +379,9 @@ fn parse_safetensors(data: &[u8], file_size: u64) -> Result<NexusIrManifest, Nex
         if name == "__metadata__" {
             continue;
         }
-        let t_obj = val
-            .as_object()
-            .ok_or_else(|| NexusIrError::CorruptModel(format!("Tensor '{}' is not an object", name)))?;
+        let t_obj = val.as_object().ok_or_else(|| {
+            NexusIrError::CorruptModel(format!("Tensor '{}' is not an object", name))
+        })?;
 
         let dtype = t_obj
             .get("dtype")
@@ -396,7 +402,9 @@ fn parse_safetensors(data: &[u8], file_size: u64) -> Result<NexusIrManifest, Nex
         let offsets = t_obj
             .get("data_offsets")
             .and_then(|v| v.as_array())
-            .ok_or_else(|| NexusIrError::CorruptModel(format!("Tensor '{}' missing data_offsets", name)))?;
+            .ok_or_else(|| {
+                NexusIrError::CorruptModel(format!("Tensor '{}' missing data_offsets", name))
+            })?;
 
         if offsets.len() != 2 {
             return Err(NexusIrError::CorruptModel(format!(
@@ -1194,7 +1202,9 @@ mod tests {
         assert_eq!(manifest.tensors[3].dtype, "Q8_0");
         assert_eq!(manifest.tensors[3].byte_length, 68);
 
-        let profile = manifest.architecture_profile.expect("expected architecture_profile");
+        let profile = manifest
+            .architecture_profile
+            .expect("expected architecture_profile");
         assert_eq!(profile.model_family, "mixtral");
         assert_eq!(profile.alignment, Some(64));
         assert_eq!(profile.expert_count, Some(8));
@@ -1232,8 +1242,8 @@ mod tests {
     #[test]
     fn test_all_31_ggml_types_mapped() {
         let ids = [
-            0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-            25, 26, 27, 28, 29, 30, 34, 35,
+            0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+            26, 27, 28, 29, 30, 34, 35,
         ];
         assert_eq!(ids.len(), 31);
         for id in ids {

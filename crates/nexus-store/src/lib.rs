@@ -317,16 +317,18 @@ pub fn encode_embedding_blob(vec: &[f32]) -> Vec<u8> {
 /// # Security
 /// Validates buffer alignment and rejects `NaN`/`Inf` values that could poison
 /// downstream cosine similarity rankings (`CWE-20`).
+#[allow(clippy::chunks_exact_to_as_chunks)] // Keep compatibility with the workspace Rust 1.75 MSRV.
 pub fn decode_embedding_blob(bytes: &[u8]) -> Result<Vec<f32>, StoreError> {
     // SECURITY: Ensure byte buffer length is divisible by sizeof(f32) == 4 (CWE-20, CWE-125).
-    if !bytes.len().is_multiple_of(4) {
+    let chunks = bytes.chunks_exact(4);
+    if !chunks.remainder().is_empty() {
         return Err(StoreError::InvalidEmbedding(format!(
             "embedding BLOB length ({}) is not divisible by 4",
             bytes.len()
         )));
     }
     let mut vec = Vec::with_capacity(bytes.len() / 4);
-    for chunk in bytes.chunks_exact(4) {
+    for chunk in chunks {
         let val = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
         if !val.is_finite() {
             return Err(StoreError::InvalidEmbedding(
@@ -453,7 +455,11 @@ pub fn compute_deterministic_embedding(text: &str, dims: usize) -> Vec<f32> {
     }
 
     // L2 normalize the resulting vector
-    let norm = vec.iter().map(|&v| (v as f64) * (v as f64)).sum::<f64>().sqrt() as f32;
+    let norm = vec
+        .iter()
+        .map(|&v| (v as f64) * (v as f64))
+        .sum::<f64>()
+        .sqrt() as f32;
     if norm > 1e-8 {
         for v in &mut vec {
             *v /= norm;
@@ -574,7 +580,8 @@ impl NexusStore {
     /// # Security
     /// Avoids hard-coded production paths by honoring environment configuration (`CLAUDE.md` §3).
     pub fn from_env() -> Result<Self, StoreError> {
-        let db_path = std::env::var("NEXUS_DB_PATH").unwrap_or_else(|_| "./nexus_state.db".to_string());
+        let db_path =
+            std::env::var("NEXUS_DB_PATH").unwrap_or_else(|_| "./nexus_state.db".to_string());
         Self::open(db_path)
     }
 
@@ -593,7 +600,9 @@ impl NexusStore {
     /// Acquires the internal SQLite connection guard, recovering safely if a
     /// previous thread panicked while holding the lock.
     fn lock_conn(&self) -> std::sync::MutexGuard<'_, Connection> {
-        self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.conn
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     /// Initializes SQLite PRAGMAs, the 5 core tables (`artifacts`,
@@ -1528,7 +1537,9 @@ mod tests {
             created_at: 1000,
             ttl: Some(5000),
         };
-        store.insert_artifact(&expiring_art).expect("insert expiring");
+        store
+            .insert_artifact(&expiring_art)
+            .expect("insert expiring");
 
         // Before TTL (now_ms = 2000 < 5000) -> returns Some.
         let got_before = store
@@ -1537,11 +1548,20 @@ mod tests {
         assert_eq!(got_before.as_ref(), Some(&expiring_art));
 
         // At or after TTL (now_ms = 5000 and 6000) -> returns None.
-        assert!(store.get_artifact("art-expiring", 5000).expect("at ttl").is_none());
-        assert!(store.get_artifact("art-expiring", 6000).expect("after ttl").is_none());
+        assert!(store
+            .get_artifact("art-expiring", 5000)
+            .expect("at ttl")
+            .is_none());
+        assert!(store
+            .get_artifact("art-expiring", 6000)
+            .expect("after ttl")
+            .is_none());
 
         // Probing with now_ms = 0 bypasses TTL check for existence disambiguation.
-        assert!(store.get_artifact("art-expiring", 0).expect("probe 0").is_some());
+        assert!(store
+            .get_artifact("art-expiring", 0)
+            .expect("probe 0")
+            .is_some());
 
         // Persistent artifact (ttl: None) never expires.
         let persistent_art = Artifact {
@@ -1655,7 +1675,9 @@ mod tests {
         let mut updated_sub = subgoal.clone();
         updated_sub.status = "completed".to_string();
         updated_sub.provenance_id = Some("art-1".to_string());
-        store.upsert_task_node(&updated_sub).expect("update subgoal");
+        store
+            .upsert_task_node(&updated_sub)
+            .expect("update subgoal");
 
         let (nodes, edges) = store
             .get_session_task_graph("sess-1")
@@ -1672,14 +1694,54 @@ mod tests {
         let store = NexusStore::open_in_memory().expect("open in-memory store");
 
         let tools = [
-            ("fs", "read_file", "fs.read,file,disk", "Read UTF-8 file contents from local disk"),
-            ("fs", "write_file", "fs.write,file,disk", "Write string content to a local file"),
-            ("db", "execute_sql", "db.sql,postgres,sqlite,query", "Execute parameterized SQL query against database"),
-            ("git", "git_status", "git,vcs,repo", "Show working tree status of git repository"),
-            ("git", "git_diff", "git,vcs,diff", "Show line diffs between commits or working tree"),
-            ("http", "fetch_url", "http,network,rest,web", "Send HTTP GET request to remote endpoint"),
-            ("docker", "list_containers", "docker,containers,ops", "List running container instances"),
-            ("k8s", "get_pods", "kubernetes,k8s,pods", "List pods in Kubernetes namespace"),
+            (
+                "fs",
+                "read_file",
+                "fs.read,file,disk",
+                "Read UTF-8 file contents from local disk",
+            ),
+            (
+                "fs",
+                "write_file",
+                "fs.write,file,disk",
+                "Write string content to a local file",
+            ),
+            (
+                "db",
+                "execute_sql",
+                "db.sql,postgres,sqlite,query",
+                "Execute parameterized SQL query against database",
+            ),
+            (
+                "git",
+                "git_status",
+                "git,vcs,repo",
+                "Show working tree status of git repository",
+            ),
+            (
+                "git",
+                "git_diff",
+                "git,vcs,diff",
+                "Show line diffs between commits or working tree",
+            ),
+            (
+                "http",
+                "fetch_url",
+                "http,network,rest,web",
+                "Send HTTP GET request to remote endpoint",
+            ),
+            (
+                "docker",
+                "list_containers",
+                "docker,containers,ops",
+                "List running container instances",
+            ),
+            (
+                "k8s",
+                "get_pods",
+                "kubernetes,k8s,pods",
+                "List pods in Kubernetes namespace",
+            ),
         ];
 
         for (srv, name, tags, purpose) in tools {
@@ -1711,16 +1773,25 @@ mod tests {
 
     #[test]
     fn test_deterministic_embedding_properties() {
-        let e1 = compute_deterministic_embedding("read local file from disk", DEFAULT_EMBEDDING_DIMS);
-        let e2 = compute_deterministic_embedding("read local file from disk", DEFAULT_EMBEDDING_DIMS);
-        let e_related = compute_deterministic_embedding("reading local files on disk", DEFAULT_EMBEDDING_DIMS);
-        let e_unrelated = compute_deterministic_embedding("kubernetes pod cluster autoscaler", DEFAULT_EMBEDDING_DIMS);
+        let e1 =
+            compute_deterministic_embedding("read local file from disk", DEFAULT_EMBEDDING_DIMS);
+        let e2 =
+            compute_deterministic_embedding("read local file from disk", DEFAULT_EMBEDDING_DIMS);
+        let e_related =
+            compute_deterministic_embedding("reading local files on disk", DEFAULT_EMBEDDING_DIMS);
+        let e_unrelated = compute_deterministic_embedding(
+            "kubernetes pod cluster autoscaler",
+            DEFAULT_EMBEDDING_DIMS,
+        );
 
         assert_eq!(e1.len(), DEFAULT_EMBEDDING_DIMS);
         assert_eq!(e1, e2);
 
         let norm: f32 = e1.iter().map(|v| v * v).sum::<f32>().sqrt();
-        assert!((norm - 1.0).abs() < 1e-5, "expected unit L2 norm, got {norm}");
+        assert!(
+            (norm - 1.0).abs() < 1e-5,
+            "expected unit L2 norm, got {norm}"
+        );
 
         let sim_related = cosine_similarity(&e1, &e_related);
         let sim_unrelated = cosine_similarity(&e1, &e_unrelated);
@@ -1734,7 +1805,8 @@ mod tests {
     fn test_sql_injection_and_malicious_fts5_inputs() {
         let store = NexusStore::open_in_memory().expect("open in-memory store");
 
-        let sqli = "'; DROP TABLE artifacts; DROP TABLE episodic_memories; -- \" OR 1=1 NEAR/2 * : ^ ( )";
+        let sqli =
+            "'; DROP TABLE artifacts; DROP TABLE episodic_memories; -- \" OR 1=1 NEAR/2 * : ^ ( )";
 
         let art = Artifact {
             id: sqli.to_string(),

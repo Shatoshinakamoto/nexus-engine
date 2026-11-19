@@ -24,9 +24,7 @@ use nexus_ollama::{
     build_synthetic_transformer_gguf, compile_gguf, compile_ollama_model, compile_safetensors,
     CompileOptions, QuantPolicy,
 };
-use nexus_runtime::{
-    build_router, GenParams, LayerResidency, NexusEngine, RuntimeAppState,
-};
+use nexus_runtime::{build_router, GenParams, LayerResidency, NexusEngine, RuntimeAppState};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -148,7 +146,10 @@ fn test_all_four_architectures_genuine_forward_pass_and_generation() {
             .generate("hello nexus engine", &params, |_, _| true)
             .expect("generate 2");
 
-        assert_eq!(res1.token_ids, res2.token_ids, "{label}: non-deterministic seed");
+        assert_eq!(
+            res1.token_ids, res2.token_ids,
+            "{label}: non-deterministic seed"
+        );
         assert_eq!(res1.text, res2.text);
         assert_eq!(res1.token_ids, streamed_tokens);
         assert!(res1.prompt_tokens >= 2);
@@ -157,12 +158,22 @@ fn test_all_four_architectures_genuine_forward_pass_and_generation() {
         // 3. Different prompts must produce distinct logits at final prefill step.
         let mut s_p1 = engine.new_state().unwrap();
         let mut l1 = Vec::new();
-        for (pos, &tok) in engine.tokenizer().encode("hello world", true).iter().enumerate() {
+        for (pos, &tok) in engine
+            .tokenizer()
+            .encode("hello world", true)
+            .iter()
+            .enumerate()
+        {
             l1 = engine.forward_token(tok, pos, &mut s_p1).unwrap();
         }
         let mut s_p2 = engine.new_state().unwrap();
         let mut l2 = Vec::new();
-        for (pos, &tok) in engine.tokenizer().encode("code math graph", true).iter().enumerate() {
+        for (pos, &tok) in engine
+            .tokenizer()
+            .encode("code math graph", true)
+            .iter()
+            .enumerate()
+        {
             l2 = engine.forward_token(tok, pos, &mut s_p2).unwrap();
         }
         assert_ne!(l1, l2, "{label}: different prompts must diverge in logits");
@@ -241,8 +252,14 @@ fn test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_length
     assert!(logits_1.iter().all(|v| v.is_finite()));
     let kv_after_1 = state.kv_cache_bytes();
     let ssm_after_1 = state.ssm_state_bytes();
-    assert_eq!(kv_after_1, 0, "pure Mamba SSM must allocate 0 KV cache bytes");
-    assert!(ssm_after_1 > 0, "Mamba SSM must maintain non-zero recurrent state");
+    assert_eq!(
+        kv_after_1, 0,
+        "pure Mamba SSM must allocate 0 KV cache bytes"
+    );
+    assert!(
+        ssm_after_1 > 0,
+        "Mamba SSM must maintain non-zero recurrent state"
+    );
 
     // Advance through 15 more tokens (total 16 tokens).
     for pos in 1..16 {
@@ -253,7 +270,10 @@ fn test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_length
 
     let kv_after_16 = state.kv_cache_bytes();
     let ssm_after_16 = state.ssm_state_bytes();
-    assert_eq!(kv_after_16, 0, "pure Mamba SSM KV cache must stay 0 at 16 tokens");
+    assert_eq!(
+        kv_after_16, 0,
+        "pure Mamba SSM KV cache must stay 0 at 16 tokens"
+    );
     assert_eq!(
         ssm_after_1, ssm_after_16,
         "Mamba SSM recurrent state must stay strictly constant O(1) from 1 to 16 tokens"
@@ -279,8 +299,16 @@ fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
     for pos in 1..8 {
         hybrid_eng.forward_token(5, pos, &mut h_state).unwrap();
     }
-    assert_eq!(h_state.kv_cache_bytes(), kv1 * 8, "Attention KV cache scales linearly");
-    assert_eq!(h_state.ssm_state_bytes(), ssm1, "SSM state stays strictly constant O(1)");
+    assert_eq!(
+        h_state.kv_cache_bytes(),
+        kv1 * 8,
+        "Attention KV cache scales linearly"
+    );
+    assert_eq!(
+        h_state.ssm_state_bytes(),
+        ssm1,
+        "SSM state stays strictly constant O(1)"
+    );
 
     // Verify constrained RAM budget demotes layers to StreamedMmap while preserving exact inference!
     let streamed_eng = NexusEngine::load(&hybrid_nexus, Some(0)).unwrap();
@@ -393,7 +421,10 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .send()
         .await
         .unwrap();
-    assert!(bad_cors.headers().get("access-control-allow-origin").is_none());
+    assert!(bad_cors
+        .headers()
+        .get("access-control-allow-origin")
+        .is_none());
 
     // 2. GET /v1/models
     let models_json: serde_json::Value = client
@@ -426,7 +457,12 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .unwrap();
     assert_eq!(chat_json["object"], "chat.completion");
     assert!(chat_json["usage"]["prompt_tokens"].as_u64().unwrap() > 0);
-    assert!(chat_json["nexus_telemetry"]["experts_skipped"].as_u64().unwrap() > 0);
+    assert!(
+        chat_json["nexus_telemetry"]["experts_skipped"]
+            .as_u64()
+            .unwrap()
+            > 0
+    );
 
     // 4. POST /v1/chat/completions (SSE streaming mode)
     let sse_resp = client
@@ -445,7 +481,10 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
     assert_eq!(sse_resp.status(), 200);
     let sse_body = sse_resp.text().await.unwrap();
     assert!(sse_body.contains("data: "), "SSE must emit data frames");
-    assert!(sse_body.contains("[DONE]"), "SSE must terminate with [DONE]");
+    assert!(
+        sse_body.contains("[DONE]"),
+        "SSE must terminate with [DONE]"
+    );
 
     // 5. POST /v1/completions (JSON + SSE)
     let cmpl_json: serde_json::Value = client
@@ -591,7 +630,12 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .await
         .unwrap();
     assert_eq!(inspect_json["model"], "tiny-moe");
-    assert!(inspect_json["tier_plan"]["active_param_ratio"].as_f64().unwrap() < 1.0);
+    assert!(
+        inspect_json["tier_plan"]["active_param_ratio"]
+            .as_f64()
+            .unwrap()
+            < 1.0
+    );
 
     let hw_json: serde_json::Value = client
         .get(format!("{base}/nexus/hardware/profile"))

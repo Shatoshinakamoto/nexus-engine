@@ -1347,6 +1347,7 @@ dependencies = [
  "nexus-ollama",
  "nexus-ternary-kernels",
  "pollster",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

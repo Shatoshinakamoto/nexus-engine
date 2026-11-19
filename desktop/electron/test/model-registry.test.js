@@ -21,19 +21,22 @@ const {
 
 /** Minimal in-memory fs implementing the calls the registry makes. */
 function fakeFs(tree) {
-  const isDir = (p) => tree[p] && tree[p].type === 'dir';
+  // Normalize separators so the in-memory tree behaves identically on POSIX
+  // and Windows, where path.join() emits different separators.
+  const key = (p) => path.posix.normalize(String(p).replaceAll('\\', '/'));
+  const isDir = (p) => tree[key(p)] && tree[key(p)].type === 'dir';
   return {
-    existsSync: (p) => Object.hasOwn(tree, p),
+    existsSync: (p) => Object.hasOwn(tree, key(p)),
     statSync: (p) => {
-      const entry = tree[p];
+      const entry = tree[key(p)];
       if (!entry) throw new Error(`ENOENT ${p}`);
       return { size: entry.size || 0, mtimeMs: entry.mtimeMs || 0, isDirectory: () => entry.type === 'dir' };
     },
     readdirSync: (p) => {
-      const entry = tree[p];
+      const entry = tree[key(p)];
       if (!entry || entry.type !== 'dir') throw new Error(`ENOTDIR ${p}`);
       return entry.children.map((name) => {
-        const child = tree[path.join(p, name)];
+        const child = tree[key(path.join(p, name))];
         if (!child) throw new Error(`ENOENT ${path.join(p, name)}`);
         return {
           name,

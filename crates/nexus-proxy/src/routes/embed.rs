@@ -45,13 +45,22 @@ pub async fn embed_handler(
 
     if !state.config.mock_ollama {
         // Attempt upstream forwarding
-        let upstream_url = format!("{}/api/embed", state.config.ollama_url.trim_end_matches('/'));
+        let upstream_url = format!(
+            "{}/api/embed",
+            state.config.ollama_url.trim_end_matches('/')
+        );
         let forward_body = json!({
             "model": model,
             "input": input_texts,
         });
 
-        if let Ok(resp) = state.http_client.post(&upstream_url).json(&forward_body).send().await {
+        if let Ok(resp) = state
+            .http_client
+            .post(&upstream_url)
+            .json(&forward_body)
+            .send()
+            .await
+        {
             if resp.status().is_success() {
                 if let Ok(val) = resp.json::<Value>().await {
                     return Ok(Json(val));

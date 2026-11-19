@@ -14,9 +14,7 @@ use crate::error::ProxyError;
 use crate::server::AppState;
 
 /// `GET /api/tags` handler.
-pub async fn tags_handler(
-    State(state): State<AppState>,
-) -> Result<impl IntoResponse, ProxyError> {
+pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResponse, ProxyError> {
     if !state.config.mock_ollama {
         let upstream_url = format!("{}/api/tags", state.config.ollama_url.trim_end_matches('/'));
         if let Ok(resp) = state.http_client.get(&upstream_url).send().await {

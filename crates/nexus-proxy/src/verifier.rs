@@ -26,7 +26,10 @@ pub struct Verifier;
 /// Unknown names are destructive by default; only explicitly-known local read-only
 /// adapters receive a built-in classification in the absence of a registered card.
 pub fn trusted_side_effect_level(tool_name: &str, store: &NexusStore) -> String {
-    let virtual_name = tool_name.trim().strip_prefix("virtual:").unwrap_or(tool_name.trim());
+    let virtual_name = tool_name
+        .trim()
+        .strip_prefix("virtual:")
+        .unwrap_or(tool_name.trim());
     match virtual_name {
         "task.update" => return "write".to_string(),
         "capability.find" | "artifact.query" | "memory.recall" => return "readonly".to_string(),
@@ -34,11 +37,18 @@ pub fn trusted_side_effect_level(tool_name: &str, store: &NexusStore) -> String 
     }
     let registered_card = store.get_tool_card(tool_name).ok().flatten();
     if let Ok(policy_json) = std::env::var("NEXUS_MCP_TOOL_POLICIES") {
-        if let Ok(policy) = serde_json::from_str::<std::collections::HashMap<String, String>>(&policy_json) {
+        if let Ok(policy) =
+            serde_json::from_str::<std::collections::HashMap<String, String>>(&policy_json)
+        {
             let trusted_level = policy.get(tool_name).or_else(|| {
-                registered_card.as_ref().and_then(|card| policy.get(&card.id))
+                registered_card
+                    .as_ref()
+                    .and_then(|card| policy.get(&card.id))
             });
-            return match trusted_level.map(|level| level.to_ascii_lowercase()).as_deref() {
+            return match trusted_level
+                .map(|level| level.to_ascii_lowercase())
+                .as_deref()
+            {
                 Some("readonly") => "readonly".to_string(),
                 Some("write") => "write".to_string(),
                 Some("destructive") => "destructive".to_string(),
@@ -88,7 +98,11 @@ pub fn trusted_side_effect_level(tool_name: &str, store: &NexusStore) -> String 
 /// Server-operator grants are configured outside request data. Exact tool-name
 /// matching avoids wildcard expansion and caller-controlled authorization.
 pub fn trusted_tool_grant(tool_name: &str, level: &str) -> bool {
-    if tool_name.trim().strip_prefix("virtual:").unwrap_or(tool_name.trim()) == "task.update"
+    if tool_name
+        .trim()
+        .strip_prefix("virtual:")
+        .unwrap_or(tool_name.trim())
+        == "task.update"
         && level.eq_ignore_ascii_case("write")
     {
         return true;
@@ -136,7 +150,10 @@ impl Verifier {
 
         // 2. Built-in virtual tool specific verification. Normalize the legacy
         // `virtual:` prefix before applying security checks (not just dispatch).
-        let normalized_tool = tool_name.trim().strip_prefix("virtual:").unwrap_or(tool_name.trim());
+        let normalized_tool = tool_name
+            .trim()
+            .strip_prefix("virtual:")
+            .unwrap_or(tool_name.trim());
         if normalized_tool == "task.update" {
             self.verify_task_update(args, store)?;
             return Ok(());
@@ -200,9 +217,8 @@ impl Verifier {
         args: &Value,
         schema_json: &str,
     ) -> Result<(), ProxyError> {
-        let schema: Value = serde_json::from_str(schema_json).map_err(|e| {
-            ProxyError::Validation(format!("Invalid tool card JSON Schema: {e}"))
-        })?;
+        let schema: Value = serde_json::from_str(schema_json)
+            .map_err(|e| ProxyError::Validation(format!("Invalid tool card JSON Schema: {e}")))?;
 
         // Extract inputSchema or root schema object
         let root = if let Some(input_schema) = schema.get("inputSchema") {
@@ -268,7 +284,9 @@ impl Verifier {
         let subgoal_id = obj
             .get("subgoal_id")
             .and_then(Value::as_str)
-            .ok_or_else(|| ProxyError::Validation("Missing 'subgoal_id' in task.update".to_string()))?;
+            .ok_or_else(|| {
+                ProxyError::Validation("Missing 'subgoal_id' in task.update".to_string())
+            })?;
 
         if subgoal_id.is_empty() {
             return Err(ProxyError::Validation(
@@ -306,8 +324,14 @@ impl Verifier {
                 .map(|d| d.as_millis() as i64)
                 .unwrap_or(0);
 
-            let artifact_exists = store.get_artifact(prov_id, now_ms).map(|a| a.is_some()).unwrap_or(false);
-            let node_exists = store.get_task_node(prov_id).map(|n| n.is_some()).unwrap_or(false);
+            let artifact_exists = store
+                .get_artifact(prov_id, now_ms)
+                .map(|a| a.is_some())
+                .unwrap_or(false);
+            let node_exists = store
+                .get_task_node(prov_id)
+                .map(|n| n.is_some())
+                .unwrap_or(false);
 
             if !artifact_exists && !node_exists {
                 return Err(ProxyError::Validation(format!(
@@ -325,10 +349,20 @@ impl Verifier {
             ProxyError::Validation("Arguments for artifact.query must be an object".to_string())
         })?;
 
-        if obj.get("artifact_id").and_then(Value::as_str).unwrap_or("").is_empty() {
+        if obj
+            .get("artifact_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .is_empty()
+        {
             return Err(ProxyError::Validation("Missing 'artifact_id'".to_string()));
         }
-        if obj.get("query").and_then(Value::as_str).unwrap_or("").is_empty() {
+        if obj
+            .get("query")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .is_empty()
+        {
             return Err(ProxyError::Validation("Missing 'query'".to_string()));
         }
 
@@ -359,8 +393,15 @@ impl Verifier {
             ProxyError::Validation("Arguments for memory.recall must be an object".to_string())
         })?;
 
-        if obj.get("query").and_then(Value::as_str).unwrap_or("").is_empty() {
-            return Err(ProxyError::Validation("Missing 'query' for memory.recall".to_string()));
+        if obj
+            .get("query")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .is_empty()
+        {
+            return Err(ProxyError::Validation(
+                "Missing 'query' for memory.recall".to_string(),
+            ));
         }
 
         Ok(())

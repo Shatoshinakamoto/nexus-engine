@@ -228,9 +228,8 @@ impl TierPlanner {
                     .or(manifest.architecture.num_experts_per_tok)
                     .unwrap_or(1)
                     .min(n_exp);
-                let active_experts = ((expert_total_bytes as f64) * (top_k as f64)
-                    / (n_exp as f64))
-                    .round() as u64;
+                let active_experts =
+                    ((expert_total_bytes as f64) * (top_k as f64) / (n_exp as f64)).round() as u64;
                 active_layer_bytes = active_layer_bytes.saturating_add(active_experts);
             } else {
                 active_layer_bytes = active_layer_bytes.saturating_add(expert_total_bytes);
@@ -243,7 +242,9 @@ impl TierPlanner {
         let shared_bytes = disk_footprint_bytes.saturating_sub(assigned_layer_bytes);
         let estimated_active_bytes_per_token = layer_metrics
             .iter()
-            .fold(shared_bytes, |acc, (_, _, active)| acc.saturating_add(*active));
+            .fold(shared_bytes, |acc, (_, _, active)| {
+                acc.saturating_add(*active)
+            });
 
         let active_param_ratio = if disk_footprint_bytes > 0 {
             ((estimated_active_bytes_per_token as f64) / (disk_footprint_bytes as f64))
@@ -292,7 +293,10 @@ impl TierPlanner {
                 remaining_gpu = remaining_gpu.saturating_sub(total_layer_bytes);
                 gpu_layers += 1;
                 LayerResidency::GpuCompute
-            } else if total_layer_bytes <= remaining_ram && total_layer_bytes > 0 && ram_budget_bytes > 0 {
+            } else if total_layer_bytes <= remaining_ram
+                && total_layer_bytes > 0
+                && ram_budget_bytes > 0
+            {
                 remaining_ram = remaining_ram.saturating_sub(total_layer_bytes);
                 pinned_bytes = pinned_bytes.saturating_add(total_layer_bytes);
                 pinned_layers += 1;
@@ -367,9 +371,8 @@ fn probe_system_ram() -> (u64, u64) {
         }
 
         if let Some(t_kb) = total_kb {
-            let a_kb = avail_kb.unwrap_or_else(|| {
-                free_kb.saturating_add(buffers_kb).saturating_add(cached_kb)
-            });
+            let a_kb = avail_kb
+                .unwrap_or_else(|| free_kb.saturating_add(buffers_kb).saturating_add(cached_kb));
             return (t_kb.saturating_mul(1024), a_kb.saturating_mul(1024));
         }
     }

@@ -27,7 +27,11 @@ pub struct CliArgs {
     pub port: u16,
 
     /// Upstream Ollama base URL (default: http://127.0.0.1:11434)
-    #[arg(long, default_value = "http://127.0.0.1:11434", env = "NEXUS_OLLAMA_URL")]
+    #[arg(
+        long,
+        default_value = "http://127.0.0.1:11434",
+        env = "NEXUS_OLLAMA_URL"
+    )]
     pub ollama_url: String,
 
     /// Path to SQLite database state file (default: ./nexus_state.db)

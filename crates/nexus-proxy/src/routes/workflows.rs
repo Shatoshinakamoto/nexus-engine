@@ -70,11 +70,16 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 completed_steps: idx,
                 paused_at_step: Some(idx),
                 results,
-                error: Some(format!("Step {idx} is not an exact registered Gateway tool ID")),
+                error: Some(format!(
+                    "Step {idx} is not an exact registered Gateway tool ID"
+                )),
             };
         }
 
-        let policy_name = card.as_ref().map(|registered| registered.id.as_str()).unwrap_or(tool_name);
+        let policy_name = card
+            .as_ref()
+            .map(|registered| registered.id.as_str())
+            .unwrap_or(tool_name);
         let side_effect_level = trusted_side_effect_level(policy_name, &state.store);
         if !trusted_tool_grant(policy_name, &side_effect_level) && side_effect_level != "readonly" {
             return WorkflowResponse {
@@ -115,12 +120,8 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 &state.verifier,
             )
         } else {
-            match execute_gateway_tool(
-                tool_req,
-                card.expect("validated registered tool"),
-                state,
-            )
-            .await
+            match execute_gateway_tool(tool_req, card.expect("validated registered tool"), state)
+                .await
             {
                 Ok(response) => response,
                 Err(error) => {
@@ -140,7 +141,11 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             }
         };
 
-        let status = if step_resp.success { "completed" } else { "failed" };
+        let status = if step_resp.success {
+            "completed"
+        } else {
+            "failed"
+        };
         let _ = state.store.upsert_task_node(&TaskNode {
             id: format!("wf-node-{session_id}-{idx}"),
             session_id: session_id.clone(),

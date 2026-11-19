@@ -529,7 +529,8 @@ pub fn matvec_q8_0_scalar(
     x: &[f32],
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
-    let (blocks_per_row, row_bytes) = validate_q8_0_args(rows, cols, data.len(), x.len(), out.len())?;
+    let (blocks_per_row, row_bytes) =
+        validate_q8_0_args(rows, cols, data.len(), x.len(), out.len())?;
 
     for r in 0..rows {
         let row_data = &data[r * row_bytes..(r + 1) * row_bytes];
@@ -557,7 +558,8 @@ pub fn matvec_q8_0_dispatch(
     x: &[f32],
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
-    let (blocks_per_row, row_bytes) = validate_q8_0_args(rows, cols, data.len(), x.len(), out.len())?;
+    let (blocks_per_row, row_bytes) =
+        validate_q8_0_args(rows, cols, data.len(), x.len(), out.len())?;
 
     #[cfg(target_arch = "x86_64")]
     {
@@ -862,9 +864,7 @@ mod tests {
             let weights: Vec<f32> = (0..rows * cols)
                 .map(|i| (((i * 37 + 11) % 23) as f32 - 11.0) * 0.15)
                 .collect();
-            let x: Vec<f32> = (0..cols)
-                .map(|i| ((i as f32) * 0.31).sin() * 2.0)
-                .collect();
+            let x: Vec<f32> = (0..cols).map(|i| ((i as f32) * 0.31).sin() * 2.0).collect();
             let q = GroupedTernaryMatrix::quantize(rows, cols, group_size, &weights).unwrap();
 
             let mut out_scalar = vec![0.0f32; rows];
@@ -912,8 +912,10 @@ mod tests {
         let mut out_scalar = vec![99.0f32; rows];
         let mut out_simd = vec![99.0f32; rows];
 
-        matmul_grouped_ternary_scalar(rows, cols, 32, &scales, &packed, &x, &mut out_scalar).unwrap();
-        matmul_grouped_ternary_dispatch(rows, cols, 32, &scales, &packed, &x, &mut out_simd).unwrap();
+        matmul_grouped_ternary_scalar(rows, cols, 32, &scales, &packed, &x, &mut out_scalar)
+            .unwrap();
+        matmul_grouped_ternary_dispatch(rows, cols, 32, &scales, &packed, &x, &mut out_simd)
+            .unwrap();
         assert_eq!(out_scalar, vec![0.0; rows]);
         assert_eq!(out_simd, vec![0.0; rows]);
     }

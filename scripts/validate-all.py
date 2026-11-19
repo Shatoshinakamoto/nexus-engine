@@ -44,6 +44,11 @@ def first_command(*names: str) -> str | None:
     return None
 
 
+def windows_batch_invocation(command: list[str], comspec: str) -> list[str]:
+    """Build a cmd.exe invocation that preserves quoted paths with spaces."""
+    return [comspec, "/d", "/c", "call", *command]
+
+
 class ValidationRun:
     def __init__(self, output: Path, *, stream: bool = True) -> None:
         self.output = output
@@ -89,12 +94,14 @@ class ValidationRun:
             log_path.write_text(reason + "\n", encoding="utf-8")
             return self.record(name, display, "blocked", 127, started, 0, log_name, reason)
         if os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"}:
-            # Windows batch shims (notably npm.cmd) must be invoked through cmd.exe.
-            command = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", subprocess.list2cmdline(command)]
-        print(f"\n=== {name} ===\n$ {' '.join(command)}", flush=True)
+            # CALL makes cmd.exe handle quoted batch paths containing spaces;
+            # /s is deliberately omitted because it strips the protective quotes.
+            command = windows_batch_invocation(command, os.environ.get("COMSPEC", "cmd.exe"))
+        command_display = subprocess.list2cmdline(command) if os.name == "nt" else " ".join(command)
+        print(f"\n=== {name} ===\n$ {command_display}", flush=True)
         try:
             with log_path.open("w", encoding="utf-8", errors="replace") as log:
-                log.write(f"# Started UTC: {started}\n# Working directory: {ROOT}\n# Command: {' '.join(command)}\n\n")
+                log.write(f"# Started UTC: {started}\n# Working directory: {ROOT}\n# Command: {command_display}\n\n")
                 proc = subprocess.Popen(
                     command,
                     cwd=ROOT,
@@ -192,6 +199,27 @@ def main() -> int:
     cargo = first_command("cargo", "cargo.exe")
     rustc = first_command("rustc", "rustc.exe")
     py_launcher = first_command("py", "py.exe")
+    git_worktree = False
+    git_metadata_reason: str | None = None
+    if git := first_command("git", "git.exe"):
+        git_probe = subprocess.run(
+            [git, "rev-parse", "--show-toplevel"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if git_probe.returncode == 0:
+            try:
+                git_worktree = Path(git_probe.stdout.strip()).resolve() == ROOT.resolve()
+            except OSError:
+                git_worktree = False
+        if not git_worktree:
+            git_metadata_reason = "The validation folder is not the root of a Git worktree."
+    else:
+        git_metadata_reason = "Git executable was not found."
 
     env_info = {
         "generated_at_utc": utc_now(),
@@ -203,8 +231,13 @@ def main() -> int:
     }
 
     try:
-        runner.step("git-branch", ["git", "status", "--short", "--branch"])
-        runner.step("git-commit", ["git", "rev-parse", "HEAD"])
+        if git_worktree:
+            runner.step("git-branch", ["status", "--short", "--branch"], executable=git)
+            runner.step("git-commit", ["rev-parse", "HEAD"], executable=git)
+        else:
+            reason = git_metadata_reason or "Git metadata is unavailable."
+            runner.record("git-branch", [git or "git", "status", "--short", "--branch"], "blocked", 127, utc_now(), 0, "01-git-branch.log", reason)
+            runner.record("git-commit", [git or "git", "rev-parse", "HEAD"], "blocked", 127, utc_now(), 0, "02-git-commit.log", reason)
         if node:
             runner.step("node-version", ["--version"], executable=node)
         if npm:
@@ -238,6 +271,7 @@ def main() -> int:
 
         # Python syntax, contracts, coverage and Track 2 CLI fixtures.
         runner.step("python-compileall", ["-m", "compileall", "-q", "tests/e2e", "tests/security", "research/weight-compiler", "scripts"], executable=python_cmd)
+        runner.step("live-model-validation-unit-tests", ["tests/test_live_model_validation.py"], executable=python_cmd)
         runner.step("coverage-audit", ["scripts/coverage-audit.py", "--check"], executable=python_cmd)
         runner.step("e2e-suite-structure", ["tests/e2e/run_e2e.py", "--validate-suite"], executable=python_cmd)
 
@@ -327,14 +361,17 @@ def main() -> int:
     finally:
         statuses = [row["status"] for row in runner.results]
         overall = "failed" if "failed" in statuses or overall_error else "blocked" if "blocked" in statuses else "passed"
-        try:
-            branch_proc = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True, check=False)
-            commit_proc = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
-            env_info["branch"] = branch_proc.stdout.strip() or "unknown"
-            env_info["commit"] = commit_proc.stdout.strip() or "unknown"
-            env_info["worktree_status"] = subprocess.run(["git", "status", "--short"], cwd=ROOT, capture_output=True, text=True, check=False).stdout
-        except OSError:
-            pass
+        if git_worktree:
+            try:
+                branch_proc = subprocess.run([git, "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True, check=False)
+                commit_proc = subprocess.run([git, "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
+                env_info["branch"] = branch_proc.stdout.strip() or "unknown"
+                env_info["commit"] = commit_proc.stdout.strip() or "unknown"
+                env_info["worktree_status"] = subprocess.run([git, "status", "--short"], cwd=ROOT, capture_output=True, text=True, check=False).stdout
+            except OSError:
+                pass
+        else:
+            env_info["git_metadata"] = git_metadata_reason or "unavailable"
         summary = {
             "suite": "NEXUS Engine all-language validation bundle",
             "status": overall,

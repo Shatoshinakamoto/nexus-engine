@@ -40,9 +40,7 @@
 use std::collections::BTreeSet;
 
 use nexus_airlock::{estimate_tokens, Airlock, AirlockError};
-use nexus_store::{
-    compute_deterministic_embedding, NexusStore, StoreError, TaskEdge, TaskNode,
-};
+use nexus_store::{compute_deterministic_embedding, NexusStore, StoreError, TaskEdge, TaskNode};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -654,7 +652,8 @@ impl ContextPacker {
             "- [VirtualTool] task.update(subgoal_id: string, status: string, distilled_summary: string, provenance_id?: string) -> updates Task Graph & scrubs Working Memory".to_string(),
         ];
 
-        let top_tools = store.route_tools(active_query, Some(&query_emb), self.config.top_k_tools)?;
+        let top_tools =
+            store.route_tools(active_query, Some(&query_emb), self.config.top_k_tools)?;
         for t in &top_tools {
             tool_lines.push(format!(
                 "- [ToolCard id={} effect={} tags={}]: {} — {}",
@@ -827,7 +826,10 @@ impl ContextPacker {
         airlock: &Airlock,
         now_ms: i64,
     ) -> Result<VirtualToolResponse, PackerError> {
-        let normalized_name = tool_name.trim().strip_prefix("virtual:").unwrap_or(tool_name.trim());
+        let normalized_name = tool_name
+            .trim()
+            .strip_prefix("virtual:")
+            .unwrap_or(tool_name.trim());
 
         match normalized_name {
             "capability.find" => {
@@ -931,7 +933,8 @@ impl ContextPacker {
                     .unwrap_or(self.config.episodic_recall_budget_tokens);
 
                 let emb = compute_deterministic_embedding(query, self.config.embedding_dims);
-                let mut memories = store.recall_memories(Some(session_id), query, Some(&emb), budget_tokens)?;
+                let mut memories =
+                    store.recall_memories(Some(session_id), query, Some(&emb), budget_tokens)?;
                 if memories.is_empty() {
                     memories = store.recall_memories(None, query, Some(&emb), budget_tokens)?;
                 }
@@ -1114,7 +1117,10 @@ fn extract_high_signal_tokens(text: &str) -> Vec<String> {
     // 2. Scan whitespace tokens for file paths, identifiers, numbers, and error codes.
     for raw_tok in text.split_whitespace() {
         let tok = raw_tok.trim_matches(|c: char| {
-            matches!(c, ',' | ';' | '(' | ')' | '[' | ']' | '{' | '}' | '"' | '\'')
+            matches!(
+                c,
+                ',' | ';' | '(' | ')' | '[' | ']' | '{' | '}' | '"' | '\''
+            )
         });
         if tok.is_empty() || tok.len() > 100 {
             continue;
@@ -1218,7 +1224,10 @@ mod tests {
         // Verify deterministic 6-section ordering inside full_prompt.
         let idx1 = p2.full_prompt.find("[SYSTEM_INSTRUCTIONS]").expect("s1");
         let idx2 = p2.full_prompt.find("[GOAL_AND_CONSTRAINTS]").expect("s2");
-        let idx3 = p2.full_prompt.find("[STABLE_TASK_GRAPH_SLICE]").expect("s3");
+        let idx3 = p2
+            .full_prompt
+            .find("[STABLE_TASK_GRAPH_SLICE]")
+            .expect("s3");
         let idx4 = p2.full_prompt.find("[EPISODIC_CONCEPTS]").expect("s4");
         let idx5 = p2.full_prompt.find("[AVAILABLE_TOOL_ENGRAMS]").expect("s5");
         let idx6 = p2.full_prompt.find("[DYNAMIC_WORKING_MEMORY]").expect("s6");
@@ -1240,7 +1249,8 @@ mod tests {
 
         // Push 600 words of low-signal filler across old turns to exceed the 500-word budget.
         for i in 0..6 {
-            let filler = "verbose narrative discussion about general background context ".repeat(15);
+            let filler =
+                "verbose narrative discussion about general background context ".repeat(15);
             packer.push_message(format!("filler-{i}"), "user", filler, None);
         }
 
@@ -1263,10 +1273,14 @@ mod tests {
         );
 
         // High-signal tokens from pruned turn-signal and latest error must be preserved!
-        assert!(packed.dynamic_working_memory.contains("/home/app/src/config.rs"));
+        assert!(packed
+            .dynamic_working_memory
+            .contains("/home/app/src/config.rs"));
         assert!(packed.dynamic_working_memory.contains("max_retry_limit_v2"));
         assert!(packed.dynamic_working_memory.contains("11435"));
-        assert!(packed.dynamic_working_memory.contains("`let max_retry = 3;`"));
+        assert!(packed
+            .dynamic_working_memory
+            .contains("`let max_retry = 3;`"));
         assert!(packed.dynamic_working_memory.contains("ECONNREFUSED"));
     }
 
@@ -1357,10 +1371,7 @@ mod tests {
 
         assert!(resp.success);
         assert_eq!(resp.scrubbed_turns_count, 2);
-        assert_eq!(
-            resp.created_fact_node_id.as_deref(),
-            Some("fact:sub-auth")
-        );
+        assert_eq!(resp.created_fact_node_id.as_deref(), Some("fact:sub-auth"));
 
         // Only `sub-other` turn remains in active working memory.
         assert_eq!(packer.working_memory().len(), 1);
@@ -1431,7 +1442,9 @@ mod tests {
             .pack_prompt("sess-cap", "run sql query", &store)
             .expect("pack_prompt");
         assert_eq!(packed.mounted_tool_schemas.len(), 1);
-        assert!(packed.available_tool_engrams.contains("[MountedSchema id=db:sql_query]"));
+        assert!(packed
+            .available_tool_engrams
+            .contains("[MountedSchema id=db:sql_query]"));
     }
 
     #[test]

@@ -474,9 +474,7 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
                                     let dl = d * (sc & 0xf) as f32;
                                     let ml = dmin * (sc >> 4) as f32;
                                     for l in 0..16 {
-                                        y[yi] = dl
-                                            * ((q[l + 16 * half] >> shift) & 3) as f32
-                                            - ml;
+                                        y[yi] = dl * ((q[l + 16 * half] >> shift) & 3) as f32 - ml;
                                         yi += 1;
                                     }
                                 }
@@ -577,9 +575,11 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
                             for l in 0..32 {
                                 let is = l / 16;
                                 let q1 = ((ql[l] & 0xf) | ((qh[l] & 3) << 4)) as i32 - 32;
-                                let q2 = ((ql[l + 32] & 0xf) | (((qh[l] >> 2) & 3) << 4)) as i32 - 32;
+                                let q2 =
+                                    ((ql[l + 32] & 0xf) | (((qh[l] >> 2) & 3) << 4)) as i32 - 32;
                                 let q3 = ((ql[l] >> 4) | (((qh[l] >> 4) & 3) << 4)) as i32 - 32;
-                                let q4 = ((ql[l + 32] >> 4) | (((qh[l] >> 6) & 3) << 4)) as i32 - 32;
+                                let q4 =
+                                    ((ql[l + 32] >> 4) | (((qh[l] >> 6) & 3) << 4)) as i32 - 32;
                                 yy[l] = d * (sc[is] as i8) as f32 * q1 as f32;
                                 yy[l + 32] = d * (sc[is + 2] as i8) as f32 * q2 as f32;
                                 yy[l + 64] = d * (sc[is + 4] as i8) as f32 * q3 as f32;
@@ -652,7 +652,15 @@ mod tests {
 
     #[test]
     fn f16_roundtrip_and_specials() {
-        for &v in &[0.0f32, 1.0, -2.5, 0.333251953125, 65504.0, 6.1035156e-5, 5.9604645e-8] {
+        for &v in &[
+            0.0f32,
+            1.0,
+            -2.5,
+            0.333251953125,
+            65504.0,
+            6.1035156e-5,
+            5.9604645e-8,
+        ] {
             assert_eq!(f16_to_f32(f32_to_f16(v)), v, "value {v}");
         }
         assert!(f16_to_f32(f32_to_f16(f32::NAN)).is_nan());
@@ -711,7 +719,7 @@ mod tests {
         let mut b = vec![0u8; 144];
         b[0..2].copy_from_slice(&f32_to_f16(0.5).to_le_bytes()); // d
         b[2..4].copy_from_slice(&f32_to_f16(0.25).to_le_bytes()); // dmin
-        // scales for sub-blocks 0 and 1: sc=2,m=4 / sc=3,m=1 ; others zero
+                                                                  // scales for sub-blocks 0 and 1: sc=2,m=4 / sc=3,m=1 ; others zero
         b[4] = 2;
         b[4 + 1] = 3;
         b[4 + 4] = 4;

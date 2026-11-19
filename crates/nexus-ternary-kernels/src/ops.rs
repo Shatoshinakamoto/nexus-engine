@@ -417,9 +417,7 @@ pub fn moe_topk_select(logits: &[f32], top_k: usize) -> Vec<(usize, f32)> {
     softmax_inplace(&mut probs);
 
     let mut indexed: Vec<(usize, f32)> = probs.into_iter().enumerate().collect();
-    indexed.sort_by(|a, b| {
-        b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0))
-    });
+    indexed.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
 
     let k = top_k.min(indexed.len());
     indexed.truncate(k);
@@ -650,11 +648,11 @@ mod tests {
         let q = [1.0f32, 0.0, 0.0, 1.0];
         let k_cache = [
             1.0f32, 0.0, // t=0
-            0.0, 1.0,    // t=1
+            0.0, 1.0, // t=1
         ];
         let v_cache = [
             10.0f32, 20.0, // t=0
-            30.0, 40.0,    // t=1
+            30.0, 40.0, // t=1
         ];
         let mut out = [0.0f32; 4];
         gqa_attention_step(&q, &k_cache, &v_cache, 2, 2, 1, 2, &mut out).unwrap();

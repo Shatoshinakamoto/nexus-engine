@@ -163,10 +163,12 @@ impl QuantizedTernaryMatrix {
             return Err(TernaryError::ZeroDimensions { rows, cols });
         }
 
-        let n = rows.checked_mul(cols).ok_or(TernaryError::WeightLengthMismatch {
-            expected: usize::MAX,
-            found: weights.len(),
-        })?;
+        let n = rows
+            .checked_mul(cols)
+            .ok_or(TernaryError::WeightLengthMismatch {
+                expected: usize::MAX,
+                found: weights.len(),
+            })?;
 
         if weights.len() != n {
             return Err(TernaryError::WeightLengthMismatch {
@@ -324,10 +326,26 @@ impl QuantizedTernaryMatrix {
                     let s2 = (byte_val >> 4) & 0b11;
                     let s3 = (byte_val >> 6) & 0b11;
 
-                    if s0 == 0b01 { accum0 += x[c0]; } else if s0 == 0b10 { accum0 -= x[c0]; }
-                    if s1 == 0b01 { accum1 += x[c0 + 1]; } else if s1 == 0b10 { accum1 -= x[c0 + 1]; }
-                    if s2 == 0b01 { accum2 += x[c0 + 2]; } else if s2 == 0b10 { accum2 -= x[c0 + 2]; }
-                    if s3 == 0b01 { accum3 += x[c0 + 3]; } else if s3 == 0b10 { accum3 -= x[c0 + 3]; }
+                    if s0 == 0b01 {
+                        accum0 += x[c0];
+                    } else if s0 == 0b10 {
+                        accum0 -= x[c0];
+                    }
+                    if s1 == 0b01 {
+                        accum1 += x[c0 + 1];
+                    } else if s1 == 0b10 {
+                        accum1 -= x[c0 + 1];
+                    }
+                    if s2 == 0b01 {
+                        accum2 += x[c0 + 2];
+                    } else if s2 == 0b10 {
+                        accum2 -= x[c0 + 2];
+                    }
+                    if s3 == 0b01 {
+                        accum3 += x[c0 + 3];
+                    } else if s3 == 0b10 {
+                        accum3 -= x[c0 + 3];
+                    }
                 }
 
                 y[r] = ((accum0 + accum1) + (accum2 + accum3)) * alpha;
@@ -348,16 +366,36 @@ impl QuantizedTernaryMatrix {
                     let v2 = self.get_value(row_offset + c + 2);
                     let v3 = self.get_value(row_offset + c + 3);
 
-                    if v0 == TernaryValue::PosOne { accum0 += x[c]; } else if v0 == TernaryValue::NegOne { accum0 -= x[c]; }
-                    if v1 == TernaryValue::PosOne { accum1 += x[c + 1]; } else if v1 == TernaryValue::NegOne { accum1 -= x[c + 1]; }
-                    if v2 == TernaryValue::PosOne { accum2 += x[c + 2]; } else if v2 == TernaryValue::NegOne { accum2 -= x[c + 2]; }
-                    if v3 == TernaryValue::PosOne { accum3 += x[c + 3]; } else if v3 == TernaryValue::NegOne { accum3 -= x[c + 3]; }
+                    if v0 == TernaryValue::PosOne {
+                        accum0 += x[c];
+                    } else if v0 == TernaryValue::NegOne {
+                        accum0 -= x[c];
+                    }
+                    if v1 == TernaryValue::PosOne {
+                        accum1 += x[c + 1];
+                    } else if v1 == TernaryValue::NegOne {
+                        accum1 -= x[c + 1];
+                    }
+                    if v2 == TernaryValue::PosOne {
+                        accum2 += x[c + 2];
+                    } else if v2 == TernaryValue::NegOne {
+                        accum2 -= x[c + 2];
+                    }
+                    if v3 == TernaryValue::PosOne {
+                        accum3 += x[c + 3];
+                    } else if v3 == TernaryValue::NegOne {
+                        accum3 -= x[c + 3];
+                    }
                     c += 4;
                 }
 
                 while c < cols {
                     let v = self.get_value(row_offset + c);
-                    if v == TernaryValue::PosOne { accum0 += x[c]; } else if v == TernaryValue::NegOne { accum0 -= x[c]; }
+                    if v == TernaryValue::PosOne {
+                        accum0 += x[c];
+                    } else if v == TernaryValue::NegOne {
+                        accum0 -= x[c];
+                    }
                     c += 1;
                 }
 
@@ -571,7 +609,11 @@ mod tests {
 
     #[test]
     fn test_ternary_two_bit_roundtrip() {
-        for v in [TernaryValue::NegOne, TernaryValue::Zero, TernaryValue::PosOne] {
+        for v in [
+            TernaryValue::NegOne,
+            TernaryValue::Zero,
+            TernaryValue::PosOne,
+        ] {
             assert_eq!(TernaryValue::from_two_bit_code(v.to_two_bit_code()), v);
         }
         assert_eq!(TernaryValue::from_two_bit_code(0b11), TernaryValue::Zero);

@@ -193,13 +193,7 @@ pub fn compile_safetensors(
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
         let weights_f32 = st.read_tensor_f32_by_info(info)?;
 
-        let encoded = encode_tensor(
-            &canon_name,
-            role_str,
-            &info.shape,
-            &weights_f32,
-            opts,
-        )?;
+        let encoded = encode_tensor(&canon_name, role_str, &info.shape, &weights_f32, opts)?;
         staging.push_tensor(
             canon_name.clone(),
             info.shape.clone(),
@@ -284,10 +278,7 @@ pub fn compile_auto(
         if p.join("manifests").is_dir() && p.join("blobs").is_dir() {
             let models = list_ollama_models(p)?;
             let first = models.first().ok_or_else(|| {
-                Error::NotFound(format!(
-                    "no Ollama models found in store '{}'",
-                    p.display()
-                ))
+                Error::NotFound(format!("no Ollama models found in store '{}'", p.display()))
             })?;
             return compile_ollama_model(p, &first.full_ref, output, opts);
         }

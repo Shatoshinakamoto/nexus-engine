@@ -49,6 +49,11 @@ def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def console_compatible_text(text: str, encoding: str) -> str:
+    """Replace characters a legacy console cannot display without touching logs."""
+    return text.encode(encoding, errors="replace").decode(encoding, errors="replace")
+
+
 def model_binaries(name: str) -> list[Path]:
     suffix = ".exe" if os.name == "nt" else ""
     return [ROOT / "target" / profile / f"{name}{suffix}" for profile in ("release", "debug")]
@@ -149,9 +154,11 @@ def request_streaming_chat(base_url: str, model: str, prompt: str, timeout: floa
 
 
 def marker_present(text: str, expected: str) -> bool:
-    if expected != "4":
-        return expected.casefold() in text.casefold()
-    return re.search(r"(?<!\d)4(?!\d)", text) is not None
+    # Numeric smoke outputs must match a complete number: accepting "42" inside
+    # "142" made a previously failing arithmetic run look successful.
+    if expected.isdigit():
+        return re.search(rf"(?<![\w.+-]){re.escape(expected)}(?![\w.+-])", text) is not None
+    return expected.casefold() in text.casefold()
 
 
 def append_check(checks: list[dict[str, Any]], name: str, status: str, **details: Any) -> None:
@@ -188,7 +195,11 @@ def run_logged(name: str, command: list[str], out: Path, *, timeout: int = 3600,
         output = f"Could not start command: {exc}\n"
         code = 127
     log.write_text(f"# Command: {printable}\n# Exit code: {code}\n\n{output}", encoding="utf-8")
-    print(output[-6000:], end="" if output.endswith("\n") else "\n", flush=True)
+    # Preserve the full UTF-8 log, but don't let a legacy Windows console
+    # encoding (for example cp1252) crash the runner on model output like Ċ.
+    console_encoding = sys.stdout.encoding or "utf-8"
+    console_output = console_compatible_text(output[-6000:], console_encoding)
+    print(console_output, end="" if output.endswith("\n") else "\n", flush=True)
     return code, output
 
 

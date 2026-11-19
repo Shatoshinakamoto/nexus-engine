@@ -397,7 +397,11 @@ impl NexusPayloadStaging {
     /// Finalizes the `.nexus` v1 binary file by writing the 64-byte header,
     /// JSON manifest, 64-byte padding, and streaming the staged payload bytes,
     /// then removes the temporary staging file.
-    pub fn finalize(mut self, final_output: &Path, manifest: &NexusManifest) -> Result<NexusHeader> {
+    pub fn finalize(
+        mut self,
+        final_output: &Path,
+        manifest: &NexusManifest,
+    ) -> Result<NexusHeader> {
         if let Some(mut w) = self.writer.take() {
             w.flush()?;
         }

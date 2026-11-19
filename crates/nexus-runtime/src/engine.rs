@@ -331,11 +331,7 @@ impl NexusEngine {
                         ))
                     })?;
                     kv_caches.push(None);
-                    ssm_states.push(Some(SsmLayerState::new(
-                        sw.d_inner,
-                        sw.d_conv,
-                        sw.d_state,
-                    )?));
+                    ssm_states.push(Some(SsmLayerState::new(sw.d_inner, sw.d_conv, sw.d_state)?));
                 }
             }
         }
@@ -446,13 +442,12 @@ impl NexusEngine {
         rmsnorm(&hidden, out_norm, arch.rms_norm_eps, &mut norm_buf)?;
 
         // 4. LM head projection (`output.weight` or tied `token_embd.weight`) -> logits [vocab_size].
-        let lm_head_name = if !arch.tie_word_embeddings
-            && self.file.tensor_entry("output.weight").is_some()
-        {
-            "output.weight"
-        } else {
-            "token_embd.weight"
-        };
+        let lm_head_name =
+            if !arch.tie_word_embeddings && self.file.tensor_entry("output.weight").is_some() {
+                "output.weight"
+            } else {
+                "token_embd.weight"
+            };
         let mut logits = vec![0.0f32; vocab_size];
         matvec_tensor(&self.file, lm_head_name, &norm_buf, &mut logits)?;
 
@@ -500,7 +495,10 @@ impl NexusEngine {
         }
 
         let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
-            RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index))
+            RuntimeError::Format(format!(
+                "missing KV cache for attention layer {}",
+                layer.index
+            ))
         })?;
         kv_cache.append(&k, &v)?;
 
@@ -653,7 +651,12 @@ impl NexusEngine {
 
         let d_inner = sw.d_inner;
         let mut xz = vec![0.0f32; 2 * d_inner];
-        matvec_tensor(&self.file, require_role(layer, "in_proj")?, norm_buf, &mut xz)?;
+        matvec_tensor(
+            &self.file,
+            require_role(layer, "in_proj")?,
+            norm_buf,
+            &mut xz,
+        )?;
         let (x_branch, z_branch) = xz.split_at(d_inner);
 
         let mut ssm_out = vec![0.0f32; d_inner];
@@ -817,9 +820,10 @@ impl NexusEngine {
     }
 
     fn get_norm(&self, tensor_name: &str) -> Result<&[f32]> {
-        self.norm_cache.get(tensor_name).map(Vec::as_slice).ok_or_else(|| {
-            RuntimeError::Format(format!("missing norm tensor '{tensor_name}'"))
-        })
+        self.norm_cache
+            .get(tensor_name)
+            .map(Vec::as_slice)
+            .ok_or_else(|| RuntimeError::Format(format!("missing norm tensor '{tensor_name}'")))
     }
 
     fn tensor_out_rows(&self, tensor_name: &str) -> Result<usize> {
@@ -842,12 +846,7 @@ impl NexusEngine {
 /// # Security
 /// Validates 2D tensor shape parity (`out.len() == rows`, `x.len() == cols`) prior
 /// to dispatching to Track 2 SIMD/scalar kernels (`CWE-125`).
-pub fn matvec_tensor(
-    nf: &NexusFile,
-    tensor_name: &str,
-    x: &[f32],
-    out: &mut [f32],
-) -> Result<()> {
+pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f32]) -> Result<()> {
     let entry = nf.tensor_entry(tensor_name).ok_or_else(|| {
         RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file"))
     })?;
@@ -948,9 +947,9 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
             let start = row
                 .checked_mul(row_bytes)
                 .ok_or_else(|| RuntimeError::Format("F32 embed offset overflow".into()))?;
-            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
-                RuntimeError::Format("F32 embedding row out of bounds".into())
-            })?;
+            let slice = raw
+                .get(start..start + row_bytes)
+                .ok_or_else(|| RuntimeError::Format("F32 embedding row out of bounds".into()))?;
             for (dst, chunk) in out.iter_mut().zip(slice.chunks_exact(4)) {
                 *dst = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             }
@@ -963,9 +962,9 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
             let start = row
                 .checked_mul(row_bytes)
                 .ok_or_else(|| RuntimeError::Format("F16 embed offset overflow".into()))?;
-            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
-                RuntimeError::Format("F16 embedding row out of bounds".into())
-            })?;
+            let slice = raw
+                .get(start..start + row_bytes)
+                .ok_or_else(|| RuntimeError::Format("F16 embedding row out of bounds".into()))?;
             for (dst, chunk) in out.iter_mut().zip(slice.chunks_exact(2)) {
                 *dst = f16_to_f32(u16::from_le_bytes([chunk[0], chunk[1]]));
             }
@@ -980,9 +979,9 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
             let blocks = cols / 32;
             let row_bytes = blocks * 34;
             let start = row * row_bytes;
-            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
-                RuntimeError::Format("Q8_0 embedding row out of bounds".into())
-            })?;
+            let slice = raw
+                .get(start..start + row_bytes)
+                .ok_or_else(|| RuntimeError::Format("Q8_0 embedding row out of bounds".into()))?;
             for b in 0..blocks {
                 let blk = &slice[b * 34..(b + 1) * 34];
                 let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
@@ -1001,9 +1000,9 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
             let blocks = cols / 32;
             let row_bytes = blocks * 18;
             let start = row * row_bytes;
-            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
-                RuntimeError::Format("Q4_0 embedding row out of bounds".into())
-            })?;
+            let slice = raw
+                .get(start..start + row_bytes)
+                .ok_or_else(|| RuntimeError::Format("Q4_0 embedding row out of bounds".into()))?;
             for b in 0..blocks {
                 let blk = &slice[b * 18..(b + 1) * 18];
                 let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
@@ -1019,9 +1018,11 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
             let groups_per_row = cols.div_ceil(group_size);
             let row_packed_bytes = cols.div_ceil(4);
             let p_start = row * row_packed_bytes;
-            let row_p = packed.get(p_start..p_start + row_packed_bytes).ok_or_else(|| {
-                RuntimeError::Format("Ternary embedding row packed slice out of bounds".into())
-            })?;
+            let row_p = packed
+                .get(p_start..p_start + row_packed_bytes)
+                .ok_or_else(|| {
+                    RuntimeError::Format("Ternary embedding row packed slice out of bounds".into())
+                })?;
             for g in 0..groups_per_row {
                 let s_off = (row * groups_per_row + g) * 4;
                 let sb = scales_bytes.get(s_off..s_off + 4).ok_or_else(|| {

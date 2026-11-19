@@ -87,8 +87,8 @@ pub fn execute_workflow_pipeline(
 
     for (idx, step) in req.steps.iter().enumerate() {
         // 1. Ambiguity Detection
-        let is_ambiguous = step.ambiguous.unwrap_or(false)
-            || step.args.to_string().contains("<AMBIGUOUS>");
+        let is_ambiguous =
+            step.ambiguous.unwrap_or(false) || step.args.to_string().contains("<AMBIGUOUS>");
 
         if is_ambiguous {
             return WorkflowResponse {
@@ -120,7 +120,9 @@ pub fn execute_workflow_pipeline(
 
         // 3. Schema Pre-Validation via Verifier
         if let Ok(Some(card)) = store.get_tool_card(&step.tool_name) {
-            if let Err(e) = verifier.validate_args_against_schema(&step.args, &card.full_schema_json) {
+            if let Err(e) =
+                verifier.validate_args_against_schema(&step.args, &card.full_schema_json)
+            {
                 return WorkflowResponse {
                     status: "failed".to_string(),
                     completed_steps: idx,
@@ -163,14 +165,8 @@ pub fn execute_workflow_pipeline(
             simulate_failure: None,
         };
 
-        let step_resp = execute_tool_pipeline(
-            tool_req,
-            store,
-            airlock,
-            cache,
-            failure_memory,
-            verifier,
-        );
+        let step_resp =
+            execute_tool_pipeline(tool_req, store, airlock, cache, failure_memory, verifier);
 
         // Record execution node into task_nodes
         let node_id = format!("wf-node-{}-{idx}", session_id);

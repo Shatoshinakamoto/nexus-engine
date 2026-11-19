@@ -188,7 +188,11 @@ impl ToolCache {
         subgoal_id: &str,
         tool_name: &str,
     ) -> Option<CachedToolResult> {
-        let key = (session_id.to_string(), subgoal_id.to_string(), tool_name.to_string());
+        let key = (
+            session_id.to_string(),
+            subgoal_id.to_string(),
+            tool_name.to_string(),
+        );
         let map = self.subgoal_calls.read().ok()?;
         map.get(&key).cloned()
     }
@@ -201,7 +205,11 @@ impl ToolCache {
         tool_name: &str,
         result: CachedToolResult,
     ) {
-        let key = (session_id.to_string(), subgoal_id.to_string(), tool_name.to_string());
+        let key = (
+            session_id.to_string(),
+            subgoal_id.to_string(),
+            tool_name.to_string(),
+        );
         if let Ok(mut map) = self.subgoal_calls.write() {
             map.insert(key, result);
         }
