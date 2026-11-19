@@ -37,7 +37,7 @@ in CI before any build.
 
 ```bash
 cargo build --release --workspace   # Rust binaries -> target/release/
-npm install && npm run build        # TypeScript dist/ entrypoints
+npm ci && npm run build        # TypeScript dist/ entrypoints
 
 python3 tests/e2e/run_e2e.py --tier 1
 python3 tests/e2e/run_e2e.py --tier 2
