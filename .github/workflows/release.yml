@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build release artifacts for (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-binaries:
+    name: Binaries (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x86_64
+            archive: tar.gz
+          - os: macos-latest
+            target: macos-aarch64
+            archive: tar.gz
+          - os: windows-latest
+            target: windows-x86_64
+            archive: zip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build release binaries
+        run: cargo build --release --workspace
+
+      - name: Package (unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG="nexus-engine-${{ matrix.target }}"
+          mkdir -p "dist/$PKG/bin"
+          cp target/release/nexus-proxy "dist/$PKG/bin/"
+          cp target/release/nexus-ir "dist/$PKG/bin/" 2>/dev/null || true
+          cp target/release/nexus-ternary-kernels "dist/$PKG/bin/nexus-ternary" 2>/dev/null || true
+          cp README.md LICENSE-MIT LICENSE-APACHE "dist/$PKG/" 2>/dev/null || true
+          tar -czf "dist/$PKG.tar.gz" -C dist "$PKG"
+          rm -rf "dist/$PKG"
+
+      - name: Package (windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $pkg = "nexus-engine-${{ matrix.target }}"
+          New-Item -ItemType Directory -Force -Path "dist/$pkg/bin" | Out-Null
+          if (Test-Path "target/release/nexus-proxy.exe") { Copy-Item "target/release/nexus-proxy.exe" "dist/$pkg/bin/" }
+          if (Test-Path "target/release/nexus-ir.exe") { Copy-Item "target/release/nexus-ir.exe" "dist/$pkg/bin/" }
+          if (Test-Path "target/release/nexus-ternary-kernels.exe") { Copy-Item "target/release/nexus-ternary-kernels.exe" "dist/$pkg/bin/nexus-ternary.exe" }
+          Copy-Item README.md "dist/$pkg/"
+          Compress-Archive -Path "dist/$pkg/*" -DestinationPath "dist/$pkg.zip"
+          Remove-Item -Recurse -Force "dist/$pkg"
+
+      - name: Upload packaged artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: build-binaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download all packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes --title "NEXUS Engine $TAG"

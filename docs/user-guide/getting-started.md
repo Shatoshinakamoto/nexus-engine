@@ -9,7 +9,7 @@ This guide walks a new user (or developer) from zero to a working NEXUS proxy in
 | Requirement | Notes |
 |-------------|-------|
 | **Rust** 1.75+ | Install via [rustup.rs](https://rustup.rs) |
-| **Node.js** 20+ | Required for the TypeScript MCP Gateway and CLI |
+| **Node.js** 22.5+ | Required for the TypeScript MCP Gateway and CLI (native `node:sqlite`) |
 | **Ollama** (optional) | Real models. You can also use mock mode for testing |
 | **Git** | To clone the repository |
 
@@ -25,10 +25,9 @@ cd nexus-engine
 # Rust side
 cargo build --release
 
-# TypeScript side (pnpm preferred)
-npm install -g pnpm
-pnpm install
-pnpm run build
+# TypeScript side (npm workspaces; lockfile is package-lock.json)
+npm install
+npm run build
 ```
 
 The release binaries will be in `target/release/`:

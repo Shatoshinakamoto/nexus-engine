@@ -10,6 +10,9 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 |---|---|
 | [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
 | [`docs/user-guide/using-with-clients.md`](./user-guide/using-with-clients.md) | How to connect Continue.dev, Open WebUI, curl, and Python clients to NEXUS. |
+| [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
+| [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
+| [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered M5 runbook: validation → build → tiers → CI → container → close-out. |
 | [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
 
 ---

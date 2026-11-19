@@ -21,8 +21,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Agent Handoff**: `HANDOFF.md` summarizing current milestone status and prioritized next actions.
 - Updated `docs/README.md` to index the new user-guide section.
 
+### Changed
+- **CI rebuilt as a real release gate** (`.github/workflows/ci.yml`): Rust release build + workspace unit tests + binary artifact, TypeScript build/tests + CLI smoke, suite validation, and a fail-independent 4-tier E2E matrix uploading JSON reports and logs.
+- **Node baseline raised to 22.5+** in `package.json`, README, CI, and guides — the gateway/CLI import native `node:sqlite`.
+- Canonical package manager is npm (`package-lock.json`); pnpm instructions removed from the README and getting-started guide.
+- `Makefile` expanded: `install`, `test-rust`, `test-js`, `validate`, `e2e`, `e2e-tier1..4`, `e2e-report`, `fmt`, `lint`, `audit`, `docker-build`, `docker-run`.
+- E2E harness paths are fully portable (`REPO_ROOT` from `__file__`, `NEXUS_E2E_SCRATCH` override); remaining antigravity-specific references removed from docs and docstrings.
+
+### Added
+- **Release workflow** (`.github/workflows/release.yml`): tagged `v*` builds package Linux/macOS/Windows binaries and publish a GitHub release with generated notes.
+- **Container stack**: multi-stage `Dockerfile` (non-root UID 10001, healthcheck, both tracks) and `docker-compose.yml` with an optional Ollama profile.
+- **Developer bootstrap**: `scripts/setup-dev.sh` (toolchain checks, npm build, `.venv` + numpy/scipy/safetensors, suite validation).
+- **Languages & governance**: `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, PR template, issue templates, `rust-toolchain.toml`, `.dockerignore`, `.github/workflows/README.md`.
+- **Track 2 documentation**: `docs/track2/README.md` (pipeline + runnable walkthrough, storage-vs-entropy bits, guarantees/limits) and `docs/track2/weight-compiler.md` (CLI, input validation, algorithm, manifest schema, calibration metrics, exit codes, performance notes).
+- **`docs/RELEASE-VALIDATION.md`**: ordered M5 runbook with triage loop, expected counts, CI/container gates, close-out steps, and known constraints.
+- `research/weight-compiler/requirements.txt` pinning numpy/scipy/safetensors.
+- npm scripts `e2e:validate`, `e2e:tier1..4`, `e2e`.
+- `.gitignore` entries for `scratch/`, `e2e-reports/`, `coverage/`, logs.
+
+### Fixed
+- Feature docs for `nexus-ir` and `nexus-ternary` now show the real CLI flags (`inspect <path>`, `route <manifest> --domain`, `quantize --rows/--cols`, `matmul --rows/--cols`).
+- Duplicate `COPY` instruction removed from the Dockerfile.
+- `tests/e2e/README.md` rewritten: the "known issue / must fix first" section is gone; it now documents prerequisites, scratch handling, filtering, and exit codes.
+
 ### Known Issues / Next
-- E2E harness paths must be fixed via `python3 scripts/fix-e2e-paths.py` before reliable multi-machine or CI runs of the 234-test suite. After the fix, execute M5 Phase 1 (tier-by-tier runs) to completion.
+- Run the 4 E2E tiers and complete M5 (see `docs/RELEASE-VALIDATION.md`).
+- GitHub Actions runs queued without a runner in the scaffolding sandbox, so the pipeline's first live run is still pending.
+- `cargo fmt`/`clippy` are informational in CI until the baseline is cleaned; tighten to blocking after M5.
 
 ---
 

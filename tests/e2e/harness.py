@@ -3,7 +3,7 @@
 @file harness.py
 @description Core test harness, registry, process manager, SQLite verifier, and binary fixture builders for NEXUS Engine E2E tests.
 @author NEXUS Engine E2E Testing Track
-@security Enforces strict scratch isolation under /home/antigravity/.gemini/jetski/scratch/e2e_runs/, parameterized SQL verification, and process cleanup.
+@security Enforces strict scratch isolation under the configured SCRATCH_BASE directory, parameterized SQL verification, and process cleanup.
 @compliance NIST SP 800-218 SSDF PW.8, NIST SP 800-53 Rev. 5 SA-11/SC-13, OWASP ASVS L2 V1/V5/V14, DISA STIG
 @cwe CWE-20, CWE-22, CWE-89, CWE-200, CWE-400, CWE-798
 
@@ -50,8 +50,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
-REPO_ROOT = Path("/home/antigravity/Shatoshinakamoto/nexus-engine")
-SCRATCH_BASE = Path("/home/antigravity/.gemini/jetski/scratch/e2e_runs")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRATCH_BASE = Path(os.environ.get("NEXUS_E2E_SCRATCH", str(REPO_ROOT / "scratch" / "e2e_runs")))
 ALL_FEATURES: List[str] = [f"F-{i:02d}" for i in range(1, 21)]
 CORE_TABLES: Tuple[str, ...] = (
     "artifacts",
@@ -1048,7 +1048,7 @@ class ProxyInstance:
 class E2ETestContext:
     """
     Isolated execution context for a single E2E test case.
-    Manages `/home/antigravity/.gemini/jetski/scratch/e2e_runs/<run_id>/<test_id>/`,
+    Manages `the configured SCRATCH_BASE directory<run_id>/<test_id>/`,
     child processes, mock HTTP servers, and SQLite state verification.
     """
 

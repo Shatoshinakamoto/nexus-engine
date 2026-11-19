@@ -2,21 +2,36 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+  NEXUS_E2E_SCRATCH: ${{ github.workspace }}/scratch/e2e_runs
 
 jobs:
-  build-and-validate:
+  # ---------------------------------------------------------------------------
+  # Rust: format, lint, compile, unit-test, and publish runtime binaries for E2E
+  # ---------------------------------------------------------------------------
+  rust:
+    name: Rust build & unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Rust
+      - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
       - name: Cache Cargo
         uses: actions/cache@v4
@@ -25,30 +40,177 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
 
-      - name: Build (release)
-        run: cargo build --release
+      - name: cargo fmt (informational until baseline is clean)
+        continue-on-error: true
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy (informational until baseline is clean)
+        continue-on-error: true
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: cargo build --release
+        run: cargo build --release --workspace
+
+      - name: cargo test --workspace
+        run: cargo test --workspace
+
+      - name: Stage runtime binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/bin
+          for bin in nexus-proxy nexus-ir nexus-ternary-kernels; do
+            if [[ -f "target/release/$bin" ]]; then
+              cp "target/release/$bin" "artifacts/bin/"
+            else
+              echo "::warning::expected binary target/release/$bin was not produced"
+            fi
+          done
+          # E2E harness resolves `nexus-ternary` (with fallback to `nexus-ternary-kernels`)
+          if [[ -f artifacts/bin/nexus-ternary-kernels ]]; then
+            cp artifacts/bin/nexus-ternary-kernels artifacts/bin/nexus-ternary
+          fi
+          ls -lh artifacts/bin
+
+      - name: Upload runtime binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-binaries
+          path: artifacts/bin
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # TypeScript: gateway, CLI, benchmark runner
+  # ---------------------------------------------------------------------------
+  js:
+    name: TypeScript build & tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
-      - name: Install pnpm
-        run: npm install -g pnpm
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
 
-      - name: Install JS deps & build packages
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Verify CLI entrypoints
         run: |
-          pnpm install
-          pnpm run build || true   # tolerate missing scripts during early CI
+          node packages/nexus-cli/dist/index.js --help
+          node benchmarks/baseline-runner/dist/index.js --help
 
-      - name: Fix E2E harness paths (portable)
-        run: python3 scripts/fix-e2e-paths.py
+  # ---------------------------------------------------------------------------
+  # Python: syntax + AST suite contract validation (fast gate)
+  # ---------------------------------------------------------------------------
+  e2e-validate:
+    name: E2E suite validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Byte-compile Python tree
+        run: python3 -m compileall -q tests/e2e research/weight-compiler scripts
 
       - name: Validate E2E suite structure
         run: python3 tests/e2e/run_e2e.py --validate-suite
 
-      # Full tier runs can be enabled later once green locally
-      # - name: E2E Tier 1
-      #   run: python3 tests/e2e/run_e2e.py --tier 1
+  # ---------------------------------------------------------------------------
+  # E2E: each tier in its own job so failures are isolated and visible
+  # ---------------------------------------------------------------------------
+  e2e:
+    name: E2E tier ${{ matrix.tier }}
+    needs: [rust, js, e2e-validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Rust toolchain (cargo metadata is exercised by F-01 tests)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Track 2 Python dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --upgrade pip
+          .venv/bin/pip install --quiet -r research/weight-compiler/requirements.txt
+
+      - name: Download runtime binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-binaries
+          path: target/release
+
+      - name: Make binaries executable
+        run: chmod +x target/release/*
+
+      - name: Install JS dependencies & build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Prepare scratch directory
+        run: mkdir -p "$NEXUS_E2E_SCRATCH"
+
+      - name: Run E2E tier ${{ matrix.tier }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 tests/e2e/run_e2e.py \
+            --tier ${{ matrix.tier }} \
+            --json-report "e2e-reports/tier${{ matrix.tier }}.json" 2>&1 | tee "tier${{ matrix.tier }}.log"
+
+      - name: Upload tier report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-tier-${{ matrix.tier }}-report
+          path: |
+            e2e-reports/tier${{ matrix.tier }}.json
+            tier${{ matrix.tier }}.log
+          if-no-files-found: warn
+          retention-days: 14

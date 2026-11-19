@@ -1,0 +1,22 @@
+# Build context exclusions for the NEXUS Engine container image.
+
+.git
+.github
+target
+node_modules
+**/node_modules
+**/dist
+.venv
+__pycache__
+*.pyc
+scratch
+e2e-reports
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store
+docs/specs
+*.docx
+*.pdf
+chatlogs.md

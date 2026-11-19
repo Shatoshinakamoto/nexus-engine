@@ -8,13 +8,13 @@
 @cwe CWE-20, CWE-89, CWE-200, CWE-400, CWE-798
 
 Purpose:
-    Marks `/home/antigravity/Shatoshinakamoto/nexus-engine/tests/e2e` as a Python package
+    Marks `tests/e2e` as a Python package
     containing the unified E2E test harness (`harness.py`), CLI runner (`run_e2e.py`),
     and Tier 1–4 test modules (`tier1_*.py`, `tier2_*.py`, `tier3_*.py`, `tier4_*.py`).
 
 Inputs / Outputs / Trust Boundaries:
     - Exposes test registration primitives from `harness.py`.
-    - All runtime artifacts are confined strictly to `/home/antigravity/.gemini/jetski/scratch/e2e_runs/`.
+    - All runtime artifacts are confined strictly to `$NEXUS_E2E_SCRATCH` (default `<repo>/scratch/e2e_runs/`).
 
 Security Controls:
     - SECURITY: Enforces opaque-box boundary isolation and scratch directory containment (CWE-22, CWE-200).

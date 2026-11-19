@@ -163,7 +163,7 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigne
 ## Code Layout
 
 ```text
-/home/antigravity/Shatoshinakamoto/nexus-engine/
+<repo-root>/
 ├── .gitignore                        # [M1] Excludes .agents/, target/, node_modules/, dist/, .venv/, *.db*, .env*
 ├── Cargo.toml                        # [M1] Rust Cargo Workspace manifest
 ├── Cargo.lock                        # [M1] Pinned Rust dependency lockfile

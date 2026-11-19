@@ -1,67 +1,113 @@
 # NEXUS Engine E2E Test Suite
 
-Opaque-box, requirement-driven test suite covering Features F-01 through F-20 across 4 tiers (234 tests total).
+Opaque-box, requirement-driven test suite covering Features `F-01` through `F-20`
+across 4 tiers (**234 tests** total).
 
-## Quick Validation
+The suite is portable: repository paths and scratch directories are detected at
+runtime. Nothing needs to be edited before running on a new machine.
+
+## 1. Prerequisites
+
+| Component | Version | Used by |
+|---|---|---|
+| Rust (stable) | ≥ 1.75 | `nexus-proxy`, `nexus-ir`, `nexus-ternary` |
+| Node.js | ≥ 22.5 (native `node:sqlite`) | `nexus-cli`, `mcp-gateway`, `baseline-runner` |
+| Python | ≥ 3.10 | runner + harness |
+| Python deps | `numpy`, `scipy`, `safetensors` | Track 2 weight compiler tests |
+
+Bootstrap everything with one command:
 
 ```bash
-# From repo root
-python3 tests/e2e/run_e2e.py --validate-suite
+bash scripts/setup-dev.sh
 ```
 
-This checks registration counts, feature coverage, AST non-triviality, and CLAUDE.md headers. It does **not** require compiled binaries.
-
-## Running Tests
+## 2. Quick validation (no binaries required)
 
 ```bash
-# Build first
-cargo build --release
-pnpm install && pnpm run build   # if TypeScript packages are needed
+python3 tests/e2e/run_e2e.py --validate-suite
+# or
+make validate
+```
 
-# Run by tier
+This checks registration counts, per-feature coverage, AST non-triviality, and
+the mandatory `CLAUDE.md` file headers. It runs in about one second and is safe
+in CI before any build.
+
+## 3. Running the suite
+
+```bash
+cargo build --release --workspace   # Rust binaries -> target/release/
+npm install && npm run build        # TypeScript dist/ entrypoints
+
 python3 tests/e2e/run_e2e.py --tier 1
 python3 tests/e2e/run_e2e.py --tier 2
 python3 tests/e2e/run_e2e.py --tier 3
 python3 tests/e2e/run_e2e.py --tier 4
 
-# Everything + JSON report
-python3 tests/e2e/run_e2e.py --all --json-report ./e2e-report.json
+# Everything, with a machine-readable report
+python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
 ```
 
-Or via Makefile:
+Makefile shortcuts:
 
 ```bash
-make test-e2e-validate
-make test-e2e-tier1
+make validate
+make e2e-tier1      # builds TS assets, then runs tier 1
+make e2e            # all four tiers
+make e2e-report     # all tiers + e2e-reports/all.json
 ```
 
-## Known Issue – Hard-coded Paths (Must Fix First)
+## 4. Scratch directory
 
-`tests/e2e/harness.py` currently contains environment-specific absolute paths left by the original authoring environment:
+Every run creates `<scratch>/<run_id>/<test_id>/` containing the per-test SQLite
+database, synthetic model fixtures, and process logs. The default scratch root
+is `<repo>/scratch/e2e_runs/`; override it with:
 
-```python
-REPO_ROOT = Path("/home/antigravity/Shatoshinakamoto/nexus-engine")
-SCRATCH_BASE = Path("/home/antigravity/.gemini/jetski/scratch/e2e_runs")
+```bash
+export NEXUS_E2E_SCRATCH=/tmp/nexus-e2e
 ```
 
-**Required fix before reliable runs on other machines / CI:**
+Directories are deleted on teardown unless `--keep-scratch` is passed.
 
-Replace the two lines with dynamic detection:
+## 5. Filtering and debugging
 
-```python
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRATCH_BASE = Path(os.environ.get("NEXUS_E2E_SCRATCH", str(REPO_ROOT / "scratch" / "e2e_runs")))
+```bash
+# Single feature across all tiers
+python3 tests/e2e/run_e2e.py --feature F-05
+
+# Keep artifacts for post-mortem inspection
+python3 tests/e2e/run_e2e.py --tier 2 --keep-scratch
 ```
 
-Also update the module docstring that mentions the old absolute path, and the corresponding references in `TEST_INFRA.md`.
+Every failure prints the test id, description, and exception. The JSON report
+contains a full traceback per failing test.
 
-After the fix, the suite will create scratch data under `./scratch/e2e_runs/<run_id>/` (or the directory given by `NEXUS_E2E_SCRATCH`).
+## 6. Exit codes
 
-## Exit Codes
+| Code | Meaning |
+|---|---|
+| `0` | All selected tests / validation checks passed |
+| `1` | One or more assertions or suite validation checks failed |
 
-- `0` – all selected tests / validation checks passed
-- `1` – one or more failures
+## 7. Layout
 
-## Philosophy
+```text
+tests/e2e/
+├── __init__.py            # package metadata
+├── harness.py             # decorator/registry, process manager, SQLite verifier,
+│                          # synthetic GGUF/safetensors builders, mock MCP host
+├── run_e2e.py             # validator + tier runner + JSON reporter
+├── tier1_f01_f10.py       # Tier 1: happy paths, F-01..F-10
+├── tier1_f11_f20.py       # Tier 1: happy paths, F-11..F-20
+├── tier2_f01_f10.py       # Tier 2: boundaries/security, F-01..F-10
+├── tier2_f11_f20.py       # Tier 2: boundaries/security, F-11..F-20
+├── tier3_combinations.py  # Tier 3: cross-feature pipelines
+└── tier4_scenarios.py     # Tier 4: real-world agent scenarios
+```
 
-All tests are opaque-box: they interact only through public binaries, HTTP endpoints, the SQLite database file, and CLI entrypoints. No internal crate state is mocked.
+## 8. Philosophy
+
+All tests are opaque-box: they interact only through public binaries, HTTP/SSE
+endpoints, the SQLite database file, and CLI entrypoints. No internal crate state
+is mocked. The runner additionally rejects stubbed test bodies (`pass`,
+`assert True`) at validation time.

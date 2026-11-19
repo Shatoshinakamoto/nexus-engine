@@ -40,3 +40,12 @@ __pycache__/
 
 # OS metadata files
 .DS_Store
+
+# SECURITY: E2E scratch runs, generated reports, and transient logs stay local
+scratch/
+e2e-reports/
+coverage/
+*.log
+
+# Local Docker build output
+.docker/

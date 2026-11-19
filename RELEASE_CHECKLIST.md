@@ -1,57 +1,148 @@
 # NEXUS Engine — Public Release Checklist (v0.1.0)
 
-Goal: make the repository fully functional and ready for public consumption so that the only remaining work for the next agent is **running the E2E tests** and marking M5 complete.
+Goal: ship a fully functional repository where every remaining step is
+**execution**, not construction. The complete procedure is in
+[`docs/RELEASE-VALIDATION.md`](docs/RELEASE-VALIDATION.md).
 
-## Pre-flight (already largely done)
+---
 
-- [x] Root README with clear Quick Start
+## Pre-flight (scaffolding — complete)
+
+- [x] Root README with container + native quick starts and real endpoints
 - [x] End-user guides (`docs/user-guide/`)
-- [x] `scripts/run-proxy.sh` + `Makefile`
-- [x] `scripts/fix-e2e-paths.py` (makes harness portable)
+- [x] Track 2 documentation (`docs/track2/`)
+- [x] `scripts/run-proxy.sh` + `scripts/setup-dev.sh` + expanded `Makefile`
+- [x] Portable E2E harness (`NEXUS_E2E_SCRATCH`, dynamic `REPO_ROOT`)
 - [x] `tests/e2e/README.md`
-- [x] Basic GitHub Actions CI (build + `--validate-suite`)
-- [x] HANDOFF.md current
+- [x] Real CI: Rust build/tests, TS build/tests, suite validation, 4-tier E2E matrix
+- [x] Tagged release workflow with multi-OS binaries
+- [x] `Dockerfile` + `docker-compose.yml` + `.dockerignore`
+- [x] `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE` (matches `Cargo.toml` dual license)
+- [x] `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates
+- [x] `rust-toolchain.toml`, pinned npm lockfile, pinned Python requirements
+- [x] `docs/RELEASE-VALIDATION.md` runbook
+- [x] `HANDOFF.md` current
 
-## Required before tagging v0.1.0
+---
 
-### 1. Path fix + suite validation (first action)
+## Gate 0 — Bootstrap
+
 ```bash
-python3 scripts/fix-e2e-paths.py
+bash scripts/setup-dev.sh
+```
+
+- [ ] Node reports ≥ 22.5
+- [ ] `npm run build` produces all three `dist/` trees
+- [ ] `.venv` contains numpy, scipy, safetensors
+
+---
+
+## Gate 1 — Static contract validation
+
+```bash
 python3 tests/e2e/run_e2e.py --validate-suite
 ```
 
-### 2. Full M5 execution
-```bash
-make release
-pnpm install && pnpm run build
+- [ ] 234 tests registered (100 / 100 / 22 / 12)
+- [ ] F-01…F-20 coverage thresholds pass
+- [ ] AST non-triviality passes
 
-python3 tests/e2e/run_e2e.py --tier 1
-python3 tests/e2e/run_e2e.py --tier 2
-python3 tests/e2e/run_e2e.py --tier 3
-python3 tests/e2e/run_e2e.py --tier 4
-# or --all --json-report ./e2e-report.json
+---
+
+## Gate 2 — Build and unit tests
+
+```bash
+cargo build --release --workspace
+cargo test --workspace
+npm test
 ```
 
-Fix any failures until 100% green.
+- [ ] All six crates compile in release mode
+- [ ] `nexus-proxy`, `nexus-ir`, `nexus-ternary` exist in `target/release/`
+- [ ] Rust unit tests green
+- [ ] TypeScript tests green
+- [ ] CLI smoke: `node packages/nexus-cli/dist/index.js --help`
 
-### 3. Status updates
-- [ ] Set M5 to **DONE** in `PROJECT.md`
-- [ ] Update `TEST_READY.md` with actual pass counts / report
-- [ ] Add final entry to `docs/CHANGELOG.md`
-- [ ] Refresh `HANDOFF.md` (mark release-ready)
+---
 
-### 4. Optional polish (nice-to-have for public)
-- [ ] `cargo audit` / `pnpm audit` results → `docs/SECURITY-LOG.md`
-- [ ] Simple `Dockerfile` or `docker-compose.yml` for one-command demo
-- [ ] GitHub release notes / tag `v0.1.0`
-- [ ] Ensure license files (MIT / Apache-2.0) are present and correct
+## Gate 3 — E2E tiers
 
-## Success criteria for “public release ready”
+```bash
+mkdir -p e2e-reports
+python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
+```
 
-1. `make release` succeeds
-2. `python3 tests/e2e/run_e2e.py --validate-suite` passes
-3. All four E2E tiers pass (or documented known issues with owners)
-4. A new user can follow the root README and get a working mock-proxy in < 10 minutes
-5. CI is green on `main`
+- [ ] Tier 1 — 100 passed
+- [ ] Tier 2 — 100 passed
+- [ ] Tier 3 — 22 passed
+- [ ] Tier 4 — 12 passed
+- [ ] Report archived (`e2e-reports/all.json` or `docs/release/e2e-0.1.0.json`)
 
-Once the above is true, tag and announce.
+---
+
+## Gate 4 — CI green
+
+- [ ] `rust` job green
+- [ ] `js` job green
+- [ ] `e2e-validate` job green
+- [ ] `E2E tier 1..4` jobs green
+- [ ] Branch protection on `main` requires all checks
+
+---
+
+## Gate 5 — Container
+
+```bash
+docker build -t nexus-engine:local .
+docker run --rm -p 127.0.0.1:11435:11435 -e NEXUS_MOCK_OLLAMA=1 nexus-engine:local
+curl -s localhost:11435/health
+```
+
+- [ ] Image builds
+- [ ] Healthcheck reports healthy
+- [ ] `docker compose up --build` works
+
+---
+
+## Gate 6 — Security and legal
+
+- [ ] `cargo audit` output recorded in `docs/SECURITY-LOG.md`
+- [ ] `npm audit --omit=dev` output recorded
+- [ ] No secrets or `.env` files committed
+- [ ] `grep -rn antigravity .` returns only the historical fixer script
+- [ ] License files present and referenced by README and `Cargo.toml`
+
+---
+
+## Gate 7 — Status documents
+
+- [ ] `PROJECT.md` — M5 marked **DONE**
+- [ ] `TEST_READY.md` — real pass counts + report path
+- [ ] `docs/CHANGELOG.md` — `0.1.0` entry with date
+- [ ] `HANDOFF.md` — release-ready
+- [ ] This checklist fully ticked
+
+---
+
+## Gate 8 — Tag and publish
+
+```bash
+git tag -a v0.1.0 -m "NEXUS Engine v0.1.0"
+git push origin v0.1.0
+```
+
+- [ ] `release.yml` published the GitHub release
+- [ ] Linux, macOS, and Windows assets attached
+- [ ] Release notes mention the dual license and security reporting path
+
+---
+
+## Success criteria
+
+1. `bash scripts/setup-dev.sh` succeeds on a clean machine.
+2. `make release && make test` succeed.
+3. `python3 tests/e2e/run_e2e.py --validate-suite` passes.
+4. All four E2E tiers pass (or every exception has an owner + issue).
+5. A new user reaches a working mock proxy in under 10 minutes via README.
+6. CI is green on `main`.
+7. `v0.1.0` tag produces downloadable binaries.
