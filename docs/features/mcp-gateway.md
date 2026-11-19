@@ -41,7 +41,7 @@ Additionally, it provides defensive execution gating: strict input validation vi
 1. **`McpHostPool` (`src/host/mcp-host-pool.ts`)**:
    - Manages client instances from `@modelcontextprotocol/sdk`.
    - Supports subprocess lifecycle (`StdioClientTransport`) and remote streams (`SSEClientTransport`).
-   - Dispatches calls with secret redaction on returned outputs. Caller arguments are forwarded unchanged to the authorized tool so legitimate credentials are not corrupted; this method does not log or persist arguments.
+   - Dispatches calls only to connected servers and tools discovered/registered from those servers, with secret redaction on returned outputs. Caller arguments are forwarded unchanged to the authorized tool so legitimate credentials are not corrupted; this method does not log or persist arguments.
 2. **`compileToolCard` (`src/compiler/tool-card-compiler.ts`)**:
    - Compiles MCP tool schemas into SQLite `ToolCard` records (`id = "<server>:<tool>"`).
    - Computes deterministic L2-normalized float32 embeddings matching Rust `crates/nexus-store`.
