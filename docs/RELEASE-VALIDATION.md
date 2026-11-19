@@ -137,7 +137,7 @@ The workflow `.github/workflows/ci.yml` mirrors gates A–C:
 - `js` — Node 22 install, build, tests, CLI smoke test
 - `e2e-validate` — Python compile + suite validation
 - `e2e` — matrix over tiers 1–4, each uploading `tierN.json` + `tierN.log`
-- `container-smoke` — builds the multi-stage Docker image, starts it in mock mode, and checks `/health` plus `/api/tags`
+- `container-smoke` — builds the dual-track image, starts it in mock mode, checks `/health` + `/api/tags`, both Track 2 binaries, and Python compiler imports
 
 For this repository's current maintainer workflow, push commits to `main` and
 inspect the resulting Actions run. The workflow also supports pull requests and
@@ -159,6 +159,9 @@ docker run --rm -p 127.0.0.1:11435:11435 \
 # in another shell
 curl -s localhost:11435/health
 curl -s localhost:11435/api/tags
+docker exec nexus-engine-ci nexus-ir --help
+docker exec nexus-engine-ci nexus-ternary --help
+docker exec nexus-engine-ci python -c "import numpy, scipy, safetensors"
 ```
 
 Or the full stack:
