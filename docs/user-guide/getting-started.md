@@ -123,6 +123,7 @@ Useful commands:
 
 ## 7. Next Steps
 
+- Review [Deployment and Security](./deployment-and-security.md) before enabling real models or changing network bindings.
 - Read the feature deep-dives in [`docs/features/`](../features/)
 - Configure MCP servers: [`docs/configuration/mcp-servers.md`](../configuration/mcp-servers.md)
 - Explore environment variables: [`docs/configuration/environment-variables.md`](../configuration/environment-variables.md)
