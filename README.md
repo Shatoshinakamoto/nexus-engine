@@ -17,8 +17,7 @@ NEXUS Engine is a dual-track system for tool-using LLMs:
 
 Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 
-**Status:** `v0.1.0` pre-release — Milestones 1–4 complete, Milestone 5 (E2E
-hardening across 234 tests) in progress.
+**Status:** `v0.1.0` pre-release — Milestones 1–4 complete; Milestone 5 remains in progress (Tier 1–4 test execution, Tier 5 adversarial hardening, live MCP bridge, and release validation).
 
 ---
 
