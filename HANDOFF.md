@@ -10,7 +10,8 @@ is still pending; do not mark the project release-ready until test evidence is r
 - Fast-forwarded `main` to the Antigravity branch commit `112097c4a34778ed4d29f9f422cb4c91c15f94f2` (one commit ahead, no main-only commits to reconcile).
 - Corrected `Dockerfile` to copy the actual `nexus-ternary` Cargo binary target.
 - Corrected CI binary staging to require `nexus-proxy`, `nexus-ir`, and `nexus-ternary`; a missing binary now fails staging.
-- Corrected release archives to include the real ternary executable and license/NOTICE files.
+- Corrected release archives to include the real ternary executable and license/NOTICE files; all three runtime binaries are now mandatory on every platform.
+- Switched developer bootstrap and documented native installs to `npm ci` so dependency resolution follows `package-lock.json`.
 - Added a Docker build + mock-mode health/API smoke job to CI; the release gate now includes container verification.
 - Changed the default Compose mode to deterministic mock mode; real Ollama requires `NEXUS_MOCK_OLLAMA=0`.
 - Aligned proxy CLI environment names (`NEXUS_PROXY_HOST`, `NEXUS_PROXY_PORT`, `NEXUS_OLLAMA_URL`) with the user-facing config docs and added validated parsing for mock-mode boolean values; the CI container smoke test exercises `NEXUS_MOCK_OLLAMA=1`.
