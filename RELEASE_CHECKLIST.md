@@ -86,6 +86,7 @@ python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
 - [ ] `js` job green
 - [ ] `e2e-validate` job green
 - [ ] `E2E tier 1..4` jobs green
+- [ ] `container-smoke` image build and mock endpoint checks green
 - [ ] Branch protection on `main` requires all checks
 
 ---
