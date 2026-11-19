@@ -166,7 +166,7 @@ Or the full stack:
 ```bash
 docker compose up --build
 # with Ollama:
-docker compose --profile ollama up --build
+NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
 docker compose exec ollama ollama pull llama3.2
 ```
 
@@ -180,7 +180,7 @@ docker compose exec ollama ollama pull llama3.2
 - [ ] `SECURITY.md` reporting path verified
 - [ ] `CONTRIBUTING.md` instructions match the actual toolchain versions
 - [ ] `docs/CHANGELOG.md` has the `0.1.0` entry
-- [ ] no `antigravity`-specific paths remain: `grep -rn antigravity .`
+- [ ] no machine-specific Antigravity paths remain: `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' .` returns no results
 - [ ] no secrets or `.env` values committed
 - [ ] `cargo audit` and `npm audit --omit=dev` results in `docs/SECURITY-LOG.md`
 
