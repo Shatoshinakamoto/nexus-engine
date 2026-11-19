@@ -242,7 +242,7 @@ export class McpHostPool {
   }
 
   /**
-   * Executes a tool through the MCP connection with rate limiting and secret redaction.
+   * Executes an authorized tool with rate limiting and output secret redaction; preserves caller arguments for legitimate credential use.
    *
    * @param serverName Name of the server.
    * @param toolName Name of the tool to execute.
@@ -270,16 +270,18 @@ export class McpHostPool {
       throw new Error(`Server '${serverName}' is not connected`);
     }
 
-    // 3. Scrub secrets from arguments if enabled
-    const sanitizedArgs = this.redactSecrets ? SecretRedactor.redactObject(args) : args;
+    // 3. Forward caller arguments unchanged to the explicitly authorized tool.
+    // SECURITY: Redacting here would corrupt legitimate credentials required by
+    // the tool. Arguments are not logged or persisted by this method.
 
-    // 4. Execute tool call via MCP SDK Client
+    // 4. Execute tool call via MCP SDK Client.
     const result = await entry.client.callTool({
       name: toolName,
-      arguments: sanitizedArgs,
+      arguments: args,
     });
 
-    // 5. Scrub secrets from output if enabled
+    // 5. Redact the result before returning it to the model/client so secrets
+    // from tool output are not exposed in subsequent context.
     return this.redactSecrets ? SecretRedactor.redactObject(result) : result;
   }
 
