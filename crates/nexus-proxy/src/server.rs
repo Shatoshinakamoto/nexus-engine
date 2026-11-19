@@ -167,7 +167,7 @@ impl AppState {
             }
             payload.extend_from_slice(&chunk);
         }
-        let mut list: ToolList = serde_json::from_slice(&payload)?;
+        let list: ToolList = serde_json::from_slice(&payload)?;
         if list.tools.is_empty() || list.tools.len() > 512 || list.tools.len() != policies.len() {
             return Err(
                 "MCP Gateway returned an empty, oversized, or incomplete tool registry".into(),

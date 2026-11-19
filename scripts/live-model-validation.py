@@ -282,19 +282,16 @@ def main() -> int:
 
         # Ask the cached model directly before testing NEXUS middleware. This is
         # the local baseline for the same prompts used in the other paths.
-        baseline_outputs: dict[str, str] = {}
         for test in PROMPTS:
             try:
                 text, payload, elapsed = request_chat(args.ollama_url, MODEL_TAG, test["prompt"], args.timeout)
                 ok = marker_present(text, test["expected"])
                 write_json(output / f"ollama-direct-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
                 append_check(checks, f"ollama_direct_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
-                baseline_outputs[test["name"]] = text
             except Exception as exc:
                 append_check(checks, f"ollama_direct_{test['name']}", "failed", error=str(exc))
-        if any(check["status"] == "failed" for check in checks):
-            report["status"] = "failed"
-            return finish(report, output, 1)
+        # A wrong direct answer is a real failure, but must not suppress
+        # independent middleware and converted-model diagnostics.
 
         # Start the real Rust middleware in non-mock mode on an ephemeral port.
         port = free_port()
@@ -531,7 +528,8 @@ def main() -> int:
 def finish(report: dict[str, Any], output: Path, exit_code: int) -> int:
     report.setdefault("finished_at_utc", stamp())
     write_json(output / "live-model-validation.json", report)
-    print(json.dumps(report, indent=2, ensure_ascii=False), flush=True)
+    rendered = json.dumps(report, indent=2, ensure_ascii=False)
+    print(console_compatible_text(rendered, sys.stdout.encoding or "utf-8"), flush=True)
     return exit_code
 
 

@@ -430,9 +430,15 @@ mod tests {
         let messages = upstream_messages(&packed, packer.working_memory());
         assert_eq!(messages.len(), 5);
         assert_eq!(messages[0]["role"], "system");
-        assert!(messages[0]["content"].as_str().unwrap().contains("[SYSTEM_INSTRUCTIONS]"));
+        assert!(messages[0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("[SYSTEM_INSTRUCTIONS]"));
         assert_eq!(messages[1]["role"], "user");
-        assert!(messages[1]["content"].as_str().unwrap().contains("[GOAL_AND_CONSTRAINTS]"));
+        assert!(messages[1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("[GOAL_AND_CONSTRAINTS]"));
         assert_eq!(messages[2]["content"], "First question");
         assert_eq!(messages[3]["role"], "assistant");
         assert_eq!(messages[4]["role"], "user");
@@ -454,7 +460,9 @@ mod tests {
             None,
         );
         packer.push_message("turn_1", "user", "Current question", None);
-        let packed = packer.pack_prompt("test", "Current question", &store).unwrap();
+        let packed = packer
+            .pack_prompt("test", "Current question", &store)
+            .unwrap();
         let synthetic = packer
             .working_memory()
             .iter()

@@ -85,7 +85,9 @@ impl RuntimeTokenizer {
         let mut uses_spiece_underline = false;
         let uses_gpt2_byte_encoding = spec.kind.eq_ignore_ascii_case("gpt2")
             || (spec.kind.eq_ignore_ascii_case("bpe")
-                && vocab.iter().any(|tok| tok.contains('Ġ') || tok.contains('Ċ')));
+                && vocab
+                    .iter()
+                    .any(|tok| tok.contains('Ġ') || tok.contains('Ċ')));
 
         for (idx, tok) in vocab.iter().enumerate() {
             let id = idx as u32;
@@ -354,8 +356,7 @@ impl RuntimeTokenizer {
         if self.uses_gpt2_byte_encoding {
             let mut bytes = Vec::new();
             for &id in tokens {
-                if skip_special
-                    && (Some(id) == self.bos_token_id || Some(id) == self.eos_token_id)
+                if skip_special && (Some(id) == self.bos_token_id || Some(id) == self.eos_token_id)
                 {
                     continue;
                 }
@@ -471,10 +472,8 @@ fn parse_hex_byte_token(tok: &str) -> Option<u8> {
 fn gpt2_pretokenize(text: &str) -> Vec<&str> {
     static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
     let regex = PRETOKENIZER.get_or_init(|| {
-        regex::Regex::new(
-            r"(?i:'s|'t|'re|'ve|'m|'ll|'d)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+",
-        )
-        .expect("GPT-2 pre-tokenization regex is valid")
+        regex::Regex::new(r"(?i:'s|'t|'re|'ve|'m|'ll|'d)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+")
+            .expect("GPT-2 pre-tokenization regex is valid")
     });
     regex.find_iter(text).map(|m| m.as_str()).collect()
 }
@@ -597,8 +596,14 @@ mod tests {
         assert_eq!(tok.decode(&ids, true), text);
         assert_eq!(tok.encode(" ", false), vec![3 + 32]);
         assert_eq!(tok.encode("\n", false), vec![3 + 10]);
-        assert_eq!(tok.decode_token(3 + gpt2_char_to_byte('Ġ').unwrap() as u32), " ");
-        assert_eq!(tok.decode_token(3 + gpt2_char_to_byte('Ċ').unwrap() as u32), "\n");
+        assert_eq!(
+            tok.decode_token(3 + gpt2_char_to_byte('Ġ').unwrap() as u32),
+            " "
+        );
+        assert_eq!(
+            tok.decode_token(3 + gpt2_char_to_byte('Ċ').unwrap() as u32),
+            "\n"
+        );
     }
 
     #[test]
