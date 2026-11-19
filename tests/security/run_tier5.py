@@ -26,7 +26,7 @@ def platform_command(command: list[str]) -> list[str]:
     """Run Windows npm.cmd shims through cmd.exe; leave native executables unchanged."""
     if os.name == "nt" and command[0].lower() in {"npm", "npm.cmd"}:
         npm = shutil.which("npm") or shutil.which("npm.cmd") or "npm.cmd"
-        return [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", subprocess.list2cmdline([npm, *command[1:]])]
+        return [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", "call", npm, *command[1:]]
     return command
 
 

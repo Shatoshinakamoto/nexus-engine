@@ -61,8 +61,17 @@ scripts\windows\run-all-validation.cmd --skip-e2e
 
 The live-model lane is deliberately pinned to **only** `llama3.2:1b`: it checks
 for that exact tag, prompts only that model, and compiles only that model. Other
-tags returned by Ollama are ignored; no model is pulled. If your Ollama store
-is non-default, provide its directory:
+tags returned by Ollama are ignored; no model is pulled. A wrong answer from the
+direct Ollama baseline remains a failure, but the runner continues to collect
+middleware and converted-model results where prerequisites permit. This separates
+model-answer failures from middleware or conversion failures; it does not make
+the overall run pass.
+
+Run from a Git clone if you want branch and commit metadata in the bundle. An
+extracted source ZIP has no Git worktree, so those metadata checks are `BLOCKED`
+even if the build itself can run.
+
+If your Ollama store is non-default, provide its directory:
 
 ```bat
 scripts\windows\run-all-validation.cmd --models-dir "%USERPROFILE%\.ollama\models" --conversion-policy q8_0

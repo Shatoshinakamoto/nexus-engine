@@ -9,7 +9,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json && chmod +x dist/index.js 2>/dev/null || true",
+    "build": "tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npx tsx --test tests/*.test.ts",
     "start": "node dist/index.js"

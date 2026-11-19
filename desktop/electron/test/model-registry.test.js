@@ -90,7 +90,7 @@ test('scans a tree, skips symlinks, and records sizes', () => {
   assert.equal(result.models.find((m) => m.name === 'a.gguf').id, 'a.gguf');
   assert.equal(result.models.find((m) => m.name === 'b.safetensors').id, 'sub/b.safetensors');
   assert.equal(result.models.find((m) => m.name === 'a.gguf').convertible, true);
-  assert.equal(result.models[0].path.startsWith(root), true);
+  assert.equal(path.relative(path.resolve(root), result.models[0].path).startsWith('..'), false);
 });
 
 test('missing roots are reported, not thrown', () => {

@@ -130,6 +130,34 @@ jobs:
           node packages/nexus-cli/dist/index.js --help
           node benchmarks/baseline-runner/dist/index.js --help
 
+  # Exercise the Windows shell and path semantics used by the validation runner.
+  windows-build:
+    name: Windows TypeScript build & validation tests
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build all TypeScript workspaces
+        run: npm run build
+      - name: Test workspaces
+        run: npm test
+      - name: Test Electron logic and portable builds
+        shell: pwsh
+        run: |
+          $tests = Get-ChildItem desktop/electron/test/*.test.js | ForEach-Object { $_.FullName }
+          node --test $tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test validation runner and Windows batch invocation
+        run: python tests/test_live_model_validation.py
+
   # ---------------------------------------------------------------------------
   # Cross-process: exercise the compiled Rust proxy through the real Node Gateway
   # ---------------------------------------------------------------------------

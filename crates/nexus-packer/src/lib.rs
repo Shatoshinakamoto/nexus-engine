@@ -1140,10 +1140,10 @@ fn extract_high_signal_tokens(text: &str) -> Vec<String> {
             || tok.starts_with("CWE-")
             || tok.eq_ignore_ascii_case("error:");
 
-        if is_path || is_identifier || is_number_or_addr || is_error_code {
-            if push_sig(tok.to_string()) >= 48 {
-                break;
-            }
+        if (is_path || is_identifier || is_number_or_addr || is_error_code)
+            && push_sig(tok.to_string()) >= 48
+        {
+            break;
         }
     }
 
