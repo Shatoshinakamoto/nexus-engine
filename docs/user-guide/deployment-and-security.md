@@ -76,7 +76,24 @@ docker volume rm nexus-engine_nexus-data
 
 The exact volume name may be prefixed by your Compose project name. Confirm it with `docker volume ls` before deleting anything. This command is destructive.
 
-## 5. Environment configuration
+## 5. Filesystem tool sandbox
+
+The proxy's local filesystem read/list adapter is disabled unless `NEXUS_FS_ROOT` is set. When enabled, requests are canonicalized and confined beneath that directory; parent traversal and symlink escapes are rejected. The E2E harness explicitly sets its sandbox to the repository root, but production deployments should choose a dedicated workspace directory.
+
+For a container deployment, mount only the workspace that NEXUS should be able to inspect, preferably read-only:
+
+```bash
+docker run --rm \\
+  -p 127.0.0.1:11435:11435 \\
+  -v "$PWD/workspace:/workspace:ro" \\
+  -e NEXUS_FS_ROOT=/workspace \\
+  -e NEXUS_MOCK_OLLAMA=1 \\
+  nexus-engine:local
+```
+
+The built-in `filesystem:write_file` and `filesystem:delete_file` handlers currently return deterministic simulated results; they do not mutate the host filesystem. Real write/delete operations require a separately authorized MCP server. Do not mistake a simulated success response for a disk mutation.
+
+## 6. Environment configuration
 
 The primary settings are documented in [Environment Variables](../configuration/environment-variables.md). The common Compose overrides are:
 
@@ -90,7 +107,7 @@ The primary settings are documented in [Environment Variables](../configuration/
 
 Never commit a populated `.env` file or credentials. Keep secrets in your operating-system secret store or deployment platform's secret manager.
 
-## 6. Health checks and troubleshooting
+## 7. Health checks and troubleshooting
 
 ```bash
 curl --fail http://127.0.0.1:11435/health
