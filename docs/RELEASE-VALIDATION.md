@@ -258,6 +258,6 @@ link every finding to a fix or accepted risk before marking M5 complete.
 4. Tier 5 adversarial coverage is implemented and passes; exceptions have an owner + accepted-risk rationale.
 5. CI is green on `main`, including all E2E tiers and the container smoke job.
 6. Container build and mock-mode health/API smoke tests pass.
-7. Live MCP integration is verified end-to-end, or the release scope explicitly excludes live MCP execution and all simulated paths are clearly labeled.
+7. Live MCP integration is verified end-to-end; simulated adapters are clearly labeled and cannot substitute for real MCP execution.
 8. Release checklist fully ticked.
 9. `v0.1.0` tagged and released.
