@@ -78,6 +78,15 @@ describe('AllowListEnforcer (CWE-284, CWE-863)', () => {
     assert.equal(enforcer.isToolAllowed('github', 'read_file'), false);
   });
 
+  it('should keep the MCP host pool closed until a server is explicitly approved', () => {
+    const pool = new McpHostPool();
+
+    assert.throws(
+      () => pool.registerServer('untrusted', { type: 'stdio', command: 'node' }),
+      /not authorized by allow-list/
+    );
+  });
+
   it('should allow tools only inside explicitly approved servers', () => {
     const enforcer = new AllowListEnforcer(['github']);
 
