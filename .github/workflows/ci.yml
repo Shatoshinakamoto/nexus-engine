@@ -63,16 +63,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/bin
-          for bin in nexus-proxy nexus-ir nexus-ternary-kernels; do
+          for bin in nexus-proxy nexus-ir nexus-ternary; do
             if [[ -f "target/release/$bin" ]]; then
               cp "target/release/$bin" "artifacts/bin/"
             else
               echo "::warning::expected binary target/release/$bin was not produced"
             fi
           done
-          # E2E harness resolves `nexus-ternary` (with fallback to `nexus-ternary-kernels`)
-          if [[ -f artifacts/bin/nexus-ternary-kernels ]]; then
-            cp artifacts/bin/nexus-ternary-kernels artifacts/bin/nexus-ternary
+          # Compatibility alias: the E2E harness also accepts `nexus-ternary-kernels`.
+          if [[ -f artifacts/bin/nexus-ternary ]]; then
+            cp artifacts/bin/nexus-ternary artifacts/bin/nexus-ternary-kernels
           fi
           ls -lh artifacts/bin
 
@@ -214,3 +214,28 @@ jobs:
             tier${{ matrix.tier }}.log
           if-no-files-found: warn
           retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # Aggregate gate: single required check for branch protection
+  # ---------------------------------------------------------------------------
+  release-gate:
+    name: Release gate
+    if: always()
+    needs: [rust, js, e2e-validate, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate dependency results
+        env:
+          RUST: ${{ needs.rust.result }}
+          JS: ${{ needs.js.result }}
+          VALIDATE: ${{ needs.e2e-validate.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "rust=$RUST js=$JS validate=$VALIDATE e2e=$E2E"
+          for r in "$RUST" "$JS" "$VALIDATE" "$E2E"; do
+            if [[ "$r" != "success" ]]; then
+              echo "::error::one or more required jobs did not succeed"
+              exit 1
+            fi
+          done
+          echo "All required jobs succeeded."

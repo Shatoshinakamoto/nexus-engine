@@ -30,6 +30,20 @@ bash scripts/setup-dev.sh
 `setup-dev.sh` verifies versions, installs npm workspaces, builds TypeScript,
 creates `.venv` with `numpy`/`scipy`/`safetensors`, and runs suite validation.
 
+### The one command (recommended)
+
+Once bootstrapped, the whole runbook below executes as:
+
+```bash
+bash scripts/release-check.sh                 # all gates
+bash scripts/release-check.sh --with-docker   # + container smoke test
+bash scripts/release-check.sh --skip-build    # re-run tiers only
+```
+
+It writes `e2e-reports/summary.md` (gate table, tier totals, commit/toolchain
+versions) and `e2e-reports/tierN.json`, and exits non-zero if anything fails.
+The individual gates are documented next for when you need to drill in.
+
 ---
 
 ## 1. Gate A — static contract validation (≈ 1 s, no binaries)
@@ -161,9 +175,9 @@ curl -s localhost:11435/api/tags
 Or the full stack:
 
 ```bash
-docker compose up --build
-# with Ollama:
-docker compose --profile ollama up --build
+docker compose up --build                      # mock upstream
+# with a real local model:
+NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build
 docker compose exec ollama ollama pull llama3.2
 ```
 

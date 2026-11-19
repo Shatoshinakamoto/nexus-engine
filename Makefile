@@ -11,7 +11,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 .PHONY: help install build release proxy mock-proxy test test-rust test-js \
         validate e2e e2e-tier1 e2e-tier2 e2e-tier3 e2e-tier4 e2e-report \
-        fmt lint audit docker-build docker-run clean clean-e2e
+        release-check fmt lint audit docker-build docker-run clean clean-e2e
 
 help:
 	@echo "NEXUS Engine – common targets"
@@ -28,6 +28,7 @@ help:
 	@echo "  make e2e              – run all E2E tiers 1–4"
 	@echo "  make e2e-tier1..4     – run a single E2E tier"
 	@echo "  make e2e-report       – run all tiers and write e2e-reports/all.json"
+	@echo "  make release-check    – full release validation + e2e-reports/summary.md"
 	@echo "  make fmt              – cargo fmt"
 	@echo "  make lint             – cargo clippy (workspace, all targets)"
 	@echo "  make audit            – cargo audit + npm audit (best effort)"
@@ -81,6 +82,9 @@ e2e-tier4: release test-js
 e2e-report: release test-js
 	mkdir -p e2e-reports
 	python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
+
+release-check:
+	bash scripts/release-check.sh
 
 fmt:
 	cargo fmt --all

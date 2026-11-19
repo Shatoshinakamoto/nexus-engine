@@ -19,15 +19,15 @@ use nexus_proxy::{run_server, ProxyConfig};
 )]
 pub struct CliArgs {
     /// Host or IP address to bind (default: 127.0.0.1)
-    #[arg(long, default_value = "127.0.0.1", env = "NEXUS_HOST")]
+    #[arg(long, default_value = "127.0.0.1", env = "NEXUS_PROXY_HOST")]
     pub host: String,
 
     /// TCP port to listen on (default: 11435)
-    #[arg(long, default_value_t = 11435, env = "NEXUS_PORT")]
+    #[arg(long, default_value_t = 11435, env = "NEXUS_PROXY_PORT")]
     pub port: u16,
 
     /// Upstream Ollama base URL (default: http://127.0.0.1:11434)
-    #[arg(long, default_value = "http://127.0.0.1:11434", env = "OLLAMA_URL")]
+    #[arg(long, default_value = "http://127.0.0.1:11434", env = "NEXUS_OLLAMA_URL")]
     pub ollama_url: String,
 
     /// Path to SQLite database state file (default: ./nexus_state.db)
@@ -46,8 +46,21 @@ pub struct CliArgs {
     #[arg(long, default_value_t = 5, env = "NEXUS_TOP_K_TOOLS")]
     pub top_k_tools: usize,
 
-    /// Enables deterministic built-in mock Ollama upstream for headless verification
-    #[arg(long, env = "NEXUS_MOCK_OLLAMA")]
+    /// Enables deterministic built-in mock Ollama upstream for headless verification.
+    ///
+    /// Accepts `--mock-ollama`, `--mock-ollama=true/false`, and the
+    /// `NEXUS_MOCK_OLLAMA` environment variable with `1/0/true/false`
+    /// (`SECURITY`: boolean parsing is explicit so a stray `0` can never
+    /// silently enable the mock upstream).
+    #[arg(
+        long,
+        env = "NEXUS_MOCK_OLLAMA",
+        action = clap::ArgAction::Set,
+        num_args = 0..=1,
+        default_missing_value = "true",
+        default_value = "false",
+        value_parser = clap::builder::BoolishValueParser::new()
+    )]
     pub mock_ollama: bool,
 }
 

@@ -61,7 +61,7 @@ jobs:
           mkdir -p "dist/$PKG/bin"
           cp target/release/nexus-proxy "dist/$PKG/bin/"
           cp target/release/nexus-ir "dist/$PKG/bin/" 2>/dev/null || true
-          cp target/release/nexus-ternary-kernels "dist/$PKG/bin/nexus-ternary" 2>/dev/null || true
+          cp target/release/nexus-ternary "dist/$PKG/bin/" 2>/dev/null || true
           cp README.md LICENSE-MIT LICENSE-APACHE "dist/$PKG/" 2>/dev/null || true
           tar -czf "dist/$PKG.tar.gz" -C dist "$PKG"
           rm -rf "dist/$PKG"
@@ -74,7 +74,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/$pkg/bin" | Out-Null
           if (Test-Path "target/release/nexus-proxy.exe") { Copy-Item "target/release/nexus-proxy.exe" "dist/$pkg/bin/" }
           if (Test-Path "target/release/nexus-ir.exe") { Copy-Item "target/release/nexus-ir.exe" "dist/$pkg/bin/" }
-          if (Test-Path "target/release/nexus-ternary-kernels.exe") { Copy-Item "target/release/nexus-ternary-kernels.exe" "dist/$pkg/bin/nexus-ternary.exe" }
+          if (Test-Path "target/release/nexus-ternary.exe") { Copy-Item "target/release/nexus-ternary.exe" "dist/$pkg/bin/" }
           Copy-Item README.md "dist/$pkg/"
           Compress-Archive -Path "dist/$pkg/*" -DestinationPath "dist/$pkg.zip"
           Remove-Item -Recurse -Force "dist/$pkg"

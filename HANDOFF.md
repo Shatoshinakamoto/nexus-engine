@@ -67,7 +67,15 @@ cargo test --workspace
 npm run build && npm test
 ```
 
-### 4. Run M5 tier by tier
+### 4. Run M5
+
+Fastest (one command, writes `e2e-reports/summary.md`):
+
+```bash
+bash scripts/release-check.sh
+```
+
+Or tier by tier:
 
 ```bash
 mkdir -p e2e-reports

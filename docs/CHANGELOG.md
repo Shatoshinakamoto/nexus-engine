@@ -34,12 +34,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Developer bootstrap**: `scripts/setup-dev.sh` (toolchain checks, npm build, `.venv` + numpy/scipy/safetensors, suite validation).
 - **Languages & governance**: `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, PR template, issue templates, `rust-toolchain.toml`, `.dockerignore`, `.github/workflows/README.md`.
 - **Track 2 documentation**: `docs/track2/README.md` (pipeline + runnable walkthrough, storage-vs-entropy bits, guarantees/limits) and `docs/track2/weight-compiler.md` (CLI, input validation, algorithm, manifest schema, calibration metrics, exit codes, performance notes).
+- **`scripts/release-check.sh`**: one-command M5/release validation that runs
+  every gate, writes `e2e-reports/summary.md` plus per-tier JSON, and exits
+  non-zero on failure (`make release-check`).
+- **CI aggregate gate**: a single required `Release gate` check that fails
+  unless the Rust, TypeScript, validation, and all E2E tier jobs succeed.
 - **`docs/RELEASE-VALIDATION.md`**: ordered M5 runbook with triage loop, expected counts, CI/container gates, close-out steps, and known constraints.
 - `research/weight-compiler/requirements.txt` pinning numpy/scipy/safetensors.
 - npm scripts `e2e:validate`, `e2e:tier1..4`, `e2e`.
 - `.gitignore` entries for `scratch/`, `e2e-reports/`, `coverage/`, logs.
 
 ### Fixed
+- **Binary name in release packaging**: the ternary binary is `nexus-ternary`
+  (`[[bin]]` name), not `nexus-ternary-kernels`. Dockerfile, CI staging, and the
+  release workflow now use the correct name (CI also publishes a compatibility
+  alias).
+- **Proxy CLI environment contract**: `nexus-proxy` now reads the documented
+  `NEXUS_PROXY_HOST`, `NEXUS_PROXY_PORT`, and `NEXUS_OLLAMA_URL` variables
+  (previously `NEXUS_HOST`, `NEXUS_PORT`, `OLLAMA_URL`). `NEXUS_MOCK_OLLAMA` is
+  parsed with an explicit boolean parser accepting `1/0/true/false`, and
+  `--mock-ollama[=true|false]` is honored; a stray `0` can no longer enable mock
+  mode.
+- **Compose default**: `docker compose up` now starts in mock mode
+  (`NEXUS_MOCK_OLLAMA=1`); real Ollama is `NEXUS_MOCK_OLLAMA=0 docker compose
+  --profile ollama up --build`.
+- `docs/configuration/environment-variables.md` rewritten to list only
+  variables the code actually reads, with a separate "reserved" table for
+  planned names.
 - Feature docs for `nexus-ir` and `nexus-ternary` now show the real CLI flags (`inspect <path>`, `route <manifest> --domain`, `quantize --rows/--cols`, `matmul --rows/--cols`).
 - Duplicate `COPY` instruction removed from the Dockerfile.
 - `tests/e2e/README.md` rewritten: the "known issue / must fix first" section is gone; it now documents prerequisites, scratch handling, filtering, and exit codes.

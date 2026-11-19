@@ -67,7 +67,7 @@ COPY --from=js /build/benchmarks/baseline-runner/dist benchmarks/baseline-runner
 # Compiled Rust binaries from stage 2
 COPY --from=rust /build/target/release/nexus-proxy /usr/local/bin/nexus-proxy
 COPY --from=rust /build/target/release/nexus-ir /usr/local/bin/nexus-ir
-COPY --from=rust /build/target/release/nexus-ternary-kernels /usr/local/bin/nexus-ternary
+COPY --from=rust /build/target/release/nexus-ternary /usr/local/bin/nexus-ternary
 
 COPY docs ./docs
 COPY README.md LICENSE-MIT LICENSE-APACHE ./
