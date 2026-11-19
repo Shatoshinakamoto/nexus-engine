@@ -14,8 +14,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - End-user deployment and security guide covering loopback publishing, the unauthenticated proxy boundary, mock/real Ollama operation, persistent SQLite state, backup hygiene, and troubleshooting.
-
-### Added
 - **Public-facing root README.md**: Project overview, architecture at a glance, quick-start commands, measured efficiency wins, and status table suitable for public release.
 - **End-user tutorials**:
   - `docs/user-guide/getting-started.md` — install, build, mock/real proxy, CLI, troubleshooting.
