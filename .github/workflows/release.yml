@@ -34,8 +34,11 @@ jobs:
             target: windows-x86_64
             archive: zip
     steps:
-      - name: Checkout
+      - name: Checkout release source
         uses: actions/checkout@v4
+        with:
+          # Dispatch builds must use the requested tag, not the default branch head.
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
