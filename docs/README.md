@@ -4,6 +4,15 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 
 ---
 
+## 0. End-User Guides (Start Here)
+
+| Document | One-Line Description |
+|---|---|
+| [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
+| [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
+
+---
+
 ## 1. Core Project Logs
 
 | Document | One-Line Description |
