@@ -141,10 +141,20 @@ test('main process wires a locked-down window, tray, menu and IPC handlers', asy
   assert.equal(state.trayMenus.length, 1);
 
   // --- IPC surface ------------------------------------------------------
-  assert.deepEqual(
-    [...state.handlers.keys()].sort(),
-    ['proxy:call', 'supervisor:logs', 'supervisor:start', 'supervisor:status', 'supervisor:stop'],
-  );
+  assert.deepEqual([...state.handlers.keys()].sort(), [
+    'catalog:plan',
+    'catalog:search',
+    'catalog:sources',
+    'graph:apply',
+    'graph:get',
+    'models:scan',
+    'proxy:call',
+    'shell:openExternal',
+    'supervisor:logs',
+    'supervisor:start',
+    'supervisor:status',
+    'supervisor:stop',
+  ]);
 
   const status = await state.handlers.get('supervisor:status')({});
   assert.equal(status.state, 'stopped');
@@ -162,6 +172,40 @@ test('main process wires a locked-down window, tray, menu and IPC handlers', asy
   });
   assert.equal(oversized.ok, false);
   assert.match(oversized.error, /too large/);
+
+  // --- models / catalog / graph -----------------------------------------
+  const scan = await state.handlers.get('models:scan')({});
+  assert.ok(Array.isArray(scan.models));
+  assert.ok(Array.isArray(scan.summary ? [] : []));
+  assert.equal(scan.summary.count, scan.models.length);
+
+  const sources = await state.handlers.get('catalog:sources')({});
+  assert.deepEqual(sources.map((s) => s.id).sort(), ['huggingface', 'mamba', 'ollama', 'ternary']);
+
+  const plan = await state.handlers.get('catalog:plan')({}, { source: 'ollama', ref: 'llama3.2:3b', target: 'nexus-ternary' });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.plan.steps.length, 5);
+  const badPlan = await state.handlers.get('catalog:plan')({}, { source: 'nope', ref: 'x' });
+  assert.equal(badPlan.ok, false);
+
+  const empty = await state.handlers.get('graph:get')({});
+  assert.equal(empty.graph.nodes.length, 0);
+  assert.ok(empty.nodeTypes.router, 'node catalogue is exposed to the renderer');
+
+  const added = await state.handlers.get('graph:apply')({}, { kind: 'add', type: 'source', params: { model: 'llama3.2:3b' } });
+  assert.equal(added.ok, true);
+  assert.equal(added.graph.nodes.length, 1);
+  assert.equal(added.graph.nodes[0].params.format, 'gguf');
+
+  const failed = await state.handlers.get('graph:apply')({}, { kind: 'connect', from: 'n1', to: 'n1' });
+  assert.equal(failed.ok, false);
+  assert.match(failed.error, /cannot connect to itself/);
+
+  const external = await state.handlers.get('shell:openExternal')({}, 'https://evil.example/x');
+  assert.equal(external.ok, false);
+  assert.match(external.error, /not allow-listed/);
+  const localFile = await state.handlers.get('shell:openExternal')({}, 'file:///etc/passwd');
+  assert.equal(localFile.ok, false);
 });
 
 test('preload exposes only the allow-listed bridge and filters events', () => {
@@ -201,7 +245,21 @@ test('preload exposes only the allow-listed bridge and filters events', () => {
 
   assert.deepEqual(Object.keys(exposed), ['nexus']);
   const api = exposed.nexus;
-  assert.deepEqual(Object.keys(api).sort(), ['call', 'logs', 'on', 'start', 'status', 'stop']);
+  assert.deepEqual(Object.keys(api).sort(), [
+    'call',
+    'graphApply',
+    'graphGet',
+    'logs',
+    'models',
+    'on',
+    'openExternal',
+    'plan',
+    'search',
+    'sources',
+    'start',
+    'status',
+    'stop',
+  ]);
 
   api.call('health');
   assert.deepEqual(invocations[0], { channel: 'proxy:call', payload: { action: 'health', body: undefined } });

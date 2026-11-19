@@ -16,6 +16,13 @@ contextBridge.exposeInMainWorld('nexus', {
   stop: () => ipcRenderer.invoke('supervisor:stop'),
   status: () => ipcRenderer.invoke('supervisor:status'),
   logs: () => ipcRenderer.invoke('supervisor:logs'),
+  models: () => ipcRenderer.invoke('models:scan'),
+  sources: () => ipcRenderer.invoke('catalog:sources'),
+  search: (source, query) => ipcRenderer.invoke('catalog:search', { source, query }),
+  plan: (payload) => ipcRenderer.invoke('catalog:plan', payload),
+  graphGet: () => ipcRenderer.invoke('graph:get'),
+  graphApply: (op) => ipcRenderer.invoke('graph:apply', op),
+  openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   on(event, handler) {
     if (!EVENTS.has(event) || typeof handler !== 'function') return () => {};
     const listener = (_e, payload) => handler(payload);
