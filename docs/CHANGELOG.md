@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Preserved caller-supplied tool arguments when invoking authorized MCP tools; secret redaction is applied to returned output rather than mutating credentials before execution.
 - MCP tool execution now requires the server to be connected and the tool to have been discovered/registered before a rate-limit bucket is allocated, preventing arbitrary tool-name calls from growing limiter state.
 - Confined proxy filesystem read/list operations to an explicit `NEXUS_FS_ROOT`; no host filesystem is read by default, and path traversal/symlink escapes are rejected. Documented write/delete adapters as simulations.
+- Added explicit release blockers for the missing live MCP bridge and required M5 Tier 5 adversarial test phase; the existing 234 tests cover only Tiers 1–4.
 - Corrected the container and CI/release packaging to use the actual Cargo binary target `nexus-ternary`; missing required runtime binaries now fail the CI staging step instead of silently producing an incomplete artifact.
 - Made the documented default Docker Compose startup use mock mode, and clarified that real Ollama mode must explicitly set `NEXUS_MOCK_OLLAMA=0`.
 - Aligned Rust proxy environment-variable names with the published configuration reference; added explicit parsing for `NEXUS_MOCK_OLLAMA` values (`1/0`, `true/false`, etc.) and reject invalid values.

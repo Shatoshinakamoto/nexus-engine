@@ -22,7 +22,7 @@ is still pending; do not mark the project release-ready until test evidence is r
 - Sandboxed proxy filesystem read/list adapters under opt-in `NEXUS_FS_ROOT`; no host FS access by default, canonical containment blocks traversal/symlink escapes. E2E harness sets the repo root explicitly. Write/delete adapter responses are simulations, not disk mutations.
 - Added `docs/user-guide/deployment-and-security.md` and linked it from the public docs.
 - Updated the release runbook and changelog to match the corrected behavior.
-- **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. GitHub Actions status must be checked after commits.
+- **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. As of the latest checked `main` head, GitHub reports zero commit statuses/check runs and the only visible workflow runs are still queued on the old Antigravity branch; no test result is available. This connector cannot dispatch a new workflow run, so CI remains unverified.
 
 ---
 
@@ -126,7 +126,8 @@ inspect DB/logs, fix the implementation — not the test).
 5. **WGPU falls back to CPU SIMD** on machines without an adapter. That is a
    supported path, not a skipped test.
 7. **Track 1 integration gap:** the Rust `/nexus/tools/execute` route still uses deterministic mock/local adapters for non-virtual tools; the TypeScript MCP Gateway is an embeddable library and is not yet hosted/bridged into the Rust proxy. Complete and test that bridge before advertising end-to-end live MCP execution.
-8. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
+8. **Tier 5 is still outstanding.** PROJECT.md M5 Phase 2 requires white-box adversarial hardening beyond the 234 Tier 1–4 tests. See Gate H in docs/RELEASE-VALIDATION.md and Gate 9 in RELEASE_CHECKLIST.md.
+9. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
 
 ---
 

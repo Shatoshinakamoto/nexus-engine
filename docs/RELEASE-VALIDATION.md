@@ -166,7 +166,7 @@ Or the full stack:
 ```bash
 docker compose up --build
 # with Ollama:
-docker compose --profile ollama up --build
+NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
 docker compose exec ollama ollama pull llama3.2
 ```
 
@@ -180,7 +180,7 @@ docker compose exec ollama ollama pull llama3.2
 - [ ] `SECURITY.md` reporting path verified
 - [ ] `CONTRIBUTING.md` instructions match the actual toolchain versions
 - [ ] `docs/CHANGELOG.md` has the `0.1.0` entry
-- [ ] no `antigravity`-specific paths remain: `grep -rn antigravity .`
+- [ ] no machine-specific Antigravity paths remain: `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' .` returns no results
 - [ ] no secrets or `.env` values committed
 - [ ] `cargo audit` and `npm audit --omit=dev` results in `docs/SECURITY-LOG.md`
 
@@ -221,17 +221,38 @@ binaries to the GitHub release.
    an intentional supported path, not a skip.
 5. **AirLock threshold semantics** are `> 250` tokens (251 intercepts, 250 does
    not). Tier 2 asserts both sides of the boundary.
-6. **Binary resolution** checks `target/release` before `target/debug`, and
-   accepts `nexus-ternary-kernels` as an alias for `nexus-ternary`.
+6. **Binary resolution** checks `target/release` before `target/debug`; the executable target is `nexus-ternary`.
 
 ---
 
-## 9. Definition of done for M5
+## 9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+
+The current 234-test suite covers Tiers 1–4. The project milestone also requires
+a separate Tier 5 white-box adversarial pass; it is **not complete** and must not
+be inferred from the E2E validator's 234-test count.
+
+Required adversarial cases include:
+
+- [ ] MCP allow-list defaults, empty/duplicate/case-confusable entries, and authorization bypass attempts.
+- [ ] stdio child-process environment leakage (platform essentials only; no cloud/API secrets or NODE_OPTIONS).
+- [ ] Filesystem sandbox traversal, absolute paths, symlink escapes, missing roots, and concurrent path replacement.
+- [ ] Mock-mode environment parsing and invalid configuration fail-closed behavior.
+- [ ] Proxy exposure checks: loopback defaults, deliberate non-loopback bind warning/documentation, and unauthenticated-route risk.
+- [ ] Oversized JSON/tool outputs, rate-limiter key cardinality, and memory/CPU exhaustion boundaries.
+- [ ] SQLite injection/FTS edge cases, WAL recovery, cache idempotency collisions, and provenance/approval bypass attempts.
+- [ ] GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions.
+
+Add a dedicated adversarial test suite/runner, record reproducible reports, and
+link every finding to a fix or accepted risk before marking M5 complete.
+
+## 10. Definition of done for M5
 
 1. `cargo test --workspace` passes.
 2. `npm test` passes.
-3. All 234 E2E tests pass, or every exception has an owner + issue link.
-4. CI is green on `main`.
-5. Container smoke test passes.
-6. Release checklist fully ticked.
-7. `v0.1.0` tagged and released.
+3. All 234 Tier 1–4 E2E tests pass, or every exception has an owner + issue link.
+4. Tier 5 adversarial coverage is implemented and passes; exceptions have an owner + accepted-risk rationale.
+5. CI is green on `main`, including all E2E tiers and the container smoke job.
+6. Container build and mock-mode health/API smoke tests pass.
+7. Live MCP integration is verified end-to-end, or the release scope explicitly excludes live MCP execution and all simulated paths are clearly labeled.
+8. Release checklist fully ticked.
+9. `v0.1.0` tagged and released.

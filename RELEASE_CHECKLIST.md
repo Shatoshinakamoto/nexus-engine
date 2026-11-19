@@ -125,7 +125,22 @@ curl -s localhost:11435/health
 
 ---
 
-## Gate 8 — Tag and publish
+## Gate 8 — Live MCP integration
+
+- [ ] MCP Gateway has a supported runtime/host lifecycle for configured servers.
+- [ ] Rust proxy tool execution is connected to the Gateway or the product scope explicitly excludes live MCP execution.
+- [ ] Calls are authenticated across the process boundary; server/tool allow-lists are deny-by-default.
+- [ ] End-to-end tests prove real stdio/SSE tool discovery, call, result redaction, timeout, disconnect, and failure handling.
+- [ ] Mock/simulated tool paths are clearly distinguished from real execution and cannot report simulated writes/deletes as real mutations.
+
+## Gate 9 — Tier 5 adversarial hardening
+
+- [ ] Dedicated Tier 5 adversarial suite/runner implemented as required by PROJECT.md M5 Phase 2.
+- [ ] MCP allow-list, child-process env, filesystem sandbox, proxy exposure, resource limits, SQLite, cache/provenance, and binary parser attacks covered.
+- [ ] Findings fixed or tracked with an explicit owner and accepted-risk rationale.
+- [ ] Tier 5 reports archived and linked from TEST_READY.md / HANDOFF.md.
+
+## Gate 10 — Tag and publish
 
 ```bash
 git tag -a v0.1.0 -m "NEXUS Engine v0.1.0"
