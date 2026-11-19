@@ -71,10 +71,19 @@ OpenAI-compatible protocols:
 | `GET` | `/api/tags` | Model list passthrough |
 | `GET` | `/health` | Liveness + configuration |
 | `POST` | `/nexus/airlock/ingest` | Archive a tool payload |
-| `POST` | `/nexus/tools/execute` | Execute a routed tool via the gateway |
+| `POST` | `/nexus/tools/execute` | Run the built-in deterministic tool pipeline (not yet bridged to live MCP servers) |
 | `POST` | `/nexus/workflows/execute` | Run a declarative workflow |
 | `GET` | `/nexus/state/summary` | Row counts for the state database |
 
+### Current integration boundary
+
+The TypeScript MCP Gateway is currently an embeddable library for connecting to
+stdio/SSE MCP servers. It is **not yet hosted as a service or bridged into the
+Rust proxy**. The proxy's `/nexus/tools/execute` route currently uses deterministic
+built-in/mock adapters; filesystem reads/listing require an explicit
+`NEXUS_FS_ROOT`, and built-in write/delete responses are simulations rather than
+disk mutations. Live MCP bridge work remains a release gate in
+[`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 Point any Ollama or OpenAI-compatible client at it. See
 [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md).
 
