@@ -642,6 +642,7 @@ class SqliteVerifier:
         full_schema_json: Union[str, Dict[str, Any]],
         side_effect_level: str = "readonly",
         embedding: Optional[bytes] = None,
+        conn: Optional[sqlite3.Connection] = None,
     ) -> None:
         """Inserts or replaces a `ToolCard` row in `tool_cards` and synchronizes `tool_cards_fts`."""
         self.ensure_schema()
@@ -655,8 +656,9 @@ class SqliteVerifier:
             embedding = compute_deterministic_embedding(
                 f"{tool_name} {capability_tags} {purpose_trimmed}"
             )
-        with self.connect() as conn:
-            conn.execute(
+        target_conn = conn if conn is not None else self.connect()
+        try:
+            target_conn.execute(
                 """
                 INSERT OR REPLACE INTO tool_cards (
                     id, server_name, tool_name, capability_tags,
@@ -676,30 +678,38 @@ class SqliteVerifier:
                     embedding,
                 ),
             )
-            conn.execute("DELETE FROM tool_cards_fts WHERE id = ?;", (card_id,))
-            conn.execute(
+            target_conn.execute("DELETE FROM tool_cards_fts WHERE id = ?;", (card_id,))
+            target_conn.execute(
                 """
                 INSERT INTO tool_cards_fts (id, tool_name, capability_tags, one_line_purpose)
                 VALUES (?, ?, ?, ?);
                 """,
                 (card_id, tool_name, capability_tags, purpose_trimmed),
             )
-            conn.commit()
+            if conn is None:
+                target_conn.commit()
+        finally:
+            if conn is None:
+                target_conn.close()
 
     def seed_20_tools(self) -> List[Dict[str, Any]]:
         """Seeds all 20 standard MCP tools into `tool_cards` and `tool_cards_fts`."""
         tools = build_20_mcp_tools_fixture()
-        for t in tools:
-            self.seed_tool_card(
-                card_id=t["id"],
-                server_name=t["server_name"],
-                tool_name=t["tool_name"],
-                capability_tags=t["capability_tags"],
-                one_line_purpose=t["one_line_purpose"],
-                compact_signature=t["compact_signature"],
-                full_schema_json=t["full_schema_json"],
-                side_effect_level=t["side_effect_level"],
-            )
+        self.ensure_schema()
+        with self.connect() as conn:
+            for t in tools:
+                self.seed_tool_card(
+                    card_id=t["id"],
+                    server_name=t["server_name"],
+                    tool_name=t["tool_name"],
+                    capability_tags=t["capability_tags"],
+                    one_line_purpose=t["one_line_purpose"],
+                    compact_signature=t["compact_signature"],
+                    full_schema_json=t["full_schema_json"],
+                    side_effect_level=t["side_effect_level"],
+                    conn=conn,
+                )
+            conn.commit()
         return tools
 
     def seed_memory(
