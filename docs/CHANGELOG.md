@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **GGUF / Ollama ingestion prototype (roadmap N2)**: `research/converter/gguf_reader.py` — dependency-free, bounds-checked GGUF v2/v3 reader; dequantisation for F32, F16, BF16, Q8_0, Q4_0 and Q4_K; Absmean ternary quantisation; 2-bit trit packing; per-tensor fidelity (cosine/MSE/sparsity/compression); `convert.py` CLI for inspecting a model or an Ollama blob; 12 offline unit tests; wired into `make converter-test`, `make validate`, CI and release-check Gate A4.
 - **Desktop space split (F-21)**: `desktop/electron` (shipping shell) and `desktop/rust` (Tauri 2 + React/TS port target) with per-shell READMEs and a shared-contract umbrella doc. CI, Makefile, coverage audit and release-check follow the new paths.
 - **Model discovery + catalog (F-22 / M7)**: `model-registry.js` (read-only, symlink-safe, bounded scan of Ollama / HF / LM Studio / NEXUS roots, 7 format classifiers, inventory summary) and `catalog.js` (Ollama, Hugging Face, Mamba/SSM, ternary registry; allow-listed egress; search-URL builders; listing normalisation; pull → inspect → convert → register → serve plans).
 - **Swarm topology editor (F-23 / M7)**: `graph.js` + `graph-session.js` — MoE router (experts, top-k, temperature, capacity, balancing loss), cluster shard (nodes, strategy, VRAM, offload), conversion, runtime and OpenAI sink nodes; immutable edits, clamping, cycle rejection, validation with error/warn levels, JSON persistence.

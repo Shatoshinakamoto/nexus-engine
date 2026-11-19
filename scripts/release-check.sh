@@ -143,6 +143,8 @@ run_gate "Gate A2: scope coverage audit" "${REPORT_DIR}/gate-a2-coverage.log" \
   python3 scripts/coverage-audit.py --check || GATE_A=1
 run_gate "Gate A3: desktop tests" "${REPORT_DIR}/gate-a3-desktop.log" \
   node --test desktop/electron/test/*.test.js || GATE_A=1
+run_gate "Gate A4: GGUF ingestion" "${REPORT_DIR}/gate-a4-converter.log" \
+  python3 research/converter/test_gguf_reader.py || GATE_A=1
 
 ###############################################################################
 # Gate B — build + unit tests

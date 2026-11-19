@@ -10,7 +10,7 @@
 SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 .PHONY: help install build release proxy mock-proxy test test-rust test-js \
-        desktop desktop-test coverage \
+        desktop desktop-test coverage converter-test \
         validate e2e e2e-tier1 e2e-tier2 e2e-tier3 e2e-tier4 e2e-report \
         release-check fmt lint audit docker-build docker-run clean clean-e2e
 
@@ -28,6 +28,7 @@ help:
 	@echo "  make desktop-test     – node --test for the desktop Command Center"
 	@echo "  make desktop          – launch the Electron Command Center"
 	@echo "  make coverage         – audit feature/route/CLI documentation coverage"
+	@echo "  make converter-test   – GGUF/Ollama ingestion + ternary fidelity tests"
 	@echo "  make validate         – validate E2E suite structure (234 tests)"
 	@echo "  make e2e              – run all E2E tiers 1–4"
 	@echo "  make e2e-tier1..4     – run a single E2E tier"
@@ -75,7 +76,10 @@ desktop: release
 coverage:
 	python3 scripts/coverage-audit.py --check
 
-validate: coverage
+converter-test:
+	python3 research/converter/test_gguf_reader.py
+
+validate: coverage converter-test
 	python3 tests/e2e/run_e2e.py --validate-suite
 
 e2e: release test-js

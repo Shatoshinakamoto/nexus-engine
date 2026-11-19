@@ -64,7 +64,7 @@ Everything above L2 is either shipped or scaffolded today. **L2 is the frontier.
 | L1 | `nexus-ir` GGUF/SafeTensors header parser, topology, CPU lookahead router | ✅ implemented, unit-tested; no Rust toolchain in this build env |
 | L1 | `nexus-store` SQLite state (FTS5 + float32 vectors) | ✅ implemented + tested |
 | L2 | `research/weight-compiler` SVD + Absmean ternary distillation | ✅ Python pipeline, manifest with per-layer α/cosine/MSE |
-| L2 | GGUF/Ollama dequant → ternary | ⛔ **not implemented** |
+| L2 | GGUF/Ollama dequant → ternary | 🟡 **prototype landed** — `research/converter/gguf_reader.py` reads F32/F16/BF16/Q8_0/Q4_0/Q4_K, Absmean-quantises, packs 2-bit trits and reports cosine/MSE; no `.nexus` writer yet |
 | L2 | Dense → MoE / sparse conversion | ⛔ **not implemented** (research; needs training) |
 | L2 | Dense → Mamba/SSM conversion | ⛔ **not implemented** (architectural change, not a file transform) |
 | L3 | Ternary mat-vec kernels (scalar, SIMD, wgpu) | ✅ implemented; runtime perf unmeasured here |
@@ -99,10 +99,33 @@ gguf/safetensors ─▶ nexus-ir inspect ─▶ weight-compiler (ternary) ─▶
 .nexus ─▶ nexus-ternary matmul / runtime ─▶ nexus-proxy ─▶ clients
 ```
 
-Today: SafeTensors/NumPy → ternary with a manifest. Missing: reading **GGUF
-tensors** (dequant Q4_K/Q5_K/Q8_0 → f32), which is what every locally downloaded
-Ollama model is. That single piece unlocks "convert my Ollama library" without
-re-downloading anything.
+Today: SafeTensors/NumPy → ternary with a manifest, plus a first GGUF prototype:
+
+```bash
+python3 research/converter/convert.py --input ~/.ollama/models/blobs/sha256-XXXX
+
+tiny.gguf  ·  llama  ·  GGUF v3
+tensors: 291  ·  elements: 3,212,749,824  ·  types: {'Q4_K': 197, 'F32': 1}
+tensor                 src     elems     alpha   zero%   packed     cos        mse
+blk.0.attn_q.weight   Q4_K     2,097,152  0.0184   31.2%   1,048,576  0.9821   0.000412
+```
+
+What it does: bounds-checked GGUF parsing, dequantisation of F32 / F16 / BF16 /
+Q8_0 / Q4_0 / **Q4_K** (the Ollama default), Absmean ternary quantisation, 2-bit
+trit packing, and a per-tensor fidelity report (cosine, MSE, sparsity, packed
+bytes, compression ratio). 12 offline unit tests build their own containers.
+
+What is still missing for "convert my Ollama library" to be real:
+1. a `.nexus` container **writer** (header, tensor table, packed trits, manifest),
+2. Q5_K / Q6_K / IQ\* dequantisation,
+3. a runtime path that serves the written container,
+4. an end-to-end fidelity check against the *original* quantised model's output
+   (perplexity + tokens/second), not just per-tensor cosine.
+
+Q4_K note: super-blocks are 256 values in 144 bytes — one f16 `d`, one f16
+`dmin`, 12 bytes of packed 6-bit scale/min pairs and 128 bytes of 4-bit quants.
+Dequantising an already-quantised model and re-quantising to ternary stacks two
+lossy steps, which is exactly why the fidelity column exists.
 
 ---
 

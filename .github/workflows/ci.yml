@@ -128,6 +128,9 @@ jobs:
       - name: Scope coverage audit
         run: python3 scripts/coverage-audit.py --check
 
+      - name: GGUF ingestion tests
+        run: python3 research/converter/test_gguf_reader.py
+
   # ---------------------------------------------------------------------------
   # Python: syntax + AST suite contract validation (fast gate)
   # ---------------------------------------------------------------------------
