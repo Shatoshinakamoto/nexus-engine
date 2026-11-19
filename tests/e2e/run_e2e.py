@@ -286,7 +286,7 @@ def run_selected_tests(
                         "traceback": tb_str,
                     }
                 )
-                print(f"[FAIL] {spec.test_id} ({dur_ms:.1f}ms) - {spec.description}: {exc}", file=sys.stderr)
+                print(f"[FAIL] {spec.test_id} ({dur_ms:.1f}ms) - {spec.description}: {exc}\n{tb_str}", file=sys.stderr)
             finally:
                 ctx.cleanup()
     finally:

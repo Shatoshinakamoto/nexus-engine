@@ -27,6 +27,7 @@ let proxyProcess;
 let workDir;
 let overall = 'failed';
 let failure;
+let failureStack;
 
 async function freePort() {
   const server = createServer();
@@ -235,6 +236,7 @@ try {
   overall = 'passed';
 } catch (error) {
   failure = error instanceof Error ? error.message : String(error);
+  failureStack = error instanceof Error ? error.stack : undefined;
 } finally {
   await stopProcess(proxyProcess);
   await stopProcess(gatewayProcess);
@@ -249,6 +251,7 @@ const summary = {
   node_version: process.version,
   checks: results,
   ...(failure ? { error: failure } : {}),
+  ...(failureStack ? { traceback: failureStack } : {}),
   logs: ['gateway-stdout.log', 'gateway-stderr.log', 'proxy-stdout.log', 'proxy-stderr.log'],
 };
 await writeFile(join(outputDir, 'gateway-proxy-integration.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');

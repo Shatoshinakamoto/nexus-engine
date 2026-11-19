@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -81,6 +82,25 @@ class HarnessEncodingTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(result.stdout, "🚀\n�")
             self.assertEqual(result.stderr, "café")
+
+    def test_retained_scratch_has_complete_child_output_and_timeout_traceback(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            ctx = E2ETestContext.__new__(E2ETestContext)
+            ctx.scratch_dir = Path(directory)
+            ctx.keep_scratch = True
+            result = ctx._run_captured(
+                [sys.executable, "-c", "import sys;print('é' * 7000);print('failure detail', file=sys.stderr)"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+            )
+            self.assertEqual(result.returncode, 0)
+            with mock.patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired(["fake"], 1, output=b"partial output")):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    ctx._run_captured(["fake"])
+            log = (Path(directory) / "commands.log").read_text(encoding="utf-8")
+            self.assertIn("é" * 7000, log)
+            self.assertIn("failure detail", log)
+            self.assertIn("partial output", log)
+            self.assertIn("subprocess.TimeoutExpired", log)
 
     def test_child_helpers_set_utf8_for_capture(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

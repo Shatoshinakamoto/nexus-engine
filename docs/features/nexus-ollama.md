@@ -25,7 +25,8 @@ Treat checkpoints as untrusted input and apply resource limits.
 
 Use `nexus-ollama inspect <model>` to inspect a cached model and
 `nexus-ollama compile --help` for supported conversion arguments. The Windows
-validation guide explains the pinned `llama3.2:1b` conversion lane.
+validation guide explains the default `llama3.2:1b` conversion lane and how to
+opt in to tests of additional cached model tags.
 
 ## Dependencies
 

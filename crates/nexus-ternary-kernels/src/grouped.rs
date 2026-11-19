@@ -224,7 +224,7 @@ pub fn matmul_packed_bytes(
     x: &[f32],
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
-    if scales_le_bytes.len() % 4 != 0 {
+    if scales_le_bytes.len() & 3 != 0 {
         return Err(TernaryError::CorruptData(format!(
             "Ternary scale byte slice length ({}) is not a multiple of 4",
             scales_le_bytes.len()
@@ -235,8 +235,10 @@ pub fn matmul_packed_bytes(
         return matmul_packed_slice(rows, cols, group_size, scales_f32, packed, x, out);
     }
 
+    // The length check above ensures every chunk is complete, including on
+    // unaligned buffers and big-endian hosts.
     let scales_f32: Vec<f32> = scales_le_bytes
-        .chunks_exact(4)
+        .chunks(4)
         .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect();
     matmul_packed_slice(rows, cols, group_size, &scales_f32, packed, x, out)
@@ -357,6 +359,49 @@ mod tests {
         for r in 0..rows {
             assert!((expected[r] - got[r]).abs() < 1e-4);
             assert!((expected[r] - got_bytes[r]).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn test_packed_scale_bytes_unaligned_and_invalid_lengths() {
+        let matrix =
+            GroupedTernaryMatrix::quantize(2, 4, 4, &[1.0, -1.0, 0.0, 1.0, -2.0, 2.0, 0.0, 0.0])
+                .unwrap();
+        let x = [1.0, 2.0, 3.0, 4.0];
+        let (payload, scale_len) = matrix.to_payload_bytes();
+        let scale_len = scale_len as usize;
+        let mut storage = vec![0u8; scale_len + 4];
+        let offset = (0..4)
+            .find(|&i| (storage.as_ptr() as usize + i) & 3 != 0)
+            .unwrap();
+        storage[offset..offset + scale_len].copy_from_slice(&payload[..scale_len]);
+        let mut expected = [0.0; 2];
+        let mut actual = [0.0; 2];
+        matrix.matmul(&x, &mut expected).unwrap();
+        matmul_packed_bytes(
+            2,
+            4,
+            4,
+            &storage[offset..offset + scale_len],
+            &payload[scale_len..],
+            &x,
+            &mut actual,
+        )
+        .unwrap();
+        assert_eq!(actual, expected);
+        for len in [1, 2, 3, 5] {
+            assert!(matches!(
+                matmul_packed_bytes(
+                    2,
+                    4,
+                    4,
+                    &storage[offset..offset + len],
+                    &payload[scale_len..],
+                    &x,
+                    &mut actual
+                ),
+                Err(TernaryError::CorruptData(_))
+            ));
         }
     }
 
