@@ -16,6 +16,7 @@ is still pending; do not mark the project release-ready until test evidence is r
 - Aligned proxy CLI environment names (`NEXUS_PROXY_HOST`, `NEXUS_PROXY_PORT`, `NEXUS_OLLAMA_URL`) with the user-facing config docs and added validated parsing for mock-mode boolean values; the CI container smoke test exercises `NEXUS_MOCK_OLLAMA=1`.
 - Hardened MCP server authorization: no configured server allow-list now means deny all; added regression tests for both `AllowListEnforcer` and `McpHostPool` defaults.
 - Hardened stdio MCP process spawning: child processes inherit only platform essentials and explicitly configured variables, not the full parent environment; added regression tests for secret and `NODE_OPTIONS` isolation.
+- Fixed MCP call argument handling: authorized tool calls now receive original arguments (including legitimate credentials); redaction remains on returned output so model context does not receive secret values.
 - Added `docs/user-guide/deployment-and-security.md` and linked it from the public docs.
 - Updated the release runbook and changelog to match the corrected behavior.
 - **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. GitHub Actions status must be checked after commits.
