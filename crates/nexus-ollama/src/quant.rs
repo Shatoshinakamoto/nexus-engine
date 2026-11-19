@@ -286,7 +286,9 @@ impl GgmlType {
     /// Bytes needed to store `n` elements.
     pub fn byte_size(self, n: usize) -> Result<usize> {
         let (be, bb) = self.block();
-        if n % be != 0 {
+        // checked_rem keeps this generic for any future block size and safely
+        // rejects a zero block size without requiring newer integer APIs.
+        if n.checked_rem(be) != Some(0) {
             return fmt_err(format!(
                 "{} element count {n} not a multiple of block size {be}",
                 self.name()
@@ -358,8 +360,8 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
             }
         }
         F16 => {
-            for i in 0..n {
-                out[i] = h(data, i * 2);
+            for (i, value) in out.iter_mut().enumerate() {
+                *value = h(data, i * 2);
             }
         }
         BF16 => {
@@ -603,7 +605,7 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
 
 /// Quantizes f32 values (length multiple of 32) into Q8_0 blocks.
 pub fn quantize_q8_0(x: &[f32]) -> Result<Vec<u8>> {
-    if x.len() % 32 != 0 {
+    if x.len() & 31 != 0 {
         return fmt_err("Q8_0 needs a multiple of 32 elements");
     }
     let mut out = Vec::with_capacity(x.len() / 32 * 34);
@@ -621,7 +623,7 @@ pub fn quantize_q8_0(x: &[f32]) -> Result<Vec<u8>> {
 
 /// Quantizes f32 values (length multiple of 32) into Q4_0 blocks.
 pub fn quantize_q4_0(x: &[f32]) -> Result<Vec<u8>> {
-    if x.len() % 32 != 0 {
+    if x.len() & 31 != 0 {
         return fmt_err("Q4_0 needs a multiple of 32 elements");
     }
     let mut out = Vec::with_capacity(x.len() / 32 * 18);
@@ -656,7 +658,7 @@ mod tests {
             0.0f32,
             1.0,
             -2.5,
-            0.333251953125,
+            0.333_251_95,
             65504.0,
             6.1035156e-5,
             5.9604645e-8,
@@ -692,6 +694,41 @@ mod tests {
         assert_eq!(GgmlType::Q4_K.byte_size(512).unwrap(), 288);
         assert!(GgmlType::Q4_K.byte_size(100).is_err());
         assert!(GgmlType::from_id(999).is_err());
+    }
+
+    #[test]
+    fn block_lengths_and_quantizer_alignment_boundaries() {
+        for id in 0..=40 {
+            if let Ok(ty) = GgmlType::from_id(id) {
+                let (elements, bytes) = ty.block();
+                assert_eq!(ty.byte_size(0).unwrap(), 0);
+                assert_eq!(ty.byte_size(elements).unwrap(), bytes);
+                assert_eq!(ty.byte_size(elements * 2).unwrap(), bytes * 2);
+                if elements > 1 {
+                    assert!(ty.byte_size(elements - 1).is_err());
+                    assert!(ty.byte_size(elements + 1).is_err());
+                }
+            }
+        }
+        assert!(GgmlType::F32.byte_size(usize::MAX).is_err());
+        for n in [0, 1, 31, 32, 33, 64, 65] {
+            let weights = vec![0.5f32; n];
+            for result in [quantize_q8_0(&weights), quantize_q4_0(&weights)] {
+                assert_eq!(result.is_ok(), n & 31 == 0, "length {n}");
+            }
+        }
+    }
+
+    #[test]
+    fn f16_dequantization_preserves_values_and_checks_length() {
+        let halves = [0x0000u16, 0x8000, 0x3c00, 0xc100, 0x7c00];
+        let bytes: Vec<u8> = halves.iter().flat_map(|v| v.to_le_bytes()).collect();
+        let output = dequantize(GgmlType::F16, &bytes, halves.len()).unwrap();
+        for (value, half) in output.iter().zip(halves) {
+            assert_eq!(value.to_bits(), f16_to_f32(half).to_bits());
+        }
+        assert!(dequantize(GgmlType::F16, &bytes[..bytes.len() - 1], halves.len()).is_err());
+        assert!(dequantize(GgmlType::F16, &[], 0).unwrap().is_empty());
     }
 
     #[test]

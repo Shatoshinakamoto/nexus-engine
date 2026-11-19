@@ -295,7 +295,7 @@ fn main() -> ExitCode {
                         }
                     };
 
-                    let expected_bytes = (rows * cols + 3) / 4;
+                    let expected_bytes = (rows * cols).div_ceil(4);
                     if packed_bytes.len() != expected_bytes {
                         eprintln!(
                             "Error: Packed bytes length mismatch: expected {} bytes for {}x{} matrix, found {}",

@@ -12,8 +12,8 @@ you need a shorter Rust/Gateway pass.
 toolchain (`cargo`, `rustfmt`, and `clippy`).
 - Network access for npm/Python dependencies and Cargo crates that are not
 already cached.
-- Enough RAM/VRAM and free disk for the release build, E2E tests, Ollama inference, and a `.nexus` conversion of each selected model. Large 12B–30B models can require many tens of GB of disk and substantial memory and time; `q8_0` conversions can be larger than the source. Converted files are retained in the run folder. Check available resources before opting in.
-- Ollama running locally with `llama3.2:1b` already present (`ollama list` should show it), plus any additional models you select. The runner never downloads/pulls a model. If your Ollama model store is non-default, supply `--models-dir <path>`.
+- Enough RAM/VRAM and free disk for the release build, E2E tests, Ollama inference, and a `.nexus` conversion of each selected model. Large 12B–30B models can require many tens of GB of disk and substantial memory and time; `q8_0` conversions can be larger than the source. Converted files are retained in the run folder. **The default plan now includes three large models; check resources before starting or use `--default-model-only`.**
+- Ollama running locally with the exact tags to be tested already present (`ollama list` should show them). The runner never downloads/pulls a model; missing tags are blocked. If your Ollama model store is non-default, supply `--models-dir <path>`.
 
 From the repository root in Command Prompt or PowerShell, run:
 
@@ -43,7 +43,7 @@ compilation of each selected cached model into a `.nexus` container with digest
 verification and Q8_0 conversion by default;
 - prompt checks against each converted model through both the `nexus-runtime`
 CLI and its Ollama-compatible HTTP server (including NDJSON streaming), using a
-fixed marker, arithmetic and a Python expression, with conversion metrics recorded;
+six exact-answer smoke prompts covering a marker, arithmetic, Python, retrieval and logic, with conversion metrics recorded;
 - all four E2E tiers when their required builds succeed.
 
 These are the repository's configured gates, not proof that every possible
@@ -66,22 +66,29 @@ the live service attempts:
 scripts\windows\run-all-validation.cmd --skip-e2e
 ```
 
-The default live-model lane tests **only** `llama3.2:1b`. To also test the
-following exact tags, first make sure they already appear in `ollama list`, then
-run (one line in Command Prompt):
+By default the live plan tests these exact cached tags, serially: `llama3.2:1b`,
+`gemma4:12b`, `codestral:22b`, and `qwen3-coder:30b`. The plan is printed before
+it starts. An absent tag is `BLOCKED`, not silently skipped or downloaded. Check
+`ollama list` for exact names; availability and native architecture support for
+these tags have **not** been established. Direct Ollama and middleware checks
+run before conversion, so unsupported native conversion does not erase them.
+
+To run only Llama by default, optionally adding other exact cached tags:
 
 ```bat
-scripts\windows\run-all-validation.cmd --additional-model gemma4:12b --additional-model codestral:22b --additional-model qwen3-coder:30b --live-model-timeout 900 --live-model-compile-timeout 7200
+scripts\windows\run-all-validation.cmd --default-model-only --additional-model codestral:22b
 ```
 
-Only explicitly selected tags are tested, serially, with separate reports and
-converted files; an absent tag is `BLOCKED`, not silently skipped or downloaded.
-The example timeouts are configurable, not resource guarantees. Model names and
-quantizations must match your installed tags exactly; availability and native
-architecture support for these examples have **not** been established by this
-runner. A model that can be prompted via Ollama may fail native conversion or
-execution. Conversely, successful inspection or a few smoke tests do not prove
-correct native architecture implementation or parity.
+Repeat `--additional-model` for more tags. Explicitly naming a suggested model
+once is accepted without running it twice. The default per-generation HTTP
+timeout is 900 seconds (native CLI gets four times that), and conversion timeout
+is 7200 seconds; override with `--live-model-timeout` and
+`--live-model-compile-timeout`. Timeouts are not resource guarantees. If the
+release build fails, direct Ollama baselines are still attempted; Nexus-dependent
+paths are blocked rather than using potentially stale binaries. If a proxy fails
+to start, the current lane ends before conversion for that model. Each model is
+attempted independently. Successful inspection or a few smoke tests do not
+prove native architecture implementation or parity.
 
 For a focused run of only one already-cached model, use the prebuilt Rust
 binaries and a fresh output folder, for example:
@@ -98,6 +105,15 @@ surrounding whitespace is ignored. JSON artifacts retain the looser
 `expected_marker_found` for diagnosis, but it does not determine success.
 
 ### Interpreting live-model results
+
+`live-model/comparison-summary.json` lists every planned model, gate status and
+per-prompt comparison; each model folder also contains `answer-comparison.json`,
+`chat-request-plan.json`, individual responses and, when available,
+`ollama-api-show.json` with Ollama's template and parameters. A missing answer
+is `not_run`, not a pass. Equal responses may both be wrong. Wall times include
+different loading/warmup conditions and should not be used as a speed ranking.
+The `/api/show` output and prompts may contain sensitive information: review
+before sharing the ZIP.
 
 These are independent smoke tests, **not inference-parity tests**. Raw CLI input
 is not chat input; the middleware can add context; and the native runtime does

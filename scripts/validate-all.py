@@ -82,6 +82,9 @@ class ValidationRun:
         # Keep line-level symbols in release artifacts for useful native traces.
         self.env["CARGO_PROFILE_RELEASE_DEBUG"] = "2"
         self.env["PYTHONFAULTHANDLER"] = "1"
+        # Captured Python subprocesses must emit the UTF-8 that step() decodes,
+        # even on Windows installations using a legacy console code page.
+        self.env["PYTHONIOENCODING"] = "utf-8"
         self.env["PYTHONUNBUFFERED"] = "1"
         self.env["NODE_OPTIONS"] = (self.env.get("NODE_OPTIONS", "") + " --trace-uncaught --trace-warnings").strip()
         self.env["NEXUS_E2E_SCRATCH"] = str(output / "scratch" / "e2e_runs")
@@ -209,11 +212,29 @@ class ValidationRun:
         return rows[-1]["status"] if rows else "missing"
 
 
+SUGGESTED_MODELS = ("gemma4:12b", "codestral:22b", "qwen3-coder:30b")
+
+
+def select_live_models(additional: list[str], include_suggested: bool = True) -> list[str]:
+    """Select explicit exact tags, accepting a suggested tag repeated once for compatibility."""
+    if any(not tag.strip() or tag != tag.strip() for tag in additional):
+        raise ValueError("model tags must be non-empty and have no surrounding whitespace")
+    if len({tag.casefold() for tag in additional}) != len(additional):
+        raise ValueError("additional model tags must not be repeated")
+    if any(tag.casefold() == "llama3.2:1b" for tag in additional):
+        raise ValueError("the default llama3.2:1b must not be repeated")
+    models = ["llama3.2:1b", *(SUGGESTED_MODELS if include_suggested else ())]
+    seen = {tag.casefold() for tag in models}
+    models.extend(tag for tag in additional if tag.casefold() not in seen)
+    return models
+
+
 def run_live_model_validations(
     runner: ValidationRun, output: Path, python_cmd: str, models: list[str],
     ollama_url: str, policy: str, models_dir: str | None, timeout: int, compile_timeout: int,
 ) -> None:
-    """Run each explicitly selected cached model independently and serially."""
+    """Run each selected cached model independently and serially."""
+    model_results = []
     for index, model in enumerate(models, start=1):
         # Numbered directories avoid collisions between tags that sanitize to
         # the same filename, and keep the legacy single-model path unchanged.
@@ -227,8 +248,26 @@ def run_live_model_validations(
         ]
         if models_dir:
             live_command.extend(["--models-dir", models_dir])
+        # If the build failed, avoid accidentally testing stale binaries, but
+        # still collect the independently available direct-Ollama baseline.
+        build_ok = any(row.get("name") == "cargo-release-build" and row.get("status") == "passed" for row in runner.results)
+        if not build_ok:
+            live_command.append("--direct-only")
         name = f"live-ollama-model-validation-{index:02d}" if multiple else "live-ollama-model-validation"
-        runner.step(name, live_command, executable=python_cmd, needs=("cargo-release-build",), report=live_report)
+        status = runner.step(name, live_command, executable=python_cmd, report=live_report)
+        result: dict[str, Any] = {"model": model, "status": status, "report": str(live_report.relative_to(output))}
+        try:
+            data = json.loads(live_report.read_text(encoding="utf-8"))
+            result["comparison"] = data.get("comparison")
+        except (OSError, ValueError, AttributeError):
+            result["comparison"] = None
+        model_results.append(result)
+    aggregate = {
+        "note": "Answer comparisons are diagnostic smoke tests, not matched-token inference parity or a standardized benchmark. Missing results are not passes.",
+        "models": model_results,
+    }
+    (output / "live-model").mkdir(parents=True, exist_ok=True)
+    (output / "live-model" / "comparison-summary.json").write_text(json.dumps(aggregate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -240,18 +279,18 @@ def main() -> int:
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"), help="Local Ollama API URL")
     parser.add_argument("--models-dir", help="Override Ollama model store path used by nexus-ollama")
     parser.add_argument("--additional-model", action="append", default=[], metavar="TAG", help="Also test this exact cached Ollama tag; repeat for multiple models (never pulls)")
-    parser.add_argument("--live-model-timeout", type=int, default=180, help="Per-generation timeout in seconds for each live model (default: 180)")
-    parser.add_argument("--live-model-compile-timeout", type=int, default=1800, help="Conversion timeout in seconds per model (default: 1800)")
+    parser.add_argument("--default-model-only", action="store_true", help="Do not automatically test the three suggested large models; explicit --additional-model tags still run")
+    parser.add_argument("--live-model-timeout", type=int, default=900, help="Per-generation HTTP timeout in seconds for each live model (default: 900; CLI uses four times this)")
+    parser.add_argument("--live-model-compile-timeout", type=int, default=7200, help="Conversion timeout in seconds per model (default: 7200)")
     parser.add_argument("--conversion-policy", choices=["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"], default="q8_0", help="Quantization policy for the live local model compile")
     parser.add_argument("--no-stream", action="store_true", help="Write full logs without echoing subprocess output to the console")
     args = parser.parse_args()
     if args.live_model_timeout <= 0 or args.live_model_compile_timeout <= 0:
         parser.error("live-model timeouts must be positive")
-    live_models = ["llama3.2:1b", *args.additional_model]
-    if any(not tag.strip() or tag != tag.strip() for tag in live_models):
-        parser.error("model tags must be non-empty and have no surrounding whitespace")
-    if len({tag.casefold() for tag in live_models}) != len(live_models):
-        parser.error("model tags must not be repeated, including the default llama3.2:1b")
+    try:
+        live_models = select_live_models(args.additional_model, not args.default_model_only)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
     output_root = Path(args.output_root)
@@ -402,6 +441,8 @@ def main() -> int:
         if args.skip_live_model:
             runner.record("live-ollama-model-validation", [python_cmd, "scripts/live-model-validation.py"], "skipped", 0, utc_now(), 0, "live-ollama-model-validation.log", "Skipped by --skip-live-model.")
         else:
+            print("\nLive model plan (serial; cached exact tags only): " + ", ".join(live_models), flush=True)
+            print("Large model conversion/inference may require substantial time, RAM and disk; use --default-model-only to opt out of suggested models.", flush=True)
             run_live_model_validations(
                 runner, output, python_cmd, live_models, args.ollama_url,
                 args.conversion_policy, args.models_dir, args.live_model_timeout, args.live_model_compile_timeout,

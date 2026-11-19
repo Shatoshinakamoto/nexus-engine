@@ -423,8 +423,9 @@ fn encode_tensor(
                 NexusTensorDtype::F32
             }
         }
+        // Both GGML formats use power-of-two blocks of 32 elements.
         QuantPolicy::Q8_0 => {
-            if is_2d && !keep_f32 && weights_f32.len() % 32 == 0 {
+            if is_2d && !keep_f32 && weights_f32.len() & 31 == 0 {
                 NexusTensorDtype::Q8_0
             } else if keep_f32 {
                 NexusTensorDtype::F32
@@ -433,7 +434,7 @@ fn encode_tensor(
             }
         }
         QuantPolicy::Q4_0 => {
-            if is_2d && !sensitive && weights_f32.len() % 32 == 0 {
+            if is_2d && !sensitive && weights_f32.len() & 31 == 0 {
                 NexusTensorDtype::Q4_0
             } else if keep_f32 {
                 NexusTensorDtype::F32
@@ -681,5 +682,51 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
         unk_token_id: Some(0),
         chat_template: None,
         system_prompt: None,
+    }
+}
+
+#[cfg(test)]
+mod encoding_tests {
+    use super::*;
+
+    #[test]
+    fn quantized_policy_respects_block_alignment_and_sensitive_weights() {
+        for (policy, quantized) in [
+            (QuantPolicy::Q8_0, NexusTensorDtype::Q8_0),
+            (QuantPolicy::Q4_0, NexusTensorDtype::Q4_0),
+        ] {
+            let opts = CompileOptions {
+                policy,
+                ..CompileOptions::default()
+            };
+            for len in [31, 32, 33, 64, 65] {
+                let weights = vec![0.5f32; len];
+                let encoded = encode_tensor(
+                    "layers.0.attn.q_proj.weight",
+                    Some("q_proj"),
+                    &[1, len],
+                    &weights,
+                    &opts,
+                )
+                .unwrap();
+                let expected = if len & 31 == 0 {
+                    quantized
+                } else {
+                    NexusTensorDtype::F16
+                };
+                assert_eq!(encoded.dtype, expected, "policy={policy:?} length={len}");
+            }
+            let weights = vec![0.5f32; 32];
+            let embedding =
+                encode_tensor("token_embd.weight", None, &[1, 32], &weights, &opts).unwrap();
+            let expected_embedding = if policy == QuantPolicy::Q8_0 {
+                NexusTensorDtype::Q8_0
+            } else {
+                NexusTensorDtype::F16
+            };
+            assert_eq!(embedding.dtype, expected_embedding);
+            let norm = encode_tensor("output_norm.weight", None, &[32], &weights, &opts).unwrap();
+            assert_eq!(norm.dtype, NexusTensorDtype::F32);
+        }
     }
 }
