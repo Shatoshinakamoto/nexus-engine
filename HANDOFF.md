@@ -22,7 +22,7 @@ is still pending; do not mark the project release-ready until test evidence is r
 - Sandboxed proxy filesystem read/list adapters under opt-in `NEXUS_FS_ROOT`; no host FS access by default, canonical containment blocks traversal/symlink escapes. E2E harness sets the repo root explicitly. Write/delete adapter responses are simulations, not disk mutations.
 - Added `docs/user-guide/deployment-and-security.md` and linked it from the public docs.
 - Updated the release runbook and changelog to match the corrected behavior.
-- **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. GitHub Actions status must be checked after commits.
+- **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. As of the latest checked `main` head, GitHub reports zero commit statuses/check runs and the only visible workflow runs are still queued on the old Antigravity branch; no test result is available. This connector cannot dispatch a new workflow run, so CI remains unverified.
 
 ---
 
