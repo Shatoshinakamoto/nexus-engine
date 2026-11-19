@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Corrected the container and CI/release packaging to use the actual Cargo binary target `nexus-ternary`; missing required runtime binaries now fail the CI staging step instead of silently producing an incomplete artifact.
 - Made the documented default Docker Compose startup use mock mode, and clarified that real Ollama mode must explicitly set `NEXUS_MOCK_OLLAMA=0`.
+- Aligned Rust proxy environment-variable names with the published configuration reference; added explicit parsing for `NEXUS_MOCK_OLLAMA` values (`1/0`, `true/false`, etc.) and reject invalid values.
+- Removed undocumented/unsupported Gateway environment-variable claims; Gateway security settings are documented as constructor options.
 
 ### Added
 - End-user deployment and security guide covering loopback publishing, the unauthenticated proxy boundary, mock/real Ollama operation, persistent SQLite state, backup hygiene, and troubleshooting.
