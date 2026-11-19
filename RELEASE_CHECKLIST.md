@@ -101,6 +101,8 @@ curl -s localhost:11435/health
 
 - [ ] Image builds
 - [ ] Healthcheck reports healthy
+- [ ] `nexus-ir --help` and `nexus-ternary --help` work inside the image
+- [ ] Python imports `numpy`, `scipy`, and `safetensors` inside the image
 - [ ] `docker compose up --build` works
 
 ---
