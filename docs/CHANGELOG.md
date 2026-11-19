@@ -16,11 +16,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Developer convenience**:
   - `scripts/run-proxy.sh` — simple launcher with sensible defaults and mock-mode support.
   - `Makefile` — common targets (`build`, `release`, `proxy`, `mock-proxy`, `test-e2e-validate`, etc.).
+  - `scripts/fix-e2e-paths.py` — one-shot script to replace hard-coded antigravity paths in the E2E harness with portable dynamic detection.
+  - `tests/e2e/README.md` — how to validate and run the suite + known path issue.
 - **Agent Handoff**: `HANDOFF.md` summarizing current milestone status and prioritized next actions.
 - Updated `docs/README.md` to index the new user-guide section.
 
-### Known Issues
-- E2E harness (`tests/e2e/harness.py`) still contains hard-coded absolute paths from the original authoring environment. These must be made portable before reliable multi-machine / CI runs of the 234-test suite.
+### Known Issues / Next
+- E2E harness paths must be fixed via `python3 scripts/fix-e2e-paths.py` before reliable multi-machine or CI runs of the 234-test suite. After the fix, execute M5 Phase 1 (tier-by-tier runs) to completion.
 
 ---
 
