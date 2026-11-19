@@ -26,7 +26,7 @@ cd nexus-engine
 cargo build --release
 
 # TypeScript side (npm workspaces; lockfile is package-lock.json)
-npm install
+npm ci
 npm run build
 ```
 
