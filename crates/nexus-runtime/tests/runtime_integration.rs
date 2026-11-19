@@ -24,7 +24,9 @@ use nexus_ollama::{
     build_synthetic_transformer_gguf, compile_gguf, compile_ollama_model, compile_safetensors,
     CompileOptions, QuantPolicy,
 };
-use nexus_runtime::{build_router, GenParams, LayerResidency, NexusEngine, RuntimeAppState};
+use nexus_runtime::{
+    build_router, ChatMessageInput, GenParams, LayerResidency, NexusEngine, RuntimeAppState,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -136,9 +138,11 @@ fn test_all_four_architectures_genuine_forward_pass_and_generation() {
             stop_sequences: Vec::new(),
         };
         let mut streamed_tokens = Vec::new();
+        let mut streamed_text = String::new();
         let res1 = engine
-            .generate("hello nexus engine", &params, |tid, _| {
+            .generate("hello nexus engine", &params, |tid, piece| {
                 streamed_tokens.push(tid);
+                streamed_text.push_str(piece);
                 true
             })
             .expect("generate 1");
@@ -152,6 +156,50 @@ fn test_all_four_architectures_genuine_forward_pass_and_generation() {
         );
         assert_eq!(res1.text, res2.text);
         assert_eq!(res1.token_ids, streamed_tokens);
+        assert_eq!(res1.text, streamed_text);
+        if !res1.text.is_empty() {
+            let first_char = res1.text.chars().next().unwrap().to_string();
+            let mut stopping = params.clone();
+            stopping.stop_sequences = vec![first_char];
+            let mut stop_text = String::new();
+            let mut stop_tokens = Vec::new();
+            let stopped = engine
+                .generate("hello nexus engine", &stopping, |tid, piece| {
+                    stop_tokens.push(tid);
+                    stop_text.push_str(piece);
+                    true
+                })
+                .expect("generate with stop");
+            assert_eq!(stopped.finish_reason, "stop");
+            assert_eq!(stopped.text, "");
+            assert_eq!(stopped.text, stop_text);
+            assert_eq!(stopped.token_ids, stop_tokens);
+        }
+        let mut cancelled_text = String::new();
+        let mut cancelled_ids = Vec::new();
+        let cancelled = engine
+            .generate("hello nexus engine", &params, |tid, piece| {
+                cancelled_ids.push(tid);
+                cancelled_text.push_str(piece);
+                false
+            })
+            .expect("cancel generation");
+        if !cancelled_ids.is_empty() {
+            assert_eq!(cancelled.finish_reason, "cancelled");
+        }
+        assert_eq!(cancelled.text, cancelled_text);
+        assert_eq!(cancelled.token_ids, cancelled_ids);
+        let messages = [ChatMessageInput {
+            role: "user".into(),
+            content: "hello nexus engine".into(),
+        }];
+        let chat = engine
+            .generate_chat(&messages, &params, |_, _| true)
+            .expect("generate chat");
+        assert_eq!(
+            chat.prompt_tokens,
+            engine.tokenizer().encode_chat(&messages).len()
+        );
         assert!(res1.prompt_tokens >= 2);
         assert!(res1.total_ms >= 0.0 && res1.ttft_ms >= 0.0);
 

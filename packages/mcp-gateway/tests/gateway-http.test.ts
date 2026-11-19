@@ -1,6 +1,7 @@
 // =============================================================================
 // File: packages/mcp-gateway/tests/gateway-http.test.ts
 // Purpose: Tiered boundary tests for the authenticated MCP Gateway service API.
+// Security: Tests authentication and authorization boundaries (CWE-306, CWE-862).
 // =============================================================================
 
 import assert from 'node:assert/strict';

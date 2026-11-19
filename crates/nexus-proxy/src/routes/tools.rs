@@ -3,6 +3,7 @@
 // Purpose: Tool execution route handler with authenticated MCP Gateway bridge.
 // Security: Validates trusted ToolCard policy before dispatch, bounds payloads,
 //          and never forwards caller-controlled risk/approval or mock fields.
+// Security references: CWE-20 (input validation), CWE-306 (authentication).
 // =============================================================================
 
 use axum::extract::State;

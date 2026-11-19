@@ -3,6 +3,7 @@
 // Purpose: Declarative workflow execution, including guarded Gateway dispatch.
 // Security: Caller risk/approval fields are ignored; each step uses trusted
 //          ToolCard/operator policy and Gateway-backed external calls.
+// Security references: CWE-862 (missing authorization), CWE-20 (input validation).
 // =============================================================================
 
 use axum::extract::State;
@@ -61,9 +62,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             state.store.get_tool_card(tool_name).ok().flatten()
         };
         if !virtual_tool
-            && card
-                .as_ref()
-                .map_or(true, |registered| registered.id.as_str() != tool_name)
+            && !matches!(card.as_ref(), Some(registered) if registered.id.as_str() == tool_name)
         {
             return WorkflowResponse {
                 status: "failed".to_string(),

@@ -157,7 +157,7 @@ def marker_present(text: str, expected: str) -> bool:
     # Numeric smoke outputs must match a complete number: accepting "42" inside
     # "142" made a previously failing arithmetic run look successful.
     if expected.isdigit():
-        return re.search(rf"(?<![\w.+-]){re.escape(expected)}(?![\w.+-])", text) is not None
+        return re.search(rf"(?<![\w.+-]){re.escape(expected)}(?![\w+-]|\.\d)", text) is not None
     return expected.casefold() in text.casefold()
 
 
@@ -445,6 +445,22 @@ def main() -> int:
             ok = code == 0 and marker_ok and telemetry_ok
             write_json(output / f"converted-runtime-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "telemetry_present": telemetry_ok})
             append_check(checks, f"converted_model_prompt_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None)
+
+        # Keep the raw-prompt checks above.  Separately exercise the CLI chat
+        # path, which is comparable to the direct Ollama /api/chat baseline.
+        for test in PROMPTS:
+            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--chat", "--max-tokens", "64", "--temp", "0", "--seed", "42", "--json"]
+            code, generated = run_logged(f"nexus-runtime-chat-{test['name']}", command, output, timeout=args.timeout * 4)
+            try:
+                payload = json.loads(generated)
+            except json.JSONDecodeError:
+                payload = None
+            text = payload.get("text", "") if isinstance(payload, dict) else ""
+            marker_ok = isinstance(text, str) and marker_present(text, test["expected"])
+            telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
+            ok = code == 0 and marker_ok and telemetry_ok
+            write_json(output / f"converted-runtime-chat-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "telemetry_present": telemetry_ok})
+            append_check(checks, f"converted_model_chat_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None)
 
         # Exercise the converted artifact through the native runtime's actual
         # Ollama-compatible HTTP server as well as its CLI.

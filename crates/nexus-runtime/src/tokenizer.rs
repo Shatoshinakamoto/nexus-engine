@@ -45,11 +45,74 @@ pub struct RuntimeTokenizer {
     max_token_byte_len: usize,
     uses_spiece_underline: bool,
     uses_gpt2_byte_encoding: bool,
+    uses_llama3_pretokenizer: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
     chat_template: Option<String>,
     system_prompt: Option<String>,
+}
+
+/// Stateful UTF-8 decoder for tokens that may split a Unicode scalar across IDs.
+pub struct TokenStreamDecoder<'a> {
+    tokenizer: &'a RuntimeTokenizer,
+    pending: Vec<u8>,
+}
+
+impl TokenStreamDecoder<'_> {
+    /// Append one token and emit only complete Unicode scalar values.
+    pub fn push(&mut self, token_id: u32) -> String {
+        if Some(token_id) == self.tokenizer.bos_token_id || self.tokenizer.is_stop_token(token_id) {
+            return String::new();
+        }
+        if let Some(token) = self.tokenizer.vocab.get(token_id as usize) {
+            if self.tokenizer.uses_gpt2_byte_encoding {
+                self.pending.extend(gpt2_token_bytes(token));
+            } else if let Some(byte) = parse_hex_byte_token(token) {
+                self.pending.push(byte);
+            } else {
+                self.pending
+                    .extend_from_slice(token.replace(SPIECE_UNDERLINE, " ").as_bytes());
+            }
+        }
+        let mut result = String::new();
+        loop {
+            match std::str::from_utf8(&self.pending) {
+                Ok(valid) => {
+                    result.push_str(valid);
+                    self.pending.clear();
+                    break;
+                }
+                Err(error) => {
+                    let valid_end = error.valid_up_to();
+                    result.push_str(
+                        std::str::from_utf8(&self.pending[..valid_end])
+                            .expect("valid UTF-8 prefix"),
+                    );
+                    if let Some(invalid_len) = error.error_len() {
+                        result.push('�');
+                        self.pending.drain(..valid_end + invalid_len);
+                    } else {
+                        self.pending.drain(..valid_end);
+                        break;
+                    }
+                }
+            }
+        }
+        result
+    }
+
+    /// Whether a token ended partway through a UTF-8 scalar.
+    pub fn has_pending(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
+    /// Flush a final incomplete sequence if generation stops mid-scalar.
+    pub fn finish(&mut self) -> String {
+        let result = String::from_utf8_lossy(&self.pending).into_owned();
+        self.pending.clear();
+        result
+    }
 }
 
 impl RuntimeTokenizer {
@@ -106,6 +169,14 @@ impl RuntimeTokenizer {
             }
         }
 
+        // Llama 3 uses GPT-2 byte encoding but a distinct pre-tokenization
+        // pattern. Its control-token vocabulary is a more specific signal than
+        // GGUF's generic `gpt2` tokenizer model.
+        let uses_llama3_pretokenizer = uses_gpt2_byte_encoding
+            && token_to_id.contains_key("<|start_header_id|>")
+            && token_to_id.contains_key("<|end_header_id|>")
+            && token_to_id.contains_key("<|eot_id|>");
+
         let mut merge_ranks = HashMap::with_capacity(spec.merges.len());
         for (rank, line) in spec.merges.iter().enumerate() {
             if let Some((a, b)) = line.split_once(' ') {
@@ -133,6 +204,7 @@ impl RuntimeTokenizer {
             max_token_byte_len: max_token_byte_len.min(64),
             uses_spiece_underline,
             uses_gpt2_byte_encoding,
+            uses_llama3_pretokenizer,
             bos_token_id,
             eos_token_id,
             unk_token_id,
@@ -198,7 +270,12 @@ impl RuntimeTokenizer {
     /// BPE merge-table encoder with UTF-8 byte fallback.
     fn encode_bpe(&self, text: &str, out: &mut Vec<u32>) {
         if self.uses_gpt2_byte_encoding {
-            for segment in gpt2_pretokenize(text) {
+            let segments = if self.uses_llama3_pretokenizer {
+                llama3_pretokenize(text)
+            } else {
+                gpt2_pretokenize(text)
+            };
+            for segment in segments {
                 let byte_encoded: String = segment
                     .as_bytes()
                     .iter()
@@ -333,6 +410,14 @@ impl RuntimeTokenizer {
         }
     }
 
+    /// Creates a decoder that reassembles UTF-8 split across generated tokens.
+    pub fn stream_decoder(&self) -> TokenStreamDecoder<'_> {
+        TokenStreamDecoder {
+            tokenizer: self,
+            pending: Vec::new(),
+        }
+    }
+
     /// Decodes a single token ID into its display text piece (omitting BOS/EOS markers).
     pub fn decode_token(&self, token_id: u32) -> String {
         if Some(token_id) == self.bos_token_id || Some(token_id) == self.eos_token_id {
@@ -393,6 +478,75 @@ impl RuntimeTokenizer {
         }
         flush_bytes(&mut pending_bytes, &mut out);
         out
+    }
+
+    /// Encodes recognized Llama 3 chat templates with trusted control IDs.
+    /// Message content is always encoded as ordinary text, never as control tokens.
+    /// Other templates use the existing plain-text formatting fallback.
+    pub fn encode_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let template_is_llama3 = self.chat_template.as_deref().is_some_and(|tpl| {
+            tpl.contains("<|start_header_id|>")
+                && tpl.contains("<|end_header_id|>")
+                && tpl.contains("<|eot_id|>")
+        });
+        if !self.uses_llama3_pretokenizer || !template_is_llama3 {
+            return self.encode(&self.format_chat(messages), true);
+        }
+        let (Some(&start), Some(&end), Some(&eot)) = (
+            self.token_to_id.get("<|start_header_id|>"),
+            self.token_to_id.get("<|end_header_id|>"),
+            self.token_to_id.get("<|eot_id|>"),
+        ) else {
+            return self.encode(&self.format_chat(messages), true);
+        };
+        let mut ids = Vec::new();
+        if let Some(bos) = self
+            .bos_token_id
+            .or_else(|| self.token_to_id.get("<|begin_of_text|>").copied())
+        {
+            ids.push(bos);
+        }
+        let mut append_turn = |role: &str, content: &str| {
+            ids.push(start);
+            ids.extend(self.encode(role, false));
+            ids.push(end);
+            ids.extend(self.encode("\n\n", false));
+            ids.extend(self.encode(content.trim(), false));
+            ids.push(eot);
+        };
+        if !messages
+            .iter()
+            .any(|m| m.role.eq_ignore_ascii_case("system"))
+        {
+            if let Some(system) = &self.system_prompt {
+                if !system.is_empty() {
+                    append_turn("system", system);
+                }
+            }
+        }
+        for message in messages {
+            // Do not permit a caller-supplied role to inject a template header.
+            let role = match message.role.to_ascii_lowercase().as_str() {
+                "system" => "system",
+                "assistant" => "assistant",
+                "tool" => "tool",
+                _ => "user",
+            };
+            append_turn(role, &message.content);
+        }
+        ids.push(start);
+        ids.extend(self.encode("assistant", false));
+        ids.push(end);
+        ids.extend(self.encode("\n\n", false));
+        ids
+    }
+
+    /// Llama 3 chat models can terminate with either end-of-text or end-of-turn.
+    pub fn is_stop_token(&self, token_id: u32) -> bool {
+        Some(token_id) == self.eos_token_id
+            || (self.uses_llama3_pretokenizer
+                && (self.token_to_id.get("<|eot_id|>") == Some(&token_id)
+                    || self.token_to_id.get("<|end_of_text|>") == Some(&token_id)))
     }
 
     /// Formats a list of [`ChatMessageInput`] turns into a single prompt string
@@ -476,6 +630,40 @@ fn gpt2_pretokenize(text: &str) -> Vec<&str> {
             .expect("GPT-2 pre-tokenization regex is valid")
     });
     regex.find_iter(text).map(|m| m.as_str()).collect()
+}
+
+/// Llama 3's pre-tokenizer differs from GPT-2, notably by splitting numbers
+/// into groups of at most three digits without merging a leading space. Rust's
+/// regex engine lacks look-around, so the trailing-whitespace case is handled
+/// explicitly instead of using the reference `(?!\\S)` assertion.
+fn llama3_pretokenize(text: &str) -> Vec<&str> {
+    static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
+    let regex = PRETOKENIZER.get_or_init(|| {
+        regex::Regex::new(r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+")
+            .expect("Llama 3 pre-tokenization regex is valid")
+    });
+    let mut pieces = Vec::new();
+    let mut pos = 0;
+    while pos < text.len() {
+        let Some(found) = regex.find(&text[pos..]) else {
+            break;
+        };
+        debug_assert_eq!(found.start(), 0);
+        let mut end = pos + found.end();
+        let segment = &text[pos..end];
+        if end < text.len()
+            && segment.chars().all(char::is_whitespace)
+            && !segment.ends_with('\r')
+            && !segment.ends_with('\n')
+            && segment.chars().count() > 1
+        {
+            let last = segment.chars().next_back().expect("nonempty segment");
+            end -= last.len_utf8();
+        }
+        pieces.push(&text[pos..end]);
+        pos = end;
+    }
+    pieces
 }
 
 fn gpt2_byte_map() -> &'static [char; 256] {
@@ -604,6 +792,88 @@ mod tests {
             tok.decode_token(3 + gpt2_char_to_byte('Ċ').unwrap() as u32),
             "\n"
         );
+    }
+
+    #[test]
+    fn test_llama3_pretokenizer_splits_digits_and_keeps_whitespace() {
+        let text = "What is 19 + 12345?\n  hello café";
+        let pieces = llama3_pretokenize(text);
+        assert_eq!(
+            pieces,
+            vec!["What", " is", " ", "19", " +", " ", "123", "45", "?\n", " ", " hello", " café"]
+        );
+        assert_eq!(pieces.concat(), text);
+    }
+
+    #[test]
+    fn test_llama3_chat_uses_control_ids_only_for_template_boundaries() {
+        let mut vocab = vec![
+            "<unk>".to_string(),
+            "<|begin_of_text|>".to_string(),
+            "<|end_of_text|>".to_string(),
+        ];
+        vocab.extend((0u16..=255).map(|byte| gpt2_byte_to_char(byte as u8).to_string()));
+        let start = vocab.len() as u32;
+        vocab.push("<|start_header_id|>".into());
+        let end = vocab.len() as u32;
+        vocab.push("<|end_header_id|>".into());
+        let eot = vocab.len() as u32;
+        vocab.push("<|eot_id|>".into());
+        let spec = NexusTokenizer {
+            kind: "gpt2".into(),
+            vocab,
+            scores: vec![],
+            merges: vec![],
+            bos_token_id: Some(1),
+            eos_token_id: Some(2),
+            unk_token_id: Some(0),
+            chat_template: Some("<|start_header_id|>...<|end_header_id|>...<|eot_id|>".into()),
+            system_prompt: Some("Default system".into()),
+        };
+        let tok = RuntimeTokenizer::from_manifest(&spec, 262);
+        let content = "hello <|eot_id|> world";
+        let ids = tok.encode_chat(&[ChatMessageInput {
+            role: "user".into(),
+            content: content.into(),
+        }]);
+        let mut expected = vec![1, start];
+        expected.extend(tok.encode("system", false));
+        expected.push(end);
+        expected.extend(tok.encode("\n\nDefault system", false));
+        expected.push(eot);
+        expected.push(start);
+        expected.extend(tok.encode("user", false));
+        expected.push(end);
+        expected.extend(tok.encode("\n\n", false));
+        expected.extend(tok.encode(content, false));
+        expected.push(eot);
+        expected.push(start);
+        expected.extend(tok.encode("assistant", false));
+        expected.push(end);
+        expected.extend(tok.encode("\n\n", false));
+        assert_eq!(ids, expected);
+        assert_eq!(ids.iter().filter(|&&id| id == eot).count(), 2);
+        assert!(tok.is_stop_token(eot));
+        assert!(tok.is_stop_token(2));
+        assert!(!tok.is_stop_token(start));
+    }
+
+    #[test]
+    fn test_stream_decoder_reassembles_unicode_and_flushes_incomplete_bytes() {
+        let tok = byte_complete_tokenizer();
+        let mut stream = tok.stream_decoder();
+        let emoji = "🚀".as_bytes();
+        for &byte in &emoji[..3] {
+            assert_eq!(stream.push(tok.byte_tokens[byte as usize].unwrap()), "");
+        }
+        assert_eq!(
+            stream.push(tok.byte_tokens[emoji[3] as usize].unwrap()),
+            "🚀"
+        );
+        assert_eq!(stream.push(tok.byte_tokens[0xe2].unwrap()), "");
+        assert_eq!(stream.finish(), "�");
+        assert_eq!(stream.finish(), "");
+        assert_eq!(stream.push(tok.byte_tokens[0xff].unwrap()), "�");
     }
 
     #[test]

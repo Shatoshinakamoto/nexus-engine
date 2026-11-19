@@ -232,7 +232,7 @@ pub async fn api_chat_handler(
                 + "\n",
         ];
 
-        let byte_stream = stream::iter(chunks.into_iter().map(|s| Ok::<_, std::io::Error>(s)));
+        let byte_stream = stream::iter(chunks.into_iter().map(Ok::<_, std::io::Error>));
         let body = Body::from_stream(byte_stream);
         let mut response = Response::new(body);
         *response.status_mut() = StatusCode::OK;
@@ -377,7 +377,7 @@ pub async fn openai_chat_completions_handler(
             "data: [DONE]\n\n".to_string(),
         ];
 
-        let byte_stream = stream::iter(lines.into_iter().map(|s| Ok::<_, std::io::Error>(s)));
+        let byte_stream = stream::iter(lines.into_iter().map(Ok::<_, std::io::Error>));
         let body = Body::from_stream(byte_stream);
         let mut response = Response::new(body);
         *response.status_mut() = StatusCode::OK;

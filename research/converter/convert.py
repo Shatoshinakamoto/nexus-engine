@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """File: research/converter/convert.py
+Security: Validates untrusted GGUF data and bounds work (CWE-20, CWE-400).
 
 Purpose: CLI front-end for the GGUF ingestion prototype (roadmap N2). Reads a
 GGUF file — including the blobs an Ollama install keeps under

@@ -384,7 +384,7 @@ def test_t3_10_write_and_destructive_cache_bypass_and_permissions(ctx: E2ETestCo
     build_20_mcp_tools_fixture(tools_file)
     ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
 
-    proxy = ctx.start_proxy()
+    proxy = ctx.start_proxy(env={"NEXUS_ALLOW_WRITE_TOOLS": "postgres:execute_mutation", "NEXUS_ALLOW_DESTRUCTIVE_TOOLS": ""})
 
     _, w1 = proxy.execute_tool(
         "postgres:execute_mutation",
@@ -766,6 +766,8 @@ def test_t3_21_monorepo_decoupling_and_claude_md_compliance(ctx: E2ETestContext)
         cwd=str(ctx.repo_root),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     assert res.returncode == 0

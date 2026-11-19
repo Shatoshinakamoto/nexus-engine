@@ -67,9 +67,12 @@ middleware and converted-model results where prerequisites permit. This separate
 model-answer failures from middleware or conversion failures; it does not make
 the overall run pass.
 
-Run from a Git clone if you want branch and commit metadata in the bundle. An
-extracted source ZIP has no Git worktree, so those metadata checks are `BLOCKED`
-even if the build itself can run.
+Run from the root of a Git clone, not an extracted source ZIP. The full E2E
+suite includes Git-dependent checks, and the evidence bundle needs the branch
+and exact commit to identify the source tested. Before running, verify the
+checkout with `git status --short --branch` and `git rev-parse HEAD`. An
+extracted ZIP has no Git worktree: metadata checks are `BLOCKED`, and the
+Git-dependent E2E checks cannot verify repository state.
 
 If your Ollama store is non-default, provide its directory:
 

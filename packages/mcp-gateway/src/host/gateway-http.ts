@@ -3,6 +3,7 @@
 // Purpose: Authenticated loopback HTTP API for the configured MCP host pool.
 // Security: Static server/tool allow-lists, bearer auth, request size bounds,
 //          bounded JSON parsing, sanitized errors, and loopback-only binding.
+// Security references: CWE-306 (authentication), CWE-400 (resource limits).
 // =============================================================================
 
 import { timingSafeEqual } from 'node:crypto';

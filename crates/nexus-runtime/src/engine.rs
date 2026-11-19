@@ -21,12 +21,14 @@
 use crate::error::{Result, RuntimeError};
 use crate::hardware::{HardwareProfile, TierPlan, TierPlanner};
 use crate::sampler::{GenParams, Sampler};
+use crate::stream::OutputBuffer;
 use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
 use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
 use nexus_ternary_kernels::{
     f16_to_f32, gqa_attention_step, matmul_packed_bytes, matvec_f16, matvec_f32, matvec_q4_0,
-    matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved, ssm_step,
-    swiglu_elementwise, SsmLayerState, SsmWeights, TernaryValue,
+    matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved,
+    rope_inplace_with_factors, ssm_step, swiglu_elementwise, SsmLayerState, SsmWeights,
+    TernaryValue,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -212,6 +214,8 @@ pub struct NexusEngine {
     tier_plan: TierPlan,
     /// Pre-loaded tiny 1D RMSNorm vectors keyed by canonical tensor name.
     norm_cache: HashMap<String, Vec<f32>>,
+    /// Optional GGUF per-frequency RoPE divisors (e.g. Llama 3.2 scaling).
+    rope_factors: Option<Vec<f32>>,
     /// Pre-loaded sensitive SSM parameters indexed by layer position in `manifest.layers`.
     ssm_weights: HashMap<usize, OwnedSsmLayerWeights>,
 }
@@ -253,6 +257,22 @@ impl NexusEngine {
             );
         }
 
+        let rope_factors = if file.tensor_entry("rope_freqs.weight").is_some() {
+            let factors = file.read_tensor_f32("rope_freqs.weight")?;
+            if arch.head_dim == 0
+                || arch.head_dim & 1 != 0
+                || factors.len() != arch.head_dim / 2
+                || factors.iter().any(|v| !v.is_finite() || *v <= 0.0)
+            {
+                return Err(RuntimeError::Format(
+                    "invalid rope_freqs.weight tensor".into(),
+                ));
+            }
+            Some(factors)
+        } else {
+            None
+        };
+
         let mut ssm_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
             for role in ["attn_norm", "ffn_norm", "ssm_norm"] {
@@ -274,6 +294,7 @@ impl NexusEngine {
             hardware,
             tier_plan,
             norm_cache,
+            rope_factors,
             ssm_weights,
         })
     }
@@ -486,7 +507,26 @@ impl NexusEngine {
         matvec_tensor(&self.file, require_role(layer, "k_proj")?, norm_buf, &mut k)?;
         matvec_tensor(&self.file, require_role(layer, "v_proj")?, norm_buf, &mut v)?;
 
-        if arch.rope_interleaved {
+        if let Some(factors) = self.rope_factors.as_deref() {
+            rope_inplace_with_factors(
+                &mut q,
+                n_q,
+                head_dim,
+                pos,
+                arch.rope_theta,
+                factors,
+                arch.rope_interleaved,
+            )?;
+            rope_inplace_with_factors(
+                &mut k,
+                n_kv,
+                head_dim,
+                pos,
+                arch.rope_theta,
+                factors,
+                arch.rope_interleaved,
+            )?;
+        } else if arch.rope_interleaved {
             rope_inplace_interleaved(&mut q, n_q, head_dim, pos, arch.rope_theta)?;
             rope_inplace_interleaved(&mut k, n_kv, head_dim, pos, arch.rope_theta)?;
         } else {
@@ -675,7 +715,9 @@ impl NexusEngine {
     }
 
     /// Runs full prompt prefill and autoregressive token generation, streaming
-    /// each newly sampled token through `on_token(token_id, piece)`.
+    /// each newly sampled token through `on_token(token_id, piece)`. Callbacks
+    /// may be delayed and earlier pieces empty while UTF-8 or stop prefixes are
+    /// buffered; concatenating pieces yields the returned text.
     ///
     /// Returning `false` from `on_token` cancels generation cleanly.
     ///
@@ -685,7 +727,7 @@ impl NexusEngine {
         &self,
         prompt: &str,
         params: &GenParams,
-        mut on_token: F,
+        on_token: F,
     ) -> Result<GenerationResult>
     where
         F: FnMut(u32, &str) -> bool,
@@ -699,9 +741,21 @@ impl NexusEngine {
             )));
         }
         params.validate()?;
+        let prompt_ids = self.tokenizer.encode(prompt, true);
+        self.generate_token_ids(prompt_ids, params, on_token)
+    }
 
+    fn generate_token_ids<F>(
+        &self,
+        mut prompt_ids: Vec<u32>,
+        params: &GenParams,
+        mut on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        params.validate()?;
         let arch = &self.file.manifest().architecture;
-        let mut prompt_ids = self.tokenizer.encode(prompt, true);
         if prompt_ids.is_empty() {
             prompt_ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
         }
@@ -728,11 +782,11 @@ impl NexusEngine {
             .min(arch.max_seq_len.saturating_sub(prompt_ids.len()));
 
         let mut history = prompt_ids.clone();
-        let mut generated_ids = Vec::with_capacity(max_gen);
-        let mut generated_text = String::new();
+        let mut output = OutputBuffer::new(&params.stop_sequences);
         let mut ttft_ms = 0.0f64;
         let mut finish_reason = "length".to_string();
-        let eos_id = self.tokenizer.eos_token_id();
+        let mut decoder = self.tokenizer.stream_decoder();
+        let mut matched_stop_sequence = false;
 
         // 2. Autoregressive decode loop.
         for step in 0..max_gen {
@@ -741,33 +795,22 @@ impl NexusEngine {
                 ttft_ms = start.elapsed().as_secs_f64() * 1000.0;
             }
 
-            if Some(next_tok) == eos_id {
+            if self.tokenizer.is_stop_token(next_tok) {
                 finish_reason = "stop".to_string();
                 break;
             }
 
-            let piece = self.tokenizer.decode_token(next_tok);
-            generated_ids.push(next_tok);
+            let piece = decoder.push(next_tok);
             history.push(next_tok);
-            generated_text.push_str(&piece);
-
-            // Check stop sequences before streaming further.
-            let mut hit_stop = false;
-            for stop in &params.stop_sequences {
-                if !stop.is_empty() && generated_text.ends_with(stop.as_str()) {
-                    let trim_len = generated_text.len() - stop.len();
-                    generated_text.truncate(trim_len);
-                    finish_reason = "stop".to_string();
-                    hit_stop = true;
-                    break;
-                }
-            }
-            if hit_stop {
+            let (matched, cancelled) =
+                output.push(next_tok, &piece, decoder.has_pending(), &mut on_token);
+            if cancelled {
+                finish_reason = "cancelled".to_string();
                 break;
             }
-
-            if !on_token(next_tok, &piece) {
-                finish_reason = "cancelled".to_string();
+            if matched {
+                matched_stop_sequence = true;
+                finish_reason = "stop".to_string();
                 break;
             }
 
@@ -777,6 +820,18 @@ impl NexusEngine {
                 last_logits = self.forward_token(next_tok, next_pos, &mut state)?;
             }
         }
+
+        if finish_reason != "cancelled" && !matched_stop_sequence {
+            let trailing = decoder.finish();
+            let (matched, cancelled) = output.finish(&trailing, &mut on_token);
+            if cancelled {
+                finish_reason = "cancelled".to_string();
+            } else if matched {
+                finish_reason = "stop".to_string();
+            }
+        }
+        let generated_ids = output.tokens;
+        let generated_text = output.text;
 
         let total_ms = start.elapsed().as_secs_f64() * 1000.0;
         if ttft_ms == 0.0 {
@@ -815,8 +870,26 @@ impl NexusEngine {
     where
         F: FnMut(u32, &str) -> bool,
     {
-        let prompt = self.tokenizer.format_chat(messages);
-        self.generate(&prompt, params, on_token)
+        // Reject oversized input before formatting or tokenization, including
+        // role strings and the model's optional default system prompt.
+        let input_len = messages.iter().try_fold(0usize, |total, message| {
+            total
+                .checked_add(message.role.len())?
+                .checked_add(message.content.len())
+        });
+        if input_len.is_none() || input_len.unwrap_or(usize::MAX) > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(
+                "chat prompt exceeds safety limit".into(),
+            ));
+        }
+        let formatted = self.tokenizer.format_chat(messages);
+        if formatted.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(
+                "formatted chat prompt exceeds safety limit".into(),
+            ));
+        }
+        params.validate()?;
+        self.generate_token_ids(self.tokenizer.encode_chat(messages), params, on_token)
     }
 
     fn get_norm(&self, tensor_name: &str) -> Result<&[f32]> {

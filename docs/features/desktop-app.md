@@ -1,5 +1,7 @@
 # Desktop Command Center (`desktop/`) — F-29 · F-30 · F-31
 
+## Overview
+
 Two shells, one product. `desktop/electron` ships today; `desktop/rust`
 (Tauri 2 + React/TypeScript) is the port target. Both render the same five
 sections and speak the same `nexus-proxy` contract.
@@ -177,3 +179,38 @@ resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadm
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
 | Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co |
 | Rust/Tauri shell | ⚠️ scaffold only, never compiled — see `desktop/rust/README.md` |
+
+
+## How it works
+
+The Electron main process supervises the proxy and brokers allow-listed IPC;
+the isolated renderer displays its responses. Model discovery is read-only and
+graph changes go through the authoritative graph session described above.
+
+## How it is secure
+
+The controls in §5 address, among others, CWE-94 (code injection), CWE-22
+(path traversal), and CWE-918 (server-side request forgery); they are aligned
+with the input-validation and boundary principles of OWASP ASVS. They are not
+an independent security certification.
+
+## How to use it
+
+Install the desktop dependencies, then follow `desktop/electron/README.md` to
+start the shell. For headless logic tests run `npm --prefix desktop/electron test`.
+
+## Dependencies
+
+The Electron shell uses Node.js, Electron and a local `nexus-proxy` binary; the
+optional catalog requires network access to its allow-listed service.
+
+## Limitations
+
+Packaging and real-window verification are separate from headless tests; the
+Tauri implementation and automatic device tuning remain incomplete.
+
+## Troubleshooting
+
+If the UI cannot connect, inspect supervisor logs and verify the proxy binary
+path and local port. A missing model directory is reported as an empty or
+partial inventory rather than proof that models were converted successfully.

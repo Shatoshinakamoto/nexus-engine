@@ -272,6 +272,7 @@ def main() -> int:
         # Python syntax, contracts, coverage and Track 2 CLI fixtures.
         runner.step("python-compileall", ["-m", "compileall", "-q", "tests/e2e", "tests/security", "research/weight-compiler", "scripts"], executable=python_cmd)
         runner.step("live-model-validation-unit-tests", ["tests/test_live_model_validation.py"], executable=python_cmd)
+        runner.step("e2e-harness-regression-tests", ["-m", "unittest", "tests.test_e2e_regressions"], executable=python_cmd)
         runner.step("coverage-audit", ["scripts/coverage-audit.py", "--check"], executable=python_cmd)
         runner.step("e2e-suite-structure", ["tests/e2e/run_e2e.py", "--validate-suite"], executable=python_cmd)
 
@@ -363,11 +364,11 @@ def main() -> int:
         overall = "failed" if "failed" in statuses or overall_error else "blocked" if "blocked" in statuses else "passed"
         if git_worktree:
             try:
-                branch_proc = subprocess.run([git, "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True, check=False)
-                commit_proc = subprocess.run([git, "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
+                branch_proc = subprocess.run([git, "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+                commit_proc = subprocess.run([git, "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
                 env_info["branch"] = branch_proc.stdout.strip() or "unknown"
                 env_info["commit"] = commit_proc.stdout.strip() or "unknown"
-                env_info["worktree_status"] = subprocess.run([git, "status", "--short"], cwd=ROOT, capture_output=True, text=True, check=False).stdout
+                env_info["worktree_status"] = subprocess.run([git, "status", "--short"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False).stdout
             except OSError:
                 pass
         else:

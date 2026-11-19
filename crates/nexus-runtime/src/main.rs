@@ -17,8 +17,8 @@
 
 use clap::{Parser, Subcommand};
 use nexus_runtime::{
-    serve_runtime, GenParams, NexusEngine, ServerConfig, DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES,
-    DEFAULT_PORT,
+    serve_runtime, ChatMessageInput, GenParams, NexusEngine, ServerConfig, DEFAULT_HOST,
+    DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
 };
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -44,6 +44,9 @@ enum Commands {
         /// Input prompt text.
         #[arg(long)]
         prompt: String,
+        /// Treat the prompt as a user message and use the model's chat formatting.
+        #[arg(long, default_value_t = false)]
+        chat: bool,
         /// Maximum new tokens to generate.
         #[arg(long, default_value_t = 32)]
         max_tokens: usize,
@@ -125,6 +128,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::Run {
             model,
             prompt,
+            chat,
             max_tokens,
             temp,
             top_k,
@@ -144,15 +148,28 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 seed,
                 stop_sequences: Vec::new(),
             };
+            let messages = [ChatMessageInput {
+                role: "user".to_string(),
+                content: prompt.clone(),
+            }];
             let result = if json {
-                engine.generate(&prompt, &params, |_, _| true)?
+                if chat {
+                    engine.generate_chat(&messages, &params, |_, _| true)?
+                } else {
+                    engine.generate(&prompt, &params, |_, _| true)?
+                }
             } else {
                 let mut stdout = io::stdout();
-                let res = engine.generate(&prompt, &params, |_, piece| {
+                let mut write_piece = |_: u32, piece: &str| {
                     let _ = write!(stdout, "{piece}");
                     let _ = stdout.flush();
                     true
-                })?;
+                };
+                let res = if chat {
+                    engine.generate_chat(&messages, &params, &mut write_piece)?
+                } else {
+                    engine.generate(&prompt, &params, &mut write_piece)?
+                };
                 writeln!(stdout)?;
                 res
             };

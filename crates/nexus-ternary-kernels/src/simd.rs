@@ -226,8 +226,7 @@ pub fn matmul_grouped_ternary_scalar(
         let row_packed = &packed[r * row_packed_bytes..(r + 1) * row_packed_bytes];
         let mut row_acc = 0.0f32;
 
-        for g in 0..groups_per_row {
-            let alpha = row_scales[g];
+        for (g, &alpha) in row_scales.iter().enumerate() {
             if alpha == 0.0 {
                 continue;
             }
@@ -488,7 +487,7 @@ fn validate_q8_0_args(
     if rows == 0 || cols == 0 {
         return Err(TernaryError::ZeroDimensions { rows, cols });
     }
-    if cols % 32 != 0 {
+    if cols & 31 != 0 {
         return Err(TernaryError::CorruptData(format!(
             "Q8_0 cols ({cols}) must be a multiple of 32"
         )));
@@ -774,13 +773,13 @@ unsafe fn matvec_f16_avx2(
         let mut c = 0usize;
         let mut tmp = [0.0f32; 8];
         while c + 8 <= cols {
-            for k in 0..8 {
+            for (k, entry) in tmp.iter_mut().enumerate() {
                 let off = (c + k) * 2;
                 let h = u16::from_le_bytes([
                     *row_data.get_unchecked(off),
                     *row_data.get_unchecked(off + 1),
                 ]);
-                tmp[k] = f16_to_f32(h);
+                *entry = f16_to_f32(h);
             }
             let vw = _mm256_loadu_ps(tmp.as_ptr());
             let vx = _mm256_loadu_ps(x.as_ptr().add(c));

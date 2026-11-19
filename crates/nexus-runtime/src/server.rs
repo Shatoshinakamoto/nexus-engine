@@ -466,7 +466,7 @@ async fn handle_v1_chat_completions(
         req.seed,
         req.stop.map(StopInput::into_vec),
     )?;
-    let prompt = engine.tokenizer().format_chat(&req.messages);
+    let messages = req.messages;
     let created = now_unix_secs();
     let id = format!("chatcmpl-nexus-{created}");
 
@@ -476,7 +476,7 @@ async fn handle_v1_chat_completions(
         let id_clone = id.clone();
 
         tokio::task::spawn_blocking(move || {
-            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
                 let chunk = serde_json::json!({
                     "id": id_clone,
                     "object": "chat.completion.chunk",
@@ -521,9 +521,10 @@ async fn handle_v1_chat_completions(
             .into_response());
     }
 
-    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
-        .await
-        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    let res =
+        tokio::task::spawn_blocking(move || engine.generate_chat(&messages, &params, |_, _| true))
+            .await
+            .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
 
     Ok(Json(serde_json::json!({
         "id": id,
@@ -741,7 +742,7 @@ async fn handle_api_chat(
         opts.seed,
         opts.stop,
     )?;
-    let prompt = engine.tokenizer().format_chat(&req.messages);
+    let messages = req.messages;
     let stream_enabled = req.stream.unwrap_or(false);
 
     if stream_enabled {
@@ -749,7 +750,7 @@ async fn handle_api_chat(
         let model_clone = clean_model.clone();
 
         tokio::task::spawn_blocking(move || {
-            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+            let result = engine.generate_chat(&messages, &params, |_tok_id, piece| {
                 let mut line = serde_json::json!({
                     "model": model_clone,
                     "message": { "role": "assistant", "content": piece },
@@ -792,9 +793,10 @@ async fn handle_api_chat(
         return Ok(resp);
     }
 
-    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
-        .await
-        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+    let res =
+        tokio::task::spawn_blocking(move || engine.generate_chat(&messages, &params, |_, _| true))
+            .await
+            .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
 
     Ok(Json(serde_json::json!({
         "model": clean_model,
