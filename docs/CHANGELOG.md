@@ -22,7 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `scripts/run-proxy.sh` — simple launcher with sensible defaults and mock-mode support.
   - `Makefile` — common targets (`build`, `release`, `proxy`, `mock-proxy`, `test-e2e-validate`, etc.).
   - `scripts/fix-e2e-paths.py` — one-shot script to replace hard-coded antigravity paths in the E2E harness with portable dynamic detection.
-  - `tests/e2e/README.md` — how to validate and run the suite + known path issue.
+  - `tests/e2e/README.md` — portable suite validation, execution, and diagnostics.
 - **Agent Handoff**: `HANDOFF.md` summarizing current milestone status and prioritized next actions.
 - Updated `docs/README.md` to index the new user-guide section.
 
