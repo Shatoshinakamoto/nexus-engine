@@ -121,7 +121,7 @@ console.log(card.side_effect_level); // readonly
 |---|---|---|---|
 | `@modelcontextprotocol/sdk` | `^1.32.2` | Official MCP TypeScript client SDK and transports | Verified clean (npm audit 2026-11-18) |
 | `zod` | `^3.23.8` | Declarative schema validation and type parsing | Verified clean (npm audit 2026-11-18) |
-| `node:sqlite` | Built-in (Node v24) | Zero-dependency synchronous SQLite 3 and FTS5 engine | Node.js core module |
+| `node:sqlite` | Built-in (Node.js 22.5+) | Zero-dependency synchronous SQLite 3 and FTS5 engine | Node.js core module |
 
 ---
 
