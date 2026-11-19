@@ -130,7 +130,7 @@ curl -s localhost:11435/health
 ## Gate 8 — Live MCP integration
 
 - [ ] MCP Gateway has a supported runtime/host lifecycle for configured servers.
-- [ ] Rust proxy tool execution is connected to the Gateway or the product scope explicitly excludes live MCP execution.
+- [ ] Rust proxy tool execution is connected to the Gateway and verified with real MCP server calls.
 - [ ] Calls are authenticated across the process boundary; server/tool allow-lists are deny-by-default.
 - [ ] Side-effect classifications and write/destructive approvals are derived from trusted server-side policy, never granted by caller-controlled request fields.
 - [ ] End-to-end tests prove real stdio/SSE tool discovery, call, result redaction, timeout, disconnect, and failure handling.
