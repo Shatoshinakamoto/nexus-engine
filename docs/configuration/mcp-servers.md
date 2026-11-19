@@ -45,7 +45,7 @@ The current Gateway API is configured programmatically; it does not automaticall
 - An omitted or empty `allowedServers` list denies every server.
 - Add only server names that administrators have reviewed and approved.
 - If `allowedTools` is omitted or empty, all tools exposed by those approved servers are eligible. Set `allowedTools` to a non-empty list to restrict tools further; entries may be tool names or `server:tool` names.
-- A server's stdio process inherits the parent process privileges unless an explicit environment is supplied. Use OS/container isolation for untrusted servers.
+- A server's stdio process inherits the parent process privileges. Its environment inherits only platform essentials (`PATH`, home/temp and locale variables); application secrets and other variables are not forwarded automatically. Add required values explicitly under that server's `env` object. Use OS/container isolation for untrusted servers.
 
 ## 4. Side-Effect Classification Levels
 
