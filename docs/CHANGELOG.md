@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Changed MCP server authorization to fail closed: an omitted/empty server allow-list now denies all servers; added regression coverage for the enforcer and default host pool.
+- Restricted stdio MCP child-process environments to platform essentials plus explicitly configured variables, preventing accidental inheritance of parent API keys, cloud credentials, and runtime injection variables.
 - Corrected the container and CI/release packaging to use the actual Cargo binary target `nexus-ternary`; missing required runtime binaries now fail the CI staging step instead of silently producing an incomplete artifact.
 - Made the documented default Docker Compose startup use mock mode, and clarified that real Ollama mode must explicitly set `NEXUS_MOCK_OLLAMA=0`.
 - Aligned Rust proxy environment-variable names with the published configuration reference; added explicit parsing for `NEXUS_MOCK_OLLAMA` values (`1/0`, `true/false`, etc.) and reject invalid values.
