@@ -197,7 +197,26 @@ docker compose exec ollama ollama pull llama3.2
 
 ---
 
-## 7. Close-out
+## 7. Gate G — Desktop Command Center
+
+No Electron download is required for this gate; it exercises the pure-Node logic
+the app is built on.
+
+```bash
+node --test desktop/test/*.test.js          # proxy client, supervisor, IPC guard
+python3 scripts/coverage-audit.py --check   # F-21 documented + tested
+```
+
+- [ ] All desktop tests pass (`node --test desktop/test/*.test.js`)
+- [ ] `scripts/coverage-audit.py --check` exits 0 with F-01…F-21 covered
+- [ ] `docs/COVERAGE.md` is regenerated and committed when scope changes
+- [ ] Manual smoke (optional, needs a display): `npm --prefix desktop install && npm --prefix desktop start`
+      → state goes `starting → running`, `/health` panel returns `{"status":"ok"}`,
+      Start/Stop buttons follow the supervisor state, proxy logs stream.
+
+---
+
+## 8. Close-out
 
 ```bash
 # 1. Record real results
@@ -220,7 +239,7 @@ binaries to the GitHub release.
 
 ---
 
-## 8. Known constraints to carry into M5
+## 9. Known constraints to carry into M5
 
 1. **Node 22.5+ is mandatory.** Node 20 (used by the previous CI draft) fails
    at `import { DatabaseSync } from 'node:sqlite'`.
@@ -237,7 +256,7 @@ binaries to the GitHub release.
 
 ---
 
-## 9. Definition of done for M5
+## 10. Definition of done for M5
 
 1. `cargo test --workspace` passes.
 2. `npm test` passes.

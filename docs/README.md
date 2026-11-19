@@ -49,6 +49,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Empirical comparative benchmark evaluating 20 MCP tools across Vanilla vs NEXUS-CT vs Track 2 (`F-02`). |
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
+| [`docs/features/desktop-app.md`](./features/desktop-app.md) | Electron Command Center that supervises `nexus-proxy` and surfaces health, state, chat, tools, airlock and workflows through an allow-listed IPC bridge (`F-21`). |
 
 ---
 

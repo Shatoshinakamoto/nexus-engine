@@ -1,0 +1,50 @@
+{
+  "name": "nexus-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NEXUS Engine Command Center - desktop control surface for the nexus-proxy middleware",
+  "license": "MIT OR Apache-2.0",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "dev.nexusengine.commandcenter",
+    "productName": "NEXUS Command Center",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.developer-tools"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "icon": "src/renderer/icon.png"
+  }
+}

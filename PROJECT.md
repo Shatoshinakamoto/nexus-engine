@@ -21,7 +21,7 @@ NEXUS Engine is a dual-track AI systems monorepo comprising:
 
 ## Feature Inventory
 
-Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigned to an implementation milestone below (none unassigned):
+Every feature discovered during Step 0 Survey (`F-01` through `F-20`) plus the desktop surface added afterwards (`F-21`) is assigned to an implementation milestone below (none unassigned):
 
 | # | Feature | Description | Milestone | Source |
 |---|---------|-------------|-----------|--------|
@@ -45,6 +45,7 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigne
 | F-18 | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`research/weight-compiler`) | Python pipeline (`numpy`, `scipy`, `safetensors`) performing SVD/calibration, Absmean 1.58-bit ternary quantization ($\alpha = \frac{1}{N}\sum |W_{ij}|$), layer-by-layer cosine similarity validation, and 3D Concept Graph sparsity clustering. | M3 | `01_NEXUS` §5.2–5.3, `02_NEXUS` Task 4.2 & 5.1 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | 2-bit packed ternary (`-1, 0, +1`) zero-skipping integer addition/subtraction matrix kernels with CPU SIMD (AVX2/NEON) and `wgpu` compute pipeline (with automatic CPU fallback). | M3 | `01_NEXUS` §5.2, `02_NEXUS` Task 4.3 |
 | F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | NIST/STIG/OWASP/CWE security headers, docstrings, `SECURITY:` comments, dependency CVE audit logs, and complete `docs/` tree (`README.md`, `CHANGELOG.md`, `SECURITY-LOG.md`, `specs/`, `features/`, `commands/`, `configuration/`, `files/`). | M1 | `CLAUDE.md` §1–8, `01_NEXUS` §2 |
+| F-21 | Desktop Command Center (`desktop/`) | Electron control surface over the Track 1 HTTP contract: spawns and supervises `nexus-proxy` with `/health` readiness polling and bounded backoff restarts, streams proxy stdout/stderr into a bounded log buffer, and exposes health, state summary, chat, tool execution, airlock ingest and workflow execution through an allow-listed `contextBridge` IPC channel (`contextIsolation`, `sandbox`, no `nodeIntegration`, CSP `default-src 'none'`). Ships `node --test` coverage for the proxy client, supervisor and IPC guard. | M6 | `NEXUS_Original_Research_and_Brainstorm.pdf` (desktop ops surface), `01_NEXUS` §1 |
 
 ---
 
@@ -57,6 +58,7 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigne
 | 3 | **M3: Track 2 Zero-Copy Universal IR (`nexus-ir`), Ternary Execution Kernels (`nexus-ternary-kernels`) & Python Weight Compiler (`research/weight-compiler`)** | Implement `crates/nexus-ir` (`F-17`), `crates/nexus-ternary-kernels` (`F-19`), and `research/weight-compiler` (`F-18`) covering zero-copy `memmap2` `.gguf`/`.safetensors` inspection, `.nexus-ir` manifest generation, CPU Lookahead Router ($L_0 - L_3$), 2-bit packed ternary Absmean quantization, CPU AVX2/SIMD + `wgpu` zero-skipping addition/subtraction kernels, and Python SVD/ternary distillation + cosine similarity & sparsity clustering scripts. Commit & push to `origin/main`. | M1 | DONE |
 | 4 | **M4: Track 1 TypeScript MCP Gateway (`mcp-gateway`), Developer CLI (`nexus-cli`), Comparative Benchmark Runner (`baseline-runner`) & Full `docs/` Sync** | Implement `packages/mcp-gateway` (`F-11`), `packages/nexus-cli` (`F-16`), `benchmarks/baseline-runner` (`F-02`), and complete all `docs/features/`, `docs/commands/`, `docs/configuration/`, `docs/files/`, `docs/CHANGELOG.md`, and `docs/SECURITY-LOG.md` (`F-20`). Commit & push to `origin/main`. | M1, M2, M3 | DONE |
 | 5 | **M5: Final Milestone — Phase 1 (100% E2E Test Suite Pass Tiers 1–4) & Phase 2 (Tier 5 Adversarial Coverage Hardening)** | Wait for `TEST_READY.md` from E2E Testing Track; run and pass 100% of E2E tests sequentially across Tiers 1, 2, 3, and 4; execute Phase 2 Tier 5 white-box adversarial coverage hardening (Challenger -> Worker -> Reviewer loop); push final verified production state to `origin/main`. | M1, M2, M3, M4, `TEST_READY.md` | IN_PROGRESS |
+| 6 | **M6: Desktop Command Center (`desktop/`)** | Electron shell that supervises `nexus-proxy` and surfaces the HTTP contract (`/health`, `/nexus/state/summary`, `/api/chat`, `/nexus/tools/execute`, `/nexus/airlock/ingest`, `/nexus/workflows/execute`) with loopback-only defaults, allow-listed IPC, and `node --test` coverage for client, supervisor and guard. | M2 | DONE |
 
 ---
 

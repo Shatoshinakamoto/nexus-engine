@@ -10,6 +10,7 @@
 SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 .PHONY: help install build release proxy mock-proxy test test-rust test-js \
+        desktop desktop-test coverage \
         validate e2e e2e-tier1 e2e-tier2 e2e-tier3 e2e-tier4 e2e-report \
         release-check fmt lint audit docker-build docker-run clean clean-e2e
 
@@ -24,6 +25,9 @@ help:
 	@echo "  make test             – Rust unit tests + TypeScript tests"
 	@echo "  make test-rust        – cargo test --workspace"
 	@echo "  make test-js          – npm test (gateway, CLI, benchmark)"
+	@echo "  make desktop-test     – node --test for the desktop Command Center"
+	@echo "  make desktop          – launch the Electron Command Center"
+	@echo "  make coverage         – audit feature/route/CLI documentation coverage"
 	@echo "  make validate         – validate E2E suite structure (234 tests)"
 	@echo "  make e2e              – run all E2E tiers 1–4"
 	@echo "  make e2e-tier1..4     – run a single E2E tier"
@@ -52,7 +56,7 @@ proxy: release
 mock-proxy: release
 	NEXUS_MOCK_OLLAMA=1 ./scripts/run-proxy.sh
 
-test: test-rust test-js
+test: test-rust test-js desktop-test
 
 test-rust:
 	cargo test --workspace
@@ -61,7 +65,17 @@ test-js: install
 	npm run build
 	npm test
 
-validate:
+desktop-test:
+	node --test desktop/test/*.test.js
+
+desktop: release
+	@test -d desktop/node_modules || { echo "desktop dependencies missing: run 'npm --prefix desktop install'"; exit 1; }
+	npm --prefix desktop start
+
+coverage:
+	python3 scripts/coverage-audit.py --check
+
+validate: coverage
 	python3 tests/e2e/run_e2e.py --validate-suite
 
 e2e: release test-js

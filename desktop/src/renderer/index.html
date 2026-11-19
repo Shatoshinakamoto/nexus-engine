@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>NEXUS Command Center</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="identity">
+      <span class="mark" aria-hidden="true">N</span>
+      <div>
+        <h1>NEXUS Command Center</h1>
+        <p id="baseUrl" class="mono">127.0.0.1:11435</p>
+      </div>
+    </div>
+
+    <div class="status">
+      <span id="stateDot" class="dot" data-state="stopped" aria-hidden="true"></span>
+      <span id="stateLabel" role="status" aria-live="polite">stopped</span>
+      <button id="startBtn" class="btn primary" type="button">Start proxy</button>
+      <button id="stopBtn" class="btn" type="button">Stop</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Health</h2>
+      <button id="healthBtn" class="btn small" type="button">Probe /health</button>
+      <pre id="healthOut" class="out">—</pre>
+    </section>
+
+    <section class="card">
+      <h2>State summary</h2>
+      <button id="stateBtn" class="btn small" type="button">GET /nexus/state/summary</button>
+      <pre id="stateOut" class="out">—</pre>
+    </section>
+
+    <section class="card wide">
+      <h2>Chat</h2>
+      <label for="chatInput" class="sr">Message</label>
+      <textarea id="chatInput" rows="3" placeholder="Ask the proxied model..."></textarea>
+      <div class="row">
+        <label for="chatModel" class="meta">model</label>
+        <input id="chatModel" type="text" value="llama3.2" />
+        <button id="chatBtn" class="btn primary small" type="button">POST /api/chat</button>
+        <span id="chatMeta" class="meta"></span>
+      </div>
+      <pre id="chatOut" class="out">—</pre>
+    </section>
+
+    <section class="card">
+      <h2>Execute tool</h2>
+      <label for="toolName" class="sr">Tool name</label>
+      <input id="toolName" type="text" value="capability.find" />
+      <label for="toolArgs" class="sr">Arguments JSON</label>
+      <textarea id="toolArgs" rows="4">{ "description": "read a file" }</textarea>
+      <button id="toolBtn" class="btn small" type="button">POST /nexus/tools/execute</button>
+      <pre id="toolOut" class="out">—</pre>
+    </section>
+
+    <section class="card">
+      <h2>Airlock ingest</h2>
+      <label for="ingestTool" class="sr">Tool name</label>
+      <input id="ingestTool" type="text" value="fs.read" />
+      <label for="ingestPayload" class="sr">Raw payload</label>
+      <textarea id="ingestPayload" rows="4">{"lines":["alpha","beta"]}</textarea>
+      <button id="ingestBtn" class="btn small" type="button">POST /nexus/airlock/ingest</button>
+      <pre id="ingestOut" class="out">—</pre>
+    </section>
+
+    <section class="card wide">
+      <h2>Proxy logs</h2>
+      <button id="logsBtn" class="btn small" type="button">Refresh</button>
+      <pre id="logsOut" class="out logs">—</pre>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

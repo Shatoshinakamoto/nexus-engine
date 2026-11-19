@@ -124,7 +124,20 @@ curl -s localhost:11435/health
 
 ---
 
-## Gate 8 — Tag and publish
+## Gate 8 — Desktop Command Center
+
+```bash
+make desktop-test
+make coverage
+```
+
+- [ ] `node --test desktop/test/*.test.js` — all green
+- [ ] `python3 scripts/coverage-audit.py --check` — every F-01…F-21 scope has docs + tests
+- [ ] `make desktop` launches and reaches `running` (requires a display + `npm --prefix desktop install`)
+
+---
+
+## Gate 9 — Tag and publish
 
 ```bash
 git tag -a v0.1.0 -m "NEXUS Engine v0.1.0"

@@ -145,13 +145,42 @@ schema and calibration metrics.
 
 ---
 
+## Desktop Command Center
+
+`desktop/` is an Electron shell that supervises `nexus-proxy` and surfaces the
+same HTTP contract the CLI and MCP clients use — health, state summary, chat,
+tool execution, airlock ingest, workflow execution, and live proxy logs.
+
+```bash
+npm --prefix desktop install     # Electron dev dependency
+npm --prefix desktop start       # launches the window, spawns the proxy (mock mode)
+npm --prefix desktop test        # 28 tests: client, supervisor, IPC guard, main wiring, renderer
+npm --prefix desktop run dist    # AppImage / dmg / nsis installers
+```
+
+The renderer is sandboxed (`contextIsolation`, `sandbox`, no `nodeIntegration`,
+CSP `default-src 'none'`), talks to the main process through an allow-listed
+`contextBridge`, and never opens a socket. The supervisor polls `/health` before
+declaring the proxy ready, restarts it with bounded exponential backoff, and
+keeps a bounded log ring buffer. Details:
+[docs/features/desktop-app.md](docs/features/desktop-app.md).
+
+---
+
 ## Testing
 
 ```bash
-make validate        # E2E suite contract validation (1 s, no binaries)
-make test            # cargo test --workspace + npm test
+make validate        # scope coverage audit + E2E suite contract validation (no binaries)
+make test            # cargo test --workspace + npm test + desktop tests
+make desktop-test    # node --test desktop/test/*.test.js (no Electron download)
+make coverage        # every F-01…F-21 scope must have docs + tests
 make e2e-report      # all 234 E2E tests + e2e-reports/all.json
 ```
+
+`python3 scripts/coverage-audit.py` cross-checks [`PROJECT.md`](PROJECT.md), the
+`docs/` tree, `tests/e2e/`, `desktop/test/`, the Axum router and the CLI command
+table, then writes [`docs/COVERAGE.md`](docs/COVERAGE.md). CI runs it with
+`--check`, so a feature that loses its docs or tests fails the build.
 
 The suite is opaque-box: it drives compiled binaries, HTTP endpoints, the SQLite
 file, and CLI entrypoints only. See [tests/e2e/README.md](tests/e2e/README.md) and
@@ -172,6 +201,8 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | [docs/track2/README.md](docs/track2/README.md) | Track 2 pipeline overview |
 | [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Per-component deep dives |
+| [docs/features/desktop-app.md](docs/features/desktop-app.md) | Desktop Command Center |
+| [docs/COVERAGE.md](docs/COVERAGE.md) | Generated scope-coverage matrix |
 | [docs/commands/](docs/commands/) | Binary and CLI reference |
 | [docs/configuration/](docs/configuration/) | Environment variables, MCP config |
 | [docs/RELEASE-VALIDATION.md](docs/RELEASE-VALIDATION.md) | M5 execution runbook |
@@ -188,6 +219,7 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | M3 | IR Inspector + Ternary Kernels + Weight Compiler | ✅ DONE |
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | 234-test E2E suite + release hardening | 🔄 IN PROGRESS |
+| M6 | Desktop Command Center (`desktop/`) | ✅ DONE |
 
 Feature inventory, interface contracts, and milestone definitions live in
 [PROJECT.md](PROJECT.md). Current agent notes live in [HANDOFF.md](HANDOFF.md).
