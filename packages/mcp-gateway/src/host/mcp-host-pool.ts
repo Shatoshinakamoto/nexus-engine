@@ -40,6 +40,48 @@ export interface SseServerOptions {
 
 export type ServerConnectionOptions = StdioServerOptions | SseServerOptions;
 
+/**
+ * Builds the child-process environment for stdio MCP servers.
+ *
+ * Only non-secret operating-system essentials are inherited. Application
+ * credentials and runtime configuration must be passed explicitly by the
+ * operator in `overrides`, preventing accidental secret disclosure to child
+ * processes (CWE-200, CWE-522).
+ *
+ * @param overrides Explicit environment entries configured for this server.
+ * @param parentEnv Source environment; injectable for deterministic tests.
+ * @returns A new, minimal environment object for the child process.
+ * @throws Error when an override key is malformed or its value is not a string.
+ */
+export function buildStdioEnv(
+  overrides: Record<string, string> = {},
+  parentEnv: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  const safeInheritedKeys = [
+    'PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP',
+    'SYSTEMROOT', 'WINDIR', 'PATHEXT', 'COMSPEC',
+    'USERPROFILE', 'LANG', 'LC_ALL', 'LC_CTYPE',
+  ];
+  const result: Record<string, string> = {};
+
+  // SECURITY: Inherit only platform essentials, never the full parent env.
+  for (const key of safeInheritedKeys) {
+    const value = parentEnv[key];
+    if (typeof value === 'string') result[key] = value;
+  }
+
+  // SECURITY: Explicit per-server values are operator-approved, validated,
+  // and merged after safe defaults so they can deliberately override them.
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || typeof value !== 'string') {
+      throw new Error('Invalid stdio MCP environment variable');
+    }
+    result[key] = value;
+  }
+
+  return result;
+}
+
 export interface ManagedMcpServer {
   name: string;
   options: ServerConnectionOptions;
@@ -120,14 +162,12 @@ export class McpHostPool {
 
     let transport: StdioClientTransport | SSEClientTransport;
     if (entry.options.type === 'stdio') {
-      const cleanEnv: Record<string, string> = entry.options.env ??
-        Object.fromEntries(
-          Object.entries(process.env).filter(([, v]) => typeof v === 'string') as [string, string][]
-        );
+      // SECURITY: Never pass the complete parent environment to an MCP child.
+      // buildStdioEnv inherits only platform essentials plus explicit server vars.
       transport = new StdioClientTransport({
         command: entry.options.command,
         args: entry.options.args ?? [],
-        env: cleanEnv,
+        env: buildStdioEnv(entry.options.env),
       });
     } else {
       transport = new SSEClientTransport(new URL(entry.options.url));
