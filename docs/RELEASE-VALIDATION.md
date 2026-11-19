@@ -69,7 +69,7 @@ Artifacts required by the E2E harness:
 ```text
 target/release/nexus-proxy
 target/release/nexus-ir
-target/release/nexus-ternary        # or nexus-ternary-kernels (fallback)
+target/release/nexus-ternary
 packages/nexus-cli/dist/index.js
 packages/mcp-gateway/dist/index.js
 benchmarks/baseline-runner/dist/index.js
@@ -138,8 +138,10 @@ The workflow `.github/workflows/ci.yml` mirrors gates A–C:
 - `e2e-validate` — Python compile + suite validation
 - `e2e` — matrix over tiers 1–4, each uploading `tierN.json` + `tierN.log`
 
-Open a PR from the working branch to `main` and require all five checks. Once
-green, the same workflow guards every future change.
+For this repository's current maintainer workflow, push commits to `main` and
+inspect the resulting Actions run. The workflow also supports pull requests and
+manual dispatch. Require the Rust, JS, validation, and all four tier jobs to be
+green before tagging; do not treat a queued or cancelled run as a pass.
 
 Release packaging: `.github/workflows/release.yml` builds Linux/macOS/Windows
 binaries on tag `v*` and publishes a GitHub release with generated notes.
