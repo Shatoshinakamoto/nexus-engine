@@ -171,6 +171,7 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | [docs/commands/](docs/commands/) | Binary and CLI reference |
 | [docs/configuration/](docs/configuration/) | Environment variables, MCP config |
 | [docs/RELEASE-VALIDATION.md](docs/RELEASE-VALIDATION.md) | M5 execution runbook |
+| [site/](site/) | Static landing page and its Vercel deployment notes |
 
 ---
 
