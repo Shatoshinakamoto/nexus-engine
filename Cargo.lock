@@ -1287,6 +1287,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-ollama"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "memmap2",
+ "nexus-ternary-kernels",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 1.0.69",
+]
+
+[[package]]
 name = "nexus-packer"
 version = "0.1.0"
 dependencies = [
@@ -1318,6 +1332,28 @@ dependencies = [
  "sha2",
  "thiserror 1.0.69",
  "tokio",
+]
+
+[[package]]
+name = "nexus-runtime"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "bytemuck",
+ "clap",
+ "futures-util",
+ "hex",
+ "memmap2",
+ "nexus-ollama",
+ "nexus-ternary-kernels",
+ "pollster",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 1.0.69",
+ "tokio",
+ "wgpu",
 ]
 
 [[package]]

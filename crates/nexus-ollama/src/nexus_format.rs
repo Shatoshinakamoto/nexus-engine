@@ -1,0 +1,696 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/nexus_format.rs
+// Purpose: `.nexus` v1 unified binary model container format writer and
+//          zero-copy `memmap2` reader (64-byte binary header with FIPS 180-4
+//          SHA-256 manifest digest, bounded JSON manifest, 64-byte-aligned
+//          multi-precision tensor payload supporting F32, F16, Q8_0, Q4_0,
+//          and Ternary2BitGrouped).
+// Inputs/Outputs: Writes self-contained `.nexus` files via streaming payload
+//                 staging; reads `.nexus` files zero-copy with full validation.
+// Trust Boundaries: Untrusted `.nexus` model files mapped from disk.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Input Validation) & SC-13 (FIPS 180-4 SHA-256).
+//   - OWASP ASVS L2 V5.1 / V6.2 (Cryptographic Integrity Verification):
+//     Verifies SHA-256 digest of the JSON manifest against header bytes[32..64].
+//   - CWE-125 (Out-of-bounds Read): Validates every tensor offset+len against payload.
+//   - CWE-190 (Integer Overflow): Checked offset and alignment arithmetic.
+//   - CWE-400 (Resource Exhaustion): Caps manifest JSON size to 64 MiB.
+// Dependencies: `memmap2`, `serde`, `serde_json`, `sha2`, `hex`,
+//               `nexus-ternary-kernels`, `crate::arch`, `crate::quant`.
+// =============================================================================
+
+use crate::arch::{ArchitectureConfig, LayerDescriptor};
+use crate::error::{fmt_err, Error, Result};
+use crate::quant::{dequantize, GgmlType};
+use memmap2::Mmap;
+use nexus_ternary_kernels::dequantize_grouped_bytes;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::fs::{self, File};
+use std::io::{BufWriter, Read, Write};
+use std::path::{Path, PathBuf};
+
+/// 8-byte binary magic for `.nexus` v1 containers (`NEXUS\x00\x01\x00`).
+pub const NEXUS_MAGIC: [u8; 8] = *b"NEXUS\x00\x01\x00";
+/// Fixed binary header size in bytes.
+pub const NEXUS_HEADER_SIZE: usize = 64;
+/// Tensor payload alignment in bytes (cache-line & AVX-512 aligned).
+pub const NEXUS_ALIGNMENT: usize = 64;
+/// Current `.nexus` container format version.
+pub const NEXUS_FORMAT_VERSION: u32 = 1;
+/// Maximum JSON manifest size allowed when loading untrusted `.nexus` files (64 MiB, `CWE-400`).
+pub const MAX_NEXUS_MANIFEST_LEN: u32 = 64 * 1024 * 1024;
+
+/// Header flag bitmasks.
+pub const FLAG_HAS_TOKENIZER: u16 = 1 << 0;
+pub const FLAG_HAS_MOE: u16 = 1 << 1;
+pub const FLAG_HAS_SSM: u16 = 1 << 2;
+pub const FLAG_HAS_TERNARY: u16 = 1 << 3;
+
+/// Fixed 64-byte little-endian binary header of a `.nexus` v1 container file.
+///
+/// Exact byte layout:
+/// - `[0..8]`: `magic` (`NEXUS\x00\x01\x00`)
+/// - `[8..10]`: `flags: u16`
+/// - `[10..12]`: `alignment: u16` (`64`)
+/// - `[12..16]`: `manifest_offset: u32` (`64`)
+/// - `[16..20]`: `manifest_len: u32`
+/// - `[20..24]`: `payload_offset: u32` (`align_up(manifest_offset + manifest_len, alignment)`)
+/// - `[24..32]`: `payload_len: u64`
+/// - `[32..64]`: `manifest_sha256: [u8; 32]` (FIPS 180-4 SHA-256 of JSON manifest bytes)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NexusHeader {
+    pub magic: [u8; 8],
+    pub flags: u16,
+    pub alignment: u16,
+    pub manifest_offset: u32,
+    pub manifest_len: u32,
+    pub payload_offset: u32,
+    pub payload_len: u64,
+    pub manifest_sha256: [u8; 32],
+}
+
+impl NexusHeader {
+    /// Serializes the header to its exact 64-byte little-endian representation.
+    pub fn to_bytes(&self) -> [u8; NEXUS_HEADER_SIZE] {
+        let mut buf = [0u8; NEXUS_HEADER_SIZE];
+        buf[0..8].copy_from_slice(&self.magic);
+        buf[8..10].copy_from_slice(&self.flags.to_le_bytes());
+        buf[10..12].copy_from_slice(&self.alignment.to_le_bytes());
+        buf[12..16].copy_from_slice(&self.manifest_offset.to_le_bytes());
+        buf[16..20].copy_from_slice(&self.manifest_len.to_le_bytes());
+        buf[20..24].copy_from_slice(&self.payload_offset.to_le_bytes());
+        buf[24..32].copy_from_slice(&self.payload_len.to_le_bytes());
+        buf[32..64].copy_from_slice(&self.manifest_sha256);
+        buf
+    }
+
+    /// Parses and validates a 64-byte `.nexus` v1 header slice.
+    pub fn from_bytes(buf: &[u8]) -> Result<Self> {
+        if buf.len() < NEXUS_HEADER_SIZE {
+            return fmt_err(format!(
+                ".nexus file too short ({} bytes, minimum 64)",
+                buf.len()
+            ));
+        }
+        let magic: [u8; 8] = buf[0..8].try_into().unwrap();
+        if magic != NEXUS_MAGIC {
+            return fmt_err(format!(
+                "invalid .nexus magic: expected {:?}, got {:?}",
+                NEXUS_MAGIC, magic
+            ));
+        }
+        let flags = u16::from_le_bytes([buf[8], buf[9]]);
+        let alignment = u16::from_le_bytes([buf[10], buf[11]]);
+        let manifest_offset = u32::from_le_bytes(buf[12..16].try_into().unwrap());
+        let manifest_len = u32::from_le_bytes(buf[16..20].try_into().unwrap());
+        let payload_offset = u32::from_le_bytes(buf[20..24].try_into().unwrap());
+        let payload_len = u64::from_le_bytes(buf[24..32].try_into().unwrap());
+        let manifest_sha256: [u8; 32] = buf[32..64].try_into().unwrap();
+
+        if alignment == 0 || !alignment.is_power_of_two() {
+            return fmt_err(format!("invalid .nexus alignment {alignment}"));
+        }
+        if manifest_offset < NEXUS_HEADER_SIZE as u32 {
+            return fmt_err(format!("invalid manifest_offset {manifest_offset}"));
+        }
+        // SECURITY: Cap manifest JSON length to prevent uncontrolled allocation (CWE-400).
+        if manifest_len == 0 || manifest_len > MAX_NEXUS_MANIFEST_LEN {
+            return fmt_err(format!(
+                "manifest_len {manifest_len} out of bounds (1..={MAX_NEXUS_MANIFEST_LEN})"
+            ));
+        }
+        let manifest_end = manifest_offset
+            .checked_add(manifest_len)
+            .ok_or_else(|| Error::Format("manifest end offset overflow".into()))?;
+        if payload_offset < manifest_end || (payload_offset as usize) % (alignment as usize) != 0 {
+            return fmt_err(format!(
+                "invalid payload_offset {payload_offset} (manifest_end={manifest_end}, align={alignment})"
+            ));
+        }
+
+        Ok(Self {
+            magic,
+            flags,
+            alignment,
+            manifest_offset,
+            manifest_len,
+            payload_offset,
+            payload_len,
+            manifest_sha256,
+        })
+    }
+}
+
+/// Supported tensor binary encodings inside `.nexus` v1 payloads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum NexusTensorDtype {
+    /// IEEE 754 little-endian 32-bit float.
+    F32,
+    /// IEEE 754 little-endian 16-bit half float.
+    F16,
+    /// GGML Q8_0 (32 weights per 34-byte block: f16 scale + 32 x i8).
+    Q8_0,
+    /// GGML Q4_0 (32 weights per 18-byte block: f16 scale + 16 nibble bytes).
+    Q4_0,
+    /// NEXUS 1.58-bit grouped ternary: `[scales_le_f32 || row_aligned_2bit_packed]`.
+    Ternary2BitGrouped,
+}
+
+impl NexusTensorDtype {
+    /// Canonical human-readable name.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::F32 => "F32",
+            Self::F16 => "F16",
+            Self::Q8_0 => "Q8_0",
+            Self::Q4_0 => "Q4_0",
+            Self::Ternary2BitGrouped => "Ternary2BitGrouped",
+        }
+    }
+}
+
+/// Provenance metadata recording what source model produced this `.nexus` file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NexusSourceInfo {
+    /// Source format (`"ollama"`, `"gguf"`, `"safetensors"`).
+    pub format: String,
+    /// Original model tag or file path basename.
+    pub origin: String,
+    /// Optional source SHA-256 digest (`sha256:<hex>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digest: Option<String>,
+    /// Quantization policy used during compilation.
+    pub quant_policy: String,
+}
+
+/// Embedded tokenizer vocabulary, merges, scores, and chat formatting template.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct NexusTokenizer {
+    /// Tokenizer kind (`"bpe"`, `"llama"`, `"gpt2"`, `"byte"`).
+    pub kind: String,
+    /// Vocabulary token strings indexed by token ID.
+    pub vocab: Vec<String>,
+    /// Optional SentencePiece token scores.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scores: Vec<f32>,
+    /// Optional BPE merge rules (`"a b"`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub merges: Vec<String>,
+    /// Beginning-of-sequence token ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bos_token_id: Option<u32>,
+    /// End-of-sequence token ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eos_token_id: Option<u32>,
+    /// Unknown token ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unk_token_id: Option<u32>,
+    /// Optional Jinja/Ollama chat template.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat_template: Option<String>,
+    /// Optional default system prompt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub system_prompt: Option<String>,
+}
+
+/// Binary index entry for a single tensor stored inside the `.nexus` payload section.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NexusTensorEntry {
+    /// Canonical `.nexus` tensor name (e.g., `layers.0.attn.q_proj.weight`).
+    pub name: String,
+    /// Row-major shape (`[rows, cols]` or `[len]`).
+    pub shape: Vec<usize>,
+    /// Storage encoding.
+    pub dtype: NexusTensorDtype,
+    /// Byte offset relative to `header.payload_offset` (64-byte aligned).
+    pub byte_offset: u64,
+    /// Exact payload byte length.
+    pub byte_len: u64,
+    /// Column group size for [`NexusTensorDtype::Ternary2BitGrouped`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_size: Option<usize>,
+    /// Leading scale-table byte length for [`NexusTensorDtype::Ternary2BitGrouped`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scales_byte_len: Option<u64>,
+}
+
+/// Hardware-adaptive tiering recommendation embedded in `.nexus` manifests.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HardwareProfileHint {
+    /// Profile tier name (e.g., `"edge_streamed"`, `"desktop_balanced"`, `"workstation_pinned"`).
+    pub name: String,
+    /// Minimum recommended available RAM in MiB.
+    pub min_ram_mb: u64,
+    /// Recommended residency tier (`"streamed_mmap"`, `"hybrid_paged"`, `"pinned_ram"`).
+    pub recommended_tier: String,
+    /// Estimated active weight bytes read per generated token.
+    pub estimated_active_bytes_per_token: u64,
+}
+
+/// Per-tensor quantization fidelity & compression metrics measured during compilation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LayerConversionMetrics {
+    /// Canonical tensor name.
+    pub name: String,
+    /// Original source dtype string.
+    pub source_dtype: String,
+    /// Compiled `.nexus` dtype string.
+    pub target_dtype: String,
+    /// Number of scalar elements.
+    pub num_elements: usize,
+    /// Source tensor bytes.
+    pub source_bytes: u64,
+    /// Compiled `.nexus` tensor bytes.
+    pub target_bytes: u64,
+    /// Honest cosine similarity between dequantized source and reconstructed `.nexus` tensor.
+    pub cosine_similarity: f64,
+    /// Honest mean squared error between dequantized source and reconstructed `.nexus` tensor.
+    pub mse: f64,
+}
+
+/// Aggregate compilation quality and compression report embedded in `.nexus` manifests.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ConversionReport {
+    /// Quantization policy applied.
+    pub policy: String,
+    /// Total source tensor bytes across all compiled tensors.
+    pub total_source_bytes: u64,
+    /// Total compiled `.nexus` tensor bytes.
+    pub total_target_bytes: u64,
+    /// Compression ratio (`total_source_bytes / total_target_bytes`).
+    pub compression_ratio: f64,
+    /// Unweighted mean cosine similarity across compiled tensors.
+    pub mean_cosine_similarity: f64,
+    /// Unweighted mean MSE across compiled tensors.
+    pub mean_mse: f64,
+    /// Count of tensors encoded as `Ternary2BitGrouped`.
+    pub ternary_tensor_count: usize,
+    /// Count of tensors preserved in `F16`/`F32`/`Q8_0`/`Q4_0`.
+    pub preserved_tensor_count: usize,
+    /// Per-tensor breakdown.
+    pub layers: Vec<LayerConversionMetrics>,
+}
+
+/// Complete JSON manifest embedded in a `.nexus` v1 binary container.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NexusManifest {
+    /// Container format version (`1`).
+    pub format_version: u32,
+    /// Provenance metadata.
+    pub source: NexusSourceInfo,
+    /// Unified model architecture configuration.
+    pub architecture: ArchitectureConfig,
+    /// Ordered heterogeneous layer execution graph.
+    pub layers: Vec<LayerDescriptor>,
+    /// Embedded tokenizer and chat template.
+    pub tokenizer: NexusTokenizer,
+    /// Indexed binary tensors inside the aligned payload section.
+    pub tensors: Vec<NexusTensorEntry>,
+    /// Hardware-adaptive execution profiles.
+    pub hardware_profiles: Vec<HardwareProfileHint>,
+    /// Honest per-tensor quantization fidelity & compression report.
+    pub conversion_report: ConversionReport,
+}
+
+/// Streaming `.nexus` v1 container writer.
+///
+/// Stages 64-byte-aligned tensor payloads to a temporary sibling file so large
+/// models never need to hold the entire binary payload in RAM, then writes the
+/// 64-byte header + JSON manifest + aligned payload atomically to the output path.
+pub struct NexusPayloadStaging {
+    temp_path: PathBuf,
+    writer: Option<BufWriter<File>>,
+    offset: u64,
+    entries: Vec<NexusTensorEntry>,
+}
+
+impl NexusPayloadStaging {
+    /// Creates a new staging file alongside `final_output`.
+    pub fn create(final_output: &Path) -> Result<Self> {
+        if let Some(parent) = final_output.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)?;
+            }
+        }
+        let temp_path = final_output.with_extension("nexus.payload.tmp");
+        let file = File::create(&temp_path)?;
+        Ok(Self {
+            temp_path,
+            writer: Some(BufWriter::new(file)),
+            offset: 0,
+            entries: Vec::new(),
+        })
+    }
+
+    /// Appends one tensor payload at the next 64-byte-aligned offset and returns its entry.
+    pub fn push_tensor(
+        &mut self,
+        name: String,
+        shape: Vec<usize>,
+        dtype: NexusTensorDtype,
+        bytes: &[u8],
+        group_size: Option<usize>,
+        scales_byte_len: Option<u64>,
+    ) -> Result<NexusTensorEntry> {
+        let writer = self
+            .writer
+            .as_mut()
+            .ok_or_else(|| Error::Format("staging writer already finalized".into()))?;
+        let align = NEXUS_ALIGNMENT as u64;
+        let pad = (align - (self.offset % align)) % align;
+        if pad > 0 {
+            let zeros = [0u8; NEXUS_ALIGNMENT];
+            writer.write_all(&zeros[..pad as usize])?;
+            self.offset = self
+                .offset
+                .checked_add(pad)
+                .ok_or_else(|| Error::Format("payload offset overflow".into()))?;
+        }
+        let byte_offset = self.offset;
+        writer.write_all(bytes)?;
+        let byte_len = bytes.len() as u64;
+        self.offset = self
+            .offset
+            .checked_add(byte_len)
+            .ok_or_else(|| Error::Format("payload length overflow".into()))?;
+
+        let entry = NexusTensorEntry {
+            name,
+            shape,
+            dtype,
+            byte_offset,
+            byte_len,
+            group_size,
+            scales_byte_len,
+        };
+        self.entries.push(entry.clone());
+        Ok(entry)
+    }
+
+    /// Returns accumulated tensor entries so far.
+    pub fn entries(&self) -> &[NexusTensorEntry] {
+        &self.entries
+    }
+
+    /// Finalizes the `.nexus` v1 binary file by writing the 64-byte header,
+    /// JSON manifest, 64-byte padding, and streaming the staged payload bytes,
+    /// then removes the temporary staging file.
+    pub fn finalize(mut self, final_output: &Path, manifest: &NexusManifest) -> Result<NexusHeader> {
+        if let Some(mut w) = self.writer.take() {
+            w.flush()?;
+        }
+
+        let manifest_bytes = serde_json::to_vec(manifest)?;
+        let manifest_len = u32::try_from(manifest_bytes.len())
+            .map_err(|_| Error::Format("manifest JSON exceeds u32 max".into()))?;
+        if manifest_len > MAX_NEXUS_MANIFEST_LEN {
+            let _ = fs::remove_file(&self.temp_path);
+            return fmt_err(format!(
+                "manifest JSON length {manifest_len} exceeds limit {MAX_NEXUS_MANIFEST_LEN}"
+            ));
+        }
+
+        let manifest_offset = NEXUS_HEADER_SIZE as u32;
+        let manifest_end = manifest_offset
+            .checked_add(manifest_len)
+            .ok_or_else(|| Error::Format("manifest end overflow".into()))?;
+        let align = NEXUS_ALIGNMENT as u32;
+        let pad = (align - (manifest_end % align)) % align;
+        let payload_offset = manifest_end
+            .checked_add(pad)
+            .ok_or_else(|| Error::Format("payload offset overflow".into()))?;
+
+        // SECURITY: Compute FIPS 180-4 SHA-256 digest over manifest JSON bytes (NIST SC-13).
+        let digest: [u8; 32] = Sha256::digest(&manifest_bytes).into();
+
+        let mut flags = 0u16;
+        if !manifest.tokenizer.vocab.is_empty() {
+            flags |= FLAG_HAS_TOKENIZER;
+        }
+        if manifest.architecture.num_experts.is_some() {
+            flags |= FLAG_HAS_MOE;
+        }
+        if manifest.architecture.ssm_d_state.is_some() {
+            flags |= FLAG_HAS_SSM;
+        }
+        if manifest.conversion_report.ternary_tensor_count > 0 {
+            flags |= FLAG_HAS_TERNARY;
+        }
+
+        let header = NexusHeader {
+            magic: NEXUS_MAGIC,
+            flags,
+            alignment: NEXUS_ALIGNMENT as u16,
+            manifest_offset,
+            manifest_len,
+            payload_offset,
+            payload_len: self.offset,
+            manifest_sha256: digest,
+        };
+
+        let out_file = File::create(final_output)?;
+        let mut out = BufWriter::new(out_file);
+        out.write_all(&header.to_bytes())?;
+        out.write_all(&manifest_bytes)?;
+        if pad > 0 {
+            let zeros = [0u8; NEXUS_ALIGNMENT];
+            out.write_all(&zeros[..pad as usize])?;
+        }
+
+        let mut staged = File::open(&self.temp_path)?;
+        let mut copy_buf = vec![0u8; 256 * 1024];
+        loop {
+            let n = staged.read(&mut copy_buf)?;
+            if n == 0 {
+                break;
+            }
+            out.write_all(&copy_buf[..n])?;
+        }
+        out.flush()?;
+        drop(staged);
+        let _ = fs::remove_file(&self.temp_path);
+
+        Ok(header)
+    }
+}
+
+impl Drop for NexusPayloadStaging {
+    fn drop(&mut self) {
+        if self.temp_path.exists() {
+            let _ = fs::remove_file(&self.temp_path);
+        }
+    }
+}
+
+/// Zero-copy memory-mapped `.nexus` v1 binary container reader.
+pub struct NexusFile {
+    /// Path to the mapped `.nexus` file.
+    pub path: PathBuf,
+    /// Parsed and validated 64-byte binary header.
+    header: NexusHeader,
+    /// Parsed and integrity-verified JSON manifest.
+    manifest: NexusManifest,
+    /// Fast tensor lookup index by canonical tensor name.
+    tensor_index: HashMap<String, usize>,
+    /// Read-only memory map of the `.nexus` file.
+    mmap: Mmap,
+}
+
+impl NexusFile {
+    /// Opens, maps, and cryptographically verifies a `.nexus` v1 binary container.
+    ///
+    /// # Security
+    /// - FIPS 180-4 / NIST SC-13: Verifies SHA-256 digest of the JSON manifest against header.
+    /// - CWE-125 / CWE-190 / CWE-400: Validates header bounds, manifest length,
+    ///   payload range, and every tensor's `[byte_offset..byte_offset+byte_len]`.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self> {
+        let path_buf = path.as_ref().to_path_buf();
+        let file = File::open(&path_buf)?;
+        let file_len = file.metadata()?.len();
+        if file_len < NEXUS_HEADER_SIZE as u64 {
+            return fmt_err(format!(
+                ".nexus file '{}' too short ({file_len} bytes)",
+                path_buf.display()
+            ));
+        }
+
+        // SAFETY: Read-only memory map of immutable `.nexus` model container.
+        let mmap = unsafe { Mmap::map(&file)? };
+        let data: &[u8] = &mmap;
+
+        let header = NexusHeader::from_bytes(data)?;
+        let m_start = header.manifest_offset as usize;
+        let m_end = m_start
+            .checked_add(header.manifest_len as usize)
+            .ok_or_else(|| Error::Format("manifest range overflow".into()))?;
+        let p_start = header.payload_offset as u64;
+        let p_end = p_start
+            .checked_add(header.payload_len)
+            .ok_or_else(|| Error::Format("payload range overflow".into()))?;
+
+        // SECURITY: Validate manifest and payload reside strictly inside mapped file (CWE-125).
+        if m_end > data.len() || p_end > file_len {
+            return fmt_err(format!(
+                ".nexus sections out of file bounds (file_len={file_len}, m_end={m_end}, p_end={p_end})"
+            ));
+        }
+
+        // SECURITY: Verify FIPS 180-4 SHA-256 digest of manifest JSON bytes before parsing.
+        let manifest_bytes = &data[m_start..m_end];
+        let actual_digest: [u8; 32] = Sha256::digest(manifest_bytes).into();
+        if actual_digest != header.manifest_sha256 {
+            return Err(Error::Digest {
+                what: format!("{}:manifest", path_buf.display()),
+                expected: hex::encode(header.manifest_sha256),
+                actual: hex::encode(actual_digest),
+            });
+        }
+
+        let manifest: NexusManifest = serde_json::from_slice(manifest_bytes)?;
+        if manifest.format_version != NEXUS_FORMAT_VERSION {
+            return Err(Error::Unsupported(format!(
+                "unsupported .nexus format_version {}",
+                manifest.format_version
+            )));
+        }
+
+        // SECURITY: Validate every tensor entry fits within payload bounds (CWE-125, CWE-190).
+        let mut tensor_index = HashMap::with_capacity(manifest.tensors.len());
+        for (i, t) in manifest.tensors.iter().enumerate() {
+            let t_end = t
+                .byte_offset
+                .checked_add(t.byte_len)
+                .ok_or_else(|| Error::Format(format!("tensor '{}' offset overflow", t.name)))?;
+            if t_end > header.payload_len {
+                return fmt_err(format!(
+                    "tensor '{}' range [{}..{}] exceeds payload_len {}",
+                    t.name, t.byte_offset, t_end, header.payload_len
+                ));
+            }
+            if t.dtype == NexusTensorDtype::Ternary2BitGrouped {
+                let s_len = t.scales_byte_len.unwrap_or(0);
+                if s_len > t.byte_len || t.group_size.unwrap_or(0) == 0 {
+                    return fmt_err(format!(
+                        "invalid Ternary2BitGrouped metadata for tensor '{}'",
+                        t.name
+                    ));
+                }
+            }
+            tensor_index.insert(t.name.clone(), i);
+        }
+
+        Ok(Self {
+            path: path_buf,
+            header,
+            manifest,
+            tensor_index,
+            mmap,
+        })
+    }
+
+    /// Returns the parsed 64-byte binary header.
+    pub fn header(&self) -> &NexusHeader {
+        &self.header
+    }
+
+    /// Returns the integrity-verified [`NexusManifest`].
+    pub fn manifest(&self) -> &NexusManifest {
+        &self.manifest
+    }
+
+    /// Returns the total file size in bytes.
+    pub fn file_size(&self) -> u64 {
+        self.mmap.len() as u64
+    }
+
+    /// Looks up a tensor entry by canonical name.
+    pub fn tensor_entry(&self, name: &str) -> Option<&NexusTensorEntry> {
+        self.tensor_index
+            .get(name)
+            .map(|&i| &self.manifest.tensors[i])
+    }
+
+    /// Returns the zero-copy payload byte slice for `entry` directly from `memmap2`.
+    pub fn tensor_bytes(&self, entry: &NexusTensorEntry) -> Result<&[u8]> {
+        let abs_start = (self.header.payload_offset as u64)
+            .checked_add(entry.byte_offset)
+            .ok_or_else(|| Error::Format("tensor abs_start overflow".into()))?;
+        let abs_end = abs_start
+            .checked_add(entry.byte_len)
+            .ok_or_else(|| Error::Format("tensor abs_end overflow".into()))?;
+        let start = usize::try_from(abs_start)
+            .map_err(|_| Error::Format("tensor offset exceeds usize".into()))?;
+        let end = usize::try_from(abs_end)
+            .map_err(|_| Error::Format("tensor end exceeds usize".into()))?;
+        if end > self.mmap.len() {
+            return fmt_err(format!(
+                "tensor '{}' range [{start}..{end}] out of mmap bounds ({})",
+                entry.name,
+                self.mmap.len()
+            ));
+        }
+        Ok(&self.mmap[start..end])
+    }
+
+    /// Returns zero-copy `(scales_le_bytes, packed_bytes, group_size)` slices for a
+    /// `Ternary2BitGrouped` tensor directly from `memmap2`.
+    pub fn tensor_ternary_slices<'a>(
+        &'a self,
+        entry: &NexusTensorEntry,
+    ) -> Result<(&'a [u8], &'a [u8], usize)> {
+        if entry.dtype != NexusTensorDtype::Ternary2BitGrouped {
+            return fmt_err(format!(
+                "tensor '{}' is {:?}, not Ternary2BitGrouped",
+                entry.name, entry.dtype
+            ));
+        }
+        let raw = self.tensor_bytes(entry)?;
+        let scales_len = entry.scales_byte_len.unwrap_or(0) as usize;
+        let group_size = entry.group_size.unwrap_or(0);
+        if scales_len > raw.len() || group_size == 0 {
+            return fmt_err(format!(
+                "corrupt Ternary2BitGrouped metadata for tensor '{}'",
+                entry.name
+            ));
+        }
+        Ok((&raw[..scales_len], &raw[scales_len..], group_size))
+    }
+
+    /// Decodes the named tensor to `Vec<f32>` (supports all 5 `.nexus` dtypes).
+    pub fn read_tensor_f32(&self, name: &str) -> Result<Vec<f32>> {
+        let entry = self
+            .tensor_entry(name)
+            .ok_or_else(|| Error::NotFound(format!(".nexus tensor '{name}' not found")))?;
+        self.read_tensor_f32_entry(entry)
+    }
+
+    /// Decodes `entry` to `Vec<f32>`.
+    pub fn read_tensor_f32_entry(&self, entry: &NexusTensorEntry) -> Result<Vec<f32>> {
+        let raw = self.tensor_bytes(entry)?;
+        let num_elems: usize = entry.shape.iter().product();
+        match entry.dtype {
+            NexusTensorDtype::F32 => dequantize(GgmlType::F32, raw, num_elems),
+            NexusTensorDtype::F16 => dequantize(GgmlType::F16, raw, num_elems),
+            NexusTensorDtype::Q8_0 => dequantize(GgmlType::Q8_0, raw, num_elems),
+            NexusTensorDtype::Q4_0 => dequantize(GgmlType::Q4_0, raw, num_elems),
+            NexusTensorDtype::Ternary2BitGrouped => {
+                if entry.shape.len() != 2 {
+                    return fmt_err(format!(
+                        "Ternary2BitGrouped tensor '{}' must be 2D, got {:?}",
+                        entry.name, entry.shape
+                    ));
+                }
+                let (scales_bytes, packed, group_size) = self.tensor_ternary_slices(entry)?;
+                Ok(dequantize_grouped_bytes(
+                    entry.shape[0],
+                    entry.shape[1],
+                    group_size,
+                    scales_bytes,
+                    packed,
+                )?)
+            }
+        }
+    }
+}

@@ -1,0 +1,33 @@
+# =============================================================================
+# File: crates/nexus-ollama/Cargo.toml
+# Purpose: Track 2 Unified Model Ingestion (Ollama local store, GGUF v2/v3,
+#          HuggingFace .safetensors) and `.nexus` v1 Binary Compiler.
+# Security Controls:
+#   - NIST SP 800-218 (SSDF) PW.4 / OWASP ASVS L2 V14.2
+#   - Strict Track 2 decoupling (zero Track 1 dependencies)
+#   - CWE-22 (Path Traversal prevention), CWE-125, CWE-190, FIPS 180-4 SHA-256
+# =============================================================================
+
+[package]
+name = "nexus-ollama"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nexus-ternary-kernels.workspace = true
+memmap2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+thiserror.workspace = true
+clap = { workspace = true }
+
+[lib]
+name = "nexus_ollama"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nexus-ollama"
+path = "src/main.rs"

@@ -1,0 +1,513 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/gguf.rs
+// Purpose: Zero-copy `memmap2` GGUF v2/v3 reader extracting all metadata KV
+//          types (scalars, strings, booleans, floats, nested arrays), respecting
+//          `general.alignment`, normalizing GGML `[ne0, ne1]` shapes to
+//          row-major `[rows, cols]`, and streaming tensor dequantization via
+//          `crate::quant`.
+// Inputs/Outputs: Maps `.gguf` files read-only and exposes metadata, tensor
+//                 slices, FP32 dequantization, and embedded tokenizer metadata.
+// Trust Boundaries: Untrusted GGUF binary files on disk.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Information Input Validation).
+//   - OWASP ASVS L2 V5.1 (Input Validation): Explicit magic, version, UTF-8,
+//     and tensor data range checks.
+//   - CWE-125 (Out-of-bounds Read prevention): Every read checked against mmap len.
+//   - CWE-190 (Integer Overflow): Checked arithmetic on all offsets & sizes.
+//   - CWE-400 (Resource Exhaustion): Hard bounds on KV count, tensor count,
+//     string length, array length, nesting depth, and alignment.
+// Dependencies: `memmap2`, `serde`, `crate::error`, `crate::quant`, `crate::nexus_format`.
+// =============================================================================
+
+use crate::error::{fmt_err, Error, Result};
+use crate::nexus_format::NexusTokenizer;
+use crate::quant::{dequantize, GgmlType};
+use memmap2::Mmap;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
+use std::fs::File;
+use std::path::{Path, PathBuf};
+
+/// Maximum GGUF KV entries accepted (`CWE-400`).
+pub const MAX_GGUF_KV_COUNT: u64 = 1_000_000;
+/// Maximum GGUF tensor entries accepted (`CWE-400`).
+pub const MAX_GGUF_TENSOR_COUNT: u64 = 1_000_000;
+/// Maximum GGUF string byte length (`CWE-400`).
+pub const MAX_GGUF_STRING_LEN: u64 = 64 * 1024 * 1024;
+/// Maximum GGUF array length (`CWE-400`).
+pub const MAX_GGUF_ARRAY_LEN: u64 = 16_777_216;
+/// Maximum GGUF data alignment (`CWE-400`).
+pub const MAX_GGUF_ALIGNMENT: usize = 1 << 20;
+/// Maximum GGUF nested array recursion depth (`CWE-674`).
+const MAX_ARRAY_DEPTH: usize = 4;
+
+/// Typed value stored in a GGUF metadata key-value entry.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GgufValue {
+    U8(u8),
+    I8(i8),
+    U16(u16),
+    I16(i16),
+    U32(u32),
+    I32(i32),
+    F32(f32),
+    Bool(bool),
+    String(String),
+    Array(Vec<GgufValue>),
+    U64(u64),
+    I64(i64),
+    F64(f64),
+}
+
+impl GgufValue {
+    /// Returns string slice if this value is [`GgufValue::String`].
+    pub fn as_str(&self) -> Option<&str> {
+        match self {
+            Self::String(s) => Some(s.as_str()),
+            _ => None,
+        }
+    }
+
+    /// Returns non-negative integer as `u64` if representable.
+    pub fn as_u64(&self) -> Option<u64> {
+        match *self {
+            Self::U8(v) => Some(v as u64),
+            Self::I8(v) if v >= 0 => Some(v as u64),
+            Self::U16(v) => Some(v as u64),
+            Self::I16(v) if v >= 0 => Some(v as u64),
+            Self::U32(v) => Some(v as u64),
+            Self::I32(v) if v >= 0 => Some(v as u64),
+            Self::U64(v) => Some(v),
+            Self::I64(v) if v >= 0 => Some(v as u64),
+            _ => None,
+        }
+    }
+
+    /// Returns non-negative integer as `usize` if representable.
+    pub fn as_usize(&self) -> Option<usize> {
+        self.as_u64().and_then(|v| usize::try_from(v).ok())
+    }
+
+    /// Returns numeric value coerced to `f32`.
+    pub fn as_f32(&self) -> Option<f32> {
+        match *self {
+            Self::F32(v) => Some(v),
+            Self::F64(v) => Some(v as f32),
+            Self::U32(v) => Some(v as f32),
+            Self::I32(v) => Some(v as f32),
+            Self::U64(v) => Some(v as f32),
+            Self::I64(v) => Some(v as f32),
+            _ => None,
+        }
+    }
+
+    /// Returns boolean value if [`GgufValue::Bool`].
+    pub fn as_bool(&self) -> Option<bool> {
+        match *self {
+            Self::Bool(b) => Some(b),
+            _ => None,
+        }
+    }
+
+    /// Returns a vector of strings if this value is an array of strings.
+    pub fn as_string_array(&self) -> Option<Vec<String>> {
+        match self {
+            Self::Array(items) => {
+                let mut out = Vec::with_capacity(items.len());
+                for item in items {
+                    out.push(item.as_str()?.to_string());
+                }
+                Some(out)
+            }
+            _ => None,
+        }
+    }
+
+    /// Returns a vector of `f32` values if this value is an array of floats/numbers.
+    pub fn as_f32_array(&self) -> Option<Vec<f32>> {
+        match self {
+            Self::Array(items) => {
+                let mut out = Vec::with_capacity(items.len());
+                for item in items {
+                    out.push(item.as_f32()?);
+                }
+                Some(out)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Metadata for a single tensor inside a GGUF file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GgufTensorInfo {
+    /// Original GGUF tensor name (e.g., `blk.0.attn_q.weight`).
+    pub name: String,
+    /// Raw GGML dimension order `[ne0, ne1, ...]` where `ne0` is contiguous (columns).
+    pub ggml_dims: Vec<usize>,
+    /// Row-major shape `[rows, cols]` (`ggml_dims` reversed for 2D+ matrices).
+    pub row_major_shape: Vec<usize>,
+    /// GGML quantization/storage type name (e.g., `"Q4_K"`, `"Q8_0"`, `"F16"`).
+    pub dtype_name: String,
+    /// GGML numeric type ID.
+    pub ggml_type_id: u32,
+    /// Byte offset relative to `data_offset`.
+    pub rel_offset: u64,
+    /// Absolute byte offset in the GGUF file.
+    pub abs_offset: u64,
+    /// Exact tensor payload byte length.
+    pub byte_len: usize,
+    /// Total element count.
+    pub num_elements: usize,
+}
+
+impl GgufTensorInfo {
+    /// Resolves the [`GgmlType`] enum for this tensor.
+    pub fn ggml_type(&self) -> Result<GgmlType> {
+        GgmlType::from_id(self.ggml_type_id)
+    }
+}
+
+/// Zero-copy memory-mapped GGUF v2/v3 file reader.
+pub struct GgufFile {
+    /// Path to the mapped file.
+    pub path: PathBuf,
+    /// GGUF format version (`2` or `3`).
+    pub version: u32,
+    /// Tensor data section alignment in bytes (default `32`, or `general.alignment`).
+    pub alignment: usize,
+    /// Absolute byte offset where tensor binary data starts.
+    pub data_offset: u64,
+    /// Total mapped file size in bytes.
+    pub file_size: u64,
+    /// All parsed GGUF KV metadata entries.
+    pub metadata: BTreeMap<String, GgufValue>,
+    /// Ordered list of tensors in the file.
+    pub tensors: Vec<GgufTensorInfo>,
+    tensor_index: HashMap<String, usize>,
+    mmap: Mmap,
+}
+
+impl GgufFile {
+    /// Opens and validates a GGUF v2/v3 file via read-only `memmap2`.
+    ///
+    /// # Security
+    /// - CWE-125 / CWE-190: All cursor increments, string lengths, and tensor
+    ///   byte ranges are verified with checked arithmetic against `mmap.len()`.
+    /// - CWE-400: Enforces upper bounds on KV count, tensor count, strings, and arrays.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self> {
+        let path_buf = path.as_ref().to_path_buf();
+        let file = File::open(&path_buf)?;
+        let file_size = file.metadata()?.len();
+        if file_size < 24 {
+            return fmt_err(format!(
+                "GGUF file too short: {} bytes (minimum 24)",
+                file_size
+            ));
+        }
+
+        // SAFETY: Read-only memory map of immutable model file.
+        let mmap = unsafe { Mmap::map(&file)? };
+        let data: &[u8] = &mmap;
+
+        if &data[0..4] != b"GGUF" {
+            return fmt_err(format!("invalid GGUF magic: {:?}", &data[0..4]));
+        }
+        let version = u32::from_le_bytes(data[4..8].try_into().unwrap());
+        if version != 2 && version != 3 {
+            return Err(Error::Unsupported(format!(
+                "unsupported GGUF version {version} (expected 2 or 3)"
+            )));
+        }
+
+        let tensor_count_u64 = u64::from_le_bytes(data[8..16].try_into().unwrap());
+        let kv_count_u64 = u64::from_le_bytes(data[16..24].try_into().unwrap());
+        // SECURITY: Prevent excessive allocation from hostile headers (CWE-400).
+        if tensor_count_u64 > MAX_GGUF_TENSOR_COUNT || kv_count_u64 > MAX_GGUF_KV_COUNT {
+            return fmt_err(format!(
+                "GGUF counts exceed safety limits (tensors={tensor_count_u64}, kv={kv_count_u64})"
+            ));
+        }
+        let tensor_count = tensor_count_u64 as usize;
+        let kv_count = kv_count_u64 as usize;
+
+        let mut cursor = 24usize;
+        let mut metadata = BTreeMap::new();
+
+        for _ in 0..kv_count {
+            let key = read_str(data, &mut cursor)?;
+            let vtype = read_u32(data, &mut cursor)?;
+            let val = read_value(data, &mut cursor, vtype, 0)?;
+            metadata.insert(key, val);
+        }
+
+        let alignment = metadata
+            .get("general.alignment")
+            .and_then(|v| v.as_usize())
+            .filter(|&a| a > 0 && a <= MAX_GGUF_ALIGNMENT)
+            .unwrap_or(32);
+
+        let mut raw_tensors = Vec::with_capacity(tensor_count.min(4096));
+        for _ in 0..tensor_count {
+            let name = read_str(data, &mut cursor)?;
+            let n_dims = read_u32(data, &mut cursor)?;
+            if n_dims > 16 {
+                return fmt_err(format!("tensor '{name}' has excessive rank {n_dims}"));
+            }
+            let mut ggml_dims = Vec::with_capacity(n_dims as usize);
+            for _ in 0..n_dims {
+                let d_u64 = read_u64(data, &mut cursor)?;
+                let d = usize::try_from(d_u64)
+                    .map_err(|_| Error::Format("tensor dimension overflows usize".into()))?;
+                ggml_dims.push(d);
+            }
+            let ggml_type_id = read_u32(data, &mut cursor)?;
+            let rel_offset = read_u64(data, &mut cursor)?;
+            raw_tensors.push((name, ggml_dims, ggml_type_id, rel_offset));
+        }
+
+        let pad = (alignment - (cursor % alignment)) % alignment;
+        let data_offset_usize = cursor
+            .checked_add(pad)
+            .ok_or_else(|| Error::Format("GGUF data offset overflow".into()))?;
+        let data_offset = data_offset_usize as u64;
+
+        let mut tensors = Vec::with_capacity(raw_tensors.len());
+        let mut tensor_index = HashMap::with_capacity(raw_tensors.len());
+
+        for (name, ggml_dims, ggml_type_id, rel_offset) in raw_tensors {
+            let ty = GgmlType::from_id(ggml_type_id)?;
+            let num_elements = ggml_dims.iter().try_fold(1usize, |acc, &d| {
+                acc.checked_mul(d)
+                    .ok_or_else(|| Error::Format(format!("tensor '{name}' element count overflow")))
+            })?;
+            let byte_len = ty.byte_size(num_elements)?;
+            let abs_offset = data_offset
+                .checked_add(rel_offset)
+                .ok_or_else(|| Error::Format(format!("tensor '{name}' offset overflow")))?;
+            let end_offset = abs_offset
+                .checked_add(byte_len as u64)
+                .ok_or_else(|| Error::Format(format!("tensor '{name}' end offset overflow")))?;
+
+            // SECURITY: Verify entire tensor payload resides inside mapped file (CWE-125).
+            if end_offset > file_size {
+                return fmt_err(format!(
+                    "tensor '{name}' range [{abs_offset}..{end_offset}] exceeds file size {file_size}"
+                ));
+            }
+
+            // GGML stores dimensions innermost-first [ne0, ne1, ...]; reversing gives row-major [rows, cols].
+            let row_major_shape: Vec<usize> = ggml_dims.iter().rev().copied().collect();
+            let idx = tensors.len();
+            tensor_index.insert(name.clone(), idx);
+            tensors.push(GgufTensorInfo {
+                name,
+                ggml_dims,
+                row_major_shape,
+                dtype_name: ty.name().to_string(),
+                ggml_type_id,
+                rel_offset,
+                abs_offset,
+                byte_len,
+                num_elements,
+            });
+        }
+
+        Ok(Self {
+            path: path_buf,
+            version,
+            alignment,
+            data_offset,
+            file_size,
+            metadata,
+            tensors,
+            tensor_index,
+            mmap,
+        })
+    }
+
+    /// Looks up a GGUF metadata value by key.
+    pub fn get_meta(&self, key: &str) -> Option<&GgufValue> {
+        self.metadata.get(key)
+    }
+
+    /// Returns `general.architecture` if present.
+    pub fn architecture(&self) -> Option<&str> {
+        self.get_meta("general.architecture").and_then(|v| v.as_str())
+    }
+
+    /// Looks up a tensor descriptor by exact GGUF name.
+    pub fn tensor_info(&self, name: &str) -> Option<&GgufTensorInfo> {
+        self.tensor_index.get(name).map(|&i| &self.tensors[i])
+    }
+
+    /// Returns the zero-copy raw byte slice of `info` from the memory-mapped GGUF file.
+    pub fn tensor_bytes(&self, info: &GgufTensorInfo) -> Result<&[u8]> {
+        let start = usize::try_from(info.abs_offset)
+            .map_err(|_| Error::Format("tensor offset exceeds usize".into()))?;
+        let end = start
+            .checked_add(info.byte_len)
+            .ok_or_else(|| Error::Format("tensor slice end overflow".into()))?;
+        if end > self.mmap.len() {
+            return fmt_err(format!(
+                "tensor '{}' slice [{}..{}] out of bounds (len {})",
+                info.name,
+                start,
+                end,
+                self.mmap.len()
+            ));
+        }
+        Ok(&self.mmap[start..end])
+    }
+
+    /// Streams and dequantizes the named tensor into `Vec<f32>` via [`crate::quant::dequantize`].
+    pub fn read_tensor_f32(&self, name: &str) -> Result<Vec<f32>> {
+        let info = self
+            .tensor_info(name)
+            .ok_or_else(|| Error::NotFound(format!("GGUF tensor '{name}' not found")))?;
+        self.read_tensor_f32_by_info(info)
+    }
+
+    /// Streams and dequantizes `info` into `Vec<f32>`.
+    pub fn read_tensor_f32_by_info(&self, info: &GgufTensorInfo) -> Result<Vec<f32>> {
+        let raw = self.tensor_bytes(info)?;
+        let ty = info.ggml_type()?;
+        dequantize(ty, raw, info.num_elements)
+    }
+
+    /// Extracts an embedded [`NexusTokenizer`] from `tokenizer.ggml.*` metadata if present.
+    pub fn extract_tokenizer(&self) -> Option<NexusTokenizer> {
+        let vocab = self
+            .get_meta("tokenizer.ggml.tokens")
+            .and_then(|v| v.as_string_array())?;
+        let kind = self
+            .get_meta("tokenizer.ggml.model")
+            .and_then(|v| v.as_str())
+            .unwrap_or("llama")
+            .to_string();
+        let scores = self
+            .get_meta("tokenizer.ggml.scores")
+            .and_then(|v| v.as_f32_array())
+            .unwrap_or_default();
+        let merges = self
+            .get_meta("tokenizer.ggml.merges")
+            .and_then(|v| v.as_string_array())
+            .unwrap_or_default();
+        let bos_token_id = self
+            .get_meta("tokenizer.ggml.bos_token_id")
+            .and_then(|v| v.as_u64())
+            .map(|v| v as u32);
+        let eos_token_id = self
+            .get_meta("tokenizer.ggml.eos_token_id")
+            .and_then(|v| v.as_u64())
+            .map(|v| v as u32);
+        let unk_token_id = self
+            .get_meta("tokenizer.ggml.unknown_token_id")
+            .and_then(|v| v.as_u64())
+            .map(|v| v as u32);
+        let chat_template = self
+            .get_meta("tokenizer.chat_template")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string());
+
+        Some(NexusTokenizer {
+            kind,
+            vocab,
+            scores,
+            merges,
+            bos_token_id,
+            eos_token_id,
+            unk_token_id,
+            chat_template,
+            system_prompt: None,
+        })
+    }
+}
+
+fn take_bytes<'a>(data: &'a [u8], cursor: &mut usize, n: usize) -> Result<&'a [u8]> {
+    let end = cursor
+        .checked_add(n)
+        .ok_or_else(|| Error::Format("GGUF cursor overflow".into()))?;
+    if end > data.len() {
+        return fmt_err(format!(
+            "unexpected EOF in GGUF at offset {} (needed {n} bytes, len {})",
+            *cursor,
+            data.len()
+        ));
+    }
+    let slice = &data[*cursor..end];
+    *cursor = end;
+    Ok(slice)
+}
+
+fn read_u8(data: &[u8], cursor: &mut usize) -> Result<u8> {
+    Ok(take_bytes(data, cursor, 1)?[0])
+}
+
+fn read_u16(data: &[u8], cursor: &mut usize) -> Result<u16> {
+    let b = take_bytes(data, cursor, 2)?;
+    Ok(u16::from_le_bytes([b[0], b[1]]))
+}
+
+fn read_u32(data: &[u8], cursor: &mut usize) -> Result<u32> {
+    let b = take_bytes(data, cursor, 4)?;
+    Ok(u32::from_le_bytes(b.try_into().unwrap()))
+}
+
+fn read_u64(data: &[u8], cursor: &mut usize) -> Result<u64> {
+    let b = take_bytes(data, cursor, 8)?;
+    Ok(u64::from_le_bytes(b.try_into().unwrap()))
+}
+
+fn read_str(data: &[u8], cursor: &mut usize) -> Result<String> {
+    let len_u64 = read_u64(data, cursor)?;
+    // SECURITY: Enforce string allocation bound (CWE-400).
+    if len_u64 > MAX_GGUF_STRING_LEN {
+        return fmt_err(format!(
+            "GGUF string length {len_u64} exceeds limit {MAX_GGUF_STRING_LEN}"
+        ));
+    }
+    let len = len_u64 as usize;
+    let bytes = take_bytes(data, cursor, len)?;
+    let s = std::str::from_utf8(bytes)
+        .map_err(|e| Error::Format(format!("invalid UTF-8 in GGUF string: {e}")))?;
+    Ok(s.to_string())
+}
+
+fn read_value(data: &[u8], cursor: &mut usize, vtype: u32, depth: usize) -> Result<GgufValue> {
+    match vtype {
+        0 => Ok(GgufValue::U8(read_u8(data, cursor)?)),
+        1 => Ok(GgufValue::I8(read_u8(data, cursor)? as i8)),
+        2 => Ok(GgufValue::U16(read_u16(data, cursor)?)),
+        3 => Ok(GgufValue::I16(read_u16(data, cursor)? as i16)),
+        4 => Ok(GgufValue::U32(read_u32(data, cursor)?)),
+        5 => Ok(GgufValue::I32(read_u32(data, cursor)? as i32)),
+        6 => Ok(GgufValue::F32(f32::from_bits(read_u32(data, cursor)?))),
+        7 => Ok(GgufValue::Bool(read_u8(data, cursor)? != 0)),
+        8 => Ok(GgufValue::String(read_str(data, cursor)?)),
+        9 => {
+            if depth >= MAX_ARRAY_DEPTH {
+                return fmt_err("GGUF array nesting exceeds safety limit");
+            }
+            let elem_type = read_u32(data, cursor)?;
+            let arr_len = read_u64(data, cursor)?;
+            // SECURITY: Bound array element count to prevent OOM/DoS (CWE-400).
+            if arr_len > MAX_GGUF_ARRAY_LEN {
+                return fmt_err(format!(
+                    "GGUF array length {arr_len} exceeds limit {MAX_GGUF_ARRAY_LEN}"
+                ));
+            }
+            let n = arr_len as usize;
+            let mut items = Vec::with_capacity(n.min(4096));
+            for _ in 0..n {
+                items.push(read_value(data, cursor, elem_type, depth + 1)?);
+            }
+            Ok(GgufValue::Array(items))
+        }
+        10 => Ok(GgufValue::U64(read_u64(data, cursor)?)),
+        11 => Ok(GgufValue::I64(read_u64(data, cursor)? as i64)),
+        12 => Ok(GgufValue::F64(f64::from_bits(read_u64(data, cursor)?))),
+        other => fmt_err(format!("unknown GGUF value type {other}")),
+    }
+}

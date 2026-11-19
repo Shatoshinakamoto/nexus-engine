@@ -1,0 +1,765 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/arch.rs
+// Purpose: Unified model architecture classifier and canonical tensor name
+//          mapper for Dense Transformers (llama, qwen2, mistral, gemma, phi3),
+//          Sparse MoE (mixtral, deepseek, qwen2_moe), and Mamba/SSM & Hybrid
+//          architectures (mamba, mamba2, jamba).
+// Inputs/Outputs: Inspects `GgufFile` or `SafetensorsModel` metadata and tensor
+//                 names to produce `ArchitectureConfig` and `Vec<LayerDescriptor>`.
+// Trust Boundaries: Untrusted GGUF KV metadata, `config.json`, and tensor names.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Information Input Validation).
+//   - OWASP ASVS L2 V5.1 (Input Validation): Safe fallback defaults and bounded
+//     layer/expert counts (`CWE-20`, `CWE-400`, `CWE-369`).
+// Dependencies: `serde`, `crate::error`, `crate::gguf`, `crate::safetensors`.
+// =============================================================================
+
+use crate::error::{fmt_err, Result};
+use crate::gguf::GgufFile;
+use crate::safetensors::SafetensorsModel;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// High-level model execution architecture family supported natively by `.nexus` v1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelArchitectureKind {
+    /// Standard dense decoder-only Transformer (Llama, Qwen2, Mistral, Gemma, Phi3).
+    DenseTransformer,
+    /// Sparse Mixture-of-Experts Transformer (Mixtral, DeepSeek, Qwen2-MoE).
+    SparseMoe,
+    /// Pure Selective State-Space Model (Mamba, Mamba2).
+    MambaSsm,
+    /// Hybrid Attention + Mamba/SSM interleaved graph (Jamba).
+    HybridAttentionSsm,
+}
+
+/// Unified architecture hyperparameter specification stored in `.nexus` manifests.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArchitectureConfig {
+    /// High-level execution architecture kind.
+    pub kind: ModelArchitectureKind,
+    /// Canonical model family identifier (e.g., `"llama"`, `"mixtral"`, `"mamba"`, `"jamba"`).
+    pub family: String,
+    /// Vocabulary size (`token_embd` row count).
+    pub vocab_size: usize,
+    /// Hidden model dimension (`d_model`).
+    pub hidden_size: usize,
+    /// Total number of decoder layers.
+    pub num_layers: usize,
+    /// Number of query attention heads (0 for pure SSM models).
+    pub num_attention_heads: usize,
+    /// Number of key/value attention heads (0 for pure SSM models).
+    pub num_kv_heads: usize,
+    /// Dimension per attention head (`hidden_size / num_attention_heads`, 0 for pure SSM).
+    pub head_dim: usize,
+    /// FFN / SwiGLU intermediate dimension.
+    pub intermediate_size: usize,
+    /// Maximum context sequence length.
+    pub max_seq_len: usize,
+    /// RMSNorm epsilon.
+    pub rms_norm_eps: f32,
+    /// RoPE base frequency (`rope_theta`).
+    pub rope_theta: f32,
+    /// True if RoPE uses GGML interleaved pairs `(2i, 2i+1)`; false for NeoX split-half `(i, i+d/2)`.
+    pub rope_interleaved: bool,
+    /// True if `output.weight` is tied to `token_embd.weight`.
+    pub tie_word_embeddings: bool,
+    /// Total MoE experts per MoE layer (if MoE).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub num_experts: Option<usize>,
+    /// Active MoE experts selected per token (if MoE).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub num_experts_per_tok: Option<usize>,
+    /// Mamba/SSM inner channel dimension (`d_inner`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_d_inner: Option<usize>,
+    /// Mamba/SSM causal depthwise convolution kernel width (`d_conv`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_d_conv: Option<usize>,
+    /// Mamba/SSM recurrent state dimension (`d_state`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_d_state: Option<usize>,
+    /// Mamba/SSM time-step projection rank (`dt_rank`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_dt_rank: Option<usize>,
+}
+
+/// Execution kind for a single layer in the `.nexus` heterogeneous layer graph.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LayerKind {
+    /// Grouped-Query Attention + SwiGLU dense MLP.
+    AttentionMlp,
+    /// Grouped-Query Attention + Sparse Top-k MoE experts.
+    AttentionMoe,
+    /// Mamba / Selective State-Space Model layer with $O(1)$ recurrent state.
+    MambaSsm,
+}
+
+/// Declarative per-layer execution descriptor referencing canonical `.nexus` tensor names.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LayerDescriptor {
+    /// Zero-based layer index.
+    pub index: usize,
+    /// Layer execution operator graph kind.
+    pub kind: LayerKind,
+    /// Maps layer-local role (e.g., `"q_proj"`, `"router"`, `"expert.0.gate_proj"`, `"a_log"`)
+    /// to canonical tensor name in `NexusManifest::tensors`.
+    pub tensors: BTreeMap<String, String>,
+    /// Number of experts in this layer (for [`LayerKind::AttentionMoe`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub num_experts: Option<usize>,
+    /// Top-k active experts routed per token (for [`LayerKind::AttentionMoe`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<usize>,
+    /// Mamba/SSM `d_inner` (for [`LayerKind::MambaSsm`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_d_inner: Option<usize>,
+    /// Mamba/SSM `d_conv` (for [`LayerKind::MambaSsm`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_d_conv: Option<usize>,
+    /// Mamba/SSM `d_state` (for [`LayerKind::MambaSsm`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_d_state: Option<usize>,
+    /// Mamba/SSM `dt_rank` (for [`LayerKind::MambaSsm`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_dt_rank: Option<usize>,
+}
+
+/// Determines whether a canonical tensor should be preserved in high precision (`F16`/`F32`)
+/// under `QuantPolicy::TernaryHybrid` to prevent catastrophic perplexity collapse.
+///
+/// Preserves: embeddings, RMSNorm weights, `lm_head` (`output.weight`), MoE router gates,
+/// biases, and SSM state/conv/time-step parameters (`conv1d`, `a_log`, `d_skip`, `x_proj`, `dt_proj`).
+pub fn is_sensitive_tensor(canonical_name: &str, role: Option<&str>) -> bool {
+    if canonical_name == "token_embd.weight"
+        || canonical_name == "output_norm.weight"
+        || canonical_name == "output.weight"
+        || canonical_name.ends_with(".bias")
+        || canonical_name.contains("_norm")
+        || canonical_name.contains(".norm.")
+        || canonical_name.contains("moe.router")
+        || canonical_name.contains("ssm.conv1d")
+        || canonical_name.contains("ssm.a_log")
+        || canonical_name.contains("ssm.d_skip")
+        || canonical_name.contains("ssm.dt_proj")
+        || canonical_name.contains("ssm.x_proj")
+    {
+        return true;
+    }
+    if let Some(r) = role {
+        return matches!(
+            r,
+            "attn_norm"
+                | "ffn_norm"
+                | "ssm_norm"
+                | "router"
+                | "conv1d_weight"
+                | "conv1d_bias"
+                | "x_proj"
+                | "dt_proj_weight"
+                | "dt_proj_bias"
+                | "a_log"
+                | "d_skip"
+        );
+    }
+    false
+}
+
+/// Normalizes a raw GGUF or HuggingFace tensor name into `(canonical_name, Option<(layer_idx, role)>)`.
+///
+/// Supports Llama, Qwen2, Mistral, Gemma, Phi3, Mixtral, DeepSeek, Qwen2-MoE, Mamba, Mamba2, and Jamba naming conventions.
+pub fn canonicalize_tensor_name(raw: &str) -> (String, Option<(usize, String)>) {
+    // 1. Top-level embeddings, final norm, and output head.
+    match raw {
+        "token_embd.weight"
+        | "model.embed_tokens.weight"
+        | "backbone.embeddings.weight"
+        | "backbone.embedding.weight"
+        | "transformer.wte.weight"
+        | "embeddings.weight" => return ("token_embd.weight".to_string(), None),
+        "output_norm.weight"
+        | "model.norm.weight"
+        | "model.final_layernorm.weight"
+        | "backbone.norm_f.weight"
+        | "transformer.ln_f.weight"
+        | "norm_f.weight" => return ("output_norm.weight".to_string(), None),
+        "output.weight" | "lm_head.weight" => return ("output.weight".to_string(), None),
+        _ => {}
+    }
+
+    // 2. GGUF block naming: `blk.{idx}.{rest}`
+    if let Some(rest) = raw.strip_prefix("blk.") {
+        if let Some((idx_str, tail)) = rest.split_once('.') {
+            if let Ok(idx) = idx_str.parse::<usize>() {
+                if let Some((canon, role)) = map_gguf_layer_tail(idx, tail) {
+                    return (canon, Some((idx, role)));
+                }
+            }
+        }
+    }
+
+    // 3. HuggingFace layer naming: `(model|backbone|transformer).(layers|h).{idx}.{rest}`
+    for prefix in [
+        "model.layers.",
+        "backbone.layers.",
+        "transformer.h.",
+        "layers.",
+    ] {
+        if let Some(rest) = raw.strip_prefix(prefix) {
+            if let Some((idx_str, tail)) = rest.split_once('.') {
+                if let Ok(idx) = idx_str.parse::<usize>() {
+                    if let Some((canon, role)) = map_hf_layer_tail(idx, tail) {
+                        return (canon, Some((idx, role)));
+                    }
+                }
+            }
+        }
+    }
+
+    (raw.to_string(), None)
+}
+
+fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
+    let direct = match tail {
+        "attn_norm.weight" => Some((format!("layers.{idx}.attn_norm.weight"), "attn_norm".into())),
+        "attn_q.weight" => Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into())),
+        "attn_k.weight" => Some((format!("layers.{idx}.attn.k_proj.weight"), "k_proj".into())),
+        "attn_v.weight" => Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into())),
+        "attn_output.weight" => Some((format!("layers.{idx}.attn.o_proj.weight"), "o_proj".into())),
+        "ffn_norm.weight" => Some((format!("layers.{idx}.ffn_norm.weight"), "ffn_norm".into())),
+        "ffn_gate.weight" => Some((format!("layers.{idx}.mlp.gate_proj.weight"), "gate_proj".into())),
+        "ffn_up.weight" => Some((format!("layers.{idx}.mlp.up_proj.weight"), "up_proj".into())),
+        "ffn_down.weight" => Some((format!("layers.{idx}.mlp.down_proj.weight"), "down_proj".into())),
+        "ffn_gate_inp.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
+        // GGUF Mamba/SSM tensors
+        "ssm_norm.weight" => Some((format!("layers.{idx}.ssm_norm.weight"), "ssm_norm".into())),
+        "ssm_in.weight" => Some((format!("layers.{idx}.ssm.in_proj.weight"), "in_proj".into())),
+        "ssm_conv1d.weight" => Some((format!("layers.{idx}.ssm.conv1d.weight"), "conv1d_weight".into())),
+        "ssm_conv1d.bias" => Some((format!("layers.{idx}.ssm.conv1d.bias"), "conv1d_bias".into())),
+        "ssm_x.weight" => Some((format!("layers.{idx}.ssm.x_proj.weight"), "x_proj".into())),
+        "ssm_dt.weight" => Some((format!("layers.{idx}.ssm.dt_proj.weight"), "dt_proj_weight".into())),
+        "ssm_dt.bias" => Some((format!("layers.{idx}.ssm.dt_proj.bias"), "dt_proj_bias".into())),
+        "ssm_a" => Some((format!("layers.{idx}.ssm.a_log"), "a_log".into())),
+        "ssm_d" => Some((format!("layers.{idx}.ssm.d_skip"), "d_skip".into())),
+        "ssm_out.weight" => Some((format!("layers.{idx}.ssm.out_proj.weight"), "out_proj".into())),
+        _ => None,
+    };
+    if direct.is_some() {
+        return direct;
+    }
+
+    // Per-expert GGUF tensors: `ffn_{gate|up|down}.{e}.weight`
+    for (prefix, role_suffix) in [
+        ("ffn_gate.", "gate_proj"),
+        ("ffn_up.", "up_proj"),
+        ("ffn_down.", "down_proj"),
+    ] {
+        if let Some(rem) = tail.strip_prefix(prefix) {
+            if let Some(e_str) = rem.strip_suffix(".weight") {
+                if let Ok(e) = e_str.parse::<usize>() {
+                    return Some((
+                        format!("layers.{idx}.moe.experts.{e}.{role_suffix}.weight"),
+                        format!("expert.{e}.{role_suffix}"),
+                    ));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
+    // Attention + Norms + Dense MLP
+    let direct = match tail {
+        "input_layernorm.weight" | "attn_norm.weight" => {
+            Some((format!("layers.{idx}.attn_norm.weight"), "attn_norm".into()))
+        }
+        "self_attn.q_proj.weight" | "attn.q_proj.weight" => {
+            Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into()))
+        }
+        "self_attn.k_proj.weight" | "attn.k_proj.weight" => {
+            Some((format!("layers.{idx}.attn.k_proj.weight"), "k_proj".into()))
+        }
+        "self_attn.v_proj.weight" | "attn.v_proj.weight" => {
+            Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into()))
+        }
+        "self_attn.o_proj.weight" | "attn.o_proj.weight" => {
+            Some((format!("layers.{idx}.attn.o_proj.weight"), "o_proj".into()))
+        }
+        "post_attention_layernorm.weight" | "pre_ff_layernorm.weight" | "ffn_norm.weight" => {
+            Some((format!("layers.{idx}.ffn_norm.weight"), "ffn_norm".into()))
+        }
+        "mlp.gate_proj.weight" | "feed_forward.gate_proj.weight" => {
+            Some((format!("layers.{idx}.mlp.gate_proj.weight"), "gate_proj".into()))
+        }
+        "mlp.up_proj.weight" | "feed_forward.up_proj.weight" => {
+            Some((format!("layers.{idx}.mlp.up_proj.weight"), "up_proj".into()))
+        }
+        "mlp.down_proj.weight" | "feed_forward.down_proj.weight" => {
+            Some((format!("layers.{idx}.mlp.down_proj.weight"), "down_proj".into()))
+        }
+        // MoE router gates (Mixtral / Qwen2-MoE / DeepSeek)
+        "block_sparse_moe.gate.weight"
+        | "mlp.gate.weight"
+        | "feed_forward.router.weight"
+        | "moe.router.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
+        // Mamba / Jamba SSM norm & projections
+        "norm.weight" | "ssm_norm.weight" => {
+            Some((format!("layers.{idx}.ssm_norm.weight"), "ssm_norm".into()))
+        }
+        "mixer.in_proj.weight" | "mamba.in_proj.weight" | "ssm.in_proj.weight" => {
+            Some((format!("layers.{idx}.ssm.in_proj.weight"), "in_proj".into()))
+        }
+        "mixer.conv1d.weight" | "mamba.conv1d.weight" | "ssm.conv1d.weight" => {
+            Some((format!("layers.{idx}.ssm.conv1d.weight"), "conv1d_weight".into()))
+        }
+        "mixer.conv1d.bias" | "mamba.conv1d.bias" | "ssm.conv1d.bias" => {
+            Some((format!("layers.{idx}.ssm.conv1d.bias"), "conv1d_bias".into()))
+        }
+        "mixer.x_proj.weight" | "mamba.x_proj.weight" | "ssm.x_proj.weight" => {
+            Some((format!("layers.{idx}.ssm.x_proj.weight"), "x_proj".into()))
+        }
+        "mixer.dt_proj.weight" | "mamba.dt_proj.weight" | "ssm.dt_proj.weight" => {
+            Some((format!("layers.{idx}.ssm.dt_proj.weight"), "dt_proj_weight".into()))
+        }
+        "mixer.dt_proj.bias" | "mamba.dt_proj.bias" | "ssm.dt_proj.bias" => {
+            Some((format!("layers.{idx}.ssm.dt_proj.bias"), "dt_proj_bias".into()))
+        }
+        "mixer.A_log" | "mamba.A_log" | "ssm.A_log" | "ssm.a_log" => {
+            Some((format!("layers.{idx}.ssm.a_log"), "a_log".into()))
+        }
+        "mixer.D" | "mamba.D" | "ssm.D" | "ssm.d_skip" => {
+            Some((format!("layers.{idx}.ssm.d_skip"), "d_skip".into()))
+        }
+        "mixer.out_proj.weight" | "mamba.out_proj.weight" | "ssm.out_proj.weight" => {
+            Some((format!("layers.{idx}.ssm.out_proj.weight"), "out_proj".into()))
+        }
+        _ => None,
+    };
+    if direct.is_some() {
+        return direct;
+    }
+
+    // MoE experts: `(block_sparse_moe|mlp|feed_forward|moe).experts.{e}.{w1|w2|w3|gate_proj|up_proj|down_proj}.weight`
+    for prefix in [
+        "block_sparse_moe.experts.",
+        "mlp.experts.",
+        "feed_forward.experts.",
+        "moe.experts.",
+    ] {
+        if let Some(rem) = tail.strip_prefix(prefix) {
+            if let Some((e_str, proj)) = rem.split_once('.') {
+                if let Ok(e) = e_str.parse::<usize>() {
+                    let role_suffix = match proj {
+                        "w1.weight" | "gate_proj.weight" => Some("gate_proj"),
+                        "w3.weight" | "up_proj.weight" => Some("up_proj"),
+                        "w2.weight" | "down_proj.weight" => Some("down_proj"),
+                        _ => None,
+                    };
+                    if let Some(rs) = role_suffix {
+                        return Some((
+                            format!("layers.{idx}.moe.experts.{e}.{rs}.weight"),
+                            format!("expert.{e}.{rs}"),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+/// Builds per-layer [`LayerDescriptor`]s and infers [`ModelArchitectureKind`] from canonicalized tensor roles.
+fn build_layers_from_roles(
+    layer_maps: BTreeMap<usize, BTreeMap<String, String>>,
+    default_num_experts: Option<usize>,
+    default_top_k: Option<usize>,
+    ssm_d_inner: Option<usize>,
+    ssm_d_conv: Option<usize>,
+    ssm_d_state: Option<usize>,
+    ssm_dt_rank: Option<usize>,
+) -> (Vec<LayerDescriptor>, ModelArchitectureKind) {
+    let mut layers = Vec::with_capacity(layer_maps.len());
+    let mut has_attn = false;
+    let mut has_moe = false;
+    let mut has_ssm = false;
+
+    for (index, mut tensors) in layer_maps {
+        let is_ssm = tensors.contains_key("in_proj")
+            || tensors.contains_key("a_log")
+            || tensors.contains_key("conv1d_weight");
+        let is_moe = tensors.contains_key("router")
+            || tensors.keys().any(|k| k.starts_with("expert."));
+
+        if is_ssm {
+            // If a hybrid/Mamba layer used `input_layernorm` mapped as `attn_norm`, alias as `ssm_norm`.
+            if !tensors.contains_key("ssm_norm") {
+                if let Some(an) = tensors.get("attn_norm").cloned() {
+                    tensors.insert("ssm_norm".to_string(), an);
+                }
+            }
+            has_ssm = true;
+            layers.push(LayerDescriptor {
+                index,
+                kind: LayerKind::MambaSsm,
+                tensors,
+                num_experts: None,
+                top_k: None,
+                ssm_d_inner,
+                ssm_d_conv,
+                ssm_d_state,
+                ssm_dt_rank,
+            });
+        } else if is_moe {
+            has_attn = true;
+            has_moe = true;
+            let detected_experts = tensors
+                .keys()
+                .filter_map(|k| {
+                    k.strip_prefix("expert.")
+                        .and_then(|r| r.split_once('.'))
+                        .and_then(|(e, _)| e.parse::<usize>().ok())
+                })
+                .max()
+                .map(|m| m + 1);
+            let n_exp = default_num_experts.or(detected_experts);
+            let tk = default_top_k.or_else(|| n_exp.map(|n| n.min(2)));
+            layers.push(LayerDescriptor {
+                index,
+                kind: LayerKind::AttentionMoe,
+                tensors,
+                num_experts: n_exp,
+                top_k: tk,
+                ssm_d_inner: None,
+                ssm_d_conv: None,
+                ssm_d_state: None,
+                ssm_dt_rank: None,
+            });
+        } else {
+            has_attn = true;
+            layers.push(LayerDescriptor {
+                index,
+                kind: LayerKind::AttentionMlp,
+                tensors,
+                num_experts: None,
+                top_k: None,
+                ssm_d_inner: None,
+                ssm_d_conv: None,
+                ssm_d_state: None,
+                ssm_dt_rank: None,
+            });
+        }
+    }
+
+    let kind = match (has_attn, has_moe, has_ssm) {
+        (true, _, true) => ModelArchitectureKind::HybridAttentionSsm,
+        (false, false, true) => ModelArchitectureKind::MambaSsm,
+        (_, true, false) => ModelArchitectureKind::SparseMoe,
+        _ => ModelArchitectureKind::DenseTransformer,
+    };
+    (layers, kind)
+}
+
+/// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
+pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
+    let family = gguf
+        .architecture()
+        .unwrap_or("llama")
+        .to_lowercase();
+
+    let meta_usize = |suffix: &str| -> Option<usize> {
+        let exact = format!("{family}.{suffix}");
+        gguf.get_meta(&exact)
+            .or_else(|| {
+                gguf.metadata
+                    .iter()
+                    .find(|(k, _)| k.ends_with(&format!(".{suffix}")))
+                    .map(|(_, v)| v)
+            })
+            .and_then(|v| v.as_usize())
+    };
+    let meta_f32 = |suffix: &str| -> Option<f32> {
+        let exact = format!("{family}.{suffix}");
+        gguf.get_meta(&exact)
+            .or_else(|| {
+                gguf.metadata
+                    .iter()
+                    .find(|(k, _)| k.ends_with(&format!(".{suffix}")))
+                    .map(|(_, v)| v)
+            })
+            .and_then(|v| v.as_f32())
+    };
+
+    let mut layer_maps: BTreeMap<usize, BTreeMap<String, String>> = BTreeMap::new();
+    let mut has_output_weight = false;
+    let mut inferred_vocab = 0usize;
+    let mut inferred_hidden = 0usize;
+    let mut inferred_inter = 0usize;
+    let mut inferred_ssm_d_inner = None;
+    let mut inferred_ssm_d_conv = None;
+    let mut inferred_ssm_d_state = None;
+    let mut inferred_ssm_dt_rank = None;
+
+    for t in &gguf.tensors {
+        let (canon, layer_role) = canonicalize_tensor_name(&t.name);
+        if canon == "token_embd.weight" && t.row_major_shape.len() == 2 {
+            inferred_vocab = t.row_major_shape[0];
+            inferred_hidden = t.row_major_shape[1];
+        } else if canon == "output.weight" {
+            has_output_weight = true;
+        }
+        if let Some((idx, role)) = layer_role {
+            if role == "gate_proj" && t.row_major_shape.len() == 2 && inferred_inter == 0 {
+                inferred_inter = t.row_major_shape[0];
+            } else if role == "a_log" && t.row_major_shape.len() == 2 {
+                inferred_ssm_d_inner = Some(t.row_major_shape[0]);
+                inferred_ssm_d_state = Some(t.row_major_shape[1]);
+            } else if role == "conv1d_weight" && t.row_major_shape.len() >= 2 {
+                inferred_ssm_d_inner = Some(t.row_major_shape[0]);
+                inferred_ssm_d_conv = Some(*t.row_major_shape.last().unwrap());
+            } else if role == "dt_proj_weight" && t.row_major_shape.len() == 2 {
+                inferred_ssm_d_inner = Some(t.row_major_shape[0]);
+                inferred_ssm_dt_rank = Some(t.row_major_shape[1]);
+            }
+            layer_maps.entry(idx).or_default().insert(role, canon);
+        }
+    }
+
+    let num_experts = meta_usize("expert_count");
+    let num_experts_per_tok = meta_usize("expert_used_count");
+    let ssm_d_inner = meta_usize("ssm.inner_size").or(inferred_ssm_d_inner);
+    let ssm_d_conv = meta_usize("ssm.conv_kernel").or(inferred_ssm_d_conv);
+    let ssm_d_state = meta_usize("ssm.state_size").or(inferred_ssm_d_state);
+    let ssm_dt_rank = meta_usize("ssm.time_step_rank").or(inferred_ssm_dt_rank);
+
+    let (layers, kind) = build_layers_from_roles(
+        layer_maps,
+        num_experts,
+        num_experts_per_tok,
+        ssm_d_inner,
+        ssm_d_conv,
+        ssm_d_state,
+        ssm_dt_rank,
+    );
+
+    let num_layers = meta_usize("block_count").unwrap_or_else(|| layers.len().max(1));
+    let hidden_size = meta_usize("embedding_length").unwrap_or(inferred_hidden);
+    if hidden_size == 0 {
+        return fmt_err("unable to determine model hidden_size from GGUF metadata or embeddings");
+    }
+    let vocab_size = inferred_vocab
+        .max(
+            gguf.get_meta("tokenizer.ggml.tokens")
+                .and_then(|v| match v {
+                    crate::gguf::GgufValue::Array(a) => Some(a.len()),
+                    _ => None,
+                })
+                .unwrap_or(0),
+        );
+
+    let num_attention_heads = if kind == ModelArchitectureKind::MambaSsm {
+        0
+    } else {
+        meta_usize("attention.head_count").unwrap_or(1)
+    };
+    let num_kv_heads = if kind == ModelArchitectureKind::MambaSsm {
+        0
+    } else {
+        meta_usize("attention.head_count_kv").unwrap_or(num_attention_heads)
+    };
+    let head_dim = hidden_size
+        .checked_div(num_attention_heads)
+        .map(|d| meta_usize("attention.key_length").unwrap_or(d))
+        .unwrap_or(0);
+    let intermediate_size = meta_usize("feed_forward_length")
+        .or(if inferred_inter > 0 { Some(inferred_inter) } else { None })
+        .unwrap_or(hidden_size * 2);
+    let max_seq_len = meta_usize("context_length").unwrap_or(2048);
+    let rms_norm_eps = meta_f32("attention.layer_norm_rms_epsilon").unwrap_or(1e-5);
+    let rope_theta = meta_f32("rope.freq_base").unwrap_or(10_000.0);
+    // Llama/GGUF conventionally uses interleaved RoPE except Qwen2/Phi3/Gemma which use NeoX split-half.
+    let rope_interleaved = !matches!(family.as_str(), "qwen2" | "qwen2moe" | "gemma" | "gemma2" | "phi3");
+
+    let config = ArchitectureConfig {
+        kind,
+        family,
+        vocab_size,
+        hidden_size,
+        num_layers,
+        num_attention_heads,
+        num_kv_heads,
+        head_dim,
+        intermediate_size,
+        max_seq_len,
+        rms_norm_eps,
+        rope_theta,
+        rope_interleaved,
+        tie_word_embeddings: !has_output_weight,
+        num_experts,
+        num_experts_per_tok,
+        ssm_d_inner,
+        ssm_d_conv,
+        ssm_d_state,
+        ssm_dt_rank,
+    };
+
+    Ok((config, layers))
+}
+
+/// Classifies a [`SafetensorsModel`] (with optional sibling `config.json`) into a
+/// canonical [`ArchitectureConfig`] and per-layer graph.
+pub fn classify_safetensors(
+    st: &SafetensorsModel,
+) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
+    let cfg = st.config_json.as_ref();
+    let cfg_usize = |keys: &[&str]| -> Option<usize> {
+        let obj = cfg?.as_object()?;
+        for &k in keys {
+            if let Some(v) = obj.get(k).and_then(|v| v.as_u64()) {
+                return usize::try_from(v).ok();
+            }
+        }
+        None
+    };
+    let cfg_f32 = |keys: &[&str]| -> Option<f32> {
+        let obj = cfg?.as_object()?;
+        for &k in keys {
+            if let Some(v) = obj.get(k).and_then(|v| v.as_f64()) {
+                return Some(v as f32);
+            }
+        }
+        None
+    };
+
+    let mut layer_maps: BTreeMap<usize, BTreeMap<String, String>> = BTreeMap::new();
+    let mut has_output_weight = false;
+    let mut inferred_vocab = 0usize;
+    let mut inferred_hidden = 0usize;
+    let mut inferred_inter = 0usize;
+    let mut inferred_ssm_d_inner = None;
+    let mut inferred_ssm_d_conv = None;
+    let mut inferred_ssm_d_state = None;
+    let mut inferred_ssm_dt_rank = None;
+
+    for t in &st.tensors {
+        let (canon, layer_role) = canonicalize_tensor_name(&t.name);
+        if canon == "token_embd.weight" && t.shape.len() == 2 {
+            inferred_vocab = t.shape[0];
+            inferred_hidden = t.shape[1];
+        } else if canon == "output.weight" {
+            has_output_weight = true;
+        }
+        if let Some((idx, role)) = layer_role {
+            if (role == "gate_proj" || role.ends_with(".gate_proj"))
+                && t.shape.len() == 2
+                && inferred_inter == 0
+            {
+                inferred_inter = t.shape[0];
+            } else if role == "a_log" && t.shape.len() == 2 {
+                inferred_ssm_d_inner = Some(t.shape[0]);
+                inferred_ssm_d_state = Some(t.shape[1]);
+            } else if role == "conv1d_weight" && t.shape.len() >= 2 {
+                inferred_ssm_d_inner = Some(t.shape[0]);
+                inferred_ssm_d_conv = Some(*t.shape.last().unwrap());
+            } else if role == "dt_proj_weight" && t.shape.len() == 2 {
+                inferred_ssm_d_inner = Some(t.shape[0]);
+                inferred_ssm_dt_rank = Some(t.shape[1]);
+            }
+            layer_maps.entry(idx).or_default().insert(role, canon);
+        }
+    }
+
+    let num_experts = cfg_usize(&["num_local_experts", "num_experts", "n_routed_experts"]);
+    let num_experts_per_tok = cfg_usize(&["num_experts_per_tok", "top_k"]);
+    let ssm_d_inner = cfg_usize(&["intermediate_size", "d_inner", "mamba_d_inner"])
+        .filter(|_| inferred_ssm_d_inner.is_some())
+        .or(inferred_ssm_d_inner);
+    let ssm_d_conv = cfg_usize(&["conv_kernel", "d_conv", "mamba_d_conv"]).or(inferred_ssm_d_conv);
+    let ssm_d_state =
+        cfg_usize(&["state_size", "d_state", "mamba_d_state"]).or(inferred_ssm_d_state);
+    let ssm_dt_rank =
+        cfg_usize(&["time_step_rank", "dt_rank", "mamba_dt_rank"]).or(inferred_ssm_dt_rank);
+
+    let (layers, kind) = build_layers_from_roles(
+        layer_maps,
+        num_experts,
+        num_experts_per_tok,
+        ssm_d_inner,
+        ssm_d_conv,
+        ssm_d_state,
+        ssm_dt_rank,
+    );
+
+    let family = cfg
+        .and_then(|c| c.get("model_type"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_lowercase())
+        .or_else(|| st.metadata.get("architecture").map(|s| s.to_lowercase()))
+        .unwrap_or_else(|| match kind {
+            ModelArchitectureKind::DenseTransformer => "llama".to_string(),
+            ModelArchitectureKind::SparseMoe => "mixtral".to_string(),
+            ModelArchitectureKind::MambaSsm => "mamba".to_string(),
+            ModelArchitectureKind::HybridAttentionSsm => "jamba".to_string(),
+        });
+
+    let num_layers = cfg_usize(&["num_hidden_layers", "n_layer", "num_layers"])
+        .unwrap_or_else(|| layers.len().max(1));
+    let hidden_size = cfg_usize(&["hidden_size", "d_model"]).unwrap_or(inferred_hidden);
+    if hidden_size == 0 {
+        return fmt_err("unable to determine model hidden_size from safetensors/config.json");
+    }
+    let vocab_size = cfg_usize(&["vocab_size"]).unwrap_or(inferred_vocab);
+
+    let num_attention_heads = if kind == ModelArchitectureKind::MambaSsm {
+        0
+    } else {
+        cfg_usize(&["num_attention_heads"]).unwrap_or(4)
+    };
+    let num_kv_heads = if kind == ModelArchitectureKind::MambaSsm {
+        0
+    } else {
+        cfg_usize(&["num_key_value_heads"]).unwrap_or(num_attention_heads)
+    };
+    let head_dim = hidden_size
+        .checked_div(num_attention_heads)
+        .map(|d| cfg_usize(&["head_dim"]).unwrap_or(d))
+        .unwrap_or(0);
+    let intermediate_size = cfg_usize(&["intermediate_size", "ffn_dim"])
+        .or(if inferred_inter > 0 { Some(inferred_inter) } else { None })
+        .unwrap_or(hidden_size * 2);
+    let max_seq_len = cfg_usize(&["max_position_embeddings", "max_seq_len"]).unwrap_or(2048);
+    let rms_norm_eps = cfg_f32(&["rms_norm_eps", "layer_norm_epsilon"]).unwrap_or(1e-5);
+    let rope_theta = cfg_f32(&["rope_theta"]).unwrap_or(10_000.0);
+    let tie_word_embeddings = cfg
+        .and_then(|c| c.get("tie_word_embeddings"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(!has_output_weight);
+
+    let config = ArchitectureConfig {
+        kind,
+        family,
+        vocab_size,
+        hidden_size,
+        num_layers,
+        num_attention_heads,
+        num_kv_heads,
+        head_dim,
+        intermediate_size,
+        max_seq_len,
+        rms_norm_eps,
+        rope_theta,
+        rope_interleaved: false,
+        tie_word_embeddings,
+        num_experts: num_experts.or_else(|| layers.iter().find_map(|l| l.num_experts)),
+        num_experts_per_tok: num_experts_per_tok.or_else(|| layers.iter().find_map(|l| l.top_k)),
+        ssm_d_inner,
+        ssm_d_conv,
+        ssm_d_state,
+        ssm_dt_rank,
+    };
+
+    Ok((config, layers))
+}

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexusEngineLLM Desktop Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">NX</div>
+        <div>
+          <h1 class="brand-title">NexusEngineLLM</h1>
+          <p class="brand-subtitle">Local Desktop Studio</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Studio Sections">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="chat" id="tab-btn-chat">
+          <span class="tab-index">01</span>
+          <span>Chat Studio</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="models" id="tab-btn-models">
+          <span class="tab-index">02</span>
+          <span>Models &amp; Converter</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="mcp" id="tab-btn-mcp">
+          <span class="tab-index">03</span>
+          <span>MCP Toolkit &amp; State</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="benchmarks" id="tab-btn-benchmarks">
+          <span class="tab-index">04</span>
+          <span>Hardware &amp; Benchmarks</span>
+        </button>
+      </nav>
+
+      <section class="sidebar-health" aria-label="Local Backend Connectivity">
+        <div class="sidebar-section-header">
+          <span>Local Backends</span>
+          <button class="btn btn-ghost btn-xs" id="btn-refresh-health" type="button">Refresh</button>
+        </div>
+        <div class="service-pill" id="svc-proxy">
+          <span class="status-dot offline"></span>
+          <div class="service-meta">
+            <strong>nexus-proxy</strong>
+            <small class="mono">:11435</small>
+          </div>
+          <span class="service-latency mono">--</span>
+        </div>
+        <div class="service-pill" id="svc-runtime">
+          <span class="status-dot offline"></span>
+          <div class="service-meta">
+            <strong>nexus-runtime</strong>
+            <small class="mono">:11436</small>
+          </div>
+          <span class="service-latency mono">--</span>
+        </div>
+        <div class="service-pill" id="svc-ollama">
+          <span class="status-dot offline"></span>
+          <div class="service-meta">
+            <strong>ollama</strong>
+            <small class="mono">:11434</small>
+          </div>
+          <span class="service-latency mono">--</span>
+        </div>
+        <p class="security-badge">Loopback Only · Strict CSP · Zero Telemetry</p>
+      </section>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- TAB 1: CHAT STUDIO -->
+      <section class="tab-panel active" id="panel-chat" role="tabpanel" aria-labelledby="tab-btn-chat">
+        <header class="panel-header">
+          <div>
+            <h2>Chat Studio</h2>
+            <p class="muted">OpenAI-compatible SSE streaming with NEXUS-CT prefix stability &amp; Vision Airlock deduplication</p>
+          </div>
+          <div class="chat-controls">
+            <label class="field-inline">
+              <span>Backend</span>
+              <select id="chat-backend">
+                <option value="proxy">NEXUS Proxy (:11435)</option>
+                <option value="runtime">Native .nexus Runtime (:11436)</option>
+              </select>
+            </label>
+            <label class="field-inline">
+              <span>Model</span>
+              <select id="chat-model-select">
+                <option value="llama3.2:latest">llama3.2:latest</option>
+              </select>
+            </label>
+            <label class="field-inline">
+              <span>Override</span>
+              <input id="chat-model-override" type="text" placeholder="custom model tag" autocomplete="off">
+            </label>
+            <label class="checkbox-inline">
+              <input id="chat-stream-toggle" type="checkbox" checked>
+              <span>SSE Stream</span>
+            </label>
+            <button class="btn btn-ghost" id="btn-chat-clear" type="button">Clear</button>
+          </div>
+        </header>
+
+        <!-- Live NEXUS-CT Telemetry Strip -->
+        <div class="telemetry-strip" aria-label="Live NEXUS-CT Telemetry">
+          <div class="telemetry-card">
+            <span class="telemetry-label">Prefix Hash</span>
+            <strong class="mono" id="tel-prefix-hash">--</strong>
+          </div>
+          <div class="telemetry-card">
+            <span class="telemetry-label">Original → Packed</span>
+            <strong class="mono" id="tel-tokens">--</strong>
+          </div>
+          <div class="telemetry-card accent-emerald">
+            <span class="telemetry-label">Tokens Saved</span>
+            <strong class="mono" id="tel-saved">--</strong>
+          </div>
+          <div class="telemetry-card">
+            <span class="telemetry-label">TTFT</span>
+            <strong class="mono" id="tel-ttft">--</strong>
+          </div>
+          <div class="telemetry-card accent-cyan">
+            <span class="telemetry-label">Speed</span>
+            <strong class="mono" id="tel-tps">--</strong>
+          </div>
+          <div class="telemetry-card accent-violet">
+            <span class="telemetry-label">Vision Airlock</span>
+            <strong class="mono" id="tel-vision">0 deduped</strong>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+
+        <!-- Vision Dropzone + Prompt Composer -->
+        <div class="composer-wrap">
+          <div class="vision-dropzone" id="vision-dropzone">
+            <input type="file" id="vision-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+            <div class="dropzone-bar">
+              <button class="btn btn-ghost btn-sm" id="btn-attach-image" type="button">+ Attach Vision Image</button>
+              <span class="muted small">Drag &amp; drop PNG / JPEG / WebP / GIF · Airlock SHA-256 deduplicates repeat turns</span>
+            </div>
+            <div class="vision-previews" id="vision-previews"></div>
+          </div>
+
+          <form class="composer-form" id="chat-form">
+            <textarea
+              id="chat-input"
+              rows="3"
+              placeholder="Ask anything, attach screenshots for vision models, or test NEXUS-CT context packing..."
+            ></textarea>
+            <div class="composer-actions">
+              <input id="chat-session-id" class="session-input mono" type="text" value="studio-session-1" aria-label="Session ID">
+              <button class="btn btn-danger hidden" id="btn-chat-stop" type="button">Stop</button>
+              <button class="btn btn-primary" id="btn-chat-send" type="submit">Send</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 2: MODEL LIBRARY & CONVERTER -->
+      <section class="tab-panel" id="panel-models" role="tabpanel" aria-labelledby="tab-btn-models">
+        <header class="panel-header">
+          <div>
+            <h2>Model Library &amp; Unified `.nexus` Converter</h2>
+            <p class="muted">Discover Ollama, native `.nexus` runtime, and local models — convert to 1.58-bit ternary/hybrid `.nexus`</p>
+          </div>
+          <button class="btn btn-primary" id="btn-refresh-models" type="button">Scan Models</button>
+        </header>
+
+        <div class="grid-two">
+          <!-- Discovered Models Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Discovered Models</h3>
+              <span class="muted mono small" id="models-source-summary">Waiting for scan...</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Source</th>
+                    <th>Format / Quant</th>
+                    <th>Size</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="models-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Interactive Converter Form -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Convert Model → `.nexus` v1</h3>
+              <span class="badge badge-cyan">Track 2 Compiler</span>
+            </div>
+            <form id="convert-form" class="stack-form">
+              <label>
+                <span>Source Kind</span>
+                <select id="conv-source-kind">
+                  <option value="auto">Auto Detect</option>
+                  <option value="ollama">Ollama Local Tag / Manifest</option>
+                  <option value="gguf">GGUF Quantized File (.gguf)</option>
+                  <option value="safetensors">HuggingFace Checkpoint (.safetensors)</option>
+                  <option value="mamba">Mamba / State-Space Model (SSM)</option>
+                </select>
+              </label>
+              <label>
+                <span>Source Tag or Local File Path</span>
+                <input id="conv-source" type="text" required placeholder="e.g. llama3.2:latest or /path/to/model.gguf">
+              </label>
+              <label>
+                <span>Output Filename (saved in models dir)</span>
+                <input id="conv-output" type="text" placeholder="e.g. llama3.2-ternary.nexus">
+              </label>
+              <div class="form-row">
+                <label>
+                  <span>Quantization Policy</span>
+                  <select id="conv-policy">
+                    <option value="ternary-hybrid">ternary-hybrid (1.58-bit FFN + F16 attn)</option>
+                    <option value="q8_0">q8_0 (8-bit symmetric)</option>
+                    <option value="q4_0">q4_0 (4-bit block)</option>
+                    <option value="f16">f16 (half precision)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Group Size</span>
+                  <select id="conv-group-size">
+                    <option value="128" selected>128</option>
+                    <option value="64">64</option>
+                    <option value="32">32</option>
+                    <option value="256">256</option>
+                  </select>
+                </label>
+              </div>
+              <label class="checkbox-inline">
+                <input id="conv-dry-run" type="checkbox" checked>
+                <span>Dry-run validation (preview exact CLI invocation before executing)</span>
+              </label>
+              <button class="btn btn-primary" type="submit" id="btn-convert-run">Run Converter</button>
+            </form>
+            <div class="output-box mono" id="conv-output-log">Ready to validate or compile a model into unified `.nexus` format.</div>
+          </div>
+        </div>
+
+        <!-- Pull / Import Command Helpers -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Pull &amp; Import Helpers (Ollama · HuggingFace · Mamba SSM)</h3>
+            <span class="muted small">Copy ready-to-run terminal commands</span>
+          </div>
+          <div class="grid-three" id="import-helpers">
+            <div class="helper-card">
+              <h4>Ollama Pull</h4>
+              <input id="helper-ollama-tag" type="text" value="qwen2.5:7b" aria-label="Ollama model tag">
+              <pre class="mono code-snippet" id="helper-ollama-cmd">ollama pull qwen2.5:7b</pre>
+              <button class="btn btn-ghost btn-sm" data-copy-target="helper-ollama-cmd" type="button">Copy Command</button>
+            </div>
+            <div class="helper-card">
+              <h4>HuggingFace Download</h4>
+              <input id="helper-hf-repo" type="text" value="Qwen/Qwen2.5-3B-Instruct" aria-label="HuggingFace repository">
+              <pre class="mono code-snippet" id="helper-hf-cmd">huggingface-cli download Qwen/Qwen2.5-3B-Instruct --local-dir ./models/hf</pre>
+              <button class="btn btn-ghost btn-sm" data-copy-target="helper-hf-cmd" type="button">Copy Command</button>
+            </div>
+            <div class="helper-card">
+              <h4>Mamba / SSM Import</h4>
+              <input id="helper-mamba-repo" type="text" value="state-spaces/mamba-2.8b-hf" aria-label="Mamba repository">
+              <pre class="mono code-snippet" id="helper-mamba-cmd">huggingface-cli download state-spaces/mamba-2.8b-hf --local-dir ./models/mamba</pre>
+              <button class="btn btn-ghost btn-sm" data-copy-target="helper-mamba-cmd" type="button">Copy Command</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: GRAPHICAL MCP TOOLKIT & STATE INSPECTOR -->
+      <section class="tab-panel" id="panel-mcp" role="tabpanel" aria-labelledby="tab-btn-mcp">
+        <header class="panel-header">
+          <div>
+            <h2>Graphical MCP Toolkit &amp; State Inspector</h2>
+            <p class="muted">Browse ToolCards, test Hybrid Router top-k scoring, sandbox tool execution, inspect Airlock slices, and view Task Graph</p>
+          </div>
+          <button class="btn btn-primary" id="btn-refresh-mcp" type="button">Sync Proxy State</button>
+        </header>
+
+        <!-- State Summary Counters -->
+        <div class="summary-counters" id="state-summary-counters">
+          <div class="counter-card"><span>ToolCards</span><strong class="mono" id="cnt-tools">--</strong></div>
+          <div class="counter-card"><span>Artifacts</span><strong class="mono" id="cnt-artifacts">--</strong></div>
+          <div class="counter-card"><span>Task Nodes</span><strong class="mono" id="cnt-nodes">--</strong></div>
+          <div class="counter-card"><span>Task Edges</span><strong class="mono" id="cnt-edges">--</strong></div>
+          <div class="counter-card"><span>Episodic Memories</span><strong class="mono" id="cnt-memories">--</strong></div>
+        </div>
+
+        <div class="grid-two">
+          <!-- ToolCard Registry & Hybrid Router Tester -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Hybrid Tool Router &amp; ToolCards</h3>
+              <span class="badge badge-emerald">BM25 + Cosine</span>
+            </div>
+            <form id="router-form" class="inline-form">
+              <input id="router-query" type="text" placeholder="e.g. read local config file or query sql table" required>
+              <input id="router-topk" type="number" min="1" max="20" value="5" aria-label="Top K">
+              <button class="btn btn-primary" type="submit">Route</button>
+            </form>
+            <div id="router-results" class="list-container"></div>
+          </div>
+
+          <!-- Tool Execution Sandbox -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Tool Execution Sandbox</h3>
+              <span class="badge badge-amber" id="sandbox-effect-badge">readonly</span>
+            </div>
+            <form id="sandbox-form" class="stack-form">
+              <div class="form-row">
+                <label>
+                  <span>Tool Name</span>
+                  <input id="sandbox-tool-name" type="text" value="filesystem:read_file" required>
+                </label>
+                <label>
+                  <span>Side-Effect Level</span>
+                  <select id="sandbox-side-effect">
+                    <option value="readonly" selected>readonly (cached)</option>
+                    <option value="write">write (requires approval)</option>
+                    <option value="destructive">destructive (requires approval)</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span>Arguments (JSON)</span>
+                <textarea id="sandbox-args" class="mono" rows="3">{"path": "README.md"}</textarea>
+              </label>
+              <label class="checkbox-inline" id="sandbox-approval-row">
+                <input id="sandbox-approve" type="checkbox">
+                <span>Explicit human approval for write / destructive side-effect execution</span>
+              </label>
+              <button class="btn btn-primary" type="submit">Execute via NEXUS Verifier</button>
+            </form>
+            <pre class="output-box mono" id="sandbox-output">Awaiting tool call...</pre>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <!-- Airlock Artifact Inspector -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Data Airlock Artifact Inspector</h3>
+              <span class="badge badge-violet">lines / jsonpath / section / regex</span>
+            </div>
+            <form id="airlock-query-form" class="stack-form">
+              <div class="form-row">
+                <label>
+                  <span>Artifact ID (SHA-256)</span>
+                  <input id="airlock-artifact-id" class="mono" type="text" placeholder="64-char artifact SHA-256">
+                </label>
+                <label>
+                  <span>Query Expression</span>
+                  <input id="airlock-query-expr" class="mono" type="text" value="lines:1-15" placeholder="lines:1-15 | $.key | section:Intro | regex:err">
+                </label>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Run Airlock Query</button>
+                <button class="btn btn-ghost" id="btn-airlock-sample-ingest" type="button">Ingest Sample Artifact</button>
+              </div>
+            </form>
+            <div id="airlock-list" class="list-container compact"></div>
+            <pre class="output-box mono" id="airlock-output">Query an archived artifact slice to inspect raw payload with provenance.</pre>
+          </div>
+
+          <!-- Task State Graph Viewer -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Task State Graph Viewer</h3>
+              <form id="graph-form" class="inline-form compact">
+                <input id="graph-session-id" class="mono" type="text" value="studio-session-1" aria-label="Graph Session ID">
+                <button class="btn btn-ghost btn-sm" type="submit">Load</button>
+              </form>
+            </div>
+            <div id="graph-svg-container" class="graph-canvas"></div>
+            <div id="graph-details" class="list-container compact"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HARDWARE & BENCHMARKS -->
+      <section class="tab-panel" id="panel-benchmarks" role="tabpanel" aria-labelledby="tab-btn-benchmarks">
+        <header class="panel-header">
+          <div>
+            <h2>Hardware Profiler &amp; Comparative Benchmarks</h2>
+            <p class="muted">Real host CPU/RAM hardware-adaptive tiering &amp; reproducible Vanilla Ollama vs. NEXUS-CT vs. Track 2 benchmarks</p>
+          </div>
+          <button class="btn btn-ghost" id="btn-refresh-hardware" type="button">Refresh Hardware</button>
+        </header>
+
+        <!-- Hardware Cards -->
+        <div class="hardware-grid" id="hardware-cards">
+          <div class="hw-card">
+            <span class="hw-label">Processor</span>
+            <strong id="hw-cpu">--</strong>
+            <small class="muted mono" id="hw-cpu-meta">--</small>
+          </div>
+          <div class="hw-card">
+            <span class="hw-label">System Memory</span>
+            <strong id="hw-ram">--</strong>
+            <div class="progress-track"><div class="progress-fill" id="hw-ram-bar"></div></div>
+            <small class="muted mono" id="hw-ram-meta">--</small>
+          </div>
+          <div class="hw-card accent-cyan">
+            <span class="hw-label">NEXUS Tiering Profile</span>
+            <strong id="hw-tier">--</strong>
+            <small class="muted mono" id="hw-tier-meta">--</small>
+          </div>
+          <div class="hw-card accent-emerald">
+            <span class="hw-label">Max Pinned RAM &amp; Envelope</span>
+            <strong id="hw-budget">--</strong>
+            <small class="muted" id="hw-envelope">--</small>
+          </div>
+        </div>
+
+        <!-- Benchmark Runner Controls & Charts -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Comparative Benchmark Runner</h3>
+            <div class="bench-controls">
+              <select id="bench-mode" aria-label="Benchmark Mode">
+                <option value="mock" selected>Offline Deterministic (Mock)</option>
+                <option value="live">Live Ollama (:11434 vs :11435)</option>
+              </select>
+              <input id="bench-model" type="text" placeholder="Optional model (live mode)">
+              <button class="btn btn-primary" id="btn-run-benchmark" type="button">Run Comparative Benchmark</button>
+              <button class="btn btn-ghost" id="btn-download-benchmark" type="button" disabled>Download JSON</button>
+            </div>
+          </div>
+
+          <div id="bench-status" class="muted small">Click "Run Comparative Benchmark" to evaluate 20 MCP tools across Vanilla Ollama, NEXUS-CT Middleware, and Track 2 Ternary Runtime.</div>
+          <div id="bench-verifications" class="verification-pills"></div>
+          <div id="bench-charts" class="charts-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

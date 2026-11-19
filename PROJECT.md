@@ -45,6 +45,14 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigne
 | F-18 | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`research/weight-compiler`) | Python pipeline (`numpy`, `scipy`, `safetensors`) performing SVD/calibration, Absmean 1.58-bit ternary quantization ($\alpha = \frac{1}{N}\sum |W_{ij}|$), layer-by-layer cosine similarity validation, and 3D Concept Graph sparsity clustering. | M3 | `01_NEXUS` §5.2–5.3, `02_NEXUS` Task 4.2 & 5.1 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | 2-bit packed ternary (`-1, 0, +1`) zero-skipping integer addition/subtraction matrix kernels with CPU SIMD (AVX2/NEON) and `wgpu` compute pipeline (with automatic CPU fallback). | M3 | `01_NEXUS` §5.2, `02_NEXUS` Task 4.3 |
 | F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | NIST/STIG/OWASP/CWE security headers, docstrings, `SECURITY:` comments, dependency CVE audit logs, and complete `docs/` tree (`README.md`, `CHANGELOG.md`, `SECURITY-LOG.md`, `specs/`, `features/`, `commands/`, `configuration/`, `files/`). | M1 | `CLAUDE.md` §1–8, `01_NEXUS` §2 |
+| F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | Discovers `~/.ollama/models` (`manifests/` + `blobs/sha256-*` with `CWE-22` allow-list & SHA-256 verification), reads GGUF v2/v3 with 21 GGML block dequantizers + custom alignment, parses `.safetensors`/`config.json`/sharded indexes, and classifies Dense Transformer, Sparse MoE, and Mamba/SSM & Hybrid architectures. | M6 | `ORIGINAL_REQUEST` 2026-11-19 |
+| F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | Versioned `NEXUS\0\x01\0` 64B-aligned `memmap2` binary format unifying per-row/group-128 1.58-bit ternary weights, preserved `F16`/`Q8_0`/`Q4_0` sensitive layers, MoE routing & Mamba/SSM layer graphs, embedded tokenizer, hardware profiles, cosine-similarity/MSE report, AVX2/NEON SIMD + Mamba selective scan kernels, and deterministic synthetic model builders. | M6 | `ORIGINAL_REQUEST` 2026-11-19 |
+| F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | Zero-copy `memmap2` inference engine executing real forward passes & autoregressive generation (Dense Attention+RoPE+GQA+SwiGLU, Sparse Top-k MoE skipping inactive experts, Mamba/SSM $O(1)$ selective scan, Hybrid), Hardware-Adaptive `TierPlanner`, tokenizer, sampler, CLI (`run`/`serve`/`bench`), and OpenAI (`/v1/chat/completions`, `/v1/completions`, `/v1/models`) + Ollama (`/api/chat`, `/api/generate`, `/api/tags`) + `/nexus/models/*` API (`127.0.0.1:11436`), fully decoupled from Track 1 crates. | M6 | `ORIGINAL_REQUEST` 2026-11-19 |
+| F-24 | Live Ollama Middleware Parity & Vision/Multimodal Efficiency (`crates/nexus-proxy`, `crates/nexus-airlock`, `crates/nexus-packer`) | Genuine upstream forwarding for `/v1/chat/completions` & `/api/chat` (JSON + SSE/NDJSON), multimodal `ChatMessage` (`content: Value`, `images`, `tool_calls`), zero-dependency PNG/JPEG/GIF/WebP magic-byte parser + SHA-256 Airlock image dedup (preserve active turn, compact historical/duplicate images to `~25-token` refs), tool compaction, telemetry headers, configurable upstream timeouts, `/v1/models`, `/api/show`, `/api/ps`, `/api/generate`, `/nexus/{tools,artifacts,graph}`, and localhost CORS. | M7 | `ORIGINAL_REQUEST` 2026-11-19 |
+| F-25 | SQLite Read/Write Efficiency & MCP Gateway Bridge (`crates/nexus-store`, `crates/nexus-airlock`, `crates/nexus-proxy`, `packages/mcp-gateway`) | `prepare_cached`, SQLite PRAGMAs (`temp_store=MEMORY`, `cache_size`, `mmap_size`), zero-BLOB `artifact_exists`, Rust batch transactional upserts, SHA-256 conflict BLOB skip, streaming line slicing & single-read TTL in `nexus-airlock`, `McpHostPool` batched `upsertToolCards`, `args-validator`/`tool-router` tests, `callToolsBatch`, and optional loopback HTTP RPC bridge (`--mcp-gateway-url`). | M7 | `ORIGINAL_REQUEST` 2026-11-19 |
+| F-26 | Reproducible, Viewable Comparative Benchmarks (`benchmarks/baseline-runner`, `packages/nexus-cli`, `package.json`) | Real `--mode live` HTTP execution (`11434` vs `11435`), real `performance.now()` timings in `--mode mock`, Vision multi-turn dedup & SQLite R/W throughput benchmarks, real Track 2 `nexus-ternary`/`nexus-runtime` CLI measurements, JSON + Markdown (`--markdown`) + self-contained SVG HTML (`--html`) reports, `npm run benchmark`, and `import.meta.url` CLI resolution. | M8 | `ORIGINAL_REQUEST` 2026-11-19 |
+| F-27 | NexusEngineLLM Desktop Application Foundation (`packages/nexus-desktop`) | Loopback Studio Web-UI server (`127.0.0.1:11438`) with strict CSP & SSRF-protected local API proxy, 4 interactive views (Chat Studio + Vision + Telemetry, Model Library & Converter, Graphical MCP Toolkit + Airlock + Task Graph, Hardware & Benchmarks), unit/HTTP tests, and standalone Tauri v2 scaffold (`src-tauri/`, excluded from root Cargo workspace). | M8 | `ORIGINAL_REQUEST` 2026-11-19 |
+| F-28 | In-Depth Roadmap Status, Local PC Runbook & Living Docs Sync (`docs/ROADMAP_STATUS.md`, `docs/`) | Plain-language `docs/ROADMAP_STATUS.md` covering built vs. in-progress vs. research-frontier reality check, transparent VM vs. local PC/MCP availability audit with local Windows/Ollama runbook, and full `docs/` sync (`README.md`, `CHANGELOG.md`, `SECURITY-LOG.md`, `specs/`, `features/`, `commands/`). | M8 | `ORIGINAL_REQUEST` 2026-11-19 |
 
 ---
 
@@ -56,7 +64,10 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigne
 | 2 | **M2: Track 1 HTTP/SSE Proxy, Lazy Schema Expansion, Caching, Failure Memory, Verifier & Workflow Executor (`nexus-proxy`)** | Implement `crates/nexus-proxy` (`F-04`, `F-13`, `F-14`, `F-15`) including `axum` HTTP/SSE proxy (`11435 -> 11434`), `/api/chat`, `/v1/chat/completions`, `/api/embed`, `/api/tags`, `/health`, `/nexus/airlock/ingest`, `/nexus/tools/execute`, `/nexus/state/summary`, `--mock-ollama` mode, lazy schema expansion, `readonly` exact/semantic cache, Failure Memory, Verifier schema/provenance checks, and declarative workflow execution. Commit & push to `origin/main`. | M1 | DONE |
 | 3 | **M3: Track 2 Zero-Copy Universal IR (`nexus-ir`), Ternary Execution Kernels (`nexus-ternary-kernels`) & Python Weight Compiler (`research/weight-compiler`)** | Implement `crates/nexus-ir` (`F-17`), `crates/nexus-ternary-kernels` (`F-19`), and `research/weight-compiler` (`F-18`) covering zero-copy `memmap2` `.gguf`/`.safetensors` inspection, `.nexus-ir` manifest generation, CPU Lookahead Router ($L_0 - L_3$), 2-bit packed ternary Absmean quantization, CPU AVX2/SIMD + `wgpu` zero-skipping addition/subtraction kernels, and Python SVD/ternary distillation + cosine similarity & sparsity clustering scripts. Commit & push to `origin/main`. | M1 | DONE |
 | 4 | **M4: Track 1 TypeScript MCP Gateway (`mcp-gateway`), Developer CLI (`nexus-cli`), Comparative Benchmark Runner (`baseline-runner`) & Full `docs/` Sync** | Implement `packages/mcp-gateway` (`F-11`), `packages/nexus-cli` (`F-16`), `benchmarks/baseline-runner` (`F-02`), and complete all `docs/features/`, `docs/commands/`, `docs/configuration/`, `docs/files/`, `docs/CHANGELOG.md`, and `docs/SECURITY-LOG.md` (`F-20`). Commit & push to `origin/main`. | M1, M2, M3 | DONE |
-| 5 | **M5: Final Milestone — Phase 1 (100% E2E Test Suite Pass Tiers 1–4) & Phase 2 (Tier 5 Adversarial Coverage Hardening)** | Wait for `TEST_READY.md` from E2E Testing Track; run and pass 100% of E2E tests sequentially across Tiers 1, 2, 3, and 4; execute Phase 2 Tier 5 white-box adversarial coverage hardening (Challenger -> Worker -> Reviewer loop); push final verified production state to `origin/main`. | M1, M2, M3, M4, `TEST_READY.md` | IN_PROGRESS |
+| 5 | **M5: Baseline E2E Suite Pass (Tiers 1–4 — 234 Opaque-Box Tests)** | Validate and pass 100% of E2E tests sequentially across Tiers 1–4 (`TEST_READY.md`) and maintain 100% E2E regression green across all continuation milestones. | M1, M2, M3, M4, `TEST_READY.md` | IN_PROGRESS (Regression-Gated in M8) |
+| 6 | **M6: Track 2 Unified Model Compiler (`nexus-ollama`), `.nexus` v1 Format, Enhanced Kernels/IR (`nexus-ternary-kernels`, `nexus-ir`) & Native Inference Runtime (`nexus-runtime`)** | Implement `F-21`, `F-22`, `F-23`: complete `crates/nexus-ollama` (Ollama manifests/blobs, 21-quant GGUF, safetensors, MoE/Mamba-SSM classifier, `.nexus` v1 binary compiler, synth fixtures), upgrade `nexus-ternary-kernels` (grouped ternary, AVX2/NEON SIMD, Transformer/MoE/Mamba SSM ops) & `nexus-ir` (all 31 GGML types, MoE/SSM profile), and build `crates/nexus-runtime` (zero-copy `.nexus` engine, hardware tiering, OpenAI/Ollama HTTP/SSE API `:11436`). Verify via 2 Reviewers + 2 Challengers + Forensic Auditor, commit & push to `origin/main`. | M3 | IN_PROGRESS |
+| 7 | **M7: Track 1 Live Ollama Middleware Parity, Vision/Multimodal Deduplication, R/W Efficiency & MCP Gateway Bridge** | Implement `F-24`, `F-25`: live forwarding on `/v1/chat/completions` & `/api/chat`, multimodal `ChatMessage`, Airlock magic-byte image parser & SHA-256 multi-turn dedup, telemetry headers, `/v1/models` + `/api/{show,ps,generate}` + `/nexus/{tools,artifacts,graph}`, localhost CORS, SQLite `prepare_cached`/PRAGMAs/batch upserts/`artifact_exists`, Airlock streaming slice, `mcp-gateway` batch upserts/tests/HTTP RPC bridge (`--mcp-gateway-url`). | M1, M2, M4, M6 | PLANNED |
+| 8 | **M8: NexusEngineLLM Desktop App Foundation (`nexus-desktop`), Reproducible Comparative Benchmarks (`baseline-runner`), Roadmap Status (`docs/ROADMAP_STATUS.md`) & Full Whole-Project Regression/E2E Verification** | Implement `F-26`, `F-27`, `F-28`: runnable loopback Studio UI + Tauri v2 scaffold (`packages/nexus-desktop`), real mock+live HTTP/Vision/R-W/Track-2 comparative benchmarks with JSON/Markdown/HTML reports (`benchmarks/baseline-runner`), in-depth honest `docs/ROADMAP_STATUS.md` + full `docs/` sync, full Rust/TS/234-E2E verification, whole-project Verification Wave (2 Reviewers + 2 Challengers + Forensic Auditor), and push to `origin/main`. | M6, M7 | PLANNED |
 
 ---
 
@@ -174,28 +185,32 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`) is assigne
 ├── TEST_INFRA.md                     # [E2E Track] E2E test infrastructure specification
 ├── TEST_READY.md                     # [E2E Track] E2E test suite completion signal
 ├── crates/
-│   ├── nexus-store/                  # [M1] SQLite state DB, FTS5, vector search, ToolCard router
-│   ├── nexus-airlock/                # [M1] >250 token interceptor, Concept Map builder, artifact.query
-│   ├── nexus-packer/                 # [M1] Token budgeter, KV-prefix stabilizer, Scrubber, 4 virtual tools
-│   ├── nexus-proxy/                  # [M2] Axum HTTP/SSE proxy (11435->11434), Cache, Failure Memory, Verifier
-│   ├── nexus-ir/                     # [M3] Zero-copy memmap2 GGUF/safetensors parser, .nexus-ir & Lookahead Router
-│   └── nexus-ternary-kernels/        # [M3] 1.58-bit ternary (-1, 0, +1) CPU SIMD & WGPU execution kernels
+│   ├── nexus-store/                  # [M1/M7] SQLite state DB, FTS5, vector search, ToolCard router, batch R/W
+│   ├── nexus-airlock/                # [M1/M7] >250 token interceptor, Concept Map, vision magic-byte dedup, streaming query
+│   ├── nexus-packer/                 # [M1/M7] Token budgeter, KV-prefix stabilizer, Scrubber, 4 virtual tools
+│   ├── nexus-proxy/                  # [M2/M7] Axum HTTP/SSE proxy (11435->11434/11436), Vision, Cache, Verifier, MCP bridge
+│   ├── nexus-ir/                     # [M3/M6] Zero-copy memmap2 GGUF(31 quants)/safetensors parser, .nexus-ir & Lookahead Router
+│   ├── nexus-ternary-kernels/        # [M3/M6] 1.58-bit ternary (grouped, AVX2/NEON SIMD, WGPU), Transformer/MoE/Mamba-SSM ops
+│   ├── nexus-ollama/                 # [M6] Ollama store/GGUF/safetensors/Mamba ingestion + .nexus v1 binary compiler & synth fixtures
+│   └── nexus-runtime/                # [M6] Zero-copy .nexus inference engine, Hardware TierPlanner & OpenAI/Ollama HTTP/SSE API (:11436)
 ├── packages/
-│   ├── mcp-gateway/                  # [M4] TypeScript MCP host manager, Zod validator & ToolCard compiler
-│   └── nexus-cli/                    # [M4] Developer CLI for proxy, tools, task graph, airlock & benchmarks
+│   ├── mcp-gateway/                  # [M4/M7] TypeScript MCP host manager, Zod validator, batch upserts & loopback HTTP bridge
+│   ├── nexus-cli/                    # [M4/M8] Developer CLI for proxy, tools, task graph, airlock & benchmarks
+│   └── nexus-desktop/                # [M8] NexusEngineLLM Desktop Studio Web-UI server (:11438) + standalone Tauri v2 scaffold
 ├── benchmarks/
-│   └── baseline-runner/              # [M4] 20-tool Vanilla Ollama vs. NEXUS-CT & Track 2 benchmark harness
+│   └── baseline-runner/              # [M4/M8] Mock+Live Vanilla Ollama vs. NEXUS Middleware vs. Track 2 benchmark (JSON/MD/HTML)
 ├── research/
 │   └── weight-compiler/              # [M3] Python SVD, Absmean 1.58-bit ternary distillation & sparsity profiler
-├── docs/                             # [M1–M4] Mandatory CLAUDE.md documentation suite & Drive spec mirror
+├── docs/                             # [M1–M8] Mandatory CLAUDE.md documentation suite, ROADMAP_STATUS.md & specs
 │   ├── README.md
+│   ├── ROADMAP_STATUS.md
 │   ├── CHANGELOG.md
 │   ├── SECURITY-LOG.md
-│   ├── specs/
+│   ├── specs/                        # Includes nexus-format.md
 │   ├── features/
 │   ├── commands/
 │   ├── configuration/
 │   └── files/
 └── tests/
-    └── e2e/                          # [E2E Track] Opaque-box E2E test runner and Tier 1–4 test suites
+    └── e2e/                          # [E2E Track] Opaque-box E2E test runner and Tier 1–4 test suites (234 tests)
 ```

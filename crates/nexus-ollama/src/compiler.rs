@@ -1,0 +1,694 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/compiler.rs
+// Purpose: Unified streaming `.nexus` v1 model compiler supporting Ollama local
+//          stores, GGUF v2/v3 files, and HuggingFace `.safetensors` checkpoints
+//          (Dense Transformer, Sparse MoE, Mamba/SSM, and Hybrid architectures).
+// Inputs/Outputs: Streams source tensors one-by-one, applies configurable
+//                 `QuantPolicy` (with sensitive-layer preservation), computes
+//                 honest per-layer cosine similarity & MSE, and emits `.nexus` v1.
+// Trust Boundaries: Untrusted model paths, Ollama store tags, and weight blobs.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Input Validation) & SC-13 (Optional FIPS 180-4
+//     SHA-256 verification of source Ollama model blobs before compilation).
+//   - OWASP ASVS L2 V5.1 / V12.3 (Path Traversal): Delegates digest and model
+//     ref validation to `crate::ollama`.
+//   - CWE-22 / CWE-125 / CWE-190 / CWE-369: Safe zero-norm cosine handling and
+//     checked tensor sizing throughout compilation.
+// Dependencies: `serde`, `nexus_ternary_kernels`, `crate::{arch, gguf, nexus_format, ollama, quant, safetensors}`.
+// =============================================================================
+
+use crate::arch::{
+    canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
+    ArchitectureConfig, LayerDescriptor, LayerKind,
+};
+use crate::error::{fmt_err, Error, Result};
+use crate::gguf::GgufFile;
+use crate::nexus_format::{
+    ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusManifest,
+    NexusPayloadStaging, NexusSourceInfo, NexusTensorDtype, NexusTokenizer, NEXUS_FORMAT_VERSION,
+};
+use crate::ollama::{
+    discover_models_dir, list_ollama_models, resolve_ollama_model, verify_file_sha256,
+};
+use crate::quant::{dequantize, f32_to_f16, quantize_q4_0, quantize_q8_0, GgmlType};
+use crate::safetensors::SafetensorsModel;
+use nexus_ternary_kernels::GroupedTernaryMatrix;
+use serde::{Deserialize, Serialize};
+use std::fmt;
+use std::path::Path;
+use std::str::FromStr;
+
+/// Quantization policy controlling how tensors are encoded in `.nexus` v1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum QuantPolicy {
+    /// Packs bulk 2D linear projections into 1.58-bit `Ternary2BitGrouped` while
+    /// preserving sensitive tensors (embeddings, norms, `lm_head`, MoE routers,
+    /// SSM state/conv/dt parameters) in `F16`/`F32`.
+    TernaryHybrid,
+    /// Packs all 2D weight matrices into 1.58-bit `Ternary2BitGrouped` (1D vectors stay `F32`).
+    TernaryAll,
+    /// Packs eligible tensors into GGML `Q8_0` (near-lossless 8-bit).
+    Q8_0,
+    /// Packs eligible tensors into GGML `Q4_0` (compact 4-bit).
+    Q4_0,
+    /// Preserves all tensors in IEEE 754 `F16` (1D norms/biases in `F32`).
+    F16,
+}
+
+impl FromStr for QuantPolicy {
+    type Err = Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        match s.trim().to_lowercase().as_str() {
+            "ternary-hybrid" | "ternary_hybrid" => Ok(Self::TernaryHybrid),
+            "ternary-all" | "ternary_all" => Ok(Self::TernaryAll),
+            "q8_0" | "q8-0" => Ok(Self::Q8_0),
+            "q4_0" | "q4-0" => Ok(Self::Q4_0),
+            "f16" => Ok(Self::F16),
+            other => fmt_err(format!(
+                "unknown quant policy '{other}' (expected: ternary-hybrid, ternary-all, q8_0, q4_0, f16)"
+            )),
+        }
+    }
+}
+
+impl fmt::Display for QuantPolicy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::TernaryHybrid => write!(f, "ternary-hybrid"),
+            Self::TernaryAll => write!(f, "ternary-all"),
+            Self::Q8_0 => write!(f, "q8_0"),
+            Self::Q4_0 => write!(f, "q4_0"),
+            Self::F16 => write!(f, "f16"),
+        }
+    }
+}
+
+/// Compilation options for `.nexus` v1 generation.
+#[derive(Debug, Clone)]
+pub struct CompileOptions {
+    /// Target quantization policy.
+    pub policy: QuantPolicy,
+    /// Column group size for `Ternary2BitGrouped` scales (default `128`).
+    pub group_size: usize,
+    /// If `true` and compiling from an Ollama store, verify the GGUF blob SHA-256 digest first (`FIPS 180-4`).
+    pub verify_digest: bool,
+}
+
+impl Default for CompileOptions {
+    fn default() -> Self {
+        Self {
+            policy: QuantPolicy::TernaryHybrid,
+            group_size: 128,
+            verify_digest: false,
+        }
+    }
+}
+
+/// Compiles a model from a local Ollama store (`models_dir` + `model_ref`) into `.nexus` v1.
+pub fn compile_ollama_model(
+    models_dir: &Path,
+    model_ref: &str,
+    output: &Path,
+    opts: &CompileOptions,
+) -> Result<NexusManifest> {
+    let entry = resolve_ollama_model(models_dir, model_ref)?;
+    if opts.verify_digest {
+        // SECURITY: Verify SHA-256 digest of Ollama GGUF blob before mapping (FIPS 180-4).
+        verify_file_sha256(&entry.model_blob_path, &entry.model_digest)?;
+    }
+
+    let gguf = GgufFile::open(&entry.model_blob_path)?;
+    let source = NexusSourceInfo {
+        format: "ollama".to_string(),
+        origin: entry.full_ref.clone(),
+        digest: Some(entry.model_digest.clone()),
+        quant_policy: opts.policy.to_string(),
+    };
+    compile_gguf_loaded(
+        &gguf,
+        source,
+        entry.chat_template.clone(),
+        entry.system_prompt.clone(),
+        output,
+        opts,
+    )
+}
+
+/// Compiles a standalone `.gguf` file into `.nexus` v1.
+pub fn compile_gguf(
+    gguf_path: &Path,
+    output: &Path,
+    opts: &CompileOptions,
+) -> Result<NexusManifest> {
+    let gguf = GgufFile::open(gguf_path)?;
+    let origin = gguf_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("model.gguf")
+        .to_string();
+    let source = NexusSourceInfo {
+        format: "gguf".to_string(),
+        origin,
+        digest: None,
+        quant_policy: opts.policy.to_string(),
+    };
+    compile_gguf_loaded(&gguf, source, None, None, output, opts)
+}
+
+/// Compiles a single or sharded `.safetensors` file or HuggingFace model directory into `.nexus` v1.
+pub fn compile_safetensors(
+    st_path: &Path,
+    output: &Path,
+    opts: &CompileOptions,
+) -> Result<NexusManifest> {
+    let st = SafetensorsModel::open(st_path)?;
+    let (architecture, layers) = classify_safetensors(&st)?;
+    let tokenizer = st
+        .extract_tokenizer()
+        .unwrap_or_else(|| default_byte_tokenizer(architecture.vocab_size));
+
+    let origin = st_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("model.safetensors")
+        .to_string();
+    let source = NexusSourceInfo {
+        format: "safetensors".to_string(),
+        origin,
+        digest: None,
+        quant_policy: opts.policy.to_string(),
+    };
+
+    let mut staging = NexusPayloadStaging::create(output)?;
+    let mut metrics = Vec::with_capacity(st.tensors.len());
+    let mut total_source_bytes = 0u64;
+    let mut total_target_bytes = 0u64;
+    let mut ternary_count = 0usize;
+    let mut preserved_count = 0usize;
+
+    for info in &st.tensors {
+        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
+        let weights_f32 = st.read_tensor_f32_by_info(info)?;
+
+        let encoded = encode_tensor(
+            &canon_name,
+            role_str,
+            &info.shape,
+            &weights_f32,
+            opts,
+        )?;
+        staging.push_tensor(
+            canon_name.clone(),
+            info.shape.clone(),
+            encoded.dtype,
+            &encoded.bytes,
+            encoded.group_size,
+            encoded.scales_byte_len,
+        )?;
+
+        let src_bytes = info.byte_len as u64;
+        let tgt_bytes = encoded.bytes.len() as u64;
+        total_source_bytes = total_source_bytes.saturating_add(src_bytes);
+        total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
+        if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
+            ternary_count += 1;
+        } else {
+            preserved_count += 1;
+        }
+
+        metrics.push(LayerConversionMetrics {
+            name: canon_name,
+            source_dtype: info.dtype.clone(),
+            target_dtype: encoded.dtype.as_str().to_string(),
+            num_elements: info.num_elements,
+            source_bytes: src_bytes,
+            target_bytes: tgt_bytes,
+            cosine_similarity: encoded.cosine_similarity,
+            mse: encoded.mse,
+        });
+    }
+
+    finalize_manifest(
+        staging,
+        output,
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        opts.policy,
+        total_source_bytes,
+        total_target_bytes,
+        ternary_count,
+        preserved_count,
+        metrics,
+    )
+}
+
+/// Automatically detects the source type (`.gguf`, `.safetensors` file/dir, Ollama store
+/// directory, or Ollama `model:tag` reference) and compiles it into `.nexus` v1.
+pub fn compile_auto(
+    source: &str,
+    models_dir_override: Option<&Path>,
+    output: &Path,
+    opts: &CompileOptions,
+) -> Result<NexusManifest> {
+    let p = Path::new(source);
+    if p.is_file() {
+        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if ext.eq_ignore_ascii_case("gguf") {
+            return compile_gguf(p, output, opts);
+        }
+        if ext.eq_ignore_ascii_case("safetensors")
+            || p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.ends_with(".index.json"))
+                .unwrap_or(false)
+        {
+            return compile_safetensors(p, output, opts);
+        }
+        // Probe magic bytes for extensionless GGUF blobs (e.g., Ollama blobs/sha256-*).
+        if let Ok(mut f) = std::fs::File::open(p) {
+            let mut magic = [0u8; 4];
+            if std::io::Read::read_exact(&mut f, &mut magic).is_ok() && &magic == b"GGUF" {
+                return compile_gguf(p, output, opts);
+            }
+        }
+        return fmt_err(format!("unrecognized model file format: '{}'", p.display()));
+    }
+
+    if p.is_dir() {
+        // Check if directory is an Ollama store (contains `manifests/` and `blobs/`).
+        if p.join("manifests").is_dir() && p.join("blobs").is_dir() {
+            let models = list_ollama_models(p)?;
+            let first = models.first().ok_or_else(|| {
+                Error::NotFound(format!(
+                    "no Ollama models found in store '{}'",
+                    p.display()
+                ))
+            })?;
+            return compile_ollama_model(p, &first.full_ref, output, opts);
+        }
+        // Otherwise treat as HuggingFace safetensors directory.
+        return compile_safetensors(p, output, opts);
+    }
+
+    // Not a filesystem path -> resolve as Ollama `name:tag` reference.
+    let models_dir = discover_models_dir(models_dir_override).ok_or_else(|| {
+        Error::NotFound(format!(
+            "source '{source}' is not a local file/dir and no Ollama models directory was found"
+        ))
+    })?;
+    compile_ollama_model(&models_dir, source, output, opts)
+}
+
+fn compile_gguf_loaded(
+    gguf: &GgufFile,
+    source: NexusSourceInfo,
+    chat_template_override: Option<String>,
+    system_prompt_override: Option<String>,
+    output: &Path,
+    opts: &CompileOptions,
+) -> Result<NexusManifest> {
+    let (architecture, layers) = classify_gguf(gguf)?;
+    let mut tokenizer = gguf
+        .extract_tokenizer()
+        .unwrap_or_else(|| default_byte_tokenizer(architecture.vocab_size));
+    if let Some(tpl) = chat_template_override {
+        tokenizer.chat_template = Some(tpl);
+    }
+    if let Some(sys) = system_prompt_override {
+        tokenizer.system_prompt = Some(sys);
+    }
+
+    let mut staging = NexusPayloadStaging::create(output)?;
+    let mut metrics = Vec::with_capacity(gguf.tensors.len());
+    let mut total_source_bytes = 0u64;
+    let mut total_target_bytes = 0u64;
+    let mut ternary_count = 0usize;
+    let mut preserved_count = 0usize;
+
+    for info in &gguf.tensors {
+        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
+        let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
+
+        let encoded = encode_tensor(
+            &canon_name,
+            role_str,
+            &info.row_major_shape,
+            &weights_f32,
+            opts,
+        )?;
+        staging.push_tensor(
+            canon_name.clone(),
+            info.row_major_shape.clone(),
+            encoded.dtype,
+            &encoded.bytes,
+            encoded.group_size,
+            encoded.scales_byte_len,
+        )?;
+
+        let src_bytes = info.byte_len as u64;
+        let tgt_bytes = encoded.bytes.len() as u64;
+        total_source_bytes = total_source_bytes.saturating_add(src_bytes);
+        total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
+        if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
+            ternary_count += 1;
+        } else {
+            preserved_count += 1;
+        }
+
+        metrics.push(LayerConversionMetrics {
+            name: canon_name,
+            source_dtype: info.dtype_name.clone(),
+            target_dtype: encoded.dtype.as_str().to_string(),
+            num_elements: info.num_elements,
+            source_bytes: src_bytes,
+            target_bytes: tgt_bytes,
+            cosine_similarity: encoded.cosine_similarity,
+            mse: encoded.mse,
+        });
+    }
+
+    finalize_manifest(
+        staging,
+        output,
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        opts.policy,
+        total_source_bytes,
+        total_target_bytes,
+        ternary_count,
+        preserved_count,
+        metrics,
+    )
+}
+
+struct EncodedTensor {
+    dtype: NexusTensorDtype,
+    bytes: Vec<u8>,
+    group_size: Option<usize>,
+    scales_byte_len: Option<u64>,
+    cosine_similarity: f64,
+    mse: f64,
+}
+
+fn encode_tensor(
+    canon_name: &str,
+    role: Option<&str>,
+    shape: &[usize],
+    weights_f32: &[f32],
+    opts: &CompileOptions,
+) -> Result<EncodedTensor> {
+    let is_2d = shape.len() == 2 && shape[0] > 0 && shape[1] > 0;
+    let sensitive = is_sensitive_tensor(canon_name, role);
+    let keep_f32 = shape.len() <= 1
+        || canon_name.contains("_norm")
+        || canon_name.ends_with(".bias")
+        || canon_name.contains("ssm.a_log")
+        || canon_name.contains("ssm.d_skip")
+        || canon_name.contains("ssm.conv1d")
+        || canon_name.contains("ssm.dt_proj");
+
+    let target_dtype = match opts.policy {
+        QuantPolicy::TernaryHybrid => {
+            if is_2d && !sensitive {
+                NexusTensorDtype::Ternary2BitGrouped
+            } else if keep_f32 {
+                NexusTensorDtype::F32
+            } else {
+                NexusTensorDtype::F16
+            }
+        }
+        QuantPolicy::TernaryAll => {
+            if is_2d && !keep_f32 {
+                NexusTensorDtype::Ternary2BitGrouped
+            } else {
+                NexusTensorDtype::F32
+            }
+        }
+        QuantPolicy::Q8_0 => {
+            if is_2d && !keep_f32 && weights_f32.len() % 32 == 0 {
+                NexusTensorDtype::Q8_0
+            } else if keep_f32 {
+                NexusTensorDtype::F32
+            } else {
+                NexusTensorDtype::F16
+            }
+        }
+        QuantPolicy::Q4_0 => {
+            if is_2d && !sensitive && weights_f32.len() % 32 == 0 {
+                NexusTensorDtype::Q4_0
+            } else if keep_f32 {
+                NexusTensorDtype::F32
+            } else {
+                NexusTensorDtype::F16
+            }
+        }
+        QuantPolicy::F16 => {
+            if keep_f32 {
+                NexusTensorDtype::F32
+            } else {
+                NexusTensorDtype::F16
+            }
+        }
+    };
+
+    match target_dtype {
+        NexusTensorDtype::Ternary2BitGrouped => {
+            let rows = shape[0];
+            let cols = shape[1];
+            let eff_group = opts.group_size.max(1).min(cols);
+            let gm = GroupedTernaryMatrix::quantize(rows, cols, eff_group, weights_f32)?;
+            let recon = gm.dequantize();
+            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
+            let (bytes, scales_byte_len) = gm.to_payload_bytes();
+            Ok(EncodedTensor {
+                dtype: NexusTensorDtype::Ternary2BitGrouped,
+                bytes,
+                group_size: Some(eff_group),
+                scales_byte_len: Some(scales_byte_len),
+                cosine_similarity,
+                mse,
+            })
+        }
+        NexusTensorDtype::Q8_0 => {
+            let bytes = quantize_q8_0(weights_f32)?;
+            let recon = dequantize(GgmlType::Q8_0, &bytes, weights_f32.len())?;
+            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
+            Ok(EncodedTensor {
+                dtype: NexusTensorDtype::Q8_0,
+                bytes,
+                group_size: None,
+                scales_byte_len: None,
+                cosine_similarity,
+                mse,
+            })
+        }
+        NexusTensorDtype::Q4_0 => {
+            let bytes = quantize_q4_0(weights_f32)?;
+            let recon = dequantize(GgmlType::Q4_0, &bytes, weights_f32.len())?;
+            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
+            Ok(EncodedTensor {
+                dtype: NexusTensorDtype::Q4_0,
+                bytes,
+                group_size: None,
+                scales_byte_len: None,
+                cosine_similarity,
+                mse,
+            })
+        }
+        NexusTensorDtype::F16 => {
+            let mut bytes = Vec::with_capacity(weights_f32.len() * 2);
+            for &v in weights_f32 {
+                bytes.extend_from_slice(&f32_to_f16(v).to_le_bytes());
+            }
+            let recon = dequantize(GgmlType::F16, &bytes, weights_f32.len())?;
+            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
+            Ok(EncodedTensor {
+                dtype: NexusTensorDtype::F16,
+                bytes,
+                group_size: None,
+                scales_byte_len: None,
+                cosine_similarity,
+                mse,
+            })
+        }
+        NexusTensorDtype::F32 => {
+            let mut bytes = Vec::with_capacity(weights_f32.len() * 4);
+            for &v in weights_f32 {
+                bytes.extend_from_slice(&v.to_le_bytes());
+            }
+            Ok(EncodedTensor {
+                dtype: NexusTensorDtype::F32,
+                bytes,
+                group_size: None,
+                scales_byte_len: None,
+                cosine_similarity: 1.0,
+                mse: 0.0,
+            })
+        }
+    }
+}
+
+/// Computes honest cosine similarity and MSE between original and reconstructed tensors.
+///
+/// # Security
+/// Guards against zero-norm vectors (`CWE-369`): two all-zero vectors have similarity `1.0`, MSE `0.0`.
+fn compute_fidelity(orig: &[f32], recon: &[f32]) -> (f64, f64) {
+    if orig.is_empty() || orig.len() != recon.len() {
+        return (1.0, 0.0);
+    }
+    let mut dot = 0.0f64;
+    let mut norm_a = 0.0f64;
+    let mut norm_b = 0.0f64;
+    let mut se = 0.0f64;
+
+    for (&a, &b) in orig.iter().zip(recon.iter()) {
+        let af = a as f64;
+        let bf = b as f64;
+        dot += af * bf;
+        norm_a += af * af;
+        norm_b += bf * bf;
+        let diff = af - bf;
+        se += diff * diff;
+    }
+
+    let mse = se / (orig.len() as f64);
+    let denom = norm_a.sqrt() * norm_b.sqrt();
+    let cos = if denom > 0.0 {
+        (dot / denom).clamp(-1.0, 1.0)
+    } else if norm_a == 0.0 && norm_b == 0.0 {
+        1.0
+    } else {
+        0.0
+    };
+    (cos, mse)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn finalize_manifest(
+    staging: NexusPayloadStaging,
+    output: &Path,
+    source: NexusSourceInfo,
+    architecture: ArchitectureConfig,
+    layers: Vec<LayerDescriptor>,
+    tokenizer: NexusTokenizer,
+    policy: QuantPolicy,
+    total_source_bytes: u64,
+    total_target_bytes: u64,
+    ternary_tensor_count: usize,
+    preserved_tensor_count: usize,
+    metrics: Vec<LayerConversionMetrics>,
+) -> Result<NexusManifest> {
+    let compression_ratio = if total_target_bytes > 0 {
+        (total_source_bytes as f64) / (total_target_bytes as f64)
+    } else {
+        1.0
+    };
+    let n = metrics.len().max(1) as f64;
+    let mean_cosine_similarity = metrics.iter().map(|m| m.cosine_similarity).sum::<f64>() / n;
+    let mean_mse = metrics.iter().map(|m| m.mse).sum::<f64>() / n;
+
+    let active_bytes_per_token = estimate_active_bytes(&architecture, &layers, total_target_bytes);
+    let payload_mb = total_target_bytes.div_ceil(1024 * 1024).max(1);
+    let hardware_profiles = vec![
+        HardwareProfileHint {
+            name: "edge_streamed".to_string(),
+            min_ram_mb: (payload_mb / 4).max(64),
+            recommended_tier: "streamed_mmap".to_string(),
+            estimated_active_bytes_per_token: active_bytes_per_token,
+        },
+        HardwareProfileHint {
+            name: "desktop_balanced".to_string(),
+            min_ram_mb: (payload_mb / 2).max(128),
+            recommended_tier: "hybrid_paged".to_string(),
+            estimated_active_bytes_per_token: active_bytes_per_token,
+        },
+        HardwareProfileHint {
+            name: "workstation_pinned".to_string(),
+            min_ram_mb: payload_mb.saturating_add(128),
+            recommended_tier: "pinned_ram".to_string(),
+            estimated_active_bytes_per_token: active_bytes_per_token,
+        },
+    ];
+
+    let manifest = NexusManifest {
+        format_version: NEXUS_FORMAT_VERSION,
+        source,
+        architecture,
+        layers,
+        tokenizer,
+        tensors: staging.entries().to_vec(),
+        hardware_profiles,
+        conversion_report: ConversionReport {
+            policy: policy.to_string(),
+            total_source_bytes,
+            total_target_bytes,
+            compression_ratio,
+            mean_cosine_similarity,
+            mean_mse,
+            ternary_tensor_count,
+            preserved_tensor_count,
+            layers: metrics,
+        },
+    };
+
+    staging.finalize(output, &manifest)?;
+    Ok(manifest)
+}
+
+fn estimate_active_bytes(
+    arch: &ArchitectureConfig,
+    layers: &[LayerDescriptor],
+    total_target_bytes: u64,
+) -> u64 {
+    let moe_layers = layers
+        .iter()
+        .filter(|l| l.kind == LayerKind::AttentionMoe)
+        .count();
+    if moe_layers > 0 {
+        if let (Some(n_exp), Some(top_k)) = (arch.num_experts, arch.num_experts_per_tok) {
+            if n_exp > 0 && top_k <= n_exp {
+                let ratio = (top_k as f64) / (n_exp as f64);
+                // Account for shared embeddings/attention (~25%) + sparse expert fraction (~75% * ratio).
+                return ((total_target_bytes as f64) * (0.25 + 0.75 * ratio)).round() as u64;
+            }
+        }
+    }
+    total_target_bytes
+}
+
+fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
+    let n = vocab_size.max(32);
+    let mut vocab = Vec::with_capacity(n);
+    for i in 0..n {
+        if i == 0 {
+            vocab.push("<unk>".to_string());
+        } else if i == 1 {
+            vocab.push("<s>".to_string());
+        } else if i == 2 {
+            vocab.push("</s>".to_string());
+        } else if (32..=126).contains(&i) {
+            vocab.push((i as u8 as char).to_string());
+        } else {
+            vocab.push(format!("<tok_{i}>"));
+        }
+    }
+    NexusTokenizer {
+        kind: "byte".to_string(),
+        vocab,
+        scores: Vec::new(),
+        merges: Vec::new(),
+        bos_token_id: Some(1),
+        eos_token_id: Some(2),
+        unk_token_id: Some(0),
+        chat_template: None,
+        system_prompt: None,
+    }
+}

@@ -1,0 +1,61 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/lib.rs
+// Purpose: Track 2 Unified Model Ingestion (Ollama local store, GGUF v2/v3,
+//          HuggingFace `.safetensors` single/sharded) and `.nexus` v1 Binary
+//          Container Compiler (`nexus-ollama`).
+// Inputs/Outputs: Reads untrusted model manifests, GGUF blobs, and safetensors
+//                 checkpoints; emits 64-byte-aligned `.nexus` v1 binary files.
+// Trust Boundaries: Untrusted filesystem model stores, OCI manifests, SHA-256
+//                   digests, GGUF headers, safetensors JSON headers, `.nexus` files.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Information Input Validation) & SC-13 (FIPS 180-4).
+//   - NIST SP 800-218 PW.4 (Memory Safe Systems Programming).
+//   - OWASP ASVS L2 V5.1 / V12.3 (Path Traversal prevention).
+//   - CWE-22 (Path Traversal), CWE-125 (OOB Read), CWE-190 (Integer Overflow),
+//     CWE-400 (Resource Exhaustion), CWE-369 (Divide By Zero).
+// Dependencies: `nexus-ternary-kernels`, `memmap2`, `serde`, `serde_json`,
+//               `sha2`, `hex`, `thiserror`, `clap`.
+// =============================================================================
+
+//! `nexus-ollama`: unified model ingestion (Ollama local stores, GGUF v2/v3 with
+//! 21 GGML dequantizers, HuggingFace `.safetensors`) and `.nexus` v1 binary
+//! container compiler supporting Dense Transformers, Sparse MoE, and Mamba/SSM
+//! & Hybrid architectures.
+
+pub mod arch;
+pub mod compiler;
+pub mod error;
+pub mod gguf;
+pub mod nexus_format;
+pub mod ollama;
+pub mod quant;
+pub mod safetensors;
+pub mod synth;
+
+pub use arch::{
+    canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
+    ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind,
+};
+pub use compiler::{
+    compile_auto, compile_gguf, compile_ollama_model, compile_safetensors, CompileOptions,
+    QuantPolicy,
+};
+pub use error::{Error, Result};
+pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
+pub use nexus_format::{
+    ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusFile, NexusHeader,
+    NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry, NexusTokenizer,
+    NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE, NEXUS_MAGIC,
+};
+pub use ollama::{
+    discover_models_dir, list_ollama_models, parse_ollama_manifest, resolve_blob_path,
+    resolve_ollama_model, validate_sha256_digest, verify_file_sha256, OciLayer, OciManifest,
+    OllamaModelEntry,
+};
+pub use quant::{dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0, GgmlType};
+pub use safetensors::{SafetensorsModel, SafetensorsTensorInfo};
+pub use synth::{
+    build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_transformer_gguf,
+};

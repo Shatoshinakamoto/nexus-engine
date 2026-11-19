@@ -1,0 +1,665 @@
+// =============================================================================
+// File: crates/nexus-runtime/tests/runtime_integration.rs
+// Purpose: End-to-end integration tests verifying genuine zero-copy `.nexus` v1
+//          inference across Dense Transformer, Sparse MoE, Mamba SSM, and Hybrid
+//          Attention+SSM models, Hardware TierPlanner demotion, and live Axum
+//          OpenAI/Ollama HTTP/SSE/NDJSON endpoints with security enforcement.
+// Inputs/Outputs: Compiles deterministic synthetic fixtures via `nexus_ollama`
+//                 into temporary test dirs, runs `NexusEngine` and live Axum
+//                 server on ephemeral `127.0.0.1:0`, and asserts mathematical,
+//                 architectural, and security invariants.
+// Trust Boundaries: Tests untrusted path traversal inputs (`CWE-22`), CORS
+//                   Origin enforcement (`NIST SC-7`), and resource caps (`CWE-400`).
+// Security Controls:
+//   - NIST SP 800-53 SC-7 (Loopback bind & localhost-only CORS verification).
+//   - OWASP ASVS L2 V5.1 / V12.3 (Path Traversal rejection tests, `CWE-22`).
+//   - CWE-400 (Bounded token generation & prompt size enforcement).
+// Dependencies: `nexus_runtime`, `nexus_ollama`, `tokio`, `reqwest`, `serde_json`.
+// =============================================================================
+
+use nexus_ollama::{
+    build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_transformer_gguf, compile_gguf, compile_ollama_model, compile_safetensors,
+    CompileOptions, QuantPolicy,
+};
+use nexus_runtime::{
+    build_router, GenParams, LayerResidency, NexusEngine, RuntimeAppState,
+};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+
+static TEST_COUNTER: AtomicU64 = AtomicU64::new(1);
+
+struct ScratchDir {
+    path: PathBuf,
+}
+
+impl ScratchDir {
+    fn new(label: &str) -> Self {
+        let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
+        let id = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let pid = std::process::id();
+        let path = base.join(format!("nexus_runtime_{label}_{pid}_{id}"));
+        fs::create_dir_all(&path).expect("create scratch dir");
+        Self { path }
+    }
+
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for ScratchDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+fn compile_all_four_models(dir: &Path) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
+    let opts = CompileOptions {
+        policy: QuantPolicy::TernaryHybrid,
+        group_size: 32,
+        verify_digest: true,
+    };
+
+    // 1. Dense Transformer via synthetic Ollama store (with FIPS 180-4 digest verification).
+    let store_dir = dir.join("ollama_store");
+    let entry = build_synthetic_ollama_store(&store_dir).expect("build synth ollama store");
+    let tf_nexus = dir.join("dense-tf.nexus");
+    compile_ollama_model(&store_dir, &entry.full_ref, &tf_nexus, &opts)
+        .expect("compile ollama store");
+
+    // 2. Sparse MoE via synthetic Mixtral safetensors.
+    let moe_dir = dir.join("moe_st");
+    build_synthetic_moe_safetensors(&moe_dir).expect("build synth moe");
+    let moe_nexus = dir.join("sparse-moe.nexus");
+    compile_safetensors(&moe_dir, &moe_nexus, &opts).expect("compile moe");
+
+    // 3. Pure Mamba SSM via synthetic Mamba safetensors.
+    let mamba_dir = dir.join("mamba_st");
+    build_synthetic_mamba_safetensors(&mamba_dir).expect("build synth mamba");
+    let mamba_nexus = dir.join("mamba-ssm.nexus");
+    compile_safetensors(&mamba_dir, &mamba_nexus, &opts).expect("compile mamba");
+
+    // 4. Hybrid Attention + Mamba SSM via synthetic Jamba safetensors.
+    let hybrid_dir = dir.join("hybrid_st");
+    build_synthetic_hybrid_safetensors(&hybrid_dir).expect("build synth hybrid");
+    let hybrid_nexus = dir.join("hybrid-jamba.nexus");
+    compile_safetensors(&hybrid_dir, &hybrid_nexus, &opts).expect("compile hybrid");
+
+    (tf_nexus, moe_nexus, mamba_nexus, hybrid_nexus)
+}
+
+#[test]
+fn test_all_four_architectures_genuine_forward_pass_and_generation() {
+    let scratch = ScratchDir::new("all_four");
+    let (tf_path, moe_path, mamba_path, hybrid_path) = compile_all_four_models(scratch.path());
+
+    for (label, path) in [
+        ("dense_transformer", &tf_path),
+        ("sparse_moe", &moe_path),
+        ("mamba_ssm", &mamba_path),
+        ("hybrid_attention_ssm", &hybrid_path),
+    ] {
+        let engine = NexusEngine::load(path, Some(512)).expect("load engine");
+
+        // 1. Different input tokens must produce distinct, strictly finite logits.
+        let mut s_a = engine.new_state().expect("state a");
+        let logits_a = engine.forward_token(4, 0, &mut s_a).expect("forward a");
+        let mut s_b = engine.new_state().expect("state b");
+        let logits_b = engine.forward_token(5, 0, &mut s_b).expect("forward b");
+
+        assert_eq!(logits_a.len(), engine.manifest().architecture.vocab_size);
+        assert!(
+            logits_a.iter().all(|v| v.is_finite()),
+            "{label}: logits_a contains non-finite values"
+        );
+        assert!(
+            logits_b.iter().all(|v| v.is_finite()),
+            "{label}: logits_b contains non-finite values"
+        );
+        assert_ne!(
+            logits_a, logits_b,
+            "{label}: different prompt tokens must produce distinct logits"
+        );
+
+        // 2. Autoregressive generation must be deterministic for identical seed.
+        let params = GenParams {
+            max_tokens: 12,
+            temperature: 0.7,
+            top_k: 16,
+            top_p: 0.9,
+            repetition_penalty: 1.05,
+            seed: 1337,
+            stop_sequences: Vec::new(),
+        };
+        let mut streamed_tokens = Vec::new();
+        let res1 = engine
+            .generate("hello nexus engine", &params, |tid, _| {
+                streamed_tokens.push(tid);
+                true
+            })
+            .expect("generate 1");
+        let res2 = engine
+            .generate("hello nexus engine", &params, |_, _| true)
+            .expect("generate 2");
+
+        assert_eq!(res1.token_ids, res2.token_ids, "{label}: non-deterministic seed");
+        assert_eq!(res1.text, res2.text);
+        assert_eq!(res1.token_ids, streamed_tokens);
+        assert!(res1.prompt_tokens >= 2);
+        assert!(res1.total_ms >= 0.0 && res1.ttft_ms >= 0.0);
+
+        // 3. Different prompts must produce distinct logits at final prefill step.
+        let mut s_p1 = engine.new_state().unwrap();
+        let mut l1 = Vec::new();
+        for (pos, &tok) in engine.tokenizer().encode("hello world", true).iter().enumerate() {
+            l1 = engine.forward_token(tok, pos, &mut s_p1).unwrap();
+        }
+        let mut s_p2 = engine.new_state().unwrap();
+        let mut l2 = Vec::new();
+        for (pos, &tok) in engine.tokenizer().encode("code math graph", true).iter().enumerate() {
+            l2 = engine.forward_token(tok, pos, &mut s_p2).unwrap();
+        }
+        assert_ne!(l1, l2, "{label}: different prompts must diverge in logits");
+    }
+}
+
+#[test]
+fn test_sparse_moe_skips_inactive_experts_and_reduces_active_param_ratio() {
+    let scratch = ScratchDir::new("moe_sparse");
+    let moe_dir = scratch.path().join("moe_st");
+    build_synthetic_moe_safetensors(&moe_dir).unwrap();
+    let moe_nexus = scratch.path().join("moe.nexus");
+    compile_safetensors(
+        &moe_dir,
+        &moe_nexus,
+        &CompileOptions {
+            policy: QuantPolicy::TernaryHybrid,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+
+    let engine = NexusEngine::load(&moe_nexus, Some(512)).unwrap();
+    let params = GenParams {
+        max_tokens: 8,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
+    let res = engine
+        .generate("sparse moe test", &params, |_, _| true)
+        .unwrap();
+
+    // Model has 2 MoE layers, 4 experts per layer, top_k=2 -> exactly 2 evaluated and 2 skipped per layer/token.
+    assert!(
+        res.experts_evaluated > 0,
+        "expected MoE experts to be evaluated"
+    );
+    assert!(
+        res.experts_skipped > 0,
+        "expected inactive MoE experts to be skipped"
+    );
+    assert_eq!(
+        res.experts_evaluated, res.experts_skipped,
+        "with top_k=2 out of 4 experts, evaluated must equal skipped"
+    );
+    assert!(
+        res.active_param_ratio < 1.0,
+        "Sparse MoE active_param_ratio must be < 1.0, got {}",
+        res.active_param_ratio
+    );
+}
+
+#[test]
+fn test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_lengths() {
+    let scratch = ScratchDir::new("mamba_o1");
+    let mamba_dir = scratch.path().join("mamba_st");
+    build_synthetic_mamba_safetensors(&mamba_dir).unwrap();
+    let mamba_nexus = scratch.path().join("mamba.nexus");
+    compile_safetensors(
+        &mamba_dir,
+        &mamba_nexus,
+        &CompileOptions {
+            policy: QuantPolicy::TernaryHybrid,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+
+    let engine = NexusEngine::load(&mamba_nexus, Some(512)).unwrap();
+    let mut state = engine.new_state().unwrap();
+
+    // 1 token forward pass.
+    let logits_1 = engine.forward_token(4, 0, &mut state).unwrap();
+    assert!(logits_1.iter().all(|v| v.is_finite()));
+    let kv_after_1 = state.kv_cache_bytes();
+    let ssm_after_1 = state.ssm_state_bytes();
+    assert_eq!(kv_after_1, 0, "pure Mamba SSM must allocate 0 KV cache bytes");
+    assert!(ssm_after_1 > 0, "Mamba SSM must maintain non-zero recurrent state");
+
+    // Advance through 15 more tokens (total 16 tokens).
+    for pos in 1..16 {
+        let tok = ((pos % 20) + 4) as u32;
+        let logits = engine.forward_token(tok, pos, &mut state).unwrap();
+        assert!(logits.iter().all(|v| v.is_finite()));
+    }
+
+    let kv_after_16 = state.kv_cache_bytes();
+    let ssm_after_16 = state.ssm_state_bytes();
+    assert_eq!(kv_after_16, 0, "pure Mamba SSM KV cache must stay 0 at 16 tokens");
+    assert_eq!(
+        ssm_after_1, ssm_after_16,
+        "Mamba SSM recurrent state must stay strictly constant O(1) from 1 to 16 tokens"
+    );
+}
+
+#[test]
+fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
+    let scratch = ScratchDir::new("hybrid_and_policies");
+
+    // Verify Hybrid has BOTH growing KV cache (layer 0) and constant O(1) SSM state (layer 1).
+    let hybrid_dir = scratch.path().join("hybrid_st");
+    build_synthetic_hybrid_safetensors(&hybrid_dir).unwrap();
+    let hybrid_nexus = scratch.path().join("hybrid.nexus");
+    compile_safetensors(&hybrid_dir, &hybrid_nexus, &CompileOptions::default()).unwrap();
+
+    let hybrid_eng = NexusEngine::load(&hybrid_nexus, Some(512)).unwrap();
+    let mut h_state = hybrid_eng.new_state().unwrap();
+    hybrid_eng.forward_token(4, 0, &mut h_state).unwrap();
+    let kv1 = h_state.kv_cache_bytes();
+    let ssm1 = h_state.ssm_state_bytes();
+    assert!(kv1 > 0 && ssm1 > 0);
+    for pos in 1..8 {
+        hybrid_eng.forward_token(5, pos, &mut h_state).unwrap();
+    }
+    assert_eq!(h_state.kv_cache_bytes(), kv1 * 8, "Attention KV cache scales linearly");
+    assert_eq!(h_state.ssm_state_bytes(), ssm1, "SSM state stays strictly constant O(1)");
+
+    // Verify constrained RAM budget demotes layers to StreamedMmap while preserving exact inference!
+    let streamed_eng = NexusEngine::load(&hybrid_nexus, Some(0)).unwrap();
+    assert_eq!(streamed_eng.tier_plan().pinned_layers, 0);
+    assert_eq!(
+        streamed_eng.tier_plan().streamed_layers,
+        streamed_eng.manifest().layers.len()
+    );
+    assert!(streamed_eng
+        .tier_plan()
+        .assignments
+        .iter()
+        .all(|a| a.residency == LayerResidency::StreamedMmap));
+
+    let mut s_streamed = streamed_eng.new_state().unwrap();
+    let mut s_pinned = hybrid_eng.new_state().unwrap();
+    assert_eq!(
+        streamed_eng.forward_token(6, 0, &mut s_streamed).unwrap(),
+        hybrid_eng.forward_token(6, 0, &mut s_pinned).unwrap()
+    );
+
+    // Verify ALL 5 `.nexus` quant policies (TernaryHybrid, TernaryAll, Q8_0, Q4_0, F16) execute cleanly.
+    let gguf_path = scratch.path().join("tf.gguf");
+    build_synthetic_transformer_gguf(&gguf_path).unwrap();
+    for policy in [
+        QuantPolicy::TernaryHybrid,
+        QuantPolicy::TernaryAll,
+        QuantPolicy::Q8_0,
+        QuantPolicy::Q4_0,
+        QuantPolicy::F16,
+    ] {
+        let out = scratch.path().join(format!("tf_{policy}.nexus"));
+        compile_gguf(
+            &gguf_path,
+            &out,
+            &CompileOptions {
+                policy,
+                group_size: 32,
+                verify_digest: false,
+            },
+        )
+        .unwrap();
+        let eng = NexusEngine::load(&out, Some(256)).unwrap();
+        let mut st = eng.new_state().unwrap();
+        let logits = eng.forward_token(4, 0, &mut st).unwrap();
+        assert!(
+            logits.iter().all(|v| v.is_finite()),
+            "policy {policy} produced non-finite logits"
+        );
+    }
+}
+
+#[tokio::test]
+async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
+    let scratch = ScratchDir::new("http_server");
+    let models_dir = scratch.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+
+    // Compile two models directly into `models_dir` (Dense Transformer & Sparse MoE).
+    let opts = CompileOptions {
+        policy: QuantPolicy::TernaryHybrid,
+        group_size: 32,
+        verify_digest: false,
+    };
+    let gguf_src = scratch.path().join("source.gguf");
+    build_synthetic_transformer_gguf(&gguf_src).unwrap();
+    compile_gguf(&gguf_src, &models_dir.join("tiny-llama.nexus"), &opts).unwrap();
+
+    let moe_src = scratch.path().join("moe_src");
+    build_synthetic_moe_safetensors(&moe_src).unwrap();
+    compile_safetensors(&moe_src, &models_dir.join("tiny-moe.nexus"), &opts).unwrap();
+
+    // Start live Axum server on ephemeral loopback port `127.0.0.1:0`.
+    let state = Arc::new(RuntimeAppState::new(&models_dir, Some(512)));
+    let app = build_router(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let base = format!("http://{addr}");
+
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+
+    let client = reqwest::Client::new();
+
+    // 1. GET /health + Localhost CORS allow-list check
+    let health_resp = client
+        .get(format!("{base}/health"))
+        .header("Origin", "http://127.0.0.1:11438")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(health_resp.status(), 200);
+    assert_eq!(
+        health_resp
+            .headers()
+            .get("access-control-allow-origin")
+            .and_then(|v| v.to_str().ok()),
+        Some("http://127.0.0.1:11438")
+    );
+    let health_json: serde_json::Value = health_resp.json().await.unwrap();
+    assert_eq!(health_json["status"], "ok");
+    assert_eq!(health_json["service"], "nexus-runtime");
+    assert_eq!(health_json["models_available"], 2);
+
+    // Untrusted external Origin must NOT receive Access-Control-Allow-Origin.
+    let bad_cors = client
+        .get(format!("{base}/health"))
+        .header("Origin", "https://evil.example.com")
+        .send()
+        .await
+        .unwrap();
+    assert!(bad_cors.headers().get("access-control-allow-origin").is_none());
+
+    // 2. GET /v1/models
+    let models_json: serde_json::Value = client
+        .get(format!("{base}/v1/models"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(models_json["object"], "list");
+    assert_eq!(models_json["data"].as_array().unwrap().len(), 2);
+
+    // 3. POST /v1/chat/completions (JSON mode on Sparse MoE)
+    let chat_json: serde_json::Value = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-moe",
+            "messages": [{"role": "user", "content": "hello nexus"}],
+            "stream": false,
+            "max_tokens": 8,
+            "temperature": 0.0,
+            "seed": 42
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(chat_json["object"], "chat.completion");
+    assert!(chat_json["usage"]["prompt_tokens"].as_u64().unwrap() > 0);
+    assert!(chat_json["nexus_telemetry"]["experts_skipped"].as_u64().unwrap() > 0);
+
+    // 4. POST /v1/chat/completions (SSE streaming mode)
+    let sse_resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "messages": [{"role": "user", "content": "hello world"}],
+            "stream": true,
+            "max_tokens": 6,
+            "temperature": 0.0,
+            "seed": 42
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sse_resp.status(), 200);
+    let sse_body = sse_resp.text().await.unwrap();
+    assert!(sse_body.contains("data: "), "SSE must emit data frames");
+    assert!(sse_body.contains("[DONE]"), "SSE must terminate with [DONE]");
+
+    // 5. POST /v1/completions (JSON + SSE)
+    let cmpl_json: serde_json::Value = client
+        .post(format!("{base}/v1/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "prompt": "nexus engine",
+            "stream": false,
+            "max_tokens": 6,
+            "temperature": 0.0
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(cmpl_json["object"], "text_completion");
+
+    let cmpl_sse = client
+        .post(format!("{base}/v1/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "prompt": "nexus engine",
+            "stream": true,
+            "max_tokens": 4,
+            "temperature": 0.0
+        }))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(cmpl_sse.contains("data: ") && cmpl_sse.contains("[DONE]"));
+
+    // 6. GET /api/tags
+    let tags_json: serde_json::Value = client
+        .get(format!("{base}/api/tags"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(tags_json["models"].as_array().unwrap().len(), 2);
+
+    // 7. POST /api/chat (JSON + NDJSON streaming)
+    let ollama_chat_json: serde_json::Value = client
+        .post(format!("{base}/api/chat"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "messages": [{"role": "user", "content": "hello"}],
+            "stream": false,
+            "options": { "num_predict": 6, "temperature": 0.0 }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ollama_chat_json["done"], true);
+
+    let ollama_chat_ndjson = client
+        .post(format!("{base}/api/chat"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "messages": [{"role": "user", "content": "hello"}],
+            "stream": true,
+            "options": { "num_predict": 5, "temperature": 0.0 }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let ndjson_lines: Vec<serde_json::Value> = ollama_chat_ndjson
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| serde_json::from_str(l).expect("valid ndjson line"))
+        .collect();
+    assert!(ndjson_lines.len() >= 2);
+    assert_eq!(ndjson_lines.last().unwrap()["done"], true);
+
+    // 8. POST /api/generate (JSON + NDJSON)
+    let gen_json: serde_json::Value = client
+        .post(format!("{base}/api/generate"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "prompt": "nexus",
+            "stream": false,
+            "options": { "num_predict": 5, "temperature": 0.0 }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(gen_json["done"], true);
+
+    let gen_ndjson = client
+        .post(format!("{base}/api/generate"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "prompt": "nexus",
+            "stream": true,
+            "options": { "num_predict": 4, "temperature": 0.0 }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let gen_lines: Vec<serde_json::Value> = gen_ndjson
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| serde_json::from_str(l).expect("valid ndjson line"))
+        .collect();
+    assert!(gen_lines.len() >= 2);
+    assert_eq!(gen_lines.last().unwrap()["done"], true);
+
+    // 9. GET /nexus/models/list, /nexus/models/inspect, /nexus/hardware/profile
+    let list_json: serde_json::Value = client
+        .get(format!("{base}/nexus/models/list"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(list_json["models"].as_array().unwrap().len(), 2);
+
+    let inspect_json: serde_json::Value = client
+        .get(format!("{base}/nexus/models/inspect?model=tiny-moe"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(inspect_json["model"], "tiny-moe");
+    assert!(inspect_json["tier_plan"]["active_param_ratio"].as_f64().unwrap() < 1.0);
+
+    let hw_json: serde_json::Value = client
+        .get(format!("{base}/nexus/hardware/profile"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(hw_json["cpu_logical_cores"].as_u64().unwrap() >= 1);
+
+    // 10. POST /nexus/models/convert (safe conversion into models_dir)
+    let conv_resp = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": gguf_src.to_string_lossy(),
+            "output_name": "converted-tf",
+            "policy": "q8_0"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(conv_resp.status(), 200);
+    let conv_json: serde_json::Value = conv_resp.json().await.unwrap();
+    assert_eq!(conv_json["status"], "ok");
+    assert_eq!(conv_json["model"], "converted-tf");
+    assert!(models_dir.join("converted-tf.nexus").is_file());
+
+    // 11. CWE-22 Path traversal & CWE-400 resource-cap rejection checks -> 400 Bad Request
+    let trav_inspect = client
+        .get(format!("{base}/nexus/models/inspect?model=../secret"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(trav_inspect.status(), 400);
+
+    let trav_chat = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "../../etc/passwd",
+            "messages": [{"role": "user", "content": "hi"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(trav_chat.status(), 400);
+
+    let trav_convert = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": "../outside.gguf",
+            "output_name": "escape"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(trav_convert.status(), 400);
+
+    let cap_reject = client
+        .post(format!("{base}/v1/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny-llama",
+            "prompt": "hi",
+            "max_tokens": 999999
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(cap_reject.status(), 400);
+
+    server_handle.abort();
+}

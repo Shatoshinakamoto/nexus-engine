@@ -1,0 +1,1120 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/engine.rs
+// Purpose: Native `.nexus` v1 zero-copy inference engine executing genuine
+//          autoregressive forward passes across all 4 supported architectures:
+//          Dense Transformer (GQA + RoPE + SwiGLU), Sparse Top-k MoE (skipping
+//          inactive experts), Mamba/SSM (O(1) persistent recurrent state), and
+//          Hybrid Attention+SSM.
+// Inputs/Outputs: Maps `.nexus` v1 files zero-copy via `nexus_ollama::NexusFile`,
+//                 plans hardware tiering via `TierPlanner`, executes `forward_token`
+//                 and `generate` with real matrix math & logit sampling.
+// Trust Boundaries: Untrusted `.nexus` model files, prompts, and generation params.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Input Validation) & SC-5 (Denial of Service protection).
+//   - OWASP ASVS L2 V5.1 (Input Validation): Enforces prompt byte limit (`128 KiB`),
+//     generation token cap (`4096`), and strict tensor shape & index bounds
+//     (`CWE-125`, `CWE-190`, `CWE-400`).
+// Dependencies: `bytemuck`, `serde`, `nexus-ollama`, `nexus-ternary-kernels`,
+//               `crate::{error, hardware, sampler, tokenizer}`.
+// =============================================================================
+
+use crate::error::{Result, RuntimeError};
+use crate::hardware::{HardwareProfile, TierPlan, TierPlanner};
+use crate::sampler::{GenParams, Sampler};
+use crate::tokenizer::{ChatMessageInput, RuntimeTokenizer};
+use nexus_ollama::{LayerDescriptor, LayerKind, NexusFile, NexusManifest, NexusTensorDtype};
+use nexus_ternary_kernels::{
+    f16_to_f32, gqa_attention_step, matmul_packed_bytes, matvec_f16, matvec_f32, matvec_q4_0,
+    matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved, ssm_step,
+    swiglu_elementwise, SsmLayerState, SsmWeights, TernaryValue,
+};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::Path;
+use std::time::Instant;
+
+/// Maximum UTF-8 prompt size accepted by `NexusEngine::generate` (`128 KiB`, `CWE-400`).
+pub const MAX_PROMPT_BYTES: usize = 128 * 1024;
+
+/// Per-layer Key/Value cache allocated exclusively for Attention layers.
+#[derive(Debug, Clone)]
+pub struct KvLayerCache {
+    /// Cached keys `[seq_len * num_kv_heads * head_dim]`.
+    pub k: Vec<f32>,
+    /// Cached values `[seq_len * num_kv_heads * head_dim]`.
+    pub v: Vec<f32>,
+    /// Current cached token count.
+    pub seq_len: usize,
+    /// Stride per token (`num_kv_heads * head_dim`).
+    pub kv_stride: usize,
+}
+
+impl KvLayerCache {
+    /// Creates an empty KV cache for a layer with `kv_stride = num_kv_heads * head_dim`.
+    pub fn new(kv_stride: usize) -> Self {
+        Self {
+            k: Vec::new(),
+            v: Vec::new(),
+            seq_len: 0,
+            kv_stride,
+        }
+    }
+
+    /// Appends one token's `(k_vec, v_vec)` slices to the KV cache.
+    pub fn append(&mut self, k_vec: &[f32], v_vec: &[f32]) -> Result<()> {
+        if k_vec.len() != self.kv_stride || v_vec.len() != self.kv_stride {
+            return Err(RuntimeError::Format(format!(
+                "KV cache append stride mismatch: expected {}, got k={} v={}",
+                self.kv_stride,
+                k_vec.len(),
+                v_vec.len()
+            )));
+        }
+        self.k.extend_from_slice(k_vec);
+        self.v.extend_from_slice(v_vec);
+        self.seq_len += 1;
+        Ok(())
+    }
+
+    /// Returns current KV cache memory usage in bytes.
+    pub fn memory_bytes(&self) -> usize {
+        (self.k.len() + self.v.len()) * std::mem::size_of::<f32>()
+    }
+
+    /// Clears all cached keys and values.
+    pub fn reset(&mut self) {
+        self.k.clear();
+        self.v.clear();
+        self.seq_len = 0;
+    }
+}
+
+/// Persistent inference state spanning a single sequence/generation session.
+///
+/// - Attention layers (`AttentionMlp`, `AttentionMoe`) allocate a [`KvLayerCache`]
+///   and `None` for SSM state.
+/// - Mamba/SSM layers (`MambaSsm`) allocate an $O(1)$-memory [`SsmLayerState`]
+///   and `None` for KV cache, proving zero KV growth for SSM layers.
+#[derive(Debug, Clone)]
+pub struct InferenceState {
+    /// Per-layer KV cache (populated ONLY for Attention layers).
+    pub kv_caches: Vec<Option<KvLayerCache>>,
+    /// Per-layer recurrent SSM state (populated ONLY for Mamba/SSM layers).
+    pub ssm_states: Vec<Option<SsmLayerState>>,
+    /// Cumulative MoE experts evaluated across all tokens in this session.
+    pub experts_evaluated: u64,
+    /// Cumulative MoE experts skipped by sparse top-k routing in this session.
+    pub experts_skipped: u64,
+    /// Total tokens processed through `forward_token` in this session.
+    pub tokens_processed: usize,
+}
+
+impl InferenceState {
+    /// Returns total bytes currently held across all Attention KV caches (`0` for pure Mamba SSM).
+    pub fn kv_cache_bytes(&self) -> usize {
+        self.kv_caches
+            .iter()
+            .filter_map(|opt| opt.as_ref())
+            .map(KvLayerCache::memory_bytes)
+            .sum()
+    }
+
+    /// Returns total bytes held across all persistent Mamba/SSM states (strictly $O(1)$ per sequence).
+    pub fn ssm_state_bytes(&self) -> usize {
+        self.ssm_states
+            .iter()
+            .filter_map(|opt| opt.as_ref())
+            .map(|s| (s.conv_state.len() + s.ssm_state.len()) * std::mem::size_of::<f32>())
+            .sum()
+    }
+
+    /// Resets KV caches, SSM states, and telemetry counters for a fresh prompt.
+    pub fn reset(&mut self) {
+        for kv in self.kv_caches.iter_mut().flatten() {
+            kv.reset();
+        }
+        for ssm in self.ssm_states.iter_mut().flatten() {
+            ssm.reset();
+        }
+        self.experts_evaluated = 0;
+        self.experts_skipped = 0;
+        self.tokens_processed = 0;
+    }
+}
+
+/// Owned FP32 buffers for small sensitive Mamba/SSM layer parameters (`conv1d`, `x_proj`, `dt_proj`, `A_log`, `D`).
+#[derive(Debug, Clone)]
+struct OwnedSsmLayerWeights {
+    conv_weight: Vec<f32>,
+    conv_bias: Option<Vec<f32>>,
+    x_proj_weight: Vec<f32>,
+    dt_proj_weight: Vec<f32>,
+    dt_proj_bias: Option<Vec<f32>>,
+    a_log: Vec<f32>,
+    d_skip: Vec<f32>,
+    d_inner: usize,
+    d_conv: usize,
+    d_state: usize,
+    dt_rank: usize,
+}
+
+impl OwnedSsmLayerWeights {
+    fn as_ref(&self) -> SsmWeights<'_> {
+        SsmWeights {
+            conv_weight: &self.conv_weight,
+            conv_bias: self.conv_bias.as_deref(),
+            x_proj_weight: &self.x_proj_weight,
+            dt_proj_weight: &self.dt_proj_weight,
+            dt_proj_bias: self.dt_proj_bias.as_deref(),
+            a_log: &self.a_log,
+            d_skip: &self.d_skip,
+            dt_rank: self.dt_rank,
+        }
+    }
+}
+
+/// End-to-end generation result and genuine runtime telemetry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GenerationResult {
+    /// Decoded generated text.
+    pub text: String,
+    /// Generated token IDs.
+    pub token_ids: Vec<u32>,
+    /// Number of prompt tokens evaluated during prefill.
+    pub prompt_tokens: usize,
+    /// Number of new tokens autoregressively generated.
+    pub generated_tokens: usize,
+    /// Measured time-to-first-token in milliseconds (prefill + first decode sample).
+    pub ttft_ms: f64,
+    /// Measured total wall-clock generation time in milliseconds.
+    pub total_ms: f64,
+    /// Measured generation throughput in generated tokens per second.
+    pub tokens_per_sec: f64,
+    /// Fraction of model weight parameters active per token (`< 1.0` for Sparse MoE).
+    pub active_param_ratio: f64,
+    /// Total MoE experts evaluated during prefill + decode.
+    pub experts_evaluated: u64,
+    /// Total MoE experts skipped by sparse top-k routing during prefill + decode.
+    pub experts_skipped: u64,
+    /// Peak Attention KV-cache memory footprint in bytes (`0` for pure Mamba SSM).
+    pub kv_cache_bytes: usize,
+    /// Persistent Mamba/SSM recurrent state memory footprint in bytes ($O(1)$).
+    pub ssm_state_bytes: usize,
+    /// Termination reason (`"stop"`, `"length"`, or `"cancelled"`).
+    pub finish_reason: String,
+}
+
+/// Native zero-copy `.nexus` v1 inference engine.
+pub struct NexusEngine {
+    file: NexusFile,
+    tokenizer: RuntimeTokenizer,
+    hardware: HardwareProfile,
+    tier_plan: TierPlan,
+    /// Pre-loaded tiny 1D RMSNorm vectors keyed by canonical tensor name.
+    norm_cache: HashMap<String, Vec<f32>>,
+    /// Pre-loaded sensitive SSM parameters indexed by layer position in `manifest.layers`.
+    ssm_weights: HashMap<usize, OwnedSsmLayerWeights>,
+}
+
+impl NexusEngine {
+    /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
+    /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path to the `.nexus` v1 binary model.
+    /// * `ram_budget_mb` - Optional explicit RAM budget in MiB for [`TierPlanner`].
+    ///
+    /// # Security
+    /// Delegates header bounds and FIPS 180-4 manifest SHA-256 verification to
+    /// [`NexusFile::open`] before inspecting any tensors (`CWE-125`, `NIST SC-13`).
+    pub fn load(path: impl AsRef<Path>, ram_budget_mb: Option<u64>) -> Result<Self> {
+        let file = NexusFile::open(path)?;
+        let hardware = HardwareProfile::probe_cached();
+        let tier_plan = TierPlanner::plan(&hardware, ram_budget_mb, file.manifest());
+        let tokenizer = RuntimeTokenizer::from_manifest(
+            &file.manifest().tokenizer,
+            file.manifest().architecture.vocab_size,
+        );
+
+        let arch = &file.manifest().architecture;
+        if arch.hidden_size == 0 || arch.vocab_size == 0 {
+            return Err(RuntimeError::Format(format!(
+                "invalid model dimensions: hidden_size={}, vocab_size={}",
+                arch.hidden_size, arch.vocab_size
+            )));
+        }
+
+        // Pre-load small 1D RMSNorm vectors (each is only `hidden_size * 4` bytes).
+        let mut norm_cache = HashMap::new();
+        if file.tensor_entry("output_norm.weight").is_some() {
+            norm_cache.insert(
+                "output_norm.weight".to_string(),
+                file.read_tensor_f32("output_norm.weight")?,
+            );
+        }
+
+        let mut ssm_weights = HashMap::new();
+        for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
+            for role in ["attn_norm", "ffn_norm", "ssm_norm"] {
+                if let Some(tname) = layer.tensors.get(role) {
+                    if !norm_cache.contains_key(tname) {
+                        norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
+                    }
+                }
+            }
+            if layer.kind == LayerKind::MambaSsm {
+                let sw = load_ssm_layer_weights(&file, layer)?;
+                ssm_weights.insert(layer_pos, sw);
+            }
+        }
+
+        Ok(Self {
+            file,
+            tokenizer,
+            hardware,
+            tier_plan,
+            norm_cache,
+            ssm_weights,
+        })
+    }
+
+    /// Returns the underlying zero-copy [`NexusFile`].
+    pub fn file(&self) -> &NexusFile {
+        &self.file
+    }
+
+    /// Returns the verified [`NexusManifest`].
+    pub fn manifest(&self) -> &NexusManifest {
+        self.file.manifest()
+    }
+
+    /// Returns the loaded [`RuntimeTokenizer`].
+    pub fn tokenizer(&self) -> &RuntimeTokenizer {
+        &self.tokenizer
+    }
+
+    /// Returns the probed [`HardwareProfile`].
+    pub fn hardware(&self) -> &HardwareProfile {
+        &self.hardware
+    }
+
+    /// Returns the computed [`TierPlan`].
+    pub fn tier_plan(&self) -> &TierPlan {
+        &self.tier_plan
+    }
+
+    /// Allocates a fresh [`InferenceState`] with KV caches ONLY for Attention layers
+    /// and persistent $O(1)$ [`SsmLayerState`]s ONLY for `MambaSsm` layers.
+    pub fn new_state(&self) -> Result<InferenceState> {
+        let arch = &self.file.manifest().architecture;
+        let kv_stride = arch.num_kv_heads.saturating_mul(arch.head_dim);
+
+        let mut kv_caches = Vec::with_capacity(self.file.manifest().layers.len());
+        let mut ssm_states = Vec::with_capacity(self.file.manifest().layers.len());
+
+        for (layer_pos, layer) in self.file.manifest().layers.iter().enumerate() {
+            match layer.kind {
+                LayerKind::AttentionMlp | LayerKind::AttentionMoe => {
+                    if kv_stride == 0 {
+                        return Err(RuntimeError::Format(
+                            "attention layer present but num_kv_heads * head_dim == 0".into(),
+                        ));
+                    }
+                    kv_caches.push(Some(KvLayerCache::new(kv_stride)));
+                    ssm_states.push(None);
+                }
+                LayerKind::MambaSsm => {
+                    let sw = self.ssm_weights.get(&layer_pos).ok_or_else(|| {
+                        RuntimeError::Format(format!(
+                            "missing SSM weights for layer {}",
+                            layer.index
+                        ))
+                    })?;
+                    kv_caches.push(None);
+                    ssm_states.push(Some(SsmLayerState::new(
+                        sw.d_inner,
+                        sw.d_conv,
+                        sw.d_state,
+                    )?));
+                }
+            }
+        }
+
+        Ok(InferenceState {
+            kv_caches,
+            ssm_states,
+            experts_evaluated: 0,
+            experts_skipped: 0,
+            tokens_processed: 0,
+        })
+    }
+
+    /// Executes one genuine autoregressive forward pass for `token_id` at sequence
+    /// position `pos`, updating `state` in place and returning FP32 logits `[vocab_size]`.
+    ///
+    /// All 2D linear projections execute zero-copy directly against `memmap2` slices.
+    ///
+    /// # Security
+    /// Bounds-checks `token_id < vocab_size` and `pos < max_seq_len` (`CWE-125`, `CWE-400`).
+    pub fn forward_token(
+        &self,
+        token_id: u32,
+        pos: usize,
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
+        let manifest = self.file.manifest();
+        let arch = &manifest.architecture;
+        let hidden_size = arch.hidden_size;
+        let vocab_size = arch.vocab_size;
+
+        if (token_id as usize) >= vocab_size {
+            return Err(RuntimeError::InvalidInput(format!(
+                "token_id {token_id} out of range for vocab_size {vocab_size}"
+            )));
+        }
+        if pos >= arch.max_seq_len {
+            return Err(RuntimeError::InvalidInput(format!(
+                "sequence position {pos} exceeds max_seq_len {}",
+                arch.max_seq_len
+            )));
+        }
+        if state.kv_caches.len() != manifest.layers.len()
+            || state.ssm_states.len() != manifest.layers.len()
+        {
+            return Err(RuntimeError::InvalidInput(
+                "InferenceState layer count does not match model manifest".into(),
+            ));
+        }
+
+        // 1. Embedding lookup (zero-copy single-row extraction from `token_embd.weight`).
+        let mut hidden = vec![0.0f32; hidden_size];
+        embed_lookup(&self.file, token_id, &mut hidden)?;
+
+        let mut norm_buf = vec![0.0f32; hidden_size];
+        let mut proj_buf = vec![0.0f32; hidden_size];
+
+        // 2. Iterate heterogeneous layer graph (`AttentionMlp`, `AttentionMoe`, `MambaSsm`).
+        for (layer_pos, layer) in manifest.layers.iter().enumerate() {
+            match layer.kind {
+                LayerKind::AttentionMlp => {
+                    self.run_attention_block(
+                        layer,
+                        layer_pos,
+                        pos,
+                        &mut hidden,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        state,
+                    )?;
+                    self.run_dense_mlp_block(layer, &mut hidden, &mut norm_buf, &mut proj_buf)?;
+                }
+                LayerKind::AttentionMoe => {
+                    self.run_attention_block(
+                        layer,
+                        layer_pos,
+                        pos,
+                        &mut hidden,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        state,
+                    )?;
+                    self.run_sparse_moe_block(
+                        layer,
+                        &mut hidden,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        state,
+                    )?;
+                }
+                LayerKind::MambaSsm => {
+                    self.run_mamba_ssm_block(
+                        layer,
+                        layer_pos,
+                        &mut hidden,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        state,
+                    )?;
+                }
+            }
+        }
+
+        // 3. Final RMSNorm.
+        let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
+            RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
+        })?;
+        rmsnorm(&hidden, out_norm, arch.rms_norm_eps, &mut norm_buf)?;
+
+        // 4. LM head projection (`output.weight` or tied `token_embd.weight`) -> logits [vocab_size].
+        let lm_head_name = if !arch.tie_word_embeddings
+            && self.file.tensor_entry("output.weight").is_some()
+        {
+            "output.weight"
+        } else {
+            "token_embd.weight"
+        };
+        let mut logits = vec![0.0f32; vocab_size];
+        matvec_tensor(&self.file, lm_head_name, &norm_buf, &mut logits)?;
+
+        state.tokens_processed += 1;
+        Ok(logits)
+    }
+
+    /// Executes the GQA self-attention block with RoPE and KV-cache update + residual.
+    #[allow(clippy::too_many_arguments)]
+    fn run_attention_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let n_q = arch.num_attention_heads;
+        let n_kv = arch.num_kv_heads;
+        let head_dim = arch.head_dim;
+        let q_dim = n_q * head_dim;
+        let kv_dim = n_kv * head_dim;
+
+        let attn_norm_name = require_role(layer, "attn_norm")?;
+        let attn_norm = self.get_norm(attn_norm_name)?;
+        rmsnorm(hidden, attn_norm, arch.rms_norm_eps, norm_buf)?;
+
+        let mut q = vec![0.0f32; q_dim];
+        let mut k = vec![0.0f32; kv_dim];
+        let mut v = vec![0.0f32; kv_dim];
+
+        matvec_tensor(&self.file, require_role(layer, "q_proj")?, norm_buf, &mut q)?;
+        matvec_tensor(&self.file, require_role(layer, "k_proj")?, norm_buf, &mut k)?;
+        matvec_tensor(&self.file, require_role(layer, "v_proj")?, norm_buf, &mut v)?;
+
+        if arch.rope_interleaved {
+            rope_inplace_interleaved(&mut q, n_q, head_dim, pos, arch.rope_theta)?;
+            rope_inplace_interleaved(&mut k, n_kv, head_dim, pos, arch.rope_theta)?;
+        } else {
+            rope_inplace(&mut q, n_q, head_dim, pos, arch.rope_theta)?;
+            rope_inplace(&mut k, n_kv, head_dim, pos, arch.rope_theta)?;
+        }
+
+        let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index))
+        })?;
+        kv_cache.append(&k, &v)?;
+
+        let mut attn_out = vec![0.0f32; q_dim];
+        gqa_attention_step(
+            &q,
+            &kv_cache.k,
+            &kv_cache.v,
+            kv_cache.seq_len,
+            n_q,
+            n_kv,
+            head_dim,
+            &mut attn_out,
+        )?;
+
+        matvec_tensor(
+            &self.file,
+            require_role(layer, "o_proj")?,
+            &attn_out,
+            proj_buf,
+        )?;
+        for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *h += p;
+        }
+        Ok(())
+    }
+
+    /// Executes the dense SwiGLU MLP block + residual.
+    fn run_dense_mlp_block(
+        &self,
+        layer: &LayerDescriptor,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let ffn_norm_name = require_role(layer, "ffn_norm")?;
+        let ffn_norm = self.get_norm(ffn_norm_name)?;
+        rmsnorm(hidden, ffn_norm, arch.rms_norm_eps, norm_buf)?;
+
+        let gate_name = require_role(layer, "gate_proj")?;
+        let up_name = require_role(layer, "up_proj")?;
+        let down_name = require_role(layer, "down_proj")?;
+
+        let inter = self.tensor_out_rows(gate_name)?;
+        let mut gate = vec![0.0f32; inter];
+        let mut up = vec![0.0f32; inter];
+        let mut swiglu = vec![0.0f32; inter];
+
+        matvec_tensor(&self.file, gate_name, norm_buf, &mut gate)?;
+        matvec_tensor(&self.file, up_name, norm_buf, &mut up)?;
+        swiglu_elementwise(&gate, &up, &mut swiglu)?;
+        matvec_tensor(&self.file, down_name, &swiglu, proj_buf)?;
+
+        for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *h += p;
+        }
+        Ok(())
+    }
+
+    /// Executes TRUE sparse Top-k Mixture-of-Experts routing: ONLY evaluates
+    /// `expert.{e}.{gate,up,down}_proj` for the selected `top_k` experts,
+    /// skipping all inactive experts in both compute and memory access.
+    fn run_sparse_moe_block(
+        &self,
+        layer: &LayerDescriptor,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let ffn_norm_name = require_role(layer, "ffn_norm")?;
+        let ffn_norm = self.get_norm(ffn_norm_name)?;
+        rmsnorm(hidden, ffn_norm, arch.rms_norm_eps, norm_buf)?;
+
+        let router_name = require_role(layer, "router")?;
+        let num_experts = self.tensor_out_rows(router_name)?;
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .min(num_experts)
+            .max(1);
+
+        let mut router_logits = vec![0.0f32; num_experts];
+        matvec_tensor(&self.file, router_name, norm_buf, &mut router_logits)?;
+
+        let selected = moe_topk_select(&router_logits, top_k);
+        let evaluated = selected.len() as u64;
+        let skipped = (num_experts.saturating_sub(selected.len())) as u64;
+        state.experts_evaluated = state.experts_evaluated.saturating_add(evaluated);
+        state.experts_skipped = state.experts_skipped.saturating_add(skipped);
+
+        let mut moe_accum = vec![0.0f32; hidden.len()];
+
+        // TRUE sparse execution: inactive expert weight tensors are never touched!
+        for (expert_idx, weight) in selected {
+            let gate_role = format!("expert.{expert_idx}.gate_proj");
+            let up_role = format!("expert.{expert_idx}.up_proj");
+            let down_role = format!("expert.{expert_idx}.down_proj");
+
+            let gate_name = require_role(layer, &gate_role)?;
+            let up_name = require_role(layer, &up_role)?;
+            let down_name = require_role(layer, &down_role)?;
+
+            let inter = self.tensor_out_rows(gate_name)?;
+            let mut gate = vec![0.0f32; inter];
+            let mut up = vec![0.0f32; inter];
+            let mut swiglu = vec![0.0f32; inter];
+
+            matvec_tensor(&self.file, gate_name, norm_buf, &mut gate)?;
+            matvec_tensor(&self.file, up_name, norm_buf, &mut up)?;
+            swiglu_elementwise(&gate, &up, &mut swiglu)?;
+            matvec_tensor(&self.file, down_name, &swiglu, proj_buf)?;
+
+            for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
+                *acc += weight * v;
+            }
+        }
+
+        for (h, &m) in hidden.iter_mut().zip(moe_accum.iter()) {
+            *h += m;
+        }
+        Ok(())
+    }
+
+    /// Executes a genuine Mamba Selective State-Space Model (SSM) layer with
+    /// persistent $O(1)$ recurrent state (`conv_state`, `ssm_state`) + residual.
+    fn run_mamba_ssm_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        proj_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let ssm_norm_name = require_role(layer, "ssm_norm")?;
+        let ssm_norm = self.get_norm(ssm_norm_name)?;
+        rmsnorm(hidden, ssm_norm, arch.rms_norm_eps, norm_buf)?;
+
+        let sw = self.ssm_weights.get(&layer_pos).ok_or_else(|| {
+            RuntimeError::Format(format!("missing SSM weights for layer {}", layer.index))
+        })?;
+        let ssm_state = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing SSM state for layer {}", layer.index))
+        })?;
+
+        let d_inner = sw.d_inner;
+        let mut xz = vec![0.0f32; 2 * d_inner];
+        matvec_tensor(&self.file, require_role(layer, "in_proj")?, norm_buf, &mut xz)?;
+        let (x_branch, z_branch) = xz.split_at(d_inner);
+
+        let mut ssm_out = vec![0.0f32; d_inner];
+        ssm_step(x_branch, z_branch, &sw.as_ref(), ssm_state, &mut ssm_out)?;
+
+        matvec_tensor(
+            &self.file,
+            require_role(layer, "out_proj")?,
+            &ssm_out,
+            proj_buf,
+        )?;
+        for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *h += p;
+        }
+        Ok(())
+    }
+
+    /// Runs full prompt prefill and autoregressive token generation, streaming
+    /// each newly sampled token through `on_token(token_id, piece)`.
+    ///
+    /// Returning `false` from `on_token` cancels generation cleanly.
+    ///
+    /// # Security
+    /// Enforces `MAX_PROMPT_BYTES` (`128 KiB`) and `GenParams::validate()` (`CWE-400`).
+    pub fn generate<F>(
+        &self,
+        prompt: &str,
+        params: &GenParams,
+        mut on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        // SECURITY: Bound prompt byte length and sampling limits (CWE-400, NIST SC-5).
+        if prompt.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(format!(
+                "prompt length {} bytes exceeds safety limit {} bytes",
+                prompt.len(),
+                MAX_PROMPT_BYTES
+            )));
+        }
+        params.validate()?;
+
+        let arch = &self.file.manifest().architecture;
+        let mut prompt_ids = self.tokenizer.encode(prompt, true);
+        if prompt_ids.is_empty() {
+            prompt_ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
+        }
+        if prompt_ids.len() >= arch.max_seq_len {
+            return Err(RuntimeError::InvalidInput(format!(
+                "prompt length ({} tokens) exceeds model max_seq_len ({})",
+                prompt_ids.len(),
+                arch.max_seq_len
+            )));
+        }
+
+        let start = Instant::now();
+        let mut state = self.new_state()?;
+        let mut sampler = Sampler::new(params.seed);
+
+        // 1. Prompt prefill: feed every prompt token through `forward_token`.
+        let mut last_logits = Vec::new();
+        for (pos, &tok) in prompt_ids.iter().enumerate() {
+            last_logits = self.forward_token(tok, pos, &mut state)?;
+        }
+
+        let max_gen = params
+            .max_tokens
+            .min(arch.max_seq_len.saturating_sub(prompt_ids.len()));
+
+        let mut history = prompt_ids.clone();
+        let mut generated_ids = Vec::with_capacity(max_gen);
+        let mut generated_text = String::new();
+        let mut ttft_ms = 0.0f64;
+        let mut finish_reason = "length".to_string();
+        let eos_id = self.tokenizer.eos_token_id();
+
+        // 2. Autoregressive decode loop.
+        for step in 0..max_gen {
+            let next_tok = sampler.sample(&last_logits, &history, params)?;
+            if step == 0 {
+                ttft_ms = start.elapsed().as_secs_f64() * 1000.0;
+            }
+
+            if Some(next_tok) == eos_id {
+                finish_reason = "stop".to_string();
+                break;
+            }
+
+            let piece = self.tokenizer.decode_token(next_tok);
+            generated_ids.push(next_tok);
+            history.push(next_tok);
+            generated_text.push_str(&piece);
+
+            // Check stop sequences before streaming further.
+            let mut hit_stop = false;
+            for stop in &params.stop_sequences {
+                if !stop.is_empty() && generated_text.ends_with(stop.as_str()) {
+                    let trim_len = generated_text.len() - stop.len();
+                    generated_text.truncate(trim_len);
+                    finish_reason = "stop".to_string();
+                    hit_stop = true;
+                    break;
+                }
+            }
+            if hit_stop {
+                break;
+            }
+
+            if !on_token(next_tok, &piece) {
+                finish_reason = "cancelled".to_string();
+                break;
+            }
+
+            // Compute logits for the next step unless this was the final requested token.
+            if step + 1 < max_gen {
+                let next_pos = prompt_ids.len() + step;
+                last_logits = self.forward_token(next_tok, next_pos, &mut state)?;
+            }
+        }
+
+        let total_ms = start.elapsed().as_secs_f64() * 1000.0;
+        if ttft_ms == 0.0 {
+            ttft_ms = total_ms;
+        }
+        let tokens_per_sec = if total_ms > 0.0 {
+            (generated_ids.len() as f64) / (total_ms / 1000.0)
+        } else {
+            0.0
+        };
+
+        Ok(GenerationResult {
+            text: generated_text,
+            generated_tokens: generated_ids.len(),
+            token_ids: generated_ids,
+            prompt_tokens: prompt_ids.len(),
+            ttft_ms,
+            total_ms,
+            tokens_per_sec,
+            active_param_ratio: self.tier_plan.active_param_ratio,
+            experts_evaluated: state.experts_evaluated,
+            experts_skipped: state.experts_skipped,
+            kv_cache_bytes: state.kv_cache_bytes(),
+            ssm_state_bytes: state.ssm_state_bytes(),
+            finish_reason,
+        })
+    }
+
+    /// Formats `messages` via the embedded chat template and runs [`Self::generate`].
+    pub fn generate_chat<F>(
+        &self,
+        messages: &[ChatMessageInput],
+        params: &GenParams,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        let prompt = self.tokenizer.format_chat(messages);
+        self.generate(&prompt, params, on_token)
+    }
+
+    fn get_norm(&self, tensor_name: &str) -> Result<&[f32]> {
+        self.norm_cache.get(tensor_name).map(Vec::as_slice).ok_or_else(|| {
+            RuntimeError::Format(format!("missing norm tensor '{tensor_name}'"))
+        })
+    }
+
+    fn tensor_out_rows(&self, tensor_name: &str) -> Result<usize> {
+        let entry = self.file.tensor_entry(tensor_name).ok_or_else(|| {
+            RuntimeError::Format(format!("missing required tensor '{tensor_name}'"))
+        })?;
+        if entry.shape.len() != 2 || entry.shape[0] == 0 {
+            return Err(RuntimeError::Format(format!(
+                "expected 2D tensor for '{tensor_name}', got shape {:?}",
+                entry.shape
+            )));
+        }
+        Ok(entry.shape[0])
+    }
+}
+
+/// Zero-copy matrix-vector product `out = W * x` dispatching across all 5 `.nexus`
+/// tensor dtypes directly against `memmap2` slices.
+///
+/// # Security
+/// Validates 2D tensor shape parity (`out.len() == rows`, `x.len() == cols`) prior
+/// to dispatching to Track 2 SIMD/scalar kernels (`CWE-125`).
+pub fn matvec_tensor(
+    nf: &NexusFile,
+    tensor_name: &str,
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<()> {
+    let entry = nf.tensor_entry(tensor_name).ok_or_else(|| {
+        RuntimeError::Format(format!("tensor '{tensor_name}' not found in .nexus file"))
+    })?;
+    if entry.shape.len() != 2 {
+        return Err(RuntimeError::Format(format!(
+            "matvec tensor '{tensor_name}' must be 2D, got shape {:?}",
+            entry.shape
+        )));
+    }
+    let rows = entry.shape[0];
+    let cols = entry.shape[1];
+    if x.len() != cols || out.len() != rows {
+        return Err(RuntimeError::Format(format!(
+            "matvec shape mismatch for '{tensor_name}': W=[{rows},{cols}], x={}, out={}",
+            x.len(),
+            out.len()
+        )));
+    }
+
+    match entry.dtype {
+        NexusTensorDtype::Ternary2BitGrouped => {
+            let (scales_bytes, packed, group_size) = nf.tensor_ternary_slices(entry)?;
+            matmul_packed_bytes(rows, cols, group_size, scales_bytes, packed, x, out)?;
+        }
+        NexusTensorDtype::F32 => {
+            let raw = nf.tensor_bytes(entry)?;
+            #[cfg(target_endian = "little")]
+            if let Ok(weights_f32) = bytemuck::try_cast_slice::<u8, f32>(raw) {
+                matvec_f32(rows, cols, weights_f32, x, out)?;
+                return Ok(());
+            }
+            if raw.len() != rows * cols * 4 {
+                return Err(RuntimeError::Format(format!(
+                    "F32 tensor '{tensor_name}' byte length mismatch: expected {}, got {}",
+                    rows * cols * 4,
+                    raw.len()
+                )));
+            }
+            let weights_f32: Vec<f32> = raw
+                .chunks_exact(4)
+                .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                .collect();
+            matvec_f32(rows, cols, &weights_f32, x, out)?;
+        }
+        NexusTensorDtype::F16 => {
+            let raw = nf.tensor_bytes(entry)?;
+            matvec_f16(rows, cols, raw, x, out)?;
+        }
+        NexusTensorDtype::Q8_0 => {
+            let raw = nf.tensor_bytes(entry)?;
+            matvec_q8_0(rows, cols, raw, x, out)?;
+        }
+        NexusTensorDtype::Q4_0 => {
+            let raw = nf.tensor_bytes(entry)?;
+            matvec_q4_0(rows, cols, raw, x, out)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Zero-copy single-row embedding lookup from `token_embd.weight`, supporting
+/// all 5 `.nexus` tensor dtypes (`F32`, `F16`, `Q8_0`, `Q4_0`, `Ternary2BitGrouped`).
+///
+/// # Security
+/// Strictly bounds-checks `token_id < vocab_size` and byte slice ranges (`CWE-125`, `CWE-190`).
+pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()> {
+    let entry = nf.tensor_entry("token_embd.weight").ok_or_else(|| {
+        RuntimeError::Format("missing required tensor 'token_embd.weight'".into())
+    })?;
+    if entry.shape.len() != 2 {
+        return Err(RuntimeError::Format(format!(
+            "token_embd.weight must be 2D, got {:?}",
+            entry.shape
+        )));
+    }
+    let vocab_size = entry.shape[0];
+    let cols = entry.shape[1];
+    let row = token_id as usize;
+    if row >= vocab_size {
+        return Err(RuntimeError::InvalidInput(format!(
+            "token_id {row} >= vocab_size {vocab_size}"
+        )));
+    }
+    if out.len() != cols {
+        return Err(RuntimeError::Format(format!(
+            "embedding output len {} != hidden_size {cols}",
+            out.len()
+        )));
+    }
+
+    match entry.dtype {
+        NexusTensorDtype::F32 => {
+            let raw = nf.tensor_bytes(entry)?;
+            let row_bytes = cols
+                .checked_mul(4)
+                .ok_or_else(|| RuntimeError::Format("F32 embed row overflow".into()))?;
+            let start = row
+                .checked_mul(row_bytes)
+                .ok_or_else(|| RuntimeError::Format("F32 embed offset overflow".into()))?;
+            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
+                RuntimeError::Format("F32 embedding row out of bounds".into())
+            })?;
+            for (dst, chunk) in out.iter_mut().zip(slice.chunks_exact(4)) {
+                *dst = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+            }
+        }
+        NexusTensorDtype::F16 => {
+            let raw = nf.tensor_bytes(entry)?;
+            let row_bytes = cols
+                .checked_mul(2)
+                .ok_or_else(|| RuntimeError::Format("F16 embed row overflow".into()))?;
+            let start = row
+                .checked_mul(row_bytes)
+                .ok_or_else(|| RuntimeError::Format("F16 embed offset overflow".into()))?;
+            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
+                RuntimeError::Format("F16 embedding row out of bounds".into())
+            })?;
+            for (dst, chunk) in out.iter_mut().zip(slice.chunks_exact(2)) {
+                *dst = f16_to_f32(u16::from_le_bytes([chunk[0], chunk[1]]));
+            }
+        }
+        NexusTensorDtype::Q8_0 => {
+            if cols % 32 != 0 {
+                return Err(RuntimeError::Format(format!(
+                    "Q8_0 embedding cols ({cols}) must be multiple of 32"
+                )));
+            }
+            let raw = nf.tensor_bytes(entry)?;
+            let blocks = cols / 32;
+            let row_bytes = blocks * 34;
+            let start = row * row_bytes;
+            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
+                RuntimeError::Format("Q8_0 embedding row out of bounds".into())
+            })?;
+            for b in 0..blocks {
+                let blk = &slice[b * 34..(b + 1) * 34];
+                let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+                for j in 0..32 {
+                    out[b * 32 + j] = (blk[2 + j] as i8 as f32) * d;
+                }
+            }
+        }
+        NexusTensorDtype::Q4_0 => {
+            if cols % 32 != 0 {
+                return Err(RuntimeError::Format(format!(
+                    "Q4_0 embedding cols ({cols}) must be multiple of 32"
+                )));
+            }
+            let raw = nf.tensor_bytes(entry)?;
+            let blocks = cols / 32;
+            let row_bytes = blocks * 18;
+            let start = row * row_bytes;
+            let slice = raw.get(start..start + row_bytes).ok_or_else(|| {
+                RuntimeError::Format("Q4_0 embedding row out of bounds".into())
+            })?;
+            for b in 0..blocks {
+                let blk = &slice[b * 18..(b + 1) * 18];
+                let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+                for j in 0..16 {
+                    let byte = blk[2 + j];
+                    out[b * 32 + j] = ((byte & 0x0f) as i32 - 8) as f32 * d;
+                    out[b * 32 + j + 16] = ((byte >> 4) as i32 - 8) as f32 * d;
+                }
+            }
+        }
+        NexusTensorDtype::Ternary2BitGrouped => {
+            let (scales_bytes, packed, group_size) = nf.tensor_ternary_slices(entry)?;
+            let groups_per_row = cols.div_ceil(group_size);
+            let row_packed_bytes = cols.div_ceil(4);
+            let p_start = row * row_packed_bytes;
+            let row_p = packed.get(p_start..p_start + row_packed_bytes).ok_or_else(|| {
+                RuntimeError::Format("Ternary embedding row packed slice out of bounds".into())
+            })?;
+            for g in 0..groups_per_row {
+                let s_off = (row * groups_per_row + g) * 4;
+                let sb = scales_bytes.get(s_off..s_off + 4).ok_or_else(|| {
+                    RuntimeError::Format("Ternary embedding scale out of bounds".into())
+                })?;
+                let alpha = f32::from_le_bytes([sb[0], sb[1], sb[2], sb[3]]);
+                let c_start = g * group_size;
+                let c_end = (c_start + group_size).min(cols);
+                for c in c_start..c_end {
+                    let code = (row_p[c >> 2] >> ((c & 3) * 2)) & 0b11;
+                    let tv = TernaryValue::from_two_bit_code(code);
+                    out[c] = (tv as i8 as f32) * alpha;
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn require_role<'a>(layer: &'a LayerDescriptor, role: &str) -> Result<&'a str> {
+    layer.tensors.get(role).map(String::as_str).ok_or_else(|| {
+        RuntimeError::Format(format!(
+            "layer {} ({:?}) missing required tensor role '{role}'",
+            layer.index, layer.kind
+        ))
+    })
+}
+
+fn load_ssm_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<OwnedSsmLayerWeights> {
+    let arch = &nf.manifest().architecture;
+    let conv_name = require_role(layer, "conv1d_weight")?;
+    let x_proj_name = require_role(layer, "x_proj")?;
+    let dt_proj_name = require_role(layer, "dt_proj_weight")?;
+    let a_log_name = require_role(layer, "a_log")?;
+    let d_skip_name = require_role(layer, "d_skip")?;
+
+    let conv_entry = nf
+        .tensor_entry(conv_name)
+        .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{conv_name}'")))?;
+    let a_log_entry = nf
+        .tensor_entry(a_log_name)
+        .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{a_log_name}'")))?;
+    let dt_entry = nf
+        .tensor_entry(dt_proj_name)
+        .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{dt_proj_name}'")))?;
+
+    let d_inner = layer
+        .ssm_d_inner
+        .or(arch.ssm_d_inner)
+        .or_else(|| a_log_entry.shape.first().copied())
+        .ok_or_else(|| RuntimeError::Format("unable to determine SSM d_inner".into()))?;
+    let d_conv = layer
+        .ssm_d_conv
+        .or(arch.ssm_d_conv)
+        .or_else(|| conv_entry.shape.last().copied())
+        .ok_or_else(|| RuntimeError::Format("unable to determine SSM d_conv".into()))?;
+    let d_state = layer
+        .ssm_d_state
+        .or(arch.ssm_d_state)
+        .or_else(|| a_log_entry.shape.get(1).copied())
+        .ok_or_else(|| RuntimeError::Format("unable to determine SSM d_state".into()))?;
+    let dt_rank = layer
+        .ssm_dt_rank
+        .or(arch.ssm_dt_rank)
+        .or_else(|| dt_entry.shape.get(1).copied())
+        .ok_or_else(|| RuntimeError::Format("unable to determine SSM dt_rank".into()))?;
+
+    let conv_weight = nf.read_tensor_f32(conv_name)?;
+    let conv_bias = match layer.tensors.get("conv1d_bias") {
+        Some(name) => Some(nf.read_tensor_f32(name)?),
+        None => None,
+    };
+    let x_proj_weight = nf.read_tensor_f32(x_proj_name)?;
+    let dt_proj_weight = nf.read_tensor_f32(dt_proj_name)?;
+    let dt_proj_bias = match layer.tensors.get("dt_proj_bias") {
+        Some(name) => Some(nf.read_tensor_f32(name)?),
+        None => None,
+    };
+    let a_log = nf.read_tensor_f32(a_log_name)?;
+    let d_skip = nf.read_tensor_f32(d_skip_name)?;
+
+    Ok(OwnedSsmLayerWeights {
+        conv_weight,
+        conv_bias,
+        x_proj_weight,
+        dt_proj_weight,
+        dt_proj_bias,
+        a_log,
+        d_skip,
+        d_inner,
+        d_conv,
+        d_state,
+        dt_rank,
+    })
+}

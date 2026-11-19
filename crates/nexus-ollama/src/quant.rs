@@ -1,0 +1,760 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/quant.rs
+// Purpose: GGML tensor type table (31 formats), exact block geometry, 21-format
+//          block dequantizers (F32/F16/BF16/Q4_0..Q8_1/Q2_K..Q8_K/IQ4_NL/IQ4_XS),
+//          and Q8_0/Q4_0 encoders for `.nexus` compilation.
+// Inputs/Outputs: Dequantizes untrusted GGML tensor byte slices to FP32 and
+//                 quantizes FP32 vectors into GGML Q8_0 / Q4_0 blocks.
+// Trust Boundaries: Untrusted quantized weight blobs mapped from GGUF files.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Information Input Validation).
+//   - OWASP ASVS L2 V5.1 (Input Validation): Explicit block alignment and slice
+//     length verification before indexing.
+//   - CWE-125 (Out-of-bounds Read prevention): `data.len() < need` rejected.
+//   - CWE-190 (Integer Overflow): Checked multiplication in `GgmlType::byte_size`.
+//   - CWE-369 (Divide By Zero prevention): Safe zero-scale handling in encoders.
+// Dependencies: `crate::error`.
+// =============================================================================
+
+//! GGML tensor types, block geometry and dequantization.
+
+use crate::error::{fmt_err, Error, Result};
+
+/// IEEE half -> f32.
+pub fn f16_to_f32(h: u16) -> f32 {
+    let sign = ((h >> 15) & 1) as u32;
+    let exp = ((h >> 10) & 0x1f) as u32;
+    let man = (h & 0x3ff) as u32;
+    let bits = if exp == 0 {
+        if man == 0 {
+            sign << 31
+        } else {
+            // subnormal: normalise
+            let mut e = 127 - 15 + 1;
+            let mut m = man;
+            while m & 0x400 == 0 {
+                m <<= 1;
+                e -= 1;
+            }
+            (sign << 31) | ((e as u32) << 23) | ((m & 0x3ff) << 13)
+        }
+    } else if exp == 31 {
+        (sign << 31) | (0xff << 23) | (man << 13)
+    } else {
+        (sign << 31) | ((exp + 127 - 15) << 23) | (man << 13)
+    };
+    f32::from_bits(bits)
+}
+
+/// f32 -> IEEE half, round to nearest even.
+pub fn f32_to_f16(f: f32) -> u16 {
+    let x = f.to_bits();
+    let sign = ((x >> 16) & 0x8000) as u16;
+    let exp = ((x >> 23) & 0xff) as i32;
+    let man = x & 0x7f_ffff;
+    if exp == 0xff {
+        return sign | 0x7c00 | if man != 0 { 0x200 } else { 0 };
+    }
+    let e = exp - 127 + 15;
+    if e >= 31 {
+        return sign | 0x7c00;
+    }
+    if e <= 0 {
+        if e < -10 {
+            return sign;
+        }
+        let m = man | 0x80_0000;
+        let shift = (14 - e) as u32;
+        let mut h = (m >> shift) as u16;
+        let rem = m & ((1 << shift) - 1);
+        let half = 1 << (shift - 1);
+        if rem > half || (rem == half && (h & 1) == 1) {
+            h += 1;
+        }
+        return sign | h;
+    }
+    let mut h = sign | ((e as u16) << 10) | ((man >> 13) as u16);
+    let rem = man & 0x1fff;
+    if rem > 0x1000 || (rem == 0x1000 && (h & 1) == 1) {
+        h += 1; // may carry into exponent: correct
+    }
+    h
+}
+
+/// bf16 -> f32.
+pub fn bf16_to_f32(b: u16) -> f32 {
+    f32::from_bits((b as u32) << 16)
+}
+
+/// GGML tensor element types.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(non_camel_case_types, missing_docs)]
+pub enum GgmlType {
+    F32,
+    F16,
+    Q4_0,
+    Q4_1,
+    Q5_0,
+    Q5_1,
+    Q8_0,
+    Q8_1,
+    Q2_K,
+    Q3_K,
+    Q4_K,
+    Q5_K,
+    Q6_K,
+    Q8_K,
+    IQ2_XXS,
+    IQ2_XS,
+    IQ3_XXS,
+    IQ1_S,
+    IQ4_NL,
+    IQ3_S,
+    IQ2_S,
+    IQ4_XS,
+    I8,
+    I16,
+    I32,
+    I64,
+    F64,
+    IQ1_M,
+    BF16,
+    TQ1_0,
+    TQ2_0,
+}
+
+/// All types, for iteration.
+pub const ALL_TYPES: [GgmlType; 31] = [
+    GgmlType::F32,
+    GgmlType::F16,
+    GgmlType::Q4_0,
+    GgmlType::Q4_1,
+    GgmlType::Q5_0,
+    GgmlType::Q5_1,
+    GgmlType::Q8_0,
+    GgmlType::Q8_1,
+    GgmlType::Q2_K,
+    GgmlType::Q3_K,
+    GgmlType::Q4_K,
+    GgmlType::Q5_K,
+    GgmlType::Q6_K,
+    GgmlType::Q8_K,
+    GgmlType::IQ2_XXS,
+    GgmlType::IQ2_XS,
+    GgmlType::IQ3_XXS,
+    GgmlType::IQ1_S,
+    GgmlType::IQ4_NL,
+    GgmlType::IQ3_S,
+    GgmlType::IQ2_S,
+    GgmlType::IQ4_XS,
+    GgmlType::I8,
+    GgmlType::I16,
+    GgmlType::I32,
+    GgmlType::I64,
+    GgmlType::F64,
+    GgmlType::IQ1_M,
+    GgmlType::BF16,
+    GgmlType::TQ1_0,
+    GgmlType::TQ2_0,
+];
+
+impl GgmlType {
+    /// GGUF numeric id.
+    pub fn id(self) -> u32 {
+        use GgmlType::*;
+        match self {
+            F32 => 0,
+            F16 => 1,
+            Q4_0 => 2,
+            Q4_1 => 3,
+            Q5_0 => 6,
+            Q5_1 => 7,
+            Q8_0 => 8,
+            Q8_1 => 9,
+            Q2_K => 10,
+            Q3_K => 11,
+            Q4_K => 12,
+            Q5_K => 13,
+            Q6_K => 14,
+            Q8_K => 15,
+            IQ2_XXS => 16,
+            IQ2_XS => 17,
+            IQ3_XXS => 18,
+            IQ1_S => 19,
+            IQ4_NL => 20,
+            IQ3_S => 21,
+            IQ2_S => 22,
+            IQ4_XS => 23,
+            I8 => 24,
+            I16 => 25,
+            I32 => 26,
+            I64 => 27,
+            F64 => 28,
+            IQ1_M => 29,
+            BF16 => 30,
+            TQ1_0 => 34,
+            TQ2_0 => 35,
+        }
+    }
+
+    /// From GGUF numeric id.
+    pub fn from_id(id: u32) -> Result<Self> {
+        ALL_TYPES
+            .iter()
+            .copied()
+            .find(|t| t.id() == id)
+            .ok_or_else(|| Error::Unsupported(format!("unknown ggml type id {id}")))
+    }
+
+    /// Canonical name (e.g. `Q4_K`).
+    pub fn name(self) -> &'static str {
+        use GgmlType::*;
+        match self {
+            F32 => "F32",
+            F16 => "F16",
+            Q4_0 => "Q4_0",
+            Q4_1 => "Q4_1",
+            Q5_0 => "Q5_0",
+            Q5_1 => "Q5_1",
+            Q8_0 => "Q8_0",
+            Q8_1 => "Q8_1",
+            Q2_K => "Q2_K",
+            Q3_K => "Q3_K",
+            Q4_K => "Q4_K",
+            Q5_K => "Q5_K",
+            Q6_K => "Q6_K",
+            Q8_K => "Q8_K",
+            IQ2_XXS => "IQ2_XXS",
+            IQ2_XS => "IQ2_XS",
+            IQ3_XXS => "IQ3_XXS",
+            IQ1_S => "IQ1_S",
+            IQ4_NL => "IQ4_NL",
+            IQ3_S => "IQ3_S",
+            IQ2_S => "IQ2_S",
+            IQ4_XS => "IQ4_XS",
+            I8 => "I8",
+            I16 => "I16",
+            I32 => "I32",
+            I64 => "I64",
+            F64 => "F64",
+            IQ1_M => "IQ1_M",
+            BF16 => "BF16",
+            TQ1_0 => "TQ1_0",
+            TQ2_0 => "TQ2_0",
+        }
+    }
+
+    /// Parse canonical name.
+    pub fn from_name(n: &str) -> Option<Self> {
+        ALL_TYPES.iter().copied().find(|t| t.name() == n)
+    }
+
+    /// (elements per block, bytes per block).
+    pub fn block(self) -> (usize, usize) {
+        use GgmlType::*;
+        match self {
+            F32 => (1, 4),
+            F16 | BF16 | I16 => (1, 2),
+            I8 => (1, 1),
+            I32 => (1, 4),
+            I64 | F64 => (1, 8),
+            Q4_0 | IQ4_NL => (32, 18),
+            Q4_1 => (32, 20),
+            Q5_0 => (32, 22),
+            Q5_1 => (32, 24),
+            Q8_0 => (32, 34),
+            Q8_1 => (32, 36),
+            Q2_K => (256, 84),
+            Q3_K => (256, 110),
+            Q4_K => (256, 144),
+            Q5_K => (256, 176),
+            Q6_K => (256, 210),
+            Q8_K => (256, 292),
+            IQ2_XXS => (256, 66),
+            IQ2_XS => (256, 74),
+            IQ3_XXS => (256, 98),
+            IQ1_S => (256, 50),
+            IQ3_S => (256, 110),
+            IQ2_S => (256, 82),
+            IQ4_XS => (256, 136),
+            IQ1_M => (256, 56),
+            TQ1_0 => (256, 54),
+            TQ2_0 => (256, 66),
+        }
+    }
+
+    /// Bytes needed to store `n` elements.
+    pub fn byte_size(self, n: usize) -> Result<usize> {
+        let (be, bb) = self.block();
+        if n % be != 0 {
+            return fmt_err(format!(
+                "{} element count {n} not a multiple of block size {be}",
+                self.name()
+            ));
+        }
+        (n / be)
+            .checked_mul(bb)
+            .ok_or_else(|| Error::Format("tensor size overflow".into()))
+    }
+
+    /// Whether [`dequantize`] supports this type.
+    pub fn can_dequantize(self) -> bool {
+        use GgmlType::*;
+        !matches!(
+            self,
+            IQ2_XXS | IQ2_XS | IQ3_XXS | IQ1_S | IQ3_S | IQ2_S | IQ1_M | TQ1_0 | TQ2_0 | I64
+        )
+    }
+}
+
+const IQ4_NL_VALUES: [i8; 16] = [
+    -127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113,
+];
+
+#[inline]
+fn h(b: &[u8], o: usize) -> f32 {
+    f16_to_f32(u16::from_le_bytes([b[o], b[o + 1]]))
+}
+
+fn scale_min_k4(j: usize, q: &[u8]) -> (u8, u8) {
+    if j < 4 {
+        (q[j] & 63, q[j + 4] & 63)
+    } else {
+        (
+            (q[j + 4] & 0xf) | ((q[j - 4] >> 6) << 4),
+            (q[j + 4] >> 4) | ((q[j] >> 6) << 4),
+        )
+    }
+}
+
+/// Dequantizes `n` elements of type `ty` from `data` to f32.
+pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
+    use GgmlType::*;
+    let need = ty.byte_size(n)?;
+    if data.len() < need {
+        return fmt_err(format!(
+            "{} data too short: need {need}, have {}",
+            ty.name(),
+            data.len()
+        ));
+    }
+    if !ty.can_dequantize() {
+        return Err(Error::Unsupported(format!(
+            "dequantization of {} is not implemented",
+            ty.name()
+        )));
+    }
+    let mut out = vec![0f32; n];
+    let (be, bb) = ty.block();
+    match ty {
+        F32 => {
+            for i in 0..n {
+                out[i] = f32::from_le_bytes(data[i * 4..i * 4 + 4].try_into().unwrap());
+            }
+        }
+        F64 => {
+            for i in 0..n {
+                out[i] = f64::from_le_bytes(data[i * 8..i * 8 + 8].try_into().unwrap()) as f32;
+            }
+        }
+        F16 => {
+            for i in 0..n {
+                out[i] = h(data, i * 2);
+            }
+        }
+        BF16 => {
+            for i in 0..n {
+                out[i] = bf16_to_f32(u16::from_le_bytes([data[i * 2], data[i * 2 + 1]]));
+            }
+        }
+        I8 => {
+            for i in 0..n {
+                out[i] = data[i] as i8 as f32;
+            }
+        }
+        I16 => {
+            for i in 0..n {
+                out[i] = i16::from_le_bytes([data[i * 2], data[i * 2 + 1]]) as f32;
+            }
+        }
+        I32 => {
+            for i in 0..n {
+                out[i] = i32::from_le_bytes(data[i * 4..i * 4 + 4].try_into().unwrap()) as f32;
+            }
+        }
+        _ => {
+            for bi in 0..n / be {
+                let b = &data[bi * bb..(bi + 1) * bb];
+                let y = &mut out[bi * be..(bi + 1) * be];
+                match ty {
+                    Q4_0 => {
+                        let d = h(b, 0);
+                        for j in 0..16 {
+                            y[j] = ((b[2 + j] & 0xf) as i32 - 8) as f32 * d;
+                            y[j + 16] = ((b[2 + j] >> 4) as i32 - 8) as f32 * d;
+                        }
+                    }
+                    Q4_1 => {
+                        let (d, m) = (h(b, 0), h(b, 2));
+                        for j in 0..16 {
+                            y[j] = (b[4 + j] & 0xf) as f32 * d + m;
+                            y[j + 16] = (b[4 + j] >> 4) as f32 * d + m;
+                        }
+                    }
+                    Q5_0 => {
+                        let d = h(b, 0);
+                        let qh = u32::from_le_bytes(b[2..6].try_into().unwrap());
+                        for j in 0..16 {
+                            let xh0 = ((qh >> j) << 4) & 0x10;
+                            let xh1 = (qh >> (j + 12)) & 0x10;
+                            y[j] = (((b[6 + j] & 0xf) as u32 | xh0) as i32 - 16) as f32 * d;
+                            y[j + 16] = (((b[6 + j] >> 4) as u32 | xh1) as i32 - 16) as f32 * d;
+                        }
+                    }
+                    Q5_1 => {
+                        let (d, m) = (h(b, 0), h(b, 2));
+                        let qh = u32::from_le_bytes(b[4..8].try_into().unwrap());
+                        for j in 0..16 {
+                            let xh0 = ((qh >> j) << 4) & 0x10;
+                            let xh1 = (qh >> (j + 12)) & 0x10;
+                            y[j] = ((b[8 + j] & 0xf) as u32 | xh0) as f32 * d + m;
+                            y[j + 16] = ((b[8 + j] >> 4) as u32 | xh1) as f32 * d + m;
+                        }
+                    }
+                    Q8_0 => {
+                        let d = h(b, 0);
+                        for j in 0..32 {
+                            y[j] = (b[2 + j] as i8) as f32 * d;
+                        }
+                    }
+                    Q8_1 => {
+                        let d = h(b, 0);
+                        for j in 0..32 {
+                            y[j] = (b[4 + j] as i8) as f32 * d;
+                        }
+                    }
+                    IQ4_NL => {
+                        let d = h(b, 0);
+                        for j in 0..16 {
+                            y[j] = d * IQ4_NL_VALUES[(b[2 + j] & 0xf) as usize] as f32;
+                            y[j + 16] = d * IQ4_NL_VALUES[(b[2 + j] >> 4) as usize] as f32;
+                        }
+                    }
+                    IQ4_XS => {
+                        let d = h(b, 0);
+                        let sh = u16::from_le_bytes([b[2], b[3]]) as usize;
+                        let sl = &b[4..8];
+                        let qs = &b[8..136];
+                        for ib in 0..8 {
+                            let ls = (((sl[ib / 2] >> (4 * (ib % 2))) & 0xf) as usize)
+                                | (((sh >> (2 * ib)) & 3) << 4);
+                            let dl = d * (ls as i32 - 32) as f32;
+                            for j in 0..16 {
+                                y[ib * 32 + j] =
+                                    dl * IQ4_NL_VALUES[(qs[ib * 16 + j] & 0xf) as usize] as f32;
+                                y[ib * 32 + j + 16] =
+                                    dl * IQ4_NL_VALUES[(qs[ib * 16 + j] >> 4) as usize] as f32;
+                            }
+                        }
+                    }
+                    Q2_K => {
+                        let scales = &b[0..16];
+                        let qs = &b[16..80];
+                        let d = h(b, 80);
+                        let dmin = h(b, 82);
+                        let mut is = 0;
+                        let mut yi = 0;
+                        for n128 in 0..2 {
+                            let q = &qs[32 * n128..32 * n128 + 32];
+                            for k in 0..4 {
+                                let shift = 2 * k;
+                                for half in 0..2 {
+                                    let sc = scales[is];
+                                    is += 1;
+                                    let dl = d * (sc & 0xf) as f32;
+                                    let ml = dmin * (sc >> 4) as f32;
+                                    for l in 0..16 {
+                                        y[yi] = dl
+                                            * ((q[l + 16 * half] >> shift) & 3) as f32
+                                            - ml;
+                                        yi += 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Q3_K => {
+                        let hm = &b[0..32];
+                        let qs = &b[32..96];
+                        let sc12 = &b[96..108];
+                        let d_all = h(b, 108);
+                        let mut aux = [0u32; 4];
+                        for i in 0..3 {
+                            aux[i] = u32::from_le_bytes(sc12[i * 4..i * 4 + 4].try_into().unwrap());
+                        }
+                        let (k1, k2) = (0x0303_0303u32, 0x0f0f_0f0fu32);
+                        let tmp = aux[2];
+                        aux[2] = ((aux[0] >> 4) & k2) | (((tmp >> 4) & k1) << 4);
+                        aux[3] = ((aux[1] >> 4) & k2) | (((tmp >> 6) & k1) << 4);
+                        aux[0] = (aux[0] & k2) | ((tmp & k1) << 4);
+                        aux[1] = (aux[1] & k2) | (((tmp >> 2) & k1) << 4);
+                        let mut scales = [0i8; 16];
+                        for i in 0..4 {
+                            for k in 0..4 {
+                                scales[i * 4 + k] = aux[i].to_le_bytes()[k] as i8;
+                            }
+                        }
+                        let mut is = 0;
+                        let mut m = 1u8;
+                        let mut yi = 0;
+                        for n128 in 0..2 {
+                            let q = &qs[32 * n128..32 * n128 + 32];
+                            let mut shift = 0;
+                            for _ in 0..4 {
+                                for half in 0..2 {
+                                    let dl = d_all * (scales[is] as i32 - 32) as f32;
+                                    is += 1;
+                                    for l in 0..16 {
+                                        let lo = ((q[l + 16 * half] >> shift) & 3) as i32;
+                                        let sub = if hm[l + 16 * half] & m != 0 { 0 } else { 4 };
+                                        y[yi] = dl * (lo - sub) as f32;
+                                        yi += 1;
+                                    }
+                                }
+                                shift += 2;
+                                m <<= 1;
+                            }
+                        }
+                    }
+                    Q4_K => {
+                        let d = h(b, 0);
+                        let dmin = h(b, 2);
+                        let sc = &b[4..16];
+                        let qs = &b[16..144];
+                        for j in 0..4 {
+                            let q = &qs[32 * j..32 * j + 32];
+                            let (s1, m1) = scale_min_k4(2 * j, sc);
+                            let (s2, m2) = scale_min_k4(2 * j + 1, sc);
+                            let (d1, mm1) = (d * s1 as f32, dmin * m1 as f32);
+                            let (d2, mm2) = (d * s2 as f32, dmin * m2 as f32);
+                            for l in 0..32 {
+                                y[64 * j + l] = d1 * (q[l] & 0xf) as f32 - mm1;
+                                y[64 * j + 32 + l] = d2 * (q[l] >> 4) as f32 - mm2;
+                            }
+                        }
+                    }
+                    Q5_K => {
+                        let d = h(b, 0);
+                        let dmin = h(b, 2);
+                        let sc = &b[4..16];
+                        let qh = &b[16..48];
+                        let qs = &b[48..176];
+                        for j in 0..4 {
+                            let ql = &qs[32 * j..32 * j + 32];
+                            let (u1, u2) = (1u8 << (2 * j), 2u8 << (2 * j));
+                            let (s1, m1) = scale_min_k4(2 * j, sc);
+                            let (s2, m2) = scale_min_k4(2 * j + 1, sc);
+                            let (d1, mm1) = (d * s1 as f32, dmin * m1 as f32);
+                            let (d2, mm2) = (d * s2 as f32, dmin * m2 as f32);
+                            for l in 0..32 {
+                                let a = (ql[l] & 0xf) as u32 + if qh[l] & u1 != 0 { 16 } else { 0 };
+                                let c = (ql[l] >> 4) as u32 + if qh[l] & u2 != 0 { 16 } else { 0 };
+                                y[64 * j + l] = d1 * a as f32 - mm1;
+                                y[64 * j + 32 + l] = d2 * c as f32 - mm2;
+                            }
+                        }
+                    }
+                    Q6_K => {
+                        let ql_all = &b[0..128];
+                        let qh_all = &b[128..192];
+                        let sc_all = &b[192..208];
+                        let d = h(b, 208);
+                        for n128 in 0..2 {
+                            let ql = &ql_all[64 * n128..];
+                            let qh = &qh_all[32 * n128..];
+                            let sc = &sc_all[8 * n128..];
+                            let yy = &mut y[128 * n128..128 * n128 + 128];
+                            for l in 0..32 {
+                                let is = l / 16;
+                                let q1 = ((ql[l] & 0xf) | ((qh[l] & 3) << 4)) as i32 - 32;
+                                let q2 = ((ql[l + 32] & 0xf) | (((qh[l] >> 2) & 3) << 4)) as i32 - 32;
+                                let q3 = ((ql[l] >> 4) | (((qh[l] >> 4) & 3) << 4)) as i32 - 32;
+                                let q4 = ((ql[l + 32] >> 4) | (((qh[l] >> 6) & 3) << 4)) as i32 - 32;
+                                yy[l] = d * (sc[is] as i8) as f32 * q1 as f32;
+                                yy[l + 32] = d * (sc[is + 2] as i8) as f32 * q2 as f32;
+                                yy[l + 64] = d * (sc[is + 4] as i8) as f32 * q3 as f32;
+                                yy[l + 96] = d * (sc[is + 6] as i8) as f32 * q4 as f32;
+                            }
+                        }
+                    }
+                    Q8_K => {
+                        let d = f32::from_le_bytes(b[0..4].try_into().unwrap());
+                        for j in 0..256 {
+                            y[j] = d * (b[4 + j] as i8) as f32;
+                        }
+                    }
+                    _ => unreachable!("handled by can_dequantize"),
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Quantizes f32 values (length multiple of 32) into Q8_0 blocks.
+pub fn quantize_q8_0(x: &[f32]) -> Result<Vec<u8>> {
+    if x.len() % 32 != 0 {
+        return fmt_err("Q8_0 needs a multiple of 32 elements");
+    }
+    let mut out = Vec::with_capacity(x.len() / 32 * 34);
+    for blk in x.chunks(32) {
+        let amax = blk.iter().fold(0f32, |m, v| m.max(v.abs()));
+        let d = amax / 127.0;
+        let id = if d != 0.0 { 1.0 / d } else { 0.0 };
+        out.extend_from_slice(&f32_to_f16(d).to_le_bytes());
+        for v in blk {
+            out.push(((v * id).round().clamp(-127.0, 127.0) as i8) as u8);
+        }
+    }
+    Ok(out)
+}
+
+/// Quantizes f32 values (length multiple of 32) into Q4_0 blocks.
+pub fn quantize_q4_0(x: &[f32]) -> Result<Vec<u8>> {
+    if x.len() % 32 != 0 {
+        return fmt_err("Q4_0 needs a multiple of 32 elements");
+    }
+    let mut out = Vec::with_capacity(x.len() / 32 * 18);
+    for blk in x.chunks(32) {
+        let mut amax = 0f32;
+        let mut mx = 0f32;
+        for &v in blk {
+            if v.abs() > amax {
+                amax = v.abs();
+                mx = v;
+            }
+        }
+        let d = mx / -8.0;
+        let id = if d != 0.0 { 1.0 / d } else { 0.0 };
+        out.extend_from_slice(&f32_to_f16(d).to_le_bytes());
+        for j in 0..16 {
+            let a = ((blk[j] * id + 8.5) as i32).clamp(0, 15) as u8;
+            let b = ((blk[j + 16] * id + 8.5) as i32).clamp(0, 15) as u8;
+            out.push(a | (b << 4));
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f16_roundtrip_and_specials() {
+        for &v in &[0.0f32, 1.0, -2.5, 0.333251953125, 65504.0, 6.1035156e-5, 5.9604645e-8] {
+            assert_eq!(f16_to_f32(f32_to_f16(v)), v, "value {v}");
+        }
+        assert!(f16_to_f32(f32_to_f16(f32::NAN)).is_nan());
+        assert_eq!(f16_to_f32(f32_to_f16(1e9)), f32::INFINITY);
+        assert_eq!(f16_to_f32(0x3c00), 1.0);
+        assert_eq!(f32_to_f16(1.0), 0x3c00);
+    }
+
+    #[test]
+    fn type_table_matches_ggml_block_sizes() {
+        let expect = [
+            (GgmlType::Q4_0, 32, 18),
+            (GgmlType::Q4_1, 32, 20),
+            (GgmlType::Q5_0, 32, 22),
+            (GgmlType::Q5_1, 32, 24),
+            (GgmlType::Q8_0, 32, 34),
+            (GgmlType::Q2_K, 256, 84),
+            (GgmlType::Q3_K, 256, 110),
+            (GgmlType::Q4_K, 256, 144),
+            (GgmlType::Q5_K, 256, 176),
+            (GgmlType::Q6_K, 256, 210),
+            (GgmlType::IQ4_XS, 256, 136),
+        ];
+        for (t, e, b) in expect {
+            assert_eq!(t.block(), (e, b));
+            assert_eq!(GgmlType::from_id(t.id()).unwrap(), t);
+            assert_eq!(GgmlType::from_name(t.name()), Some(t));
+        }
+        assert_eq!(GgmlType::Q4_K.byte_size(512).unwrap(), 288);
+        assert!(GgmlType::Q4_K.byte_size(100).is_err());
+        assert!(GgmlType::from_id(999).is_err());
+    }
+
+    #[test]
+    fn q8_0_roundtrip_is_close() {
+        let x: Vec<f32> = (0..64).map(|i| ((i as f32) * 0.37).sin()).collect();
+        let q = quantize_q8_0(&x).unwrap();
+        let y = dequantize(GgmlType::Q8_0, &q, 64).unwrap();
+        for (a, b) in x.iter().zip(&y) {
+            assert!((a - b).abs() < 0.01);
+        }
+    }
+
+    #[test]
+    fn q4_0_roundtrip_is_close() {
+        let x: Vec<f32> = (0..64).map(|i| ((i as f32) * 0.21).cos()).collect();
+        let q = quantize_q4_0(&x).unwrap();
+        let y = dequantize(GgmlType::Q4_0, &q, 64).unwrap();
+        for (a, b) in x.iter().zip(&y) {
+            assert!((a - b).abs() < 0.13, "{a} vs {b}");
+        }
+    }
+
+    #[test]
+    fn q4_k_hand_built_block() {
+        let mut b = vec![0u8; 144];
+        b[0..2].copy_from_slice(&f32_to_f16(0.5).to_le_bytes()); // d
+        b[2..4].copy_from_slice(&f32_to_f16(0.25).to_le_bytes()); // dmin
+        // scales for sub-blocks 0 and 1: sc=2,m=4 / sc=3,m=1 ; others zero
+        b[4] = 2;
+        b[4 + 1] = 3;
+        b[4 + 4] = 4;
+        b[4 + 5] = 1;
+        b[16] = 0x5a; // low nibble 10 (sub-block 0, l=0), high nibble 5 (sub-block 1, l=0)
+        let y = dequantize(GgmlType::Q4_K, &b, 256).unwrap();
+        assert_eq!(y[0], 0.5 * 2.0 * 10.0 - 0.25 * 4.0);
+        assert_eq!(y[32], 0.5 * 3.0 * 5.0 - 0.25 * 1.0);
+        assert_eq!(y[1], -1.0); // q=0 -> -dmin*m
+    }
+
+    #[test]
+    fn q6_k_hand_built_block() {
+        let mut b = vec![0u8; 210];
+        b[0] = 0x0f; // ql[0] low nibble 15
+        b[128] = 0b10; // qh[0] bits0-1 = 2 => q1 = (15 | 2<<4) - 32 = 15
+        b[192] = 3; // scale 0
+        b[208..210].copy_from_slice(&f32_to_f16(0.5).to_le_bytes());
+        let y = dequantize(GgmlType::Q6_K, &b, 256).unwrap();
+        assert_eq!(y[0], 0.5 * 3.0 * 15.0);
+        // y[32]: ql[32]=0, qh bits2-3 = 0 => q2=-32 with scale index 2 (=0) => 0
+        assert_eq!(y[32], 0.0);
+    }
+
+    #[test]
+    fn q5_0_uses_fifth_bit() {
+        let mut b = vec![0u8; 22];
+        b[0..2].copy_from_slice(&f32_to_f16(1.0).to_le_bytes());
+        b[2..6].copy_from_slice(&1u32.to_le_bytes()); // high bit of element 0
+        b[6] = 0x03;
+        let y = dequantize(GgmlType::Q5_0, &b, 32).unwrap();
+        assert_eq!(y[0], (3 + 16 - 16) as f32);
+        assert_eq!(y[1], -16.0);
+    }
+
+    #[test]
+    fn iq_types_report_unsupported_not_garbage() {
+        let r = dequantize(GgmlType::IQ2_XXS, &[0u8; 66], 256);
+        assert!(matches!(r, Err(Error::Unsupported(_))));
+    }
+
+    #[test]
+    fn short_data_is_rejected() {
+        assert!(dequantize(GgmlType::Q8_0, &[0u8; 10], 32).is_err());
+    }
+}

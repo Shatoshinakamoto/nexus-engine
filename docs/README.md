@@ -20,6 +20,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md`](./specs/00_NEXUS_Master_Context_and_Handoff_Guide.md) | Executive thesis, core bottlenecks (Tool Bloat, Data Dump Overload, Reasoning Drift), 5-pillar architecture, and non-negotiable engineering invariants. |
 | [`docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md`](./specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md) | End-to-end data flow, monorepo directory layout, SQLite DDL schemas, built-in virtual tool JSON contracts, and Track 2 IR/Ternary specifications. |
 | [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](./specs/02_NEXUS_Roadmap_and_Task_Backlog.md) | Phased engineering backlog (`Phase 0` through `Phase 5`) with Definition-of-Done verification criteria. |
+| [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | Binary container specification for `.nexus` v1 unified model format (64-byte aligned, multi-architecture, 1.58-bit grouped ternary + Q4_0/Q8_0/F16). |
 
 ---
 
