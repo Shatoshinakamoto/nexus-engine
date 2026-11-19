@@ -11,6 +11,7 @@ is still pending; do not mark the project release-ready until test evidence is r
 - Corrected `Dockerfile` to copy the actual `nexus-ternary` Cargo binary target.
 - Corrected CI binary staging to require `nexus-proxy`, `nexus-ir`, and `nexus-ternary`; a missing binary now fails staging.
 - Corrected release archives to include the real ternary executable and license/NOTICE files.
+- Added a Docker build + mock-mode health/API smoke job to CI; the release gate now includes container verification.
 - Changed the default Compose mode to deterministic mock mode; real Ollama requires `NEXUS_MOCK_OLLAMA=0`.
 - Added `docs/user-guide/deployment-and-security.md` and linked it from the public docs.
 - Updated the release runbook and changelog to match the corrected behavior.
@@ -117,7 +118,7 @@ inspect DB/logs, fix the implementation — not the test).
    inspection, and kernels, not text generation.
 5. **WGPU falls back to CPU SIMD** on machines without an adapter. That is a
    supported path, not a skipped test.
-6. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all seven jobs (Rust, JS, validation, and four E2E tiers) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
+6. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
 
 ---
 
