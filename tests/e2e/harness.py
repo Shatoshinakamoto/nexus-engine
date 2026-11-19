@@ -41,6 +41,7 @@ import socket
 import sqlite3
 import struct
 import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -1081,16 +1082,20 @@ class E2ETestContext:
         Locates a compiled Rust binary (`nexus-proxy`, `nexus-ir`, `nexus-ternary`) in
         `target/release/<name>` or `target/debug/<name>`.
         """
+        binary_names = [name]
+        if os.name == "nt":
+            binary_names = [f"{name}.exe"]
         candidates = [
-            self.repo_root / "target" / "release" / name,
-            self.repo_root / "target" / "debug" / name,
+            self.repo_root / "target" / profile / binary_name
+            for profile in ("release", "debug")
+            for binary_name in binary_names
         ]
         if name == "nexus-ternary":
+            kernel_names = ["nexus-ternary-kernels.exe"] if os.name == "nt" else ["nexus-ternary-kernels"]
             candidates.extend(
-                [
-                    self.repo_root / "target" / "release" / "nexus-ternary-kernels",
-                    self.repo_root / "target" / "debug" / "nexus-ternary-kernels",
-                ]
+                self.repo_root / "target" / profile / binary_name
+                for profile in ("release", "debug")
+                for binary_name in kernel_names
             )
         for cand in candidates:
             if cand.exists() and cand.is_file() and os.access(cand, os.X_OK):
@@ -1206,8 +1211,13 @@ class E2ETestContext:
         """Executes `python3 research/weight-compiler/compile_weights.py <args>`."""
         script = self.repo_root / "research" / "weight-compiler" / "compile_weights.py"
         assert script.exists(), f"Missing weight compiler script at {script}"
-        venv_py = self.repo_root / ".venv" / "bin" / "python3"
-        python_bin = str(venv_py) if venv_py.exists() else "python3"
+        venv_candidates = (
+            [self.repo_root / ".venv" / "Scripts" / "python.exe"]
+            if os.name == "nt"
+            else [self.repo_root / ".venv" / "bin" / "python3", self.repo_root / ".venv" / "bin" / "python"]
+        )
+        venv_py = next((candidate for candidate in venv_candidates if candidate.exists()), None)
+        python_bin = str(venv_py) if venv_py else sys.executable
         return subprocess.run(
             [python_bin, str(script), *args],
             cwd=str(self.repo_root),
@@ -1259,6 +1269,9 @@ class E2ETestContext:
 
         merged_env = os.environ.copy()
         merged_env["NEXUS_DB_PATH"] = str(target_db)
+        # Opaque-box tests intentionally use deterministic local adapters. This
+        # explicit opt-in must not leak into ordinary proxy startup.
+        merged_env["NEXUS_MOCK_TOOLS"] = "1"
         if mock_ollama:
             merged_env["NEXUS_MOCK_OLLAMA"] = "1"
         if env:

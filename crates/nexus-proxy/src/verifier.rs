@@ -22,6 +22,92 @@ use crate::error::ProxyError;
 /// Core Verifier engine for tool arguments, side effects, and provenance.
 pub struct Verifier;
 
+/// Determine a tool's risk from the server-owned registry, never from a request.
+/// Unknown names are destructive by default; only explicitly-known local read-only
+/// adapters receive a built-in classification in the absence of a registered card.
+pub fn trusted_side_effect_level(tool_name: &str, store: &NexusStore) -> String {
+    let virtual_name = tool_name.trim().strip_prefix("virtual:").unwrap_or(tool_name.trim());
+    match virtual_name {
+        "task.update" => return "write".to_string(),
+        "capability.find" | "artifact.query" | "memory.recall" => return "readonly".to_string(),
+        _ => {}
+    }
+    let registered_card = store.get_tool_card(tool_name).ok().flatten();
+    if let Ok(policy_json) = std::env::var("NEXUS_MCP_TOOL_POLICIES") {
+        if let Ok(policy) = serde_json::from_str::<std::collections::HashMap<String, String>>(&policy_json) {
+            let trusted_level = policy.get(tool_name).or_else(|| {
+                registered_card.as_ref().and_then(|card| policy.get(&card.id))
+            });
+            return match trusted_level.map(|level| level.to_ascii_lowercase()).as_deref() {
+                Some("readonly") => "readonly".to_string(),
+                Some("write") => "write".to_string(),
+                Some("destructive") => "destructive".to_string(),
+                _ => "destructive".to_string(),
+            };
+        }
+        // A malformed configured policy must not fall back to less-trusted data.
+        return "destructive".to_string();
+    }
+    if let Some(card) = registered_card {
+        return card.side_effect_level.to_lowercase();
+    }
+    let name = tool_name.to_ascii_lowercase();
+    let normalized = name.strip_prefix("virtual:").unwrap_or(&name);
+    if ["delete", "drop", "destroy", "remove", "truncate"]
+        .iter()
+        .any(|word| normalized.contains(word))
+    {
+        "destructive".to_string()
+    } else if ["write", "mutation", "insert", "update", "create", "execute"]
+        .iter()
+        .any(|word| normalized.contains(word))
+    {
+        "write".to_string()
+    } else if [
+        "filesystem:read_file",
+        "filesystem:read_env",
+        "filesystem:list_dir",
+        "math:calculate",
+        "math:divide",
+        "postgres:query",
+        "storage:list_exports",
+        "logs:fetch_json_report",
+        "web:search",
+        "capability.find",
+        "artifact.query",
+        "memory.recall",
+    ]
+    .contains(&normalized)
+    {
+        "readonly".to_string()
+    } else {
+        "destructive".to_string()
+    }
+}
+
+/// Server-operator grants are configured outside request data. Exact tool-name
+/// matching avoids wildcard expansion and caller-controlled authorization.
+pub fn trusted_tool_grant(tool_name: &str, level: &str) -> bool {
+    if tool_name.trim().strip_prefix("virtual:").unwrap_or(tool_name.trim()) == "task.update"
+        && level.eq_ignore_ascii_case("write")
+    {
+        return true;
+    }
+    let variable = match level.to_ascii_lowercase().as_str() {
+        "write" => "NEXUS_ALLOW_WRITE_TOOLS",
+        "destructive" => "NEXUS_ALLOW_DESTRUCTIVE_TOOLS",
+        "readonly" => return true,
+        _ => return false,
+    };
+    std::env::var(variable)
+        .map(|list| {
+            list.split(',')
+                .map(str::trim)
+                .any(|allowed| !allowed.is_empty() && allowed == tool_name)
+        })
+        .unwrap_or(false)
+}
+
 impl Verifier {
     /// Creates a new [`Verifier`].
     pub fn new() -> Self {
@@ -48,17 +134,19 @@ impl Verifier {
             allow_destructive,
         )?;
 
-        // 2. Built-in virtual tool specific verification
-        if tool_name == "task.update" {
+        // 2. Built-in virtual tool specific verification. Normalize the legacy
+        // `virtual:` prefix before applying security checks (not just dispatch).
+        let normalized_tool = tool_name.trim().strip_prefix("virtual:").unwrap_or(tool_name.trim());
+        if normalized_tool == "task.update" {
             self.verify_task_update(args, store)?;
             return Ok(());
-        } else if tool_name == "artifact.query" {
+        } else if normalized_tool == "artifact.query" {
             self.verify_artifact_query(args)?;
             return Ok(());
-        } else if tool_name == "capability.find" {
+        } else if normalized_tool == "capability.find" {
             self.verify_capability_find(args)?;
             return Ok(());
-        } else if tool_name == "memory.recall" {
+        } else if normalized_tool == "memory.recall" {
             self.verify_memory_recall(args)?;
             return Ok(());
         }

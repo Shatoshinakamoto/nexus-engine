@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""Run NEXUS Engine language/test gates and package shareable diagnostic evidence.
+
+Cross-platform (Windows, macOS, Linux); only uses Python's standard library.
+Default behavior runs Node/TypeScript, Rust, Python, Tier 5, live bridge, local
+Ollama middleware/conversion/native-inference checks, and all four E2E tiers
+when prerequisites/builds/services succeed. Missing tools become BLOCKED;
+failed gates do not prevent independent gates from continuing.
+
+Usage: python scripts/validate-all.py [--skip-install] [--skip-e2e] [--skip-live-model]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import time
+import traceback
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def command_path(name: str) -> str | None:
+    return shutil.which(name)
+
+
+def first_command(*names: str) -> str | None:
+    for name in names:
+        path = command_path(name)
+        if path:
+            return path
+    return None
+
+
+class ValidationRun:
+    def __init__(self, output: Path, *, stream: bool = True) -> None:
+        self.output = output
+        self.stream = stream
+        self.results: list[dict[str, Any]] = []
+        self.env = os.environ.copy()
+        self.env["RUST_BACKTRACE"] = "1"
+        self.env["NEXUS_E2E_SCRATCH"] = str(output / "scratch" / "e2e_runs")
+
+    def step(
+        self,
+        name: str,
+        args: list[str],
+        *,
+        executable: str | None = None,
+        needs: tuple[str, ...] = (),
+        skip_reason: str | None = None,
+        report: Path | None = None,
+    ) -> str:
+        log_name = f"{len(self.results) + 1:02d}-{name}.log"
+        log_path = self.output / log_name
+        display = [executable or args[0], *args]
+        started = utc_now()
+        start = time.monotonic()
+        failed_needs = [n for n in needs if self.status(n) not in {"passed", "skipped"}]
+
+        if skip_reason:
+            return self.record(name, display, "skipped", 0, started, 0, log_name, skip_reason)
+        if failed_needs:
+            reason = "Prerequisite(s) not passed: " + ", ".join(failed_needs)
+            return self.record(name, display, "blocked", 127, started, 0, log_name, reason)
+
+        if executable is None:
+            resolved = command_path(args[0])
+            command = [resolved, *args[1:]] if resolved else []
+            requested_executable = args[0]
+        else:
+            resolved = executable if Path(executable).is_file() else command_path(executable)
+            command = [resolved, *args] if resolved else []
+            requested_executable = executable
+        if not resolved:
+            reason = f"Required executable not found: {requested_executable}"
+            log_path.write_text(reason + "\n", encoding="utf-8")
+            return self.record(name, display, "blocked", 127, started, 0, log_name, reason)
+        if os.name == "nt" and Path(command[0]).suffix.lower() in {".cmd", ".bat"}:
+            # Windows batch shims (notably npm.cmd) must be invoked through cmd.exe.
+            command = [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/s", "/c", subprocess.list2cmdline(command)]
+        print(f"\n=== {name} ===\n$ {' '.join(command)}", flush=True)
+        try:
+            with log_path.open("w", encoding="utf-8", errors="replace") as log:
+                log.write(f"# Started UTC: {started}\n# Working directory: {ROOT}\n# Command: {' '.join(command)}\n\n")
+                proc = subprocess.Popen(
+                    command,
+                    cwd=ROOT,
+                    env=self.env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    bufsize=1,
+                )
+                assert proc.stdout is not None
+                for line in proc.stdout:
+                    log.write(line)
+                    if self.stream:
+                        print(line, end="", flush=True)
+                code = proc.wait()
+        except OSError as exc:
+            code = 127
+            with log_path.open("a", encoding="utf-8") as log:
+                log.write(f"\nCommand invocation failed: {exc}\n")
+        elapsed = round(time.monotonic() - start, 3)
+        status = "passed" if code == 0 else "failed"
+        details = None
+        if report and report.is_file():
+            try:
+                payload = json.loads(report.read_text(encoding="utf-8-sig"))
+                report_rows = payload.get("results", payload.get("checks", []))
+                if payload.get("status") == "blocked" and not any(
+                    row.get("status") == "failed" for row in report_rows
+                ):
+                    status = "blocked"
+                    details = "Report records unavailable toolchain or live-service prerequisites as blocked."
+                elif payload.get("status") == "failed":
+                    status = "failed"
+            except (OSError, json.JSONDecodeError, AttributeError):
+                pass
+        return self.record(name, display, status, code, started, elapsed, log_name, details)
+
+    def record(
+        self, name: str, command: list[str], status: str, code: int,
+        started: str, elapsed: float, log: str, details: str | None = None,
+    ) -> str:
+        row = {
+            "name": name,
+            "command": command,
+            "status": status,
+            "exit_code": code,
+            "started_at_utc": started,
+            "duration_seconds": elapsed,
+            "log": log,
+        }
+        if details:
+            row["details"] = details
+        log_path = self.output / log
+        if not log_path.exists():
+            log_path.write_text(
+                f"# Status: {status}\n# Exit code: {code}\n"
+                + (f"# Details: {details}\n" if details else ""),
+                encoding="utf-8",
+            )
+        self.results.append(row)
+        print(f"[{status.upper()}] {name} (exit {code}; {elapsed:.3f}s)", flush=True)
+        return status
+
+    def status(self, name: str) -> str:
+        rows = [row for row in self.results if row["name"] == name]
+        return rows[-1]["status"] if rows else "missing"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-root", default="e2e-reports/validation", help="Evidence folder root (default: e2e-reports/validation)")
+    parser.add_argument("--skip-install", action="store_true", help="Do not run npm ci or install Python test dependencies")
+    parser.add_argument("--skip-e2e", action="store_true", help="Skip the full four-tier E2E run; keep fast contract/unit/security gates")
+    parser.add_argument("--skip-live-model", action="store_true", help="Skip local Ollama middleware/conversion/native-inference validation")
+    parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"), help="Local Ollama API URL")
+    parser.add_argument("--models-dir", help="Override Ollama model store path used by nexus-ollama")
+    parser.add_argument("--conversion-policy", choices=["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"], default="q8_0", help="Quantization policy for the live local model compile")
+    parser.add_argument("--no-stream", action="store_true", help="Write full logs without echoing subprocess output to the console")
+    args = parser.parse_args()
+
+    run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
+    output_root = Path(args.output_root)
+    if not output_root.is_absolute():
+        output_root = ROOT / output_root
+    output = output_root / run_id
+    output.mkdir(parents=True, exist_ok=False)
+    runner = ValidationRun(output, stream=not args.no_stream)
+    overall_error: str | None = None
+
+    python_cmd = sys.executable
+    npm = first_command("npm", "npm.cmd")
+    node = first_command("node", "node.exe")
+    cargo = first_command("cargo", "cargo.exe")
+    rustc = first_command("rustc", "rustc.exe")
+    py_launcher = first_command("py", "py.exe")
+
+    env_info = {
+        "generated_at_utc": utc_now(),
+        "platform": platform.platform(),
+        "python": sys.version,
+        "branch": "unknown",
+        "commit": "unknown",
+        "tools": {"python": python_cmd, "node": node, "npm": npm, "rustc": rustc, "cargo": cargo, "py_launcher": py_launcher},
+    }
+
+    try:
+        runner.step("git-branch", ["git", "status", "--short", "--branch"])
+        runner.step("git-commit", ["git", "rev-parse", "HEAD"])
+        if node:
+            runner.step("node-version", ["--version"], executable=node)
+        if npm:
+            runner.step("npm-version", ["--version"], executable=npm or "npm")
+        if rustc:
+            runner.step("rustc-version", ["--version"], executable=rustc)
+        if cargo:
+            runner.step("cargo-version", ["--version"], executable=cargo or "cargo")
+        runner.step("python-version", ["--version"], executable=python_cmd)
+
+        # Node workspace clean install/build/tests and desktop logic tests.
+        if args.skip_install:
+            node_install = "passed" if (ROOT / "node_modules").is_dir() else "blocked"
+            runner.record("npm-ci", [npm or "npm", "ci", "--no-audit", "--no-fund"], "skipped" if node_install == "passed" else "blocked", 0 if node_install == "passed" else 127, utc_now(), 0, "npm-ci.log", "Skipped by --skip-install" if node_install == "passed" else "node_modules is absent.")
+        else:
+            runner.step("npm-ci", ["ci", "--no-audit", "--no-fund"], executable=npm or "npm")
+        runner.step("npm-build", ["run", "build"], executable=npm or "npm", needs=("npm-ci",))
+        runner.step("npm-tests", ["test"], executable=npm or "npm", needs=("npm-ci",))
+        desktop_tests = sorted((ROOT / "desktop/electron/test").glob("*.test.js"))
+        if node and desktop_tests:
+            runner.step("electron-desktop-tests", ["--test", *[str(path.relative_to(ROOT)) for path in desktop_tests]], executable=node)
+        else:
+            runner.record("electron-desktop-tests", [node or "node", "--test", "desktop/electron/test/*.test.js"], "blocked", 127, utc_now(), 0, "electron-desktop-tests.log", "Node or desktop test files unavailable.")
+
+        # Rust formatting, lint, release build, workspace tests and focused policy test.
+        runner.step("rustfmt-check", ["fmt", "--all", "--", "--check"], executable=cargo or "cargo")
+        runner.step("cargo-clippy", ["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"], executable=cargo or "cargo")
+        runner.step("cargo-release-build", ["build", "--release", "--workspace", "--locked"], executable=cargo or "cargo")
+        runner.step("cargo-workspace-tests", ["test", "--workspace", "--locked"], executable=cargo or "cargo")
+        runner.step("tier5-rust-policy", ["test", "--locked", "-p", "nexus-proxy", "tier5_adversarial", "--", "--nocapture"], executable=cargo or "cargo")
+
+        # Python syntax, contracts, coverage and Track 2 CLI fixtures.
+        runner.step("python-compileall", ["-m", "compileall", "-q", "tests/e2e", "tests/security", "research/weight-compiler", "scripts"], executable=python_cmd)
+        runner.step("coverage-audit", ["scripts/coverage-audit.py", "--check"], executable=python_cmd)
+        runner.step("e2e-suite-structure", ["tests/e2e/run_e2e.py", "--validate-suite"], executable=python_cmd)
+
+        venv_python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        if not venv_python.exists():
+            venv_status = runner.step("python-venv-create", ["-m", "venv", ".venv"], executable=python_cmd)
+            if venv_status == "passed" and venv_python.exists():
+                pass
+            else:
+                runner.record("python-venv-create-check", [str(venv_python)], "blocked", 127, utc_now(), 0, "python-venv-create-check.log", "Virtual environment interpreter was not created.")
+        if venv_python.exists():
+            py = str(venv_python)
+            if args.skip_install:
+                deps_status = "passed" if runner.step("python-dependency-imports", ["-c", "import numpy, scipy, safetensors"], executable=py) == "passed" else "blocked"
+            else:
+                pip = ROOT / ".venv" / ("Scripts/pip.exe" if os.name == "nt" else "bin/pip")
+                runner.step("python-track2-dependencies", ["install", "-r", "research/weight-compiler/requirements.txt"], executable=str(pip))
+                deps_status = runner.status("python-track2-dependencies")
+            runner.step("gguf-converter-tests", ["research/converter/test_gguf_reader.py"], executable=py, needs=("python-track2-dependencies",) if not args.skip_install else ())
+            if args.skip_install and deps_status != "passed":
+                # Correct the dependency edge for skip-install runs where imports failed.
+                last = next(row for row in reversed(runner.results) if row["name"] == "gguf-converter-tests")
+                last["status"] = "blocked"
+                last["details"] = "Track 2 Python dependencies unavailable under --skip-install."
+            runner.step("weight-compiler-tests", ["research/weight-compiler/test_compile_weights.py"], executable=py, needs=("python-track2-dependencies",) if not args.skip_install else ())
+            if args.skip_install and deps_status != "passed":
+                last = next(row for row in reversed(runner.results) if row["name"] == "weight-compiler-tests")
+                last["status"] = "blocked"
+                last["details"] = "Track 2 Python dependencies unavailable under --skip-install."
+        else:
+            for test_name in ("gguf-converter-tests", "weight-compiler-tests"):
+                runner.record(test_name, [".venv Python", test_name], "blocked", 127, utc_now(), 0, f"{test_name}.log", "Could not create/find the Python virtual environment.")
+
+        # Tier 5 wrapper writes a machine-readable report; interpret its internal blocked status honestly.
+        tier5_report = output / "tier5-adversarial.json"
+        tier5_runner = venv_python if venv_python.exists() else Path(python_cmd)
+        tier5_name = "tier5-adversarial"
+        tier5_needs = ("npm-ci",) if not args.skip_install else ()
+        runner.step(tier5_name, ["tests/security/run_tier5.py", "--report", str(tier5_report)], executable=str(tier5_runner), needs=tier5_needs, report=tier5_report)
+
+        # The real bridge only runs after fresh successful Node and release builds.
+        runner.step(
+            "rust-gateway-live-integration",
+            ["tests/security/run_gateway_proxy_integration.mjs", str(output)],
+            executable=node or "node",
+            needs=("npm-build", "cargo-release-build"),
+        )
+
+        if args.skip_e2e:
+            runner.record("e2e-four-tiers", [python_cmd, "tests/e2e/run_e2e.py", "--all"], "skipped", 0, utc_now(), 0, "e2e-four-tiers.log", "Skipped by --skip-e2e.")
+        else:
+            e2e_report = output / "e2e-all-tiers.json"
+            runner.step(
+                "e2e-four-tiers",
+                ["tests/e2e/run_e2e.py", "--all", "--json-report", str(e2e_report)],
+                executable=python_cmd,
+                needs=("npm-build", "cargo-release-build"),
+                report=e2e_report,
+            )
+
+        if args.skip_live_model:
+            runner.record("live-ollama-model-validation", [python_cmd, "scripts/live-model-validation.py"], "skipped", 0, utc_now(), 0, "live-ollama-model-validation.log", "Skipped by --skip-live-model.")
+        else:
+            live_output = output / "live-model"
+            live_report = live_output / "live-model-validation.json"
+            live_command = [
+                "scripts/live-model-validation.py",
+                "--ollama-url", args.ollama_url,
+                "--policy", args.conversion_policy,
+                "--output-dir", str(live_output),
+            ]
+            if args.models_dir:
+                live_command.extend(["--models-dir", args.models_dir])
+            runner.step(
+                "live-ollama-model-validation",
+                live_command,
+                executable=python_cmd,
+                needs=("cargo-release-build",),
+                report=live_report,
+            )
+    except KeyboardInterrupt:
+        overall_error = "Validation interrupted by user (Ctrl+C)."
+        print("\nValidation interrupted; preserving completed logs.", file=sys.stderr)
+    except Exception as exc:  # Ensure even runner defects produce a useful bundle.
+        overall_error = f"Runner error: {exc}\n{traceback.format_exc()}"
+        print(overall_error, file=sys.stderr)
+    finally:
+        statuses = [row["status"] for row in runner.results]
+        overall = "failed" if "failed" in statuses or overall_error else "blocked" if "blocked" in statuses else "passed"
+        try:
+            branch_proc = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, capture_output=True, text=True, check=False)
+            commit_proc = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
+            env_info["branch"] = branch_proc.stdout.strip() or "unknown"
+            env_info["commit"] = commit_proc.stdout.strip() or "unknown"
+            env_info["worktree_status"] = subprocess.run(["git", "status", "--short"], cwd=ROOT, capture_output=True, text=True, check=False).stdout
+        except OSError:
+            pass
+        summary = {
+            "suite": "NEXUS Engine all-language validation bundle",
+            "status": overall,
+            "generated_at_utc": utc_now(),
+            "repository": env_info,
+            "results": runner.results,
+            "notes": [
+                "This bundle contains test output and generated JSON reports, not source files or environment-variable dumps.",
+                "Large converted .nexus model files and generated SQLite databases are kept in the raw run directory and intentionally excluded from the ZIP; summary.json records the converted model path, size, and SHA-256.",
+                "BLOCKED means a required tool or prerequisite was unavailable; inspect the matching log and result details.",
+                "Review logs before sharing in case local tooling or test output printed private data. Never add .env files, credentials, or unrelated files.",
+            ],
+            **({"runner_error": overall_error} if overall_error else {}),
+        }
+        (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        readme = f"""NEXUS Engine validation evidence\nRun: {run_id}\nStatus: {overall}\nBranch: {env_info['branch']}\nCommit: {env_info['commit']}\n\nAttach this ZIP to the Arena conversation for diagnosis. It includes summary.json,\nper-command logs, Tier 5 JSON, and any generated E2E/live integration reports.\nLarge converted .nexus files and local SQLite state remain beside this ZIP but are omitted from it.\nReview logs for private output before sharing. No environment variables are dumped.\n"""
+        (output / "ATTACH-THIS-BUNDLE.txt").write_text(readme, encoding="utf-8")
+        archive = output_root / f"{run_id}.zip"
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+            for path in sorted(output.rglob("*")):
+                if path.is_file() and path.suffix.lower() not in {".nexus", ".db", ".db-wal", ".db-shm"}:
+                    zf.write(path, path.relative_to(output))
+        print(f"\nOverall validation status: {overall.upper()}")
+        print(f"Evidence directory: {output}")
+        print(f"Attach this archive: {archive}")
+
+    if overall_error:
+        return 130 if "interrupted" in overall_error.lower() else 2
+    return 0 if overall == "passed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

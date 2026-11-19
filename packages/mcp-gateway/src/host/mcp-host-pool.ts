@@ -88,6 +88,7 @@ export interface ManagedMcpServer {
   client?: Client;
   transport?: StdioClientTransport | SSEClientTransport;
   connected: boolean;
+  connecting?: Promise<ToolCard[]>;
   tools: Map<string, ToolCard>;
 }
 
@@ -125,6 +126,9 @@ export class McpHostPool {
    * @security Enforces server allow-list before accepting configuration (CWE-284).
    */
   public registerServer(name: string, options: ServerConnectionOptions): void {
+    if ([...this.servers.keys()].some((registered) => registered.toLowerCase() === name.toLowerCase())) {
+      throw new Error(`MCP server '${name}' is already registered`);
+    }
     if (!this.allowList.isServerAllowed(name)) {
       throw new Error(`Security violation: MCP server '${name}' is not authorized by allow-list (CWE-284)`);
     }
@@ -148,7 +152,19 @@ export class McpHostPool {
     if (!entry) {
       throw new Error(`Server '${name}' is not registered`);
     }
+    if (entry.connected && entry.client) return [...entry.tools.values()];
+    if (entry.connecting) return entry.connecting;
 
+    const connecting = this.connectServerEntry(name, entry);
+    entry.connecting = connecting;
+    try {
+      return await connecting;
+    } finally {
+      if (entry.connecting === connecting) entry.connecting = undefined;
+    }
+  }
+
+  private async connectServerEntry(name: string, entry: ManagedMcpServer): Promise<ToolCard[]> {
     // Initialize MCP Client
     const client = new Client(
       {
@@ -173,31 +189,40 @@ export class McpHostPool {
       transport = new SSEClientTransport(new URL(entry.options.url));
     }
 
-    await client.connect(transport);
-    entry.client = client;
-    entry.transport = transport;
-    entry.connected = true;
+    try {
+      await client.connect(transport, { timeout: 25_000, maxTotalTimeout: 25_000 });
 
-    // Discover tools
-    const toolsResult = await client.listTools();
-    const compiledCards: ToolCard[] = [];
-
-    for (const rawTool of (toolsResult.tools || [])) {
-      // SECURITY: Check tool allow-list (CWE-863)
-      if (!this.allowList.isToolAllowed(name, rawTool.name)) {
-        continue;
+      // Discover and compile before publishing the connection as available. A
+      // failed handshake/discovery must not leave a half-connected entry that
+      // can accept calls or leak a child process/socket.
+      const toolsResult = await client.listTools(undefined, { timeout: 25_000, maxTotalTimeout: 25_000 });
+      const compiledCards: ToolCard[] = [];
+      for (const rawTool of (toolsResult.tools || [])) {
+        // SECURITY: Check tool allow-list (CWE-863)
+        if (!this.allowList.isToolAllowed(name, rawTool.name)) continue;
+        compiledCards.push(compileToolCard(name, rawTool as McpToolDefinition));
       }
-
-      const card = compileToolCard(name, rawTool as McpToolDefinition);
-      entry.tools.set(card.tool_name, card);
-      compiledCards.push(card);
 
       if (this.store) {
-        this.store.upsertToolCard(card);
+        for (const card of compiledCards) this.store.upsertToolCard(card);
       }
+      entry.tools = new Map(compiledCards.map((card) => [card.tool_name, card]));
+      entry.client = client;
+      entry.transport = transport;
+      entry.connected = true;
+      return compiledCards;
+    } catch (error) {
+      entry.connected = false;
+      entry.client = undefined;
+      entry.transport = undefined;
+      entry.tools.clear();
+      try {
+        await client.close();
+      } catch {
+        // Preserve the original connect/discovery error.
+      }
+      throw error;
     }
-
-    return compiledCards;
   }
 
   /**
@@ -252,7 +277,8 @@ export class McpHostPool {
   public async callTool(
     serverName: string,
     toolName: string,
-    args: Record<string, unknown> = {}
+    args: Record<string, unknown> = {},
+    requestOptions: { signal?: AbortSignal; timeoutMs?: number } = {},
   ): Promise<unknown> {
     // 1. Resolve a connected, registered server before allocating rate-limit state.
     const entry = this.servers.get(serverName);
@@ -282,9 +308,14 @@ export class McpHostPool {
     // the tool. Arguments are not logged or persisted by this method.
 
     // 5. Execute tool call via MCP SDK Client.
+    const timeoutMs = requestOptions.timeoutMs ?? 25_000;
     const result = await entry.client.callTool({
       name: toolName,
       arguments: args,
+    }, undefined, {
+      signal: requestOptions.signal,
+      timeout: timeoutMs,
+      maxTotalTimeout: timeoutMs,
     });
 
     // 6. Redact the result before returning it to the model/client so secrets
@@ -292,11 +323,23 @@ export class McpHostPool {
     return this.redactSecrets ? SecretRedactor.redactObject(result) : result;
   }
 
+  /** Returns discovered ToolCards from currently registered servers. */
+  public listTools(): ToolCard[] {
+    return [...this.servers.values()].flatMap((entry) => [...entry.tools.values()]);
+  }
+
   /**
    * Disconnects all active MCP server connections.
    */
   public async close(): Promise<void> {
     for (const entry of this.servers.values()) {
+      if (entry.connecting) {
+        try {
+          await entry.connecting;
+        } catch {
+          // A failed in-progress connection already performs its own cleanup.
+        }
+      }
       if (entry.connected && entry.client) {
         try {
           await entry.client.close();

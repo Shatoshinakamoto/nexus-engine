@@ -29,9 +29,11 @@ python3 tests/e2e/run_e2e.py --validate-suite
 make validate
 ```
 
-This checks registration counts, per-feature coverage, AST non-triviality, and
-the mandatory `CLAUDE.md` file headers. It runs in about one second and is safe
-in CI before any build.
+The Python command checks registration counts, per-feature coverage, AST
+non-triviality, and mandatory `CLAUDE.md` headers. `make validate` also runs the
+GGUF reader and weight-compiler CLI integration tests; the latter requires the
+Track 2 dependencies installed by `scripts/setup-dev.sh`. These checks need no
+Rust binaries and are safe to run before a build.
 
 ## 3. Running the suite
 

@@ -70,19 +70,21 @@ OpenAI-compatible protocols:
 | `GET` | `/api/tags` | Model list passthrough |
 | `GET` | `/health` | Liveness + configuration |
 | `POST` | `/nexus/airlock/ingest` | Archive a tool payload |
-| `POST` | `/nexus/tools/execute` | Run the built-in deterministic tool pipeline (not yet bridged to live MCP servers) |
-| `POST` | `/nexus/workflows/execute` | Run a declarative workflow |
+| `POST` | `/nexus/tools/execute` | Run a registered MCP tool through the configured Gateway, or virtual tools |
+| `POST` | `/nexus/workflows/execute` | Run sequential virtual or Gateway-backed MCP steps (bridge not yet verified) |
 | `GET` | `/nexus/state/summary` | Row counts for the state database |
 
 ### Current integration boundary
 
-The TypeScript MCP Gateway is currently an embeddable library for connecting to
-stdio/SSE MCP servers. It is **not yet hosted as a service or bridged into the
-Rust proxy**. The proxy's `/nexus/tools/execute` route currently uses deterministic
-built-in/mock adapters; filesystem reads/listing require an explicit
-`NEXUS_FS_ROOT`, and built-in write/delete responses are simulations rather than
-disk mutations. Live MCP bridge work remains a release gate in
-[`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
+The MCP Gateway now has a separate Node service lifecycle and an authenticated
+Rust-proxy bridge for registered single-tool calls; see
+[`docs/MCP-GATEWAY.md`](docs/MCP-GATEWAY.md). The Rust side synchronizes the
+Gateway's operator-allowlisted ToolCards at startup, and request-supplied risk or
+approval fields cannot grant execution. Local deterministic adapters require
+explicit `NEXUS_MOCK_TOOLS=1`; they are not real MCP calls. **The Rust bridge has
+not yet been compiled or exercised end-to-end in this workspace** (Cargo is
+unavailable), and Rust-proxy-to-Gateway verification for single calls/workflows
+plus complete runtime coverage remain unverified release gates in [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 Point any Ollama or OpenAI-compatible client at it. See
 [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md).
 
@@ -152,7 +154,7 @@ schema and calibration metrics.
 ## Testing
 
 ```bash
-make validate        # E2E suite contract validation (1 s, no binaries)
+make validate        # coverage + Track 2 Python tests + E2E contract validation (no Rust binaries; .venv required)
 make test            # cargo test --workspace + npm test
 make e2e-report      # all 234 E2E tests + e2e-reports/all.json
 ```
@@ -193,7 +195,7 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | 234-test E2E suite + release hardening | 🔄 IN PROGRESS |
 | M6 | Native model compiler, `.nexus` format and inference runtime | 🔄 IN PROGRESS (implementation present; real-model verification required) |
-| M7 | Live middleware parity, vision and MCP bridge | ⏳ PLANNED / integration verification pending |
+| M7 | Live middleware parity, vision and MCP bridge | 🔄 Gateway service, single-call/workflow bridges implemented; Rust/E2E verification pending |
 | M8 | Studio desktop, comparative reports and full integration | ⏳ PLANNED; Electron shell and graph/catalog UI exist separately |
 | M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |
 | M10 | Persistent large-model feasibility research loop | ⏳ PLANNED (N10) |

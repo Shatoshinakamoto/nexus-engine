@@ -98,7 +98,7 @@ When ToolCards have been registered in the shared SQLite store, NEXUS will:
 - Keep a clean working-memory window
 - Maintain a task graph and episodic memory in SQLite
 
-**MCP integration status:** the TypeScript MCP Gateway is an embeddable library, not a daemon started by the Rust proxy. The proxy's built-in tool-execution endpoint currently uses deterministic mock adapters; it is not yet connected to live stdio/SSE MCP execution. See the [MCP Gateway feature guide](../features/mcp-gateway.md) and the current [release checklist](../../RELEASE_CHECKLIST.md).
+**MCP integration status:** a separate authenticated Node Gateway service and Rust single-tool bridge are implemented on the active work branch; configure them as described in the [MCP Gateway deployment guide](../MCP-GATEWAY.md). The Rust bridge has not yet been compiled or tested end-to-end in this workspace, and Gateway-backed sequential workflows are implemented but remain unverified. Deterministic adapters require explicit `NEXUS_MOCK_TOOLS=1` and are not live MCP execution. See the current [release checklist](../../RELEASE_CHECKLIST.md).
 
 ---
 

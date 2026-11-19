@@ -310,6 +310,8 @@ mod tests {
             "provenance_id": ""
         });
         assert!(verifier.verify_tool_call("task.update", &empty_prov, "write", Some(true), None, None, &store).is_err());
+        // The virtual: alias must undergo the same provenance validation.
+        assert!(verifier.verify_tool_call("virtual:task.update", &empty_prov, "write", Some(true), None, None, &store).is_err());
 
         // Completed with nonexistent provenance fails
         let nonexist_prov = json!({
@@ -319,6 +321,66 @@ mod tests {
             "provenance_id": "ghost-artifact-999"
         });
         assert!(verifier.verify_tool_call("task.update", &nonexist_prov, "write", Some(true), None, None, &store).is_err());
+    }
+
+    #[test]
+    fn tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution() {
+        let store = Arc::new(NexusStore::open_in_memory().unwrap());
+        let airlock = Arc::new(Airlock::new());
+        let cache = Arc::new(ToolCache::new());
+        let failure_memory = Arc::new(FailureMemory::new());
+        let verifier = Arc::new(Verifier::new());
+        assert_eq!(
+            verifier::trusted_side_effect_level("unregistered:operation", &store),
+            "destructive",
+            "unregistered tool names must fail closed"
+        );
+
+        // Caller claims destructive risk and grants itself all approvals for a
+        // read-only tool. Trusted classification remains readonly; the request
+        // fields cannot change its policy.
+        let spoofed_risk = ToolExecuteRequest {
+            tool_call_id: Some("tier5-readonly".into()),
+            session_id: Some("tier5".into()),
+            tool_name: "filesystem:list_dir".into(),
+            args: json!({ "path": "." }),
+            side_effect_level: Some("destructive".into()),
+            idempotency_key: None,
+            server_version: None,
+            approved: Some(true),
+            allow_write: Some(true),
+            allow_destructive: Some(true),
+            ttl: None,
+            mock_output: Some("read-only fixture".into()),
+            simulate_failure: None,
+        };
+        let read_resp = execute_tool_pipeline(
+            spoofed_risk, &store, &airlock, &cache, &failure_memory, &verifier,
+        );
+        assert!(read_resp.success, "caller risk fields must not override server classification");
+
+        // Caller claims readonly risk and self-approves a destructive tool. The
+        // server heuristic still classifies it destructive and default-denies it.
+        let self_approved_delete = ToolExecuteRequest {
+            tool_call_id: Some("tier5-delete".into()),
+            session_id: Some("tier5".into()),
+            tool_name: "filesystem:delete_file".into(),
+            args: json!({ "path": "/production/data.db" }),
+            side_effect_level: Some("readonly".into()),
+            idempotency_key: None,
+            server_version: None,
+            approved: Some(true),
+            allow_write: Some(true),
+            allow_destructive: Some(true),
+            ttl: None,
+            mock_output: Some("must not execute".into()),
+            simulate_failure: None,
+        };
+        let delete_resp = execute_tool_pipeline(
+            self_approved_delete, &store, &airlock, &cache, &failure_memory, &verifier,
+        );
+        assert!(!delete_resp.success, "caller approval must not authorize destructive execution");
+        assert!(delete_resp.error.unwrap_or_default().contains("requires explicit approval"));
     }
 
     #[test]

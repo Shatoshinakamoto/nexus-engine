@@ -1,19 +1,30 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/routes/tools.rs
-// Purpose: Tool execution route handler (Track 1 - Features F-04, F-13, F-14).
-// Security Controls:
-//   - CWE-20 (Improper Input Validation)
-//   - OWASP ASVS L2 V5.1 (Fail-Closed Execution)
+// Purpose: Tool execution route handler with authenticated MCP Gateway bridge.
+// Security: Validates trusted ToolCard policy before dispatch, bounds payloads,
+//          and never forwards caller-controlled risk/approval or mock fields.
 // =============================================================================
 
 use axum::extract::State;
 use axum::response::IntoResponse;
 use axum::Json;
-use serde_json::Value;
+use futures_util::StreamExt;
+use serde::Deserialize;
+use serde_json::{json, Value};
 
+use crate::cache::{canonicalize_json_str, compute_canonical_args_hash, now_epoch_ms};
 use crate::error::ProxyError;
-use crate::executor::{execute_tool_pipeline, ToolExecuteRequest};
+use crate::executor::{execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse};
 use crate::server::AppState;
+use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
+
+const MAX_GATEWAY_REQUEST_BYTES: usize = 256 * 1024;
+const MAX_GATEWAY_RESPONSE_BYTES: usize = 1024 * 1024;
+
+#[derive(Deserialize)]
+struct GatewayToolResponse {
+    result: Value,
+}
 
 /// `POST /nexus/tools/execute` handler.
 pub async fn tools_execute_handler(
@@ -34,6 +45,22 @@ pub async fn tools_execute_handler(
     let req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
 
+    if state.mcp_gateway.is_some() {
+        if let Ok(Some(card)) = state.store.get_tool_card(&req.tool_name) {
+            if req.tool_name.trim() != card.id.as_str() {
+                return Err(ProxyError::Validation(
+                    "Live MCP tool names must use the exact server:tool registry ID".to_string(),
+                ));
+            }
+            return Ok(Json(execute_gateway_tool(req, card, &state).await?));
+        }
+        if !is_virtual_tool(&req.tool_name) {
+            return Err(ProxyError::NotFound(
+                "Tool is not present in the authenticated MCP Gateway registry".to_string(),
+            ));
+        }
+    }
+
     let resp = execute_tool_pipeline(
         req,
         &state.store,
@@ -44,4 +71,128 @@ pub async fn tools_execute_handler(
     );
 
     Ok(Json(resp))
+}
+
+pub(crate) async fn execute_gateway_tool(
+    req: ToolExecuteRequest,
+    card: nexus_store::ToolCard,
+    state: &AppState,
+) -> Result<ToolExecuteResponse, ProxyError> {
+    let gateway = state.mcp_gateway.as_ref().ok_or_else(|| {
+        ProxyError::Internal("MCP Gateway is not configured".to_string())
+    })?;
+    let tool_name = req.tool_name.trim().to_string();
+    let policy_tool_id = card.id.clone();
+    let level = trusted_side_effect_level(&policy_tool_id, &state.store);
+    let trusted_grant = trusted_tool_grant(&policy_tool_id, &level);
+
+    state.verifier.verify_tool_call(
+        &tool_name,
+        &req.args,
+        &level,
+        Some(trusted_grant),
+        Some(trusted_grant),
+        Some(trusted_grant),
+        &state.store,
+    )?;
+
+    let args_json = serde_json::to_vec(&req.args)?;
+    if args_json.len() > MAX_GATEWAY_REQUEST_BYTES {
+        return Err(ProxyError::BadRequest("MCP tool arguments exceed the 256 KiB limit".to_string()));
+    }
+    let call_id = req.tool_call_id.unwrap_or_else(|| format!("mcp_{}", now_epoch_ms()));
+    let args_hash = compute_canonical_args_hash(&req.args);
+    let session_id = req.session_id.unwrap_or_else(|| "default-session".to_string());
+    if state.failure_memory.is_blocked(&session_id, &tool_name, &args_hash) {
+        return Ok(ToolExecuteResponse {
+            tool_call_id: call_id,
+            success: false,
+            summary: "Blocked by failure memory: repeated broken call detected".to_string(),
+            extracted_facts: vec![],
+            error: Some("Blocked by failure memory: repeated broken call detected".to_string()),
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            cache_hit: false,
+            deduplicated: None,
+        });
+    }
+
+    let url = gateway.base_url.join("/v1/tools/call")
+        .map_err(|_| ProxyError::Internal("Invalid MCP Gateway URL".to_string()))?;
+    let response = state.http_client
+        .post(url)
+        .bearer_auth(&gateway.token)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .json(&json!({
+            "server": card.server_name,
+            "tool": card.tool_name,
+            "arguments": req.args.clone(),
+        }))
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream("MCP Gateway request failed or timed out".to_string()))?;
+    if !response.status().is_success() {
+        let message = format!("MCP Gateway returned HTTP {}", response.status());
+        state.failure_memory.record_failure(&session_id, &tool_name, &args_hash, &message, &state.store);
+        return Err(ProxyError::Upstream("MCP Gateway tool execution failed".to_string()));
+    }
+
+    let mut stream = response.bytes_stream();
+    let mut payload = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|_| ProxyError::Upstream("MCP Gateway response stream failed".to_string()))?;
+        if payload.len() + chunk.len() > MAX_GATEWAY_RESPONSE_BYTES {
+            let message = "MCP Gateway response exceeded the 1 MiB limit";
+            state.failure_memory.record_failure(&session_id, &tool_name, &args_hash, message, &state.store);
+            return Err(ProxyError::Upstream(message.to_string()));
+        }
+        payload.extend_from_slice(&chunk);
+    }
+    let gateway_result: GatewayToolResponse = serde_json::from_slice(&payload)
+        .map_err(|_| ProxyError::Upstream("MCP Gateway returned an invalid response".to_string()))?;
+    if gateway_result.result.get("isError").and_then(Value::as_bool) == Some(true) {
+        let message = "MCP server reported a tool execution error";
+        state.failure_memory.record_failure(&session_id, &tool_name, &args_hash, message, &state.store);
+        return Err(ProxyError::Upstream(message.to_string()));
+    }
+
+    let raw_output = if let Some(text) = gateway_result.result.as_str() {
+        text.to_string()
+    } else {
+        gateway_result.result.to_string()
+    };
+    let ttl = req.ttl;
+    let airlock_result = state.airlock.intercept(
+        &tool_name,
+        &canonicalize_json_str(&req.args.to_string()),
+        raw_output.as_bytes(),
+        ttl,
+        &state.store,
+    );
+    let (summary, artifact_id) = match airlock_result {
+        Ok(nexus_airlock::AirlockOutcome::PassThrough { text, .. }) => (text, None),
+        Ok(nexus_airlock::AirlockOutcome::Intercepted { artifact_id, concept_map, .. }) => {
+            (concept_map, Some(artifact_id))
+        }
+        Err(_) => (raw_output, None),
+    };
+
+    Ok(ToolExecuteResponse {
+        tool_call_id: call_id,
+        success: true,
+        summary,
+        extracted_facts: vec![],
+        error: None,
+        raw_artifact_id: artifact_id,
+        next_capabilities: vec![],
+        cache_hit: false,
+        deduplicated: None,
+    })
+}
+
+pub(crate) fn is_virtual_tool(name: &str) -> bool {
+    matches!(
+        name.trim().strip_prefix("virtual:").unwrap_or(name.trim()),
+        "capability.find" | "artifact.query" | "memory.recall" | "task.update"
+    )
 }

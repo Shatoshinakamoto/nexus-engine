@@ -131,6 +131,49 @@ jobs:
           node benchmarks/baseline-runner/dist/index.js --help
 
   # ---------------------------------------------------------------------------
+  # Cross-process: exercise the compiled Rust proxy through the real Node Gateway
+  # ---------------------------------------------------------------------------
+  bridge-integration:
+    name: Rust-Gateway live integration
+    needs: [rust, js]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Node dependencies and build Gateway
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build --workspace @nexus-engine/mcp-gateway
+
+      - name: Download Rust proxy binary
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-binaries
+          path: target/release
+
+      - name: Make proxy executable
+        run: chmod +x target/release/nexus-proxy
+
+      - name: Run live Rust ↔ Gateway security integration
+        run: node tests/security/run_gateway_proxy_integration.mjs e2e-reports/gateway-proxy-integration
+
+      - name: Upload integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-gateway-integration-report
+          path: e2e-reports/gateway-proxy-integration/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
   # Python: syntax + AST suite contract validation (fast gate)
   # ---------------------------------------------------------------------------
   e2e-validate:
@@ -152,11 +195,12 @@ jobs:
       - name: Validate E2E suite structure
         run: python3 tests/e2e/run_e2e.py --validate-suite
 
-      - name: Test GGUF conversion prototype
+      - name: Test Track 2 converter and weight compiler
         run: |
           python3 -m venv .venv
           .venv/bin/pip install --quiet -r research/weight-compiler/requirements.txt
           .venv/bin/python research/converter/test_gguf_reader.py
+          .venv/bin/python research/weight-compiler/test_compile_weights.py
 
   # ---------------------------------------------------------------------------
   # E2E: each tier in its own job so failures are isolated and visible
@@ -278,19 +322,20 @@ jobs:
   release-gate:
     name: Release gate
     if: always()
-    needs: [rust, js, e2e-validate, e2e, container-smoke]
+    needs: [rust, js, bridge-integration, e2e-validate, e2e, container-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate dependency results
         env:
           RUST: ${{ needs.rust.result }}
           JS: ${{ needs.js.result }}
+          BRIDGE: ${{ needs.bridge-integration.result }}
           VALIDATE: ${{ needs.e2e-validate.result }}
           E2E: ${{ needs.e2e.result }}
           CONTAINER: ${{ needs.container-smoke.result }}
         run: |
-          echo "rust=$RUST js=$JS validate=$VALIDATE e2e=$E2E container=$CONTAINER"
-          for result in "$RUST" "$JS" "$VALIDATE" "$E2E" "$CONTAINER"; do
+          echo "rust=$RUST js=$JS bridge=$BRIDGE validate=$VALIDATE e2e=$E2E container=$CONTAINER"
+          for result in "$RUST" "$JS" "$BRIDGE" "$VALIDATE" "$E2E" "$CONTAINER"; do
             if [[ "$result" != "success" ]]; then
               echo "::error::one or more required jobs did not succeed"
               exit 1
