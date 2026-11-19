@@ -82,16 +82,39 @@ def route_inventory() -> list[str]:
 
 
 def cli_inventory() -> list[str]:
+    """Return fully-qualified CLI commands, e.g. ``status``, ``tools register``."""
     index = read(REPO / "packages/nexus-cli/src/index.ts")
-    commands = []
-    for m in re.finditer(r"\.command\('([a-z][a-z0-9 -]*)'\)", index):
-        commands.append(m.group(1).strip())
-    # nested commands are declared as `program.command('tools').command('register')`
-    for mnd in re.finditer(r"\.command\('([a-z][a-z0-9-]*)'\)\s*\.description", index):
-        name = mnd.group(1)
-        if name not in commands:
-            commands.append(name)
-    return sorted(set(commands))
+    parents: dict[str, str] = {}
+    top_level: list[str] = []
+    children: list[str] = []
+
+    # const toolsCmd = program.command('tools') -> parents['toolsCmd'] = 'tools'
+    for m in re.finditer(r"const\s+(\w+)\s*=\s*program\s*\.command\('([a-z][a-z0-9-]*)'\)", index):
+        parents[m.group(1)] = m.group(2)
+    for m in re.finditer(r"program\s*\.command\('([a-z][a-z0-9-]*)'\)", index):
+        top_level.append(m.group(1))
+    for m in re.finditer(r"(\w+)\s*\.command\('([a-z][a-z0-9-]*)'\)", index):
+        parent = parents.get(m.group(1))
+        if parent:
+            children.append(f"{parent} {m.group(2)}")
+    return sorted(set(top_level) | set(children))
+
+
+def primary_doc(paths: list[str]) -> str:
+    """Pick the most specific documentation file for the matrix."""
+    def rank(path: str) -> tuple[int, str]:
+        if "docs/features/" in path:
+            return (0, path)
+        if "docs/user-guide/" in path or "docs/track2/" in path or "docs/commands/" in path:
+            return (1, path)
+        if path.startswith("docs/") and "CHANGELOG" not in path:
+            return (2, path)
+        if path.endswith("README.md"):
+            return (3, path)
+        if "CHANGELOG" in path:
+            return (5, path)
+        return (4, path)
+    return sorted(paths, key=rank)[0]
 
 
 def main() -> int:
@@ -127,7 +150,7 @@ def main() -> int:
                 fid,
                 feature["title"],
                 feature["milestone"],
-                doc_hits[0] if doc_hits else "—",
+                primary_doc(doc_hits) if doc_hits else "—",
                 test_hits[0] if test_hits else "—",
                 str(len(doc_hits) + len(test_hits) + len(code_hits)),
             )
