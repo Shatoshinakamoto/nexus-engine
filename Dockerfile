@@ -58,10 +58,12 @@ RUN python3 -m venv /opt/nexus-venv \
     && /opt/nexus-venv/bin/pip install --no-cache-dir -r /app/research/weight-compiler/requirements.txt
 COPY scripts/run-proxy.sh scripts/run-proxy.sh
 
-# SECURITY: the service runs without root; only /data is writable state.
+# SECURITY: run unprivileged; keep application and Python runtime read-only.
+# Only the dedicated /data volume is writable by the service account.
 RUN useradd --system --uid 10001 --home /app nexus \
     && mkdir -p /data \
-    && chown -R nexus:nexus /app /data /opt/nexus-venv
+    && chown nexus:nexus /data \
+    && chmod -R a-w /app /opt/nexus-venv
 USER nexus
 
 ENV NEXUS_PROXY_HOST=0.0.0.0 \
