@@ -388,7 +388,10 @@ fn configured_filesystem_root() -> Option<PathBuf> {
     std::env::var_os("NEXUS_FS_ROOT").filter(|value| !value.is_empty()).map(PathBuf::from)
 }
 
-/// Provides genuine deterministic execution for common local and mock MCP tools.
+/// Provides deterministic mock execution for common local tool names.
+///
+/// SECURITY: Host filesystem reads/listing are disabled unless `NEXUS_FS_ROOT`
+/// explicitly configures a canonical sandbox. Write/delete adapters remain simulations.
 fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
     match tool_name {
         "filesystem:read_file" => {
