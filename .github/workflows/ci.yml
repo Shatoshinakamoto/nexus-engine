@@ -253,6 +253,9 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11435/api/tags
+          docker exec nexus-engine-ci nexus-ir --help
+          docker exec nexus-engine-ci nexus-ternary --help
+          docker exec nexus-engine-ci python -c "import numpy, scipy, safetensors"
 
       - name: Stop container
         if: always()
