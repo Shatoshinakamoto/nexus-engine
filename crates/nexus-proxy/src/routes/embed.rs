@@ -34,9 +34,9 @@ pub async fn embed_handler(
         Some(Value::String(s)) => vec![s],
         Some(Value::Array(arr)) => arr
             .into_iter()
-            .filter_map(|v| match v {
-                Value::String(s) => Some(s),
-                other => Some(other.to_string()),
+            .map(|v| match v {
+                Value::String(s) => s,
+                other => other.to_string(),
             })
             .collect(),
         Some(other) => vec![other.to_string()],

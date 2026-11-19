@@ -1,6 +1,7 @@
 // =============================================================================
 // File: packages/mcp-gateway/src/host/service.ts
 // Purpose: Standalone, operator-configured MCP Gateway service lifecycle.
+// Security: Uses configured allow-lists and authenticated loopback API (CWE-306).
 // =============================================================================
 
 import { createServer } from 'node:http';

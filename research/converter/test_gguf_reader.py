@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """File: research/converter/test_gguf_reader.py
+Security: Exercises malformed GGUF input handling (CWE-20).
 
 Purpose: Tests for the GGUF reader/dequantiser. Every container used here is
 build by the test itself, so the suite has no external fixtures and runs offline.

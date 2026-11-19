@@ -27,6 +27,7 @@ pub mod error;
 pub mod hardware;
 pub mod sampler;
 pub mod server;
+mod stream;
 pub mod tokenizer;
 
 pub use engine::{

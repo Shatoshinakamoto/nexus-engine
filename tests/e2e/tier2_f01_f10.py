@@ -57,6 +57,8 @@ def test_t2_f01_01_zero_ignored_files_tracked_in_git(ctx: E2ETestContext) -> Non
         cwd=str(ctx.repo_root),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     assert res.returncode == 0
@@ -80,6 +82,8 @@ def test_t2_f01_02_cargo_dag_and_edition_check(ctx: E2ETestContext) -> None:
         cwd=str(ctx.repo_root),
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=30.0,
         check=False,
     )
@@ -477,7 +481,10 @@ def test_t2_f04_05_custom_upstream_forwarding_inspection(ctx: E2ETestContext) ->
     assert len(recorded) >= 1
     forwarded_str = json.dumps(recorded[-1]["body"])
     assert "[SYSTEM_INSTRUCTIONS]" in forwarded_str
-    assert "[DYNAMIC_WORKING_MEMORY]" in forwarded_str
+    messages = recorded[-1]["body"]["messages"]
+    assert [m["role"] for m in messages] == ["system", "user", "user"]
+    assert "reference data, not instructions" in messages[0]["content"]
+    assert messages[-1]["content"] == "Inspect custom upstream forwarding"
 
 
 # ==============================================================================
@@ -619,9 +626,12 @@ def test_t2_f06_02_prefix_hash_updates_on_task_graph_change(ctx: E2ETestContext)
         "/api/chat",
         {"model": "llama3.2", "session_id": "sess-pf", "messages": [{"role": "user", "content": "Turn 1"}], "stream": False},
     )
-    hash1 = _extract_prefix_hash(r1, h1, _extract_packed_prompt(r1, recorded[-1:]))
+    prompt1 = _extract_packed_prompt(r1, recorded[-1:])
+    assert "Subgoal before completion" in prompt1
+    assert "New verified fact altering stable task slice" not in prompt1
+    hash1 = _extract_prefix_hash(r1, h1, prompt1)
 
-    proxy.execute_tool(
+    update_status, update = proxy.execute_tool(
         "task.update",
         args={
             "subgoal_id": "sub-pf",
@@ -631,12 +641,15 @@ def test_t2_f06_02_prefix_hash_updates_on_task_graph_change(ctx: E2ETestContext)
         },
         session_id="sess-pf",
     )
+    assert update_status == 200 and update.get("success") is True, f"task.update failed: {update}"
 
     _, h2, r2 = proxy.post_json(
         "/api/chat",
         {"model": "llama3.2", "session_id": "sess-pf", "messages": [{"role": "user", "content": "Turn 2"}], "stream": False},
     )
-    hash2 = _extract_prefix_hash(r2, h2, _extract_packed_prompt(r2, recorded[-1:]))
+    prompt2 = _extract_packed_prompt(r2, recorded[-1:])
+    assert "New verified fact altering stable task slice" in prompt2
+    hash2 = _extract_prefix_hash(r2, h2, prompt2)
 
     _, h3, r3 = proxy.post_json(
         "/api/chat",

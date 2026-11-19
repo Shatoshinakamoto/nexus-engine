@@ -1235,6 +1235,51 @@ mod tests {
     }
 
     #[test]
+    fn test_prefix_hash_tracks_only_the_correct_session_graph() {
+        let store = NexusStore::open_in_memory().expect("open in-memory store");
+        let node = |id: &str, session: &str, summary: &str| TaskNode {
+            id: id.to_string(),
+            session_id: session.to_string(),
+            node_type: "Subgoal".to_string(),
+            status: "active".to_string(),
+            summary: summary.to_string(),
+            provenance_id: None,
+        };
+        store
+            .upsert_task_node(&node("a", "session-a", "original"))
+            .unwrap();
+        store
+            .upsert_task_node(&node("b", "session-b", "private other session"))
+            .unwrap();
+        let mut packer = ContextPacker::default();
+        let first = packer.pack_prompt("session-a", "first", &store).unwrap();
+        let canonical = format!(
+            "{}\n{}\n{}",
+            first.system_instructions, first.goal_and_constraints, first.stable_task_graph_slice
+        );
+        let mut digest = Sha256::new();
+        digest.update(canonical.as_bytes());
+        assert_eq!(first.prefix_hash, hex::encode(digest.finalize()));
+        assert!(!first
+            .stable_task_graph_slice
+            .contains("private other session"));
+
+        store
+            .upsert_task_node(&node("b", "session-b", "changed other session"))
+            .unwrap();
+        let other_changed = packer.pack_prompt("session-a", "second", &store).unwrap();
+        assert_eq!(first.prefix_hash, other_changed.prefix_hash);
+        store
+            .upsert_task_node(&node("a", "session-a", "updated"))
+            .unwrap();
+        let changed = packer.pack_prompt("session-a", "third", &store).unwrap();
+        assert_ne!(first.prefix_hash, changed.prefix_hash);
+        assert!(changed.stable_task_graph_slice.contains("updated"));
+        let stable = packer.pack_prompt("session-a", "fourth", &store).unwrap();
+        assert_eq!(changed.prefix_hash, stable.prefix_hash);
+    }
+
+    #[test]
     fn test_working_memory_budgeter_preserves_identifiers_paths_code_and_errors() {
         let store = NexusStore::open_in_memory().expect("open in-memory store");
         let mut packer = ContextPacker::default(); // 500-word budget

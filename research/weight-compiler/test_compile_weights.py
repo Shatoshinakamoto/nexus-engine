@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Small integration tests for the Track 2 weight-compiler CLI.
+Security: Exercises compiler input validation (CWE-20).
 
 Run after installing research/weight-compiler/requirements.txt:
   python research/weight-compiler/test_compile_weights.py

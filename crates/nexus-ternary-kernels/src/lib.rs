@@ -29,8 +29,8 @@ pub use grouped::{
 };
 pub use ops::{
     dot_f32, f16_to_f32, f32_to_f16, gqa_attention_step, matvec_f16, matvec_f32, matvec_q4_0,
-    matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved, silu,
-    softmax_inplace, softplus, swiglu_elementwise,
+    matvec_q8_0, moe_topk_select, rmsnorm, rope_inplace, rope_inplace_interleaved,
+    rope_inplace_with_factors, silu, softmax_inplace, softplus, swiglu_elementwise,
 };
 pub use simd::{active_simd_name, has_avx2, has_neon};
 pub use ssm::{ssm_step, SsmLayerState, SsmWeights};

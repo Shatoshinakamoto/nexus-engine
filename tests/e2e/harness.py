@@ -1046,6 +1046,21 @@ class ProxyInstance:
                 self.proc.wait(timeout=2.0)
 
 
+def _proxy_test_env(db_path: Path, mock_ollama: bool, overrides: Optional[Dict[str, str]]) -> Dict[str, str]:
+    """Keep tests independent of ambient mock and operator-grant settings."""
+    env = os.environ.copy()
+    env.update({
+        "NEXUS_DB_PATH": str(db_path),
+        "NEXUS_MOCK_TOOLS": "1",
+        "NEXUS_MOCK_OLLAMA": "1" if mock_ollama else "0",
+        "NEXUS_ALLOW_WRITE_TOOLS": "",
+        "NEXUS_ALLOW_DESTRUCTIVE_TOOLS": "",
+    })
+    if overrides:
+        env.update(overrides)
+    return env
+
+
 class E2ETestContext:
     """
     Isolated execution context for a single E2E test case.
@@ -1124,6 +1139,8 @@ class E2ETestContext:
             env=merged_env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
@@ -1151,6 +1168,8 @@ class E2ETestContext:
             env=merged_env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
@@ -1176,6 +1195,8 @@ class E2ETestContext:
             env=merged_env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
@@ -1199,6 +1220,8 @@ class E2ETestContext:
             env=merged_env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
@@ -1221,8 +1244,11 @@ class E2ETestContext:
         return subprocess.run(
             [python_bin, str(script), *args],
             cwd=str(self.repo_root),
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
@@ -1267,15 +1293,9 @@ class E2ETestContext:
         if extra_args:
             cmd.extend(extra_args)
 
-        merged_env = os.environ.copy()
-        merged_env["NEXUS_DB_PATH"] = str(target_db)
-        # Opaque-box tests intentionally use deterministic local adapters. This
-        # explicit opt-in must not leak into ordinary proxy startup.
-        merged_env["NEXUS_MOCK_TOOLS"] = "1"
-        if mock_ollama:
-            merged_env["NEXUS_MOCK_OLLAMA"] = "1"
-        if env:
-            merged_env.update(env)
+        # Mock adapters and grants are explicit per test, never inherited from
+        # the machine running the suite.
+        merged_env = _proxy_test_env(target_db, mock_ollama, env)
 
         log_path = self.scratch_dir / f"proxy_{port}.log"
         log_file = open(log_path, "w+", encoding="utf-8")

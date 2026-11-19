@@ -76,6 +76,10 @@ class WindowsCommandTests(unittest.TestCase):
 class MarkerAssertionTests(unittest.TestCase):
     def test_numeric_expected_value_requires_complete_number(self) -> None:
         self.assertTrue(RUNNER.marker_present("42", "42"))
+        self.assertTrue(RUNNER.marker_present(" 42.", "42"))
+        self.assertTrue(RUNNER.marker_present("The result is 42!", "42"))
+        self.assertFalse(RUNNER.marker_present(".42", "42"))
+        self.assertFalse(RUNNER.marker_present("+42", "42"))
         self.assertFalse(RUNNER.marker_present("142", "42"))
         self.assertFalse(RUNNER.marker_present("42.5", "42"))
         self.assertFalse(RUNNER.marker_present("-42", "42"))
@@ -135,13 +139,18 @@ class LiveRunnerContinuationTests(unittest.TestCase):
             )
             return text, {"message": {"content": text}}, 0.01
 
+        commands: dict[str, list[str]] = {}
+
         def logged(name: str, command: list[str], out: Path, **kwargs: object) -> tuple[int, str]:
+            commands[name] = command
             if name == "nexus-model-inspect":
                 return 0, json.dumps({"kind": "ollama_model", "layer_count": 1, "tensor_count": 1})
             if name == "nexus-model-compile":
                 Path(command[command.index("--output") + 1]).write_bytes(b"model")
                 return 0, json.dumps({"conversion_report": {"mean_cosine_similarity": 1.0}})
             text = "42" if "arithmetic" in name else "NEXUS_LIVE_OK_7319"
+            if name == "nexus-runtime-exact_marker":
+                text = "raw prompt failed"
             return 0, json.dumps({"text": text, "generated_tokens": 1})
 
         with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
@@ -162,7 +171,10 @@ class LiveRunnerContinuationTests(unittest.TestCase):
         self.assertEqual(statuses["ollama_direct_simple_arithmetic"], "failed")
         self.assertEqual(statuses["middleware_chat_exact_marker"], "passed")
         self.assertEqual(statuses["ollama_model_to_nexus_compile"], "passed")
-        self.assertEqual(statuses["converted_model_prompt_exact_marker"], "passed")
+        self.assertEqual(statuses["converted_model_prompt_exact_marker"], "failed")
+        self.assertEqual(statuses["converted_model_chat_exact_marker"], "passed")
+        self.assertNotIn("--chat", commands["nexus-runtime-exact_marker"])
+        self.assertIn("--chat", commands["nexus-runtime-chat-exact_marker"])
         self.assertEqual(statuses["converted_runtime_http_streaming"], "passed")
         self.assertEqual(report["status"], "failed")
 

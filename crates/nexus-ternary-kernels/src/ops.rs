@@ -220,7 +220,7 @@ pub fn rope_inplace(
     pos: usize,
     theta: f32,
 ) -> Result<(), TernaryError> {
-    if num_heads == 0 || head_dim == 0 || head_dim % 2 != 0 {
+    if num_heads == 0 || head_dim == 0 || head_dim & 1 != 0 {
         return Err(TernaryError::CorruptData(format!(
             "Invalid RoPE shape: num_heads={num_heads}, head_dim={head_dim} (must be non-zero even)"
         )));
@@ -271,7 +271,7 @@ pub fn rope_inplace_interleaved(
     pos: usize,
     theta: f32,
 ) -> Result<(), TernaryError> {
-    if num_heads == 0 || head_dim == 0 || head_dim % 2 != 0 {
+    if num_heads == 0 || head_dim == 0 || head_dim & 1 != 0 {
         return Err(TernaryError::CorruptData(format!(
             "Invalid RoPE shape: num_heads={num_heads}, head_dim={head_dim} (must be non-zero even)"
         )));
@@ -308,6 +308,63 @@ pub fn rope_inplace_interleaved(
     Ok(())
 }
 
+/// Applies RoPE using per-frequency GGUF `rope_freqs.weight` divisors.
+/// A divisor of one is ordinary RoPE; a larger divisor reduces the angle.
+/// Both interleaved and split-half layouts are supported.
+pub fn rope_inplace_with_factors(
+    vec: &mut [f32],
+    num_heads: usize,
+    head_dim: usize,
+    pos: usize,
+    theta: f32,
+    factors: &[f32],
+    interleaved: bool,
+) -> Result<(), TernaryError> {
+    if num_heads == 0 || head_dim == 0 || head_dim & 1 != 0 {
+        return Err(TernaryError::CorruptData(
+            "invalid scaled RoPE shape".into(),
+        ));
+    }
+    let expected = num_heads
+        .checked_mul(head_dim)
+        .ok_or_else(|| TernaryError::CorruptData("RoPE dimension overflow".into()))?;
+    if vec.len() != expected {
+        return Err(TernaryError::InputLengthMismatch {
+            expected,
+            found: vec.len(),
+        });
+    }
+    let half = head_dim / 2;
+    if factors.len() != half || factors.iter().any(|v| !v.is_finite() || *v <= 0.0) {
+        return Err(TernaryError::CorruptData(
+            "invalid RoPE frequency factors".into(),
+        ));
+    }
+    let safe_theta = if theta > 0.0 && theta.is_finite() {
+        theta as f64
+    } else {
+        10_000.0
+    };
+    for h in 0..num_heads {
+        let base = h * head_dim;
+        for (i, &factor) in factors.iter().enumerate() {
+            let frequency = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
+            let angle = (pos as f64) * frequency / (factor as f64);
+            let (sin_a, cos_a) = angle.sin_cos();
+            let (x, y) = if interleaved {
+                (base + 2 * i, base + 2 * i + 1)
+            } else {
+                (base + i, base + i + half)
+            };
+            let a = vec[x] as f64;
+            let b = vec[y] as f64;
+            vec[x] = (a * cos_a - b * sin_a) as f32;
+            vec[y] = (a * sin_a + b * cos_a) as f32;
+        }
+    }
+    Ok(())
+}
+
 /// Computes a single autoregressive Grouped-Query Attention (GQA) step over cached
 /// keys and values.
 ///
@@ -336,7 +393,7 @@ pub fn gqa_attention_step(
             cols: head_dim,
         });
     }
-    if num_q_heads % num_kv_heads != 0 {
+    if num_q_heads.checked_rem(num_kv_heads) != Some(0) {
         return Err(TernaryError::CorruptData(format!(
             "num_q_heads ({num_q_heads}) must be divisible by num_kv_heads ({num_kv_heads})"
         )));
@@ -373,18 +430,17 @@ pub fn gqa_attention_step(
         let kvh = qh / group_size;
         let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
 
-        for t in 0..seq_len {
+        for (t, score) in scores.iter_mut().enumerate() {
             let k_off = t * kv_stride + kvh * head_dim;
             let k_slice = &k_cache[k_off..k_off + head_dim];
-            scores[t] = dot_f32_dispatch(q_slice, k_slice) * scale;
+            *score = dot_f32_dispatch(q_slice, k_slice) * scale;
         }
 
         softmax_inplace(&mut scores);
 
         let out_slice = &mut out[qh * head_dim..(qh + 1) * head_dim];
         out_slice.fill(0.0);
-        for t in 0..seq_len {
-            let w = scores[t];
+        for (t, &w) in scores.iter().enumerate() {
             let v_off = t * kv_stride + kvh * head_dim;
             let v_slice = &v_cache[v_off..v_off + head_dim];
             for d in 0..head_dim {
@@ -545,7 +601,7 @@ pub fn matvec_q4_0(
     if rows == 0 || cols == 0 {
         return Err(TernaryError::ZeroDimensions { rows, cols });
     }
-    if cols % 32 != 0 {
+    if cols & 31 != 0 {
         return Err(TernaryError::CorruptData(format!(
             "Q4_0 cols ({cols}) must be a multiple of 32"
         )));
@@ -625,6 +681,31 @@ mod tests {
     }
 
     #[test]
+    fn test_rope_frequency_divisors_match_reference_angles_and_validate_inputs() {
+        let original = [1.0f32, -2.0, 0.5, 3.0, -1.5, 0.25, 2.0, -0.75];
+        for interleaved in [false, true] {
+            let mut expected = original;
+            if interleaved {
+                rope_inplace_interleaved(&mut expected, 2, 4, 1, 10_000.0).unwrap();
+            } else {
+                rope_inplace(&mut expected, 2, 4, 1, 10_000.0).unwrap();
+            }
+            let mut scaled = original;
+            rope_inplace_with_factors(&mut scaled, 2, 4, 8, 10_000.0, &[8.0, 8.0], interleaved)
+                .unwrap();
+            for (actual, reference) in scaled.iter().zip(expected) {
+                assert!((actual - reference).abs() < 1e-6);
+            }
+        }
+        let mut invalid = original;
+        assert!(
+            rope_inplace_with_factors(&mut invalid, 2, 4, 1, 10_000.0, &[0.0, 1.0], true).is_err()
+        );
+        assert!(rope_inplace_with_factors(&mut invalid, 2, 4, 1, 10_000.0, &[1.0], true).is_err());
+        assert_eq!(invalid, original);
+    }
+
+    #[test]
     fn test_softmax_and_swiglu_and_softplus() {
         let mut logits = [1000.0f32, 1001.0, 1002.0];
         softmax_inplace(&mut logits);
@@ -697,9 +778,9 @@ mod tests {
         // Q8_0: scale = 0.5, all quants = +2 -> weight = 1.0 for row 0; -1 for row 1
         let mut q8_bytes = Vec::with_capacity(rows * 34);
         q8_bytes.extend_from_slice(&f32_to_f16(0.5).to_le_bytes());
-        q8_bytes.extend(std::iter::repeat(2u8).take(32));
+        q8_bytes.extend_from_slice(&[2u8; 32]);
         q8_bytes.extend_from_slice(&f32_to_f16(0.5).to_le_bytes());
-        q8_bytes.extend(std::iter::repeat((-1i8) as u8).take(32));
+        q8_bytes.extend_from_slice(&[(-1i8) as u8; 32]);
         let mut out_q8 = vec![0.0f32; rows];
         matvec_q8_0(rows, cols, &q8_bytes, &x, &mut out_q8).unwrap();
         assert!((out_q8[0] - sum_x).abs() < 1e-3);
@@ -708,9 +789,9 @@ mod tests {
         // Q4_0: scale = 1.0, all nibbles = 9 => (9 - 8) * 1.0 = +1.0 for row 0; nibbles = 7 => -1.0 for row 1
         let mut q4_bytes = Vec::with_capacity(rows * 18);
         q4_bytes.extend_from_slice(&f32_to_f16(1.0).to_le_bytes());
-        q4_bytes.extend(std::iter::repeat(0x99u8).take(16));
+        q4_bytes.extend_from_slice(&[0x99u8; 16]);
         q4_bytes.extend_from_slice(&f32_to_f16(1.0).to_le_bytes());
-        q4_bytes.extend(std::iter::repeat(0x77u8).take(16));
+        q4_bytes.extend_from_slice(&[0x77u8; 16]);
         let mut out_q4 = vec![0.0f32; rows];
         matvec_q4_0(rows, cols, &q4_bytes, &x, &mut out_q4).unwrap();
         assert!((out_q4[0] - sum_x).abs() < 1e-3);

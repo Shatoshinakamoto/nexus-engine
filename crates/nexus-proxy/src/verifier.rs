@@ -129,6 +129,8 @@ impl Verifier {
     }
 
     /// Validates a tool call's arguments, side-effect safety, and provenance.
+    // Preserve the public verifier interface and its separate permission flags.
+    #[allow(clippy::too_many_arguments)]
     pub fn verify_tool_call(
         &self,
         tool_name: &str,

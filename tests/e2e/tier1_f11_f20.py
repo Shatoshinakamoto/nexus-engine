@@ -482,7 +482,7 @@ def test_t1_f13_03_server_version_cache_invalidation(ctx: E2ETestContext) -> Non
 )
 def test_t1_f13_04_write_tool_cache_bypass_and_idempotency(ctx: E2ETestContext) -> None:
     ctx.sqlite().seed_20_tools()
-    proxy = ctx.start_proxy()
+    proxy = ctx.start_proxy(env={"NEXUS_ALLOW_WRITE_TOOLS": "filesystem:write_file"})
 
     _, r1 = proxy.execute_tool(
         "filesystem:write_file",
@@ -768,11 +768,10 @@ def test_t1_f15_03_workflow_task_graph_recording(ctx: E2ETestContext) -> None:
     "T1-F15-04",
     tier=1,
     features=["F-15"],
-    description="Verify pre-approved write step executes to completion in declarative workflow",
+    description="Verify workflow writes require an operator grant and then execute to completion",
 )
 def test_t1_f15_04_preapproved_write_workflow_step(ctx: E2ETestContext) -> None:
     ctx.sqlite().seed_20_tools()
-    proxy = ctx.start_proxy()
 
     steps = [
         {"tool_name": "filesystem:list_dir", "args": {"path": "."}, "side_effect_level": "readonly"},
@@ -783,6 +782,13 @@ def test_t1_f15_04_preapproved_write_workflow_step(ctx: E2ETestContext) -> None:
             "approved": True,
         },
     ]
+    # Caller approval cannot authorize writes: only the operator's grant can.
+    denied_proxy = ctx.start_proxy(env={"NEXUS_ALLOW_WRITE_TOOLS": ""})
+    denied_status, denied = denied_proxy.execute_workflow(steps=steps, session_id="wf-denied", approved=True)
+    assert denied_status == 200 and denied.get("status") == "paused"
+    assert int(denied.get("completed_steps", 0)) == 1
+
+    proxy = ctx.start_proxy(env={"NEXUS_ALLOW_WRITE_TOOLS": "filesystem:write_file"})
     status, resp = proxy.execute_workflow(steps=steps, session_id="wf-approved", approved=True)
     assert status == 200
     assert resp.get("status") == "completed"
