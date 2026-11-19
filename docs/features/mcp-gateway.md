@@ -1,7 +1,7 @@
 # Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)
 
 - **Document Path**: `docs/features/mcp-gateway.md`
-- **Feature ID**: `F-11` (TypeScript MCP Host Pool & Tool Card Compiler), `F-25` (planned batch/RW and HTTP bridge extension)
+- **Feature ID**: `F-11` (TypeScript MCP Host Pool & Tool Card Compiler), `F-25` (separate HTTP service/Rust bridge implementation in progress; batch/RW remains planned)
 - **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Feature Specification)
 
 ---
@@ -115,12 +115,30 @@ console.log(card.side_effect_level); // readonly
 
 ---
 
+## Service lifecycle and Rust bridge (implementation in progress)
+
+A separate Node service now wraps the MCP host pool. It loads static server
+commands/URLs, requires exact tool allow-lists and an operator-owned
+`NEXUS_MCP_TOOL_POLICIES` map, and binds only to loopback. Rust authenticates to
+`GET /v1/tools` and `POST /v1/tools/call` using a shared bearer secret; at startup
+it synchronizes the allow-listed ToolCards and refuses mismatched policy. Use
+[`docs/MCP-GATEWAY.md`](../MCP-GATEWAY.md) for deployment variables and startup
+order.
+
+This is **not yet release-verified**: Cargo is unavailable in the current
+workspace, so the Rust bridge has not been compiled or exercised end-to-end.
+Gateway-backed workflows, Rust↔Node integration, Rust-proxy-to-SSE coverage,
+container orchestration, and upstream failure/timeout coverage remain unverified.
+Node tests cover real local stdio/SSE servers and HTTP-disconnect cancellation. The compiler's inferred risk
+level is not the production authority when this service is configured; the
+operator's static policy map overrides it.
+
 ## 5. Dependencies
 
 | Package | Version | Purpose | Security Audit Status |
 |---|---|---|---|
-| `@modelcontextprotocol/sdk` | `^1.32.2` | Official MCP TypeScript client SDK and transports | Verified clean (npm audit 2026-11-18) |
-| `zod` | `^3.23.8` | Declarative schema validation and type parsing | Verified clean (npm audit 2026-11-18) |
+| `@modelcontextprotocol/sdk` | `^1.32.2` | Official MCP TypeScript client SDK and transports | Full npm audit clean (2026-11-19) |
+| `zod` | `^4.6.7` | Declarative schema validation and type parsing | Full npm audit clean; patched release (2026-11-19) |
 | `node:sqlite` | Built-in (Node.js 22.5+) | Zero-dependency synchronous SQLite 3 and FTS5 engine | Node.js core module |
 
 ---

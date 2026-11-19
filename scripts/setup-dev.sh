@@ -5,6 +5,7 @@
 #          - verifies toolchain versions
 #          - installs Node workspace dependencies and builds dist/
 #          - creates .venv and installs Track 2 Python dependencies
+#          - runs Track 2 converter/compiler smoke tests
 #          - validates the E2E suite structure
 # Security: Installs only from pinned manifests; never writes outside the repo
 #           (except the pip/npm caches owned by the invoking user).
@@ -59,6 +60,10 @@ info "Installing Track 2 Python dependencies"
 # ---------------------------------------------------------------------------
 # Suite contract validation
 # ---------------------------------------------------------------------------
+info "Testing Track 2 GGUF converter and weight compiler"
+.venv/bin/python research/converter/test_gguf_reader.py
+.venv/bin/python research/weight-compiler/test_compile_weights.py
+
 info "Validating E2E suite structure"
 python3 tests/e2e/run_e2e.py --validate-suite
 

@@ -45,7 +45,16 @@ Expected tail:
 ```
 
 If this fails, fix suite structure before building anything. Do not weaken the
-AST checks or lower the tier thresholds.
+AST checks or lower the tier thresholds. The setup/CI validation job also runs
+these Track 2 Python smoke tests after installing the declared requirements:
+
+```bash
+python3 research/converter/test_gguf_reader.py
+.venv/bin/python research/weight-compiler/test_compile_weights.py
+```
+
+The latter checks JSON and SafeTensors CLI inputs, report generation, optional
+SVD/domain output, and rejection of NaN weights.
 
 ---
 
@@ -56,6 +65,22 @@ cargo build --release --workspace
 cargo test --workspace
 npm run build && npm test
 ```
+
+For a complete cross-platform, all-language run—including Rust, TypeScript,
+Python, Tier 5, the real proxy↔Gateway bridge, and all four E2E tiers—use
+`python scripts/validate-all.py`. On Windows 11, the same runner is launched by
+`scripts/windows/run-all-validation.cmd`. If Ollama is running with the cached
+`llama3.2:1b` tag, it also checks direct and middleware chat (including NDJSON
+streaming), compiles the local Ollama model into `.nexus` with Q8_0 by default,
+and prompts the converted model through both `nexus-runtime run` and its
+Ollama-compatible HTTP/NDJSON server with marker/arithmetic checks. It never
+pulls models. Large `.nexus` output is retained beside the
+report but excluded from the shareable ZIP; the report includes its size and
+SHA-256. The runner writes per-command logs, generated JSON reports, a summary,
+and an attachable ZIP under `e2e-reports/validation/`. Use `--skip-e2e` for the
+faster unit/contract pass, or `--skip-live-model` to omit the local model lane.
+The narrower Rust + bridge bundle remains available as
+`scripts/windows/run-rust-validation.cmd`; see `scripts/windows/README.md`.
 
 Expected:
 
@@ -184,9 +209,10 @@ docker compose exec ollama ollama pull llama3.2
 - [ ] `SECURITY.md` reporting path verified
 - [ ] `CONTRIBUTING.md` instructions match the actual toolchain versions
 - [ ] `docs/CHANGELOG.md` has the `0.1.0` entry
-- [ ] no machine-specific Antigravity paths remain: `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' .` returns no results
+- [ ] no machine-specific Antigravity paths remain: `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results
 - [ ] no secrets or `.env` values committed
-- [ ] `cargo audit` and `npm audit --omit=dev` results in `docs/SECURITY-LOG.md`
+- [ ] `cargo audit` results recorded in `docs/SECURITY-LOG.md` (blocked until Cargo is available)
+- [x] `npm audit` and `npm audit --omit=dev` report zero findings; remediation and verification are in `docs/SECURITY-LOG.md`
 
 ---
 
@@ -247,8 +273,25 @@ Required adversarial cases include:
 - [ ] SQLite injection/FTS edge cases, WAL recovery, cache idempotency collisions, and provenance/approval bypass attempts.
 - [ ] GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions.
 
-Add a dedicated adversarial test suite/runner, record reproducible reports, and
-link every finding to a fix or accepted risk before marking M5 complete.
+A focused Rust adversarial test and separate report-producing runner now exist:
+
+```bash
+python3 tests/security/run_tier5.py --report e2e-reports/tier5-adversarial.json
+```
+
+The initial cases exercise caller attempts to downgrade a destructive tool's
+risk and self-approve it, inflate a read-only tool's risk, bypass service bearer
+authentication, exceed request limits, and call a local stdio MCP fixture through
+the HTTP Gateway. The Gateway suite passed; the Rust test was blocked because
+Cargo is missing. This remains only a starting point: the other cases above are
+unimplemented. Add focused tests for every Gate H item, record
+reproducible reports, and link every finding to a fix or accepted risk before
+marking M5 complete.
+
+Write/destructive actions are default-denied unless the proxy operator explicitly
+sets comma-separated exact tool names in `NEXUS_ALLOW_WRITE_TOOLS` or
+`NEXUS_ALLOW_DESTRUCTIVE_TOOLS`. Request JSON risk/approval fields are legacy
+wire-compatible fields only; they must not be treated as grants.
 
 ## 10. Definition of done for M5
 

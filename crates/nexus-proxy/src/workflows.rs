@@ -19,7 +19,7 @@ use serde_json::Value;
 use crate::cache::{compute_canonical_args_hash, ToolCache};
 use crate::executor::{execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse};
 use crate::failure_memory::FailureMemory;
-use crate::verifier::Verifier;
+use crate::verifier::{trusted_side_effect_level, trusted_tool_grant, Verifier};
 
 /// A single step in a declarative workflow request.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,40 +100,22 @@ pub fn execute_workflow_pipeline(
             };
         }
 
-        // 2. Side-Effect Safety & Approval Gate
-        let side_effect_level = if let Some(ref lvl) = step.side_effect_level {
-            lvl.to_lowercase()
-        } else if let Ok(Some(card)) = store.get_tool_card(&step.tool_name) {
-            card.side_effect_level.to_lowercase()
-        } else if step.tool_name.contains("delete") || step.tool_name.contains("drop") {
-            "destructive".to_string()
-        } else if step.tool_name.contains("write") || step.tool_name.contains("mutation") {
-            "write".to_string()
-        } else {
-            "readonly".to_string()
-        };
-
-        let is_write_or_destructive =
-            side_effect_level == "destructive" || side_effect_level == "write";
-
-        if is_write_or_destructive {
-            let is_approved = step.approved.unwrap_or(false)
-                || req.approved.unwrap_or(false)
-                || (side_effect_level == "write" && req.allow_write.unwrap_or(false))
-                || (side_effect_level == "destructive" && req.allow_destructive.unwrap_or(false));
-
-            if !is_approved {
-                return WorkflowResponse {
-                    status: "paused".to_string(),
-                    completed_steps: idx,
-                    paused_at_step: Some(idx),
-                    results,
-                    error: Some(format!(
-                        "Workflow paused at unapproved {} step: {}",
-                        side_effect_level, step.tool_name
-                    )),
-                };
-            }
+        // 2. Side-effect classification and grants are server-owned. Request-level
+        // risk/approval fields are retained only for wire compatibility and ignored.
+        let side_effect_level = trusted_side_effect_level(&step.tool_name, store);
+        if !trusted_tool_grant(&step.tool_name, &side_effect_level)
+            && side_effect_level != "readonly"
+        {
+            return WorkflowResponse {
+                status: "paused".to_string(),
+                completed_steps: idx,
+                paused_at_step: Some(idx),
+                results,
+                error: Some(format!(
+                    "Workflow paused: server policy has not granted {} execution for {}",
+                    side_effect_level, step.tool_name
+                )),
+            };
         }
 
         // 3. Schema Pre-Validation via Verifier
@@ -173,9 +155,9 @@ pub fn execute_workflow_pipeline(
             side_effect_level: Some(side_effect_level.clone()),
             idempotency_key: step.idempotency_key.clone(),
             server_version: step.server_version.clone(),
-            approved: Some(true),
-            allow_write: Some(true),
-            allow_destructive: Some(true),
+            approved: None,
+            allow_write: None,
+            allow_destructive: None,
             ttl: step.ttl,
             mock_output: step.mock_output.clone(),
             simulate_failure: None,

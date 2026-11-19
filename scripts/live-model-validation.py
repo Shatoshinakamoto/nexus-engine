@@ -1,0 +1,528 @@
+#!/usr/bin/env python3
+"""Exercise local Ollama middleware and compile/prompt a locally cached model.
+
+Never pulls a model. The default target is the locally downloaded
+`llama3.2:1b`; the caller must already have Ollama running and the tag present.
+All HTTP responses, build/runtime command output, proxy logs, and assertions are
+written to the selected output directory for review and sharing.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+# Intentionally pinned: this lane must use only the user's known small test model.
+MODEL_TAG = "llama3.2:1b"
+PROMPTS = [
+    {
+        "name": "exact_marker",
+        "prompt": "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319",
+        "expected": "NEXUS_LIVE_OK_7319",
+    },
+    {
+        "name": "simple_arithmetic",
+        "prompt": "What is 19 + 23? Reply with the result only.",
+        "expected": "42",
+    },
+]
+
+
+def stamp() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def write_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def model_binaries(name: str) -> list[Path]:
+    suffix = ".exe" if os.name == "nt" else ""
+    return [ROOT / "target" / profile / f"{name}{suffix}" for profile in ("release", "debug")]
+
+
+def normalize_base_url(value: str) -> str:
+    value = value.strip()
+    if "://" not in value:
+        value = "http://" + value
+    return value.rstrip("/")
+
+
+def http_json(url: str, *, body: dict[str, Any] | None = None, timeout: float = 90.0) -> tuple[int, Any, float]:
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    headers = {"accept": "application/json"}
+    if data is not None:
+        headers["content-type"] = "application/json"
+    request = urllib.request.Request(url, data=data, headers=headers, method="GET" if body is None else "POST")
+    started = time.monotonic()
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read(16 * 1024 * 1024 + 1)
+            if len(raw) > 16 * 1024 * 1024:
+                raise ValueError("HTTP response exceeded 16 MiB test safety limit")
+            text = raw.decode("utf-8", errors="replace")
+            try:
+                payload = json.loads(text)
+            except json.JSONDecodeError:
+                payload = {"raw_text": text}
+            return response.status, payload, time.monotonic() - started
+    except urllib.error.HTTPError as error:
+        raw = error.read(1024 * 1024).decode("utf-8", errors="replace")
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            payload = {"raw_text": raw}
+        return error.code, payload, time.monotonic() - started
+
+
+def request_chat(base_url: str, model: str, prompt: str, timeout: float) -> tuple[str, dict[str, Any], float]:
+    status, payload, elapsed = http_json(
+        f"{base_url.rstrip('/')}/api/chat",
+        body={
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "stream": False,
+            "options": {"temperature": 0, "num_predict": 64, "seed": 42},
+        },
+        timeout=timeout,
+    )
+    if status != 200:
+        raise RuntimeError(f"Ollama chat returned HTTP {status}: {json.dumps(payload, ensure_ascii=False)[:2000]}")
+    message = payload.get("message") if isinstance(payload, dict) else None
+    text = message.get("content") if isinstance(message, dict) else None
+    if not isinstance(text, str) or not text.strip():
+        raise RuntimeError(f"Chat response omitted non-empty message.content: {json.dumps(payload, ensure_ascii=False)[:2000]}")
+    return text.strip(), payload, elapsed
+
+
+def request_streaming_chat(base_url: str, model: str, prompt: str, timeout: float) -> tuple[str, list[dict[str, Any]], float]:
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "stream": True,
+        "options": {"temperature": 0, "num_predict": 64, "seed": 42},
+    }
+    request = urllib.request.Request(
+        f"{base_url.rstrip('/')}/api/chat",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"content-type": "application/json", "accept": "application/x-ndjson"},
+        method="POST",
+    )
+    started = time.monotonic()
+    chunks: list[dict[str, Any]] = []
+    pieces: list[str] = []
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        if response.status != 200:
+            raise RuntimeError(f"Streaming chat returned HTTP {response.status}")
+        total = 0
+        for raw_line in response:
+            total += len(raw_line)
+            if total > 8 * 1024 * 1024:
+                raise ValueError("Streaming response exceeded 8 MiB test safety limit")
+            line = raw_line.decode("utf-8", errors="replace").strip()
+            if not line:
+                continue
+            payload = json.loads(line)
+            chunks.append(payload)
+            message = payload.get("message")
+            if isinstance(message, dict) and isinstance(message.get("content"), str):
+                pieces.append(message["content"])
+            if payload.get("done") is True:
+                break
+    text = "".join(pieces).strip()
+    if not chunks or not text:
+        raise RuntimeError("Streaming Ollama response had no content chunks")
+    return text, chunks, time.monotonic() - started
+
+
+def marker_present(text: str, expected: str) -> bool:
+    if expected != "4":
+        return expected.casefold() in text.casefold()
+    return re.search(r"(?<!\d)4(?!\d)", text) is not None
+
+
+def append_check(checks: list[dict[str, Any]], name: str, status: str, **details: Any) -> None:
+    checks.append({"name": name, "status": status, **details})
+    print(f"[{status.upper()}] {name}", flush=True)
+
+
+def run_logged(name: str, command: list[str], out: Path, *, timeout: int = 3600, env: dict[str, str] | None = None) -> tuple[int, str]:
+    log = out / f"{name}.log"
+    printable = subprocess.list2cmdline(command) if os.name == "nt" else " ".join(command)
+    print(f"\n$ {printable}", flush=True)
+    try:
+        proc = subprocess.run(
+            command,
+            cwd=ROOT,
+            env=env or os.environ.copy(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+        output = proc.stdout or ""
+        code = proc.returncode
+    except subprocess.TimeoutExpired as exc:
+        output = (exc.stdout or "")
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        output += f"\nTimed out after {timeout} seconds.\n"
+        code = 124
+    except OSError as exc:
+        output = f"Could not start command: {exc}\n"
+        code = 127
+    log.write_text(f"# Command: {printable}\n# Exit code: {code}\n\n{output}", encoding="utf-8")
+    print(output[-6000:], end="" if output.endswith("\n") else "\n", flush=True)
+    return code, output
+
+
+def choose_binary(name: str) -> Path | None:
+    return next((path for path in model_binaries(name) if path.is_file()), None)
+
+
+def free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"), help="Ollama API base URL")
+    parser.add_argument("--models-dir", help="Override Ollama model store path for nexus-ollama compile")
+    parser.add_argument("--policy", choices=["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"], default="q8_0", help=".nexus conversion policy; q8_0 is the quality-oriented default")
+    parser.add_argument("--output-dir", required=True, help="Directory for converted model, JSON results and logs")
+    parser.add_argument("--timeout", type=int, default=180, help="Per-generation request/command timeout in seconds")
+    args = parser.parse_args()
+    args.ollama_url = normalize_base_url(args.ollama_url)
+
+    output = Path(args.output_dir).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    checks: list[dict[str, Any]] = []
+    report: dict[str, Any] = {
+        "suite": "Live Ollama middleware and converted-model validation",
+        "status": "failed",
+        "generated_at_utc": stamp(),
+        "model": MODEL_TAG,
+        "ollama_url": args.ollama_url,
+        "conversion_policy": args.policy,
+        "checks": checks,
+        "artifacts": {},
+        "note": "No model is downloaded by this test. The specified local Ollama model is used as-is.",
+    }
+    proxy: subprocess.Popen[str] | None = None
+    runtime_server: subprocess.Popen[str] | None = None
+    proxy_log = output / "middleware-proxy.log"
+    runtime_log = output / "converted-runtime-server.log"
+    try:
+        # Locate pre-built test binaries. The enclosing all-language runner only
+        # invokes this lane after a successful release build.
+        proxy_bin = choose_binary("nexus-proxy")
+        compiler_bin = choose_binary("nexus-ollama")
+        runtime_bin = choose_binary("nexus-runtime")
+        missing = [name for name, path in (("nexus-proxy", proxy_bin), ("nexus-ollama", compiler_bin), ("nexus-runtime", runtime_bin)) if path is None]
+        if missing:
+            append_check(checks, "required_rust_binaries", "blocked", missing=missing)
+            report["status"] = "blocked"
+            return finish(report, output, 2)
+
+        try:
+            tags_status, tags_payload, tags_elapsed = http_json(f"{args.ollama_url.rstrip('/')}/api/tags", timeout=10)
+        except Exception as exc:
+            append_check(checks, "ollama_daemon_available", "blocked", error=str(exc))
+            report["status"] = "blocked"
+            return finish(report, output, 2)
+        if tags_status != 200 or not isinstance(tags_payload, dict):
+            append_check(checks, "ollama_daemon_available", "blocked", http_status=tags_status, response=tags_payload)
+            report["status"] = "blocked"
+            return finish(report, output, 2)
+        models = tags_payload.get("models", [])
+        found = [entry for entry in models if isinstance(entry, dict) and MODEL_TAG.casefold() in {
+            str(entry.get("name", "")).casefold(), str(entry.get("model", "")).casefold()
+        }]
+        append_check(
+            checks,
+            "ollama_daemon_and_cached_model",
+            "passed" if found else "blocked",
+            model_count=len(models) if isinstance(models, list) else None,
+            exact_tag_found=bool(found),
+            response_time_seconds=round(tags_elapsed, 3),
+            reason=None if found else f"Model tag '{MODEL_TAG}' is not in /api/tags; this runner will not pull it.",
+        )
+        if not found:
+            report["status"] = "blocked"
+            return finish(report, output, 2)
+
+        # Ask the cached model directly before testing NEXUS middleware. This is
+        # the local baseline for the same prompts used in the other paths.
+        baseline_outputs: dict[str, str] = {}
+        for test in PROMPTS:
+            try:
+                text, payload, elapsed = request_chat(args.ollama_url, MODEL_TAG, test["prompt"], args.timeout)
+                ok = marker_present(text, test["expected"])
+                write_json(output / f"ollama-direct-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                append_check(checks, f"ollama_direct_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
+                baseline_outputs[test["name"]] = text
+            except Exception as exc:
+                append_check(checks, f"ollama_direct_{test['name']}", "failed", error=str(exc))
+        if any(check["status"] == "failed" for check in checks):
+            report["status"] = "failed"
+            return finish(report, output, 1)
+
+        # Start the real Rust middleware in non-mock mode on an ephemeral port.
+        port = free_port()
+        proxy_env = os.environ.copy()
+        proxy_env["NEXUS_PROXY_HOST"] = "127.0.0.1"
+        proxy_env["NEXUS_PROXY_PORT"] = str(port)
+        proxy_env["NEXUS_OLLAMA_URL"] = args.ollama_url.rstrip("/")
+        proxy_env["NEXUS_MOCK_OLLAMA"] = "false"
+        proxy_env["NEXUS_DB_PATH"] = str(output / "middleware-state.db")
+        with proxy_log.open("w", encoding="utf-8") as stream:
+            proxy = subprocess.Popen(
+                [str(proxy_bin), "--host", "127.0.0.1", "--port", str(port), "--ollama-url", args.ollama_url.rstrip("/"), "--mock-ollama=false", "--db-path", str(output / "middleware-state.db")],
+                cwd=ROOT,
+                env=proxy_env,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+        proxy_base = f"http://127.0.0.1:{port}"
+        healthy = False
+        startup_error = None
+        for _ in range(90):
+            if proxy.poll() is not None:
+                startup_error = f"Proxy exited during startup with exit code {proxy.returncode}; see middleware-proxy.log"
+                break
+            try:
+                status, body, _ = http_json(f"{proxy_base}/health", timeout=2)
+                if status == 200 and isinstance(body, dict) and body.get("status") == "ok":
+                    healthy = True
+                    break
+            except Exception as exc:
+                startup_error = str(exc)
+            time.sleep(0.25)
+        if not healthy:
+            append_check(checks, "nexus_proxy_live_ollama_startup", "failed", error=startup_error or "Proxy health timed out")
+            report["status"] = "failed"
+            return finish(report, output, 1)
+        append_check(checks, "nexus_proxy_live_ollama_startup", "passed", proxy_url=proxy_base, mock_mode=False)
+
+        try:
+            status, tags_via_proxy, elapsed = http_json(f"{proxy_base}/api/tags", timeout=20)
+            proxy_has_model = status == 200 and any(
+                isinstance(entry, dict) and MODEL_TAG.casefold() in {str(entry.get("name", "")).casefold(), str(entry.get("model", "")).casefold()}
+                for entry in tags_via_proxy.get("models", [])
+            )
+            append_check(checks, "middleware_api_tags_upstream_connection", "passed" if proxy_has_model else "failed", http_status=status, model_found=proxy_has_model, elapsed_seconds=round(elapsed, 3))
+        except Exception as exc:
+            append_check(checks, "middleware_api_tags_upstream_connection", "failed", error=str(exc))
+
+        for test in PROMPTS:
+            try:
+                text, payload, elapsed = request_chat(proxy_base, MODEL_TAG, test["prompt"], args.timeout)
+                ok = marker_present(text, test["expected"])
+                write_json(output / f"middleware-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                append_check(checks, f"middleware_chat_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
+            except Exception as exc:
+                append_check(checks, f"middleware_chat_{test['name']}", "failed", error=str(exc))
+
+        stream_prompt = PROMPTS[0]
+        try:
+            text, chunks, elapsed = request_streaming_chat(proxy_base, MODEL_TAG, stream_prompt["prompt"], args.timeout)
+            stream_ok = marker_present(text, stream_prompt["expected"])
+            write_json(output / "middleware-streaming-exact-marker.json", {"request": stream_prompt, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": stream_ok})
+            append_check(checks, "middleware_streaming_ndjson", "passed" if stream_ok else "failed", chunk_count=len(chunks), response=text, elapsed_seconds=round(elapsed, 3), expected_marker=stream_prompt["expected"])
+        except Exception as exc:
+            append_check(checks, "middleware_streaming_ndjson", "failed", error=str(exc))
+
+        # Independently inspect local store metadata/tensors before conversion;
+        # this catches an API-visible tag whose local store path is inaccessible.
+        inspect_command = [str(compiler_bin), "inspect", MODEL_TAG]
+        if args.models_dir:
+            inspect_command.extend(["--models-dir", args.models_dir])
+        inspect_code, inspect_output = run_logged("nexus-model-inspect", inspect_command, output, timeout=args.timeout)
+        try:
+            inspection = json.loads(inspect_output)
+        except json.JSONDecodeError:
+            inspection = None
+        inspect_ok = (
+            inspect_code == 0
+            and isinstance(inspection, dict)
+            and inspection.get("kind") == "ollama_model"
+            and int(inspection.get("layer_count", 0)) > 0
+            and int(inspection.get("tensor_count", 0)) > 0
+        )
+        write_json(output / "ollama-model-inspection.json", inspection if inspection is not None else {"raw_output": inspect_output[-5000:]})
+        append_check(
+            checks,
+            "ollama_local_store_model_inspection",
+            "passed" if inspect_ok else "failed",
+            exit_code=inspect_code,
+            model_kind=inspection.get("kind") if isinstance(inspection, dict) else None,
+            architecture=inspection.get("architecture") if isinstance(inspection, dict) else None,
+            layer_count=inspection.get("layer_count") if isinstance(inspection, dict) else None,
+            tensor_count=inspection.get("tensor_count") if isinstance(inspection, dict) else None,
+        )
+        if not inspect_ok:
+            report["status"] = "failed"
+            return finish(report, output, 1)
+
+        # Compile the already-downloaded Ollama store model to `.nexus` with
+        # digest verification; do not alter Ollama's own store.
+        converted_dir = output / "converted-model"
+        converted_dir.mkdir(parents=True, exist_ok=True)
+        safe_model_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", MODEL_TAG).strip("._") or "local-model"
+        nexus_path = converted_dir / f"{safe_model_name}-{args.policy}.nexus"
+        compile_command = [str(compiler_bin), "compile", MODEL_TAG, "--output", str(nexus_path), "--policy", args.policy, "--verify-digest"]
+        if args.models_dir:
+            compile_command.extend(["--models-dir", args.models_dir])
+        compile_code, compile_output = run_logged("nexus-model-compile", compile_command, output, timeout=max(args.timeout, 1800))
+        if compile_code != 0 or not nexus_path.is_file():
+            append_check(checks, "ollama_model_to_nexus_compile", "failed", exit_code=compile_code, output_tail=compile_output[-3000:], output_file=str(nexus_path))
+            report["status"] = "failed"
+            return finish(report, output, 1)
+        digest = hashlib.sha256()
+        with nexus_path.open("rb") as model_file:
+            for block in iter(lambda: model_file.read(1024 * 1024), b""):
+                digest.update(block)
+        report["artifacts"]["converted_model"] = {
+            "path": str(nexus_path),
+            "size_bytes": nexus_path.stat().st_size,
+            "sha256": digest.hexdigest(),
+            "policy": args.policy,
+        }
+        compile_json = None
+        try:
+            compile_json = json.loads(compile_output)
+        except json.JSONDecodeError:
+            pass
+        similarity = None
+        if isinstance(compile_json, dict):
+            similarity = compile_json.get("conversion_report", {}).get("mean_cosine_similarity")
+        quality_ok = isinstance(similarity, (int, float)) and similarity >= 0.90 if args.policy == "q8_0" else True
+        append_check(checks, "ollama_model_to_nexus_compile", "passed" if quality_ok else "failed", exit_code=compile_code, file_size_bytes=nexus_path.stat().st_size, conversion_report=compile_json.get("conversion_report") if isinstance(compile_json, dict) else None, minimum_mean_cosine_similarity=0.90 if args.policy == "q8_0" else None)
+        if not quality_ok:
+            report["status"] = "failed"
+            return finish(report, output, 1)
+
+        # Prompt the just-converted model in the native NEXUS runtime. Require
+        # finite generated output, non-empty generation and the same easy answer
+        # markers as the live Ollama baseline/middleware checks.
+        for test in PROMPTS:
+            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--max-tokens", "64", "--temp", "0", "--seed", "42", "--json"]
+            code, generated = run_logged(f"nexus-runtime-{test['name']}", command, output, timeout=args.timeout * 4)
+            try:
+                payload = json.loads(generated)
+            except json.JSONDecodeError:
+                payload = None
+            text = payload.get("text", "") if isinstance(payload, dict) else ""
+            marker_ok = isinstance(text, str) and marker_present(text, test["expected"])
+            telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
+            ok = code == 0 and marker_ok and telemetry_ok
+            write_json(output / f"converted-runtime-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "telemetry_present": telemetry_ok})
+            append_check(checks, f"converted_model_prompt_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None)
+
+        # Exercise the converted artifact through the native runtime's actual
+        # Ollama-compatible HTTP server as well as its CLI.
+        runtime_model_ref = nexus_path.stem
+        runtime_port = free_port()
+        with runtime_log.open("w", encoding="utf-8") as stream:
+            runtime_server = subprocess.Popen(
+                [str(runtime_bin), "serve", "--models-dir", str(converted_dir), "--host", "127.0.0.1", "--port", str(runtime_port)],
+                cwd=ROOT,
+                env=os.environ.copy(),
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+        runtime_base = f"http://127.0.0.1:{runtime_port}"
+        runtime_healthy = False
+        runtime_start_error = None
+        for _ in range(120):
+            if runtime_server.poll() is not None:
+                runtime_start_error = f"nexus-runtime serve exited with {runtime_server.returncode}; see converted-runtime-server.log"
+                break
+            try:
+                status, health, _ = http_json(f"{runtime_base}/health", timeout=2)
+                if status == 200 and isinstance(health, dict) and health.get("service") == "nexus-runtime":
+                    runtime_healthy = True
+                    break
+            except Exception as exc:
+                runtime_start_error = str(exc)
+            time.sleep(0.25)
+        if not runtime_healthy:
+            append_check(checks, "converted_runtime_http_server_startup", "failed", error=runtime_start_error or "Runtime health timed out")
+        else:
+            append_check(checks, "converted_runtime_http_server_startup", "passed", runtime_url=runtime_base, model=runtime_model_ref)
+            try:
+                status, runtime_tags, elapsed = http_json(f"{runtime_base}/api/tags", timeout=30)
+                names = [str(entry.get("name", "")) for entry in runtime_tags.get("models", []) if isinstance(entry, dict)]
+                tag_ok = status == 200 and runtime_model_ref in names
+                write_json(output / "converted-runtime-tags.json", {"http_status": status, "response": runtime_tags, "elapsed_seconds": round(elapsed, 3), "expected_model": runtime_model_ref, "model_found": tag_ok})
+                append_check(checks, "converted_runtime_api_tags", "passed" if tag_ok else "failed", http_status=status, model_found=tag_ok, models=names)
+            except Exception as exc:
+                append_check(checks, "converted_runtime_api_tags", "failed", error=str(exc))
+            for test in PROMPTS:
+                try:
+                    text, payload, elapsed = request_chat(runtime_base, runtime_model_ref, test["prompt"], args.timeout)
+                    ok = marker_present(text, test["expected"])
+                    write_json(output / f"converted-runtime-http-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                    append_check(checks, f"converted_runtime_http_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
+                except Exception as exc:
+                    append_check(checks, f"converted_runtime_http_{test['name']}", "failed", error=str(exc))
+            try:
+                stream_test = PROMPTS[0]
+                text, chunks, elapsed = request_streaming_chat(runtime_base, runtime_model_ref, stream_test["prompt"], args.timeout)
+                ok = marker_present(text, stream_test["expected"])
+                write_json(output / "converted-runtime-http-stream.json", {"request": stream_test, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                append_check(checks, "converted_runtime_http_streaming", "passed" if ok else "failed", response=text, chunk_count=len(chunks), expected_marker=stream_test["expected"], elapsed_seconds=round(elapsed, 3))
+            except Exception as exc:
+                append_check(checks, "converted_runtime_http_streaming", "failed", error=str(exc))
+
+        failures = any(check["status"] == "failed" for check in checks)
+        report["status"] = "failed" if failures else "passed"
+    except Exception as exc:
+        append_check(checks, "live_model_runner", "failed", error=f"{type(exc).__name__}: {exc}")
+        report["status"] = "failed"
+    finally:
+        for managed in (runtime_server, proxy):
+            if managed and managed.poll() is None:
+                managed.terminate()
+                try:
+                    managed.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    managed.kill()
+                    try:
+                        managed.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        pass
+        report["finished_at_utc"] = stamp()
+        write_json(output / "live-model-validation.json", report)
+    return finish(report, output, 0 if report["status"] == "passed" else 2 if report["status"] == "blocked" else 1)
+
+
+def finish(report: dict[str, Any], output: Path, exit_code: int) -> int:
+    report.setdefault("finished_at_utc", stamp())
+    write_json(output / "live-model-validation.json", report)
+    print(json.dumps(report, indent=2, ensure_ascii=False), flush=True)
+    return exit_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

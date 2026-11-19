@@ -23,7 +23,7 @@ use crate::cache::{
     canonicalize_json_str, compute_canonical_args_hash, now_epoch_ms, CachedToolResult, ToolCache,
 };
 use crate::failure_memory::FailureMemory;
-use crate::verifier::Verifier;
+use crate::verifier::{trusted_side_effect_level, trusted_tool_grant, Verifier};
 
 /// Request payload for `POST /nexus/tools/execute`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -79,25 +79,10 @@ pub fn execute_tool_pipeline(
         .unwrap_or_else(|| "default-session".to_string());
     let tool_name = req.tool_name.trim().to_string();
 
-    // Determine side effect level
-    let side_effect_level = if let Some(ref level) = req.side_effect_level {
-        level.to_lowercase()
-    } else if let Ok(Some(card)) = store.get_tool_card(&tool_name) {
-        card.side_effect_level.to_lowercase()
-    } else if tool_name == "task.update"
-        || tool_name == "filesystem:write_file"
-        || tool_name.contains("write")
-        || tool_name.contains("mutation")
-    {
-        "write".to_string()
-    } else if tool_name == "filesystem:delete_file"
-        || tool_name.contains("delete")
-        || tool_name.contains("drop")
-    {
-        "destructive".to_string()
-    } else {
-        "readonly".to_string()
-    };
+    // Risk comes from the server-owned ToolCard/policy, never request JSON.
+    // The legacy request fields remain deserializable for compatibility but are ignored.
+    let side_effect_level = trusted_side_effect_level(&tool_name, store);
+    let trusted_grant = trusted_tool_grant(&tool_name, &side_effect_level);
 
     let canonical_args_hash = compute_canonical_args_hash(&req.args);
     let canonical_args_str = canonicalize_json_str(&req.args.to_string());
@@ -108,9 +93,9 @@ pub fn execute_tool_pipeline(
         &tool_name,
         &req.args,
         &side_effect_level,
-        req.approved,
-        req.allow_write,
-        req.allow_destructive,
+        Some(trusted_grant),
+        Some(trusted_grant),
+        Some(trusted_grant),
         store,
     ) {
         return ToolExecuteResponse {
@@ -272,11 +257,25 @@ pub fn execute_tool_pipeline(
                 };
             }
         }
-    } else if let Some(ref mock) = req.mock_output {
-        raw_output_text = mock.clone();
+    } else if mock_tools_enabled() {
+        if let Some(ref mock) = req.mock_output {
+            raw_output_text = mock.clone();
+        } else {
+            // Deterministic local adapters are available only in explicit mock mode.
+            raw_output_text = execute_builtin_or_mcp_tool(&tool_name, &req.args);
+        }
     } else {
-        // Fallback deterministic execution for common tool types
-        raw_output_text = execute_builtin_or_mcp_tool(&tool_name, &req.args);
+        return ToolExecuteResponse {
+            tool_call_id,
+            success: false,
+            summary: "No live MCP Gateway is configured and mock tool execution is disabled".to_string(),
+            extracted_facts: vec![],
+            error: Some("No live MCP Gateway is configured and mock tool execution is disabled".to_string()),
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            cache_hit: false,
+            deduplicated: None,
+        };
     }
 
     // 7. Data Airlock Interception (intercept bulky domain tool outputs > 250 tokens)
@@ -341,6 +340,15 @@ pub fn execute_tool_pipeline(
         cache_hit: false,
         deduplicated: None,
     }
+}
+
+/// Local deterministic adapters are test-only unless an operator explicitly
+/// enables `NEXUS_MOCK_TOOLS=1|true`. They are never an implicit MCP fallback.
+fn mock_tools_enabled() -> bool {
+    cfg!(test)
+        || std::env::var("NEXUS_MOCK_TOOLS")
+            .map(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true"))
+            .unwrap_or(false)
 }
 
 /// Returns true if the tool is one of the 4 built-in virtual tools.

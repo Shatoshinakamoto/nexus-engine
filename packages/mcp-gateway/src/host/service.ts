@@ -1,0 +1,62 @@
+// =============================================================================
+// File: packages/mcp-gateway/src/host/service.ts
+// Purpose: Standalone, operator-configured MCP Gateway service lifecycle.
+// =============================================================================
+
+import { createServer } from 'node:http';
+import { McpHostPool } from './mcp-host-pool.js';
+import { createGatewayHttpHandler, parseGatewayConfig } from './gateway-http.js';
+
+async function main(): Promise<void> {
+  const config = parseGatewayConfig();
+  const pool = new McpHostPool(undefined, {
+    allowedServers: config.servers.map((entry) => entry.name),
+    allowedTools: config.allowedTools,
+    rateLimitPerMinute: 120,
+    redactSecrets: true,
+  });
+  const handler = createGatewayHttpHandler(pool, config.token, config.toolPolicies);
+  const server = createServer((req, res) => {
+    void handler(req, res).catch(() => {
+      if (res.destroyed || res.headersSent) {
+        res.destroy();
+      } else {
+        res.writeHead(500, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end('{"error":"Internal gateway error"}');
+      }
+    });
+  });
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 64;
+
+  try {
+    for (const entry of config.servers) pool.registerServer(entry.name, entry.options);
+    for (const entry of config.servers) await pool.connectServer(entry.name);
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(config.port, config.host, resolve);
+    });
+    console.log(`NEXUS MCP Gateway listening on ${config.host}:${config.port}; ${config.servers.length} configured server(s)`);
+  } catch (error) {
+    await pool.close();
+    throw error;
+  }
+
+  let closing = false;
+  const close = (): void => {
+    if (closing) return;
+    closing = true;
+    server.close(() => { void pool.close().finally(() => process.exit(0)); });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on('SIGINT', close);
+  process.on('SIGTERM', close);
+}
+
+void main().catch(() => {
+  // Avoid leaking configured server URLs, commands, or credentials in startup logs.
+  console.error('NEXUS MCP Gateway startup failed; check static config and upstream availability');
+  process.exitCode = 1;
+});

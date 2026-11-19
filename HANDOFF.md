@@ -1,7 +1,7 @@
 # NEXUS Engine — Agent Handoff Notes
 
 **Last updated**: 2026-11-19
-**Current branch**: `arena/e22220c2-nexus-engine` (PR #1; integration with latest `main`).
+**Current branch**: `arena/c2c11c37-nexus-engine` (active; based on `main` commit `5874f57260634f1b49f12cb4363b6451acfc43be`).
 
 ## Current status
 
@@ -10,7 +10,7 @@
 | M1–M4 | ✅ DONE (per current project ledger) |
 | M5 – E2E and release hardening | 🔄 IN PROGRESS; consult `docs/RELEASE-VALIDATION.md` |
 | M6 – Native compiler, `.nexus` format and runtime | 🔄 IN PROGRESS; implementation present, real-model/build validation required |
-| M7 – Middleware parity, vision and MCP bridge | ⏳ PLANNED / integration verification pending |
+| M7 – Middleware parity, vision and MCP bridge | 🔄 Gateway lifecycle, single calls, and sequential workflows implemented; Rust/live integration unverified |
 | M8 – Studio, benchmarks and docs integration | ⏳ PLANNED; Studio code and Electron shell exist, full integration verification pending |
 | M9 – Adaptive device benchmark and target-rate tuner | ⏳ PLANNED (N9); requires runnable inference and repeated trials |
 | M10 – Persistent feasibility research loop | ⏳ PLANNED (N10); revisit as algorithms, models and hardware evolve |
@@ -54,6 +54,17 @@ Electron feature IDs are F-29–F-31 because the integrated `main` uses F-21–F
 - Root `README.md`, user guides, feature/command/configuration docs index.
 
 ---
+
+## Current branch work (2026-11-19)
+
+- Rust authorization ignores request-supplied side-effect/approval values. Risk is operator policy (`NEXUS_MCP_TOOL_POLICIES`) when the Gateway is configured, otherwise the stored ToolCard plus a tiny built-in read-only list; unknown tools fail closed as destructive. Exact-name grants use `NEXUS_ALLOW_WRITE_TOOLS` / `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` and default deny.
+- Added the separately hosted Node service at `packages/mcp-gateway/src/host/service.ts`, static stdio/SSE server config, exact tool allowlist and trusted risk map, authenticated bounded HTTP endpoints, Rust startup discovery/sync, and route-level calls for registered external tools. See `docs/MCP-GATEWAY.md`.
+- Local deterministic adapters and `mock_output` are now disabled by default; `NEXUS_MOCK_TOOLS=1` is explicit. The isolated E2E harness opts in. When a Gateway is active, unregistered domain tools fail closed; the workflow route now dispatches registered external steps sequentially under the same trusted policy, but it is not yet compiled or integration-tested.
+- Added real local stdio and SSE MCP fixtures exercised through Gateway discovery and authenticated HTTP calls; the Gateway suite has 21 passing tests, and root build/tests pass (45 total). Hardened MCP connection lifecycle with single-flight concurrent connection setup, safe failure cleanup, idempotent reconnect behavior, and duplicate-name rejection. `npm ci --ignore-scripts --no-audit --no-fund`, root build/tests, full and production `npm audit` (zero findings), coverage audit, Python syntax checks, and E2E structural validation all passed. The Rust portion of Tier 5 remains blocked because Cargo is absent.
+- Added `scripts/windows/run-rust-validation.cmd` / `.ps1` and a Windows 11 guide. The runner gathers formatted per-command logs, JSON status, transcript, and a ZIP under ignored `e2e-reports/windows-rust/`; it is not executable in this Linux sandbox and needs user-side Windows validation. Tier 5 runner now runs Gateway and Rust tests separately. Current run: Gateway tests passed; Rust case **blocked, not passed** because Cargo is absent (`[Errno 2] No such file or directory: 'cargo'`); report is in ignored `e2e-reports/tier5-adversarial.json`. Full Gate H coverage remains incomplete.
+- Added Track 2 compiler CLI integration tests for JSON/SafeTensors input, report creation, calibration/domain output, and NaN rejection; wired them into `make validate`, `scripts/setup-dev.sh`, and CI's Python validation job. `make validate` now passes locally (12 GGUF reader tests + 3 compiler CLI tests and the 234-test structure check). Adjusted the release-path grep to ignore the two docs that cite the legacy path pattern, so the check can actually pass.
+- E2E registration/AST validation passed for the existing 234 Tier 1–4 tests; this is not execution. Rust source, Rust unit tests, the Rust↔Node bridge, all four E2E tiers, CI and container paths remain unverified. E2E scenarios that depended on caller approvals may require contract updates.
+- This is progress but not release readiness: single-call and workflow Rust-to-Gateway paths must be tested once Cargo is available; Rust-side upstream timeout/disconnect tests, full Tier 5, and all release gates remain outstanding. Node Gateway tests now exercise local stdio and SSE servers.
 
 ## Exact next actions
 
@@ -117,16 +128,17 @@ inspect DB/logs, fix the implementation — not the test).
 
 ### 5. Complete the live MCP bridge (release blocker)
 
-- [ ] Choose and document the supported gateway lifecycle: embedded Node host or a separate loopback HTTP service.
-- [ ] Load a static, operator-owned server configuration; do not expose remote arbitrary command/URL registration.
-- [ ] Keep server/tool allow-lists deny-by-default and require authenticated requests across any process boundary.
-- [ ] Wire Rust `/nexus/tools/execute` to the gateway with bounded timeouts, request/response size limits, cancellation, and explicit upstream failure responses.
-- [ ] Ensure mock adapters are opt-in/test-only and cannot report simulated writes/deletes as real operations.
-- [ ] Add integration tests for stdio/SSE discovery, tool calls, credential forwarding, output redaction, disconnects, and failures.
+- [x] Choose/document the separate loopback HTTP service lifecycle in `docs/MCP-GATEWAY.md`.
+- [x] Load static operator-owned server, exact tool allow-list, and explicit risk policy; no remote arbitrary command/URL registration API.
+- [x] Authenticate service calls with a shared bearer secret and bound HTTP request/response sizes and timeouts.
+- [x] Implement Rust startup discovery/ToolCard sync and registered-tool execution bridge; **Rust compilation/runtime integration remains unverified** because Cargo is unavailable.
+- [x] Make local mock adapters opt-in via `NEXUS_MOCK_TOOLS=1`; E2E harness explicitly opts in.
+- [x] Gateway-side integration tests cover actual stdio discovery/calls, authenticated tool listing/calls, request limits, and HTTP-disconnect cancellation.
+- [ ] Add Rust↔Node end-to-end coverage, SSE server fixtures, credential forwarding/redaction assertions, upstream timeout/disconnect/failure behavior, and container orchestration.
 
 ### 6. Complete Tier 5 adversarial hardening
 
-- [ ] Implement a separate Tier 5 runner as required by `PROJECT.md` M5 Phase 2.
+- [x] Add a distinct runner at `tests/security/run_tier5.py`, a Rust authorization-bypass test, and Gateway HTTP/static-config/stdio fixture tests. Runner was attempted: Gateway tests passed, Rust case blocked because Cargo is unavailable. Re-run `python3 tests/security/run_tier5.py` with Rust installed, then expand Gate H coverage and archive the completed report.
 - [ ] Cover the Gate H cases in `docs/RELEASE-VALIDATION.md`.
 - [ ] Record reproducible reports and link every finding to a fix or accepted-risk decision.
 
@@ -153,8 +165,8 @@ inspect DB/logs, fix the implementation — not the test).
    inspection, and kernels, not text generation.
 5. **WGPU falls back to CPU SIMD** on machines without an adapter. That is a
    supported path, not a skipped test.
-6. **Authorization policy gap:** the Rust tool executor currently accepts side-effect/approval flags from request payloads. Before live execution, derive risk from trusted ToolCards and require server-side write/destructive policy; caller fields must never grant privileges or downgrade risk.
-7. **Track 1 integration gap:** the Rust `/nexus/tools/execute` route still uses deterministic mock/local adapters for non-virtual tools; the TypeScript MCP Gateway is an embeddable library and is not yet hosted/bridged into the Rust proxy. Complete and test that bridge before advertising end-to-end live MCP execution.
+6. **Authorization hardening is partially implemented on this branch:** executor risk derives from the server ToolCard (or conservative fallback), and exact-name operator env grants gate write/destructive actions. The change is unverified until Rust tests and the adversarial runner execute; review whether environment-based grants meet the eventual deployment policy requirements.
+7. **Track 1 bridge is implemented but unverified:** a separate authenticated Gateway service, Rust startup discovery/sync, and single-tool dispatch now exist. Run Rust compile/tests and live Rust↔Node integration for both single calls and workflows before claiming end-to-end support. Mock adapters require explicit opt-in. Rust-proxy-to-SSE integration tests remain incomplete; Node Gateway-level SSE coverage now passes.
 8. **Tier 5 is still outstanding.** PROJECT.md M5 Phase 2 requires white-box adversarial hardening beyond the 234 Tier 1–4 tests. See Gate H in docs/RELEASE-VALIDATION.md and Gate 9 in RELEASE_CHECKLIST.md.
 9. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
 

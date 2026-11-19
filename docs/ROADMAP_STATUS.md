@@ -6,8 +6,8 @@ This page is the concise project-status landing page. The feature-by-feature led
 
 | Area | Repository state | What is not yet established |
 |---|---|---|
-| Track 1 middleware | Proxy, state, airlock, packer, MCP gateway and newer proxy paths are in source | Full Tier 1–5/release verification and live external MCP/Ollama behavior must be executed in the target environment |
-| Native model path | `nexus-ollama`, `.nexus` v1 format, kernels and `nexus-runtime` are in source with unit/integration test code | Cargo build/test results, compatibility on real model checkpoints, fidelity, sustained speed and constrained-device behavior |
+| Track 1 middleware | Proxy/Gateway bridge, trusted ToolCard policy sync, a real stdio fixture, live integration smoke-test harness, and CI/Windows runner wiring are constructed; local Gateway tests pass | Rust build/runtime and the new proxy↔Gateway harness are not yet executed; full Tier 1–5/release verification and live external MCP/Ollama behavior remain outstanding |
+| Native model path | `nexus-ollama`, `.nexus` v1 format, kernels and `nexus-runtime` are in source; synthetic GGUF-reader and weight-compiler JSON/SafeTensors CLI tests pass; a live cached-Ollama inspect→Q8_0 compile→native prompt validation lane is constructed | Cargo build/test results and actual `llama3.2:1b` Ollama/proxy/converted-runtime execution remain outstanding; broad checkpoint compatibility, quality, speed and constrained-device behavior are not yet established |
 | Studio desktop | `packages/nexus-desktop` provides a loopback Studio implementation and Tauri scaffold; `desktop/electron` provides the separately tested Electron shell/catalog/graph | Desktop packaging, real model workflows, shared-shell feature parity and live API checks |
 | Conversion | Compiler code and a limited Python GGUF reference prototype exist | General dense→MoE/SSM transformations still require training/distillation; source parsing alone cannot guarantee quality |
 | Performance tuning | Runtime benchmark command exists; comparative benchmark infrastructure is in progress | The user-targeted adaptive multi-run tuner (N9/M9) is planned, not implemented; no target tok/s is guaranteed |
@@ -19,7 +19,7 @@ Code in the repository, a passing synthetic fixture, and a measured real-model r
 
 ## Next priorities
 
-1. Run the Rust workspace, Python converter, Node/TypeScript, Electron, container and E2E release gates; fix surfaced issues before marking M5/M6 complete.
+1. Run Rust workspace validation and execute the new live proxy↔Gateway smoke test on Windows 11; the Windows bundle now collects shareable command logs and the CI release gate requires the same bridge test. Then run the remaining E2E and container gates. Synthetic Python converter/compiler smoke tests pass, but real-checkpoint validation remains required before marking M5/M6 complete.
 2. Validate compiler/runtime behavior on representative real Ollama GGUF and SafeTensors checkpoints; publish quality and resource reports.
 3. Integrate the two desktop surfaces with a shared capability contract, explicit conversion status and actual runtime operations (the swarm editor alone is not an executor).
 4. Implement N9/M9 only on top of a verified inference path: opt-in hardware/model profile, feasibility preflight, bounded adaptive benchmark rounds, measured candidate comparison, quality/resource limits, and honest infeasibility reports.

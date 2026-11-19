@@ -4,6 +4,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-19 — JavaScript Dependency Audit Remediation (MCP Gateway)
+- **Type:** dependency hardening
+- **CVE / CWE / advisory:** GHSA-mrhx-c7xc-m3w5 (Zod unbounded issue accumulation / resource exhaustion); vulnerable, unused Vitest development dependency tree (including `tinypool` RCE advisories).
+- **Severity:** High (Zod advisory CVSS 8.2); moderate/critical findings in unused development-only tooling.
+- **Affected:** `packages/mcp-gateway/package.json`, `packages/mcp-gateway/src/compiler/tool-card-compiler.ts`, root `package.json`, `package-lock.json`.
+- **What changed:** Updated the MCP Gateway's Zod dependency from 3.x to patched 4.6.7 and adapted the record schema to Zod 4's explicit key/value API. Removed Vitest, which is unused by this repository's Node test scripts and introduced vulnerable `@vitest/mocker`, `vite`, and `tinypool` dependency trees.
+- **Why it is secure now:** The installed Zod release is beyond advisory cutoff 4.6.6, and removing unused test tooling eliminates unnecessary transitive attack surface instead of accepting a breaking test-runner upgrade.
+- **Verification:** `npm ci --no-audit --no-fund`; `npm run build`; `npm test` (45 tests pass); `npm audit` and `npm audit --omit=dev` (both report 0 vulnerabilities).
+
+---
+
 ## 2026-11-18 — Milestone 1 Dependency Vulnerability & Supply-Chain Audit
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-1104 (Use of Unmaintained Third Party Components) — none known in pinned versions

@@ -46,7 +46,7 @@ export const McpToolSchema = z.object({
   inputSchema: z
     .object({
       type: z.string().optional(),
-      properties: z.record(z.unknown()).optional(),
+      properties: z.record(z.string(), z.unknown()).optional(),
       required: z.array(z.string()).optional(),
     })
     .passthrough()
