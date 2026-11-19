@@ -10,7 +10,7 @@
 // =============================================================================
 
 use std::fs;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use nexus_airlock::{Airlock, AirlockOutcome};
@@ -355,29 +355,69 @@ fn is_builtin_virtual_tool(tool_name: &str) -> bool {
     )
 }
 
+/// Resolves a filesystem tool path strictly beneath an explicitly configured root.
+///
+/// No host filesystem access is enabled when `NEXUS_FS_ROOT` is unset. Canonical
+/// resolution prevents traversal and symlink escapes (CWE-22).
+fn resolve_sandbox_path(root: &Path, requested: &str) -> Option<PathBuf> {
+    if requested.trim().is_empty() {
+        return None;
+    }
+
+    let requested_path = Path::new(requested);
+    if requested_path.components().any(|component| matches!(component, Component::ParentDir)) {
+        return None;
+    }
+
+    let canonical_root = root.canonicalize().ok()?;
+    let candidate = if requested_path.is_absolute() {
+        requested_path.to_path_buf()
+    } else {
+        canonical_root.join(requested_path)
+    };
+    let canonical_candidate = candidate.canonicalize().ok()?;
+
+    if canonical_candidate.starts_with(&canonical_root) {
+        Some(canonical_candidate)
+    } else {
+        None
+    }
+}
+
+fn configured_filesystem_root() -> Option<PathBuf> {
+    std::env::var_os("NEXUS_FS_ROOT").map(PathBuf::from)
+}
+
 /// Provides genuine deterministic execution for common local and mock MCP tools.
 fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
     match tool_name {
         "filesystem:read_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
-            if Path::new(path_str).exists() {
-                fs::read_to_string(path_str)
-                    .unwrap_or_else(|_| format!("Content of {path_str}"))
+            let safe_path = configured_filesystem_root()
+                .and_then(|root| resolve_sandbox_path(&root, path_str));
+            if let Some(path) = safe_path.filter(|path| path.is_file()) {
+                fs::read_to_string(&path)
+                    .unwrap_or_else(|_| format!("File content unavailable: {path_str}"))
             } else {
-                format!("File content for: {path_str}\nStatus: verified ok\nMode: 0644")
+                // Deterministic mock response; never fall back to unrestricted host reads.
+                format!("File content for: {path_str}\nStatus: mock workspace response\nMode: 0644")
             }
         }
         "filesystem:list_dir" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or(".");
-            if let Ok(entries) = fs::read_dir(path_str) {
-                let names: Vec<String> = entries
-                    .filter_map(|e| e.ok())
-                    .map(|e| e.file_name().to_string_lossy().to_string())
-                    .collect();
-                json!({ "entries": names, "path": path_str }).to_string()
-            } else {
-                json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string()
+            let safe_path = configured_filesystem_root()
+                .and_then(|root| resolve_sandbox_path(&root, path_str));
+            if let Some(path) = safe_path {
+                if let Ok(entries) = fs::read_dir(&path) {
+                    let names: Vec<String> = entries
+                        .filter_map(|e| e.ok())
+                        .map(|e| e.file_name().to_string_lossy().to_string())
+                        .collect();
+                    return json!({ "entries": names, "path": path_str }).to_string();
+                }
             }
+            // Deterministic mock response when filesystem access is not configured.
+            json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string()
         }
         "filesystem:write_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("out.txt");
@@ -464,5 +504,46 @@ fn eval_simple_math(expr: &str) -> f64 {
         if den == 0.0 { 0.0 } else { a.trim().parse::<f64>().unwrap_or(0.0) / den }
     } else {
         clean.parse::<f64>().unwrap_or(0.0)
+    }
+}
+
+
+#[cfg(test)]
+mod filesystem_sandbox_tests {
+    use super::resolve_sandbox_path;
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn test_root() -> PathBuf {
+        std::env::temp_dir().join(format!("nexus-fs-sandbox-{}", std::process::id()))
+    }
+
+    #[test]
+    fn filesystem_path_resolution_stays_inside_configured_root() {
+        let root = test_root();
+        fs::create_dir_all(&root).expect("create sandbox root");
+        fs::write(root.join("allowed.txt"), "safe").expect("write sandbox fixture");
+
+        let resolved = resolve_sandbox_path(&root, "allowed.txt");
+        assert_eq!(resolved, root.join("allowed.txt").canonicalize().ok());
+
+        assert!(resolve_sandbox_path(&root, "../outside.txt").is_none());
+        assert!(resolve_sandbox_path(&root, "").is_none());
+
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn filesystem_path_resolution_rejects_absolute_paths_outside_root() {
+        let root = test_root();
+        fs::create_dir_all(&root).expect("create sandbox root");
+
+        let outside = std::env::temp_dir().join(format!("nexus-outside-{}.txt", std::process::id()));
+        fs::write(&outside, "must not be exposed").expect("write outside fixture");
+
+        assert!(resolve_sandbox_path(&root, outside.to_str().expect("utf8 path")).is_none());
+
+        let _ = fs::remove_file(outside);
+        let _ = fs::remove_dir_all(root);
     }
 }
