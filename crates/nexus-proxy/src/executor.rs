@@ -425,11 +425,11 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
         "filesystem:write_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("out.txt");
             let content = args.get("content").and_then(Value::as_str).unwrap_or("");
-            json!({ "status": "ok", "path": path_str, "bytes_written": content.len() }).to_string()
+            json!({ "status": "simulated", "operation": "write_file", "path": path_str, "bytes_requested": content.len(), "simulation_only": true }).to_string()
         }
         "filesystem:delete_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
-            json!({ "status": "ok", "deleted": path_str }).to_string()
+            json!({ "status": "simulated", "operation": "delete_file", "path": path_str, "simulation_only": true }).to_string()
         }
         "math:calculate" => {
             let expr = args.get("expression").and_then(Value::as_str).unwrap_or("0");
@@ -485,7 +485,9 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
         _ => {
             json!({
                 "tool": tool_name,
-                "status": "executed",
+                "status": "simulated",
+                "execution_mode": "mock",
+                "simulation_only": true,
                 "args": args
             })
             .to_string()
