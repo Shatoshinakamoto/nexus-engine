@@ -83,11 +83,11 @@ The proxy's local filesystem read/list adapter is disabled unless `NEXUS_FS_ROOT
 For a container deployment, mount only the workspace that NEXUS should be able to inspect, preferably read-only:
 
 ```bash
-docker run --rm \\
-  -p 127.0.0.1:11435:11435 \\
-  -v "$PWD/workspace:/workspace:ro" \\
-  -e NEXUS_FS_ROOT=/workspace \\
-  -e NEXUS_MOCK_OLLAMA=1 \\
+docker run --rm \
+  -p 127.0.0.1:11435:11435 \
+  -v "$PWD/workspace:/workspace:ro" \
+  -e NEXUS_FS_ROOT=/workspace \
+  -e NEXUS_MOCK_OLLAMA=1 \
   nexus-engine:local
 ```
 
