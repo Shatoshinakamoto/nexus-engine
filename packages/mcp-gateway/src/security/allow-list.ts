@@ -13,19 +13,18 @@
 // =============================================================================
 
 export class AllowListEnforcer {
-  private readonly allowedServers: Set<string> | null;
+  private readonly allowedServers: Set<string>;
   private readonly allowedTools: Set<string> | null;
 
   /**
    * Initializes allow-list filters.
    *
-   * @param allowedServers List of permitted server names, or undefined for all.
+   * @param allowedServers Explicitly permitted server names; omitted or empty denies all servers.
    * @param allowedTools List of permitted tool names, or undefined for all.
    */
   constructor(allowedServers?: string[], allowedTools?: string[]) {
-    this.allowedServers = allowedServers && allowedServers.length > 0
-      ? new Set(allowedServers.map((s) => s.trim().toLowerCase()))
-      : null;
+    // SECURITY: An absent or empty server allow-list denies all servers (fail closed).
+    this.allowedServers = new Set((allowedServers ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean));
     this.allowedTools = allowedTools && allowedTools.length > 0
       ? new Set(allowedTools.map((t) => t.trim().toLowerCase()))
       : null;
@@ -38,10 +37,7 @@ export class AllowListEnforcer {
    * @returns boolean true if allowed, false if rejected.
    */
   public isServerAllowed(serverName: string): boolean {
-    if (!this.allowedServers) {
-      return true;
-    }
-    // SECURITY: Deny-by-default if server is not explicitly in the allow-list (CWE-284)
+    // SECURITY: Deny-by-default, including when no allow-list was configured (CWE-284).
     return this.allowedServers.has(serverName.trim().toLowerCase());
   }
 
