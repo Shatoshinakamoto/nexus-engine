@@ -20,6 +20,10 @@ Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 **Status:** `v0.1.0` pre-release — Milestones 1–4 complete, Milestone 5 (E2E
 hardening across 234 tests) in progress.
 
+**Overview site:** <https://nexus-engine-docs-sigma.vercel.app> — a static
+summary of both tracks, the 5-stage request path and the test tiers
+(source: [`site/`](site/)).
+
 ---
 
 ## Quick start
