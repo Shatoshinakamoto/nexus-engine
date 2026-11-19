@@ -1,7 +1,7 @@
 # Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)
 
 - **Document Path**: `docs/features/nexus-proxy.md`
-- **Feature ID**: `F-04`, `F-13`, `F-14`, `F-15`
+- **Feature ID**: `F-04`, `F-13`, `F-14`, `F-15`; planned extension `F-24` (live Ollama parity, vision and telemetry)
 - **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Feature Specification)
 
 ---

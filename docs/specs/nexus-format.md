@@ -1,9 +1,11 @@
 # `.nexus` v1 Binary Model Container Specification
 
-**Status:** Implemented (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`)  
-**Version:** `1` (`NEXUS_FORMAT_VERSION = 1`)  
-**Magic:** `NEXUS\x00\x01\x00` (8 bytes: `0x4E 0x45 0x58 0x55 0x53 0x00 0x01 0x00`)  
-**Byte Order:** Little-Endian across all binary headers and tensor payloads  
+**Feature ID:** F-22 (native `.nexus` format and compiler)
+
+**Status:** Implemented (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`)
+**Version:** `1` (`NEXUS_FORMAT_VERSION = 1`)
+**Magic:** `NEXUS\x00\x01\x00` (8 bytes: `0x4E 0x45 0x58 0x55 0x53 0x00 0x01 0x00`)
+**Byte Order:** Little-Endian across all binary headers and tensor payloads
 **Payload Alignment:** `64` bytes (CPU cache-line and AVX2/AVX-512 SIMD aligned)
 
 ---

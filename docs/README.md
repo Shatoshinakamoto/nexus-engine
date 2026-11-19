@@ -14,6 +14,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered M5 runbook: validation → build → tiers → CI → container → close-out. |
+| [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N10 phases, including adaptive target-rate tuning and the persistent feasibility-research loop (planned). |
+| [`desktop/README.md`](../desktop/README.md) | Desktop space: the shipping Electron shell and the Tauri port target. |
 | [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
 
 ---
@@ -48,9 +50,14 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/nexus-proxy.md`](./features/nexus-proxy.md) | Rust Axum HTTP/SSE reverse proxy on `127.0.0.1:11435`, mock Ollama engine, lazy schema expansion, readonly caching, failure memory, and verifier (`F-04`, `F-13`, `F-14`, `F-15`). |
 | [`docs/features/mcp-gateway.md`](./features/mcp-gateway.md) | TypeScript MCP host pool (`@modelcontextprotocol/sdk`), Zod schema validation, allow-lists, rate-limiting, secret scrubbing, and ToolCard compilation (`F-11`). |
 | [`docs/features/nexus-cli.md`](./features/nexus-cli.md) | Developer CLI for state inspection, MCP tool routing, task graph visualization, airlock queries, and benchmarks (`F-16`). |
-| [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Empirical comparative benchmark evaluating 20 MCP tools across Vanilla vs NEXUS-CT vs Track 2 (`F-02`). |
+| [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Comparative benchmark evaluating 20 MCP tools (`F-02`), with the planned adaptive device-performance tuner documented separately from current functionality. |
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
+| [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
+| [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
+| [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |
+| [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
+| [`docs/features/desktop-app.md`](./features/desktop-app.md) | Desktop surfaces: parallel Studio/Tauri scaffold (`F-27`) plus Electron Command Center (`F-29`), local catalog (`F-30`) and swarm graph editor (`F-31`). |
 
 ---
 

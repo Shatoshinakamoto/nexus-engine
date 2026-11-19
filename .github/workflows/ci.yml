@@ -119,6 +119,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Electron desktop logic tests
+        run: node --test desktop/electron/test/*.test.js
+
+      - name: Scope coverage audit
+        run: python3 scripts/coverage-audit.py --check
+
       - name: Verify CLI entrypoints
         run: |
           node packages/nexus-cli/dist/index.js --help
@@ -145,6 +151,12 @@ jobs:
 
       - name: Validate E2E suite structure
         run: python3 tests/e2e/run_e2e.py --validate-suite
+
+      - name: Test GGUF conversion prototype
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r research/weight-compiler/requirements.txt
+          .venv/bin/python research/converter/test_gguf_reader.py
 
   # ---------------------------------------------------------------------------
   # E2E: each tier in its own job so failures are isolated and visible
@@ -260,3 +272,28 @@ jobs:
       - name: Stop container
         if: always()
         run: docker stop nexus-engine-ci || true
+
+
+  # Aggregate required check: a single branch-protection gate for all suites.
+  release-gate:
+    name: Release gate
+    if: always()
+    needs: [rust, js, e2e-validate, e2e, container-smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate dependency results
+        env:
+          RUST: ${{ needs.rust.result }}
+          JS: ${{ needs.js.result }}
+          VALIDATE: ${{ needs.e2e-validate.result }}
+          E2E: ${{ needs.e2e.result }}
+          CONTAINER: ${{ needs.container-smoke.result }}
+        run: |
+          echo "rust=$RUST js=$JS validate=$VALIDATE e2e=$E2E container=$CONTAINER"
+          for result in "$RUST" "$JS" "$VALIDATE" "$E2E" "$CONTAINER"; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::one or more required jobs did not succeed"
+              exit 1
+            fi
+          done
+          echo "All required jobs succeeded."

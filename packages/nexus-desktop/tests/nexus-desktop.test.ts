@@ -530,4 +530,3 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     }
   });
 });
-

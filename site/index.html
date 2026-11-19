@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEXUS Engine — efficient local AI agents</title>
+  <meta name="description" content="NEXUS Engine is dual-track local AI infrastructure: context middleware that cuts tool and data-dump tokens by 90–99%, and a 1.58-bit ternary weight compiler with zero-skipping kernels." />
+  <meta name="theme-color" content="#0b1020" />
+  <meta property="og:title" content="NEXUS Engine — efficient local AI agents" />
+  <meta property="og:description" content="Less context bloat, smarter tool use, and a path to ternary-sparse model execution." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="NEXUS Engine home">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" role="presentation">
+            <path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks">
+        <span class="sr">Menu</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <nav class="links" id="navLinks" aria-label="Primary">
+        <a href="#tracks">Tracks</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#features">Features</a>
+        <a href="#desktop">Desktop</a>
+        <a href="#status">Status</a>
+        <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <p class="pill">v0.1.0 pre-release · dual-track · local-first</p>
+        <h1>Efficient local AI agents.<br /><span class="grad">Less context. More capability.</span></h1>
+        <p class="lede">
+          NEXUS Engine is infrastructure for tool-using LLMs. Track&nbsp;1 is a Rust proxy that
+          compiles MCP tool schemas, airlocks oversized tool output, and keeps working memory
+          small. Track&nbsp;2 distils models into 1.58-bit ternary weights and executes them with
+          zero-skipping kernels.
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" href="#quickstart">Start in 10 minutes</a>
+          <a class="btn" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">View source</a>
+        </div>
+        <div class="metrics" role="list">
+          <div class="metric" role="listitem"><strong>97.57%</strong><span>tool-schema tokens removed</span></div>
+          <div class="metric" role="listitem"><strong>99.84%</strong><span>data-dump tokens removed</span></div>
+          <div class="metric" role="listitem"><strong>100%</strong><span>read-only cache hits</span></div>
+          <div class="metric" role="listitem"><strong>0</strong><span>redundant tool loops</span></div>
+        </div>
+        <p class="fineprint">Measured by <code>nexus-benchmark</code> across 20 MCP tools. Reproduce locally.</p>
+      </div>
+    </section>
+
+    <section id="tracks" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Two tracks, one engine</h2>
+          <p>Adopt the middleware on its own. The ternary toolchain is independent research
+             infrastructure — no shared dependency, no forced coupling.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card accent-teal">
+            <div class="card-top">
+              <span class="tag">Track 1</span>
+              <span class="tag subtle">production path</span>
+            </div>
+            <h3>NEXUS-CT middleware</h3>
+            <p>
+              An Axum proxy in front of Ollama. It routes only the tools a turn needs, offloads
+              large tool results into SQLite with a queryable concept map, stabilises the KV-cache
+              prefix, and enforces provenance on the task graph.
+            </p>
+            <ul class="checks">
+              <li>Hybrid BM25 + vector ToolCard routing</li>
+              <li>Data Airlock for outputs over 250 tokens</li>
+              <li>Working memory scrubber and virtual tools</li>
+              <li>Read-only cache, failure memory, verifier</li>
+            </ul>
+            <div class="card-actions">
+              <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-proxy.md" rel="noopener">Proxy docs →</a>
+              <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/user-guide/getting-started.md" rel="noopener">User guide →</a>
+            </div>
+          </article>
+
+          <article class="card accent-violet">
+            <div class="card-top">
+              <span class="tag">Track 2</span>
+              <span class="tag subtle">research path</span>
+            </div>
+            <h3>Ternary weight compiler</h3>
+            <p>
+              Absmean quantisation with SVD calibration, 2-bit packing, a zero-copy IR inspector
+              for GGUF and SafeTensors, and scalar/SIMD/WGPU kernels that replace multiplications
+              with adds and subtracts.
+            </p>
+            <ul class="checks">
+              <li>α·W̃ quantisation with per-layer cosine/MSE</li>
+              <li>Zero-copy memmap IR and lookahead routing</li>
+              <li>2-bit packed weights (8× smaller than FP16)</li>
+              <li>Deterministic, NaN/Inf-rejecting pipeline</li>
+            </ul>
+            <div class="card-actions">
+              <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/README.md" rel="noopener">Pipeline →</a>
+              <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/weight-compiler.md" rel="noopener">Compiler spec →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section alt">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>What happens on every turn</h2>
+          <p>One request in, five deterministic stages, a warm KV prefix out.</p>
+        </div>
+
+        <div class="flow" role="img" aria-label="Client to nexus-proxy to Ollama, with airlock, packer, store and gateway stages">
+          <div class="flow-row">
+            <div class="node client">Client / Agent</div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node proxy">
+              <strong>nexus-proxy</strong>
+              <span>:11435</span>
+            </div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node upstream">Ollama <span>:11434</span></div>
+          </div>
+          <div class="flow-stages">
+            <div class="stage"><b>1</b><span>Route top-k ToolCards</span></div>
+            <div class="stage"><b>2</b><span>Airlock large outputs</span></div>
+            <div class="stage"><b>3</b><span>Pack a stable prefix</span></div>
+            <div class="stage"><b>4</b><span>Verify provenance</span></div>
+            <div class="stage"><b>5</b><span>Cache &amp; remember failures</span></div>
+          </div>
+        </div>
+
+        <div class="grid three small-gap">
+          <div class="mini"><h4>nexus-store</h4><p>SQLite + FTS5 + float32 vectors, WAL, foreign keys.</p></div>
+          <div class="mini"><h4>nexus-airlock</h4><p>SHA-256 artifacts plus a ~30-token structural concept map.</p></div>
+          <div class="mini"><h4>nexus-packer</h4><p>Token budget, six-section prefix, memory.recall, task.update.</p></div>
+          <div class="mini"><h4>mcp-gateway</h4><p>MCP host pool, Zod validation, allow-lists, redaction.</p></div>
+          <div class="mini"><h4>nexus-cli</h4><p>Inspect state, register tools, route queries, run benchmarks.</p></div>
+          <div class="mini"><h4>nexus-ir</h4><p>Zero-copy model headers and lookahead routing.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Quickstart</h2>
+          <p>No model required. Mock mode is deterministic and runs offline.</p>
+        </div>
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" aria-label="Quickstart options">
+            <button class="tab active" role="tab" aria-selected="true" aria-controls="panel-docker" id="tab-docker">Docker</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="panel-native" id="tab-native">Native</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="panel-track2" id="tab-track2">Track 2</button>
+          </div>
+
+          <div class="panel active" role="tabpanel" id="panel-docker" aria-labelledby="tab-docker">
+            <pre><code>git clone https://github.com/Shatoshinakamoto/nexus-engine.git
+cd nexus-engine
+docker compose up --build
+
+curl -s localhost:11435/health
+# {"status":"ok","service":"nexus-proxy"}</code></pre>
+            <button class="copy" data-copy>Copy</button>
+            <p class="note">Real local model: <code>NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build</code></p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-native" aria-labelledby="tab-native" hidden>
+            <pre><code># Rust 1.75+, Node 22.5+, Python 3.10+
+bash scripts/setup-dev.sh
+cargo build --release --workspace
+
+make mock-proxy        # deterministic upstream
+# or: make proxy       # real Ollama on 127.0.0.1:11434</code></pre>
+            <button class="copy" data-copy>Copy</button>
+            <p class="note">Endpoint-compatible with Ollama and OpenAI clients.</p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-track2" aria-labelledby="tab-track2" hidden>
+            <pre><code>bash scripts/setup-dev.sh
+
+python research/weight-compiler/compile_weights.py \
+  --input model.safetensors --output compiled/ --calibrate
+
+nexus-ir inspect model.safetensors --output model.nexus-ir.json
+nexus-ir route model.nexus-ir.json --domain coding
+
+nexus-ternary matmul --rows 2 --cols 8 \
+  --weights w.json --input x.json --backend auto</code></pre>
+            <button class="copy" data-copy>Copy</button>
+            <p class="note">Produces a manifest with per-layer α, cosine similarity, MSE and SVD rank.</p>
+          </div>
+        </div>
+
+        <div class="endpoints">
+          <h3>Drop-in surface</h3>
+          <div class="endpoint-grid">
+            <code>POST /api/chat</code>
+            <code>POST /v1/chat/completions</code>
+            <code>POST /api/embed</code>
+            <code>GET /api/tags</code>
+            <code>GET /health</code>
+            <code>POST /nexus/airlock/ingest</code>
+            <code>POST /nexus/tools/execute</code>
+            <code>POST /nexus/workflows/execute</code>
+            <code>GET /nexus/state/summary</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section alt">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Thirty-one tracked features, five layers</h2>
+          <p>F-01…F-20 cover the original engine; F-21…F-28 add the native compiler/runtime, middleware parity, Studio, benchmarks and docs; F-29…F-31 cover the separate Electron Command Center, local catalog and swarm graph (68 headless tests). Implementation status and verification gates are documented separately.</p>
+        </div>
+
+        <div class="grid four">
+          <div class="feature"><span class="num">F-01…03</span><h4>Foundation</h4><p>Monorepo, benchmark harness, transactional state store.</p></div>
+          <div class="feature"><span class="num">F-04…10</span><h4>Middleware</h4><p>Proxy, airlock, packer, tool routing, memory, virtual tools.</p></div>
+          <div class="feature"><span class="num">F-11…16</span><h4>Tooling</h4><p>MCP gateway, router, cache, verifier, workflows, CLI.</p></div>
+          <div class="feature"><span class="num">F-17…20</span><h4>Track 2 &amp; security</h4><p>IR inspector, weight compiler, ternary kernels, controls and docs.</p></div>
+        </div>
+
+        <div class="tests">
+          <div>
+            <h3>Opaque-box test suite</h3>
+            <p>
+              Tests drive compiled binaries, HTTP/SSE endpoints, the SQLite file and CLI
+              entrypoints — never internal state. The runner rejects stubbed bodies and enforces
+              per-feature coverage before any test executes.
+            </p>
+            <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/tests/e2e/README.md" rel="noopener">How the suite works →</a>
+          </div>
+          <div class="tiers" role="list">
+            <div class="tier" role="listitem"><b>Tier 1</b><span>Feature coverage</span><em>100</em></div>
+            <div class="tier" role="listitem"><b>Tier 2</b><span>Boundaries &amp; security</span><em>100</em></div>
+            <div class="tier" role="listitem"><b>Tier 3</b><span>Cross-feature pipelines</span><em>22</em></div>
+            <div class="tier" role="listitem"><b>Tier 4</b><span>Real-world scenarios</span><em>12</em></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="desktop" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>A command center on your desktop</h2>
+          <p>F-29–F-31 — an Electron shell with local model discovery and a validated swarm graph; `packages/nexus-desktop` remains the parallel Studio/Tauri track.</p>
+        </div>
+
+        <div class="grid two">
+          <div class="card accent-teal">
+            <h3>What it does</h3>
+            <ul class="checks">
+              <li>Supervises <code>nexus-proxy</code>: <code>/health</code> readiness, bounded backoff restarts, live logs</li>
+              <li>Health, state summary, chat, tool execution, airlock ingest and workflows in one window</li>
+              <li>Sandboxed renderer, allow-listed IPC, loopback-only client, CSP <code>default-src 'none'</code></li>
+            </ul>
+            <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-app.md" rel="noopener">Architecture and security model →</a>
+          </div>
+
+          <div class="card accent-violet">
+            <h3>Run it</h3>
+            <pre><code>npm --prefix desktop/electron install
+npm --prefix desktop/electron start   # mock upstream by default
+npm --prefix desktop/electron test    # 68 tests, no display needed
+npm --prefix desktop/electron run dist  # AppImage / dmg / nsis</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Status</h2>
+          <p>Honest, current, and machine-checkable.</p>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>Milestones</h3>
+            <table class="table">
+              <thead><tr><th>Milestone</th><th>Scope</th><th>State</th></tr></thead>
+              <tbody>
+                <tr><td>M1</td><td>Store, Airlock, Packer</td><td><span class="ok">done</span></td></tr>
+                <tr><td>M2</td><td>Proxy, cache, verifier, workflows</td><td><span class="ok">done</span></td></tr>
+                <tr><td>M3</td><td>IR, ternary kernels, compiler</td><td><span class="ok">done</span></td></tr>
+                <tr><td>M4</td><td>Gateway, CLI, benchmarks, docs</td><td><span class="ok">done</span></td></tr>
+                <tr><td>M5</td><td>234-test E2E suite + hardening</td><td><span class="wip">in progress</span></td></tr>
+                <tr><td>M6</td><td>Native model compiler, .nexus format and runtime</td><td><span class="wip">in progress</span></td></tr>
+                <tr><td>M7</td><td>Live middleware parity, vision and MCP bridge</td><td><span class="wip">planned</span></td></tr>
+                <tr><td>M8</td><td>Studio desktop, comparative reports and docs</td><td><span class="wip">planned</span></td></tr>
+                <tr><td>M9</td><td>Adaptive target-rate benchmark tuner</td><td><span class="wip">planned</span></td></tr>
+                <tr><td>M10</td><td>Persistent large-model feasibility research</td><td><span class="wip">planned</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <h3>Security posture</h3>
+            <ul class="checks">
+              <li>Loopback-only binds by default</li>
+              <li>100% parameterized SQL; FTS5 input sanitisation</li>
+              <li>Secret redaction; SHA-256 cache keys</li>
+              <li>Finite-automata regex (ReDoS-immune)</li>
+              <li>Bounds-checked binary model parsing</li>
+              <li>Container runs as UID 10001</li>
+              <li>Dual license: MIT OR Apache-2.0</li>
+            </ul>
+            <p class="note">See <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a> for private reporting.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div>
+            <h3>Run the full validation yourself</h3>
+            <p>One command runs every release gate and writes a markdown summary.</p>
+          </div>
+          <div class="callout-code">
+            <pre><code>bash scripts/release-check.sh</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+        <p>Local-first AI infrastructure. No telemetry.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+        <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+        <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+        <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CONTRIBUTING.md" rel="noopener">Contributing</a>
+        <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+      </div>
+      <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

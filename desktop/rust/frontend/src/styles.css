@@ -1,0 +1,61 @@
+/* File: desktop/rust/frontend/src/styles.css — shares the Electron design tokens. */
+:root {
+  --bg: #080c17;
+  --panel: #0f1729;
+  --line: #1d2a45;
+  --text: #e7ecf7;
+  --muted: #9aa8c4;
+  --dim: #6d7c9b;
+  --teal: #2dd4bf;
+  --violet: #8b5cf6;
+  --bad: #f87171;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: radial-gradient(900px 420px at 85% -10%, rgba(139, 92, 246, 0.16), transparent 60%), var(--bg);
+  color: var(--text);
+  font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.mono { font-family: var(--mono); }
+.meta { color: var(--dim); font-size: 0.8rem; }
+.error { color: var(--bad); font-size: 0.85rem; }
+
+.bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--line);
+}
+.bar h1 { margin: 0; font-size: 1rem; }
+
+.tabs { display: flex; gap: 0.3rem; padding: 0.5rem 1.1rem 0; border-bottom: 1px solid var(--line); }
+.tab {
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--muted); font: inherit; font-weight: 600; padding: 0.5rem 0.8rem; cursor: pointer;
+}
+.tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+
+.view { padding: 1.1rem; display: grid; gap: 0.9rem; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; background: rgba(15, 23, 41, 0.85); }
+.card h2 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+
+.btn {
+  border: 1px solid var(--line); background: transparent; color: var(--text);
+  border-radius: 9px; padding: 0.45rem 0.8rem; font: inherit; font-weight: 600; cursor: pointer;
+}
+.btn.primary { background: linear-gradient(135deg, var(--teal), #22c1a8); color: #04110f; border-color: transparent; }
+.btn.small { padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.row-item { padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(16, 26, 48, 0.45); }
+.row-main .name { font-weight: 600; font-size: 0.88rem; }
+.badges { display: flex; gap: 0.3rem; margin-top: 0.25rem; }
+.badge { padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); font-size: 0.7rem; color: var(--muted); }
+.badge.teal { color: var(--teal); border-color: rgba(45, 212, 191, 0.4); }
+.badge.violet { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.4); }
+.empty { color: var(--dim); font-size: 0.85rem; }

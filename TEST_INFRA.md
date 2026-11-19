@@ -62,4 +62,16 @@ python3 tests/e2e/run_e2e.py --all --json-report ./e2e-reports/all.json
 
 - **Port Allocation**: Each test spawning `nexus-proxy` binds to a dynamically allocated free localhost TCP port (`127.0.0.1:<ephemeral_port>`) and passes `--mock-ollama` (or connects to a per-test mock upstream server / live Ollama on `127.0.0.1:11434` when available) and `--db-path <scratch>/<run_id>/<test_id>/nexus_state.db`.
 - **Binary Resolution**: `tests/e2e/harness.py` locates compiled Rust binaries in `target/release/<bin>` first, falling back to `target/debug/<bin>`, and locates compiled TypeScript entrypoints at `packages/nexus-cli/dist/index.js`, `packages/mcp-gateway/dist/index.js`, and `benchmarks/baseline-runner/dist/index.js`.
+- **Python Dependencies**: Track 2 tests execute `research/weight-compiler/compile_weights.py`, which requires `numpy`, `scipy`, and `safetensors`. Install them into `.venv` (`bash scripts/setup-dev.sh`, or `python3 -m venv .venv && .venv/bin/pip install -r research/weight-compiler/requirements.txt`). The harness prefers `.venv/bin/python3` when present.
 - **Synthetic Model Fixtures**: `tests/e2e/harness.py` deterministically generates valid and malformed `.gguf` (v2/v3) and `.safetensors` binary fixtures in the scratch directory for testing `F-17` (`nexus-ir`), `F-18` (`compile_weights.py`), and `F-19` (`nexus-ternary`).
+
+---
+
+## 5. One-command validation
+
+`bash scripts/release-check.sh [--skip-build] [--tiers 1,2] [--with-docker]`
+runs toolchain checks, suite validation, Rust/TypeScript unit tests, every
+selected E2E tier, and an optional container smoke test. It writes
+`e2e-reports/summary.md` (gate table + tier totals), `e2e-reports/tierN.json`,
+and one log per gate, then exits non-zero if anything failed. The same gates are
+described step by step in `docs/RELEASE-VALIDATION.md`.

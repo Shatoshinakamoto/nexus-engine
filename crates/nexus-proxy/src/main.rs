@@ -46,19 +46,22 @@ pub struct CliArgs {
     #[arg(long, default_value_t = 5, env = "NEXUS_TOP_K_TOOLS")]
     pub top_k_tools: usize,
 
-    /// Enables deterministic built-in mock Ollama upstream for headless verification
-    #[arg(long)]
+    /// Enables deterministic built-in mock Ollama upstream for headless verification.
+    ///
+    /// Accepts `--mock-ollama`, `--mock-ollama=true/false`, and the
+    /// `NEXUS_MOCK_OLLAMA` environment variable with `1/0/true/false`
+    /// (`SECURITY`: boolean parsing is explicit so a stray `0` can never
+    /// silently enable the mock upstream).
+    #[arg(
+        long,
+        env = "NEXUS_MOCK_OLLAMA",
+        action = clap::ArgAction::Set,
+        num_args = 0..=1,
+        default_missing_value = "true",
+        default_value = "false",
+        value_parser = clap::builder::BoolishValueParser::new()
+    )]
     pub mock_ollama: bool,
-}
-
-/// Parses common environment boolean spellings without relying on platform-specific
-/// shell truthiness. Invalid values fail closed instead of silently selecting a mode.
-fn parse_env_bool(value: &str) -> Result<bool, &'static str> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "1" | "true" | "yes" | "on" => Ok(true),
-        "0" | "false" | "no" | "off" | "" => Ok(false),
-        _ => Err("NEXUS_MOCK_OLLAMA must be one of 1/0, true/false, yes/no, or on/off"),
-    }
 }
 
 impl From<CliArgs> for ProxyConfig {
@@ -78,17 +81,7 @@ impl From<CliArgs> for ProxyConfig {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let mut args = CliArgs::parse();
-
-    // SECURITY: support Compose's documented 1/0 values and common boolean
-    // spellings; an explicit --mock-ollama CLI flag remains an enable override.
-    if !args.mock_ollama {
-        if let Ok(raw_mock) = std::env::var("NEXUS_MOCK_OLLAMA") {
-            args.mock_ollama = parse_env_bool(&raw_mock)
-                .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
-        }
-    }
-
+    let args = CliArgs::parse();
     let config: ProxyConfig = args.into();
 
     println!(
@@ -97,25 +90,4 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     );
 
     run_server(config).await
-}
-
-
-#[cfg(test)]
-mod tests {
-    use super::parse_env_bool;
-
-    #[test]
-    fn mock_mode_environment_accepts_common_boolean_spellings() {
-        for value in ["1", "true", "TRUE", "yes", "on"] {
-            assert_eq!(parse_env_bool(value), Ok(true), "value: {value}");
-        }
-        for value in ["0", "false", "FALSE", "no", "off", ""] {
-            assert_eq!(parse_env_bool(value), Ok(false), "value: {value}");
-        }
-    }
-
-    #[test]
-    fn mock_mode_environment_rejects_ambiguous_values() {
-        assert!(parse_env_bool("enabled-ish").is_err());
-    }
 }

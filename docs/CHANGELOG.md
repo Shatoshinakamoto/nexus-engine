@@ -24,6 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Expanded the runtime image to include Python 3 + NumPy/SciPy/SafeTensors and NOTICE; application/Python runtime layers are read-only and only `/data` is writable.
 
 ### Added
+- **Persistent feasibility-research goal (N10 / M10):** keep the large-model/low-resource north star active through model, compiler, runtime and hardware changes; revisit every major milestone and release-planning cycle, retain dated evidence and failed hypotheses, and refresh falsifiable experiments without treating current infeasibility as permanent impossibility.
+- **Adaptive benchmark & user-targeted tuning roadmap (N9 / M9):** document an opt-in local workflow for target output tok/s, device/model profiling, repeated real inference trials, quality/resource budgets, measured recommendations and evidence-based infeasibility reporting. This is planned; it is not an implemented tuner.
+- **Electron desktop shell and graph/catalog UI (F-29–F-31):** add the separate `desktop/electron` control surface, read-only model discovery/source catalog, validated swarm graph editor, browser preview, and 68 headless logic tests; these complement (rather than replace) `packages/nexus-desktop`.
+- **GGUF research prototype:** keep the limited Python GGUF dequantize/ternary fidelity prototype as a separately tested reference alongside the integrated native `nexus-ollama` compiler; it is not the broad production conversion path.
 - End-user deployment and security guide covering loopback publishing, the unauthenticated proxy boundary, mock/real Ollama operation, persistent SQLite state, backup hygiene, and troubleshooting.
 - **Public-facing root README.md**: Project overview, architecture at a glance, quick-start commands, measured efficiency wins, and status table suitable for public release.
 - **End-user tutorials**:

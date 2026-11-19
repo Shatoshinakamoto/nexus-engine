@@ -1,7 +1,7 @@
 # Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)
 
 - **Document Path**: `docs/features/mcp-gateway.md`
-- **Feature ID**: `F-11` (TypeScript MCP Host Pool & Tool Card Compiler)
+- **Feature ID**: `F-11` (TypeScript MCP Host Pool & Tool Card Compiler), `F-25` (planned batch/RW and HTTP bridge extension)
 - **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Feature Specification)
 
 ---

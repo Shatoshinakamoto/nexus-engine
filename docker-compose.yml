@@ -1,10 +1,10 @@
 # =============================================================================
 # NEXUS Engine — local container stack
 #
-#   docker compose up --build            # proxy in mock-upstream mode
-#   docker compose --profile ollama up   # proxy + local Ollama
-#   docker compose --profile ollama pull # not supported; run:
-#                                        # docker compose exec ollama ollama pull llama3.2
+#   docker compose up --build                      # proxy in mock mode (no model)
+#   NEXUS_MOCK_OLLAMA=0 docker compose \
+#       --profile ollama up --build                # proxy + local Ollama
+#   docker compose exec ollama ollama pull llama3.2
 #
 # The proxy is published on 127.0.0.1:11435 only, matching the native default.
 # =============================================================================

@@ -52,10 +52,10 @@ Test it:
 curl http://127.0.0.1:11435/health
 ```
 
-Expected response (roughly):
+Expected response:
 
 ```json
-{"status":"ok","mock":true}
+{"status":"ok","service":"nexus-proxy"}
 ```
 
 ---

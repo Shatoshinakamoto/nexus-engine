@@ -10,8 +10,9 @@
 SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 .PHONY: help install build release proxy mock-proxy test test-rust test-js \
+        desktop desktop-test coverage converter-test \
         validate e2e e2e-tier1 e2e-tier2 e2e-tier3 e2e-tier4 e2e-report \
-        fmt lint audit docker-build docker-run clean clean-e2e
+        release-check fmt lint audit docker-build docker-run clean clean-e2e
 
 help:
 	@echo "NEXUS Engine – common targets"
@@ -24,10 +25,15 @@ help:
 	@echo "  make test             – Rust unit tests + TypeScript tests"
 	@echo "  make test-rust        – cargo test --workspace"
 	@echo "  make test-js          – npm test (gateway, CLI, benchmark)"
+	@echo "  make desktop-test     – node --test for the desktop Command Center"
+	@echo "  make desktop          – launch the Electron Command Center"
+	@echo "  make coverage         – audit feature/route/CLI documentation coverage"
+	@echo "  make converter-test   – GGUF/Ollama ingestion + ternary fidelity tests"
 	@echo "  make validate         – validate E2E suite structure (234 tests)"
 	@echo "  make e2e              – run all E2E tiers 1–4"
 	@echo "  make e2e-tier1..4     – run a single E2E tier"
 	@echo "  make e2e-report       – run all tiers and write e2e-reports/all.json"
+	@echo "  make release-check    – full release validation + e2e-reports/summary.md"
 	@echo "  make fmt              – cargo fmt"
 	@echo "  make lint             – cargo clippy (workspace, all targets)"
 	@echo "  make audit            – cargo audit + npm audit (best effort)"
@@ -51,7 +57,7 @@ proxy: release
 mock-proxy: release
 	NEXUS_MOCK_OLLAMA=1 ./scripts/run-proxy.sh
 
-test: test-rust test-js
+test: test-rust test-js desktop-test
 
 test-rust:
 	cargo test --workspace
@@ -60,7 +66,20 @@ test-js: install
 	npm run build
 	npm test
 
-validate:
+desktop-test:
+	node --test desktop/electron/test/*.test.js
+
+desktop: release
+	@test -d desktop/node_modules || { echo "desktop dependencies missing: run 'npm --prefix desktop/electron install'"; exit 1; }
+	npm --prefix desktop/electron start
+
+coverage:
+	python3 scripts/coverage-audit.py --check
+
+converter-test:
+	python3 research/converter/test_gguf_reader.py
+
+validate: coverage converter-test
 	python3 tests/e2e/run_e2e.py --validate-suite
 
 e2e: release test-js
@@ -81,6 +100,9 @@ e2e-tier4: release test-js
 e2e-report: release test-js
 	mkdir -p e2e-reports
 	python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
+
+release-check:
+	bash scripts/release-check.sh
 
 fmt:
 	cargo fmt --all

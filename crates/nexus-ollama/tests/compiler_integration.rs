@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-ollama/tests/compiler_integration.rs
+// Scope: F-21 (native Ollama/GGUF/SafeTensors ingestion) and F-22 (.nexus v1 compiler/container).
 // Purpose: Comprehensive integration tests for `nexus-ollama` covering all 4
 //          model architectures (Dense Transformer, Sparse MoE, Mamba SSM,
 //          Hybrid Attention+SSM), GGUF quants (Q4_0, Q4_K, Q6_K, Q8_0, F16,

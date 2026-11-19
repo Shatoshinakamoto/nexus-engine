@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>NEXUS Command Center</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="identity">
+      <span class="mark" aria-hidden="true">N</span>
+      <div>
+        <h1>NEXUS Command Center</h1>
+        <p id="baseUrl" class="mono">127.0.0.1:11435</p>
+      </div>
+    </div>
+
+    <div class="status">
+      <span id="stateDot" class="dot" data-state="stopped" aria-hidden="true"></span>
+      <span id="stateLabel" role="status" aria-live="polite">stopped</span>
+      <button id="startBtn" class="btn primary" type="button">Start proxy</button>
+      <button id="stopBtn" class="btn" type="button">Stop</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button id="tabOverview" class="tab active" type="button" role="tab" aria-selected="true">Overview</button>
+    <button id="tabModels" class="tab" type="button" role="tab" aria-selected="false">Models</button>
+    <button id="tabGraph" class="tab" type="button" role="tab" aria-selected="false">Swarm graph</button>
+    <button id="tabChat" class="tab" type="button" role="tab" aria-selected="false">Chat</button>
+    <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="false">Settings</button>
+  </nav>
+
+  <main>
+    <!-- ---------------------------------------------------------------- -->
+    <section id="viewOverview" class="view active">
+      <div class="grid">
+        <section class="card">
+          <h2>Health</h2>
+          <button id="healthBtn" class="btn small" type="button">Probe /health</button>
+          <pre id="healthOut" class="out">—</pre>
+        </section>
+
+        <section class="card">
+          <h2>State summary</h2>
+          <button id="stateBtn" class="btn small" type="button">GET /nexus/state/summary</button>
+          <pre id="stateOut" class="out">—</pre>
+        </section>
+
+        <section class="card wide">
+          <h2>Proxy logs</h2>
+          <div class="row">
+            <button id="logsBtn" class="btn small" type="button">Refresh</button>
+            <span id="logCount" class="meta">0 lines</span>
+          </div>
+          <pre id="logsOut" class="out logs">—</pre>
+        </section>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- -->
+    <section id="viewModels" class="view" hidden>
+      <div class="grid">
+        <section class="card wide">
+          <h2>Local models</h2>
+          <div class="row">
+            <label for="modelRoots" class="meta">Search roots</label>
+            <input id="modelRoots" type="text" class="grow" value="" placeholder="~/.ollama/models, ~/models, …" />
+            <button id="scanModelsBtn" class="btn primary small" type="button">Scan disk</button>
+          </div>
+          <div id="modelSummary" class="chips">not scanned yet</div>
+          <div class="row">
+            <label for="modelFilter" class="meta">Filter</label>
+            <select id="modelFilter">
+              <option value="all">All formats</option>
+              <option value="convertible">Convertible to NEXUS</option>
+              <option value="nexus-ternary">Already NEXUS</option>
+            </select>
+            <span id="modelHint" class="meta"></span>
+          </div>
+          <ul id="modelList" class="list"></ul>
+        </section>
+
+        <section class="card wide">
+          <h2>Browse &amp; pull</h2>
+          <div class="row">
+            <label for="sourceSelect" class="meta">Source</label>
+            <select id="sourceSelect"></select>
+            <input id="sourceQuery" type="text" class="grow" placeholder="search models…" />
+            <button id="sourceSearchBtn" class="btn small" type="button">Search</button>
+            <button id="sourceBrowseBtn" class="btn small" type="button">Browse</button>
+          </div>
+          <p id="sourceNote" class="meta"></p>
+          <ul id="sourceResults" class="list"></ul>
+
+          <div class="row">
+            <label for="pullRef" class="meta">Pull reference</label>
+            <input id="pullRef" type="text" class="grow" placeholder="llama3.2:3b or Qwen/Qwen2.5-7B-Instruct-GGUF" />
+            <label for="pullTarget" class="meta">Target</label>
+            <select id="pullTarget">
+              <option value="nexus-ternary">nexus-ternary</option>
+              <option value="nexus-gguf">nexus-gguf</option>
+            </select>
+            <button id="pullPlanBtn" class="btn small" type="button">Plan</button>
+          </div>
+          <pre id="pullPlanOut" class="out">—</pre>
+        </section>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- -->
+    <section id="viewGraph" class="view" hidden>
+      <div class="grid">
+        <section class="card wide">
+          <h2>Swarm topology</h2>
+          <div class="row">
+            <label for="graphName" class="meta">Name</label>
+            <input id="graphName" type="text" value="untitled-swarm" />
+            <label for="nodeTypeSelect" class="meta">Add</label>
+            <select id="nodeTypeSelect"></select>
+            <button id="addNodeBtn" class="btn small" type="button">Add node</button>
+            <button id="validateGraphBtn" class="btn small" type="button">Validate</button>
+            <button id="saveGraphBtn" class="btn small" type="button">Save</button>
+            <button id="loadGraphBtn" class="btn small" type="button">Load</button>
+            <span id="graphStats" class="meta"></span>
+          </div>
+
+          <div class="board-wrap">
+            <div id="graphBoard" class="board"></div>
+          </div>
+
+          <div class="row">
+            <label for="edgeFrom" class="meta">Connect</label>
+            <select id="edgeFrom"></select>
+            <span class="meta">→</span>
+            <select id="edgeTo"></select>
+            <button id="connectBtn" class="btn small" type="button">Link</button>
+            <button id="removeNodeBtn" class="btn small danger" type="button">Remove selected</button>
+          </div>
+          <pre id="graphIssues" class="out">—</pre>
+        </section>
+
+        <aside class="card wide">
+          <h2>Inspector</h2>
+          <p id="inspectorEmpty" class="meta">Select a node on the board to edit its parameters.</p>
+          <div id="nodeInspector" class="inspector"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- -->
+    <section id="viewChat" class="view" hidden>
+      <div class="grid">
+        <section class="card wide">
+          <h2>Chat</h2>
+          <label for="chatInput" class="sr">Message</label>
+          <textarea id="chatInput" rows="4" placeholder="Ask the proxied model..."></textarea>
+          <div class="row">
+            <label for="chatModel" class="meta">model</label>
+            <input id="chatModel" type="text" value="llama3.2" />
+            <button id="chatBtn" class="btn primary small" type="button">POST /api/chat</button>
+            <span id="chatMeta" class="meta"></span>
+          </div>
+          <pre id="chatOut" class="out">—</pre>
+        </section>
+
+        <section class="card">
+          <h2>Execute tool</h2>
+          <label for="toolName" class="sr">Tool name</label>
+          <input id="toolName" type="text" value="capability.find" />
+          <label for="toolArgs" class="sr">Arguments JSON</label>
+          <textarea id="toolArgs" rows="4">{ "description": "read a file" }</textarea>
+          <button id="toolBtn" class="btn small" type="button">POST /nexus/tools/execute</button>
+          <pre id="toolOut" class="out">—</pre>
+        </section>
+
+        <section class="card">
+          <h2>Airlock ingest</h2>
+          <label for="ingestTool" class="sr">Tool name</label>
+          <input id="ingestTool" type="text" value="fs.read" />
+          <label for="ingestPayload" class="sr">Raw payload</label>
+          <textarea id="ingestPayload" rows="4">{"lines":["alpha","beta"]}</textarea>
+          <button id="ingestBtn" class="btn small" type="button">POST /nexus/airlock/ingest</button>
+          <pre id="ingestOut" class="out">—</pre>
+        </section>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- -->
+    <section id="viewSettings" class="view" hidden>
+      <div class="grid">
+        <section class="card">
+          <h2>Application</h2>
+          <label class="field row">
+            <input id="autoStartToggle" type="checkbox" />
+            <span>Start the proxy when the app opens</span>
+          </label>
+          <label class="field row">
+            <input id="followLogsToggle" type="checkbox" checked />
+            <span>Follow proxy logs automatically</span>
+          </label>
+          <label class="field" for="refreshRange">
+            <span>Health refresh interval <b id="refreshValue" class="mono">5s</b></span>
+            <input id="refreshRange" type="range" min="1" max="60" step="1" value="5" />
+          </label>
+          <label class="field" for="logLinesRange">
+            <span>Log lines kept <b id="logLinesValue" class="mono">400</b></span>
+            <input id="logLinesRange" type="range" min="50" max="2000" step="50" value="400" />
+          </label>
+          <div class="row">
+            <button id="saveSettingsBtn" class="btn primary small" type="button">Save preferences</button>
+            <button id="resetSettingsBtn" class="btn small" type="button">Reset</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Effective configuration</h2>
+          <pre id="envOut" class="out">—</pre>
+          <p class="meta">These come from the environment of the supervised proxy; restart the app to change them.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

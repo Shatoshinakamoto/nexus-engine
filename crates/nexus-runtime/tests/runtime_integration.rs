@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/runtime_integration.rs
+// Scope: F-23 (native `.nexus` inference runtime and OpenAI/Ollama server).
 // Purpose: End-to-end integration tests verifying genuine zero-copy `.nexus` v1
 //          inference across Dense Transformer, Sparse MoE, Mamba SSM, and Hybrid
 //          Attention+SSM models, Hardware TierPlanner demotion, and live Axum

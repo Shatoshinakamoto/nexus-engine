@@ -192,6 +192,11 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | M3 | IR Inspector + Ternary Kernels + Weight Compiler | ✅ DONE |
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | 234-test E2E suite + release hardening | 🔄 IN PROGRESS |
+| M6 | Native model compiler, `.nexus` format and inference runtime | 🔄 IN PROGRESS (implementation present; real-model verification required) |
+| M7 | Live middleware parity, vision and MCP bridge | ⏳ PLANNED / integration verification pending |
+| M8 | Studio desktop, comparative reports and full integration | ⏳ PLANNED; Electron shell and graph/catalog UI exist separately |
+| M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |
+| M10 | Persistent large-model feasibility research loop | ⏳ PLANNED (N10) |
 
 Feature inventory, interface contracts, and milestone definitions live in
 [PROJECT.md](PROJECT.md). Current agent notes live in [HANDOFF.md](HANDOFF.md).

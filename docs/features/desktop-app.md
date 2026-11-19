@@ -1,0 +1,179 @@
+# Desktop Command Center (`desktop/`) — F-29 · F-30 · F-31
+
+Two shells, one product. `desktop/electron` ships today; `desktop/rust`
+(Tauri 2 + React/TypeScript) is the port target. Both render the same five
+sections and speak the same `nexus-proxy` contract.
+
+| Item | Value |
+| --- | --- |
+| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer |
+| Port target | `desktop/rust` — Tauri 2, Rust backend, React 18 + TS frontend |
+| Tests | `npm --prefix desktop/electron test` → **68** `node:test` cases, no display |
+| Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
+| Milestones | Electron shell + model catalog + graph: implemented and tested · broader desktop suite integration: tracked under M8 |
+
+---
+
+## 1. Process model
+
+```
+┌─────────────────────────── Electron main (Node) ───────────────────────────┐
+│ supervisor.js ──spawn(shell:false)──▶ nexus-proxy (127.0.0.1:11435)        │
+│ proxy-client.js ──fetch──▶ /health /nexus/state/summary /api/chat …        │
+│ model-registry.js ──read-only fs──▶ ~/.ollama/models, ~/models, HF cache   │
+│ catalog.js ──allow-listed https──▶ huggingface.co/api/models               │
+│ graph-session.js ──authoritative editor state──▶ swarm-graph.json          │
+│ ipc-guard.js  (channel + action + payload allow-lists)                     │
+├──────────────────────────── preload (contextBridge) ───────────────────────┤
+│ window.nexus.{call,start,stop,status,logs,models,sources,search,plan,      │
+│               graphGet,graphApply,openExternal,on}                         │
+├────────────────────────── renderer (sandboxed, no Node) ───────────────────┤
+│ Overview · Models · Swarm graph · Chat · Settings                          │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+The renderer never opens a socket and never mutates the graph directly: it sends
+operations and renders snapshots.
+
+## 2. Supervisor & client contract
+
+| Behaviour | Detail (`src/lib/supervisor.js`, `proxy-client.js`) |
+| --- | --- |
+| Spawn | `spawn(binary, args, { shell:false, stdio:['ignore','pipe','pipe'] })` |
+| Readiness | polls `GET /health` (default 250 ms interval, 10 s timeout) |
+| Restarts | exponential backoff `500ms · 2^(n-1)` capped at 15 s, max 3, then `failed` |
+| Logs | ring buffer, default 400 entries, `{ at, stream, line }` |
+| Shutdown | `SIGTERM`, then `SIGKILL` after 3 s |
+| Endpoints | all 9 proxy routes; loopback-only unless `allowRemote` is explicit |
+| Errors | `ProxyError { message, status, body }`; non-JSON bodies preserved as `{raw}` |
+
+## 3. F-30 — Model discovery, catalog and conversion planning
+
+**`src/lib/model-registry.js`** (the Rust twin is `desktop/rust/src/models.rs`)
+
+- Read-only walk of `~/.ollama/models`, `~/models`, `~/.cache/huggingface/hub`,
+  `~/.lmstudio/models`, `~/.cache/nexus/models`; `NEXUS_MODEL_DIRS` overrides.
+- Never follows symlinks; depth ≤ 6; ≤ 5000 entries per root; errors are
+  collected, never thrown.
+- Classifies `gguf`, `safetensors`, `nexus-ternary`, `onnx`, `pytorch`, `numpy`,
+  `raw`; marks which formats the converter can consume
+  (`nexus-ternary` is already converted) and returns an advisory architecture
+  hint (llama / qwen / moe / mamba / …) for display only.
+- Returns an inventory summary: count, total bytes, convertible count, per-format
+  histogram.
+
+**`src/lib/catalog.js`** — sources are described honestly:
+
+| Source | Status | Transport |
+| --- | --- | --- |
+| Ollama | live | local daemon `/api/pull`; browsing opens ollama.com |
+| Hugging Face | live | `huggingface.co/api/models` (allow-listed, 8 s abort, limit ≤ 50) |
+| Mamba / SSM | experimental | Hugging Face filtered to `mamba`; **no state-space IR yet** |
+| NEXUS ternary registry | planned | local `.nexus` files only; no public registry deployed |
+
+`pullPlan()` returns the ordered path a model takes — pull → inspect → convert →
+register → serve — as data (transport + host per step) so the UI can show it and
+the runtime can later execute it. `assertHostAllowed()` runs before any socket,
+and `shell:openExternal` accepts only `https:` on `ollama.com` /
+`huggingface.co`.
+
+## 4. F-31 — Swarm topology editor (MoE, cluster, routing)
+
+`src/lib/graph.js` + `graph-session.js`.
+
+| Node | Controls |
+| --- | --- |
+| `source` | model reference, format |
+| `router` (MoE) | experts (2–64), top-k (1–16), routing temperature (0–2), capacity factor (0.5–4), load-balancing loss toggle |
+| `cluster` | node count (1–64), partition strategy (tensor/pipeline/data), VRAM per node (1–128 GB), RAM-offload toggle |
+| `convert` | target format, calibration (none/svd/absmean/absmean+svd), keep-original toggle |
+| `runtime` | backend (auto/cpu/simd/wgpu), context tokens (512–131072), KV cache (f16/q8/q4), speculative decoding toggle |
+| `sink` | port, SSE toggle |
+
+Guarantees enforced in code and covered by tests:
+
+- Operations return **new** graphs (immutability → trivial undo/redo later).
+- Params are clamped to the field range, coerced, and unknown keys dropped.
+- Edges: no self-links, no duplicates, no cycles (Kahn's algorithm), and a node
+  must have the port being targeted.
+- Validation returns `error` vs `warn` (missing source/sink/runtime, unconnected
+  ports, empty model reference, top-k > experts, privileged port, duplicate
+  ports) plus a topological order and per-type stats.
+- JSON round-trip rebuilds ids (`n7` → `nextId 8`), restores defaults, drops
+  dangling edges, and rejects unknown node types.
+- The session persists to `swarm-graph.json` in Electron's `userData` after every
+  successful operation; a corrupt file falls back to the in-memory graph.
+
+## 5. Security posture
+
+| Control | Implementation |
+| --- | --- |
+| Renderer isolation | `contextIsolation`, `sandbox`, no `nodeIntegration` |
+| No remote content | only the bundled renderer loads; navigation blocked; `window.open` denied |
+| CSP | `default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'` |
+| IPC allow-list | `ALLOWED_CHANNELS` + `PROXY_ACTIONS`; raw `request()` is not exposed |
+| Payload ceiling | 1 MiB serialised JSON per proxy call |
+| Filesystem | read-only, symlinks skipped, bounded walks |
+| Egress | main process only, allow-listed hosts, `redirect: 'error'`, 8 s abort |
+| Shell | `shell:false`, argument arrays only |
+
+## 6. Tests (68 cases, `desktop/electron/test/`)
+
+| File | Cases | Covers |
+| --- | --- | --- |
+| `proxy-client.test.js` | 8 | defaults, loopback refusal, 9 endpoints, error mapping, timeout |
+| `supervisor.test.js` | 7 | backoff, spawn args, readiness, ring buffer, shutdown, restart-then-fail |
+| `ipc-guard.test.js` | 4 | channel/action allow-lists, payload type and size limits |
+| `main-wiring.test.js` | 2 | window/CSP/IPC wiring against a stubbed `electron`, preload surface |
+| `model-registry.test.js` | 7 | classification, symlink skipping, missing roots, totals |
+| `catalog.test.js` | 8 | source statuses, URL building, host allow-list, normalisation, plans |
+| `graph.test.js` | 12 | defaults, clamping, edge rules, cycles, validation, round-trip |
+| `graph-session.test.js` | 5 | op dispatch, error non-destructiveness, persistence, corrupt file |
+| `renderer.test.js` | 15 | id/HTML contract, tabs, scan, filter, search, plan, board, ops, payloads, settings |
+
+## 7. F-27 — Parallel Studio/Tauri desktop surface
+
+`packages/nexus-desktop` is the parallel loopback Studio implementation in the
+integrated tree. It provides Chat/Vision/Telemetry, Model Library/Converter,
+Graphical MCP Toolkit/Airlock/Task Graph, and Hardware/Benchmark views through a
+local web server; the `src-tauri/` folder is a standalone Tauri v2 scaffold.
+Its HTTP/SSE test suite is in `packages/nexus-desktop/tests/`. This is separate
+from the Electron shell documented above, not a port already completed or a
+shared implementation contract proven across both clients. Local packaging and
+real model workflow verification remain outstanding.
+
+## 8. Planned — “Tune for my device” workflow (N9 / M9)
+
+The desktop app is intended to let a user set a generation target such as 100
+output tokens/second for a selected model, including models ranging from 1B to
+600B parameters, then empirically find the best supported configuration for the
+user's actual hardware. This is a future workflow, **not a current capability**.
+
+The tuner will collect an opt-in local hardware profile, inspect model topology
+and quantization, ask for context length / quality tolerance / memory and latency
+limits, and run progressively more expensive benchmark rounds. Candidate settings
+will be restricted to working runtime features (quantization, KV cache, context,
+batch, thread count, GPU offload; later MoE expert routing and cluster placement).
+It will report repeated measured tok/s and variance alongside quality, TTFT,
+resource use, model/runtime hashes and configuration details, then require an
+explicit user action before applying a recommendation.
+
+A target-rate request is an objective, not a guarantee: the app must identify
+resource or architecture bottlenecks and return “not feasible on this device”
+when trials cannot meet the target within the user's quality/resource budget. A
+600B / 100 tok/s request is an important infeasibility test case, not a claim that
+ordinary hardware can achieve it. Estimates must be labelled separately from
+measured trials; benchmarks are local by default, opt-in, cancellable and
+resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadmap/NXLLM-ROADMAP.md)
+§6, N9.
+
+## 9. Verification status (honest)
+
+| Check | Status |
+| --- | --- |
+| Logic + renderer tests | ✅ 68/68 pass locally and in CI |
+| Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with a mock bridge |
+| Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
+| Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
+| Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co |
+| Rust/Tauri shell | ⚠️ scaffold only, never compiled — see `desktop/rust/README.md` |

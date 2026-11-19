@@ -1,54 +1,43 @@
 # NEXUS Engine — Agent Handoff Notes
 
 **Last updated**: 2026-11-19
-**Status**: Antigravity's scaffolding branch has been fast-forwarded into `main`.
-The release docs, CI, container and packaging fixes are committed. M5 execution
-is still pending; do not mark the project release-ready until test evidence is recorded.
+**Current branch**: `arena/e22220c2-nexus-engine` (PR #1; integration with latest `main`).
 
-## Latest maintainer pass (2026-11-19)
-
-- Fast-forwarded `main` to the Antigravity branch commit `112097c4a34778ed4d29f9f422cb4c91c15f94f2` (one commit ahead, no main-only commits to reconcile).
-- Corrected `Dockerfile` to copy the actual `nexus-ternary` Cargo binary target.
-- Corrected CI binary staging to require `nexus-proxy`, `nexus-ir`, and `nexus-ternary`; a missing binary now fails staging.
-- Corrected release archives to include the real ternary executable and license/NOTICE files; all three runtime binaries are now mandatory on every platform.
-- Switched developer bootstrap and documented native installs to `npm ci` so dependency resolution follows `package-lock.json`.
-- Added a Docker build + mock-mode health/API smoke job to CI; the release gate now includes container verification.
-- Expanded the container to include Python 3 + NumPy/SciPy/SafeTensors for the Track 2 compiler, included NOTICE, and made `/app` plus the Python venv read-only (only `/data` writable). CI smoke checks Track 2 binaries and Python imports.
-- Changed the default Compose mode to deterministic mock mode; real Ollama requires `NEXUS_MOCK_OLLAMA=0`.
-- Aligned proxy CLI environment names (`NEXUS_PROXY_HOST`, `NEXUS_PROXY_PORT`, `NEXUS_OLLAMA_URL`) with the user-facing config docs and added validated parsing for mock-mode boolean values; the CI container smoke test exercises `NEXUS_MOCK_OLLAMA=1`.
-- Hardened MCP server authorization: no configured server allow-list now means deny all; added regression tests for both `AllowListEnforcer` and `McpHostPool` defaults.
-- Hardened stdio MCP process spawning: child processes inherit only platform essentials and explicitly configured variables, not the full parent environment; added regression tests for secret and `NODE_OPTIONS` isolation.
-- Fixed MCP call argument handling: authorized tool calls now receive original arguments (including legitimate credentials); redaction remains on returned output so model context does not receive secret values.
-- Tightened tool execution: calls now require a connected server and a discovered/registered tool before rate limiting, bounding limiter state to the finite registered tool set.
-- Sandboxed proxy filesystem read/list adapters under opt-in `NEXUS_FS_ROOT`; no host FS access by default, canonical containment blocks traversal/symlink escapes. E2E harness sets the repo root explicitly. Write/delete adapter responses are simulations, not disk mutations.
-- Added `docs/user-guide/deployment-and-security.md` and linked it from the public docs.
-- Updated the release runbook and changelog to match the corrected behavior.
-- **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. As of the latest checked `main` head, GitHub reports zero commit statuses/check runs and the only visible workflow runs are still queued on the old Antigravity branch; no test result is available. This connector cannot dispatch a new workflow run, so CI remains unverified.
-
----
-
----
-
-## Current Status
+## Current status
 
 | Milestone | Status |
-|-----------|--------|
-| M1 – M4   | ✅ DONE |
-| M5 – E2E Test Suite (234 tests) + hardening | 🔄 READY TO EXECUTE |
+|---|---|
+| M1–M4 | ✅ DONE (per current project ledger) |
+| M5 – E2E and release hardening | 🔄 IN PROGRESS; consult `docs/RELEASE-VALIDATION.md` |
+| M6 – Native compiler, `.nexus` format and runtime | 🔄 IN PROGRESS; implementation present, real-model/build validation required |
+| M7 – Middleware parity, vision and MCP bridge | ⏳ PLANNED / integration verification pending |
+| M8 – Studio, benchmarks and docs integration | ⏳ PLANNED; Studio code and Electron shell exist, full integration verification pending |
+| M9 – Adaptive device benchmark and target-rate tuner | ⏳ PLANNED (N9); requires runnable inference and repeated trials |
+| M10 – Persistent feasibility research loop | ⏳ PLANNED (N10); revisit as algorithms, models and hardware evolve |
+
+Electron feature IDs are F-29–F-31 because the integrated `main` uses F-21–F-28 for compiler/runtime, middleware parity, Studio, benchmarks and documentation. Keep both desktop surfaces; do not reuse those IDs.
+
+**Verification caution:** the current sandbox lacks Cargo and Docker. Source code, authored tests, synthetic fixtures, and successful local Node tests are distinct evidence levels. Do not report production readiness, broad model compatibility, or performance guarantees until the respective release and real-checkpoint gates have run.
+
+## Roadmap additions
+
+- N9/M9 specifies the adaptive local benchmark tuner: target tok/s, device/model profiling, bounded repeated trials, quality/resource constraints, measured recommendations and honest infeasibility reporting. It is planned, not implemented.
+- The 600B at 100 tok/s example is a feasibility test, not a speed commitment. Begin with supported small/medium models; only validate very large and MoE cases once runtime and hardware support exist.
+- N10/M10 keeps the long-term large-model/low-resource goal alive. Review it each major milestone/release-planning cycle, date evidence, retain failed hypotheses and refresh experiments when model, algorithm, compiler or hardware advances shift assumptions. “Not feasible today” is not “never.”
 
 ---
 
 ## What is already in place (do not redo)
 
 ### Build & CI
-- Rust workspace (6 crates) + Node workspaces (3 packages) + Python Track 2 compiler.
+- Rust workspace now includes the original crates plus `nexus-ollama` and `nexus-runtime`; Node packages include the MCP gateway, CLI, Studio and benchmark runner; Python Track 2/compiler prototypes remain alongside native code.
 - `.github/workflows/ci.yml` — Rust build/unit tests, TypeScript build/tests,
   suite validation, and a **4-tier E2E matrix** with JSON report artifacts.
 - `.github/workflows/release.yml` — multi-OS binaries + GitHub release on `v*` tags.
 - `rust-toolchain.toml`, `npm` lockfile, pinned `.venv` requirements.
 
 ### Developer experience
-- `scripts/setup-dev.sh` — one command: version checks, npm install/build,
+- `scripts/setup-dev.sh` — one command: version checks, npm ci/build,
   `.venv` + Track 2 deps, suite validation.
 - `scripts/run-proxy.sh` — proxy launcher (mock or real Ollama).
 - `Makefile` — `install build release proxy mock-proxy test test-rust test-js
@@ -67,6 +56,21 @@ is still pending; do not mark the project release-ready until test evidence is r
 ---
 
 ## Exact next actions
+
+### Near-term product roadmap addition (planned, not implemented)
+
+- N9 / M9 specifies the adaptive local benchmark tuner: user-selected output
+  tok/s target, device/model profiling, bounded repeated trials, quality/resource
+  constraints, measured recommendations, and honest infeasibility reporting.
+- Do not implement the UI as if it can tune performance until a real inference
+  backend can run models and emit reproducible generation-quality metrics.
+- The 600B at 100 tok/s example is a feasibility test, not a speed commitment.
+  Start with working small/medium models, then validate on genuinely large/MoE
+  cases when those runtimes and hardware are available.
+- N10 / M10 keeps the broader large-model/low-resource goal alive: re-review it at
+  major milestones and release planning, date the evidence, retain failed ideas,
+  and refresh experiments when relevant model, compiler, algorithm or hardware
+  advances change the assumptions. “Not feasible today” is not “never.”
 
 ### 1. Bootstrap (one command)
 
@@ -90,7 +94,15 @@ cargo test --workspace
 npm run build && npm test
 ```
 
-### 4. Run M5 tier by tier
+### 4. Run M5
+
+Fastest (one command, writes `e2e-reports/summary.md`):
+
+```bash
+bash scripts/release-check.sh
+```
+
+Or tier by tier:
 
 ```bash
 mkdir -p e2e-reports
