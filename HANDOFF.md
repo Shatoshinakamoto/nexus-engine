@@ -13,6 +13,7 @@ is still pending; do not mark the project release-ready until test evidence is r
 - Corrected release archives to include the real ternary executable and license/NOTICE files; all three runtime binaries are now mandatory on every platform.
 - Switched developer bootstrap and documented native installs to `npm ci` so dependency resolution follows `package-lock.json`.
 - Added a Docker build + mock-mode health/API smoke job to CI; the release gate now includes container verification.
+- Expanded the container to include Python 3 + NumPy/SciPy/SafeTensors for the Track 2 compiler, included NOTICE, and made `/app` plus the Python venv read-only (only `/data` writable). CI smoke checks Track 2 binaries and Python imports.
 - Changed the default Compose mode to deterministic mock mode; real Ollama requires `NEXUS_MOCK_OLLAMA=0`.
 - Aligned proxy CLI environment names (`NEXUS_PROXY_HOST`, `NEXUS_PROXY_PORT`, `NEXUS_OLLAMA_URL`) with the user-facing config docs and added validated parsing for mock-mode boolean values; the CI container smoke test exercises `NEXUS_MOCK_OLLAMA=1`.
 - Hardened MCP server authorization: no configured server allow-list now means deny all; added regression tests for both `AllowListEnforcer` and `McpHostPool` defaults.
