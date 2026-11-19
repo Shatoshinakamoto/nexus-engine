@@ -240,7 +240,7 @@ nexus-ternary matmul --rows 2 --cols 8 \
       <div class="wrap">
         <div class="section-head">
           <h2>Twenty-one features, five layers</h2>
-          <p>F-01…F-20 are covered by the opaque-box E2E suite (234 tests); F-21, the desktop Command Center, ships its own 28-test suite.</p>
+          <p>F-01…F-20 are covered by the opaque-box E2E suite (234 tests); F-21–F-23, the desktop Command Center (shell, model catalog, swarm graph editor), ship their own 68-test suite.</p>
         </div>
 
         <div class="grid four">
@@ -292,7 +292,7 @@ nexus-ternary matmul --rows 2 --cols 8 \
             <h3>Run it</h3>
             <pre><code>npm --prefix desktop/electron install
 npm --prefix desktop/electron start   # mock upstream by default
-npm --prefix desktop/electron test    # 28 tests, no display needed
+npm --prefix desktop/electron test    # 68 tests, no display needed
 npm --prefix desktop/electron run dist  # AppImage / dmg / nsis</code></pre>
           </div>
         </div>

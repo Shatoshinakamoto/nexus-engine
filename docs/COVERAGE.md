@@ -8,29 +8,31 @@ inside CI, so a feature that loses its docs or tests fails the build.
 
 | Feature | Scope | Milestone | Primary doc | Automated tests | Refs |
 |---|---|---|---|---|---|
-| F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/COVERAGE.md` | `tests/e2e/run_e2e.py` | 12 |
-| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 18 |
-| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 14 |
-| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 18 |
-| F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 14 |
-| F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 12 |
-| F-07 | Built-In Virtual Tool: `capability.find` (`crates/nexus-packer` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 11 |
-| F-08 | Built-In Virtual Tool: `artifact.query` (`crates/nexus-airlock` & `crates/nexus-packer`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/tier1_f01_f10.py` | 15 |
-| F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 13 |
-| F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 13 |
-| F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | M4 | `docs/features/mcp-gateway.md` | `tests/e2e/tier1_f11_f20.py` | 26 |
-| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f11_f20.py` | 14 |
-| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
-| F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 15 |
-| F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 10 |
-| F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/nexus-cli.md` | `tests/e2e/tier1_f11_f20.py` | 22 |
-| F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/nexus-ir.md` | `tests/e2e/harness.py` | 10 |
-| F-18 | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 8 |
-| F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 8 |
-| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/COVERAGE.md` | `tests/e2e/run_e2e.py` | 13 |
-| F-21 | Desktop Command Center (`desktop/`) | M6 | `docs/features/desktop-app.md` | `desktop/electron/test/proxy-client.test.js` | 14 |
+| F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/RELEASE-VALIDATION.md` | `tests/e2e/run_e2e.py` | 10 |
+| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
+| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 12 |
+| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
+| F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 12 |
+| F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 10 |
+| F-07 | Built-In Virtual Tool: `capability.find` (`crates/nexus-packer` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 9 |
+| F-08 | Built-In Virtual Tool: `artifact.query` (`crates/nexus-airlock` & `crates/nexus-packer`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/tier1_f01_f10.py` | 13 |
+| F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 11 |
+| F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 11 |
+| F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | M4 | `docs/features/mcp-gateway.md` | `tests/e2e/tier1_f11_f20.py` | 24 |
+| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f11_f20.py` | 12 |
+| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 11 |
+| F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
+| F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 8 |
+| F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/nexus-cli.md` | `tests/e2e/tier1_f11_f20.py` | 20 |
+| F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/nexus-ir.md` | `tests/e2e/harness.py` | 8 |
+| F-18 | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 6 |
+| F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 6 |
+| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/RELEASE-VALIDATION.md` | `tests/e2e/run_e2e.py` | 11 |
+| F-21 | Desktop Command Center (`desktop/`) | M6 | `docs/features/desktop-app.md` | `desktop/electron/test/proxy-client.test.js` | 17 |
+| F-22 | Model Discovery, Source Catalog & Conversion Planning (`desktop/*/src/lib/catalog.js`, `model-registry.js`) | M7 | `docs/features/desktop-app.md` | `desktop/electron/test/model-registry.test.js` | 4 |
+| F-23 | Swarm Topology Editor — MoE, Cluster & Routing (`desktop/*/src/lib/graph.js`, `graph-session.js`) | M7 | `docs/features/desktop-app.md` | `desktop/electron/test/graph.test.js` | 3 |
 
-**Features tracked:** 21 · **HTTP routes:** 9 · **CLI commands:** 9
+**Features tracked:** 23 · **HTTP routes:** 9 · **CLI commands:** 9
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -62,4 +64,4 @@ inside CI, so a feature that loses its docs or tests fails the build.
 
 ## Result
 
-**Every scope covered** — 21 features with docs and tests, 9 routes and 9 CLI commands documented.
+**Every scope covered** — 23 features with docs and tests, 9 routes and 9 CLI commands documented.

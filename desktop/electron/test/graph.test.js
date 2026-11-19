@@ -2,7 +2,7 @@
  * File: test/graph.test.js
  * Purpose: Node-graph editing model: defaults, sanitisation, edge rules, cycle
  *          detection, validation and round-trip serialisation.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-23 (Swarm topology editor) - docs/features/desktop-app.md
  */
 
 'use strict';

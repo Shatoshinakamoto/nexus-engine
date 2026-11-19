@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Desktop space split (F-21)**: `desktop/electron` (shipping shell) and `desktop/rust` (Tauri 2 + React/TS port target) with per-shell READMEs and a shared-contract umbrella doc. CI, Makefile, coverage audit and release-check follow the new paths.
+- **Model discovery + catalog (F-22 / M7)**: `model-registry.js` (read-only, symlink-safe, bounded scan of Ollama / HF / LM Studio / NEXUS roots, 7 format classifiers, inventory summary) and `catalog.js` (Ollama, Hugging Face, Mamba/SSM, ternary registry; allow-listed egress; search-URL builders; listing normalisation; pull → inspect → convert → register → serve plans).
+- **Swarm topology editor (F-23 / M7)**: `graph.js` + `graph-session.js` — MoE router (experts, top-k, temperature, capacity, balancing loss), cluster shard (nodes, strategy, VRAM, offload), conversion, runtime and OpenAI sink nodes; immutable edits, clamping, cycle rejection, validation with error/warn levels, JSON persistence.
+- **Command Center UI v2**: five tabs (Overview, Models, Swarm graph, Chat, Settings) with a node board, generated inspector controls (sliders/selects/toggles), model inventory, catalog search and pull planner, preferences persisted to storage.
+- **Browser preview**: `preview.html` + `mock-bridge.js` render the identical markup with demo data (drift guarded by a test).
+- **Tauri scaffold**: `desktop/rust` with `models.rs` (std-only scanner + unit tests), Tauri commands, and a React/TypeScript frontend shell.
+- **Roadmap**: `docs/roadmap/NXLLM-ROADMAP.md` — layered architecture, honest status board, the two user paths, Ollama compression specifics, and the N1–N6 plan with exit gates.
+- Desktop/electron tests: **68** cases (was 28).
 - **Desktop Command Center (`desktop/`, F-21 / M6)**: Electron shell that supervises `nexus-proxy` and surfaces the HTTP contract.
   - `src/lib/supervisor.js` — `shell:false` spawn, `/health` readiness polling, exponential restart backoff (500 ms → 15 s, max 3), bounded 400-entry log ring buffer, `SIGTERM` → `SIGKILL` shutdown.
   - `src/lib/proxy-client.js` — loopback-only client for all 9 proxy endpoints, `AbortController` timeouts, structured `ProxyError`.

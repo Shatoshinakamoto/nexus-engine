@@ -147,23 +147,36 @@ schema and calibration metrics.
 
 ## Desktop Command Center
 
-`desktop/` is an Electron shell that supervises `nexus-proxy` and surfaces the
-same HTTP contract the CLI and MCP clients use — health, state summary, chat,
-tool execution, airlock ingest, workflow execution, and live proxy logs.
+`desktop/` holds the product UI in two shells that share one contract:
+
+| Shell | Status | Stack |
+|---|---|---|
+| [`desktop/electron`](desktop/electron/) | **shipping** — 68 `node:test` cases | Electron 33 + vanilla ES2022 |
+| [`desktop/rust`](desktop/rust/) | scaffold, not yet compiled | Tauri 2 + React 18 + TypeScript |
+
+Five sections: **Overview** (supervisor, health, logs), **Models** (scan every
+local `.gguf` / `.safetensors` / `.nexus`, filter by convertibility, browse and
+plan pulls from Ollama / Hugging Face / Mamba / ternary), **Swarm graph** (MoE
+router, cluster shard, conversion, runtime and OpenAI-compatible sink nodes with
+sliders, selects and toggles), **Chat** (proxy chat, tool execution, airlock
+ingest) and **Settings**.
 
 ```bash
 npm --prefix desktop/electron install     # Electron dev dependency
-npm --prefix desktop/electron start       # launches the window, spawns the proxy (mock mode)
-npm --prefix desktop/electron test        # 28 tests: client, supervisor, IPC guard, main wiring, renderer
-npm --prefix desktop/electron run dist    # AppImage / dmg / nsis installers
+npm --prefix desktop/electron start       # launches, supervises nexus-proxy
+npm --prefix desktop/electron test        # 68 tests, no display needed
+
+# preview the same UI in a browser with demo data
+python3 -m http.server 8090 --directory desktop/electron/src/renderer
+# http://127.0.0.1:8090/preview.html
 ```
 
 The renderer is sandboxed (`contextIsolation`, `sandbox`, no `nodeIntegration`,
 CSP `default-src 'none'`), talks to the main process through an allow-listed
-`contextBridge`, and never opens a socket. The supervisor polls `/health` before
-declaring the proxy ready, restarts it with bounded exponential backoff, and
-keeps a bounded log ring buffer. Details:
-[docs/features/desktop-app.md](docs/features/desktop-app.md).
+`contextBridge`, and never opens a socket. Details:
+[desktop/README.md](desktop/README.md) ·
+[docs/features/desktop-app.md](docs/features/desktop-app.md) ·
+[roadmap](docs/roadmap/NXLLM-ROADMAP.md).
 
 ---
 
@@ -201,7 +214,8 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | [docs/track2/README.md](docs/track2/README.md) | Track 2 pipeline overview |
 | [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Per-component deep dives |
-| [docs/features/desktop-app.md](docs/features/desktop-app.md) | Desktop Command Center |
+| [docs/features/desktop-app.md](docs/features/desktop-app.md) | Desktop Command Center (F-21–F-23) |
+| [docs/roadmap/NXLLM-ROADMAP.md](docs/roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap |
 | [docs/COVERAGE.md](docs/COVERAGE.md) | Generated scope-coverage matrix |
 | [docs/commands/](docs/commands/) | Binary and CLI reference |
 | [docs/configuration/](docs/configuration/) | Environment variables, MCP config |
@@ -220,6 +234,7 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | 234-test E2E suite + release hardening | 🔄 IN PROGRESS |
 | M6 | Desktop Command Center (`desktop/`) | ✅ DONE |
+| M7 | Model catalog + swarm topology editor | 🔄 IN PROGRESS |
 
 Feature inventory, interface contracts, and milestone definitions live in
 [PROJECT.md](PROJECT.md). Current agent notes live in [HANDOFF.md](HANDOFF.md).

@@ -12,7 +12,8 @@ fixing whatever the E2E suite surfaces.
 |-----------|--------|
 | M1 – M4   | ✅ DONE |
 | M5 – E2E Test Suite (234 tests) + hardening | 🔄 READY TO EXECUTE |
-| M6 – Desktop Command Center (`desktop/`) | ✅ DONE (28 node tests + coverage gate) |
+| M6 – Desktop Command Center (`desktop/`) | ✅ DONE (68 node tests + coverage gate) |
+| M7 – Model catalog + swarm topology editor | 🔄 IN PROGRESS (F-22, F-23 shipped; GGUF ingestion pending) |
 
 ---
 

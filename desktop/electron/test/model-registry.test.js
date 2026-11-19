@@ -1,7 +1,7 @@
 /**
  * File: test/model-registry.test.js
  * Purpose: Format classification, bounded scanning, and inventory summary.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-22 (Model discovery and catalog) - docs/features/desktop-app.md
  */
 
 'use strict';

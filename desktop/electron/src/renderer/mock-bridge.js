@@ -1,0 +1,172 @@
+/**
+ * File: desktop/electron/src/renderer/mock-bridge.js
+ * Purpose: Dev-only stand-in for the preload bridge so the renderer can be
+ *          previewed in a normal browser (no Electron, no proxy).
+ *          Loaded by preview.html only — never by index.html.
+ * Security: no network access; everything below is local demo data.
+ */
+
+'use strict';
+
+(() => {
+  const listeners = new Map();
+
+  const NODE_TYPES = {
+    source: { label: 'Model source', accent: 'teal', fields: { model: { type: 'text', label: 'Model' }, format: { type: 'select', label: 'Format', options: ['gguf', 'safetensors', 'nexus-ternary'], default: 'gguf' } } },
+    router: { label: 'MoE router', accent: 'violet', fields: { experts: { type: 'range', label: 'Experts', min: 2, max: 64, step: 1, default: 8 }, topK: { type: 'range', label: 'Active experts (top-k)', min: 1, max: 16, step: 1, default: 2 }, temperature: { type: 'range', label: 'Routing temperature', min: 0, max: 2, step: 0.05, default: 1 }, balanceLoss: { type: 'checkbox', label: 'Load-balancing auxiliary loss', default: true } } },
+    cluster: { label: 'Cluster shard', accent: 'blue', fields: { nodes: { type: 'range', label: 'Nodes', min: 1, max: 64, step: 1, default: 4 }, strategy: { type: 'select', label: 'Partition strategy', options: ['tensor', 'pipeline', 'data'], default: 'tensor' }, offload: { type: 'checkbox', label: 'Allow RAM offload', default: true } } },
+    convert: { label: 'Convert to NEXUS', accent: 'violet', fields: { target: { type: 'select', label: 'Target', options: ['nexus-ternary', 'nexus-gguf'], default: 'nexus-ternary' }, calibration: { type: 'select', label: 'Calibration', options: ['none', 'svd', 'absmean', 'absmean+svd'], default: 'absmean+svd' } } },
+    runtime: { label: 'Runtime', accent: 'teal', fields: { backend: { type: 'select', label: 'Backend', options: ['auto', 'cpu', 'simd', 'wgpu'], default: 'simd' }, contextTokens: { type: 'range', label: 'Context tokens', min: 512, max: 131072, step: 512, default: 8192 }, speculative: { type: 'checkbox', label: 'Speculative decoding', default: false } } },
+    sink: { label: 'OpenAI-compatible endpoint', accent: 'teal', fields: { port: { type: 'number', label: 'Port', min: 1, max: 65535, default: 11435 }, stream: { type: 'checkbox', label: 'Stream SSE responses', default: true } } },
+  };
+
+  const defaults = (type) => {
+    const out = {};
+    for (const [key, field] of Object.entries(NODE_TYPES[type].fields)) {
+      out[key] = 'default' in field ? field.default : field.type === 'text' ? '' : field.type === 'number' ? field.min || 0 : '';
+    }
+    return out;
+  };
+
+  let graph = {
+    name: 'demo-swarm',
+    nodes: [
+      { id: 'n1', type: 'source', label: 'Model source', params: { model: 'llama3.2:3b', format: 'gguf' }, position: { x: 40, y: 40 } },
+      { id: 'n2', type: 'router', label: 'MoE router', params: { experts: 8, topK: 2, temperature: 1, balanceLoss: true }, position: { x: 290, y: 40 } },
+      { id: 'n3', type: 'cluster', label: 'Cluster shard', params: { nodes: 4, strategy: 'tensor', offload: true }, position: { x: 540, y: 40 } },
+      { id: 'n4', type: 'runtime', label: 'Runtime', params: { backend: 'simd', contextTokens: 8192, speculative: false }, position: { x: 290, y: 200 } },
+      { id: 'n5', type: 'sink', label: 'OpenAI-compatible endpoint', params: { port: 11435, stream: true }, position: { x: 540, y: 200 } },
+    ],
+    edges: [
+      { id: 'e1', from: 'n1', to: 'n2' },
+      { id: 'e2', from: 'n2', to: 'n3' },
+      { id: 'e3', from: 'n3', to: 'n4' },
+      { id: 'e4', from: 'n4', to: 'n5' },
+    ],
+  };
+  let counter = 6;
+
+  const validate = () => {
+    const issues = [];
+    const hasSource = graph.nodes.some((n) => n.type === 'source');
+    const hasSink = graph.nodes.some((n) => n.type === 'sink');
+    if (!hasSource) issues.push({ level: 'error', code: 'no-source', message: 'Add at least one model source' });
+    if (!hasSink) issues.push({ level: 'error', code: 'no-sink', message: 'Add an OpenAI-compatible endpoint' });
+    for (const node of graph.nodes) {
+      if (node.type === 'router' && node.params.topK > node.params.experts) {
+        issues.push({ level: 'error', code: 'topk-exceeds-experts', nodeId: node.id, message: 'top-k cannot exceed the expert count' });
+      }
+    }
+    return { ok: !issues.some((i) => i.level === 'error'), issues, stats: { nodes: graph.nodes.length, edges: graph.edges.length } };
+  };
+
+  const snapshot = () => ({ graph, validation: validate(), nodeTypes: NODE_TYPES, ok: true });
+
+  const apply = (op) => {
+    try {
+      if (op.kind === 'add') {
+        const id = `n${counter++}`;
+        graph.nodes.push({
+          id,
+          type: op.type,
+          label: NODE_TYPES[op.type].label,
+          params: { ...defaults(op.type), ...(op.params || {}) },
+          position: { x: 40 + (id.slice(1) % 3) * 250, y: 340 },
+        });
+      } else if (op.kind === 'update') {
+        const node = graph.nodes.find((n) => n.id === op.id);
+        if (!node) throw new Error(`Unknown node: ${op.id}`);
+        node.params = { ...node.params, ...op.patch };
+      } else if (op.kind === 'remove') {
+        graph.nodes = graph.nodes.filter((n) => n.id !== op.id);
+        graph.edges = graph.edges.filter((e) => e.from !== op.id && e.to !== op.id);
+      } else if (op.kind === 'connect') {
+        graph.edges.push({ id: `e${graph.edges.length + 1}`, from: op.from, to: op.to });
+      } else if (op.kind === 'rename') {
+        graph.name = op.name;
+      }
+      return snapshot();
+    } catch (error) {
+      return { ...snapshot(), ok: false, error: error.message };
+    }
+  };
+
+  const MODELS = [
+    { id: 'ollama/blobs/sha256-8934', name: 'llama3.2-3b-instruct-q4_k_m.gguf', path: '~/.ollama/models/blobs/sha256-8934', format: 'gguf', arch: 'llama', bytes: 2.0 * 1024 ** 3, convertible: true },
+    { id: 'hub/qwen2.5-7b/model.safetensors', name: 'model.safetensors', path: '~/.cache/huggingface/hub/models--Qwen--Qwen2.5-7B/model.safetensors', format: 'safetensors', arch: 'qwen', bytes: 15.2 * 1024 ** 3, convertible: true },
+    { id: 'nexus/llama3.2-3b.nexus', name: 'llama3.2-3b.nexus', path: '~/.cache/nexus/models/llama3.2-3b.nexus', format: 'nexus-ternary', arch: 'llama', bytes: 1.1 * 1024 ** 3, convertible: false },
+    { id: 'lmstudio/mamba-2.8b', name: 'mamba-2.8b.safetensors', path: '~/.lmstudio/models/state-spaces/mamba-2.8b/model.safetensors', format: 'safetensors', arch: 'mamba', bytes: 5.6 * 1024 ** 3, convertible: true },
+  ];
+
+  window.nexus = {
+    call: async (action) => ({
+      ok: true,
+      data: action === 'health'
+        ? { status: 'ok', service: 'nexus-proxy', mock: true }
+        : action === 'stateSummary'
+          ? { sessions: 3, artifacts: 12, tool_cards: 20, cache_hits: 0.98 }
+          : { preview: true, action },
+    }),
+    start: async () => ({ state: 'running' }),
+    stop: async () => ({ state: 'stopped' }),
+    status: async () => ({ state: 'running', healthUrl: 'http://127.0.0.1:11435/health', logLimit: 400 }),
+    logs: async () => [
+      { stream: 'stdout', line: 'nexus-proxy listening on 127.0.0.1:11435' },
+      { stream: 'stdout', line: 'airlock: 12 artifacts, 0 errors' },
+    ],
+    on: (event, handler) => {
+      listeners.set(event, handler);
+      return () => listeners.delete(event);
+    },
+    models: async () => {
+      const byFormat = {};
+      let bytes = 0;
+      let convertible = 0;
+      for (const model of MODELS) {
+        byFormat[model.format] = (byFormat[model.format] || 0) + 1;
+        bytes += model.bytes;
+        if (model.convertible) convertible += 1;
+      }
+      return { models: MODELS, scanned: [{ root: '~/.ollama/models', exists: true }, { root: '~/models', exists: false }], errors: [], summary: { count: MODELS.length, bytes, convertible, byFormat } };
+    },
+    sources: async () => [
+      { id: 'ollama', label: 'Ollama', status: 'live', kind: 'local-daemon + registry', formats: ['gguf'], note: 'Pulls use the local Ollama daemon (/api/pull); browsing opens ollama.com.', browseUrl: 'https://ollama.com/library' },
+      { id: 'huggingface', label: 'Hugging Face', status: 'live', kind: 'http api', formats: ['safetensors', 'gguf'], note: 'Search uses the public /api/models endpoint; downloads go to the model cache.', browseUrl: 'https://huggingface.co/models' },
+      { id: 'mamba', label: 'Mamba / SSM', status: 'experimental', kind: 'http api (filtered)', formats: ['safetensors'], note: 'Hugging Face models tagged mamba/ssm. Conversion to a state-space IR is not implemented yet.', browseUrl: 'https://huggingface.co/models?search=mamba' },
+      { id: 'ternary', label: 'NEXUS ternary registry', status: 'planned', kind: 'registry (not deployed)', formats: ['nexus-ternary'], note: 'Local .nexus files are discoverable today; a public registry is not deployed yet.', browseUrl: null },
+    ],
+    search: async () => ({
+      ok: true,
+      items: [
+        { id: 'Qwen/Qwen2.5-7B-Instruct-GGUF', formats: ['gguf'], downloads: 184203, url: 'https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF' },
+        { id: 'microsoft/bitnet-b1.58-2B-4T-gguf', formats: ['gguf'], downloads: 26110, url: 'https://huggingface.co/microsoft/bitnet-b1.58-2B-4T-gguf' },
+        { id: 'state-spaces/mamba-2.8b-hf', formats: ['safetensors'], downloads: 9412, url: 'https://huggingface.co/state-spaces/mamba-2.8b-hf' },
+      ],
+    }),
+    plan: async (payload) => ({
+      ok: true,
+      plan: {
+        source: payload.source,
+        ref: payload.ref || 'llama3.2:3b',
+        targetFormat: payload.target,
+        executable: true,
+        steps: [
+          { step: 'pull', title: 'Acquire the weights', transport: payload.source === 'ollama' ? 'POST http://127.0.0.1:11434/api/pull' : 'https' },
+          { step: 'inspect', title: 'Inspect the container (IR header, tensors, topology)', transport: 'local fs' },
+          { step: 'convert', title: `Convert to ${payload.target}`, transport: 'local cpu' },
+          { step: 'register', title: 'Register in the model registry', transport: 'local fs' },
+          { step: 'serve', title: 'Serve through nexus-proxy (/v1/chat/completions)', transport: 'loopback' },
+        ],
+      },
+    }),
+    openExternal: async () => ({ ok: true }),
+    graphGet: async () => snapshot(),
+    graphApply: async (op) => apply(op),
+  };
+
+  // Kick a little life into the log pane so the preview looks alive.
+  window.setTimeout(() => {
+    const handler = listeners.get('supervisor:state');
+    if (handler) handler('running');
+  }, 250);
+})();

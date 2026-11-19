@@ -23,7 +23,7 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
-DOC_ROOTS = ["docs", "README.md", "PROJECT.md", "RELEASE_CHECKLIST.md", "site"]
+DOC_ROOTS = ["docs", "README.md", "RELEASE_CHECKLIST.md", "site", "desktop"]
 TEST_ROOTS = ["tests/e2e", "desktop/electron/test", "desktop/rust"]
 CODE_ROOTS = ["crates", "packages", "benchmarks", "research", "desktop/electron/src", "desktop/rust"]
 
@@ -48,6 +48,10 @@ def iter_files(roots: list[str], suffixes: tuple[str, ...]) -> list[pathlib.Path
             if ".git" in path.parts or "node_modules" in path.parts:
                 continue
             if path.is_file() and path.suffix in suffixes:
+                # Never let an artifact satisfy its own doc check: the feature
+                # inventory and the generated matrix both name every feature.
+                if path.name in {"COVERAGE.md", "PROJECT.md"}:
+                    continue
                 files.append(path)
     return files
 

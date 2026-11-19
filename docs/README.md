@@ -13,6 +13,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered M5 runbook: validation → build → tiers → CI → container → close-out. |
+| [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: what is shipped, what is scaffolded, what is research, and the N1–N6 plan. |
+| [`desktop/README.md`](../desktop/README.md) | Desktop space: the shipping Electron shell and the Tauri port target. |
 | [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
 
 ---

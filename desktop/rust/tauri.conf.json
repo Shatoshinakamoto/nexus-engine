@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "NEXUS Command Center",
+  "version": "0.1.0",
+  "identifier": "dev.nexusengine.commandcenter",
+  "build": {
+    "beforeDevCommand": "npm --prefix frontend run dev",
+    "beforeBuildCommand": "npm --prefix frontend run build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "NEXUS Command Center",
+        "width": 1180,
+        "height": 820,
+        "minWidth": 720,
+        "minHeight": 520,
+        "backgroundColor": "#080c17"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["appimage", "dmg", "nsis"],
+    "icon": ["icons/icon.png"]
+  }
+}
