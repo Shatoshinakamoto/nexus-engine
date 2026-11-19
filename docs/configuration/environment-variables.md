@@ -12,6 +12,7 @@ Gateway security settings are constructor options, not process environment varia
 | `NEXUS_PROXY_PORT` | `11435` | TCP port for the proxy. |
 | `NEXUS_OLLAMA_URL` | `http://127.0.0.1:11434` | Upstream Ollama base URL. In Compose's Ollama profile, the service URL is `http://ollama:11434`. |
 | `NEXUS_DB_PATH` | `./nexus_state.db` | SQLite state database path. |
+| `NEXUS_FS_ROOT` | unset (filesystem tools disabled) | Explicit sandbox root for the proxy's local filesystem read/list adapter. Canonical path checks reject traversal and symlink escapes. |
 | `NEXUS_MOCK_OLLAMA` | `0` (native) / `1` (Compose default) | Enables deterministic mock responses. Accepts `1/0`, `true/false`, `yes/no`, or `on/off`. Invalid values cause startup to fail. |
 | `NEXUS_TOKEN_BUDGET` | `2048` | Active prompt/working-memory token budget. |
 | `NEXUS_AIRLOCK_THRESHOLD` | `250` | Tool output threshold above which the Airlock archives the payload. |
