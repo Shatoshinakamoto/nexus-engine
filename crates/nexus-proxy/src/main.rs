@@ -82,9 +82,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     // SECURITY: support Compose's documented 1/0 values and common boolean
     // spellings; an explicit --mock-ollama CLI flag remains an enable override.
-    if let Ok(raw_mock) = std::env::var("NEXUS_MOCK_OLLAMA") {
-        args.mock_ollama |= parse_env_bool(&raw_mock)
-            .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
+    if !args.mock_ollama {
+        if let Ok(raw_mock) = std::env::var("NEXUS_MOCK_OLLAMA") {
+            args.mock_ollama = parse_env_bool(&raw_mock)
+                .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
+        }
     }
 
     let config: ProxyConfig = args.into();
