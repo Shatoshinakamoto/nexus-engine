@@ -165,6 +165,7 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 |---|---|
 | [docs/user-guide/getting-started.md](docs/user-guide/getting-started.md) | Install and first run |
 | [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) | Continue.dev, Open WebUI, curl, Python |
+| [docs/user-guide/deployment-and-security.md](docs/user-guide/deployment-and-security.md) | Safe local Docker setup, real Ollama mode, data persistence, backups, and network security |
 | [docs/track2/README.md](docs/track2/README.md) | Track 2 pipeline overview |
 | [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Per-component deep dives |
