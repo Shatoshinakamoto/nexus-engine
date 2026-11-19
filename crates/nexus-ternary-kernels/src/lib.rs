@@ -181,7 +181,7 @@ impl QuantizedTernaryMatrix {
         let sum_abs: f64 = weights.iter().map(|&w| (w as f64).abs()).sum();
         let alpha = sum_abs / (n as f64);
 
-        let byte_count = (n + 3) / 4;
+        let byte_count = n.div_ceil(4);
         let mut packed_bytes = vec![0u8; byte_count];
 
         // SECURITY: If alpha == 0.0 (all zeros), all quantized weights are Zero (0b00) (CWE-369).
@@ -268,28 +268,25 @@ impl QuantizedTernaryMatrix {
             return y;
         }
 
-        for r in 0..self.rows {
+        for (r, output) in y.iter_mut().enumerate() {
             let mut accum = 0.0f32;
             let row_offset = r * self.cols;
 
-            for c in 0..self.cols {
+            for (c, &input) in x[..self.cols].iter().enumerate() {
                 let idx = row_offset + c;
                 let byte_idx = idx / 4;
                 let slot = (idx % 4) as u8;
                 let code = (self.packed_bytes[byte_idx] >> (slot * 2)) & 0b11;
 
-                // Zero-skipping:
-                // 0b01: +1 -> add x[c]
-                // 0b10: -1 -> subtract x[c]
-                // 0b00 / 0b11: 0 -> skip!
+                // Zero-skipping: 0b01 adds, 0b10 subtracts, 0b00/0b11 skip.
                 if code == 0b01 {
-                    accum += x[c];
+                    accum += input;
                 } else if code == 0b10 {
-                    accum -= x[c];
+                    accum -= input;
                 }
             }
 
-            y[r] = accum * alpha;
+            *output = accum * alpha;
         }
 
         y
@@ -307,9 +304,9 @@ impl QuantizedTernaryMatrix {
         let cols = self.cols;
 
         // Check if rows are 4-aligned in physical storage
-        if cols % 4 == 0 {
+        if cols & 3 == 0 {
             // Fast aligned path: each row starts on a byte boundary
-            for r in 0..self.rows {
+            for (r, output) in y.iter_mut().enumerate() {
                 let byte_row_start = (r * cols) / 4;
                 let mut accum0 = 0.0f32;
                 let mut accum1 = 0.0f32;
@@ -348,11 +345,11 @@ impl QuantizedTernaryMatrix {
                     }
                 }
 
-                y[r] = ((accum0 + accum1) + (accum2 + accum3)) * alpha;
+                *output = ((accum0 + accum1) + (accum2 + accum3)) * alpha;
             }
         } else {
             // Generic path for arbitrary prime / odd column widths
-            for r in 0..self.rows {
+            for (r, output) in y.iter_mut().enumerate() {
                 let row_offset = r * cols;
                 let mut accum0 = 0.0f32;
                 let mut accum1 = 0.0f32;
@@ -399,7 +396,7 @@ impl QuantizedTernaryMatrix {
                     c += 1;
                 }
 
-                y[r] = ((accum0 + accum1) + (accum2 + accum3)) * alpha;
+                *output = ((accum0 + accum1) + (accum2 + accum3)) * alpha;
             }
         }
 
@@ -473,7 +470,7 @@ impl QuantizedTernaryMatrix {
         });
 
         // Pack bytes into u32 words for WGSL alignment
-        let u32_count = (self.packed_bytes.len() + 3) / 4;
+        let u32_count = self.packed_bytes.len().div_ceil(4);
         let mut u32_packed = vec![0u32; u32_count];
         for (i, &b) in self.packed_bytes.iter().enumerate() {
             let word_idx = i / 4;
@@ -573,7 +570,7 @@ impl QuantizedTernaryMatrix {
             });
             compute_pass.set_pipeline(&compute_pipeline);
             compute_pass.set_bind_group(0, &bind_group, &[]);
-            let workgroups = ((self.rows as u32) + 63) / 64;
+            let workgroups = (self.rows as u32).div_ceil(64);
             compute_pass.dispatch_workgroups(workgroups.max(1), 1, 1);
         }
 
@@ -651,6 +648,34 @@ mod tests {
 
         let y = q.matmul(&x, Backend::Cpu).unwrap();
         assert_eq!(y, vec![0.0, 0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn test_scalar_and_simd_match_decoded_reference_for_aligned_and_odd_rows() {
+        for cols in [1, 3, 4, 5, 8, 13] {
+            let rows = 5;
+            let weights: Vec<f32> = (0..rows * cols)
+                .map(|i| (i as i32 % 7 - 3) as f32)
+                .collect();
+            let x: Vec<f32> = (0..cols).map(|i| (i as f32 - 2.0) * 0.5).collect();
+            let q = QuantizedTernaryMatrix::quantize(rows, cols, &weights).unwrap();
+            assert_eq!(q.packed_bytes.len(), (rows * cols).div_ceil(4));
+            let expected: Vec<f32> = (0..rows)
+                .map(|r| {
+                    let sum: f32 = x
+                        .iter()
+                        .enumerate()
+                        .map(|(c, &value)| q.get_value(r * cols + c) as i8 as f32 * value)
+                        .sum();
+                    sum * q.alpha as f32
+                })
+                .collect();
+            for actual in [q.matmul_cpu(&x), q.matmul_simd(&x)] {
+                for (got, want) in actual.iter().zip(&expected) {
+                    assert!((got - want).abs() < 1e-4, "cols={cols}: {got} != {want}");
+                }
+            }
+        }
     }
 
     #[test]

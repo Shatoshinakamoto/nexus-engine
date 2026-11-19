@@ -12,8 +12,8 @@ you need a shorter Rust/Gateway pass.
 toolchain (`cargo`, `rustfmt`, and `clippy`).
 - Network access for npm/Python dependencies and Cargo crates that are not
 already cached.
-- Enough free disk for a release build, all four E2E tiers, and a temporary `.nexus` conversion of the local model (allow several GB).
-- Ollama running locally with `llama3.2:1b` already present (`ollama list` should show it). The runner never downloads/pulls a model. If your Ollama model store is non-default, supply `--models-dir <path>`.
+- Enough RAM/VRAM and free disk for the release build, E2E tests, Ollama inference, and a `.nexus` conversion of each selected model. Large 12B–30B models can require many tens of GB of disk and substantial memory and time; `q8_0` conversions can be larger than the source. Converted files are retained in the run folder. Check available resources before opting in.
+- Ollama running locally with `llama3.2:1b` already present (`ollama list` should show it), plus any additional models you select. The runner never downloads/pulls a model. If your Ollama model store is non-default, supply `--models-dir <path>`.
 
 From the repository root in Command Prompt or PowerShell, run:
 
@@ -21,14 +21,15 @@ From the repository root in Command Prompt or PowerShell, run:
 scripts\windows\run-all-validation.cmd
 ```
 
-This invokes the cross-platform Python runner at `scripts/validate-all.py`. It
-continues independent checks after failures and labels missing prerequisites as
-`BLOCKED` rather than treating them as passes. It runs:
+This invokes `scripts/validate-all.py`; `python scripts/run-all.py` is a
+cross-platform alias for the **same** runner, with the same arguments, gates and
+reports. It continues independent checks after failures and labels unavailable
+prerequisites as `BLOCKED` rather than treating them as passes. It runs:
 
 - environment and repository metadata capture;
-- `npm ci`, all workspace TypeScript builds/tests, and Electron desktop tests;
-- Rust formatting, Clippy, release workspace build/tests, and the focused Tier 5
-policy test;
+- `npm ci`, workspace TypeScript builds, available typechecks and tests, and Electron desktop logic tests;
+- Rust formatting, Clippy, release workspace build, workspace tests including
+  doctests, all-target tests, and the focused Tier 5 policy test;
 - Python byte-compilation, coverage audit, E2E structural validation, GGUF
 converter tests, and weight-compiler CLI tests (creates `.venv` and installs the
 pinned requirements if needed);
@@ -38,12 +39,18 @@ succeed;
 - live Ollama `/api/tags` and prompt checks directly and through the NEXUS
 middleware (including streaming NDJSON);
 - local Ollama model/store discovery and tensor/architecture inspection, then
-compilation of the already-cached `llama3.2:1b` model into a `.nexus` container
-with digest verification and Q8_0 conversion by default;
-- prompt checks against the converted model through both the `nexus-runtime`
+compilation of each selected cached model into a `.nexus` container with digest
+verification and Q8_0 conversion by default;
+- prompt checks against each converted model through both the `nexus-runtime`
 CLI and its Ollama-compatible HTTP server (including NDJSON streaming), using a
-fixed marker and simple arithmetic, with conversion metrics recorded;
+fixed marker, arithmetic and a Python expression, with conversion metrics recorded;
 - all four E2E tiers when their required builds succeed.
+
+These are the repository's configured gates, not proof that every possible
+function, OS, hardware configuration or model architecture has been exercised.
+For example, this does not launch the graphical Electron/Tauri application or
+run Docker release checks. Tests that require an unavailable build or model are
+reported separately, not counted as successful.
 
 The full run can take a while. To omit dependency installation when dependencies
 are already installed, use:
@@ -59,13 +66,59 @@ the live service attempts:
 scripts\windows\run-all-validation.cmd --skip-e2e
 ```
 
-The live-model lane is deliberately pinned to **only** `llama3.2:1b`: it checks
-for that exact tag, prompts only that model, and compiles only that model. Other
-tags returned by Ollama are ignored; no model is pulled. A wrong answer from the
-direct Ollama baseline remains a failure, but the runner continues to collect
-middleware and converted-model results where prerequisites permit. This separates
-model-answer failures from middleware or conversion failures; it does not make
-the overall run pass.
+The default live-model lane tests **only** `llama3.2:1b`. To also test the
+following exact tags, first make sure they already appear in `ollama list`, then
+run (one line in Command Prompt):
+
+```bat
+scripts\windows\run-all-validation.cmd --additional-model gemma4:12b --additional-model codestral:22b --additional-model qwen3-coder:30b --live-model-timeout 900 --live-model-compile-timeout 7200
+```
+
+Only explicitly selected tags are tested, serially, with separate reports and
+converted files; an absent tag is `BLOCKED`, not silently skipped or downloaded.
+The example timeouts are configurable, not resource guarantees. Model names and
+quantizations must match your installed tags exactly; availability and native
+architecture support for these examples have **not** been established by this
+runner. A model that can be prompted via Ollama may fail native conversion or
+execution. Conversely, successful inspection or a few smoke tests do not prove
+correct native architecture implementation or parity.
+
+For a focused run of only one already-cached model, use the prebuilt Rust
+binaries and a fresh output folder, for example:
+
+```bat
+python scripts\live-model-validation.py --model codestral:22b --output-dir e2e-reports\codestral-check --timeout 900 --compile-timeout 7200
+```
+
+A wrong direct Ollama answer remains a failure, but the runner continues to
+collect middleware and converted-model results where prerequisites permit. Each
+model's result is independent; a failure or missing model does not stop the
+other models from being attempted. Prompts request exact answers: only
+surrounding whitespace is ignored. JSON artifacts retain the looser
+`expected_marker_found` for diagnosis, but it does not determine success.
+
+### Interpreting live-model results
+
+These are independent smoke tests, **not inference-parity tests**. Raw CLI input
+is not chat input; the middleware can add context; and the native runtime does
+not generally render the model's embedded chat template. In the previously
+inspected `llama3.2:1b` model, Ollama's template includes a static knowledge-date
+system turn that the native simplified Llama 3 formatter does not reproduce.
+A correct answer on one path and a wrong answer on another does not by itself
+identify whether the cause is prompting, sampling, tokenization, or inference.
+Likewise, tensor conversion cosine similarity is not proof of output parity.
+
+To establish parity, capture the model digest, template and system prompt, and
+compare the **rendered prompt token IDs** first, including BOS, control tokens,
+whitespace, and termination. Compare runs with the same quantized weights,
+context length, stop conditions, generation limit, and effective sampling
+options (not just the requested temperature and seed). Then compare greedy
+next-token logits or top candidates over multiple positions before comparing
+full outputs. Investigate any tokenization discrepancy before changing model
+math; investigate logits, attention, RoPE, KV cache and quantized kernels if
+identical token IDs still diverge. Keep answer correctness as a separate gate:
+matching an incorrect baseline is parity, not correctness. No finite smoke test
+can guarantee zero model errors.
 
 Run from the root of a Git clone, not an extracted source ZIP. The full E2E
 suite includes Git-dependent checks, and the evidence bundle needs the branch
@@ -94,14 +147,25 @@ e2e-reports\validation\<run-id>\
 e2e-reports\validation\<run-id>.zip
 ```
 
-Attach the ZIP to the Arena conversation. It contains `summary.json`, one log
-per command, and generated Tier 5 / E2E / bridge / live-model reports. The large
-converted `.nexus` model and generated SQLite databases remain in the raw run
-folder and are intentionally not included in the ZIP; the report records the
-model size and SHA-256. The archive does not include source files or dump
-environment variables. Please review the archive before
-sharing in case local tools or test output printed private information. Never
-send `.env` files, API credentials, or unrelated files.
+Attach the ZIP to the Arena conversation. It contains `summary.json`, complete
+command stdout/stderr logs, E2E failure tracebacks, live-model exception
+tracebacks, and generated Tier 5 / E2E / bridge / live-model reports. Rust
+panics request full backtraces and release builds retain debug symbols (which
+increases build size and time); Python fault handling is enabled, and Node
+uncaught errors and warnings request traces. Stack traces are available only
+when the failing program provides them; ordinary error return values and external
+Ollama server failures may not produce a stack. HTTP response safety limits
+remain in effect.
+
+The full E2E run retains its per-test scratch locally, including proxy and CLI
+logs; the ZIP includes only `.log` files from that scratch tree. Large converted
+`.nexus` files, databases and other scratch fixtures remain in the raw run
+folder and are intentionally excluded from the ZIP. This can consume substantial
+additional disk space. The runner does not deliberately dump environment
+variables, but logs, command arguments, stack traces, model responses, file paths
+and test output **can contain private data or credentials**. Review the ZIP and
+redact sensitive content before sharing; never send `.env` files, API credentials,
+or unrelated files. Keep the raw run folder private too.
 
 A zero exit code means all attempted required gates passed. Nonzero means at
 least one gate failed or was blocked; the summary distinguishes `failed`,

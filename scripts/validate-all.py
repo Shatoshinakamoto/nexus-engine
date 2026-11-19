@@ -32,6 +32,28 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def console_text(text: str, stream: Any = None) -> str:
+    """Protect legacy consoles while retaining original UTF-8 in log files."""
+    encoding = getattr(stream or sys.stdout, "encoding", None) or "utf-8"
+    return text.encode(encoding, errors="replace").decode(encoding, errors="replace")
+
+
+def include_in_archive(path: Path, output: Path) -> bool:
+    """Only bundle logs from scratch and exclude model/database artifacts."""
+    relative = path.relative_to(output)
+    if path.is_symlink() or not path.is_file():
+        return False
+    if relative.parts[0] == "scratch" and path.suffix.lower() != ".log":
+        return False
+    name = path.name.lower()
+    if name == ".env" or name.startswith(".env.") or name.endswith((".pem", ".key", ".p12", ".pfx")):
+        return False
+    return not any(name.endswith(ext) for ext in (
+        ".nexus", ".db", ".db-wal", ".db-shm", ".sqlite", ".sqlite3",
+        ".sqlite-wal", ".sqlite-shm", ".sqlite3-wal", ".sqlite3-shm",
+    ))
+
+
 def command_path(name: str) -> str | None:
     return shutil.which(name)
 
@@ -55,7 +77,13 @@ class ValidationRun:
         self.stream = stream
         self.results: list[dict[str, Any]] = []
         self.env = os.environ.copy()
-        self.env["RUST_BACKTRACE"] = "1"
+        self.env["RUST_BACKTRACE"] = "full"
+        self.env["RUST_LIB_BACKTRACE"] = "full"
+        # Keep line-level symbols in release artifacts for useful native traces.
+        self.env["CARGO_PROFILE_RELEASE_DEBUG"] = "2"
+        self.env["PYTHONFAULTHANDLER"] = "1"
+        self.env["PYTHONUNBUFFERED"] = "1"
+        self.env["NODE_OPTIONS"] = (self.env.get("NODE_OPTIONS", "") + " --trace-uncaught --trace-warnings").strip()
         self.env["NEXUS_E2E_SCRATCH"] = str(output / "scratch" / "e2e_runs")
 
     def step(
@@ -98,7 +126,7 @@ class ValidationRun:
             # /s is deliberately omitted because it strips the protective quotes.
             command = windows_batch_invocation(command, os.environ.get("COMSPEC", "cmd.exe"))
         command_display = subprocess.list2cmdline(command) if os.name == "nt" else " ".join(command)
-        print(f"\n=== {name} ===\n$ {command_display}", flush=True)
+        print(console_text(f"\n=== {name} ===\n$ {command_display}"), flush=True)
         try:
             with log_path.open("w", encoding="utf-8", errors="replace") as log:
                 log.write(f"# Started UTC: {started}\n# Working directory: {ROOT}\n# Command: {command_display}\n\n")
@@ -114,15 +142,16 @@ class ValidationRun:
                     bufsize=1,
                 )
                 assert proc.stdout is not None
-                for line in proc.stdout:
-                    log.write(line)
-                    if self.stream:
-                        print(line, end="", flush=True)
+                with proc.stdout:
+                    for line in proc.stdout:
+                        log.write(line)
+                        if self.stream:
+                            print(console_text(line), end="", flush=True)
                 code = proc.wait()
         except OSError as exc:
             code = 127
             with log_path.open("a", encoding="utf-8") as log:
-                log.write(f"\nCommand invocation failed: {exc}\n")
+                log.write(f"\nCommand invocation failed: {exc}\n{traceback.format_exc()}\n")
         elapsed = round(time.monotonic() - start, 3)
         status = "passed" if code == 0 else "failed"
         details = None
@@ -137,8 +166,16 @@ class ValidationRun:
                     details = "Report records unavailable toolchain or live-service prerequisites as blocked."
                 elif payload.get("status") == "failed":
                     status = "failed"
-            except (OSError, json.JSONDecodeError, AttributeError):
-                pass
+            except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+                details = "Could not read the expected structured report; see the command log."
+                with log_path.open("a", encoding="utf-8") as log:
+                    log.write(f"\n{details}\n{traceback.format_exc()}\n")
+                status = "failed"
+        elif report and code == 0:
+            details = f"Command succeeded but did not create its expected report: {report}"
+            with log_path.open("a", encoding="utf-8") as log:
+                log.write(f"\n{details}\n")
+            status = "failed"
         return self.record(name, display, status, code, started, elapsed, log_name, details)
 
     def record(
@@ -172,6 +209,28 @@ class ValidationRun:
         return rows[-1]["status"] if rows else "missing"
 
 
+def run_live_model_validations(
+    runner: ValidationRun, output: Path, python_cmd: str, models: list[str],
+    ollama_url: str, policy: str, models_dir: str | None, timeout: int, compile_timeout: int,
+) -> None:
+    """Run each explicitly selected cached model independently and serially."""
+    for index, model in enumerate(models, start=1):
+        # Numbered directories avoid collisions between tags that sanitize to
+        # the same filename, and keep the legacy single-model path unchanged.
+        multiple = len(models) > 1
+        live_output = output / "live-model" / f"{index:02d}" if multiple else output / "live-model"
+        live_report = live_output / "live-model-validation.json"
+        live_command = [
+            "scripts/live-model-validation.py", "--ollama-url", ollama_url,
+            "--model", model, "--policy", policy, "--timeout", str(timeout),
+            "--compile-timeout", str(compile_timeout), "--output-dir", str(live_output),
+        ]
+        if models_dir:
+            live_command.extend(["--models-dir", models_dir])
+        name = f"live-ollama-model-validation-{index:02d}" if multiple else "live-ollama-model-validation"
+        runner.step(name, live_command, executable=python_cmd, needs=("cargo-release-build",), report=live_report)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", default="e2e-reports/validation", help="Evidence folder root (default: e2e-reports/validation)")
@@ -180,9 +239,19 @@ def main() -> int:
     parser.add_argument("--skip-live-model", action="store_true", help="Skip local Ollama middleware/conversion/native-inference validation")
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"), help="Local Ollama API URL")
     parser.add_argument("--models-dir", help="Override Ollama model store path used by nexus-ollama")
+    parser.add_argument("--additional-model", action="append", default=[], metavar="TAG", help="Also test this exact cached Ollama tag; repeat for multiple models (never pulls)")
+    parser.add_argument("--live-model-timeout", type=int, default=180, help="Per-generation timeout in seconds for each live model (default: 180)")
+    parser.add_argument("--live-model-compile-timeout", type=int, default=1800, help="Conversion timeout in seconds per model (default: 1800)")
     parser.add_argument("--conversion-policy", choices=["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"], default="q8_0", help="Quantization policy for the live local model compile")
     parser.add_argument("--no-stream", action="store_true", help="Write full logs without echoing subprocess output to the console")
     args = parser.parse_args()
+    if args.live_model_timeout <= 0 or args.live_model_compile_timeout <= 0:
+        parser.error("live-model timeouts must be positive")
+    live_models = ["llama3.2:1b", *args.additional_model]
+    if any(not tag.strip() or tag != tag.strip() for tag in live_models):
+        parser.error("model tags must be non-empty and have no surrounding whitespace")
+    if len({tag.casefold() for tag in live_models}) != len(live_models):
+        parser.error("model tags must not be repeated, including the default llama3.2:1b")
 
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
     output_root = Path(args.output_root)
@@ -255,6 +324,7 @@ def main() -> int:
         else:
             runner.step("npm-ci", ["ci", "--no-audit", "--no-fund"], executable=npm or "npm")
         runner.step("npm-build", ["run", "build"], executable=npm or "npm", needs=("npm-ci",))
+        runner.step("npm-typecheck", ["run", "typecheck"], executable=npm or "npm", needs=("npm-ci",))
         runner.step("npm-tests", ["test"], executable=npm or "npm", needs=("npm-ci",))
         desktop_tests = sorted((ROOT / "desktop/electron/test").glob("*.test.js"))
         if node and desktop_tests:
@@ -266,7 +336,10 @@ def main() -> int:
         runner.step("rustfmt-check", ["fmt", "--all", "--", "--check"], executable=cargo or "cargo")
         runner.step("cargo-clippy", ["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"], executable=cargo or "cargo")
         runner.step("cargo-release-build", ["build", "--release", "--workspace", "--locked"], executable=cargo or "cargo")
-        runner.step("cargo-workspace-tests", ["test", "--workspace", "--locked"], executable=cargo or "cargo")
+        runner.step("cargo-workspace-tests", ["test", "--workspace", "--locked", "--", "--nocapture"], executable=cargo or "cargo")
+        # --all-targets covers examples/benches as well, but omits doctests;
+        # retain the normal workspace test gate above for those.
+        runner.step("cargo-all-target-tests", ["test", "--workspace", "--all-targets", "--locked", "--", "--nocapture"], executable=cargo or "cargo")
         runner.step("tier5-rust-policy", ["test", "--locked", "-p", "nexus-proxy", "tier5_adversarial", "--", "--nocapture"], executable=cargo or "cargo")
 
         # Python syntax, contracts, coverage and Track 2 CLI fixtures.
@@ -275,6 +348,9 @@ def main() -> int:
         runner.step("e2e-harness-regression-tests", ["-m", "unittest", "tests.test_e2e_regressions"], executable=python_cmd)
         runner.step("coverage-audit", ["scripts/coverage-audit.py", "--check"], executable=python_cmd)
         runner.step("e2e-suite-structure", ["tests/e2e/run_e2e.py", "--validate-suite"], executable=python_cmd)
+        # The GGUF reader has no third-party dependencies, so its tests can run
+        # even when installing the weight compiler's Python dependencies fails.
+        runner.step("gguf-converter-tests", ["research/converter/test_gguf_reader.py"], executable=python_cmd)
 
         venv_python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         if not venv_python.exists():
@@ -286,31 +362,21 @@ def main() -> int:
         if venv_python.exists():
             py = str(venv_python)
             if args.skip_install:
-                deps_status = "passed" if runner.step("python-dependency-imports", ["-c", "import numpy, scipy, safetensors"], executable=py) == "passed" else "blocked"
+                runner.step("python-dependency-imports", ["-c", "import numpy, scipy, safetensors"], executable=py)
+                dependency_gate = "python-dependency-imports"
             else:
                 pip = ROOT / ".venv" / ("Scripts/pip.exe" if os.name == "nt" else "bin/pip")
                 runner.step("python-track2-dependencies", ["install", "-r", "research/weight-compiler/requirements.txt"], executable=str(pip))
-                deps_status = runner.status("python-track2-dependencies")
-            runner.step("gguf-converter-tests", ["research/converter/test_gguf_reader.py"], executable=py, needs=("python-track2-dependencies",) if not args.skip_install else ())
-            if args.skip_install and deps_status != "passed":
-                # Correct the dependency edge for skip-install runs where imports failed.
-                last = next(row for row in reversed(runner.results) if row["name"] == "gguf-converter-tests")
-                last["status"] = "blocked"
-                last["details"] = "Track 2 Python dependencies unavailable under --skip-install."
-            runner.step("weight-compiler-tests", ["research/weight-compiler/test_compile_weights.py"], executable=py, needs=("python-track2-dependencies",) if not args.skip_install else ())
-            if args.skip_install and deps_status != "passed":
-                last = next(row for row in reversed(runner.results) if row["name"] == "weight-compiler-tests")
-                last["status"] = "blocked"
-                last["details"] = "Track 2 Python dependencies unavailable under --skip-install."
+                dependency_gate = "python-track2-dependencies"
+            runner.step("weight-compiler-tests", ["research/weight-compiler/test_compile_weights.py"], executable=py, needs=(dependency_gate,))
         else:
-            for test_name in ("gguf-converter-tests", "weight-compiler-tests"):
-                runner.record(test_name, [".venv Python", test_name], "blocked", 127, utc_now(), 0, f"{test_name}.log", "Could not create/find the Python virtual environment.")
+            runner.record("weight-compiler-tests", [".venv Python", "weight-compiler-tests"], "blocked", 127, utc_now(), 0, "weight-compiler-tests.log", "Could not create/find the Python virtual environment.")
 
         # Tier 5 wrapper writes a machine-readable report; interpret its internal blocked status honestly.
         tier5_report = output / "tier5-adversarial.json"
         tier5_runner = venv_python if venv_python.exists() else Path(python_cmd)
         tier5_name = "tier5-adversarial"
-        tier5_needs = ("npm-ci",) if not args.skip_install else ()
+        tier5_needs = ("npm-ci",)
         runner.step(tier5_name, ["tests/security/run_tier5.py", "--report", str(tier5_report)], executable=str(tier5_runner), needs=tier5_needs, report=tier5_report)
 
         # The real bridge only runs after fresh successful Node and release builds.
@@ -327,7 +393,7 @@ def main() -> int:
             e2e_report = output / "e2e-all-tiers.json"
             runner.step(
                 "e2e-four-tiers",
-                ["tests/e2e/run_e2e.py", "--all", "--json-report", str(e2e_report)],
+                ["tests/e2e/run_e2e.py", "--all", "--keep-scratch", "--json-report", str(e2e_report)],
                 executable=python_cmd,
                 needs=("npm-build", "cargo-release-build"),
                 report=e2e_report,
@@ -336,29 +402,16 @@ def main() -> int:
         if args.skip_live_model:
             runner.record("live-ollama-model-validation", [python_cmd, "scripts/live-model-validation.py"], "skipped", 0, utc_now(), 0, "live-ollama-model-validation.log", "Skipped by --skip-live-model.")
         else:
-            live_output = output / "live-model"
-            live_report = live_output / "live-model-validation.json"
-            live_command = [
-                "scripts/live-model-validation.py",
-                "--ollama-url", args.ollama_url,
-                "--policy", args.conversion_policy,
-                "--output-dir", str(live_output),
-            ]
-            if args.models_dir:
-                live_command.extend(["--models-dir", args.models_dir])
-            runner.step(
-                "live-ollama-model-validation",
-                live_command,
-                executable=python_cmd,
-                needs=("cargo-release-build",),
-                report=live_report,
+            run_live_model_validations(
+                runner, output, python_cmd, live_models, args.ollama_url,
+                args.conversion_policy, args.models_dir, args.live_model_timeout, args.live_model_compile_timeout,
             )
     except KeyboardInterrupt:
         overall_error = "Validation interrupted by user (Ctrl+C)."
         print("\nValidation interrupted; preserving completed logs.", file=sys.stderr)
     except Exception as exc:  # Ensure even runner defects produce a useful bundle.
         overall_error = f"Runner error: {exc}\n{traceback.format_exc()}"
-        print(overall_error, file=sys.stderr)
+        print(console_text(overall_error, sys.stderr), file=sys.stderr)
     finally:
         statuses = [row["status"] for row in runner.results]
         overall = "failed" if "failed" in statuses or overall_error else "blocked" if "blocked" in statuses else "passed"
@@ -381,7 +434,9 @@ def main() -> int:
             "results": runner.results,
             "notes": [
                 "This bundle contains test output and generated JSON reports, not source files or environment-variable dumps.",
-                "Large converted .nexus model files and generated SQLite databases are kept in the raw run directory and intentionally excluded from the ZIP; summary.json records the converted model path, size, and SHA-256.",
+                "Large converted .nexus model files and generated SQLite databases are kept in the raw run directory and intentionally excluded from the ZIP; live-model reports record the converted model path, size, and SHA-256.",
+                "E2E scratch is retained locally; only .log files from scratch are included in the ZIP. Logs can contain sensitive output and must be reviewed.",
+                "Stack traces require the failing component to produce one. HTTP response safety limits still apply; these gates cannot guarantee complete functional coverage.",
                 "BLOCKED means a required tool or prerequisite was unavailable; inspect the matching log and result details.",
                 "Review logs before sharing in case local tooling or test output printed private data. Never add .env files, credentials, or unrelated files.",
             ],
@@ -393,11 +448,11 @@ def main() -> int:
         archive = output_root / f"{run_id}.zip"
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
             for path in sorted(output.rglob("*")):
-                if path.is_file() and path.suffix.lower() not in {".nexus", ".db", ".db-wal", ".db-shm"}:
+                if include_in_archive(path, output):
                     zf.write(path, path.relative_to(output))
         print(f"\nOverall validation status: {overall.upper()}")
-        print(f"Evidence directory: {output}")
-        print(f"Attach this archive: {archive}")
+        print(console_text(f"Evidence directory: {output}"))
+        print(console_text(f"Attach this archive: {archive}"))
 
     if overall_error:
         return 130 if "interrupted" in overall_error.lower() else 2

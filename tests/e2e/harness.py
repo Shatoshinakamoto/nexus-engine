@@ -44,6 +44,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -1119,6 +1120,29 @@ class E2ETestContext:
             f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
         )
 
+    def _run_captured(self, command: List[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        """Preserve complete CLI output in retained scratch without logging env vars."""
+        def text(value: Any) -> str:
+            if isinstance(value, bytes):
+                return value.decode("utf-8", errors="replace")
+            return value if isinstance(value, str) else ""
+
+        try:
+            result = subprocess.run(command, **kwargs)
+        except Exception as exc:
+            if getattr(self, "keep_scratch", False):
+                with (self.scratch_dir / "commands.log").open("a", encoding="utf-8") as log:
+                    log.write(f"\n# Command: {json.dumps(command, ensure_ascii=False)}\n")
+                    log.write(f"# Partial stdout:\n{text(getattr(exc, 'stdout', None))}\n")
+                    log.write(f"# Partial stderr:\n{text(getattr(exc, 'stderr', None))}\n")
+                    log.write(traceback.format_exc())
+            raise
+        if getattr(self, "keep_scratch", False):
+            with (self.scratch_dir / "commands.log").open("a", encoding="utf-8") as log:
+                log.write(f"\n# Command: {json.dumps(command, ensure_ascii=False)}\n# Exit code: {result.returncode}\n")
+                log.write(f"# stdout:\n{text(result.stdout)}\n# stderr:\n{text(result.stderr)}\n")
+        return result
+
     def run_rust_cli(
         self,
         binary_name: str,
@@ -1133,7 +1157,7 @@ class E2ETestContext:
         merged_env["NEXUS_DB_PATH"] = str(self.db_path)
         if env:
             merged_env.update(env)
-        return subprocess.run(
+        return self._run_captured(
             [str(bin_path), *args],
             cwd=str(cwd or self.scratch_dir),
             env=merged_env,
@@ -1162,7 +1186,7 @@ class E2ETestContext:
         merged_env["NEXUS_FS_ROOT"] = str(REPO_ROOT)
         if env:
             merged_env.update(env)
-        return subprocess.run(
+        return self._run_captured(
             ["node", str(entry), *args],
             cwd=str(self.repo_root),
             env=merged_env,
@@ -1189,7 +1213,7 @@ class E2ETestContext:
         merged_env["NEXUS_DB_PATH"] = str(target_db)
         if env:
             merged_env.update(env)
-        return subprocess.run(
+        return self._run_captured(
             ["node", str(entry), *args],
             cwd=str(self.repo_root),
             env=merged_env,
@@ -1214,7 +1238,7 @@ class E2ETestContext:
         merged_env["NEXUS_DB_PATH"] = str(self.db_path)
         if env:
             merged_env.update(env)
-        return subprocess.run(
+        return self._run_captured(
             ["node", str(entry), *args],
             cwd=str(self.repo_root),
             env=merged_env,
@@ -1241,7 +1265,7 @@ class E2ETestContext:
         )
         venv_py = next((candidate for candidate in venv_candidates if candidate.exists()), None)
         python_bin = str(venv_py) if venv_py else sys.executable
-        return subprocess.run(
+        return self._run_captured(
             [python_bin, str(script), *args],
             cwd=str(self.repo_root),
             env={**os.environ, "PYTHONIOENCODING": "utf-8"},
@@ -1489,26 +1513,32 @@ class E2ETestContext:
 
     def cleanup(self) -> None:
         """Stops all child processes/servers and removes `self.scratch_dir` unless `keep_scratch` is set."""
+        def record_cleanup_error() -> None:
+            if self.keep_scratch:
+                with (self.scratch_dir / "cleanup-errors.log").open("a", encoding="utf-8") as log:
+                    log.write(traceback.format_exc() + "\n")
+
         for proxy in self._proxies:
             try:
                 proxy.stop()
             except Exception:
-                pass
+                record_cleanup_error()
         for proc in self._processes:
             if proc.poll() is None:
                 try:
                     proc.terminate()
                     proc.wait(timeout=2.0)
                 except Exception:
+                    record_cleanup_error()
                     try:
                         proc.kill()
                     except Exception:
-                        pass
+                        record_cleanup_error()
         for srv in self._http_servers:
             try:
                 srv.shutdown()
                 srv.server_close()
             except Exception:
-                pass
+                record_cleanup_error()
         if not self.keep_scratch and self.scratch_dir.exists():
             shutil.rmtree(self.scratch_dir, ignore_errors=True)

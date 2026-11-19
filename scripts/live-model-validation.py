@@ -2,7 +2,7 @@
 """Exercise local Ollama middleware and compile/prompt a locally cached model.
 
 Never pulls a model. The default target is the locally downloaded
-`llama3.2:1b`; the caller must already have Ollama running and the tag present.
+`llama3.2:1b`; --model selects another exact cached Ollama tag.
 All HTTP responses, build/runtime command output, proxy logs, and assertions are
 written to the selected output directory for review and sharing.
 """
@@ -17,6 +17,7 @@ import socket
 import subprocess
 import sys
 import time
+import traceback
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -24,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-# Intentionally pinned: this lane must use only the user's known small test model.
+# Preserve the established default; other models require explicit selection.
 MODEL_TAG = "llama3.2:1b"
 PROMPTS = [
     {
@@ -36,6 +37,11 @@ PROMPTS = [
         "name": "simple_arithmetic",
         "prompt": "What is 19 + 23? Reply with the result only.",
         "expected": "42",
+    },
+    {
+        "name": "python_code_reasoning",
+        "prompt": "What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3])",
+        "expected": "14",
     },
 ]
 
@@ -161,9 +167,25 @@ def marker_present(text: str, expected: str) -> bool:
     return expected.casefold() in text.casefold()
 
 
+def exact_response(text: str, expected: str) -> bool:
+    """Require the requested answer, allowing surrounding whitespace only."""
+    return text.strip() == expected
+
+
 def append_check(checks: list[dict[str, Any]], name: str, status: str, **details: Any) -> None:
+    if status in {"failed", "blocked"} and sys.exc_info()[0] is not None:
+        details.setdefault("traceback", traceback.format_exc())
     checks.append({"name": name, "status": status, **details})
     print(f"[{status.upper()}] {name}", flush=True)
+
+
+def diagnostic_env(env: dict[str, str] | None = None) -> dict[str, str]:
+    """Enable native panic backtraces for standalone as well as bundled runs."""
+    result = (env if env is not None else os.environ).copy()
+    result["RUST_BACKTRACE"] = "full"
+    result["RUST_LIB_BACKTRACE"] = "full"
+    result["PYTHONFAULTHANDLER"] = "1"
+    return result
 
 
 def run_logged(name: str, command: list[str], out: Path, *, timeout: int = 3600, env: dict[str, str] | None = None) -> tuple[int, str]:
@@ -174,7 +196,7 @@ def run_logged(name: str, command: list[str], out: Path, *, timeout: int = 3600,
         proc = subprocess.run(
             command,
             cwd=ROOT,
-            env=env or os.environ.copy(),
+            env=diagnostic_env(env),
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -189,10 +211,10 @@ def run_logged(name: str, command: list[str], out: Path, *, timeout: int = 3600,
         output = (exc.stdout or "")
         if isinstance(output, bytes):
             output = output.decode("utf-8", errors="replace")
-        output += f"\nTimed out after {timeout} seconds.\n"
+        output += f"\nTimed out after {timeout} seconds.\n{traceback.format_exc()}\n"
         code = 124
     except OSError as exc:
-        output = f"Could not start command: {exc}\n"
+        output = f"Could not start command: {exc}\n{traceback.format_exc()}\n"
         code = 127
     log.write_text(f"# Command: {printable}\n# Exit code: {code}\n\n{output}", encoding="utf-8")
     # Preserve the full UTF-8 log, but don't let a legacy Windows console
@@ -216,11 +238,17 @@ def free_port() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"), help="Ollama API base URL")
+    parser.add_argument("--model", default=MODEL_TAG, help="Exact cached Ollama model tag (default: llama3.2:1b); no model is pulled")
     parser.add_argument("--models-dir", help="Override Ollama model store path for nexus-ollama compile")
     parser.add_argument("--policy", choices=["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"], default="q8_0", help=".nexus conversion policy; q8_0 is the quality-oriented default")
     parser.add_argument("--output-dir", required=True, help="Directory for converted model, JSON results and logs")
     parser.add_argument("--timeout", type=int, default=180, help="Per-generation request/command timeout in seconds")
+    parser.add_argument("--compile-timeout", type=int, default=1800, help="Conversion timeout in seconds (default: 1800)")
     args = parser.parse_args()
+    if not args.model.strip() or args.model != args.model.strip():
+        parser.error("--model must be a non-empty exact tag without surrounding whitespace")
+    if args.timeout <= 0 or args.compile_timeout <= 0:
+        parser.error("timeouts must be positive numbers of seconds")
     args.ollama_url = normalize_base_url(args.ollama_url)
 
     output = Path(args.output_dir).resolve()
@@ -230,9 +258,11 @@ def main() -> int:
         "suite": "Live Ollama middleware and converted-model validation",
         "status": "failed",
         "generated_at_utc": stamp(),
-        "model": MODEL_TAG,
+        "model": args.model,
         "ollama_url": args.ollama_url,
         "conversion_policy": args.policy,
+        "requested_generation": {"temperature": 0, "max_tokens": 64, "seed": 42},
+        "generation_note": "Requested options only; effective server defaults and prompt templates may differ between paths.",
         "checks": checks,
         "artifacts": {},
         "note": "No model is downloaded by this test. The specified local Ollama model is used as-is.",
@@ -264,9 +294,10 @@ def main() -> int:
             report["status"] = "blocked"
             return finish(report, output, 2)
         models = tags_payload.get("models", [])
-        found = [entry for entry in models if isinstance(entry, dict) and MODEL_TAG.casefold() in {
+        found = [entry for entry in models if isinstance(entry, dict) and args.model.casefold() in {
             str(entry.get("name", "")).casefold(), str(entry.get("model", "")).casefold()
         }]
+        report["matched_ollama_tags"] = found
         append_check(
             checks,
             "ollama_daemon_and_cached_model",
@@ -274,7 +305,7 @@ def main() -> int:
             model_count=len(models) if isinstance(models, list) else None,
             exact_tag_found=bool(found),
             response_time_seconds=round(tags_elapsed, 3),
-            reason=None if found else f"Model tag '{MODEL_TAG}' is not in /api/tags; this runner will not pull it.",
+            reason=None if found else f"Model tag '{args.model}' is not in /api/tags; this runner will not pull it.",
         )
         if not found:
             report["status"] = "blocked"
@@ -284,9 +315,9 @@ def main() -> int:
         # the local baseline for the same prompts used in the other paths.
         for test in PROMPTS:
             try:
-                text, payload, elapsed = request_chat(args.ollama_url, MODEL_TAG, test["prompt"], args.timeout)
-                ok = marker_present(text, test["expected"])
-                write_json(output / f"ollama-direct-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                text, payload, elapsed = request_chat(args.ollama_url, args.model, test["prompt"], args.timeout)
+                ok = exact_response(text, test["expected"])
+                write_json(output / f"ollama-direct-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
                 append_check(checks, f"ollama_direct_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
             except Exception as exc:
                 append_check(checks, f"ollama_direct_{test['name']}", "failed", error=str(exc))
@@ -295,7 +326,7 @@ def main() -> int:
 
         # Start the real Rust middleware in non-mock mode on an ephemeral port.
         port = free_port()
-        proxy_env = os.environ.copy()
+        proxy_env = diagnostic_env()
         proxy_env["NEXUS_PROXY_HOST"] = "127.0.0.1"
         proxy_env["NEXUS_PROXY_PORT"] = str(port)
         proxy_env["NEXUS_OLLAMA_URL"] = args.ollama_url.rstrip("/")
@@ -313,6 +344,7 @@ def main() -> int:
         proxy_base = f"http://127.0.0.1:{port}"
         healthy = False
         startup_error = None
+        startup_traceback = None
         for _ in range(90):
             if proxy.poll() is not None:
                 startup_error = f"Proxy exited during startup with exit code {proxy.returncode}; see middleware-proxy.log"
@@ -324,9 +356,10 @@ def main() -> int:
                     break
             except Exception as exc:
                 startup_error = str(exc)
+                startup_traceback = traceback.format_exc()
             time.sleep(0.25)
         if not healthy:
-            append_check(checks, "nexus_proxy_live_ollama_startup", "failed", error=startup_error or "Proxy health timed out")
+            append_check(checks, "nexus_proxy_live_ollama_startup", "failed", error=startup_error or "Proxy health timed out", last_health_probe_traceback=startup_traceback)
             report["status"] = "failed"
             return finish(report, output, 1)
         append_check(checks, "nexus_proxy_live_ollama_startup", "passed", proxy_url=proxy_base, mock_mode=False)
@@ -334,7 +367,7 @@ def main() -> int:
         try:
             status, tags_via_proxy, elapsed = http_json(f"{proxy_base}/api/tags", timeout=20)
             proxy_has_model = status == 200 and any(
-                isinstance(entry, dict) and MODEL_TAG.casefold() in {str(entry.get("name", "")).casefold(), str(entry.get("model", "")).casefold()}
+                isinstance(entry, dict) and args.model.casefold() in {str(entry.get("name", "")).casefold(), str(entry.get("model", "")).casefold()}
                 for entry in tags_via_proxy.get("models", [])
             )
             append_check(checks, "middleware_api_tags_upstream_connection", "passed" if proxy_has_model else "failed", http_status=status, model_found=proxy_has_model, elapsed_seconds=round(elapsed, 3))
@@ -343,25 +376,25 @@ def main() -> int:
 
         for test in PROMPTS:
             try:
-                text, payload, elapsed = request_chat(proxy_base, MODEL_TAG, test["prompt"], args.timeout)
-                ok = marker_present(text, test["expected"])
-                write_json(output / f"middleware-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                text, payload, elapsed = request_chat(proxy_base, args.model, test["prompt"], args.timeout)
+                ok = exact_response(text, test["expected"])
+                write_json(output / f"middleware-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
                 append_check(checks, f"middleware_chat_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
             except Exception as exc:
                 append_check(checks, f"middleware_chat_{test['name']}", "failed", error=str(exc))
 
         stream_prompt = PROMPTS[0]
         try:
-            text, chunks, elapsed = request_streaming_chat(proxy_base, MODEL_TAG, stream_prompt["prompt"], args.timeout)
-            stream_ok = marker_present(text, stream_prompt["expected"])
-            write_json(output / "middleware-streaming-exact-marker.json", {"request": stream_prompt, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": stream_ok})
+            text, chunks, elapsed = request_streaming_chat(proxy_base, args.model, stream_prompt["prompt"], args.timeout)
+            stream_ok = exact_response(text, stream_prompt["expected"])
+            write_json(output / "middleware-streaming-exact-marker.json", {"request": stream_prompt, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, stream_prompt["expected"]), "exact_response_match": stream_ok})
             append_check(checks, "middleware_streaming_ndjson", "passed" if stream_ok else "failed", chunk_count=len(chunks), response=text, elapsed_seconds=round(elapsed, 3), expected_marker=stream_prompt["expected"])
         except Exception as exc:
             append_check(checks, "middleware_streaming_ndjson", "failed", error=str(exc))
 
         # Independently inspect local store metadata/tensors before conversion;
         # this catches an API-visible tag whose local store path is inaccessible.
-        inspect_command = [str(compiler_bin), "inspect", MODEL_TAG]
+        inspect_command = [str(compiler_bin), "inspect", args.model]
         if args.models_dir:
             inspect_command.extend(["--models-dir", args.models_dir])
         inspect_code, inspect_output = run_logged("nexus-model-inspect", inspect_command, output, timeout=args.timeout)
@@ -395,12 +428,12 @@ def main() -> int:
         # digest verification; do not alter Ollama's own store.
         converted_dir = output / "converted-model"
         converted_dir.mkdir(parents=True, exist_ok=True)
-        safe_model_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", MODEL_TAG).strip("._") or "local-model"
+        safe_model_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", args.model).strip("._") or "local-model"
         nexus_path = converted_dir / f"{safe_model_name}-{args.policy}.nexus"
-        compile_command = [str(compiler_bin), "compile", MODEL_TAG, "--output", str(nexus_path), "--policy", args.policy, "--verify-digest"]
+        compile_command = [str(compiler_bin), "compile", args.model, "--output", str(nexus_path), "--policy", args.policy, "--verify-digest"]
         if args.models_dir:
             compile_command.extend(["--models-dir", args.models_dir])
-        compile_code, compile_output = run_logged("nexus-model-compile", compile_command, output, timeout=max(args.timeout, 1800))
+        compile_code, compile_output = run_logged("nexus-model-compile", compile_command, output, timeout=args.compile_timeout)
         if compile_code != 0 or not nexus_path.is_file():
             append_check(checks, "ollama_model_to_nexus_compile", "failed", exit_code=compile_code, output_tail=compile_output[-3000:], output_file=str(nexus_path))
             report["status"] = "failed"
@@ -431,7 +464,7 @@ def main() -> int:
 
         # Prompt the just-converted model in the native NEXUS runtime. Require
         # finite generated output, non-empty generation and the same easy answer
-        # markers as the live Ollama baseline/middleware checks.
+        # exact answers as the live Ollama baseline/middleware checks.
         for test in PROMPTS:
             command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--max-tokens", "64", "--temp", "0", "--seed", "42", "--json"]
             code, generated = run_logged(f"nexus-runtime-{test['name']}", command, output, timeout=args.timeout * 4)
@@ -441,13 +474,15 @@ def main() -> int:
                 payload = None
             text = payload.get("text", "") if isinstance(payload, dict) else ""
             marker_ok = isinstance(text, str) and marker_present(text, test["expected"])
+            exact_ok = isinstance(text, str) and exact_response(text, test["expected"])
             telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
-            ok = code == 0 and marker_ok and telemetry_ok
-            write_json(output / f"converted-runtime-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "telemetry_present": telemetry_ok})
+            ok = code == 0 and exact_ok and telemetry_ok
+            write_json(output / f"converted-runtime-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "exact_response_match": exact_ok, "telemetry_present": telemetry_ok})
             append_check(checks, f"converted_model_prompt_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None)
 
         # Keep the raw-prompt checks above.  Separately exercise the CLI chat
-        # path, which is comparable to the direct Ollama /api/chat baseline.
+        # path. This is an independent smoke check, not a parity comparison:
+        # the embedded templates and effective sampling options can differ.
         for test in PROMPTS:
             command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--chat", "--max-tokens", "64", "--temp", "0", "--seed", "42", "--json"]
             code, generated = run_logged(f"nexus-runtime-chat-{test['name']}", command, output, timeout=args.timeout * 4)
@@ -457,9 +492,10 @@ def main() -> int:
                 payload = None
             text = payload.get("text", "") if isinstance(payload, dict) else ""
             marker_ok = isinstance(text, str) and marker_present(text, test["expected"])
+            exact_ok = isinstance(text, str) and exact_response(text, test["expected"])
             telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
-            ok = code == 0 and marker_ok and telemetry_ok
-            write_json(output / f"converted-runtime-chat-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "telemetry_present": telemetry_ok})
+            ok = code == 0 and exact_ok and telemetry_ok
+            write_json(output / f"converted-runtime-chat-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "exact_response_match": exact_ok, "telemetry_present": telemetry_ok})
             append_check(checks, f"converted_model_chat_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None)
 
         # Exercise the converted artifact through the native runtime's actual
@@ -470,7 +506,7 @@ def main() -> int:
             runtime_server = subprocess.Popen(
                 [str(runtime_bin), "serve", "--models-dir", str(converted_dir), "--host", "127.0.0.1", "--port", str(runtime_port)],
                 cwd=ROOT,
-                env=os.environ.copy(),
+                env=diagnostic_env(),
                 stdout=stream,
                 stderr=subprocess.STDOUT,
                 text=True,
@@ -478,6 +514,7 @@ def main() -> int:
         runtime_base = f"http://127.0.0.1:{runtime_port}"
         runtime_healthy = False
         runtime_start_error = None
+        runtime_start_traceback = None
         for _ in range(120):
             if runtime_server.poll() is not None:
                 runtime_start_error = f"nexus-runtime serve exited with {runtime_server.returncode}; see converted-runtime-server.log"
@@ -489,9 +526,10 @@ def main() -> int:
                     break
             except Exception as exc:
                 runtime_start_error = str(exc)
+                runtime_start_traceback = traceback.format_exc()
             time.sleep(0.25)
         if not runtime_healthy:
-            append_check(checks, "converted_runtime_http_server_startup", "failed", error=runtime_start_error or "Runtime health timed out")
+            append_check(checks, "converted_runtime_http_server_startup", "failed", error=runtime_start_error or "Runtime health timed out", last_health_probe_traceback=runtime_start_traceback)
         else:
             append_check(checks, "converted_runtime_http_server_startup", "passed", runtime_url=runtime_base, model=runtime_model_ref)
             try:
@@ -505,16 +543,16 @@ def main() -> int:
             for test in PROMPTS:
                 try:
                     text, payload, elapsed = request_chat(runtime_base, runtime_model_ref, test["prompt"], args.timeout)
-                    ok = marker_present(text, test["expected"])
-                    write_json(output / f"converted-runtime-http-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                    ok = exact_response(text, test["expected"])
+                    write_json(output / f"converted-runtime-http-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
                     append_check(checks, f"converted_runtime_http_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
                 except Exception as exc:
                     append_check(checks, f"converted_runtime_http_{test['name']}", "failed", error=str(exc))
             try:
                 stream_test = PROMPTS[0]
                 text, chunks, elapsed = request_streaming_chat(runtime_base, runtime_model_ref, stream_test["prompt"], args.timeout)
-                ok = marker_present(text, stream_test["expected"])
-                write_json(output / "converted-runtime-http-stream.json", {"request": stream_test, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": ok})
+                ok = exact_response(text, stream_test["expected"])
+                write_json(output / "converted-runtime-http-stream.json", {"request": stream_test, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, stream_test["expected"]), "exact_response_match": ok})
                 append_check(checks, "converted_runtime_http_streaming", "passed" if ok else "failed", response=text, chunk_count=len(chunks), expected_marker=stream_test["expected"], elapsed_seconds=round(elapsed, 3))
             except Exception as exc:
                 append_check(checks, "converted_runtime_http_streaming", "failed", error=str(exc))

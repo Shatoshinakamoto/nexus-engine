@@ -230,13 +230,13 @@ pub fn ssm_step(
 
     // 2. Selective projection: [dt_raw (dt_rank) || B (d_state) || C (d_state)] = x_proj * x_act.
     let mut proj = vec![0.0f32; x_proj_rows];
-    for r in 0..x_proj_rows {
+    for (r, projected) in proj.iter_mut().enumerate() {
         let w_row = &weights.x_proj_weight[r * d_inner..(r + 1) * d_inner];
         let mut acc = 0.0f32;
         for c in 0..d_inner {
             acc += w_row[c] * x_act[c];
         }
-        proj[r] = acc;
+        *projected = acc;
     }
     let dt_raw = &proj[0..dt_rank];
     let b_vec = &proj[dt_rank..dt_rank + d_state];

@@ -88,6 +88,16 @@ class MarkerAssertionTests(unittest.TestCase):
         self.assertTrue(RUNNER.marker_present("result: nexus_live_ok_7319", "NEXUS_LIVE_OK_7319"))
         self.assertFalse(RUNNER.marker_present("marker is missing", "NEXUS_LIVE_OK_7319"))
 
+    def test_exact_response_requires_only_the_requested_answer(self) -> None:
+        self.assertTrue(RUNNER.exact_response("  NEXUS_LIVE_OK_7319\n", "NEXUS_LIVE_OK_7319"))
+        self.assertFalse(RUNNER.exact_response("nexus_live_ok_7319", "NEXUS_LIVE_OK_7319"))
+        self.assertFalse(RUNNER.exact_response("NEXUS_LIVE_OK_7319, here it is", "NEXUS_LIVE_OK_7319"))
+        self.assertTrue(RUNNER.exact_response(" 42\n", "42"))
+        for response in ("142", "42.", "The result is 42", "42\n43", "-42"):
+            with self.subTest(response=response):
+                self.assertFalse(RUNNER.exact_response(response, "42"))
+        self.assertTrue(RUNNER.marker_present("The result is 42", "42"))
+
     def test_legacy_console_encoding_cannot_abort_runner(self) -> None:
         rendered = RUNNER.console_compatible_text("model says Ċ and café", "cp1252")
         rendered.encode("cp1252")
@@ -121,6 +131,167 @@ class MarkerAssertionTests(unittest.TestCase):
             self.assertIn("? and café", raw.getvalue().decode("cp1252"))
 
 
+class DebugEvidenceTests(unittest.TestCase):
+    def test_caught_live_exception_is_saved_with_full_traceback(self) -> None:
+        checks: list[dict] = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                raise ValueError("diagnostic failure")
+            except ValueError as exc:
+                RUNNER.append_check(checks, "test", "failed", error=str(exc))
+        self.assertIn("Traceback (most recent call last)", checks[0]["traceback"])
+        self.assertIn("ValueError: diagnostic failure", checks[0]["traceback"])
+
+    def test_subprocess_spawn_exception_is_logged_with_traceback(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(RUNNER.subprocess, "run", side_effect=OSError("spawn failed")), contextlib.redirect_stdout(io.StringIO()):
+            code, _ = RUNNER.run_logged("spawn", ["fake"], Path(directory))
+            log = (Path(directory) / "spawn.log").read_text(encoding="utf-8")
+        self.assertEqual(code, 127)
+        self.assertIn("Traceback (most recent call last)", log)
+        self.assertIn("spawn failed", log)
+
+    def test_validator_keeps_full_utf8_output_and_reports_missing_json(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runner = VALIDATOR.ValidationRun(root, stream=True)
+            self.assertEqual(runner.env["RUST_BACKTRACE"], "full")
+            self.assertEqual(runner.env["CARGO_PROFILE_RELEASE_DEBUG"], "2")
+            self.assertEqual(runner.env["PYTHONFAULTHANDLER"], "1")
+            self.assertIn("--trace-uncaught", runner.env["NODE_OPTIONS"])
+            raw = io.BytesIO()
+            console = io.TextIOWrapper(raw, encoding="cp1252", write_through=True)
+            with contextlib.redirect_stdout(console):
+                status = runner.step("unicode", ["-c", "print('Ċ' * 7000)"], executable=sys.executable, report=root / "missing.json")
+            self.assertEqual(status, "failed")
+            log = (root / runner.results[-1]["log"]).read_text(encoding="utf-8")
+            self.assertIn("Ċ" * 7000, log)
+            self.assertIn("did not create its expected report", log)
+            self.assertIn(b"?" * 100, raw.getvalue())
+
+    def test_tier5_records_spawn_traceback_and_requests_utf8_full_backtraces(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            report_path = Path(directory) / "report.json"
+            stack.enter_context(mock.patch.object(sys, "argv", ["tier5", "--report", str(report_path)]))
+            run = stack.enter_context(mock.patch.object(TIER5.subprocess, "run", side_effect=OSError("tier5 spawn failed")))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(TIER5.main(), 1)
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("Traceback (most recent call last)", report["results"][0]["output"])
+        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
+        self.assertEqual(run.call_args.kwargs["env"]["RUST_BACKTRACE"], "full")
+
+    def test_archive_includes_scratch_logs_but_not_scratch_fixtures_or_models(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("summary.json", "scratch/run/proxy.log", "scratch/run/private.txt", "scratch/run/state.db", "state.sqlite3-wal", "model.nexus", ".env.local", "private.key"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertTrue(VALIDATOR.include_in_archive(root / "summary.json", root))
+            self.assertTrue(VALIDATOR.include_in_archive(root / "scratch/run/proxy.log", root))
+            for name in ("scratch/run/private.txt", "scratch/run/state.db", "state.sqlite3-wal", "model.nexus", ".env.local", "private.key"):
+                self.assertFalse(VALIDATOR.include_in_archive(root / name, root), name)
+
+    def test_entrypoints_have_the_same_cli(self) -> None:
+        commands = [RUNNER_PATH.parent / "run-all.py", VALIDATOR_PATH]
+        output = [subprocess.run([sys.executable, str(path), "--help"], capture_output=True, text=True, check=True).stdout for path in commands]
+        self.assertEqual(output[0], output[1])
+
+
+class MultiModelValidationTests(unittest.TestCase):
+    def test_selected_models_run_independently_with_separate_artifacts(self) -> None:
+        runner = mock.Mock()
+        runner.step.side_effect = ["failed", "blocked", "passed", "passed"]
+        models = ["llama3.2:1b", "gemma4:12b", "codestral:22b", "qwen3-coder:30b"]
+        VALIDATOR.run_live_model_validations(
+            runner, Path("reports"), "python", models, "http://ollama", "q8_0", "store", 900, 7200,
+        )
+        self.assertEqual(runner.step.call_count, 4)
+        for index, (call, tag) in enumerate(zip(runner.step.call_args_list, models), 1):
+            name, command = call.args
+            self.assertEqual(name, f"live-ollama-model-validation-{index:02d}")
+            self.assertEqual(command[command.index("--model") + 1], tag)
+            self.assertEqual(command[command.index("--timeout") + 1], "900")
+            self.assertEqual(command[command.index("--compile-timeout") + 1], "7200")
+            self.assertEqual(command[command.index("--models-dir") + 1], "store")
+            self.assertEqual(call.kwargs["report"], Path("reports") / "live-model" / f"{index:02d}" / "live-model-validation.json")
+            self.assertEqual(call.kwargs["needs"], ("cargo-release-build",))
+
+    def test_single_model_keeps_existing_report_path(self) -> None:
+        runner = mock.Mock()
+        VALIDATOR.run_live_model_validations(runner, Path("reports"), "python", [RUNNER.MODEL_TAG], "http://ollama", "q8_0", None, 180, 1800)
+        self.assertEqual(runner.step.call_args.args[0], "live-ollama-model-validation")
+        self.assertEqual(runner.step.call_args.kwargs["report"], Path("reports/live-model/live-model-validation.json"))
+
+    def test_duplicate_and_invalid_model_options_fail_before_run_creation(self) -> None:
+        cases = [
+            ["--additional-model", "LLAMA3.2:1B"],
+            ["--additional-model", "codestral:22b", "--additional-model", "CODESTRAL:22B"],
+            ["--additional-model", " codestral:22b"],
+            ["--live-model-compile-timeout", "0"],
+        ]
+        for args in cases:
+            with self.subTest(args=args), mock.patch.object(sys, "argv", ["validator", *args]), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    VALIDATOR.main()
+                self.assertEqual(error.exception.code, 2)
+
+    def test_missing_tag_is_blocked_without_chat_or_model_pull(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(sys, "argv", ["runner", "--output-dir", directory, "--model", "gemma4:12b"]))
+            stack.enter_context(mock.patch.object(RUNNER, "choose_binary", side_effect=lambda name: Path(name)))
+            stack.enter_context(mock.patch.object(RUNNER, "http_json", return_value=(200, {"models": [{"name": "gemma4:12b-other"}]}, 0.01)))
+            chat = stack.enter_context(mock.patch.object(RUNNER, "request_chat"))
+            command = stack.enter_context(mock.patch.object(RUNNER, "run_logged"))
+            child = stack.enter_context(mock.patch.object(RUNNER.subprocess, "Popen"))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(RUNNER.main(), 2)
+            report = json.loads((Path(directory) / "live-model-validation.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["model"], "gemma4:12b")
+        self.assertEqual(report["status"], "blocked")
+        chat.assert_not_called()
+        command.assert_not_called()
+        child.assert_not_called()
+
+    def test_explicit_model_reaches_all_paths_and_conversion_failure_is_not_hidden(self) -> None:
+        model = "codestral:22b"
+        process = mock.Mock()
+        process.poll.return_value = None
+        commands: dict[str, list[str]] = {}
+
+        def http_json(url: str, **kwargs: object) -> tuple[int, dict, float]:
+            if url.endswith("/health"):
+                return 200, {"status": "ok"}, 0.01
+            return 200, {"models": [{"name": model}]}, 0.01
+
+        def logged(name: str, command: list[str], out: Path, **kwargs: object) -> tuple[int, str]:
+            commands[name] = command
+            if name == "nexus-model-inspect":
+                return 0, json.dumps({"kind": "ollama_model", "layer_count": 1, "tensor_count": 1})
+            return 1, "unsupported model architecture"
+
+        with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(sys, "argv", ["runner", "--output-dir", directory, "--model", model]))
+            stack.enter_context(mock.patch.object(RUNNER, "choose_binary", side_effect=lambda name: Path(name)))
+            stack.enter_context(mock.patch.object(RUNNER, "http_json", side_effect=http_json))
+            chat = stack.enter_context(mock.patch.object(RUNNER, "request_chat", return_value=("x", {}, 0.01)))
+            stream = stack.enter_context(mock.patch.object(RUNNER, "request_streaming_chat", return_value=("x", [{"done": True}], 0.01)))
+            stack.enter_context(mock.patch.object(RUNNER, "run_logged", side_effect=logged))
+            stack.enter_context(mock.patch.object(RUNNER, "free_port", return_value=15001))
+            stack.enter_context(mock.patch.object(RUNNER.subprocess, "Popen", return_value=process))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(RUNNER.main(), 1)
+            report = json.loads((Path(directory) / "live-model-validation.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["model"], model)
+        self.assertEqual(chat.call_count, 2 * len(RUNNER.PROMPTS))
+        self.assertTrue(all(call.args[1] == model for call in chat.call_args_list))
+        self.assertEqual(stream.call_args.args[1], model)
+        self.assertIn(model, commands["nexus-model-inspect"])
+        self.assertIn(model, commands["nexus-model-compile"])
+        self.assertEqual(next(c for c in report["checks"] if c["name"] == "ollama_model_to_nexus_compile")["status"], "failed")
+
+
 class LiveRunnerContinuationTests(unittest.TestCase):
     def test_baseline_failure_does_not_hide_proxy_or_conversion_checks(self) -> None:
         process = mock.Mock()
@@ -135,7 +306,7 @@ class LiveRunnerContinuationTests(unittest.TestCase):
 
         def chat(base: str, model: str, prompt: str, timeout: float) -> tuple[str, dict, float]:
             text = "142" if "11434" in base and "19 + 23" in prompt else (
-                "42" if "19 + 23" in prompt else "NEXUS_LIVE_OK_7319"
+                "42" if "19 + 23" in prompt else "14" if "sum(x * x" in prompt else "NEXUS_LIVE_OK_7319"
             )
             return text, {"message": {"content": text}}, 0.01
 
@@ -148,9 +319,9 @@ class LiveRunnerContinuationTests(unittest.TestCase):
             if name == "nexus-model-compile":
                 Path(command[command.index("--output") + 1]).write_bytes(b"model")
                 return 0, json.dumps({"conversion_report": {"mean_cosine_similarity": 1.0}})
-            text = "42" if "arithmetic" in name else "NEXUS_LIVE_OK_7319"
+            text = "42" if "arithmetic" in name else "14" if "python_code_reasoning" in name else "NEXUS_LIVE_OK_7319"
             if name == "nexus-runtime-exact_marker":
-                text = "raw prompt failed"
+                text = "NEXUS_LIVE_OK_7319 (extra explanation)"
             return 0, json.dumps({"text": text, "generated_tokens": 1})
 
         with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
@@ -165,7 +336,10 @@ class LiveRunnerContinuationTests(unittest.TestCase):
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
             exit_code = RUNNER.main()
             report = json.loads((Path(directory) / "live-model-validation.json").read_text(encoding="utf-8"))
+            raw_result = json.loads((Path(directory) / "converted-runtime-exact_marker.json").read_text(encoding="utf-8"))
 
+        self.assertTrue(raw_result["expected_marker_found"])
+        self.assertFalse(raw_result["exact_response_match"])
         statuses = {item["name"]: item["status"] for item in report["checks"]}
         self.assertEqual(exit_code, 1)
         self.assertEqual(statuses["ollama_direct_simple_arithmetic"], "failed")

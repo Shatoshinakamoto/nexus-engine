@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,8 +41,8 @@ def main() -> int:
         try:
             proc = subprocess.run(
                 platform_command(command), cwd=ROOT, text=True, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, check=False,
-                env={**os.environ, "RUST_BACKTRACE": "1"},
+                stderr=subprocess.STDOUT, check=False, encoding="utf-8", errors="replace",
+                env={**os.environ, "RUST_BACKTRACE": "full"},
             )
             code = proc.returncode
             status = "passed" if code == 0 else "failed"
@@ -49,11 +50,12 @@ def main() -> int:
         except OSError as exc:
             code = 127
             status = "blocked"
-            output = str(exc)
+            output = f"{exc}\n{traceback.format_exc()}"
         results.append({"name": name, "command": command, "status": status,
                         "exit_code": code, "output": output})
         print(f"--- {name}: {status} ---")
-        sys.stdout.write(output)
+        encoding = sys.stdout.encoding or "utf-8"
+        sys.stdout.write(output.encode(encoding, errors="replace").decode(encoding, errors="replace"))
         if output and not output.endswith("\n"):
             print()
     overall = "failed" if any(row["status"] == "failed" for row in results) else (
