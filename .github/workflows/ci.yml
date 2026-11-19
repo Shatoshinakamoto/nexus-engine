@@ -233,9 +233,9 @@ jobs:
 
       - name: Start mock-mode container
         run: |
-          docker run -d --rm --name nexus-engine-ci \\
-            -p 127.0.0.1:11435:11435 \\
-            -e NEXUS_MOCK_OLLAMA=1 \\
+          docker run -d --rm --name nexus-engine-ci \
+            -p 127.0.0.1:11435:11435 \
+            -e NEXUS_MOCK_OLLAMA=1 \
             nexus-engine:ci
 
       - name: Verify health and Ollama-compatible route
