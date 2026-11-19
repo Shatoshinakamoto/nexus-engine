@@ -19,15 +19,15 @@ use nexus_proxy::{run_server, ProxyConfig};
 )]
 pub struct CliArgs {
     /// Host or IP address to bind (default: 127.0.0.1)
-    #[arg(long, default_value = "127.0.0.1", env = "NEXUS_HOST")]
+    #[arg(long, default_value = "127.0.0.1", env = "NEXUS_PROXY_HOST")]
     pub host: String,
 
     /// TCP port to listen on (default: 11435)
-    #[arg(long, default_value_t = 11435, env = "NEXUS_PORT")]
+    #[arg(long, default_value_t = 11435, env = "NEXUS_PROXY_PORT")]
     pub port: u16,
 
     /// Upstream Ollama base URL (default: http://127.0.0.1:11434)
-    #[arg(long, default_value = "http://127.0.0.1:11434", env = "OLLAMA_URL")]
+    #[arg(long, default_value = "http://127.0.0.1:11434", env = "NEXUS_OLLAMA_URL")]
     pub ollama_url: String,
 
     /// Path to SQLite database state file (default: ./nexus_state.db)
@@ -47,8 +47,18 @@ pub struct CliArgs {
     pub top_k_tools: usize,
 
     /// Enables deterministic built-in mock Ollama upstream for headless verification
-    #[arg(long, env = "NEXUS_MOCK_OLLAMA")]
+    #[arg(long)]
     pub mock_ollama: bool,
+}
+
+/// Parses common environment boolean spellings without relying on platform-specific
+/// shell truthiness. Invalid values fail closed instead of silently selecting a mode.
+fn parse_env_bool(value: &str) -> Result<bool, &'static str> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Ok(true),
+        "0" | "false" | "no" | "off" | "" => Ok(false),
+        _ => Err("NEXUS_MOCK_OLLAMA must be one of 1/0, true/false, yes/no, or on/off"),
+    }
 }
 
 impl From<CliArgs> for ProxyConfig {
@@ -68,7 +78,15 @@ impl From<CliArgs> for ProxyConfig {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let args = CliArgs::parse();
+    let mut args = CliArgs::parse();
+
+    // SECURITY: support Compose's documented 1/0 values and common boolean
+    // spellings; an explicit --mock-ollama CLI flag remains an enable override.
+    if let Ok(raw_mock) = std::env::var("NEXUS_MOCK_OLLAMA") {
+        args.mock_ollama |= parse_env_bool(&raw_mock)
+            .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
+    }
+
     let config: ProxyConfig = args.into();
 
     println!(
@@ -77,4 +95,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     );
 
     run_server(config).await
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::parse_env_bool;
+
+    #[test]
+    fn mock_mode_environment_accepts_common_boolean_spellings() {
+        for value in ["1", "true", "TRUE", "yes", "on"] {
+            assert_eq!(parse_env_bool(value), Ok(true), "value: {value}");
+        }
+        for value in ["0", "false", "FALSE", "no", "off", ""] {
+            assert_eq!(parse_env_bool(value), Ok(false), "value: {value}");
+        }
+    }
+
+    #[test]
+    fn mock_mode_environment_rejects_ambiguous_values() {
+        assert!(parse_env_bool("enabled-ish").is_err());
+    }
 }
