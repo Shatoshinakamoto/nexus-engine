@@ -83,7 +83,7 @@ run_gate() {
     return 0
   else
     local rc=$?
-    bad "${name} (exit ${rc}) — see ${log}"
+    bad "${name} (exit ${rc}) - see ${log}"
     tail -n 25 "${log}" | sed 's/^/    /'
     record "${name}" "FAIL" "${log}"
     return "${rc}"
@@ -159,12 +159,17 @@ fi
 ###############################################################################
 GATE_C=0
 IFS=',' read -r -a TIER_LIST <<< "${TIERS}"
+SELECTED_TIERS=()
 for t in "${TIER_LIST[@]}"; do
   t="$(echo "$t" | tr -d '[:space:]')"
   [[ -z "$t" ]] && continue
   if [[ ! "$t" =~ ^[1-4]$ ]]; then
     bad "Invalid tier '$t' (expected 1..4)"; GATE_C=1; continue
   fi
+  SELECTED_TIERS+=("$t")
+  # Drop any report left by a previous run: a tier that fails early can leave a
+  # stale tierN.json behind, and the summary would otherwise report its numbers.
+  rm -f "${REPORT_DIR}/tier${t}.json"
   run_gate "Gate C: E2E tier ${t}" "${REPORT_DIR}/tier${t}.log" \
     python3 tests/e2e/run_e2e.py --tier "${t}" \
       --json-report "${REPORT_DIR}/tier${t}.json" || GATE_C=1
@@ -241,7 +246,7 @@ SUMMARY="${REPORT_DIR}/summary.md"
   echo
   echo "| Tier | Total | Passed | Failed | Report |"
   echo "|---|---|---|---|---|"
-  for t in 1 2 3 4; do
+  for t in ${SELECTED_TIERS[@]+"${SELECTED_TIERS[@]}"}; do
     if [[ -f "${REPORT_DIR}/tier${t}.json" ]]; then
       python3 - "${REPORT_DIR}/tier${t}.json" "$t" <<'PY'
 import json, sys
