@@ -103,14 +103,29 @@ python3 tests/e2e/run_e2e.py --tier 4 --json-report e2e-reports/tier4.json
 Triage with `docs/RELEASE-VALIDATION.md` §3 (reproduce one test, `--keep-scratch`,
 inspect DB/logs, fix the implementation — not the test).
 
-### 5. Close the loop
+### 5. Complete the live MCP bridge (release blocker)
 
-- [ ] Mark M5 **DONE** in `PROJECT.md`
-- [ ] Replace the readiness text in `TEST_READY.md` with real counts + report path
-- [ ] Add the `0.1.0` entry to `docs/CHANGELOG.md`
-- [ ] Tick every box in `RELEASE_CHECKLIST.md`
-- [ ] Refresh this `HANDOFF.md`
-- [ ] Tag `v0.1.0` (triggers `release.yml`)
+- [ ] Choose and document the supported gateway lifecycle: embedded Node host or a separate loopback HTTP service.
+- [ ] Load a static, operator-owned server configuration; do not expose remote arbitrary command/URL registration.
+- [ ] Keep server/tool allow-lists deny-by-default and require authenticated requests across any process boundary.
+- [ ] Wire Rust `/nexus/tools/execute` to the gateway with bounded timeouts, request/response size limits, cancellation, and explicit upstream failure responses.
+- [ ] Ensure mock adapters are opt-in/test-only and cannot report simulated writes/deletes as real operations.
+- [ ] Add integration tests for stdio/SSE discovery, tool calls, credential forwarding, output redaction, disconnects, and failures.
+
+### 6. Complete Tier 5 adversarial hardening
+
+- [ ] Implement a separate Tier 5 runner as required by `PROJECT.md` M5 Phase 2.
+- [ ] Cover the Gate H cases in `docs/RELEASE-VALIDATION.md`.
+- [ ] Record reproducible reports and link every finding to a fix or accepted-risk decision.
+
+### 7. Close the loop
+
+- [ ] Mark M5 **DONE** in `PROJECT.md` only after all M5 phases pass.
+- [ ] Replace the readiness text in `TEST_READY.md` with real counts + report paths for Tiers 1–5.
+- [ ] Add the `0.1.0` entry to `docs/CHANGELOG.md`.
+- [ ] Tick every box in `RELEASE_CHECKLIST.md`.
+- [ ] Refresh this `HANDOFF.md`.
+- [ ] Tag `v0.1.0` only after CI and release gates pass (triggers `release.yml`).
 
 ---
 
