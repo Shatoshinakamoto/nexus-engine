@@ -20,7 +20,7 @@ Purpose:
 Inputs / Outputs / Trust Boundaries:
     - CLI arguments parsed via `argparse` with strict allow-lists.
     - Dynamically loads `tier1_*.py`, `tier2_*.py`, `tier3_*.py`, and `tier4_*.py` from `tests/e2e/`.
-    - Scratch execution artifacts are isolated in `/home/antigravity/.gemini/jetski/scratch/e2e_runs/<run_id>/`.
+    - Scratch execution artifacts are isolated in `$NEXUS_E2E_SCRATCH/<run_id>/` (default `<repo>/scratch/e2e_runs/`).
 
 Security Controls:
     - SECURITY: AST inspection rejects empty/stub test bodies (`pass` or `assert True`) (CWE-754).
@@ -349,7 +349,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument(
         "--keep-scratch",
         action="store_true",
-        help="Preserve scratch directories under /home/antigravity/.gemini/jetski/scratch/e2e_runs/ after run",
+        help="Preserve per-test scratch directories (under $NEXUS_E2E_SCRATCH) after the run",
     )
 
     args = parser.parse_args(argv)

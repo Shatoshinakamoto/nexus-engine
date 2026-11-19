@@ -16,7 +16,7 @@ The E2E test suite has been fully specified, authored, structurally validated, a
 All tests have undergone abstract syntax tree (AST) inspection to guarantee non-triviality:
 - Zero stubbed test bodies (`pass` or trivial `assert True` are strictly prohibited and verified absent).
 - Every test includes genuine opaque-box interaction (spawning subprocesses, invoking HTTP/SSE endpoints, querying SQLite via parameterized SQL, executing CLI commands, or parsing binary fixtures) and concrete assertion statements.
-- All temporary artifacts are isolated strictly within `/home/antigravity/.gemini/jetski/scratch/e2e_runs/<run_id>/` and guaranteed to clean up on teardown.
+- All temporary artifacts are isolated strictly within `$NEXUS_E2E_SCRATCH/<run_id>/` (default `<repo>/scratch/e2e_runs/`) and guaranteed to clean up on teardown.
 
 ---
 
@@ -104,7 +104,7 @@ python3 tests/e2e/run_e2e.py --tier 3
 python3 tests/e2e/run_e2e.py --tier 4
 
 # 6. Run complete suite with JSON report generation
-python3 tests/e2e/run_e2e.py --all --json-report /home/antigravity/.gemini/jetski/scratch/e2e_runs/final_report.json
+python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/final_report.json
 ```
 
 ### Exit Codes

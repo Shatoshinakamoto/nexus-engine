@@ -6,6 +6,64 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- Switched the developer bootstrap, Makefile install target, and user/test instructions to `npm ci` so installs follow the committed lockfile and fail on lockfile drift.
+- Changed MCP server authorization to fail closed: an omitted/empty server allow-list now denies all servers; added regression coverage for the enforcer and default host pool.
+- Restricted stdio MCP child-process environments to platform essentials plus explicitly configured variables, preventing accidental inheritance of parent API keys, cloud credentials, and runtime injection variables.
+- Preserved caller-supplied tool arguments when invoking authorized MCP tools; secret redaction is applied to returned output rather than mutating credentials before execution.
+- MCP tool execution now requires the server to be connected and the tool to have been discovered/registered before a rate-limit bucket is allocated, preventing arbitrary tool-name calls from growing limiter state.
+- Confined proxy filesystem read/list operations to an explicit `NEXUS_FS_ROOT`; no host filesystem is read by default, and path traversal/symlink escapes are rejected. Documented write/delete adapters as simulations.
+- Corrected the container and CI/release packaging to use the actual Cargo binary target `nexus-ternary`; missing required runtime binaries now fail the CI staging step instead of silently producing an incomplete artifact.
+- Made the documented default Docker Compose startup use mock mode, and clarified that real Ollama mode must explicitly set `NEXUS_MOCK_OLLAMA=0`.
+- Aligned Rust proxy environment-variable names with the published configuration reference; added explicit parsing for `NEXUS_MOCK_OLLAMA` values (`1/0`, `true/false`, etc.) and reject invalid values.
+- Removed undocumented/unsupported Gateway environment-variable claims; Gateway security settings are documented as constructor options.
+
+### Added
+- End-user deployment and security guide covering loopback publishing, the unauthenticated proxy boundary, mock/real Ollama operation, persistent SQLite state, backup hygiene, and troubleshooting.
+- **Public-facing root README.md**: Project overview, architecture at a glance, quick-start commands, measured efficiency wins, and status table suitable for public release.
+- **End-user tutorials**:
+  - `docs/user-guide/getting-started.md` — install, build, mock/real proxy, CLI, troubleshooting.
+  - `docs/user-guide/using-with-clients.md` — Continue.dev, Open WebUI, curl, Python/OpenAI client examples.
+- **Developer convenience**:
+  - `scripts/run-proxy.sh` — simple launcher with sensible defaults and mock-mode support.
+  - `Makefile` — common targets (`build`, `release`, `proxy`, `mock-proxy`, `test-e2e-validate`, etc.).
+  - `scripts/fix-e2e-paths.py` — one-shot script to replace hard-coded antigravity paths in the E2E harness with portable dynamic detection.
+  - `tests/e2e/README.md` — portable suite validation, execution, and diagnostics.
+- **Agent Handoff**: `HANDOFF.md` summarizing current milestone status and prioritized next actions.
+- Updated `docs/README.md` to index the new user-guide section.
+
+### Changed
+- **CI rebuilt as a real release gate** (`.github/workflows/ci.yml`): Rust release build + workspace unit tests + binary artifact, TypeScript build/tests + CLI smoke, suite validation, and a fail-independent 4-tier E2E matrix uploading JSON reports and logs.
+- **Node baseline raised to 22.5+** in `package.json`, README, CI, and guides — the gateway/CLI import native `node:sqlite`.
+- Canonical package manager is npm (`package-lock.json`); pnpm instructions removed from the README and getting-started guide.
+- `Makefile` expanded: `install`, `test-rust`, `test-js`, `validate`, `e2e`, `e2e-tier1..4`, `e2e-report`, `fmt`, `lint`, `audit`, `docker-build`, `docker-run`.
+- E2E harness paths are fully portable (`REPO_ROOT` from `__file__`, `NEXUS_E2E_SCRATCH` override); remaining antigravity-specific references removed from docs and docstrings.
+
+### Added
+- **Release workflow** (`.github/workflows/release.yml`): tagged `v*` builds package Linux/macOS/Windows binaries and publish a GitHub release with generated notes.
+- **Container stack**: multi-stage `Dockerfile` (non-root UID 10001, healthcheck, both tracks) and `docker-compose.yml` with an optional Ollama profile.
+- **Developer bootstrap**: `scripts/setup-dev.sh` (toolchain checks, npm build, `.venv` + numpy/scipy/safetensors, suite validation).
+- **Languages & governance**: `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, PR template, issue templates, `rust-toolchain.toml`, `.dockerignore`, `.github/workflows/README.md`.
+- **Track 2 documentation**: `docs/track2/README.md` (pipeline + runnable walkthrough, storage-vs-entropy bits, guarantees/limits) and `docs/track2/weight-compiler.md` (CLI, input validation, algorithm, manifest schema, calibration metrics, exit codes, performance notes).
+- **`docs/RELEASE-VALIDATION.md`**: ordered M5 runbook with triage loop, expected counts, CI/container gates, close-out steps, and known constraints.
+- `research/weight-compiler/requirements.txt` pinning numpy/scipy/safetensors.
+- npm scripts `e2e:validate`, `e2e:tier1..4`, `e2e`.
+- `.gitignore` entries for `scratch/`, `e2e-reports/`, `coverage/`, logs.
+
+### Fixed
+- Feature docs for `nexus-ir` and `nexus-ternary` now show the real CLI flags (`inspect <path>`, `route <manifest> --domain`, `quantize --rows/--cols`, `matmul --rows/--cols`).
+- Duplicate `COPY` instruction removed from the Dockerfile.
+- `tests/e2e/README.md` rewritten: the "known issue / must fix first" section is gone; it now documents prerequisites, scratch handling, filtering, and exit codes.
+
+### Known Issues / Next
+- Run the 4 E2E tiers and complete M5 (see `docs/RELEASE-VALIDATION.md`).
+- GitHub Actions runs queued without a runner in the scaffolding sandbox, so the pipeline's first live run is still pending.
+- `cargo fmt`/`clippy` are informational in CI until the baseline is cleaned; tighten to blocking after M5.
+
+---
+
 ## [0.1.0-m4] - 2026-11-18
 
 ### Added

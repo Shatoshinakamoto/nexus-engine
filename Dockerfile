@@ -1,0 +1,78 @@
+# syntax=docker/dockerfile:1.7
+# =============================================================================
+# NEXUS Engine — multi-stage container image.
+# Stages: TypeScript build, Rust build, then an unprivileged runtime image.
+# The published host port should remain loopback-bound unless an authenticated
+# front end is deliberately deployed in front of this service.
+# =============================================================================
+
+FROM node:22-bookworm-slim AS js
+WORKDIR /build
+COPY package.json package-lock.json ./
+COPY packages/mcp-gateway/package.json packages/mcp-gateway/
+COPY packages/nexus-cli/package.json packages/nexus-cli/
+COPY benchmarks/baseline-runner/package.json benchmarks/baseline-runner/
+RUN npm ci --no-audit --no-fund
+COPY tsconfig.json ./
+COPY packages ./packages
+COPY benchmarks ./benchmarks
+RUN npm run build
+
+FROM rust:1.82-bookworm AS rust
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+RUN cargo build --release --workspace
+
+FROM node:22-bookworm-slim AS runtime
+LABEL org.opencontainers.image.title="NEXUS Engine" \
+      org.opencontainers.image.description="Dual-track LLM context middleware and 1.58-bit ternary weight toolchain" \
+      org.opencontainers.image.licenses="MIT OR Apache-2.0" \
+      org.opencontainers.image.source="https://github.com/Shatoshinakamoto/nexus-engine"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY packages/mcp-gateway/package.json packages/mcp-gateway/
+COPY packages/nexus-cli/package.json packages/nexus-cli/
+COPY benchmarks/baseline-runner/package.json benchmarks/baseline-runner/
+RUN npm ci --omit=dev --no-audit --no-fund
+
+COPY --from=js /build/packages/mcp-gateway/dist packages/mcp-gateway/dist
+COPY --from=js /build/packages/nexus-cli/dist packages/nexus-cli/dist
+COPY --from=js /build/benchmarks/baseline-runner/dist benchmarks/baseline-runner/dist
+
+# SECURITY: use the actual Cargo binary target names; fail the image build if
+# any advertised executable is missing rather than shipping a partial image.
+COPY --from=rust /build/target/release/nexus-proxy /usr/local/bin/nexus-proxy
+COPY --from=rust /build/target/release/nexus-ir /usr/local/bin/nexus-ir
+COPY --from=rust /build/target/release/nexus-ternary /usr/local/bin/nexus-ternary
+
+COPY docs ./docs
+COPY README.md LICENSE-MIT LICENSE-APACHE ./
+COPY research ./research
+COPY scripts/run-proxy.sh scripts/run-proxy.sh
+
+# SECURITY: the service runs without root; only /data is writable state.
+RUN useradd --system --uid 10001 --home /app nexus \
+    && mkdir -p /data \
+    && chown -R nexus:nexus /app /data
+USER nexus
+
+ENV NEXUS_PROXY_HOST=0.0.0.0 \
+    NEXUS_PROXY_PORT=11435 \
+    NEXUS_OLLAMA_URL=http://127.0.0.1:11434 \
+    NEXUS_DB_PATH=/data/nexus_state.db \
+    NODE_ENV=production
+
+VOLUME ["/data"]
+EXPOSE 11435
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD node -e "fetch('http://127.0.0.1:11435/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+ENTRYPOINT ["nexus-proxy"]
+CMD ["--host", "0.0.0.0", "--port", "11435", "--db-path", "/data/nexus_state.db"]

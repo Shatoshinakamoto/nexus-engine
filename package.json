@@ -9,12 +9,18 @@
     "benchmarks/*"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.5.0"
   },
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "e2e:validate": "python3 tests/e2e/run_e2e.py --validate-suite",
+    "e2e:tier1": "python3 tests/e2e/run_e2e.py --tier 1",
+    "e2e:tier2": "python3 tests/e2e/run_e2e.py --tier 2",
+    "e2e:tier3": "python3 tests/e2e/run_e2e.py --tier 3",
+    "e2e:tier4": "python3 tests/e2e/run_e2e.py --tier 4",
+    "e2e": "python3 tests/e2e/run_e2e.py --all"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -1,0 +1,108 @@
+# NEXUS Engine Makefile
+# Common targets for building, running, testing, and releasing.
+#
+# Quick start:
+#   make install     # JS workspace dependencies
+#   make build       # Rust workspace (debug)
+#   make test        # Rust unit tests + TS workspace tests
+#   make e2e         # full 4-tier E2E suite (requires release build)
+
+SHELL := /usr/bin/env bash
+.DEFAULT_GOAL := help
+.PHONY: help install build release proxy mock-proxy test test-rust test-js \
+        validate e2e e2e-tier1 e2e-tier2 e2e-tier3 e2e-tier4 e2e-report \
+        fmt lint audit docker-build docker-run clean clean-e2e
+
+help:
+	@echo "NEXUS Engine – common targets"
+	@echo ""
+	@echo "  make install          – npm ci workspace dependencies"
+	@echo "  make build            – cargo build (debug)"
+	@echo "  make release          – cargo build --release"
+	@echo "  make proxy            – run nexus-proxy (real Ollama)"
+	@echo "  make mock-proxy       – run nexus-proxy in mock mode"
+	@echo "  make test             – Rust unit tests + TypeScript tests"
+	@echo "  make test-rust        – cargo test --workspace"
+	@echo "  make test-js          – npm test (gateway, CLI, benchmark)"
+	@echo "  make validate         – validate E2E suite structure (234 tests)"
+	@echo "  make e2e              – run all E2E tiers 1–4"
+	@echo "  make e2e-tier1..4     – run a single E2E tier"
+	@echo "  make e2e-report       – run all tiers and write e2e-reports/all.json"
+	@echo "  make fmt              – cargo fmt"
+	@echo "  make lint             – cargo clippy (workspace, all targets)"
+	@echo "  make audit            – cargo audit + npm audit (best effort)"
+	@echo "  make docker-build     – build the container image"
+	@echo "  make docker-run       – run mock proxy via docker compose"
+	@echo "  make clean            – remove build outputs"
+	@echo "  make clean-e2e        – remove local E2E scratch + reports"
+
+install:
+	npm ci --no-audit --no-fund
+
+build:
+	cargo build
+
+release:
+	cargo build --release --workspace
+
+proxy: release
+	@./scripts/run-proxy.sh
+
+mock-proxy: release
+	NEXUS_MOCK_OLLAMA=1 ./scripts/run-proxy.sh
+
+test: test-rust test-js
+
+test-rust:
+	cargo test --workspace
+
+test-js: install
+	npm run build
+	npm test
+
+validate:
+	python3 tests/e2e/run_e2e.py --validate-suite
+
+e2e: release test-js
+	python3 tests/e2e/run_e2e.py --all
+
+e2e-tier1: release test-js
+	python3 tests/e2e/run_e2e.py --tier 1
+
+e2e-tier2: release test-js
+	python3 tests/e2e/run_e2e.py --tier 2
+
+e2e-tier3: release test-js
+	python3 tests/e2e/run_e2e.py --tier 3
+
+e2e-tier4: release test-js
+	python3 tests/e2e/run_e2e.py --tier 4
+
+e2e-report: release test-js
+	mkdir -p e2e-reports
+	python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
+
+fmt:
+	cargo fmt --all
+
+lint:
+	cargo clippy --workspace --all-targets -- -D warnings
+
+audit:
+	@command -v cargo-audit >/dev/null 2>&1 && cargo audit || echo "cargo-audit not installed (cargo install cargo-audit)"
+	@npm audit --omit=dev || true
+
+docker-build:
+	docker build -t nexus-engine:local .
+
+docker-run:
+	docker compose up --build
+
+clean:
+	rm -rf target/
+	rm -rf node_modules/
+	rm -rf packages/*/dist benchmarks/*/dist
+	rm -f nexus_state.db nexus_state.db-*
+
+clean-e2e:
+	rm -rf scratch/ e2e-reports/

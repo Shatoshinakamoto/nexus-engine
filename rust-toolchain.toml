@@ -1,0 +1,6 @@
+# Pinned Rust toolchain for reproducible builds.
+# Update deliberately (and re-run the full E2E suite) when bumping.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

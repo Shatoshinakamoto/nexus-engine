@@ -13,7 +13,7 @@ NEXUS Gateway connects to external Model Context Protocol (MCP) servers using ei
 
 ## 2. Server Configuration Format
 
-MCP servers can be configured programmatically or via a configuration file:
+The current Gateway API is configured programmatically; it does not automatically load a JSON configuration file. The following is a human-readable deployment template. Translate approved entries into `McpHostPool` constructor options and keep the server allow-list explicit:
 
 ```json
 {
@@ -40,7 +40,14 @@ MCP servers can be configured programmatically or via a configuration file:
 
 ---
 
-## 3. Side-Effect Classification Levels
+## 3. Fail-Closed Authorization
+
+- An omitted or empty `allowedServers` list denies every server.
+- Add only server names that administrators have reviewed and approved.
+- If `allowedTools` is omitted or empty, all tools exposed by those approved servers are eligible. Set `allowedTools` to a non-empty list to restrict tools further; entries may be tool names or `server:tool` names.
+- A server's stdio process inherits the parent process privileges. Its environment inherits only platform essentials (`PATH`, home/temp and locale variables); application secrets and other variables are not forwarded automatically. Add required values explicitly under that server's `env` object. Use OS/container isolation for untrusted servers.
+
+## 4. Side-Effect Classification Levels
 
 Tools are tagged with side-effect levels:
 - `readonly`: Purely observational (e.g. `read_file`, `git_status`, `db_query`). Eligible for exact and semantic caching.

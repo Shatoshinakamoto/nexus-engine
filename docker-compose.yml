@@ -1,0 +1,57 @@
+# =============================================================================
+# NEXUS Engine — local container stack
+#
+#   docker compose up --build            # proxy in mock-upstream mode
+#   docker compose --profile ollama up   # proxy + local Ollama
+#   docker compose --profile ollama pull # not supported; run:
+#                                        # docker compose exec ollama ollama pull llama3.2
+#
+# The proxy is published on 127.0.0.1:11435 only, matching the native default.
+# =============================================================================
+
+services:
+  nexus-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nexus-engine:local
+    container_name: nexus-proxy
+    ports:
+      - "127.0.0.1:11435:11435"
+    environment:
+      NEXUS_PROXY_HOST: "0.0.0.0"
+      NEXUS_PROXY_PORT: "11435"
+      NEXUS_OLLAMA_URL: "${NEXUS_OLLAMA_URL:-http://ollama:11434}"
+      NEXUS_DB_PATH: "/data/nexus_state.db"
+      NEXUS_MOCK_OLLAMA: "${NEXUS_MOCK_OLLAMA:-1}"
+      NEXUS_TOKEN_BUDGET: "${NEXUS_TOKEN_BUDGET:-2048}"
+      NEXUS_AIRLOCK_THRESHOLD: "${NEXUS_AIRLOCK_THRESHOLD:-250}"
+      NEXUS_TOP_K_TOOLS: "${NEXUS_TOP_K_TOOLS:-5}"
+      RUST_LOG: "${RUST_LOG:-info}"
+    volumes:
+      - nexus-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:11435/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: nexus-ollama
+    profiles: ["ollama"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  nexus-data:
+  ollama-models:

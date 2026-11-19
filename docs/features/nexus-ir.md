@@ -37,11 +37,14 @@ It generates standardized `.nexus-ir` manifests detailing:
 ## 4. How to Use It
 
 ```bash
-# Inspect GGUF or Safetensors model and export .nexus-ir manifest
-nexus-ir inspect --model-path /models/llama-3.2-1b.gguf --output model.nexus-ir
+# Inspect a GGUF or Safetensors checkpoint and export a .nexus-ir manifest
+nexus-ir inspect /models/llama-3.2-1b.gguf --output model.nexus-ir.json
 
-# Execute Lookahead Router simulation
-nexus-ir route --manifest model.nexus-ir --query "write python function" --domain coding
+# Inspect to stdout (useful with jq)
+nexus-ir inspect /models/model.safetensors | jq '.attention_topology'
+
+# Simulate the CPU Lookahead Router for an operational domain
+nexus-ir route model.nexus-ir.json --domain coding
 ```
 
 ---

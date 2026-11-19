@@ -49,12 +49,21 @@ Multiplication instructions are replaced with integer adds and subtracts, follow
 ## 4. How to Use It
 
 ```bash
-# Quantize weights to 2-bit packed representation
-nexus-ternary quantize --input weights.f32 --output weights.ternary --rows 64 --cols 128
+# Quantize a JSON weight matrix (64x128) into a 2-bit packed manifest
+nexus-ternary quantize --rows 64 --cols 128 \
+  --input weights.json --output weights.ternary.json
 
-# Execute zero-skipping matrix multiplication
-nexus-ternary matmul --backend auto --weights weights.ternary --input x.vec --output y.vec
+# Zero-skipping matrix-vector product against a JSON input vector
+nexus-ternary matmul --rows 64 --cols 128 \
+  --weights weights.json --input x.json --backend auto
+
+# Force a specific backend (falls back automatically if unsupported)
+nexus-ternary matmul --rows 64 --cols 128 \
+  --weights weights.ternary.json --input x.json --backend wgpu
 ```
+
+`weights.json` accepts either a flat array, a nested 2-D array, or an object
+with a `weights` / `matrix` key. Input/output vectors are JSON arrays.
 
 ---
 

@@ -1,0 +1,23 @@
+NEXUS Engine
+Copyright (c) 2026 NEXUS Engine Contributors
+
+This product is licensed under the MIT License OR the Apache License, Version
+2.0, at your option. See LICENSE-MIT and LICENSE-APACHE for the full texts.
+
+Third-party components retain their own licenses. Notable dependencies:
+
+  - rusqlite (SQLite) ......... MIT
+  - axum / tokio / reqwest .... MIT
+  - serde / serde_json ........ MIT OR Apache-2.0
+  - memmap2 ................... MIT OR Apache-2.0
+  - regex ..................... MIT OR Apache-2.0
+  - wgpu ...................... MIT OR Apache-2.0
+  - @modelcontextprotocol/sdk . MIT
+  - commander ................. MIT
+  - zod ....................... MIT
+  - numpy ..................... BSD-3-Clause
+  - scipy ..................... BSD-3-Clause
+  - safetensors ............... Apache-2.0
+
+Full dependency license texts are available from the respective upstream
+projects and via `cargo metadata` / `npm ls`.

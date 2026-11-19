@@ -41,7 +41,7 @@ Additionally, it provides defensive execution gating: strict input validation vi
 1. **`McpHostPool` (`src/host/mcp-host-pool.ts`)**:
    - Manages client instances from `@modelcontextprotocol/sdk`.
    - Supports subprocess lifecycle (`StdioClientTransport`) and remote streams (`SSEClientTransport`).
-   - Dispatches calls with secret scrubbing on arguments and outputs.
+   - Dispatches calls only to connected servers and tools discovered/registered from those servers, with secret redaction on returned outputs. Caller arguments are forwarded unchanged to the authorized tool so legitimate credentials are not corrupted; this method does not log or persist arguments.
 2. **`compileToolCard` (`src/compiler/tool-card-compiler.ts`)**:
    - Compiles MCP tool schemas into SQLite `ToolCard` records (`id = "<server>:<tool>"`).
    - Computes deterministic L2-normalized float32 embeddings matching Rust `crates/nexus-store`.
@@ -61,7 +61,7 @@ Additionally, it provides defensive execution gating: strict input validation vi
 | Vulnerability / Standard | Control Applied | Implementation Location |
 |---|---|---|
 | **CWE-89** (SQL Injection) | 100% Parameterized queries (`?1, ?2, ...`) and alphanumeric FTS5 `MATCH` sanitization. | `src/store/sqlite-store.ts` |
-| **CWE-532** (Information Exposure Through Logs) | `SecretRedactor` scrubs Bearer tokens, API keys, passwords, and PEM keys before persistence or logging. | `src/security/redactor.ts` |
+| **CWE-532** (Information Exposure Through Logs) | `SecretRedactor` scrubs Bearer tokens, API keys, passwords, and PEM keys from tool results before they return to the model/client. Caller-supplied arguments are preserved for the authorized tool and must not be logged. | `src/security/redactor.ts` |
 | **CWE-284 / CWE-863** (Access Control) | `AllowListEnforcer` denies unregistered servers and unapproved tool invocations by default. | `src/security/allow-list.ts` |
 | **CWE-400** (Resource Consumption) | `RateLimiter` bounds request throughput via in-memory sliding window counters. | `src/security/rate-limiter.ts` |
 | **CWE-20** (Improper Input Validation) | `zod` declarative schema validation on tool schemas and argument objects. | `src/compiler/tool-card-compiler.ts` |

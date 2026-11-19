@@ -2,7 +2,7 @@
 
 ## 1. Overview & Philosophy
 
-The NEXUS Engine E2E Test Suite (`/home/antigravity/Shatoshinakamoto/nexus-engine/tests/e2e/`) is a **requirement-driven, opaque-box** verification suite built directly from the user requirements, architecture specifications (`00_NEXUS`, `01_NEXUS`, `02_NEXUS`, `CLAUDE.md`, `NEXUS_Original_Research_and_Brainstorm.pdf`), and `PROJECT.md § Interface Contracts`.
+The NEXUS Engine E2E Test Suite (`tests/e2e/` at the repository root) is a **requirement-driven, opaque-box** verification suite built directly from the user requirements, architecture specifications (`00_NEXUS`, `01_NEXUS`, `02_NEXUS`, `CLAUDE.md`, `NEXUS_Original_Research_and_Brainstorm.pdf`), and `PROJECT.md § Interface Contracts`.
 
 - **Opaque-Box Isolation**: The E2E suite interacts with NEXUS Engine strictly through its public external contracts:
   1. **Compiled Rust Binaries**: `nexus-proxy`, `nexus-ir`, `nexus-ternary` (discovered in `target/release/` or `target/debug/`).
@@ -12,13 +12,13 @@ The NEXUS Engine E2E Test Suite (`/home/antigravity/Shatoshinakamoto/nexus-engin
   5. **Python Research Pipeline**: `python3 research/weight-compiler/compile_weights.py`.
   6. **Repository & Security/Documentation Layout**: Monorepo manifests, `.gitignore`, NIST/STIG/OWASP security headers, and `docs/` tree (`CLAUDE.md`).
 
-- **Scratch Directory Isolation**: All temporary SQLite databases, synthetic `.gguf`/`.safetensors` weight fixtures, JSON inputs/outputs, and server logs created during E2E execution are placed exclusively under `/home/antigravity/.gemini/jetski/scratch/e2e_runs/<run_id>/` and cleaned up automatically upon test completion.
+- **Scratch Directory Isolation**: All temporary SQLite databases, synthetic `.gguf`/`.safetensors` weight fixtures, JSON inputs/outputs, and server logs created during E2E execution are placed exclusively under `$NEXUS_E2E_SCRATCH/<run_id>/` (default: `<repo>/scratch/e2e_runs/`) and cleaned up automatically upon test completion.
 
 ---
 
 ## 2. Test Runner CLI & Invocation
 
-The unified E2E test runner is located at `/home/antigravity/Shatoshinakamoto/nexus-engine/tests/e2e/run_e2e.py`:
+The unified E2E test runner is located at `tests/e2e/run_e2e.py`:
 
 ```bash
 # Validate suite structure, syntax, feature coverage (F-01..F-20), and tier counts (>=230 tests)
@@ -37,7 +37,7 @@ python3 tests/e2e/run_e2e.py --all
 python3 tests/e2e/run_e2e.py --feature F-05
 
 # Output machine-readable JSON report
-python3 tests/e2e/run_e2e.py --all --json-report /home/antigravity/.gemini/jetski/scratch/e2e_runs/report.json
+python3 tests/e2e/run_e2e.py --all --json-report ./e2e-reports/all.json
 ```
 
 ### Exit Codes
@@ -60,6 +60,6 @@ python3 tests/e2e/run_e2e.py --all --json-report /home/antigravity/.gemini/jetsk
 
 ## 4. Environment & Fixture Management
 
-- **Port Allocation**: Each test spawning `nexus-proxy` binds to a dynamically allocated free localhost TCP port (`127.0.0.1:<ephemeral_port>`) and passes `--mock-ollama` (or connects to a per-test mock upstream server / live Ollama on `127.0.0.1:11434` when available) and `--db-path /home/antigravity/.gemini/jetski/scratch/e2e_runs/<test_id>/nexus_state.db`.
+- **Port Allocation**: Each test spawning `nexus-proxy` binds to a dynamically allocated free localhost TCP port (`127.0.0.1:<ephemeral_port>`) and passes `--mock-ollama` (or connects to a per-test mock upstream server / live Ollama on `127.0.0.1:11434` when available) and `--db-path <scratch>/<run_id>/<test_id>/nexus_state.db`.
 - **Binary Resolution**: `tests/e2e/harness.py` locates compiled Rust binaries in `target/release/<bin>` first, falling back to `target/debug/<bin>`, and locates compiled TypeScript entrypoints at `packages/nexus-cli/dist/index.js`, `packages/mcp-gateway/dist/index.js`, and `benchmarks/baseline-runner/dist/index.js`.
 - **Synthetic Model Fixtures**: `tests/e2e/harness.py` deterministically generates valid and malformed `.gguf` (v2/v3) and `.safetensors` binary fixtures in the scratch directory for testing `F-17` (`nexus-ir`), `F-18` (`compile_weights.py`), and `F-19` (`nexus-ternary`).
