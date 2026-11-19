@@ -238,6 +238,7 @@ be inferred from the E2E validator's 234-test count.
 Required adversarial cases include:
 
 - [ ] MCP allow-list defaults, empty/duplicate/case-confusable entries, and authorization bypass attempts.
+- [ ] Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy.
 - [ ] stdio child-process environment leakage (platform essentials only; no cloud/API secrets or NODE_OPTIONS).
 - [ ] Filesystem sandbox traversal, absolute paths, symlink escapes, missing roots, and concurrent path replacement.
 - [ ] Mock-mode environment parsing and invalid configuration fail-closed behavior.
