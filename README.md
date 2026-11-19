@@ -25,22 +25,27 @@ The project is designed for local-first, privacy-respecting agent workflows and 
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 
-# Build the Rust workspace
+# Build (or use the Makefile)
 cargo build --release
+# make release
 
 # Install JS dependencies (pnpm recommended)
 npm install -g pnpm
 pnpm install
 ```
 
-### 2. Start the Proxy (Mock Mode – no GPU required)
+### 2. Start the Proxy
 
 ```bash
-# Deterministic mock Ollama for testing / CI
-NEXUS_MOCK_OLL=1 ./target/release/nexus-proxy
+# Easiest – mock mode (no GPU / no real Ollama required)
+make mock-proxy
+# or
+NEXUS_MOCK_OLLAMA=1 ./scripts/run-proxy.sh
 
-# Or point at a real Ollama instance
-# ./target/release/nexus-proxy --ollama-url http://127.0.0.1:11434
+# Real Ollama
+make proxy
+# or
+./scripts/run-proxy.sh
 ```
 
 The proxy listens on `http://127.0.0.1:11435` and exposes Ollama-compatible endpoints:
@@ -53,7 +58,9 @@ The proxy listens on `http://127.0.0.1:11435` and exposes Ollama-compatible endp
 
 ### 3. Point your client at NEXUS
 
-Any OpenAI-compatible or Ollama client can talk to the proxy instead of Ollama directly. The middleware will automatically:
+Any OpenAI-compatible or Ollama client can talk to the proxy instead of Ollama directly. See **[docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md)** for Continue.dev, Open WebUI, curl, and Python examples.
+
+The middleware will automatically:
 
 - Route only the top-k relevant tools
 - Airlock large tool results into SQLite
@@ -66,8 +73,9 @@ Any OpenAI-compatible or Ollama client can talk to the proxy instead of Ollama d
 
 | Guide | Description |
 |-------|-------------|
-| [docs/README.md](docs/README.md) | Full documentation index |
-| [docs/user-guide/getting-started.md](docs/user-guide/getting-started.md) | Step-by-step tutorial (coming in this release) |
+| [docs/user-guide/getting-started.md](docs/user-guide/getting-started.md) | Full install & first-run tutorial |
+| [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) | Connect Continue.dev, Open WebUI, etc. |
+| [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Deep dives into each component |
 | [docs/commands/](docs/commands/) | CLI and binary reference |
 | [docs/configuration/](docs/configuration/) | Environment variables & MCP server config |
@@ -103,7 +111,7 @@ Client / Agent  →  nexus-proxy (:11435)  →  Ollama (:11434)
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | Full E2E test suite (234 tests) + hardening | 🔄 IN PROGRESS |
 
-See [PROJECT.md](PROJECT.md) for the complete feature inventory and interface contracts.
+See [PROJECT.md](PROJECT.md) and [HANDOFF.md](HANDOFF.md) for the complete feature inventory, interface contracts, and agent handoff notes.
 
 ---
 
@@ -111,13 +119,17 @@ See [PROJECT.md](PROJECT.md) for the complete feature inventory and interface co
 
 This project follows strict secure-development standards defined in [`CLAUDE.md`](CLAUDE.md) (NIST SSDF, SP 800-53, DISA STIG, OWASP ASVS L2, CWE Top 25). All new code must include security comments, parameterized queries, and documentation updates.
 
+Common commands:
+
+```bash
+make help          # list targets
+make release       # optimized build
+make mock-proxy    # start in mock mode
+make test-e2e-validate
+```
+
 ---
 
 ## License
 
 MIT OR Apache-2.0
-
----
-
-**Next steps for contributors / agents:**  
-See the handoff notes at the bottom of [PROJECT.md](PROJECT.md).
