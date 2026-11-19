@@ -124,7 +124,8 @@ impl NexusHeader {
         let manifest_end = manifest_offset
             .checked_add(manifest_len)
             .ok_or_else(|| Error::Format("manifest end offset overflow".into()))?;
-        if payload_offset < manifest_end || (payload_offset as usize) % (alignment as usize) != 0 {
+        // Alignment was validated as a nonzero power of two above.
+        if payload_offset < manifest_end || payload_offset & (u32::from(alignment) - 1) != 0 {
             return fmt_err(format!(
                 "invalid payload_offset {payload_offset} (manifest_end={manifest_end}, align={alignment})"
             ));
@@ -696,5 +697,41 @@ impl NexusFile {
                 )?)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod header_tests {
+    use super::*;
+
+    #[test]
+    fn payload_alignment_and_manifest_boundaries_are_validated() {
+        let mut header = NexusHeader {
+            magic: NEXUS_MAGIC,
+            flags: 0,
+            alignment: 1,
+            manifest_offset: NEXUS_HEADER_SIZE as u32,
+            manifest_len: 1,
+            payload_offset: 65,
+            payload_len: 0,
+            manifest_sha256: [0; 32],
+        };
+        for alignment in [1u16, 2, 64, 32768] {
+            header.alignment = alignment;
+            let a = u32::from(alignment);
+            header.payload_offset = 65u32.div_ceil(a) * a;
+            assert_eq!(NexusHeader::from_bytes(&header.to_bytes()).unwrap(), header);
+            if alignment > 1 {
+                header.payload_offset += 1;
+                assert!(NexusHeader::from_bytes(&header.to_bytes()).is_err());
+            }
+        }
+        header.alignment = 0;
+        assert!(NexusHeader::from_bytes(&header.to_bytes()).is_err());
+        header.alignment = 3;
+        assert!(NexusHeader::from_bytes(&header.to_bytes()).is_err());
+        header.alignment = 1;
+        header.payload_offset = 64;
+        assert!(NexusHeader::from_bytes(&header.to_bytes()).is_err());
     }
 }

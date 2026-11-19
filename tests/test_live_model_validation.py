@@ -157,6 +157,7 @@ class DebugEvidenceTests(unittest.TestCase):
             self.assertEqual(runner.env["RUST_BACKTRACE"], "full")
             self.assertEqual(runner.env["CARGO_PROFILE_RELEASE_DEBUG"], "2")
             self.assertEqual(runner.env["PYTHONFAULTHANDLER"], "1")
+            self.assertEqual(runner.env["PYTHONIOENCODING"], "utf-8")
             self.assertIn("--trace-uncaught", runner.env["NODE_OPTIONS"])
             raw = io.BytesIO()
             console = io.TextIOWrapper(raw, encoding="cp1252", write_through=True)
@@ -202,10 +203,12 @@ class DebugEvidenceTests(unittest.TestCase):
 class MultiModelValidationTests(unittest.TestCase):
     def test_selected_models_run_independently_with_separate_artifacts(self) -> None:
         runner = mock.Mock()
+        runner.results = [{"name": "cargo-release-build", "status": "passed"}]
         runner.step.side_effect = ["failed", "blocked", "passed", "passed"]
         models = ["llama3.2:1b", "gemma4:12b", "codestral:22b", "qwen3-coder:30b"]
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         VALIDATOR.run_live_model_validations(
-            runner, Path("reports"), "python", models, "http://ollama", "q8_0", "store", 900, 7200,
+            runner, root, "python", models, "http://ollama", "q8_0", "store", 900, 7200,
         )
         self.assertEqual(runner.step.call_count, 4)
         for index, (call, tag) in enumerate(zip(runner.step.call_args_list, models), 1):
@@ -215,14 +218,65 @@ class MultiModelValidationTests(unittest.TestCase):
             self.assertEqual(command[command.index("--timeout") + 1], "900")
             self.assertEqual(command[command.index("--compile-timeout") + 1], "7200")
             self.assertEqual(command[command.index("--models-dir") + 1], "store")
-            self.assertEqual(call.kwargs["report"], Path("reports") / "live-model" / f"{index:02d}" / "live-model-validation.json")
-            self.assertEqual(call.kwargs["needs"], ("cargo-release-build",))
+            self.assertEqual(call.kwargs["report"], root / "live-model" / f"{index:02d}" / "live-model-validation.json")
+            self.assertNotIn("--direct-only", command)
+        summary = json.loads((root / "live-model/comparison-summary.json").read_text(encoding="utf-8"))
+        self.assertEqual([row["model"] for row in summary["models"]], models)
+        self.assertEqual([row["status"] for row in summary["models"]], ["failed", "blocked", "passed", "passed"])
+        self.assertTrue(all(row["comparison"] is None for row in summary["models"]))
 
     def test_single_model_keeps_existing_report_path(self) -> None:
         runner = mock.Mock()
-        VALIDATOR.run_live_model_validations(runner, Path("reports"), "python", [RUNNER.MODEL_TAG], "http://ollama", "q8_0", None, 180, 1800)
+        runner.results = [{"name": "cargo-release-build", "status": "failed"}]
+        runner.step.return_value = "blocked"
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        VALIDATOR.run_live_model_validations(runner, root, "python", [RUNNER.MODEL_TAG], "http://ollama", "q8_0", None, 180, 1800)
         self.assertEqual(runner.step.call_args.args[0], "live-ollama-model-validation")
-        self.assertEqual(runner.step.call_args.kwargs["report"], Path("reports/live-model/live-model-validation.json"))
+        self.assertIn("--direct-only", runner.step.call_args.args[1])
+        self.assertEqual(runner.step.call_args.kwargs["report"], root / "live-model/live-model-validation.json")
+
+    def test_default_models_and_explicit_override(self) -> None:
+        expected = ["llama3.2:1b", "gemma4:12b", "codestral:22b", "qwen3-coder:30b"]
+        self.assertEqual(VALIDATOR.select_live_models([]), expected)
+        self.assertEqual(VALIDATOR.select_live_models(["CODESTRAL:22B", "other:1b"]), expected + ["other:1b"])
+        self.assertEqual(VALIDATOR.select_live_models(["codestral:22b"], False), ["llama3.2:1b", "codestral:22b"])
+
+    def test_aggregate_reads_each_existing_model_comparison(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        runner = mock.Mock()
+        runner.results = [{"name": "cargo-release-build", "status": "passed"}]
+
+        def step(name: str, command: list[str], **kwargs: object) -> str:
+            report = kwargs["report"]
+            report.parent.mkdir(parents=True, exist_ok=True)
+            report.write_text(json.dumps({"comparison": {"tests": [{"name": command[command.index("--model") + 1]}]}}), encoding="utf-8")
+            return "passed"
+
+        runner.step.side_effect = step
+        models = ["one:1b", "two:2b"]
+        VALIDATOR.run_live_model_validations(runner, root, "python", models, "http://ollama", "q8_0", None, 30, 60)
+        summary = json.loads((root / "live-model/comparison-summary.json").read_text(encoding="utf-8"))
+        self.assertEqual([entry["comparison"]["tests"][0]["name"] for entry in summary["models"]], models)
+
+    def test_direct_and_middleware_send_same_requested_chat_body(self) -> None:
+        with mock.patch.object(RUNNER, "http_json", return_value=(200, {"message": {"content": "42"}}, 0.1)) as http:
+            RUNNER.request_chat("http://ollama", "test:1b", "What is 19 + 23?", 10)
+            RUNNER.request_chat("http://proxy", "test:1b", "What is 19 + 23?", 10)
+        direct, middleware = http.call_args_list
+        self.assertEqual(direct.kwargs["body"], middleware.kwargs["body"])
+        self.assertEqual(direct.kwargs["body"]["options"], {"temperature": 0, "num_predict": 64, "seed": 42})
+        self.assertNotEqual(direct.args[0], middleware.args[0])
+
+    def test_comparison_distinguishes_matching_wrong_answer_from_missing(self) -> None:
+        checks = [
+            {"name": "ollama_direct_simple_arithmetic", "status": "failed", "response": "142", "elapsed_seconds": 1.0},
+            {"name": "middleware_chat_simple_arithmetic", "status": "failed", "response": "142", "elapsed_seconds": 2.0},
+        ]
+        row = next(row for row in RUNNER.compare_answers(checks)["tests"] if row["name"] == "simple_arithmetic")
+        self.assertTrue(row["matches_direct_response"]["middleware"])
+        self.assertEqual(row["paths"]["middleware"]["status"], "failed")
+        self.assertIsNone(row["matches_direct_response"]["converted_http"])
+        self.assertEqual(row["paths"]["converted_http"]["status"], "not_run")
 
     def test_duplicate_and_invalid_model_options_fail_before_run_creation(self) -> None:
         cases = [
@@ -236,6 +290,55 @@ class MultiModelValidationTests(unittest.TestCase):
                 with self.assertRaises(SystemExit) as error:
                     VALIDATOR.main()
                 self.assertEqual(error.exception.code, 2)
+
+    def test_direct_only_collects_baseline_and_marks_nexus_unavailable(self) -> None:
+        def chat(base: str, model: str, prompt: str, timeout: float) -> tuple[str, dict, float]:
+            expected = next(test["expected"] for test in RUNNER.PROMPTS if test["prompt"] == prompt)
+            return expected, {"message": {"content": expected}}, 0.01
+
+        with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(sys, "argv", ["runner", "--output-dir", directory, "--direct-only"]))
+            stack.enter_context(mock.patch.object(RUNNER, "http_json", return_value=(200, {"models": [{"name": RUNNER.MODEL_TAG}]}, 0.01)))
+            baseline = stack.enter_context(mock.patch.object(RUNNER, "request_chat", side_effect=chat))
+            popen = stack.enter_context(mock.patch.object(RUNNER.subprocess, "Popen"))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(RUNNER.main(), 2)
+            report = json.loads((Path(directory) / "live-model-validation.json").read_text(encoding="utf-8"))
+            comparison = json.loads((Path(directory) / "answer-comparison.json").read_text(encoding="utf-8"))
+        self.assertEqual(baseline.call_count, len(RUNNER.PROMPTS))
+        popen.assert_not_called()
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(comparison["tests"][0]["paths"]["ollama_direct"]["status"], "passed")
+        self.assertEqual(comparison["tests"][0]["paths"]["middleware"]["status"], "not_run")
+
+    def test_missing_native_binaries_does_not_hide_middleware(self) -> None:
+        process = mock.Mock()
+        process.poll.return_value = None
+
+        def chat(base: str, model: str, prompt: str, timeout: float) -> tuple[str, dict, float]:
+            expected = next(test["expected"] for test in RUNNER.PROMPTS if test["prompt"] == prompt)
+            return expected, {"message": {"content": expected}}, 0.01
+
+        def http(url: str, **kwargs: object) -> tuple[int, dict, float]:
+            if url.endswith("/health"):
+                return 200, {"status": "ok"}, 0.01
+            return 200, {"models": [{"name": RUNNER.MODEL_TAG}]}, 0.01
+
+        with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(sys, "argv", ["runner", "--output-dir", directory]))
+            stack.enter_context(mock.patch.object(RUNNER, "choose_binary", side_effect=lambda name: Path(name) if name == "nexus-proxy" else None))
+            stack.enter_context(mock.patch.object(RUNNER, "http_json", side_effect=http))
+            baseline = stack.enter_context(mock.patch.object(RUNNER, "request_chat", side_effect=chat))
+            stack.enter_context(mock.patch.object(RUNNER, "request_streaming_chat", return_value=("NEXUS_LIVE_OK_7319", [{"done": True}], 0.01)))
+            stack.enter_context(mock.patch.object(RUNNER, "free_port", return_value=15001))
+            stack.enter_context(mock.patch.object(RUNNER.subprocess, "Popen", return_value=process))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(RUNNER.main(), 2)
+            report = json.loads((Path(directory) / "live-model-validation.json").read_text(encoding="utf-8"))
+        self.assertEqual(baseline.call_count, 2 * len(RUNNER.PROMPTS))
+        checks = {row["name"]: row["status"] for row in report["checks"]}
+        self.assertEqual(checks["middleware_chat_exact_marker"], "passed")
+        self.assertEqual(checks["required_native_binaries"], "blocked")
 
     def test_missing_tag_is_blocked_without_chat_or_model_pull(self) -> None:
         with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:

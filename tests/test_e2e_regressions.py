@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -90,6 +91,7 @@ class HarnessEncodingTests(unittest.TestCase):
             ctx.keep_scratch = True
             result = ctx._run_captured(
                 [sys.executable, "-c", "import sys;print('é' * 7000);print('failure detail', file=sys.stderr)"],
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
                 capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
             )
             self.assertEqual(result.returncode, 0)

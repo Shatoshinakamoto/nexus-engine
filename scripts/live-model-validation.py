@@ -43,6 +43,21 @@ PROMPTS = [
         "prompt": "What does this Python expression evaluate to? Reply with the integer only: sum(x * x for x in [1, 2, 3])",
         "expected": "14",
     },
+    {
+        "name": "context_retrieval",
+        "prompt": "The red box contains a key. The blue box contains a coin. What is in the blue box? Reply with one lowercase word only.",
+        "expected": "coin",
+    },
+    {
+        "name": "logical_reasoning",
+        "prompt": "All daxes are fens. All fens are lums. Is every dax a lum? Reply yes or no only, in lowercase.",
+        "expected": "yes",
+    },
+    {
+        "name": "code_string_result",
+        "prompt": "What does this Python expression evaluate to? Reply with the resulting lowercase string only: 'abc'[::-1]",
+        "expected": "cba",
+    },
 ]
 
 
@@ -99,15 +114,19 @@ def http_json(url: str, *, body: dict[str, Any] | None = None, timeout: float = 
         return error.code, payload, time.monotonic() - started
 
 
+def chat_request(model: str, prompt: str, *, stream: bool = False) -> dict[str, Any]:
+    return {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "stream": stream,
+        "options": {"temperature": 0, "num_predict": 64, "seed": 42},
+    }
+
+
 def request_chat(base_url: str, model: str, prompt: str, timeout: float) -> tuple[str, dict[str, Any], float]:
     status, payload, elapsed = http_json(
         f"{base_url.rstrip('/')}/api/chat",
-        body={
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "stream": False,
-            "options": {"temperature": 0, "num_predict": 64, "seed": 42},
-        },
+        body=chat_request(model, prompt),
         timeout=timeout,
     )
     if status != 200:
@@ -120,12 +139,7 @@ def request_chat(base_url: str, model: str, prompt: str, timeout: float) -> tupl
 
 
 def request_streaming_chat(base_url: str, model: str, prompt: str, timeout: float) -> tuple[str, list[dict[str, Any]], float]:
-    body = {
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "stream": True,
-        "options": {"temperature": 0, "num_predict": 64, "seed": 42},
-    }
+    body = chat_request(model, prompt, stream=True)
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}/api/chat",
         data=json.dumps(body).encode("utf-8"),
@@ -244,6 +258,7 @@ def main() -> int:
     parser.add_argument("--output-dir", required=True, help="Directory for converted model, JSON results and logs")
     parser.add_argument("--timeout", type=int, default=180, help="Per-generation request/command timeout in seconds")
     parser.add_argument("--compile-timeout", type=int, default=1800, help="Conversion timeout in seconds (default: 1800)")
+    parser.add_argument("--direct-only", action="store_true", help="Collect direct Ollama baseline only; mark Nexus-dependent paths blocked")
     args = parser.parse_args()
     if not args.model.strip() or args.model != args.model.strip():
         parser.error("--model must be a non-empty exact tag without surrounding whitespace")
@@ -272,17 +287,6 @@ def main() -> int:
     proxy_log = output / "middleware-proxy.log"
     runtime_log = output / "converted-runtime-server.log"
     try:
-        # Locate pre-built test binaries. The enclosing all-language runner only
-        # invokes this lane after a successful release build.
-        proxy_bin = choose_binary("nexus-proxy")
-        compiler_bin = choose_binary("nexus-ollama")
-        runtime_bin = choose_binary("nexus-runtime")
-        missing = [name for name, path in (("nexus-proxy", proxy_bin), ("nexus-ollama", compiler_bin), ("nexus-runtime", runtime_bin)) if path is None]
-        if missing:
-            append_check(checks, "required_rust_binaries", "blocked", missing=missing)
-            report["status"] = "blocked"
-            return finish(report, output, 2)
-
         try:
             tags_status, tags_payload, tags_elapsed = http_json(f"{args.ollama_url.rstrip('/')}/api/tags", timeout=10)
         except Exception as exc:
@@ -311,6 +315,22 @@ def main() -> int:
             report["status"] = "blocked"
             return finish(report, output, 2)
 
+        # Capture the original Ollama template/parameters when the server exposes
+        # them. This is diagnostic evidence, not proof of the actual token stream.
+        try:
+            show_status, show_payload, show_elapsed = http_json(
+                f"{args.ollama_url.rstrip('/')}/api/show", body={"model": args.model}, timeout=30,
+            )
+            write_json(output / "ollama-api-show.json", {"http_status": show_status, "response": show_payload, "elapsed_seconds": round(show_elapsed, 3)})
+            report["ollama_api_show"] = {"status": "captured" if show_status == 200 else "unavailable", "http_status": show_status, "artifact": "ollama-api-show.json"}
+        except Exception as exc:
+            report["ollama_api_show"] = {"status": "unavailable", "error": str(exc)}
+
+        # Save the exact requested chat bodies, including options, alongside the
+        # returned payloads; effective server settings and templates can differ.
+        write_json(output / "chat-request-plan.json", {
+            test["name"]: chat_request(args.model, test["prompt"]) for test in PROMPTS
+        })
         # Ask the cached model directly before testing NEXUS middleware. This is
         # the local baseline for the same prompts used in the other paths.
         for test in PROMPTS:
@@ -323,6 +343,14 @@ def main() -> int:
                 append_check(checks, f"ollama_direct_{test['name']}", "failed", error=str(exc))
         # A wrong direct answer is a real failure, but must not suppress
         # independent middleware and converted-model diagnostics.
+        proxy_bin = choose_binary("nexus-proxy")
+        compiler_bin = choose_binary("nexus-ollama")
+        runtime_bin = choose_binary("nexus-runtime")
+        if args.direct_only or proxy_bin is None:
+            append_check(checks, "required_rust_binaries", "blocked", missing=[] if proxy_bin else ["nexus-proxy"], reason="Middleware unavailable or build was not successful; potentially stale binaries were not used.")
+            failed = any(check["status"] == "failed" for check in checks)
+            report["status"] = "failed" if failed else "blocked"
+            return finish(report, output, 1 if failed else 2)
 
         # Start the real Rust middleware in non-mock mode on an ephemeral port.
         port = free_port()
@@ -391,6 +419,13 @@ def main() -> int:
             append_check(checks, "middleware_streaming_ndjson", "passed" if stream_ok else "failed", chunk_count=len(chunks), response=text, elapsed_seconds=round(elapsed, 3), expected_marker=stream_prompt["expected"])
         except Exception as exc:
             append_check(checks, "middleware_streaming_ndjson", "failed", error=str(exc))
+
+        missing_native = [name for name, path in (("nexus-ollama", compiler_bin), ("nexus-runtime", runtime_bin)) if path is None]
+        if missing_native:
+            append_check(checks, "required_native_binaries", "blocked", missing=missing_native)
+            failed = any(check["status"] == "failed" for check in checks)
+            report["status"] = "failed" if failed else "blocked"
+            return finish(report, output, 1 if failed else 2)
 
         # Independently inspect local store metadata/tensors before conversion;
         # this catches an API-visible tag whose local store path is inaccessible.
@@ -579,8 +614,44 @@ def main() -> int:
     return finish(report, output, 0 if report["status"] == "passed" else 2 if report["status"] == "blocked" else 1)
 
 
+def compare_answers(checks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pair observed answers without claiming that different paths are equivalent."""
+    indexed = {check["name"]: check for check in checks}
+    prefixes = {
+        "ollama_direct": "ollama_direct_",
+        "middleware": "middleware_chat_",
+        "converted_raw_cli": "converted_model_prompt_",
+        "converted_chat_cli": "converted_model_chat_",
+        "converted_http": "converted_runtime_http_",
+    }
+    rows = []
+    for test in PROMPTS:
+        paths = {}
+        for path, prefix in prefixes.items():
+            check = indexed.get(prefix + test["name"])
+            paths[path] = {
+                "status": check.get("status") if check else "not_run",
+                "response": check.get("response") if check else None,
+                "elapsed_seconds": check.get("elapsed_seconds") if check else None,
+                "error": check.get("error") if check else None,
+            }
+        baseline = paths["ollama_direct"]["response"]
+        matches = {
+            path: None if not isinstance(baseline, str) or not isinstance(value["response"], str)
+            else baseline.strip() == value["response"].strip()
+            for path, value in paths.items() if path != "ollama_direct"
+        }
+        rows.append({"name": test["name"], "prompt": test["prompt"], "expected": test["expected"], "paths": paths, "matches_direct_response": matches})
+    return {
+        "note": "Strict-answer smoke tests, not a standardized benchmark or proof of parity: templates, token IDs, context and effective settings may differ. Matching a wrong baseline is not correctness. Latencies are unpaired wall times with varying load/warmup.",
+        "tests": rows,
+    }
+
+
 def finish(report: dict[str, Any], output: Path, exit_code: int) -> int:
     report.setdefault("finished_at_utc", stamp())
+    report["comparison"] = compare_answers(report.get("checks", []))
+    write_json(output / "answer-comparison.json", report["comparison"])
     write_json(output / "live-model-validation.json", report)
     rendered = json.dumps(report, indent=2, ensure_ascii=False)
     print(console_compatible_text(rendered, sys.stdout.encoding or "utf-8"), flush=True)
