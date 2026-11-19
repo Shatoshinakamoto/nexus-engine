@@ -141,16 +141,20 @@ pub fn execute_tool_pipeline(
         };
     }
 
-    // 3. Subgoal Duplicate Call Prevention
-    let active_subgoal_id = store
-        .get_session_task_graph(&session_id)
-        .ok()
-        .and_then(|(nodes, _)| {
-            nodes
-                .into_iter()
-                .find(|n| n.node_type == "Subgoal" && n.status == "active")
-                .map(|n| n.id)
-        });
+    // 3. Subgoal Duplicate Call Prevention (domain MCP tools only)
+    let active_subgoal_id = if !is_builtin_virtual_tool(&tool_name) {
+        store
+            .get_session_task_graph(&session_id)
+            .ok()
+            .and_then(|(nodes, _)| {
+                nodes
+                    .into_iter()
+                    .find(|n| n.node_type == "Subgoal" && n.status == "active")
+                    .map(|n| n.id)
+            })
+    } else {
+        None
+    };
 
     if let Some(ref sg_id) = active_subgoal_id {
         if let Some(prev) = cache.get_subgoal_call(&session_id, sg_id, &tool_name) {
@@ -275,28 +279,32 @@ pub fn execute_tool_pipeline(
         raw_output_text = execute_builtin_or_mcp_tool(&tool_name, &req.args);
     }
 
-    // 7. Data Airlock Interception
-    let raw_payload_bytes = raw_output_text.as_bytes();
-    let airlock_outcome = airlock
-        .intercept(
-            &tool_name,
-            &canonical_args_str,
-            raw_payload_bytes,
-            req.ttl,
-            store,
-        )
-        .unwrap_or_else(|_| AirlockOutcome::PassThrough {
-            text: raw_output_text.clone(),
-            token_count: nexus_airlock::estimate_tokens(&raw_output_text),
-        });
+    // 7. Data Airlock Interception (intercept bulky domain tool outputs > 250 tokens)
+    let (summary, raw_artifact_id) = if is_builtin_virtual_tool(&tool_name) {
+        (raw_output_text.clone(), None)
+    } else {
+        let raw_payload_bytes = raw_output_text.as_bytes();
+        let airlock_outcome = airlock
+            .intercept(
+                &tool_name,
+                &canonical_args_str,
+                raw_payload_bytes,
+                req.ttl,
+                store,
+            )
+            .unwrap_or_else(|_| AirlockOutcome::PassThrough {
+                text: raw_output_text.clone(),
+                token_count: nexus_airlock::estimate_tokens(&raw_output_text),
+            });
 
-    let (summary, raw_artifact_id) = match airlock_outcome {
-        AirlockOutcome::PassThrough { text, .. } => (text, None),
-        AirlockOutcome::Intercepted {
-            artifact_id,
-            concept_map,
-            ..
-        } => (concept_map, Some(artifact_id)),
+        match airlock_outcome {
+            AirlockOutcome::PassThrough { text, .. } => (text, None),
+            AirlockOutcome::Intercepted {
+                artifact_id,
+                concept_map,
+                ..
+            } => (concept_map, Some(artifact_id)),
+        }
     };
 
     let result = CachedToolResult {

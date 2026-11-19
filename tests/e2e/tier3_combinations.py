@@ -621,8 +621,8 @@ def test_t3_16_gateway_and_airlock_secret_redaction_audit(ctx: E2ETestContext) -
 
     tc = ctx.sqlite().query_one("SELECT * FROM tool_cards WHERE id = 'audit:check_creds';")
     assert tc is not None
-    assert "sk-live-987654321" not in json.dumps(tc)
-    assert "super_secret_pw_123" not in json.dumps(tc)
+    assert "sk-live-987654321" not in json.dumps(tc, default=str)
+    assert "super_secret_pw_123" not in json.dumps(tc, default=str)
 
 
 @e2e_test(

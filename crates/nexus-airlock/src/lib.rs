@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-airlock/src/lib.rs
+// @security NIST SP 800-53 SC-13, OWASP ASVS L2, CWE-20, CWE-400, CWE-1333
 // Purpose: Data Airlock interceptor (`F-05`) and structural artifact query
 //          engine (`F-08`) for the NEXUS Engine Track 1 runtime. Intercepts
 //          MCP tool outputs exceeding the configured token threshold (> 250

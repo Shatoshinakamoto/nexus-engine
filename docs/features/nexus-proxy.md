@@ -19,7 +19,15 @@ It serves as the active execution gateway for Track 1, embedding:
 
 ---
 
-## 2. HTTP Endpoints
+## 2. How It Works
+
+### Execution Pipeline
+
+1. **Context Packing**: Intercepts chat completions, compiles Task Graph, recalls episodic memories, routes top-k ToolCards, and packs deterministic prompts.
+2. **Side-Effect Safety**: Inspects tool call requests, gates destructive tools behind approval tokens, and enforces JSON Schema.
+3. **Caching & Airlock**: Caches readonly responses, intercepts outputs > 250 tokens into SQLite artifacts, and blocks repeated broken calls via Failure Memory.
+
+### HTTP Endpoints
 
 | Endpoint | Method | Purpose |
 |---|---|---|
@@ -40,3 +48,39 @@ It serves as the active execution gateway for Track 1, embedding:
 - **Loopback Binding**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`).
 - **Side-Effect Gating**: Only `readonly` tools may be cached; `write` and `destructive` tools require idempotency tokens or human approval boundaries (`CWE-284`).
 - **Provenance Verification**: Rejects summarized `Fact` nodes lacking valid `source_artifact_id` / `provenance_id` (`CWE-345`, `EC-05`).
+- **NIST SP 800-53 & OWASP ASVS L2**: Gated execution, audit tracking, and parameter schema enforcement.
+
+---
+
+## 4. How to Use It
+
+```bash
+# Start nexus-proxy in mock mode for development/CI testing
+nexus-proxy --host 127.0.0.1 --port 11435 --mock-ollama --db-path ./nexus_state.db
+
+# Start proxy forwarding to live upstream Ollama
+nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --db-path ./nexus_state.db
+```
+
+---
+
+## 5. Dependencies
+
+- `axum`: Async Web and HTTP framework.
+- `tokio`: Asynchronous runtime.
+- `nexus-store`, `nexus-airlock`, `nexus-packer`: Core Track 1 crates.
+
+---
+
+## 6. Limitations & Known Risks
+
+- In mock mode, generated completions return synthetic deterministic phrases; use live Ollama for production generation.
+
+---
+
+## 7. Troubleshooting
+
+- **Error: `Address already in use (os error 98)`**:
+  - Another process is bound to port 11435. Use `--port <free_port>` to specify an alternative port.
+- **Error: `Upstream Ollama unreachable`**:
+  - Verify that upstream Ollama is running on the target URL or run with `--mock-ollama`.

@@ -39,6 +39,15 @@ from tests.e2e.harness import (
 
 def _extract_packed_prompt(resp: Any, recorded: List[Dict[str, Any]] | None = None) -> str:
     """Extracts the packed prompt text from a `/api/chat` response or recorded upstream request."""
+    if recorded:
+        for req in recorded:
+            body = req.get("body")
+            if isinstance(body, dict):
+                for m in body.get("messages", []):
+                    if isinstance(m, dict) and isinstance(m.get("content"), str):
+                        return m["content"]
+                if isinstance(body.get("prompt"), str):
+                    return body["prompt"]
     parts: List[str] = []
     if isinstance(resp, dict):
         for key in ("packed_prompt", "prompt", "system"):
@@ -50,15 +59,6 @@ def _extract_packed_prompt(resp: Any, recorded: List[Dict[str, Any]] | None = No
         meta = resp.get("metadata") or resp.get("nexus_meta")
         if isinstance(meta, dict) and isinstance(meta.get("packed_prompt"), str):
             parts.append(meta["packed_prompt"])
-    if recorded:
-        for req in recorded:
-            body = req.get("body")
-            if isinstance(body, dict):
-                if isinstance(body.get("prompt"), str):
-                    parts.append(body["prompt"])
-                for m in body.get("messages", []):
-                    if isinstance(m, dict) and isinstance(m.get("content"), str):
-                        parts.append(m["content"])
     return "\n".join(parts)
 
 
@@ -774,7 +774,7 @@ def test_t1_f05_03_large_markdown_interception(ctx: E2ETestContext) -> None:
     for i in range(1, 75):
         lines.append(f"Node {i:02d} CPU usage sample reading value is {40 + (i % 50)} percent active.")
     lines.append("### Memory Pressure")
-    for i in range(75, 148):
+    for i in range(75, 147):
         lines.append(f"Node {i:02d} memory slab allocation buffer metric is {1024 + i * 8} MiB.")
     md_payload = "\n".join(lines)
     assert len(lines) == 150

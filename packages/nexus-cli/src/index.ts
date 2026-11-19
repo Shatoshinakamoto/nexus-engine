@@ -5,7 +5,7 @@
 // Inputs: CLI arguments and flags.
 // Outputs: Terminal logs, tables, JSON exports.
 // Security Controls:
-//   - Strict argument validation and parsing with Commander.
+//   - CWE-20, NIST SP 800-53, OWASP ASVS L2: Strict argument validation and parsing with Commander.
 //   - Parameterized SQLite access and loopback protection.
 // =============================================================================
 

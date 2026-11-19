@@ -4,7 +4,7 @@
 // Inputs: None (static tool catalogue).
 // Outputs: Array of 20 MCP tool definitions adhering to @modelcontextprotocol/sdk.
 // Security Controls:
-//   - Parameterized schema definitions with strict type descriptors.
+//   - CWE-20, NIST SP 800-53, OWASP ASVS L2: Parameterized schema definitions with strict type descriptors.
 // =============================================================================
 
 import { McpToolDefinition } from '@nexus-engine/mcp-gateway';

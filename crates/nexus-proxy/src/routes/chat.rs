@@ -79,7 +79,10 @@ pub async fn api_chat_handler(
     let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
 
     // Pack prompt using ContextPacker
-    let session_id = "default-session";
+    let session_id = obj
+        .get("session_id")
+        .and_then(Value::as_str)
+        .unwrap_or("default-session");
     let active_query = messages
         .iter()
         .rev()
@@ -87,9 +90,12 @@ pub async fn api_chat_handler(
         .map(|m| m.content.as_str())
         .unwrap_or("");
 
+    let wm_token_budget = state.config.token_budget.min(650);
+    let wm_word_budget = (wm_token_budget * 3 / 4).min(450);
+
     let mut packer = ContextPacker::new(PackerConfig {
-        working_memory_word_budget: 500,
-        working_memory_token_budget: 650,
+        working_memory_word_budget: wm_word_budget,
+        working_memory_token_budget: wm_token_budget,
         episodic_recall_budget_tokens: 256,
         top_k_tools: state.config.top_k_tools,
         ..Default::default()
@@ -246,7 +252,10 @@ pub async fn openai_chat_completions_handler(
 
     let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
 
-    let session_id = "default-session";
+    let session_id = obj
+        .get("session_id")
+        .and_then(Value::as_str)
+        .unwrap_or("default-session");
     let active_query = messages
         .iter()
         .rev()
@@ -254,9 +263,12 @@ pub async fn openai_chat_completions_handler(
         .map(|m| m.content.as_str())
         .unwrap_or("");
 
+    let wm_token_budget = state.config.token_budget.min(650);
+    let wm_word_budget = (wm_token_budget * 3 / 4).min(450);
+
     let mut packer = ContextPacker::new(PackerConfig {
-        working_memory_word_budget: 500,
-        working_memory_token_budget: 650,
+        working_memory_word_budget: wm_word_budget,
+        working_memory_token_budget: wm_token_budget,
         top_k_tools: state.config.top_k_tools,
         ..Default::default()
     });

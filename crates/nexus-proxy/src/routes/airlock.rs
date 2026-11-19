@@ -57,8 +57,11 @@ pub async fn airlock_ingest_handler(
     let resp = match outcome {
         AirlockOutcome::PassThrough { text, token_count } => json!({
             "outcome": "PassThrough",
+            "intercepted": false,
             "artifact_id": Value::Null,
             "text": text,
+            "payload": text,
+            "summary": text,
             "token_count": token_count,
         }),
         AirlockOutcome::Intercepted {
@@ -70,8 +73,10 @@ pub async fn airlock_ingest_handler(
             compressed_tokens,
         } => json!({
             "outcome": "Intercepted",
+            "intercepted": true,
             "artifact_id": artifact_id,
             "concept_map": concept_map,
+            "summary": concept_map,
             "structure_map": structure_map,
             "byte_size": byte_size,
             "original_tokens": original_tokens,

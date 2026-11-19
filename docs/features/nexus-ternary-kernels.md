@@ -12,26 +12,68 @@
 
 ---
 
-## 2. Mathematical Foundation
+## 2. How It Works
 
-### Absmean 1.58-Bit Quantization
+### Mathematical Foundation
+
+#### Absmean 1.58-Bit Quantization
 $$\alpha = \frac{1}{N} \sum_{i,j} |W_{ij}|$$
 $$\tilde{W}_{ij} = \text{Clip}\left(\text{Round}\left(\frac{W_{ij}}{\alpha}\right), -1, +1\right) \in \{-1, 0, +1\}$$
 
-### 2-Bit Physical Packing
+#### 2-Bit Physical Packing
 - `0b00` = `0` (Zero weight: skipped entirely in matrix multiplication)
 - `0b01` = `+1` (Add input activation)
 - `0b10` = `-1` (Subtract input activation)
 - `0b11` = Reserved / Unused
 
-### Zero-Skipping Matrix-Vector Product
+#### Zero-Skipping Matrix-Vector Product
 $$y_i = \alpha_i \sum_{j: \tilde{W}_{ij} \neq 0} \tilde{W}_{ij} x_j$$
 
 Multiplication instructions are replaced with integer adds and subtracts, followed by a single floating-point scaling by $\alpha_i$ per row.
 
----
-
-## 3. Hardware Backends
+### Hardware Backends
 
 1. **CPU SIMD (AVX2 / NEON)**: Vectorized bit-unpacking and parallel addition/subtraction.
 2. **GPU Shaders (`wgpu`)**: WGSL compute shaders executing parallel bit-shifts. Automatically falls back to CPU SIMD when no GPU adapter is present.
+
+---
+
+## 3. How It Is Secure
+
+- **Bounds Checking (`CWE-125`, `CWE-787`)**: Physical packed byte slices strictly validate buffer dimensions ($K/4$ bytes per row) preventing buffer over-reads or under-reads.
+- **Fail-Safe Fallback (`CWE-755`)**: Gracefully falls back from GPU compute to CPU SIMD when GPU adapters are unavailable.
+- **NIST SP 800-53 SI-10 & OWASP ASVS L2**: Numerical boundary checks and integer overflow protection.
+
+---
+
+## 4. How to Use It
+
+```bash
+# Quantize weights to 2-bit packed representation
+nexus-ternary quantize --input weights.f32 --output weights.ternary --rows 64 --cols 128
+
+# Execute zero-skipping matrix multiplication
+nexus-ternary matmul --backend auto --weights weights.ternary --input x.vec --output y.vec
+```
+
+---
+
+## 5. Dependencies
+
+- `wgpu`: Portable GPU compute shader execution.
+- `bytemuck`: Safe zero-copy data casting.
+
+---
+
+## 6. Limitations & Known Risks
+
+- Quantization introduces small precision loss on dense float32 weights; use `--calibrate` low-rank SVD compensation for sensitivity layers.
+
+---
+
+## 7. Troubleshooting
+
+- **Error: `Dimension mismatch`**:
+  - Verify that the packed weight columns match input vector length ($K$).
+- **Error: `WGPU adapter not found`**:
+  - Use `--backend cpu` or `--backend simd` on headless environments without GPU hardware.

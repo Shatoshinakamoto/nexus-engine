@@ -619,12 +619,20 @@ impl ContextPacker {
 
         // 4. [EPISODIC_CONCEPTS]
         let query_emb = compute_deterministic_embedding(active_query, self.config.embedding_dims);
-        let recalled_memories = store.recall_memories(
+        let mut recalled_memories = store.recall_memories(
             Some(session_id),
             active_query,
             Some(&query_emb),
             self.config.episodic_recall_budget_tokens,
         )?;
+        if recalled_memories.is_empty() {
+            recalled_memories = store.recall_memories(
+                None,
+                active_query,
+                Some(&query_emb),
+                self.config.episodic_recall_budget_tokens,
+            )?;
+        }
         let mut memory_lines = Vec::new();
         for m in &recalled_memories {
             let art_ref = m.memory.source_artifact_id.as_deref().unwrap_or("none");
@@ -923,7 +931,10 @@ impl ContextPacker {
                     .unwrap_or(self.config.episodic_recall_budget_tokens);
 
                 let emb = compute_deterministic_embedding(query, self.config.embedding_dims);
-                let memories = store.recall_memories(Some(session_id), query, Some(&emb), budget_tokens)?;
+                let mut memories = store.recall_memories(Some(session_id), query, Some(&emb), budget_tokens)?;
+                if memories.is_empty() {
+                    memories = store.recall_memories(None, query, Some(&emb), budget_tokens)?;
+                }
                 let total_tokens: usize = memories.iter().map(|m| m.token_estimate).sum();
 
                 Ok(VirtualToolResponse {

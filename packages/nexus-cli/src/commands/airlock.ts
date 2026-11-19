@@ -143,6 +143,10 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
       const [startStr, endStr] = range.split('-');
       const start = parseInt(startStr || '1', 10);
       const end = parseInt(endStr || String(start), 10);
+      if (isNaN(start) || isNaN(end) || start < 1 || start > end) {
+        console.error(`Error: Invalid line range '${range}'. Range must be 1-indexed with start <= end.`);
+        process.exit(1);
+      }
       matchedContent = extractLines(payloadText, start, end);
     } else if (rawQuery.startsWith('jsonpath:') || rawQuery.startsWith('$.') || rawQuery === '$') {
       const pathExpr = rawQuery.startsWith('jsonpath:') ? rawQuery.slice('jsonpath:'.length) : rawQuery;
@@ -159,6 +163,11 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
       // SECURITY: Cap regex pattern length to prevent catastrophic backtracking (CWE-1333)
       if (pattern.length > 256) {
         console.error(`Security error: Regex pattern exceeds maximum allowed length of 256 characters`);
+        process.exit(1);
+      }
+      // SECURITY: Reject nested repetition quantifiers vulnerable to catastrophic backtracking (CWE-1333)
+      if (/(\([^\)]*[*+]\)[*+]|\+\+|\*\*|\{\d+,\}\+)/.test(pattern)) {
+        console.error(`Security error: Potentially catastrophic ReDoS regex pattern detected (CWE-1333): '${pattern}'`);
         process.exit(1);
       }
       try {

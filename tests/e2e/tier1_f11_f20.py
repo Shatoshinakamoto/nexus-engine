@@ -212,7 +212,7 @@ def test_t1_f11_04_secret_redaction_on_tool_metadata(ctx: E2ETestContext) -> Non
 
     row = ctx.sqlite().query_one("SELECT * FROM tool_cards WHERE id = 'cloud:auth_probe';")
     assert row is not None
-    combined_persisted = json.dumps(row) + res.stdout
+    combined_persisted = json.dumps(row, default=str) + res.stdout
     for raw_secret in ("sk-live-987654321", "ghp_secret12345", "hunter2", "my_jwt_secret", "eyJhbGciOi"):
         assert raw_secret not in combined_persisted, f"Secret '{raw_secret}' leaked in {combined_persisted}"
 

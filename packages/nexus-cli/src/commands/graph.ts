@@ -8,7 +8,7 @@
 //   - Parameterized queries via SqliteStore (CWE-89).
 // =============================================================================
 
-import { SqliteStore } from '@nexus-engine/mcp-gateway';
+import { SqliteStore, SecretRedactor } from '@nexus-engine/mcp-gateway';
 
 export interface GraphInspectOptions {
   session?: string;
@@ -33,13 +33,16 @@ export async function executeGraphInspect(options: GraphInspectOptions): Promise
     } else {
       console.log(`\n--- Task Nodes ---`);
       console.table(
-        nodes.map((n) => ({
-          ID: n.id,
-          Type: n.node_type,
-          Status: n.status,
-          Summary: n.summary.length > 50 ? `${n.summary.slice(0, 47)}...` : n.summary,
-          Provenance: n.provenance_id || 'none',
-        }))
+        nodes.map((n) => {
+          const cleanSummary = SecretRedactor.redactString(n.summary);
+          return {
+            ID: n.id,
+            Type: n.node_type,
+            Status: n.status,
+            Summary: cleanSummary.length > 50 ? `${cleanSummary.slice(0, 47)}...` : cleanSummary,
+            Provenance: n.provenance_id || 'none',
+          };
+        })
       );
     }
 

@@ -30,3 +30,39 @@ It generates standardized `.nexus-ir` manifests detailing:
 
 - **Bounds Checking (`CWE-125`, `CWE-787`)**: All tensor byte offsets and string lengths are checked against total file size before indexing.
 - **Fail-Safe Parsing (`CWE-20`)**: Rejects corrupted, truncated, or malicious header files without panicking.
+- **NIST SP 800-53 SI-10 & OWASP ASVS L2**: Strict boundary validation on external model files.
+
+---
+
+## 4. How to Use It
+
+```bash
+# Inspect GGUF or Safetensors model and export .nexus-ir manifest
+nexus-ir inspect --model-path /models/llama-3.2-1b.gguf --output model.nexus-ir
+
+# Execute Lookahead Router simulation
+nexus-ir route --manifest model.nexus-ir --query "write python function" --domain coding
+```
+
+---
+
+## 5. Dependencies
+
+- `memmap2`: Safe memory-mapped file I/O.
+- `serde` / `serde_json`: IR manifest serialization.
+- `byteorder`: Portable endianness decoding.
+
+---
+
+## 6. Limitations & Known Risks
+
+- Memory-mapped files require valid 64-bit address space. Very large models (> 100 GB) must run on 64-bit architectures.
+
+---
+
+## 7. Troubleshooting
+
+- **Error: `Invalid magic bytes`**:
+  - Verify that the target file is a valid GGUF v2/v3 or Safetensors format.
+- **Error: `Offset out of bounds`**:
+  - The model file may be truncated or corrupted during download.

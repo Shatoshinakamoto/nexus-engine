@@ -17,6 +17,7 @@
 
 import { z } from 'zod';
 import { McpToolDefinition, SideEffectLevel, ToolCard } from '../types.js';
+import { SecretRedactor } from '../security/redactor.js';
 
 export const DEFAULT_EMBEDDING_DIMS = 64;
 
@@ -28,7 +29,19 @@ export const McpToolSchema = z.object({
     .string()
     .min(1, 'Tool name must not be empty')
     .max(128, 'Tool name exceeds 128 characters')
-    .regex(/^[a-zA-Z0-9_\-.:]+$/, 'Tool name contains illegal characters'),
+    .regex(/^[a-zA-Z0-9_\-.:]+$/, 'Tool name contains illegal characters')
+    .optional(),
+  tool_name: z
+    .string()
+    .min(1, 'Tool name must not be empty')
+    .max(128, 'Tool name exceeds 128 characters')
+    .regex(/^[a-zA-Z0-9_\-.:]+$/, 'Tool name contains illegal characters')
+    .optional(),
+  server_name: z.string().optional(),
+  side_effect_level: z.enum(['readonly', 'write', 'destructive']).optional(),
+  capability_tags: z.string().optional(),
+  one_line_purpose: z.string().optional(),
+  compact_signature: z.string().optional(),
   description: z.string().optional(),
   inputSchema: z
     .object({
@@ -274,21 +287,38 @@ export function compileToolCard(
   rawTool: McpToolDefinition,
   overrideSideEffect?: SideEffectLevel
 ): ToolCard {
-  // SECURITY: Validate untrusted MCP schema with Zod (CWE-20)
-  const validated = McpToolSchema.parse(rawTool);
+  const rawObj = rawTool as Record<string, unknown>;
+  const toolName = ((rawObj.name || rawObj.tool_name || '') as string).trim();
+  if (!rawObj.name && toolName) {
+    rawObj.name = toolName;
+  }
+  const srvName = ((rawObj.server_name as string) || serverName || 'custom-server').trim();
 
-  const cleanServer = serverName.trim();
-  const cleanTool = validated.name.trim();
+  // SECURITY: Validate untrusted MCP schema with Zod (CWE-20)
+  const validated = McpToolSchema.parse(rawObj);
+
+  const cleanServer = srvName;
+  const cleanTool = ((validated.name || validated.tool_name || toolName) as string).trim();
   const id = `${cleanServer}:${cleanTool}`;
 
-  const description = validated.description || '';
+  // SECURITY: Redact sensitive secrets from metadata before storage/indexing (CWE-532)
+  const rawDesc = validated.description || '';
+  const description = SecretRedactor.redactString(rawDesc);
   const properties = validated.inputSchema?.properties as Record<string, unknown> | undefined;
   const required = validated.inputSchema?.required;
 
-  const side_effect_level = overrideSideEffect || inferSideEffectLevel(cleanTool, description);
-  const one_line_purpose = buildOneLinePurpose(cleanTool, description);
-  const compact_signature = buildCompactSignature(cleanTool, properties, required);
-  const capability_tags = extractCapabilityTags(cleanTool, description, properties);
+  const side_effect_level =
+    overrideSideEffect ||
+    validated.side_effect_level ||
+    inferSideEffectLevel(cleanTool, description);
+  const one_line_purpose =
+    validated.one_line_purpose || buildOneLinePurpose(cleanTool, description);
+  const compact_signature =
+    validated.compact_signature || buildCompactSignature(cleanTool, properties, required);
+  const extractedTags = extractCapabilityTags(cleanTool, description, properties);
+  const capability_tags = validated.capability_tags
+    ? SecretRedactor.redactString(validated.capability_tags)
+    : extractedTags;
   const full_schema_json = JSON.stringify(validated.inputSchema || { type: 'object' });
 
   // Compute deterministic L2 embedding over name, purpose, and capability tags

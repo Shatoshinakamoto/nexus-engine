@@ -235,6 +235,24 @@ export class SqliteStore {
   }
 
   /**
+   * Batch upserts multiple ToolCards within a single atomic SQLite transaction.
+   * Drastically reduces fsyncs and avoids lock contention under concurrent proxy execution.
+   */
+  public upsertToolCards(cards: ToolCard[]): void {
+    if (cards.length === 0) return;
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      for (const card of cards) {
+        this.upsertToolCard(card);
+      }
+      this.db.exec('COMMIT;');
+    } catch (err) {
+      this.db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
+
+  /**
    * Retrieves a ToolCard by ID.
    */
   public getToolCard(id: string): ToolCard | null {
@@ -304,16 +322,21 @@ export class SqliteStore {
       try {
         // SECURITY: Parameterized MATCH with sanitized query (CWE-89)
         const ftsStmt = this.db.prepare(`
-          SELECT id, bm25(tool_cards_fts) as rank
+          SELECT id, -bm25(tool_cards_fts, 2.5, 2.0, 1.0) as rank
           FROM tool_cards_fts
           WHERE tool_cards_fts MATCH ?
-          ORDER BY rank ASC
+          ORDER BY rank DESC
           LIMIT 50;
         `);
         const rows = ftsStmt.all(ftsQuery) as unknown as { id: string; rank: number }[];
+        let maxRank = 0;
         for (const row of rows) {
-          // bm25 rank is negative or positive where lower is better in SQLite
-          const normalized = Math.max(0, 1.0 / (1.0 + Math.abs(row.rank)));
+          if (row.rank > maxRank) {
+            maxRank = row.rank;
+          }
+        }
+        for (const row of rows) {
+          const normalized = maxRank > 1e-12 ? Math.max(0, row.rank / maxRank) : 0;
           bm25Scores.set(row.id, normalized);
         }
       } catch {
@@ -321,6 +344,7 @@ export class SqliteStore {
       }
     }
 
+    const qTokens = query.toLowerCase().split(/[^a-zA-Z0-9_]+/);
     const scored: ScoredToolCard[] = [];
 
     for (const card of allCards) {
@@ -328,8 +352,17 @@ export class SqliteStore {
       const vectorScore = cosineSimilarity(queryVec, cardVec);
       const bm25Score = bm25Scores.get(card.id) ?? 0.0;
 
-      // Hybrid score: 0.6 * vector + 0.4 * BM25
-      const hybridScore = 0.6 * vectorScore + 0.4 * bm25Score;
+      let tagBoost = 0.0;
+      const cardTags = card.capability_tags.toLowerCase().split(/[, ]+/);
+      for (const t of qTokens) {
+        if (t.length > 2 && cardTags.includes(t)) {
+          tagBoost = 1.0;
+          break;
+        }
+      }
+
+      // Hybrid score matching crates/nexus-store: 0.50 * bm25 + 0.35 * vector + 0.15 * tagBoost
+      const hybridScore = 0.50 * bm25Score + 0.35 * vectorScore + 0.15 * tagBoost;
 
       scored.push({
         card,
@@ -347,19 +380,33 @@ export class SqliteStore {
    * Returns current counts for all 5 core tables.
    */
   public getStateSummary(): StateSummary {
-    const getCount = (table: string): number => {
-      // Internal table names are hard-coded safe literals
-      const stmt = this.db.prepare(`SELECT count(*) as count FROM ${table};`);
-      const res = stmt.get() as unknown as { count: number };
+    const getArtifacts = (): number => {
+      const res = this.db.prepare('SELECT count(*) as count FROM artifacts;').get() as unknown as { count: number };
+      return res ? Number(res.count) : 0;
+    };
+    const getEpisodic = (): number => {
+      const res = this.db.prepare('SELECT count(*) as count FROM episodic_memories;').get() as unknown as { count: number };
+      return res ? Number(res.count) : 0;
+    };
+    const getTaskNodes = (): number => {
+      const res = this.db.prepare('SELECT count(*) as count FROM task_nodes;').get() as unknown as { count: number };
+      return res ? Number(res.count) : 0;
+    };
+    const getTaskEdges = (): number => {
+      const res = this.db.prepare('SELECT count(*) as count FROM task_edges;').get() as unknown as { count: number };
+      return res ? Number(res.count) : 0;
+    };
+    const getToolCards = (): number => {
+      const res = this.db.prepare('SELECT count(*) as count FROM tool_cards;').get() as unknown as { count: number };
       return res ? Number(res.count) : 0;
     };
 
     return {
-      artifacts: getCount('artifacts'),
-      episodicMemories: getCount('episodic_memories'),
-      taskNodes: getCount('task_nodes'),
-      taskEdges: getCount('task_edges'),
-      toolCards: getCount('tool_cards'),
+      artifacts: getArtifacts(),
+      episodicMemories: getEpisodic(),
+      taskNodes: getTaskNodes(),
+      taskEdges: getTaskEdges(),
+      toolCards: getToolCards(),
     };
   }
 

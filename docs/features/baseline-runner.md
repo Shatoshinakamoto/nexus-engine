@@ -48,7 +48,19 @@ The runner empirically measures and asserts four critical non-negotiable thresho
 
 ---
 
-## 4. How to Use It
+## 4. How It Is Secure
+
+| Standard / Control | Application | Implementation |
+|---|---|---|
+| **CWE-22** (Path Traversal) | Resolves report output paths safely using `path.resolve`. | `src/index.ts` |
+| **CWE-20** (Improper Input Validation) | Strict CLI option validation with Commander (`--mode <mock\|live>`). | `src/index.ts` |
+| **CWE-89** (SQL Injection) | Parameterized SQLite queries when verifying store state. | `src/runner.ts` |
+| **NIST SP 800-53 SI-10** | Input validation on all synthetic and live tool execution inputs. | `src/tools.ts` |
+| **OWASP ASVS L2 V5.1** | Fail-closed verification assertions ensuring invariants are strictly met. | `src/runner.ts` |
+
+---
+
+## 5. How to Use It
 
 ```bash
 # Run mock benchmark with formatted terminal tables
@@ -63,13 +75,24 @@ node benchmarks/baseline-runner/dist/index.js --mode live
 
 ---
 
-## 5. Report Structure
+## 6. Dependencies
 
-The generated JSON report contains:
-- `timestamp`: Execution timestamp.
-- `mode`: `'mock' | 'live'`.
-- `total_tools`: 20.
-- `tasks_executed`: Number of multi-step task scenarios.
-- `metrics`: Exact token counts, percentages, and latencies.
-- `verifications`: Boolean assertion flags for all 4 criteria.
-- `step_details`: Turn-by-turn trace across Vanilla, NEXUS-CT, and Track 2.
+- `commander`: Safe command-line parsing and validation.
+- `@nexus-engine/mcp-gateway`: MCP tool catalog and SQLite store interfaces.
+- `node:sqlite`: Synchronous SQLite database access.
+
+---
+
+## 7. Limitations & Known Risks
+
+1. **Mock Mode Assumptions**: In mock mode, synthetic tool payloads and token counts are pre-configured to mirror real-world distributions. Use `--mode live` for physical endpoint timing.
+2. **Local Port Availability**: Live mode requires `nexus-proxy` listening on `127.0.0.1:11435`.
+
+---
+
+## 8. Troubleshooting
+
+- **Error: `Benchmark verification FAILED`**:
+  - Check `verifications` in the generated JSON report to identify which invariant (schema reduction, airlock reduction, cache hit, or loop prevention) was violated.
+- **Error: `ENOENT: no such file or directory`**:
+  - Ensure the parent directory for `--output <file>` exists before running the command.

@@ -35,17 +35,35 @@ const REDACTION_RULES: RedactionRule[] = [
     pattern: /Bearer\s+[A-Za-z0-9\-_.~+/]+=*/gi,
     replacement: 'Bearer [REDACTED_TOKEN]',
   },
-  // SECURITY: Redact OpenAI / Anthropic / Cohere style API keys (sk-...)
+  // SECURITY: Redact JWT tokens (eyJ...)
+  {
+    name: 'JwtToken',
+    pattern: /\beyJ[A-Za-z0-9_\-=]+\.[A-Za-z0-9_\-=]+(?:\.[A-Za-z0-9_\-./+=]+)?\b/gi,
+    replacement: '[REDACTED_JWT]',
+  },
+  // SECURITY: Redact OpenAI / Anthropic / Live style API keys (sk-...)
   {
     name: 'SkPrefixApiKey',
-    pattern: /\b(?:sk-[a-zA-Z0-9_\-]{20,}|sk-ant-[a-zA-Z0-9_\-]{20,})\b/gi,
+    pattern: /\b(?:sk-[a-zA-Z0-9_\-]{8,}|sk-ant-[a-zA-Z0-9_\-]{8,}|sk-live-[a-zA-Z0-9_\-]{8,})\b/gi,
     replacement: '[REDACTED_API_KEY]',
+  },
+  // SECURITY: Redact GitHub tokens (ghp_..., gho_..., etc.)
+  {
+    name: 'GitHubToken',
+    pattern: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{10,}\b/gi,
+    replacement: '[REDACTED_TOKEN]',
   },
   // SECURITY: Redact AWS access keys (CWE-532)
   {
     name: 'AwsAccessKey',
     pattern: /\bAKIA[0-9A-Z]{16}\b/g,
     replacement: '[REDACTED_AWS_KEY]',
+  },
+  // SECURITY: Redact password / secret / token in unquoted key=val pairs
+  {
+    name: 'UnquotedKeyValueSecret',
+    pattern: /\b([a-zA-Z0-9_]*(?:password|passwd|secret|token|api[_-]?key))\s*=\s*([^\s,;]+)/gi,
+    replacement: '$1=[REDACTED_SECRET]',
   },
   // SECURITY: Redact password fields in key-value pairs or JSON (CWE-532)
   {

@@ -315,7 +315,7 @@ def test_t2_f12_05_two_hundred_tools_routing_cap(ctx: E2ETestContext) -> None:
     elapsed = time.time() - t0
     assert res.returncode == 0
     assert elapsed < 5.0
-    matched = sum(1 for i in range(200) if f":op_{i}" in res.stdout)
+    matched = len(set(re.findall(r":op_(\d+)", res.stdout)))
     assert 1 <= matched <= 5
 
 

@@ -48,6 +48,7 @@ The **NEXUS Developer CLI** (`packages/nexus-cli`, executable as `nexus-cli` or 
 - **CWE-22 (Path Traversal)**: File resolution paths for tool schemas and database locations are sanitized with `path.resolve`.
 - **CWE-1333 (ReDoS)**: Airlock regex queries enforce a strict 256-character pattern ceiling and bounded iteration limit.
 - **CWE-918 (SSRF)**: Proxy health check bounds requests strictly to loopback (`127.0.0.1`) with short 2-second timeouts.
+- **NIST SP 800-53 SI-10 & OWASP ASVS L2**: Input validation for all command arguments and database paths.
 
 ---
 
@@ -85,3 +86,12 @@ node packages/nexus-cli/dist/index.js benchmark --mode mock --output report.json
 ## 6. Limitations & Known Risks
 
 - The CLI connects directly to the local SQLite database file; avoid concurrent process write locks by ensuring `PRAGMA journal_mode = WAL;` is enabled.
+
+---
+
+## 7. Troubleshooting
+
+- **Error: `Fatal CLI Error: File not found`**:
+  - Verify the path to `--file <path>` exists and is readable.
+- **Error: `SQLITE_BUSY: database is locked`**:
+  - Ensure other processes are using SQLite WAL mode (`PRAGMA journal_mode=WAL`).

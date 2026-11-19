@@ -1,6 +1,7 @@
 // =============================================================================
 // File: packages/nexus-cli/tests/nexus-cli.test.ts
 // Purpose: Unit test suite for Developer CLI commands (`F-16`).
+// @security NIST SP 800-53, OWASP ASVS L2, CWE-20: Test coverage for CLI commands
 // =============================================================================
 
 import { describe, it, before, after } from 'node:test';

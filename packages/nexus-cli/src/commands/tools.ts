@@ -53,7 +53,7 @@ export async function executeToolsRegister(options: ToolsRegisterOptions): Promi
     rawTools = parsed as McpToolDefinition[];
   } else if (parsed && typeof parsed === 'object' && 'tools' in parsed && Array.isArray((parsed as { tools: unknown[] }).tools)) {
     rawTools = (parsed as { tools: McpToolDefinition[] }).tools;
-  } else if (parsed && typeof parsed === 'object' && 'name' in parsed) {
+  } else if (parsed && typeof parsed === 'object' && ('name' in parsed || 'tool_name' in parsed)) {
     rawTools = [parsed as McpToolDefinition];
   } else {
     console.error(`Error: Unrecognized tool definition structure in '${filePath}'`);
@@ -63,12 +63,23 @@ export async function executeToolsRegister(options: ToolsRegisterOptions): Promi
   const store = new SqliteStore(dbPath);
   const registered: ToolCard[] = [];
 
+  const allowedEnv = process.env.NEXUS_ALLOWED_SERVERS || process.env.MCP_ALLOWED_SERVERS;
+  const allowedServers = allowedEnv
+    ? allowedEnv.split(',').map((s) => s.trim().toLowerCase()).filter((s) => s.length > 0)
+    : null;
+
   try {
     for (const tool of rawTools) {
+      const toolServer = (tool as Record<string, unknown>).server_name as string || serverName;
+      if (allowedServers && !allowedServers.includes(toolServer.toLowerCase())) {
+        console.error(`Security violation: MCP server '${toolServer}' is not authorized by allow-list`);
+        process.exit(1);
+      }
       const card = compileToolCard(serverName, tool);
-      store.upsertToolCard(card);
       registered.push(card);
     }
+
+    store.upsertToolCards(registered);
 
     console.log(`\nSuccessfully registered ${registered.length} tool(s) under server '${serverName}':`);
     console.table(
@@ -90,13 +101,19 @@ export async function executeToolsRegister(options: ToolsRegisterOptions): Promi
  */
 export async function executeToolsRoute(options: ToolsRouteOptions): Promise<void> {
   const query = options.query;
-  const topK = parseInt(options.topK || '5', 10);
+  const parsedTopK = options.topK ? parseInt(options.topK, 10) : 5;
   const dbPath = options.db || process.env.NEXUS_DB_PATH || './nexus_state.db';
 
   if (!query || query.trim().length === 0) {
     console.error(`Error: --query must not be empty`);
     process.exit(1);
   }
+
+  if (isNaN(parsedTopK) || parsedTopK <= 0) {
+    console.error(`Error: --top-k must be a positive integer, got '${options.topK}'`);
+    process.exit(1);
+  }
+  const topK = parsedTopK;
 
   const store = new SqliteStore(dbPath);
   try {

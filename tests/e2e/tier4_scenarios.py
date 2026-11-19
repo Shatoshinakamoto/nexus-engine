@@ -321,7 +321,7 @@ def test_t4_05_dual_streaming_clients_and_secret_redaction(ctx: E2ETestContext) 
     assert s_oai == 200 and any("[DONE]" in l for l in lines_oai)
     assert s_oll == 200 and len(lines_oll) >= 1
 
-    db_dump = json.dumps(ctx.sqlite().query_all("SELECT * FROM tool_cards;"))
+    db_dump = json.dumps(ctx.sqlite().query_all("SELECT * FROM tool_cards;"), default=str)
     assert "sk-secret-999" not in db_dump
 
 

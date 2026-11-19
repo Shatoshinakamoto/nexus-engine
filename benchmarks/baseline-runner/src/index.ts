@@ -22,7 +22,11 @@ program
   .option('-m, --mode <mode>', 'Benchmark execution mode: mock or live', 'mock')
   .option('-o, --output <file>', 'Destination path for JSON benchmark report')
   .action(async (options) => {
-    const mode = options.mode === 'live' ? 'live' : 'mock';
+    if (options.mode !== 'mock' && options.mode !== 'live') {
+      console.error(`Fatal Error: Invalid --mode '${options.mode}'. Must be 'mock' or 'live'.`);
+      process.exit(1);
+    }
+    const mode = options.mode as 'mock' | 'live';
     console.log(`\n================================================================================`);
     console.log(`           NEXUS ENGINE: COMPARATIVE BASELINE RUNNER (F-02)                     `);
     console.log(`================================================================================`);

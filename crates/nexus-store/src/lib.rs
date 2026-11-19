@@ -481,17 +481,9 @@ fn estimate_memory_tokens(text: &str) -> usize {
     if trimmed.is_empty() {
         return 0;
     }
-    let mut total: usize = 0;
-    for chunk in trimmed.split_whitespace() {
-        let char_len = chunk.chars().count();
-        let t = if char_len <= 12 {
-            1
-        } else {
-            char_len.div_ceil(6)
-        };
-        total = total.saturating_add(t);
-    }
-    total.max(1)
+    let words = trimmed.split_whitespace().count();
+    let estimated = (words as f64 * 1.15).ceil() as usize;
+    estimated.max(1)
 }
 
 /// Sanitizes an arbitrary user or LLM search string into a safe FTS5 `MATCH`
