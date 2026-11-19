@@ -31,7 +31,7 @@ LABEL org.opencontainers.image.title="NEXUS Engine" \
       org.opencontainers.image.source="https://github.com/Shatoshinakamoto/nexus-engine"
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -52,21 +52,24 @@ COPY --from=rust /build/target/release/nexus-ir /usr/local/bin/nexus-ir
 COPY --from=rust /build/target/release/nexus-ternary /usr/local/bin/nexus-ternary
 
 COPY docs ./docs
-COPY README.md LICENSE-MIT LICENSE-APACHE ./
+COPY README.md LICENSE-MIT LICENSE-APACHE NOTICE ./
 COPY research ./research
+RUN python3 -m venv /opt/nexus-venv \
+    && /opt/nexus-venv/bin/pip install --no-cache-dir -r /app/research/weight-compiler/requirements.txt
 COPY scripts/run-proxy.sh scripts/run-proxy.sh
 
 # SECURITY: the service runs without root; only /data is writable state.
 RUN useradd --system --uid 10001 --home /app nexus \
     && mkdir -p /data \
-    && chown -R nexus:nexus /app /data
+    && chown -R nexus:nexus /app /data /opt/nexus-venv
 USER nexus
 
 ENV NEXUS_PROXY_HOST=0.0.0.0 \
     NEXUS_PROXY_PORT=11435 \
     NEXUS_OLLAMA_URL=http://127.0.0.1:11434 \
     NEXUS_DB_PATH=/data/nexus_state.db \
-    NODE_ENV=production
+    NODE_ENV=production \
+    PATH=/opt/nexus-venv/bin:$PATH
 
 VOLUME ["/data"]
 EXPOSE 11435
