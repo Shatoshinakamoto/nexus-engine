@@ -20,12 +20,24 @@ no framework.
 | **Public URL** | https://nexus-engine-docs-sigma.vercel.app |
 | Vercel project | `nexus-engine-docs` (`prj_fuJi1EdWcsxLApqKDO8DJn7CTUp2`) |
 | Team | `DBlockbuster` (`team_Wc7ZbPCm7zzqTDqOmv4JiICR`) |
-| Current deployment | `dpl_G9ZMEU4UDs1mNtixGV9LMCLMskNi` (READY, promoted to production) |
-| Deployment URL | https://nexus-engine-docs-bob7a7kl3-db-lockbuster.vercel.app |
+| Current deployment | `dpl_3rWBRz2ake76GUoBqKxSxbwW2CdB` (READY, promoted to production) |
+| Deployment URL | https://nexus-engine-docs-ll1ehwyyf-db-lockbuster.vercel.app |
 | Settings | framework `null`, build/install/output commands empty, deployment protection off |
 
-Verified end to end: `/`, `/styles.css` and `/main.js` all return the real
-content from the production alias.
+Verified end to end on the current deployment:
+
+- `list_deployment_files` reports the uploaded sha1 per file, and all five match
+  the working tree byte for byte
+  (`index.html 2dd47073…`, `styles.css bde0bb4e…`, `main.js 34b9532e…`,
+  `favicon.svg 29a799e6…`, `robots.txt 65990256…`).
+- `https://nexus-engine-docs-sigma.vercel.app/?cb=<n>` renders the current page:
+  twenty-one features, the **Desktop** section (`#desktop`), and the `M6` row in
+  the milestone table.
+
+Note: the production edge caches the document. A plain fetch of `/` right after a
+deploy can still return the previous page for a short while — append a query
+string to bypass it, and rely on the file hashes above rather than a single
+cached read when verifying a deploy.
 
 The second, automatically generated alias
 (`nexus-engine-docs-db-lockbuster.vercel.app`) still responds with the Vercel

@@ -39,6 +39,7 @@
         <a href="#architecture">Architecture</a>
         <a href="#quickstart">Quickstart</a>
         <a href="#features">Features</a>
+        <a href="#desktop">Desktop</a>
         <a href="#status">Status</a>
         <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
       </nav>
@@ -238,8 +239,8 @@ nexus-ternary matmul --rows 2 --cols 8 \
     <section id="features" class="section alt">
       <div class="wrap">
         <div class="section-head">
-          <h2>Twenty features, four layers</h2>
-          <p>Every feature is covered by the opaque-box E2E suite (234 tests, F-01…F-20).</p>
+          <h2>Twenty-one features, five layers</h2>
+          <p>F-01…F-20 are covered by the opaque-box E2E suite (234 tests); F-21, the desktop Command Center, ships its own 28-test suite.</p>
         </div>
 
         <div class="grid four">
@@ -269,6 +270,35 @@ nexus-ternary matmul --rows 2 --cols 8 \
       </div>
     </section>
 
+    <section id="desktop" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>A command center on your desktop</h2>
+          <p>F-21 — an Electron shell over the same HTTP contract, so the UI cannot drift from the engine.</p>
+        </div>
+
+        <div class="grid two">
+          <div class="card accent-teal">
+            <h3>What it does</h3>
+            <ul class="checks">
+              <li>Supervises <code>nexus-proxy</code>: <code>/health</code> readiness, bounded backoff restarts, live logs</li>
+              <li>Health, state summary, chat, tool execution, airlock ingest and workflows in one window</li>
+              <li>Sandboxed renderer, allow-listed IPC, loopback-only client, CSP <code>default-src 'none'</code></li>
+            </ul>
+            <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-app.md" rel="noopener">Architecture and security model →</a>
+          </div>
+
+          <div class="card accent-violet">
+            <h3>Run it</h3>
+            <pre><code>npm --prefix desktop install
+npm --prefix desktop start   # mock upstream by default
+npm --prefix desktop test    # 28 tests, no display needed
+npm --prefix desktop run dist  # AppImage / dmg / nsis</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="status" class="section">
       <div class="wrap">
         <div class="section-head">
@@ -287,6 +317,7 @@ nexus-ternary matmul --rows 2 --cols 8 \
                 <tr><td>M3</td><td>IR, ternary kernels, compiler</td><td><span class="ok">done</span></td></tr>
                 <tr><td>M4</td><td>Gateway, CLI, benchmarks, docs</td><td><span class="ok">done</span></td></tr>
                 <tr><td>M5</td><td>234-test E2E suite + hardening</td><td><span class="wip">in progress</span></td></tr>
+                <tr><td>M6</td><td>Desktop Command Center (F-21)</td><td><span class="ok">done</span></td></tr>
               </tbody>
             </table>
           </div>
