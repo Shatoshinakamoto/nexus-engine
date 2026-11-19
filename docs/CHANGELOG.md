@@ -10,9 +10,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - **Public-facing root README.md**: Project overview, architecture at a glance, quick-start commands, measured efficiency wins, and status table suitable for public release.
-- **End-user tutorial**: `docs/user-guide/getting-started.md` covering install, build, mock-mode proxy, real Ollama usage, CLI inspection, and troubleshooting.
-- **Agent Handoff**: `HANDOFF.md` summarizing current milestone status, work done in the latest session, and prioritized next actions for the next agent or human.
+- **End-user tutorials**:
+  - `docs/user-guide/getting-started.md` — install, build, mock/real proxy, CLI, troubleshooting.
+  - `docs/user-guide/using-with-clients.md` — Continue.dev, Open WebUI, curl, Python/OpenAI client examples.
+- **Developer convenience**:
+  - `scripts/run-proxy.sh` — simple launcher with sensible defaults and mock-mode support.
+  - `Makefile` — common targets (`build`, `release`, `proxy`, `mock-proxy`, `test-e2e-validate`, etc.).
+- **Agent Handoff**: `HANDOFF.md` summarizing current milestone status and prioritized next actions.
 - Updated `docs/README.md` to index the new user-guide section.
+
+### Known Issues
+- E2E harness (`tests/e2e/harness.py`) still contains hard-coded absolute paths from the original authoring environment. These must be made portable before reliable multi-machine / CI runs of the 234-test suite.
 
 ---
 
