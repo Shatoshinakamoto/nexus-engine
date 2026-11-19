@@ -37,7 +37,7 @@ curl -s localhost:11435/health
 With a real local model:
 
 ```bash
-docker compose --profile ollama up --build
+NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
 docker compose exec ollama ollama pull llama3.2
 ```
 
