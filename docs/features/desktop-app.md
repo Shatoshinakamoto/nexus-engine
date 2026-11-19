@@ -131,7 +131,32 @@ Guarantees enforced in code and covered by tests:
 | `graph-session.test.js` | 5 | op dispatch, error non-destructiveness, persistence, corrupt file |
 | `renderer.test.js` | 15 | id/HTML contract, tabs, scan, filter, search, plan, board, ops, payloads, settings |
 
-### Verification status (honest)
+## 7. Planned — “Tune for my device” workflow (N7 / M8)
+
+The desktop app is intended to let a user set a generation target such as 100
+output tokens/second for a selected model, including models ranging from 1B to
+600B parameters, then empirically find the best supported configuration for the
+user's actual hardware. This is a future workflow, **not a current capability**.
+
+The tuner will collect an opt-in local hardware profile, inspect model topology
+and quantization, ask for context length / quality tolerance / memory and latency
+limits, and run progressively more expensive benchmark rounds. Candidate settings
+will be restricted to working runtime features (quantization, KV cache, context,
+batch, thread count, GPU offload; later MoE expert routing and cluster placement).
+It will report repeated measured tok/s and variance alongside quality, TTFT,
+resource use, model/runtime hashes and configuration details, then require an
+explicit user action before applying a recommendation.
+
+A target-rate request is an objective, not a guarantee: the app must identify
+resource or architecture bottlenecks and return “not feasible on this device”
+when trials cannot meet the target within the user's quality/resource budget. A
+600B / 100 tok/s request is an important infeasibility test case, not a claim that
+ordinary hardware can achieve it. Estimates must be labelled separately from
+measured trials; benchmarks are local by default, opt-in, cancellable and
+resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadmap/NXLLM-ROADMAP.md)
+§6, N7.
+
+## 8. Verification status (honest)
 
 | Check | Status |
 | --- | --- |

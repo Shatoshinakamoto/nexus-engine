@@ -9,7 +9,7 @@ inside CI, so a feature that loses its docs or tests fails the build.
 | Feature | Scope | Milestone | Primary doc | Automated tests | Refs |
 |---|---|---|---|---|---|
 | F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/RELEASE-VALIDATION.md` | `tests/e2e/run_e2e.py` | 10 |
-| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
+| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / N7 planned extension | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
 | F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 12 |
 | F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
 | F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 12 |
@@ -29,8 +29,8 @@ inside CI, so a feature that loses its docs or tests fails the build.
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 6 |
 | F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/RELEASE-VALIDATION.md` | `tests/e2e/run_e2e.py` | 11 |
 | F-21 | Desktop Command Center (`desktop/`) | M6 | `docs/features/desktop-app.md` | `desktop/electron/test/proxy-client.test.js` | 17 |
-| F-22 | Model Discovery, Source Catalog & Conversion Planning (`desktop/*/src/lib/catalog.js`, `model-registry.js`) | M7 | `docs/features/desktop-app.md` | `desktop/electron/test/model-registry.test.js` | 4 |
-| F-23 | Swarm Topology Editor — MoE, Cluster & Routing (`desktop/*/src/lib/graph.js`, `graph-session.js`) | M7 | `docs/features/desktop-app.md` | `desktop/electron/test/graph.test.js` | 3 |
+| F-22 | Model Discovery, Source Catalog & Conversion Planning (`desktop/*/src/lib/catalog.js`, `model-registry.js`) | M7 | `docs/features/desktop-app.md` | `desktop/electron/test/model-registry.test.js` | 5 |
+| F-23 | Swarm Topology Editor — MoE, Cluster & Routing (`desktop/*/src/lib/graph.js`, `graph-session.js`) | M7 | `docs/features/desktop-app.md` | `desktop/electron/test/graph.test.js` | 6 |
 
 **Features tracked:** 23 · **HTTP routes:** 9 · **CLI commands:** 9
 

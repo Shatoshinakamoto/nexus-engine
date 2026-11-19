@@ -73,6 +73,7 @@ Everything above L2 is either shipped or scaffolded today. **L2 is the frontier.
 | L5 | Electron Command Center + 68 tests | ✅ shipped in this branch |
 | L5 | Tauri + React/TS shell | 🟡 scaffold, never compiled |
 | L5 | Model catalog, pull plans, swarm graph editor | ✅ implemented + tested (M7) |
+| L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | ⏳ planned (N7 / M8); no device tuner or real inference benchmark loop yet |
 | — | Vision (image encoder path) | ⛔ not implemented |
 
 ---
@@ -197,6 +198,89 @@ pull → inspect → convert → register → serve plan before doing anything.
 - Installers, auto-update, crash reporting off by default.
 - **Exit gate:** install → pick a model → chat with tools/images, offline.
 
+### N7 / M8 — Adaptive benchmark & user-targeted configuration (planned)
+
+**Product goal:** for any supported model size—from a 1B model to a claimed 600B
+model—the user can state a desired generation rate (for example, 100 output
+tokens/second), choose a quality tolerance and context length, and ask NEXUS to
+measure the machine and determine the best *actually runnable* settings. This is
+a measured optimizer and feasibility report, not a promise that arbitrary
+hardware can hit an arbitrary rate. A dense 600B model's weights, active work,
+memory bandwidth, architecture, quantization and available accelerators can make
+100 tokens/second physically out of reach; a MoE model's active parameters and
+expert placement change the estimate, but do not erase the underlying limits.
+
+**Inputs and constraints**
+
+- Opt-in local hardware profile: CPU model/cores and supported SIMD, RAM, GPU(s),
+  VRAM/unified memory, backend capabilities, and measured memory bandwidth where
+  practical. Label reported, detected and microbenchmarked values separately.
+- Selected model identity/hash, architecture, total and (for MoE) active
+  parameters, weight format/quantization, layer/KV topology, context target and
+  available runtime backends. Unknown metadata stays unknown, never guessed.
+- User objective: target output tokens/sec, acceptable quality delta, context
+  length, maximum memory use, TTFT/latency preference, run-time/energy budget,
+  and whether conversion or only runtime settings are allowed.
+
+**Search strategy**
+
+1. Run a low-cost resource preflight and analytic memory/roofline checks. Estimate
+   weight residency, KV-cache growth at the requested context, host/device
+   transfers and a clearly labelled optimistic throughput bound. Reject or mark
+   impossible configurations before loading a model when they exceed hard limits.
+2. Generate only backend-supported candidates: quantization/precision (where a
+   compatible model exists), KV-cache format, context/batch size, CPU threads,
+   GPU offload or layer split, MoE top-k/expert placement, and speculative
+   decoding only when a compatible draft model exists. Preserve the original
+   model; conversion candidates have an explicit quality budget and rollback.
+3. Use a staged, adaptive sweep: short warm-up and smoke test; coarse trials over
+   promising settings; repeat the finalists to estimate variance; then a longer
+   quality/evaluation run for the best feasible candidates. Use fixed prompts,
+   context, output length, seed where supported, runtime/model hashes, and
+   temperature/power-aware notes so runs can be compared fairly.
+4. Rank configurations on the user's actual objective—not raw peak speed alone:
+   meet target throughput if possible, stay within measured quality degradation,
+   memory and latency limits, then prefer stable results with headroom. Use
+   repeated medians and spread (p50/p95 or equivalent), not a lucky single run.
+5. If no candidate meets the request, report the best measured configuration,
+   the limiting resource(s), confidence/variance and nearest feasible target.
+   Offer explicit next options (smaller/quantized model, lower context, different
+   backend, additional accelerator/cluster); never silently relax quality limits
+   or label an estimate as a benchmark result.
+
+**Desktop experience:** add a Model/Runtime “Tune for my device” workflow with a
+user-entered target tokens/sec, context and quality budget; a preview of resource
+costs and estimated feasibility; cancellable progress across benchmark rounds;
+a results comparison table; and an explicit **Apply configuration** action.
+Expose the chosen settings in the runtime graph and save a reproducible report
+with model hash, hardware/software, all trial configs, warmups/repetitions,
+quality results, memory/thermal observations, achieved tok/s and the user's goal.
+Keep reports local by default; make benchmark generation resource-intensive only
+after explicit consent and allow cancellation/idle scheduling.
+
+**Delivery slices**
+
+- First extend the existing baseline runner to capture trustworthy live
+  generation metrics and versioned JSON reports (mock mode is not a performance
+  benchmark). This depends on N1's real-binary validation and an inference path.
+- Add host/model inventory and the estimator with unit-tested conservative
+  bounds; clearly mark estimated vs. measured values.
+- Add the bounded multi-round trial scheduler and safe stop conditions, then
+  connect it to the desktop UI and runtime graph. Begin with ordinary dense and
+  supported quantized models; add MoE placement/cluster tuning only when those
+  execution paths are real.
+- Validate on representative small, medium and large models and at least one
+  resource-constrained device; include an oversized target case (such as 600B /
+  100 tok/s) that correctly returns “not feasible on this profile” rather than
+  a fabricated success. Publish anonymized hardware-independent methodology and
+  reproducible reports, but never upload device details by default.
+
+**Exit gate:** repeated end-to-end trials choose a configuration that meets an
+explicit throughput target and quality/resource budgets on a supported test
+machine, and a deliberately infeasible target is rejected with an evidence-based
+explanation. No feature completion claim until real inference trials, quality
+checks and reproducible reports run in CI or a documented hardware test lane.
+
 ---
 
 ## 7. What the desktop app is for
@@ -209,6 +293,7 @@ pull → inspect → convert → register → serve plan before doing anything.
   backend and the OpenAI-compatible sink, then validate the graph before running.
 - **Chat** — talk to the proxy; tools and airlock are one click away.
 - **Overview / Settings** — supervisor state, logs, and preferences.
+- **Planned “Tune for my device”** — declare a target output tok/s and quality/resource budgets, run safe local benchmark rounds, compare measured configs, then explicitly apply one. This depends on a real inference runtime and remains unimplemented (N7 / M8).
 
 The Rust/Tauri shell exists so the same UI can ship ~10 MB instead of ~90 MB and
 call `nexus-ir` in-process instead of shelling out.

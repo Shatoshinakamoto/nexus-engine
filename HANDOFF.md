@@ -14,6 +14,7 @@ fixing whatever the E2E suite surfaces.
 | M5 – E2E Test Suite (234 tests) + hardening | 🔄 READY TO EXECUTE |
 | M6 – Desktop Command Center (`desktop/`) | ✅ DONE (68 node tests + coverage gate) |
 | M7 – Model catalog + swarm topology editor | 🔄 IN PROGRESS (F-22, F-23 shipped; GGUF ingestion pending) |
+| M8 – Adaptive device benchmark & target-rate tuner | ⏳ PLANNED (documented in N7; requires runnable inference + repeated hardware trials) |
 
 ---
 
@@ -46,6 +47,17 @@ fixing whatever the E2E suite surfaces.
 ---
 
 ## Exact next actions
+
+### Near-term product roadmap addition (planned, not implemented)
+
+- N7 / M8 specifies the adaptive local benchmark tuner: user-selected output
+  tok/s target, device/model profiling, bounded repeated trials, quality/resource
+  constraints, measured recommendations, and honest infeasibility reporting.
+- Do not implement the UI as if it can tune performance until a real inference
+  backend can run models and emit reproducible generation-quality metrics.
+- The 600B at 100 tok/s example is a feasibility test, not a speed commitment.
+  Start with working small/medium models, then validate on genuinely large/MoE
+  cases when those runtimes and hardware are available.
 
 ### 1. Bootstrap (one command)
 
