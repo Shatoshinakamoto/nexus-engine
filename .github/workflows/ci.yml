@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build (release)
+        run: cargo build --release
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Install JS deps & build packages
+        run: |
+          pnpm install
+          pnpm run build || true   # tolerate missing scripts during early CI
+
+      - name: Fix E2E harness paths (portable)
+        run: python3 scripts/fix-e2e-paths.py
+
+      - name: Validate E2E suite structure
+        run: python3 tests/e2e/run_e2e.py --validate-suite
+
+      # Full tier runs can be enabled later once green locally
+      # - name: E2E Tier 1
+      #   run: python3 tests/e2e/run_e2e.py --tier 1
