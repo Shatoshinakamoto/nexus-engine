@@ -15,6 +15,7 @@ import {
   buildOneLinePurpose,
   SqliteStore,
   McpHostPool,
+  buildStdioEnv,
 } from '../src/index.js';
 
 describe('SecretRedactor (CWE-532, OWASP ASVS V8.3)', () => {
@@ -67,6 +68,32 @@ describe('RateLimiter (CWE-400)', () => {
 
     // After window expires, requests should be permitted again
     assert.equal(limiter.checkLimit('srv1', now + 1100).allowed, true);
+  });
+});
+
+describe('Stdio MCP environment isolation (CWE-200)', () => {
+  it('should not inherit parent credentials or runtime injection variables', () => {
+    const childEnv = buildStdioEnv(
+      { NEXUS_SERVER_MODE: 'restricted' },
+      {
+        PATH: '/usr/bin',
+        HOME: '/home/test',
+        OPENAI_API_KEY: 'parent-secret',
+        AWS_SECRET_ACCESS_KEY: 'parent-aws-secret',
+        NODE_OPTIONS: '--require /tmp/injected.js',
+      },
+    );
+
+    assert.equal(childEnv.PATH, '/usr/bin');
+    assert.equal(childEnv.HOME, '/home/test');
+    assert.equal(childEnv.NEXUS_SERVER_MODE, 'restricted');
+    assert.equal('OPENAI_API_KEY' in childEnv, false);
+    assert.equal('AWS_SECRET_ACCESS_KEY' in childEnv, false);
+    assert.equal('NODE_OPTIONS' in childEnv, false);
+  });
+
+  it('should reject malformed environment override names', () => {
+    assert.throws(() => buildStdioEnv({ 'BAD=KEY': 'value' }), /Invalid stdio MCP environment/);
   });
 });
 
