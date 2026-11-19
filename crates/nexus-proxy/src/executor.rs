@@ -385,7 +385,7 @@ fn resolve_sandbox_path(root: &Path, requested: &str) -> Option<PathBuf> {
 }
 
 fn configured_filesystem_root() -> Option<PathBuf> {
-    std::env::var_os("NEXUS_FS_ROOT").map(PathBuf::from)
+    std::env::var_os("NEXUS_FS_ROOT").filter(|value| !value.is_empty()).map(PathBuf::from)
 }
 
 /// Provides genuine deterministic execution for common local and mock MCP tools.
@@ -514,13 +514,13 @@ mod filesystem_sandbox_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    fn test_root() -> PathBuf {
-        std::env::temp_dir().join(format!("nexus-fs-sandbox-{}", std::process::id()))
+    fn test_root(label: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("nexus-fs-sandbox-{}-{label}", std::process::id()))
     }
 
     #[test]
     fn filesystem_path_resolution_stays_inside_configured_root() {
-        let root = test_root();
+        let root = test_root("inside");
         fs::create_dir_all(&root).expect("create sandbox root");
         fs::write(root.join("allowed.txt"), "safe").expect("write sandbox fixture");
 
@@ -535,7 +535,7 @@ mod filesystem_sandbox_tests {
 
     #[test]
     fn filesystem_path_resolution_rejects_absolute_paths_outside_root() {
-        let root = test_root();
+        let root = test_root("outside");
         fs::create_dir_all(&root).expect("create sandbox root");
 
         let outside = std::env::temp_dir().join(format!("nexus-outside-{}.txt", std::process::id()));
