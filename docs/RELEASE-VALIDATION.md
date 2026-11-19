@@ -153,15 +153,16 @@ binaries on tag `v*` and publishes a GitHub release with generated notes.
 
 ```bash
 docker build -t nexus-engine:local .
-docker run --rm -p 127.0.0.1:11435:11435 \
+docker run -d --rm --name nexus-engine-ci -p 127.0.0.1:11435:11435 \
   -e NEXUS_MOCK_OLLAMA=1 nexus-engine:local
 
 # in another shell
-curl -s localhost:11435/health
-curl -s localhost:11435/api/tags
+curl --fail localhost:11435/health
+curl --fail localhost:11435/api/tags
 docker exec nexus-engine-ci nexus-ir --help
 docker exec nexus-engine-ci nexus-ternary --help
 docker exec nexus-engine-ci python -c "import numpy, scipy, safetensors"
+docker stop nexus-engine-ci
 ```
 
 Or the full stack:
