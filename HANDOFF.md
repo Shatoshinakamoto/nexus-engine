@@ -19,6 +19,7 @@ is still pending; do not mark the project release-ready until test evidence is r
 - Hardened stdio MCP process spawning: child processes inherit only platform essentials and explicitly configured variables, not the full parent environment; added regression tests for secret and `NODE_OPTIONS` isolation.
 - Fixed MCP call argument handling: authorized tool calls now receive original arguments (including legitimate credentials); redaction remains on returned output so model context does not receive secret values.
 - Tightened tool execution: calls now require a connected server and a discovered/registered tool before rate limiting, bounding limiter state to the finite registered tool set.
+- Sandboxed proxy filesystem read/list adapters under opt-in `NEXUS_FS_ROOT`; no host FS access by default, canonical containment blocks traversal/symlink escapes. E2E harness sets the repo root explicitly. Write/delete adapter responses are simulations, not disk mutations.
 - Added `docs/user-guide/deployment-and-security.md` and linked it from the public docs.
 - Updated the release runbook and changelog to match the corrected behavior.
 - **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. GitHub Actions status must be checked after commits.
@@ -124,7 +125,8 @@ inspect DB/logs, fix the implementation — not the test).
    inspection, and kernels, not text generation.
 5. **WGPU falls back to CPU SIMD** on machines without an adapter. That is a
    supported path, not a skipped test.
-6. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
+7. **Track 1 integration gap:** the Rust `/nexus/tools/execute` route still uses deterministic mock/local adapters for non-virtual tools; the TypeScript MCP Gateway is an embeddable library and is not yet hosted/bridged into the Rust proxy. Complete and test that bridge before advertising end-to-end live MCP execution.
+8. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
 
 ---
 
