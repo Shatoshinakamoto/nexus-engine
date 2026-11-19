@@ -110,7 +110,7 @@ curl -s localhost:11435/health
 - [ ] `cargo audit` output recorded in `docs/SECURITY-LOG.md`
 - [ ] `npm audit --omit=dev` output recorded
 - [ ] No secrets or `.env` files committed
-- [ ] `grep -rn antigravity .` returns only the historical fixer script
+- [ ] `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' .` returns no results
 - [ ] License files present and referenced by README and `Cargo.toml`
 
 ---
