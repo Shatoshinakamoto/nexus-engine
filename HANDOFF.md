@@ -1,8 +1,22 @@
 # NEXUS Engine — Agent Handoff Notes
 
 **Last updated**: 2026-11-19
-**Status**: Scaffolding is complete. The only remaining work is executing M5 and
-fixing whatever the E2E suite surfaces.
+**Status**: Antigravity's scaffolding branch has been fast-forwarded into `main`.
+The release docs, CI, container and packaging fixes are committed. M5 execution
+is still pending; do not mark the project release-ready until test evidence is recorded.
+
+## Latest maintainer pass (2026-11-19)
+
+- Fast-forwarded `main` to the Antigravity branch commit `112097c4a34778ed4d29f9f422cb4c91c15f94f2` (one commit ahead, no main-only commits to reconcile).
+- Corrected `Dockerfile` to copy the actual `nexus-ternary` Cargo binary target.
+- Corrected CI binary staging to require `nexus-proxy`, `nexus-ir`, and `nexus-ternary`; a missing binary now fails staging.
+- Corrected release archives to include the real ternary executable and license/NOTICE files.
+- Changed the default Compose mode to deterministic mock mode; real Ollama requires `NEXUS_MOCK_OLLAMA=0`.
+- Added `docs/user-guide/deployment-and-security.md` and linked it from the public docs.
+- Updated the release runbook and changelog to match the corrected behavior.
+- **Verification status:** repository changes were made through GitHub. This environment did not run Cargo, npm, Docker, or the 234 E2E cases locally. Do not report these changes as runtime-tested. GitHub Actions status must be checked after commits.
+
+---
 
 ---
 
@@ -30,7 +44,7 @@ fixing whatever the E2E suite surfaces.
 - `scripts/run-proxy.sh` — proxy launcher (mock or real Ollama).
 - `Makefile` — `install build release proxy mock-proxy test test-rust test-js
   validate e2e e2e-tier1..4 e2e-report fmt lint audit docker-build docker-run`.
-- Portable E2E harness paths (`NEXUS_E2E_SCRATCH`, dynamic `REPO_ROOT`).
+- Portable E2E harness paths (`NEXUS_E2E_SCRATCH`, dynamic `REPO_ROOT`); no per-machine path edit should be required.
 
 ### Release assets
 - `Dockerfile` (multi-stage, non-root, healthcheck) + `docker-compose.yml`
@@ -103,9 +117,7 @@ inspect DB/logs, fix the implementation — not the test).
    inspection, and kernels, not text generation.
 5. **WGPU falls back to CPU SIMD** on machines without an adapter. That is a
    supported path, not a skipped test.
-6. **CI in this sandbox could not run** (GitHub Actions runs stayed queued), so
-   the pipeline itself is unverified end-to-end. The first CI run is the first
-   real check of the Rust build; treat its output as authoritative.
+6. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all seven jobs (Rust, JS, validation, and four E2E tiers) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
 
 ---
 
