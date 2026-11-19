@@ -71,6 +71,22 @@ describe('RateLimiter (CWE-400)', () => {
 });
 
 describe('AllowListEnforcer (CWE-284, CWE-863)', () => {
+  it('should deny every server when no server allow-list is configured', () => {
+    const enforcer = new AllowListEnforcer();
+
+    assert.equal(enforcer.isServerAllowed('github'), false);
+    assert.equal(enforcer.isToolAllowed('github', 'read_file'), false);
+  });
+
+  it('should allow tools only inside explicitly approved servers', () => {
+    const enforcer = new AllowListEnforcer(['github']);
+
+    assert.equal(enforcer.isServerAllowed('github'), true);
+    assert.equal(enforcer.isServerAllowed('malicious_srv'), false);
+    assert.equal(enforcer.isToolAllowed('github', 'read_file'), true);
+    assert.equal(enforcer.isToolAllowed('malicious_srv', 'read_file'), false);
+  });
+
   it('should deny unlisted servers and tools', () => {
     const enforcer = new AllowListEnforcer(['github', 'fs'], ['github:read_file', 'fs:list_dir']);
 
