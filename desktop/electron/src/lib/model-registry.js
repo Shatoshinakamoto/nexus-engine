@@ -2,7 +2,7 @@
  * File: desktop/electron/src/lib/model-registry.js
  * Purpose: Discover model files already on disk, classify their format, and
  *          produce the inventory the Models page renders.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-30 (Desktop Command Center) - docs/features/desktop-app.md
  *
  * Security:
  *  - Read-only: the registry never writes, moves or deletes a model file.

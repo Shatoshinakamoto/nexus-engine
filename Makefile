@@ -17,7 +17,7 @@ SHELL := /usr/bin/env bash
 help:
 	@echo "NEXUS Engine – common targets"
 	@echo ""
-	@echo "  make install          – npm install workspace dependencies"
+	@echo "  make install          – npm ci workspace dependencies"
 	@echo "  make build            – cargo build (debug)"
 	@echo "  make release          – cargo build --release"
 	@echo "  make proxy            – run nexus-proxy (real Ollama)"
@@ -43,7 +43,7 @@ help:
 	@echo "  make clean-e2e        – remove local E2E scratch + reports"
 
 install:
-	npm install --no-audit --no-fund
+	npm ci --no-audit --no-fund
 
 build:
 	cargo build

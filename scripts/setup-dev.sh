@@ -40,7 +40,7 @@ info "Python: $(python3 --version)"
 # Node workspaces
 # ---------------------------------------------------------------------------
 info "Installing Node workspace dependencies"
-npm install --no-audit --no-fund
+npm ci --no-audit --no-fund
 
 info "Building TypeScript packages"
 npm run build

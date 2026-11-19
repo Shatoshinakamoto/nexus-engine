@@ -1,7 +1,7 @@
 /**
  * File: test/supervisor.test.js
  * Purpose: Lifecycle tests for the nexus-proxy supervisor (spawn, readiness, restarts, logs, shutdown).
- * Scope: F-21 (Desktop Command Center) - see docs/features/desktop-app.md
+ * Scope: F-29 (Desktop Command Center) - see docs/features/desktop-app.md
  */
 
 'use strict';

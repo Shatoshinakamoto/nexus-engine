@@ -1,8 +1,15 @@
-# NEXUS Command Center — `desktop/`
+# NEXUS Command Center — desktop shells and Studio
 
-One product, two shells. Both render the same five sections — **Overview,
-Models, Swarm graph, Chat, Settings** — over the same `nexus-proxy` HTTP
-contract, so the UI can never drift from the engine.
+The `desktop/` umbrella keeps the requested Electron/Rust split. A separate
+`packages/nexus-desktop` Studio implementation also exists in the integrated
+repository; it is a parallel surface, not yet merged into the two-shell shared
+contract below. Avoid claiming feature parity among all three until the
+integration milestone is verified.
+
+The Electron and `desktop/rust` shells target the same five sections —
+**Overview, Models, Swarm graph, Chat, Settings** — over the `nexus-proxy`
+contract. `packages/nexus-desktop` adds a broader standalone Studio prototype and
+Tauri scaffold, with its own API and tests.
 
 ```
 desktop/
@@ -22,12 +29,17 @@ desktop/
 
 | | `desktop/electron` | `desktop/rust` |
 | --- | --- | --- |
-| Status | **Shipped / tested** — 68 automated tests green | **Scaffold** — code written, not yet compiled here |
+| Status | **Shipped / logic-tested** — 68 automated tests green | **Scaffold** — code written, not yet compiled here |
 | Runtime | Electron 33 (Chromium + Node) | Tauri 2 (system WebView + Rust) |
 | Frontend | Vanilla ES2022, no build step | React 18 + TypeScript + Vite |
 | Process control | `child_process` supervisor in `src/lib/supervisor.js` | `std::process::Command` commands in `src/main.rs` |
 | Bundle size | ~90 MB baseline | ~10 MB baseline (system WebView) |
 | Distribution | AppImage / dmg / nsis via `electron-builder` | AppImage / dmg / nsis via `tauri-bundler` |
+
+`packages/nexus-desktop` is a separate loopback Studio implementation with its
+own server/API and Tauri scaffold. It is not yet wired into this two-shell
+contract; see [`docs/features/desktop-app.md`](../docs/features/desktop-app.md)
+(F-27) for its status and boundaries.
 
 Why keep both: the Electron build ships now, the Tauri build is the long-term
 target for a smaller footprint and a Rust-native backend that can call

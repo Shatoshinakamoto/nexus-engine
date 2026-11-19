@@ -3,7 +3,7 @@
  * Purpose: Authoritative, single-document editor state for the swarm graph.
  *          The renderer never mutates a graph directly; it sends operations and
  *          receives a new immutable snapshot plus validation.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-31 (Desktop Command Center) - docs/features/desktop-app.md
  */
 
 'use strict';

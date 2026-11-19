@@ -1,44 +1,36 @@
 # Configuration Reference: Environment Variables
 
-- **Document Path**: `docs/configuration/environment-variables.md`
-- **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Configuration Documentation)
+This page documents environment variables read by the Rust proxy and its launchers.
+Gateway security settings are constructor options, not process environment variables; see
+[the MCP server configuration guide](./mcp-servers.md).
 
----
+## Proxy environment variables
 
-## Environment Variables (read by code today)
+| Variable | Default | Description |
+|---|---|---|
+| `NEXUS_PROXY_HOST` | `127.0.0.1` | Address the proxy binds to. Keep loopback for local use. |
+| `NEXUS_PROXY_PORT` | `11435` | TCP port for the proxy. |
+| `NEXUS_OLLAMA_URL` | `http://127.0.0.1:11434` | Upstream Ollama base URL. In Compose's Ollama profile, the service URL is `http://ollama:11434`. |
+| `NEXUS_DB_PATH` | `./nexus_state.db` | SQLite state database path. |
+| `NEXUS_FS_ROOT` | unset (filesystem tools disabled) | Explicit sandbox root for the proxy's local filesystem read/list adapter. Canonical path checks reject traversal and symlink escapes. |
+| `NEXUS_MOCK_OLLAMA` | `0` (native) / `1` (Compose default) | Enables deterministic mock responses. Accepts `1/0`, `true/false`, `yes/no`, or `on/off`. Invalid values cause startup to fail. |
+| `NEXUS_TOKEN_BUDGET` | `2048` | Active prompt/working-memory token budget. |
+| `NEXUS_AIRLOCK_THRESHOLD` | `250` | Tool output threshold above which the Airlock archives the payload. |
+| `NEXUS_TOP_K_TOOLS` | `5` | Maximum number of ToolCards routed per turn. |
 
-| Variable | Default | Component | Behaviour |
-|---|---|---|---|
-| `NEXUS_DB_PATH` | `./nexus_state.db` | `nexus-store`, `nexus-proxy`, `mcp-gateway`, `nexus-cli` | SQLite state file path. Also accepted as `--db-path`. |
-| `NEXUS_PROXY_HOST` | `127.0.0.1` | `nexus-proxy` | Bind address. Loopback by default (`--host` overrides). |
-| `NEXUS_PROXY_PORT` | `11435` | `nexus-proxy` | Listener port (`--port` overrides). |
-| `NEXUS_OLLAMA_URL` | `http://127.0.0.1:11434` | `nexus-proxy` | Upstream Ollama base URL (`--ollama-url` overrides). |
-| `NEXUS_MOCK_OLLAMA` | `false` | `nexus-proxy` | Enables the deterministic mock upstream. Accepts `1/0/true/false`; `--mock-ollama[=true|false]` overrides. |
-| `NEXUS_TOKEN_BUDGET` | `2048` | `nexus-proxy` | Prompt packing token budget (`--token-budget`). |
-| `NEXUS_AIRLOCK_THRESHOLD` | `250` | `nexus-proxy`, `nexus-airlock` | Token count above which tool output is intercepted (`--airlock-threshold`). Interception is strictly `> threshold`. |
-| `NEXUS_TOP_K_TOOLS` | `5` | `nexus-proxy` | Maximum ToolCards routed per turn (`--top-k-tools`). |
-| `NEXUS_PROXY_URL` | `http://127.0.0.1:11435` | `nexus-cli` | Proxy base URL used by `nexus-cli status` and remote commands. |
-| `NEXUS_ALLOWED_SERVERS` | *(unset)* | `mcp-gateway`, `nexus-cli` | Comma-separated allow-list of MCP server names. `MCP_ALLOWED_SERVERS` is accepted as a fallback. |
-| `NEXUS_E2E_SCRATCH` | `<repo>/scratch/e2e_runs` | `tests/e2e` | Root directory for E2E scratch databases, fixtures, and logs. |
-| `RUST_LOG` | *(unset)* | `nexus-proxy` | Standard tracing filter (`info`, `debug`, …). |
+Command-line flags take precedence over the corresponding host, port, upstream URL,
+and database-path environment defaults. The launcher `scripts/run-proxy.sh` translates
+these environment variables into explicit command-line flags.
 
-## Reserved / planned variables
+## MCP Gateway security options
 
-These names are documented in design material but are **not read by the
-current code**. Setting them has no effect; do not rely on them for behaviour.
+The MCP Gateway currently receives its security settings through the
+`GatewaySecurityOptions` constructor argument, not through environment variables:
 
-| Variable | Intended purpose |
-|---|---|
-| `NEXUS_WORKING_MEMORY_BUDGET` | Per-session working-memory word budget (today configured in `PackerConfig`). |
-| `NEXUS_RATE_LIMIT_PER_MINUTE` | Gateway-wide rate limit (today configured per-request in the MCP gateway API). |
-| `NEXUS_REDACT_SECRETS` | Toggle for the gateway redactor (today always on). |
+- `allowedServers` and `allowedTools` configure server/tool allow-lists.
+- `rateLimitPerMinute` configures per-server/tool throttling.
+- `redactSecrets` enables or disables secret scrubbing (enabled by default).
 
-## Precedence
-
-```text
-command-line flag  >  environment variable  >  built-in default
-```
-
-The wrapper scripts (`scripts/run-proxy.sh`, `scripts/setup-dev.sh`) translate
-`NEXUS_*` variables into explicit flags, so both invocation styles behave
-identically.
+Do not assume variables such as `NEXUS_RATE_LIMIT_PER_MINUTE` or
+`NEXUS_REDACT_SECRETS` are active. They are not wired as process environment
+variables in this version.

@@ -2,7 +2,7 @@
  * File: test/graph-session.test.js
  * Purpose: The authoritative editor session: operation dispatch, snapshots,
  *          error reporting, rename/reset, and JSON persistence.
- * Scope: F-23 (Swarm topology editor) - docs/features/desktop-app.md
+ * Scope: F-31 (Swarm topology editor) - docs/features/desktop-app.md
  */
 
 'use strict';

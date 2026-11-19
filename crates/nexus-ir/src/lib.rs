@@ -27,6 +27,18 @@ use thiserror::Error;
 /// memory exhaustion (`CWE-400`).
 pub const MAX_SAFETENSORS_HEADER_LEN: u64 = 100 * 1024 * 1024;
 
+/// Maximum allowable GGUF KV entry count (`CWE-400`).
+pub const MAX_GGUF_KV_COUNT: usize = 1_000_000;
+
+/// Maximum allowable GGUF tensor count (`CWE-400`).
+pub const MAX_GGUF_TENSOR_COUNT: usize = 1_000_000;
+
+/// Maximum allowable GGUF array elements (`CWE-400`).
+pub const MAX_GGUF_ARRAY_LEN: u64 = 16_777_216;
+
+/// Maximum allowable GGUF alignment value in bytes (`CWE-400`).
+pub const MAX_GGUF_ALIGNMENT: usize = 1 << 20;
+
 /// Errors emitted by the `nexus-ir` parser and routing engine.
 #[derive(Debug, Error)]
 pub enum NexusIrError {
@@ -112,6 +124,35 @@ impl AttentionTopology {
     }
 }
 
+/// Optional extended architecture metadata extracted from GGUF KV pairs or safetensors layout
+/// covering Dense Transformers, Sparse MoE, and Mamba/SSM models.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchitectureProfile {
+    /// Model architecture family (e.g., `"llama"`, `"qwen2"`, `"mixtral"`, `"mamba"`, `"jamba"`).
+    pub model_family: String,
+    /// Tensor data alignment in bytes (`general.alignment`, defaults to 32 for GGUF).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alignment: Option<usize>,
+    /// Total number of MoE experts (`*.expert_count`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expert_count: Option<usize>,
+    /// Number of active experts routed per token (`*.expert_used_count`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expert_used_count: Option<usize>,
+    /// Mamba/SSM depthwise causal conv1d kernel width (`*.ssm.conv_kernel`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_conv_kernel: Option<usize>,
+    /// Mamba/SSM inner expanded dimension (`*.ssm.inner_size`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_inner_size: Option<usize>,
+    /// Mamba/SSM recurrent state dimension (`*.ssm.state_size`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_state_size: Option<usize>,
+    /// Mamba/SSM time-step projection rank (`*.ssm.time_step_rank`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssm_time_step_rank: Option<usize>,
+}
+
 /// Metadata description of a single tensor inside the model file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TensorInfo {
@@ -119,7 +160,7 @@ pub struct TensorInfo {
     pub name: String,
     /// Dimension vector of parameter array.
     pub shape: Vec<usize>,
-    /// Data type representation (e.g. `F32`, `F16`, `I8`, `Q4_0`).
+    /// Data type representation (e.g. `F32`, `F16`, `I8`, `Q4_0`, `Q4_K`, `Q6_K`, `Q8_0`).
     pub dtype: String,
     /// Row-major array element strides.
     pub strides: Vec<usize>,
@@ -161,6 +202,9 @@ pub struct NexusIrManifest {
     pub sparsity_masks: BTreeMap<String, serde_json::Value>,
     /// Paged concept blocks for dynamic micro-routing.
     pub paged_blocks: Vec<PagedBlock>,
+    /// Optional extended architecture metadata (family, alignment, MoE, SSM).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub architecture_profile: Option<ArchitectureProfile>,
 }
 
 /// Routing decision output produced by the CPU Lookahead Router ($L_0 - L_3$).
@@ -427,6 +471,47 @@ fn parse_safetensors(data: &[u8], file_size: u64) -> Result<NexusIrManifest, Nex
     let topology = AttentionTopology::new(num_layers, num_q_heads, num_kv_heads, head_dim);
     let (sparsity_masks, paged_blocks) = generate_concept_blocks(num_layers, &tensors);
 
+    // Detect optional MoE / SSM / explicit architecture metadata in safetensors.
+    let meta_family = metadata_obj
+        .and_then(|m| m.get("architecture").or_else(|| m.get("model_type")))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let has_moe = tensors
+        .iter()
+        .any(|t| t.name.contains("experts.") || t.name.contains("block_sparse_moe"));
+    let has_ssm = tensors.iter().any(|t| {
+        t.name.contains(".ssm.")
+            || t.name.ends_with(".A_log")
+            || t.name.ends_with(".a_log")
+            || t.name.contains(".mixer.in_proj")
+            || t.name.contains(".mamba.in_proj")
+    });
+    let architecture_profile = if meta_family.is_some() || has_moe || has_ssm {
+        let model_family = meta_family.unwrap_or_else(|| {
+            if has_ssm && tensors.iter().any(|t| t.name.contains("q_proj")) {
+                "jamba".to_string()
+            } else if has_ssm {
+                "mamba".to_string()
+            } else if has_moe {
+                "mixtral".to_string()
+            } else {
+                "llama".to_string()
+            }
+        });
+        Some(ArchitectureProfile {
+            model_family,
+            alignment: None,
+            expert_count: None,
+            expert_used_count: None,
+            ssm_conv_kernel: None,
+            ssm_inner_size: None,
+            ssm_state_size: None,
+            ssm_time_step_rank: None,
+        })
+    } else {
+        None
+    };
+
     Ok(NexusIrManifest {
         source_format: "safetensors".to_string(),
         file_size_bytes: file_size,
@@ -434,7 +519,67 @@ fn parse_safetensors(data: &[u8], file_size: u64) -> Result<NexusIrManifest, Nex
         tensors,
         sparsity_masks,
         paged_blocks,
+        architecture_profile,
     })
+}
+
+/// Maps all 31 standard GGML tensor type IDs (`0..=35`) to `(name, block_elements, block_bytes)`.
+///
+/// Unknown IDs return `("UNKNOWN", 1, 2)` rather than panicking so malformed or future
+/// files degrade safely (`CWE-20`).
+pub fn ggml_type_spec(ggml_type: u32) -> (&'static str, usize, usize) {
+    match ggml_type {
+        0 => ("F32", 1, 4),
+        1 => ("F16", 1, 2),
+        2 => ("Q4_0", 32, 18),
+        3 => ("Q4_1", 32, 20),
+        6 => ("Q5_0", 32, 22),
+        7 => ("Q5_1", 32, 24),
+        8 => ("Q8_0", 32, 34),
+        9 => ("Q8_1", 32, 36),
+        10 => ("Q2_K", 256, 84),
+        11 => ("Q3_K", 256, 110),
+        12 => ("Q4_K", 256, 144),
+        13 => ("Q5_K", 256, 176),
+        14 => ("Q6_K", 256, 210),
+        15 => ("Q8_K", 256, 292),
+        16 => ("IQ2_XXS", 256, 66),
+        17 => ("IQ2_XS", 256, 74),
+        18 => ("IQ3_XXS", 256, 98),
+        19 => ("IQ1_S", 256, 50),
+        20 => ("IQ4_NL", 32, 18),
+        21 => ("IQ3_S", 256, 110),
+        22 => ("IQ2_S", 256, 82),
+        23 => ("IQ4_XS", 256, 136),
+        24 => ("I8", 1, 1),
+        25 => ("I16", 1, 2),
+        26 => ("I32", 1, 4),
+        27 => ("I64", 1, 8),
+        28 => ("F64", 1, 8),
+        29 => ("IQ1_M", 256, 56),
+        30 => ("BF16", 1, 2),
+        34 => ("TQ1_0", 256, 54),
+        35 => ("TQ2_0", 256, 66),
+        _ => ("UNKNOWN", 1, 2),
+    }
+}
+
+/// Computes exact GGML tensor byte length using checked arithmetic (`CWE-190`).
+fn ggml_tensor_byte_length(dims: &[usize], ggml_type: u32) -> Result<u64, NexusIrError> {
+    let (_, block_elems, block_bytes) = ggml_type_spec(ggml_type);
+    let num_elements = dims.iter().try_fold(1usize, |acc, &d| {
+        acc.checked_mul(d)
+            .ok_or_else(|| NexusIrError::CorruptModel("Tensor element count overflow".into()))
+    })?;
+    let blocks = if block_elems == 1 {
+        num_elements
+    } else {
+        num_elements.div_ceil(block_elems)
+    };
+    let bytes = blocks
+        .checked_mul(block_bytes)
+        .ok_or_else(|| NexusIrError::CorruptModel("Tensor byte length overflow".into()))?;
+    Ok(bytes as u64)
 }
 
 /// Safely parses `.gguf` (v2 and v3) binary headers.
@@ -463,8 +608,17 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
         });
     }
 
-    let tensor_count = u64::from_le_bytes(data[8..16].try_into().unwrap()) as usize;
-    let kv_count = u64::from_le_bytes(data[16..24].try_into().unwrap()) as usize;
+    let tensor_count_u64 = u64::from_le_bytes(data[8..16].try_into().unwrap());
+    let kv_count_u64 = u64::from_le_bytes(data[16..24].try_into().unwrap());
+
+    // SECURITY: Cap tensor and KV counts to prevent uncontrolled allocation/CPU loops (CWE-400).
+    if tensor_count_u64 > MAX_GGUF_TENSOR_COUNT as u64 || kv_count_u64 > MAX_GGUF_KV_COUNT as u64 {
+        return Err(NexusIrError::CorruptModel(format!(
+            "GGUF header counts exceed safety limits (tensors={tensor_count_u64}, kv={kv_count_u64})"
+        )));
+    }
+    let tensor_count = tensor_count_u64 as usize;
+    let kv_count = kv_count_u64 as usize;
 
     let mut cursor = 24usize;
 
@@ -473,6 +627,41 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
     let mut num_kv_heads = 0usize;
     let mut embedding_length = 0usize;
     let mut head_dim = 0usize;
+
+    let mut alignment: Option<usize> = None;
+    let mut model_family: Option<String> = None;
+    let mut expert_count: Option<usize> = None;
+    let mut expert_used_count: Option<usize> = None;
+    let mut ssm_conv_kernel: Option<usize> = None;
+    let mut ssm_inner_size: Option<usize> = None;
+    let mut ssm_state_size: Option<usize> = None;
+    let mut ssm_time_step_rank: Option<usize> = None;
+
+    let mut record_uint_kv = |key: &str, val: usize| {
+        if key == "general.alignment" && val > 0 && val <= MAX_GGUF_ALIGNMENT {
+            alignment = Some(val);
+        } else if key.ends_with(".block_count") {
+            num_layers = val;
+        } else if key.ends_with(".attention.head_count") {
+            num_q_heads = val;
+        } else if key.ends_with(".attention.head_count_kv") {
+            num_kv_heads = val;
+        } else if key.ends_with(".embedding_length") {
+            embedding_length = val;
+        } else if key.ends_with(".expert_count") {
+            expert_count = Some(val);
+        } else if key.ends_with(".expert_used_count") {
+            expert_used_count = Some(val);
+        } else if key.ends_with(".ssm.conv_kernel") {
+            ssm_conv_kernel = Some(val);
+        } else if key.ends_with(".ssm.inner_size") {
+            ssm_inner_size = Some(val);
+        } else if key.ends_with(".ssm.state_size") {
+            ssm_state_size = Some(val);
+        } else if key.ends_with(".ssm.time_step_rank") {
+            ssm_time_step_rank = Some(val);
+        }
+    };
 
     // Read KV pairs
     for _ in 0..kv_count {
@@ -483,85 +672,68 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
         cursor = new_cursor;
 
         match val_type {
-            // UINT8
-            0 => {
-                cursor = cursor.checked_add(1).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
+            // UINT8 | INT8 | BOOL
+            0 | 1 | 7 => {
+                cursor = advance_checked(data, cursor, 1)?;
             }
-            // INT8
-            1 => {
-                cursor = cursor.checked_add(1).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
-            }
-            // UINT16
-            2 => {
-                cursor = cursor.checked_add(2).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
-            }
-            // INT16
-            3 => {
-                cursor = cursor.checked_add(2).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
+            // UINT16 | INT16
+            2 | 3 => {
+                cursor = advance_checked(data, cursor, 2)?;
             }
             // UINT32
             4 => {
                 let (val, new_cursor) = read_u32(data, cursor)?;
                 cursor = new_cursor;
-                if key.ends_with(".block_count") {
-                    num_layers = val as usize;
-                } else if key.ends_with(".attention.head_count") {
-                    num_q_heads = val as usize;
-                } else if key.ends_with(".attention.head_count_kv") {
-                    num_kv_heads = val as usize;
-                } else if key.ends_with(".embedding_length") {
-                    embedding_length = val as usize;
-                }
+                record_uint_kv(&key, val as usize);
             }
             // INT32
             5 => {
-                cursor = cursor.checked_add(4).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
+                let (val, new_cursor) = read_u32(data, cursor)?;
+                cursor = new_cursor;
+                let signed = val as i32;
+                if signed >= 0 {
+                    record_uint_kv(&key, signed as usize);
+                }
             }
             // FLOAT32
             6 => {
-                cursor = cursor.checked_add(4).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
-            }
-            // BOOL
-            7 => {
-                cursor = cursor.checked_add(1).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
+                cursor = advance_checked(data, cursor, 4)?;
             }
             // STRING
             8 => {
-                let (_s, new_cursor) = read_gguf_string(data, cursor)?;
+                let (s, new_cursor) = read_gguf_string(data, cursor)?;
                 cursor = new_cursor;
+                if key == "general.architecture" {
+                    model_family = Some(s);
+                }
             }
             // ARRAY
             9 => {
-                let (_elem_type, new_cursor) = read_u32(data, cursor)?;
+                let (elem_type, new_cursor) = read_u32(data, cursor)?;
                 cursor = new_cursor;
                 let (arr_len, new_cursor) = read_u64(data, cursor)?;
                 cursor = new_cursor;
-                // Skip array elements based on elem_type
+                // SECURITY: Bound array lengths to prevent CPU exhaustion (CWE-400).
+                if arr_len > MAX_GGUF_ARRAY_LEN {
+                    return Err(NexusIrError::CorruptModel(format!(
+                        "GGUF array length {arr_len} exceeds limit {MAX_GGUF_ARRAY_LEN}"
+                    )));
+                }
                 for _ in 0..arr_len {
-                    cursor = skip_gguf_elem(data, cursor, _elem_type)?;
+                    cursor = skip_gguf_elem(data, cursor, elem_type)?;
                 }
             }
             // UINT64
             10 => {
                 let (val, new_cursor) = read_u64(data, cursor)?;
                 cursor = new_cursor;
-                if key.ends_with(".block_count") {
-                    num_layers = val as usize;
-                } else if key.ends_with(".attention.head_count") {
-                    num_q_heads = val as usize;
-                } else if key.ends_with(".attention.head_count_kv") {
-                    num_kv_heads = val as usize;
-                } else if key.ends_with(".embedding_length") {
-                    embedding_length = val as usize;
+                if let Ok(v) = usize::try_from(val) {
+                    record_uint_kv(&key, v);
                 }
             }
-            // INT64
-            11 => {
-                cursor = cursor.checked_add(8).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
-            }
-            // FLOAT64
-            12 => {
-                cursor = cursor.checked_add(8).ok_or(NexusIrError::CorruptModel("Offset overflow".into()))?;
+            // INT64 | FLOAT64
+            11 | 12 => {
+                cursor = advance_checked(data, cursor, 8)?;
             }
             other => {
                 return Err(NexusIrError::CorruptModel(format!(
@@ -577,7 +749,7 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
     }
 
     // Read tensor infos
-    let mut raw_tensors = Vec::new();
+    let mut raw_tensors = Vec::with_capacity(tensor_count.min(4096));
     let mut detected_max_layer = 0usize;
 
     for _ in 0..tensor_count {
@@ -586,12 +758,20 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
 
         let (n_dims, new_cursor) = read_u32(data, cursor)?;
         cursor = new_cursor;
+        // SECURITY: Bound tensor rank to prevent pathological loops/allocations (CWE-400).
+        if n_dims > 16 {
+            return Err(NexusIrError::CorruptModel(format!(
+                "Tensor '{name}' has excessive rank {n_dims}"
+            )));
+        }
 
-        let mut dims = Vec::new();
+        let mut dims = Vec::with_capacity(n_dims as usize);
         for _ in 0..n_dims {
             let (dim, new_cursor) = read_u64(data, cursor)?;
             cursor = new_cursor;
-            dims.push(dim as usize);
+            let dim_usize = usize::try_from(dim)
+                .map_err(|_| NexusIrError::CorruptModel("Tensor dimension exceeds usize".into()))?;
+            dims.push(dim_usize);
         }
 
         let (ggml_type, new_cursor) = read_u32(data, cursor)?;
@@ -609,22 +789,21 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
         raw_tensors.push((name, dims, ggml_type, rel_offset));
     }
 
-    // Data alignment in GGUF defaults to 32 bytes
-    let alignment = 32usize;
+    // Data alignment in GGUF defaults to 32 bytes unless overridden by `general.alignment`.
+    let eff_alignment = alignment.unwrap_or(32);
     let header_end = cursor;
-    let pad = (alignment - (header_end % alignment)) % alignment;
-    let data_section_start = (header_end + pad) as u64;
+    let pad = (eff_alignment - (header_end % eff_alignment)) % eff_alignment;
+    let data_section_start = header_end
+        .checked_add(pad)
+        .ok_or_else(|| NexusIrError::CorruptModel("GGUF data section offset overflow".into()))?
+        as u64;
 
-    let mut tensors = Vec::new();
+    let mut tensors = Vec::with_capacity(raw_tensors.len());
     for (name, dims, ggml_type, rel_offset) in raw_tensors {
-        let byte_offset = data_section_start.saturating_add(rel_offset);
-        let num_elements: usize = dims.iter().product();
-        let bytes_per_elem = match ggml_type {
-            0 => 4, // F32
-            1 => 2, // F16
-            _ => 2,
-        };
-        let byte_length = (num_elements.saturating_mul(bytes_per_elem)) as u64;
+        let byte_offset = data_section_start
+            .checked_add(rel_offset)
+            .ok_or_else(|| NexusIrError::CorruptModel("GGUF tensor offset overflow".into()))?;
+        let byte_length = ggml_tensor_byte_length(&dims, ggml_type)?;
 
         if byte_offset > file_size {
             return Err(NexusIrError::TensorOutOfBounds {
@@ -634,19 +813,13 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
             });
         }
 
-        let dtype = match ggml_type {
-            0 => "F32",
-            1 => "F16",
-            _ => "Q",
-        }
-        .to_string();
-
+        let (dtype_name, _, _) = ggml_type_spec(ggml_type);
         let strides = compute_row_major_strides(&dims);
 
         tensors.push(TensorInfo {
             name,
             shape: dims,
-            dtype,
+            dtype: dtype_name.to_string(),
             strides,
             byte_offset,
             byte_length,
@@ -673,6 +846,30 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
     let topology = AttentionTopology::new(num_layers, num_q_heads, num_kv_heads, head_dim);
     let (sparsity_masks, paged_blocks) = generate_concept_blocks(num_layers, &tensors);
 
+    let has_extended = model_family.is_some()
+        || alignment.is_some()
+        || expert_count.is_some()
+        || expert_used_count.is_some()
+        || ssm_conv_kernel.is_some()
+        || ssm_inner_size.is_some()
+        || ssm_state_size.is_some()
+        || ssm_time_step_rank.is_some();
+
+    let architecture_profile = if has_extended {
+        Some(ArchitectureProfile {
+            model_family: model_family.unwrap_or_else(|| "unknown".to_string()),
+            alignment,
+            expert_count,
+            expert_used_count,
+            ssm_conv_kernel,
+            ssm_inner_size,
+            ssm_state_size,
+            ssm_time_step_rank,
+        })
+    } else {
+        None
+    };
+
     Ok(NexusIrManifest {
         source_format: format!("gguf_v{}", version),
         file_size_bytes: file_size,
@@ -680,57 +877,56 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
         tensors,
         sparsity_masks,
         paged_blocks,
+        architecture_profile,
     })
 }
 
-fn read_u32(data: &[u8], cursor: usize) -> Result<(u32, usize), NexusIrError> {
-    if cursor + 4 > data.len() {
+fn advance_checked(data: &[u8], cursor: usize, n: usize) -> Result<usize, NexusIrError> {
+    let end = cursor
+        .checked_add(n)
+        .ok_or_else(|| NexusIrError::CorruptModel("Offset overflow".into()))?;
+    if end > data.len() {
         return Err(NexusIrError::TruncatedFile {
             size: data.len() as u64,
-            min_required: (cursor + 4) as u64,
+            min_required: end as u64,
         });
     }
-    let val = u32::from_le_bytes(data[cursor..cursor + 4].try_into().unwrap());
-    Ok((val, cursor + 4))
+    Ok(end)
+}
+
+fn read_u32(data: &[u8], cursor: usize) -> Result<(u32, usize), NexusIrError> {
+    let end = advance_checked(data, cursor, 4)?;
+    let val = u32::from_le_bytes(data[cursor..end].try_into().unwrap());
+    Ok((val, end))
 }
 
 fn read_u64(data: &[u8], cursor: usize) -> Result<(u64, usize), NexusIrError> {
-    if cursor + 8 > data.len() {
-        return Err(NexusIrError::TruncatedFile {
-            size: data.len() as u64,
-            min_required: (cursor + 8) as u64,
-        });
-    }
-    let val = u64::from_le_bytes(data[cursor..cursor + 8].try_into().unwrap());
-    Ok((val, cursor + 8))
+    let end = advance_checked(data, cursor, 8)?;
+    let val = u64::from_le_bytes(data[cursor..end].try_into().unwrap());
+    Ok((val, end))
 }
 
 fn read_gguf_string(data: &[u8], cursor: usize) -> Result<(String, usize), NexusIrError> {
-    let (len, mut next_cursor) = read_u64(data, cursor)?;
-    let len = len as usize;
-    if next_cursor + len > data.len() {
-        return Err(NexusIrError::TruncatedFile {
-            size: data.len() as u64,
-            min_required: (next_cursor + len) as u64,
-        });
-    }
-    let s = std::str::from_utf8(&data[next_cursor..next_cursor + len])
+    let (len_u64, next_cursor) = read_u64(data, cursor)?;
+    let len = usize::try_from(len_u64)
+        .map_err(|_| NexusIrError::CorruptModel("GGUF string length exceeds usize".into()))?;
+    let end = advance_checked(data, next_cursor, len)?;
+    let s = std::str::from_utf8(&data[next_cursor..end])
         .map_err(|e| NexusIrError::CorruptModel(format!("Invalid UTF-8 in GGUF string: {}", e)))?
         .to_string();
-    next_cursor += len;
-    Ok((s, next_cursor))
+    Ok((s, end))
 }
 
 fn skip_gguf_elem(data: &[u8], cursor: usize, elem_type: u32) -> Result<usize, NexusIrError> {
     match elem_type {
-        0 | 1 | 7 => Ok(cursor + 1),
-        2 | 3 => Ok(cursor + 2),
-        4 | 5 | 6 => Ok(cursor + 4),
+        0 | 1 | 7 => advance_checked(data, cursor, 1),
+        2 | 3 => advance_checked(data, cursor, 2),
+        4..=6 => advance_checked(data, cursor, 4),
         8 => {
             let (_s, new_cursor) = read_gguf_string(data, cursor)?;
             Ok(new_cursor)
         }
-        10 | 11 | 12 => Ok(cursor + 8),
+        10..=12 => advance_checked(data, cursor, 8),
         _ => Err(NexusIrError::CorruptModel(format!(
             "Unsupported array element type {}",
             elem_type
@@ -910,7 +1106,12 @@ mod tests {
                 byte_offset: 128,
                 byte_length: 256,
             }],
+            architecture_profile: None,
         };
+
+        // Ensure `architecture_profile` is omitted from JSON when None for strict backwards compatibility.
+        let json_str = serde_json::to_string(&manifest).unwrap();
+        assert!(!json_str.contains("architecture_profile"));
 
         let res = route_manifest(&manifest, "coding").unwrap();
         assert!(res.active_parameter_ratio >= 0.02 && res.active_parameter_ratio <= 0.15);
@@ -920,6 +1121,125 @@ mod tests {
         match err {
             NexusIrError::InvalidDomain(d) => assert_eq!(d, "astrophysics"),
             _ => panic!("Expected InvalidDomain error"),
+        }
+    }
+
+    fn push_gguf_str(buf: &mut Vec<u8>, s: &str) {
+        buf.extend_from_slice(&(s.len() as u64).to_le_bytes());
+        buf.extend_from_slice(s.as_bytes());
+    }
+
+    fn push_kv_u32(buf: &mut Vec<u8>, key: &str, val: u32) {
+        push_gguf_str(buf, key);
+        buf.extend_from_slice(&4u32.to_le_bytes()); // UINT32
+        buf.extend_from_slice(&val.to_le_bytes());
+    }
+
+    fn push_kv_str(buf: &mut Vec<u8>, key: &str, val: &str) {
+        push_gguf_str(buf, key);
+        buf.extend_from_slice(&8u32.to_le_bytes()); // STRING
+        push_gguf_str(buf, val);
+    }
+
+    fn push_tensor_info(buf: &mut Vec<u8>, name: &str, dims: &[u64], ggml_type: u32, offset: u64) {
+        push_gguf_str(buf, name);
+        buf.extend_from_slice(&(dims.len() as u32).to_le_bytes());
+        for &d in dims {
+            buf.extend_from_slice(&d.to_le_bytes());
+        }
+        buf.extend_from_slice(&ggml_type.to_le_bytes());
+        buf.extend_from_slice(&offset.to_le_bytes());
+    }
+
+    #[test]
+    fn test_gguf_quantized_types_and_custom_alignment() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(b"GGUF");
+        buf.extend_from_slice(&3u32.to_le_bytes()); // version 3
+        buf.extend_from_slice(&4u64.to_le_bytes()); // 4 tensors
+        buf.extend_from_slice(&6u64.to_le_bytes()); // 6 KV pairs
+
+        push_kv_str(&mut buf, "general.architecture", "mixtral");
+        push_kv_u32(&mut buf, "general.alignment", 64);
+        push_kv_u32(&mut buf, "mixtral.block_count", 2);
+        push_kv_u32(&mut buf, "mixtral.attention.head_count", 8);
+        push_kv_u32(&mut buf, "mixtral.expert_count", 8);
+        push_kv_u32(&mut buf, "mixtral.expert_used_count", 2);
+
+        // Tensors: Q4_0 (256 elems = 8*18=144B), Q4_K (512 elems = 2*144=288B),
+        //          Q6_K (256 elems = 210B), Q8_0 (64 elems = 2*34=68B)
+        push_tensor_info(&mut buf, "blk.0.attn_q.weight", &[256], 2, 0);
+        push_tensor_info(&mut buf, "blk.0.ffn_gate.0.weight", &[512], 12, 192);
+        push_tensor_info(&mut buf, "blk.0.ffn_down.0.weight", &[256], 14, 512);
+        push_tensor_info(&mut buf, "output.weight", &[64], 8, 768);
+
+        let pad = (64 - (buf.len() % 64)) % 64;
+        buf.resize(buf.len() + pad, 0);
+        let data_start = buf.len() as u64;
+        buf.resize(buf.len() + 1024, 0);
+
+        let manifest = parse_gguf(&buf, buf.len() as u64).unwrap();
+        assert_eq!(manifest.tensors.len(), 4);
+        assert_eq!(manifest.tensors[0].dtype, "Q4_0");
+        assert_eq!(manifest.tensors[0].byte_length, 144);
+        assert_eq!(manifest.tensors[0].byte_offset, data_start);
+        assert_eq!(manifest.tensors[0].byte_offset % 64, 0);
+
+        assert_eq!(manifest.tensors[1].dtype, "Q4_K");
+        assert_eq!(manifest.tensors[1].byte_length, 288);
+
+        assert_eq!(manifest.tensors[2].dtype, "Q6_K");
+        assert_eq!(manifest.tensors[2].byte_length, 210);
+
+        assert_eq!(manifest.tensors[3].dtype, "Q8_0");
+        assert_eq!(manifest.tensors[3].byte_length, 68);
+
+        let profile = manifest.architecture_profile.expect("expected architecture_profile");
+        assert_eq!(profile.model_family, "mixtral");
+        assert_eq!(profile.alignment, Some(64));
+        assert_eq!(profile.expert_count, Some(8));
+        assert_eq!(profile.expert_used_count, Some(2));
+    }
+
+    #[test]
+    fn test_gguf_ssm_metadata_extraction() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(b"GGUF");
+        buf.extend_from_slice(&3u32.to_le_bytes());
+        buf.extend_from_slice(&1u64.to_le_bytes()); // 1 tensor
+        buf.extend_from_slice(&6u64.to_le_bytes()); // 6 KV pairs
+
+        push_kv_str(&mut buf, "general.architecture", "mamba");
+        push_kv_u32(&mut buf, "mamba.block_count", 4);
+        push_kv_u32(&mut buf, "mamba.ssm.conv_kernel", 4);
+        push_kv_u32(&mut buf, "mamba.ssm.inner_size", 128);
+        push_kv_u32(&mut buf, "mamba.ssm.state_size", 16);
+        push_kv_u32(&mut buf, "mamba.ssm.time_step_rank", 8);
+
+        push_tensor_info(&mut buf, "blk.0.ssm_a", &[16, 128], 0, 0);
+        let pad = (32 - (buf.len() % 32)) % 32;
+        buf.resize(buf.len() + pad + 8192, 0);
+
+        let manifest = parse_gguf(&buf, buf.len() as u64).unwrap();
+        let profile = manifest.architecture_profile.expect("expected SSM profile");
+        assert_eq!(profile.model_family, "mamba");
+        assert_eq!(profile.ssm_conv_kernel, Some(4));
+        assert_eq!(profile.ssm_inner_size, Some(128));
+        assert_eq!(profile.ssm_state_size, Some(16));
+        assert_eq!(profile.ssm_time_step_rank, Some(8));
+    }
+
+    #[test]
+    fn test_all_31_ggml_types_mapped() {
+        let ids = [
+            0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+            25, 26, 27, 28, 29, 30, 34, 35,
+        ];
+        assert_eq!(ids.len(), 31);
+        for id in ids {
+            let (name, be, bb) = ggml_type_spec(id);
+            assert_ne!(name, "UNKNOWN", "GGML id {id} should be known");
+            assert!(be >= 1 && bb >= 1);
         }
     }
 }

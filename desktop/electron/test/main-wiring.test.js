@@ -2,7 +2,7 @@
  * File: test/main-wiring.test.js
  * Purpose: Boots src/main.js against a stub `electron` module to prove the
  *          window, tray, menu and IPC wiring exist and stay locked down.
- * Scope: F-21 (Desktop Command Center) - see docs/features/desktop-app.md
+ * Scope: F-29 (Desktop Command Center) - see docs/features/desktop-app.md
  */
 
 'use strict';

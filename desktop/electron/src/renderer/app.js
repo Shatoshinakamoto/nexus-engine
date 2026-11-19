@@ -3,7 +3,7 @@
  * Purpose: Renderer controller for the NEXUS Command Center. Five sections —
  *          Overview, Models, Swarm graph, Chat, Settings — all driven through
  *          the allow-listed `window.nexus` bridge. No network, no Node.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-29 (Desktop Command Center) - docs/features/desktop-app.md
  */
 
 'use strict';

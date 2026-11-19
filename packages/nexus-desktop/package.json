@@ -1,0 +1,22 @@
+{
+  "name": "@nexus-engine/nexus-desktop",
+  "version": "0.1.0",
+  "description": "NexusEngineLLM Desktop Studio loopback Web-UI server, hardware profiler, and standalone Tauri v2 shell scaffold",
+  "main": "dist/server.js",
+  "types": "dist/server.d.ts",
+  "bin": {
+    "nexus-desktop": "dist/index.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/index.js 2>/dev/null || true",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npx tsx --test tests/*.test.ts",
+    "start": "node dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3"
+  }
+}

@@ -1,0 +1,287 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/main.rs
+// Purpose: CLI entrypoint for `nexus-runtime` providing three subcommands:
+//          `run` (direct autoregressive inference), `serve` (OpenAI/Ollama
+//          HTTP/SSE server on loopback 127.0.0.1:11436), and `bench` (real
+//          measured TTFT, tok/s, active parameter %, KV/SSM footprint, JSON).
+// Inputs/Outputs: Reads `.nexus` model paths and CLI flags; writes streamed
+//                 generated text or JSON telemetry to stdout.
+// Trust Boundaries: Untrusted CLI arguments, prompt strings, and `.nexus` files.
+// Security Controls:
+//   - NIST SP 800-53 SC-7 (Boundary Protection): Defaults `serve` to loopback
+//     `127.0.0.1:11436`.
+//   - OWASP ASVS L2 V5.1 (Input Validation): Validates prompt bounds, sampling
+//     params, and model paths (`CWE-22`, `CWE-400`).
+// Dependencies: `clap`, `tokio`, `serde_json`, `nexus_runtime`.
+// =============================================================================
+
+use clap::{Parser, Subcommand};
+use nexus_runtime::{
+    serve_runtime, GenParams, NexusEngine, ServerConfig, DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES,
+    DEFAULT_PORT,
+};
+use std::io::{self, Write};
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "nexus-runtime",
+    version,
+    about = "NEXUS Engine native zero-copy .nexus v1 inference runtime and OpenAI/Ollama HTTP/SSE server"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Debug, Subcommand)]
+enum Commands {
+    /// Run autoregressive inference directly on a `.nexus` v1 model file.
+    Run {
+        /// Path to the compiled `.nexus` model file.
+        model: PathBuf,
+        /// Input prompt text.
+        #[arg(long)]
+        prompt: String,
+        /// Maximum new tokens to generate.
+        #[arg(long, default_value_t = 32)]
+        max_tokens: usize,
+        /// Sampling temperature (`0.0` for deterministic greedy argmax).
+        #[arg(long, default_value_t = 0.0)]
+        temp: f32,
+        /// Top-k sampling cutoff.
+        #[arg(long, default_value_t = 40)]
+        top_k: usize,
+        /// Top-p (nucleus) sampling cutoff.
+        #[arg(long, default_value_t = 0.9)]
+        top_p: f32,
+        /// Repetition penalty (`1.0` disables).
+        #[arg(long, default_value_t = 1.0)]
+        repetition_penalty: f32,
+        /// Deterministic sampling seed.
+        #[arg(long, default_value_t = 42)]
+        seed: u64,
+        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        #[arg(long)]
+        ram_budget_mb: Option<u64>,
+        /// Output full generation result and telemetry as JSON.
+        #[arg(long, default_value_t = false)]
+        json: bool,
+    },
+
+    /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
+    Serve {
+        /// Directory containing `.nexus` model files.
+        #[arg(long, default_value = "./models")]
+        models_dir: PathBuf,
+        /// Host IP address to bind (default loopback 127.0.0.1, NIST SC-7).
+        #[arg(long, default_value = DEFAULT_HOST)]
+        host: String,
+        /// TCP port to listen on.
+        #[arg(long, default_value_t = DEFAULT_PORT)]
+        port: u16,
+        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        #[arg(long)]
+        ram_budget_mb: Option<u64>,
+    },
+
+    /// Benchmark genuine TTFT, throughput (tok/s), active parameter ratio, and memory state.
+    Bench {
+        /// Path to the compiled `.nexus` model file.
+        model: PathBuf,
+        /// Number of tokens to generate during benchmark.
+        #[arg(long, default_value_t = 32)]
+        tokens: usize,
+        /// Prompt text for prefill + generation.
+        #[arg(long, default_value = "NEXUS engine benchmark")]
+        prompt: String,
+        /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
+        #[arg(long)]
+        ram_budget_mb: Option<u64>,
+        /// Deterministic sampling seed.
+        #[arg(long, default_value_t = 42)]
+        seed: u64,
+        /// Emit machine-readable JSON benchmark report.
+        #[arg(long, default_value_t = false)]
+        json: bool,
+    },
+}
+
+#[tokio::main]
+async fn main() -> ExitCode {
+    let cli = Cli::parse();
+    match dispatch(cli).await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
+    match cli.command {
+        Commands::Run {
+            model,
+            prompt,
+            max_tokens,
+            temp,
+            top_k,
+            top_p,
+            repetition_penalty,
+            seed,
+            ram_budget_mb,
+            json,
+        } => {
+            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            let params = GenParams {
+                max_tokens,
+                temperature: temp,
+                top_k,
+                top_p,
+                repetition_penalty,
+                seed,
+                stop_sequences: Vec::new(),
+            };
+            let result = if json {
+                engine.generate(&prompt, &params, |_, _| true)?
+            } else {
+                let mut stdout = io::stdout();
+                let res = engine.generate(&prompt, &params, |_, piece| {
+                    let _ = write!(stdout, "{piece}");
+                    let _ = stdout.flush();
+                    true
+                })?;
+                writeln!(stdout)?;
+                res
+            };
+
+            if json {
+                println!("{}", serde_json::to_string_pretty(&result)?);
+            } else {
+                eprintln!(
+                    "[nexus-runtime] prompt_tokens={} generated_tokens={} ttft_ms={:.2} tok/s={:.2} active_ratio={:.3} kv_bytes={} ssm_bytes={} simd={}",
+                    result.prompt_tokens,
+                    result.generated_tokens,
+                    result.ttft_ms,
+                    result.tokens_per_sec,
+                    result.active_param_ratio,
+                    result.kv_cache_bytes,
+                    result.ssm_state_bytes,
+                    engine.hardware().active_simd,
+                );
+            }
+            Ok(())
+        }
+
+        Commands::Serve {
+            models_dir,
+            host,
+            port,
+            ram_budget_mb,
+        } => {
+            eprintln!(
+                "[nexus-runtime] listening on http://{host}:{port} (models_dir={})",
+                models_dir.display()
+            );
+            serve_runtime(ServerConfig {
+                host,
+                port,
+                models_dir,
+                ram_budget_mb,
+                max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+            })
+            .await
+        }
+
+        Commands::Bench {
+            model,
+            tokens,
+            prompt,
+            ram_budget_mb,
+            seed,
+            json,
+        } => {
+            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            let params = GenParams {
+                max_tokens: tokens,
+                temperature: 0.0,
+                top_k: 40,
+                top_p: 0.9,
+                repetition_penalty: 1.0,
+                seed,
+                stop_sequences: Vec::new(),
+            };
+            let res = engine.generate(&prompt, &params, |_, _| true)?;
+            let m = engine.manifest();
+            let tier = engine.tier_plan();
+            let hw = engine.hardware();
+
+            let report = serde_json::json!({
+                "model": model.display().to_string(),
+                "architecture_kind": format!("{:?}", m.architecture.kind),
+                "family": m.architecture.family,
+                "quant_policy": m.source.quant_policy,
+                "compression_ratio": m.conversion_report.compression_ratio,
+                "mean_cosine_similarity": m.conversion_report.mean_cosine_similarity,
+                "file_size_bytes": engine.file().file_size(),
+                "disk_footprint_bytes": tier.disk_footprint_bytes,
+                "estimated_ram_footprint_bytes": tier.estimated_ram_footprint_bytes,
+                "pinned_layers": tier.pinned_layers,
+                "streamed_layers": tier.streamed_layers,
+                "gpu_layers": tier.gpu_layers,
+                "simd": hw.active_simd,
+                "cpu_logical_cores": hw.cpu_logical_cores,
+                "prompt_tokens": res.prompt_tokens,
+                "generated_tokens": res.generated_tokens,
+                "ttft_ms": res.ttft_ms,
+                "total_ms": res.total_ms,
+                "tokens_per_sec": res.tokens_per_sec,
+                "active_param_ratio": res.active_param_ratio,
+                "experts_evaluated": res.experts_evaluated,
+                "experts_skipped": res.experts_skipped,
+                "kv_cache_bytes": res.kv_cache_bytes,
+                "ssm_state_bytes": res.ssm_state_bytes,
+            });
+
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                println!("NEXUS Runtime Benchmark");
+                println!("  Model:            {}", model.display());
+                println!(
+                    "  Architecture:     {:?} ({})",
+                    m.architecture.kind, m.architecture.family
+                );
+                println!(
+                    "  Quant Policy:     {} ({:.2}x compression, cos={:.4})",
+                    m.source.quant_policy,
+                    m.conversion_report.compression_ratio,
+                    m.conversion_report.mean_cosine_similarity
+                );
+                println!("  SIMD Backend:     {}", hw.active_simd);
+                println!(
+                    "  Tiering:          pinned={} streamed={} gpu={}",
+                    tier.pinned_layers, tier.streamed_layers, tier.gpu_layers
+                );
+                println!(
+                    "  Tokens:           prompt={} generated={}",
+                    res.prompt_tokens, res.generated_tokens
+                );
+                println!("  TTFT:             {:.2} ms", res.ttft_ms);
+                println!("  Throughput:       {:.2} tok/s", res.tokens_per_sec);
+                println!("  Active Ratio:     {:.3}", res.active_param_ratio);
+                println!(
+                    "  MoE Experts:      evaluated={} skipped={}",
+                    res.experts_evaluated, res.experts_skipped
+                );
+                println!(
+                    "  Memory State:     kv_cache={} B, ssm_state={} B",
+                    res.kv_cache_bytes, res.ssm_state_bytes
+                );
+            }
+            Ok(())
+        }
+    }
+}

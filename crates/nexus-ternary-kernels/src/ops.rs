@@ -1,0 +1,721 @@
+// =============================================================================
+// File: crates/nexus-ternary-kernels/src/ops.rs
+// Purpose: Track 2 neural inference math primitives for Transformer, Sparse MoE,
+//          and Mamba/SSM execution (RMSNorm, RoPE, Softmax, SiLU, Softplus,
+//          SwiGLU, GQA Attention with KV-cache, MoE Top-k Routing, F32/F16/
+//          Q8_0/Q4_0 matrix-vector products).
+// Inputs/Outputs: Operates on bounded slices of FP32 activations and quantized
+//                 weight byte buffers (including zero-copy `memmap2` slices).
+// Trust Boundaries: Untrusted model weight slices and dimension metadata.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Information Input Validation).
+//   - NIST SP 800-218 PW.4 (Memory Safe Systems Programming).
+//   - CWE-125 / CWE-787 (Out-of-bounds Read/Write prevention): Explicit length
+//     and shape validation before indexing or SIMD dispatch.
+//   - CWE-190 (Integer Overflow): Checked arithmetic on matrix dimensions.
+//   - CWE-369 (Divide By Zero prevention): Safe epsilon/zero guards in norms,
+//     softmax, GQA scaling, and MoE probability renormalization.
+// Dependencies: `crate::simd`, `crate::TernaryError`.
+// =============================================================================
+
+use crate::simd::{dot_f32_dispatch, matvec_f16_dispatch, matvec_q8_0_dispatch};
+use crate::TernaryError;
+
+/// Converts an IEEE 754 binary16 (`f16`) bit pattern to `f32`.
+///
+/// Handles zeros, subnormals, normal numbers, infinities, and NaNs accurately.
+///
+/// # Security
+/// Pure bit-level conversion with no unsafe memory access (`CWE-125`).
+#[inline]
+pub fn f16_to_f32(h: u16) -> f32 {
+    let sign = ((h >> 15) & 1) as u32;
+    let exp = ((h >> 10) & 0x1f) as u32;
+    let man = (h & 0x3ff) as u32;
+    let bits = if exp == 0 {
+        if man == 0 {
+            sign << 31
+        } else {
+            // Normalize binary16 subnormal into binary32 normal representation.
+            let mut e = 127 - 15 + 1;
+            let mut m = man;
+            while (m & 0x400) == 0 {
+                m <<= 1;
+                e -= 1;
+            }
+            (sign << 31) | ((e as u32) << 23) | ((m & 0x3ff) << 13)
+        }
+    } else if exp == 31 {
+        (sign << 31) | (0xff << 23) | (man << 13)
+    } else {
+        (sign << 31) | ((exp + 127 - 15) << 23) | (man << 13)
+    };
+    f32::from_bits(bits)
+}
+
+/// Converts an `f32` value to IEEE 754 binary16 (`f16`) using round-to-nearest-even.
+///
+/// # Security
+/// Pure bit-level conversion; clamps overflow cleanly to binary16 infinity (`CWE-190`).
+#[inline]
+pub fn f32_to_f16(f: f32) -> u16 {
+    let x = f.to_bits();
+    let sign = ((x >> 16) & 0x8000) as u16;
+    let exp = ((x >> 23) & 0xff) as i32;
+    let man = x & 0x7f_ffff;
+    if exp == 0xff {
+        return sign | 0x7c00 | if man != 0 { 0x200 } else { 0 };
+    }
+    let e = exp - 127 + 15;
+    if e >= 31 {
+        return sign | 0x7c00;
+    }
+    if e <= 0 {
+        if e < -10 {
+            return sign;
+        }
+        let m = man | 0x80_0000;
+        let shift = (14 - e) as u32;
+        let mut h = (m >> shift) as u16;
+        let rem = m & ((1 << shift) - 1);
+        let half = 1 << (shift - 1);
+        if rem > half || (rem == half && (h & 1) == 1) {
+            h = h.wrapping_add(1);
+        }
+        return sign | h;
+    }
+    let mut h = sign | ((e as u16) << 10) | ((man >> 13) as u16);
+    let rem = man & 0x1fff;
+    if rem > 0x1000 || (rem == 0x1000 && (h & 1) == 1) {
+        h = h.wrapping_add(1);
+    }
+    h
+}
+
+/// Computes the SiLU (Swish) activation: `x * sigmoid(x) = x / (1 + exp(-x))`.
+#[inline]
+pub fn silu(x: f32) -> f32 {
+    x / (1.0 + (-x).exp())
+}
+
+/// Computes the numerically stable Softplus activation: `ln(1 + exp(x))`.
+///
+/// Avoids floating-point overflow for large positive inputs (`x > 20.0`) and
+/// underflow loss for large negative inputs (`x < -20.0`).
+#[inline]
+pub fn softplus(x: f32) -> f32 {
+    if x > 20.0 {
+        x
+    } else if x < -20.0 {
+        x.exp()
+    } else {
+        (1.0 + x.exp()).ln()
+    }
+}
+
+/// Computes element-wise SwiGLU activation: `out[i] = silu(gate[i]) * up[i]`.
+///
+/// # Security
+/// Validates exact slice length parity before element access (`CWE-125` / `CWE-787`).
+pub fn swiglu_elementwise(gate: &[f32], up: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+    if gate.len() != up.len() {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: gate.len(),
+            found: up.len(),
+        });
+    }
+    if out.len() != gate.len() {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: gate.len(),
+            found: out.len(),
+        });
+    }
+    for i in 0..gate.len() {
+        out[i] = silu(gate[i]) * up[i];
+    }
+    Ok(())
+}
+
+/// Applies Root Mean Square Layer Normalization (RMSNorm):
+/// `out[i] = (x[i] / sqrt(mean(x^2) + eps)) * weight[i]`.
+///
+/// # Security
+/// - CWE-125 / CWE-787: Validates `x.len() == weight.len() == out.len()` and non-empty input.
+/// - CWE-369: Guards against division by zero via `eps.max(1e-12)`.
+pub fn rmsnorm(x: &[f32], weight: &[f32], eps: f32, out: &mut [f32]) -> Result<(), TernaryError> {
+    if x.is_empty() {
+        return Err(TernaryError::ZeroDimensions { rows: 0, cols: 0 });
+    }
+    if weight.len() != x.len() {
+        return Err(TernaryError::WeightLengthMismatch {
+            expected: x.len(),
+            found: weight.len(),
+        });
+    }
+    if out.len() != x.len() {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: x.len(),
+            found: out.len(),
+        });
+    }
+
+    let mut sum_sq = 0.0f64;
+    for &v in x {
+        let vf = v as f64;
+        sum_sq += vf * vf;
+    }
+    // SECURITY: Clamp epsilon to positive floor to prevent division by zero (CWE-369).
+    let safe_eps = (eps as f64).max(1e-12);
+    let inv_rms = (1.0 / ((sum_sq / (x.len() as f64)) + safe_eps).sqrt()) as f32;
+
+    for i in 0..x.len() {
+        out[i] = x[i] * inv_rms * weight[i];
+    }
+    Ok(())
+}
+
+/// Applies numerically stable softmax in-place over `logits`.
+///
+/// # Security
+/// Safe on empty slices and non-finite edge cases; avoids division by zero (`CWE-369`).
+pub fn softmax_inplace(logits: &mut [f32]) {
+    if logits.is_empty() {
+        return;
+    }
+    let max_val = logits
+        .iter()
+        .copied()
+        .fold(f32::NEG_INFINITY, |a, b| a.max(b));
+    let mut sum = 0.0f64;
+    for v in logits.iter_mut() {
+        let e = (*v - max_val).exp();
+        *v = e;
+        sum += e as f64;
+    }
+    if sum > 0.0 && sum.is_finite() {
+        let inv = (1.0 / sum) as f32;
+        for v in logits.iter_mut() {
+            *v *= inv;
+        }
+    } else {
+        // Fallback uniform distribution if all values underflowed.
+        let uniform = 1.0 / (logits.len() as f32);
+        for v in logits.iter_mut() {
+            *v = uniform;
+        }
+    }
+}
+
+/// Applies Rotary Positional Embeddings (RoPE, NeoX split-half convention) in-place
+/// across `num_heads` heads of dimension `head_dim` at token position `pos`.
+///
+/// Pairs `(i, i + head_dim / 2)` are rotated by angle `pos * theta^(-2*i / head_dim)`.
+///
+/// # Security
+/// Validates even `head_dim > 0`, `num_heads > 0`, checked product, and slice bounds (`CWE-125`, `CWE-190`).
+pub fn rope_inplace(
+    vec: &mut [f32],
+    num_heads: usize,
+    head_dim: usize,
+    pos: usize,
+    theta: f32,
+) -> Result<(), TernaryError> {
+    if num_heads == 0 || head_dim == 0 || head_dim % 2 != 0 {
+        return Err(TernaryError::CorruptData(format!(
+            "Invalid RoPE shape: num_heads={num_heads}, head_dim={head_dim} (must be non-zero even)"
+        )));
+    }
+    let expected = num_heads
+        .checked_mul(head_dim)
+        .ok_or_else(|| TernaryError::CorruptData("RoPE dimension overflow".into()))?;
+    if vec.len() != expected {
+        return Err(TernaryError::InputLengthMismatch {
+            expected,
+            found: vec.len(),
+        });
+    }
+    let safe_theta = if theta > 0.0 && theta.is_finite() {
+        theta as f64
+    } else {
+        10_000.0
+    };
+    let half = head_dim / 2;
+    let pos_f = pos as f64;
+
+    for h in 0..num_heads {
+        let base = h * head_dim;
+        for i in 0..half {
+            let freq = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
+            let angle = pos_f * freq;
+            let (sin_a, cos_a) = angle.sin_cos();
+            let x0 = vec[base + i] as f64;
+            let x1 = vec[base + i + half] as f64;
+            vec[base + i] = (x0 * cos_a - x1 * sin_a) as f32;
+            vec[base + i + half] = (x0 * sin_a + x1 * cos_a) as f32;
+        }
+    }
+    Ok(())
+}
+
+/// Applies Rotary Positional Embeddings (RoPE, GGML/Llama interleaved-pair convention)
+/// in-place across `num_heads` heads of dimension `head_dim` at token position `pos`.
+///
+/// Pairs `(2*i, 2*i + 1)` are rotated by angle `pos * theta^(-2*i / head_dim)`.
+///
+/// # Security
+/// Validates even `head_dim > 0`, `num_heads > 0`, checked product, and slice bounds (`CWE-125`, `CWE-190`).
+pub fn rope_inplace_interleaved(
+    vec: &mut [f32],
+    num_heads: usize,
+    head_dim: usize,
+    pos: usize,
+    theta: f32,
+) -> Result<(), TernaryError> {
+    if num_heads == 0 || head_dim == 0 || head_dim % 2 != 0 {
+        return Err(TernaryError::CorruptData(format!(
+            "Invalid RoPE shape: num_heads={num_heads}, head_dim={head_dim} (must be non-zero even)"
+        )));
+    }
+    let expected = num_heads
+        .checked_mul(head_dim)
+        .ok_or_else(|| TernaryError::CorruptData("RoPE dimension overflow".into()))?;
+    if vec.len() != expected {
+        return Err(TernaryError::InputLengthMismatch {
+            expected,
+            found: vec.len(),
+        });
+    }
+    let safe_theta = if theta > 0.0 && theta.is_finite() {
+        theta as f64
+    } else {
+        10_000.0
+    };
+    let half = head_dim / 2;
+    let pos_f = pos as f64;
+
+    for h in 0..num_heads {
+        let base = h * head_dim;
+        for i in 0..half {
+            let freq = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
+            let angle = pos_f * freq;
+            let (sin_a, cos_a) = angle.sin_cos();
+            let x0 = vec[base + 2 * i] as f64;
+            let x1 = vec[base + 2 * i + 1] as f64;
+            vec[base + 2 * i] = (x0 * cos_a - x1 * sin_a) as f32;
+            vec[base + 2 * i + 1] = (x0 * sin_a + x1 * cos_a) as f32;
+        }
+    }
+    Ok(())
+}
+
+/// Computes a single autoregressive Grouped-Query Attention (GQA) step over cached
+/// keys and values.
+///
+/// # Layout
+/// - `q`: `[num_q_heads * head_dim]`
+/// - `k_cache`, `v_cache`: `[seq_len * num_kv_heads * head_dim]` (flattened `[t, kv_head, d]`)
+/// - `out`: `[num_q_heads * head_dim]`
+///
+/// # Security
+/// - CWE-125 / CWE-787: Validates all slice sizes and `num_q_heads % num_kv_heads == 0`.
+/// - CWE-190 / CWE-369: Checked dimension multiplication and positive `head_dim` check.
+#[allow(clippy::too_many_arguments)]
+pub fn gqa_attention_step(
+    q: &[f32],
+    k_cache: &[f32],
+    v_cache: &[f32],
+    seq_len: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    if seq_len == 0 || num_q_heads == 0 || num_kv_heads == 0 || head_dim == 0 {
+        return Err(TernaryError::ZeroDimensions {
+            rows: num_q_heads,
+            cols: head_dim,
+        });
+    }
+    if num_q_heads % num_kv_heads != 0 {
+        return Err(TernaryError::CorruptData(format!(
+            "num_q_heads ({num_q_heads}) must be divisible by num_kv_heads ({num_kv_heads})"
+        )));
+    }
+
+    let q_len = num_q_heads
+        .checked_mul(head_dim)
+        .ok_or_else(|| TernaryError::CorruptData("GQA q dimension overflow".into()))?;
+    let kv_stride = num_kv_heads
+        .checked_mul(head_dim)
+        .ok_or_else(|| TernaryError::CorruptData("GQA kv dimension overflow".into()))?;
+    let cache_needed = seq_len
+        .checked_mul(kv_stride)
+        .ok_or_else(|| TernaryError::CorruptData("GQA cache length overflow".into()))?;
+
+    if q.len() != q_len || out.len() != q_len {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: q_len,
+            found: if q.len() != q_len { q.len() } else { out.len() },
+        });
+    }
+    if k_cache.len() < cache_needed || v_cache.len() < cache_needed {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: cache_needed,
+            found: k_cache.len().min(v_cache.len()),
+        });
+    }
+
+    let group_size = num_q_heads / num_kv_heads;
+    let scale = 1.0 / (head_dim as f32).sqrt();
+    let mut scores = vec![0.0f32; seq_len];
+
+    for qh in 0..num_q_heads {
+        let kvh = qh / group_size;
+        let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+
+        for t in 0..seq_len {
+            let k_off = t * kv_stride + kvh * head_dim;
+            let k_slice = &k_cache[k_off..k_off + head_dim];
+            scores[t] = dot_f32_dispatch(q_slice, k_slice) * scale;
+        }
+
+        softmax_inplace(&mut scores);
+
+        let out_slice = &mut out[qh * head_dim..(qh + 1) * head_dim];
+        out_slice.fill(0.0);
+        for t in 0..seq_len {
+            let w = scores[t];
+            let v_off = t * kv_stride + kvh * head_dim;
+            let v_slice = &v_cache[v_off..v_off + head_dim];
+            for d in 0..head_dim {
+                out_slice[d] += w * v_slice[d];
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Selects the top-`k` Mixture-of-Experts (MoE) experts from router `logits`,
+/// returning `(expert_index, normalized_weight)` pairs sorted in descending weight order.
+///
+/// Applies softmax across router logits, selects the top `min(top_k, logits.len())`
+/// experts (deterministically tie-breaking by lower expert index), and renormalizes
+/// the selected weights to sum to `1.0`.
+///
+/// # Security
+/// Safe on empty `logits`, `top_k == 0`, or NaN logits (treated as `-inf`, `CWE-20`, `CWE-369`).
+pub fn moe_topk_select(logits: &[f32], top_k: usize) -> Vec<(usize, f32)> {
+    if logits.is_empty() || top_k == 0 {
+        return Vec::new();
+    }
+
+    let mut probs: Vec<f32> = logits
+        .iter()
+        .map(|&v| if v.is_finite() { v } else { f32::NEG_INFINITY })
+        .collect();
+    softmax_inplace(&mut probs);
+
+    let mut indexed: Vec<(usize, f32)> = probs.into_iter().enumerate().collect();
+    indexed.sort_by(|a, b| {
+        b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0))
+    });
+
+    let k = top_k.min(indexed.len());
+    indexed.truncate(k);
+
+    let sum: f32 = indexed.iter().map(|(_, p)| *p).sum();
+    if sum > 0.0 && sum.is_finite() {
+        let inv = 1.0 / sum;
+        for (_, p) in &mut indexed {
+            *p *= inv;
+        }
+    } else {
+        let uniform = 1.0 / (k as f32);
+        for (_, p) in &mut indexed {
+            *p = uniform;
+        }
+    }
+
+    indexed
+}
+
+/// Computes the FP32 dot product of equal-length vectors `a` and `b` using SIMD dispatch.
+///
+/// # Security
+/// Validates `a.len() == b.len()` prior to SIMD execution (`CWE-125`).
+pub fn dot_f32(a: &[f32], b: &[f32]) -> Result<f32, TernaryError> {
+    if a.len() != b.len() {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: a.len(),
+            found: b.len(),
+        });
+    }
+    Ok(dot_f32_dispatch(a, b))
+}
+
+/// Computes FP32 matrix-vector product `out = weights * x` for row-major `weights [rows, cols]`.
+///
+/// # Security
+/// Checked dimension multiplication and strict slice bounds validation (`CWE-125`, `CWE-190`).
+pub fn matvec_f32(
+    rows: usize,
+    cols: usize,
+    weights: &[f32],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    if rows == 0 || cols == 0 {
+        return Err(TernaryError::ZeroDimensions { rows, cols });
+    }
+    let expected = rows
+        .checked_mul(cols)
+        .ok_or_else(|| TernaryError::CorruptData("F32 matvec dimension overflow".into()))?;
+    if weights.len() != expected {
+        return Err(TernaryError::WeightLengthMismatch {
+            expected,
+            found: weights.len(),
+        });
+    }
+    if x.len() != cols {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: cols,
+            found: x.len(),
+        });
+    }
+    if out.len() != rows {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: rows,
+            found: out.len(),
+        });
+    }
+
+    for r in 0..rows {
+        let row = &weights[r * cols..(r + 1) * cols];
+        out[r] = dot_f32_dispatch(row, x);
+    }
+    Ok(())
+}
+
+/// Computes IEEE 754 `F16` matrix-vector product `out = W * x` directly on raw little-endian bytes.
+///
+/// Dispatches to AVX2/NEON when available with exact scalar fallback.
+///
+/// # Security
+/// Bounds-checks `data.len() >= rows * cols * 2` using checked arithmetic (`CWE-125`, `CWE-190`).
+pub fn matvec_f16(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    matvec_f16_dispatch(rows, cols, data, x, out)
+}
+
+/// Computes GGML `Q8_0` matrix-vector product `out = W * x` directly on raw block bytes.
+///
+/// Each `Q8_0` block encodes 32 weights in 34 bytes: `[f16 scale (2B), 32 x i8 quants (32B)]`.
+/// Dispatches to AVX2/NEON when available with exact scalar fallback.
+///
+/// # Security
+/// Validates `cols % 32 == 0` and exact byte buffer bounds (`CWE-125`, `CWE-190`).
+pub fn matvec_q8_0(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    matvec_q8_0_dispatch(rows, cols, data, x, out)
+}
+
+/// Computes GGML `Q4_0` matrix-vector product `out = W * x` directly on raw block bytes.
+///
+/// Each `Q4_0` block encodes 32 weights in 18 bytes: `[f16 scale (2B), 16 packed nibble bytes]`
+/// where low nibbles decode weights `0..16` and high nibbles decode weights `16..32` as `(nibble - 8) * scale`.
+///
+/// # Security
+/// Validates `cols % 32 == 0` and exact byte buffer bounds (`CWE-125`, `CWE-190`).
+pub fn matvec_q4_0(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
+    if rows == 0 || cols == 0 {
+        return Err(TernaryError::ZeroDimensions { rows, cols });
+    }
+    if cols % 32 != 0 {
+        return Err(TernaryError::CorruptData(format!(
+            "Q4_0 cols ({cols}) must be a multiple of 32"
+        )));
+    }
+    if x.len() != cols {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: cols,
+            found: x.len(),
+        });
+    }
+    if out.len() != rows {
+        return Err(TernaryError::InputLengthMismatch {
+            expected: rows,
+            found: out.len(),
+        });
+    }
+
+    let blocks_per_row = cols / 32;
+    let row_bytes = blocks_per_row
+        .checked_mul(18)
+        .ok_or_else(|| TernaryError::CorruptData("Q4_0 row byte overflow".into()))?;
+    let expected_bytes = rows
+        .checked_mul(row_bytes)
+        .ok_or_else(|| TernaryError::CorruptData("Q4_0 total byte overflow".into()))?;
+    if data.len() < expected_bytes {
+        return Err(TernaryError::PackedBytesMismatch {
+            expected: expected_bytes,
+            found: data.len(),
+        });
+    }
+
+    for r in 0..rows {
+        let row_data = &data[r * row_bytes..(r + 1) * row_bytes];
+        let mut row_acc = 0.0f32;
+        for b in 0..blocks_per_row {
+            let blk = &row_data[b * 18..(b + 1) * 18];
+            let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
+            let x_blk = &x[b * 32..(b + 1) * 32];
+            let mut blk_acc = 0.0f32;
+            for j in 0..16 {
+                let byte = blk[2 + j];
+                let lo = ((byte & 0x0f) as i32 - 8) as f32;
+                let hi = ((byte >> 4) as i32 - 8) as f32;
+                blk_acc += lo * x_blk[j] + hi * x_blk[j + 16];
+            }
+            row_acc += blk_acc * d;
+        }
+        out[r] = row_acc;
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_rmsnorm_exact() {
+        let x = [3.0f32, 4.0];
+        let w = [1.0f32, 2.0];
+        let mut out = [0.0f32; 2];
+        rmsnorm(&x, &w, 1e-6, &mut out).unwrap();
+        // mean(x^2) = (9 + 16) / 2 = 12.5, rms = sqrt(12.5) = 3.5355339
+        let rms = (12.5f32 + 1e-6).sqrt();
+        assert!((out[0] - (3.0 / rms)).abs() < 1e-5);
+        assert!((out[1] - (8.0 / rms)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn test_rope_preserves_vector_norm() {
+        let mut v = vec![1.0f32, -2.0, 0.5, 3.0, -1.5, 0.25, 2.0, -0.75];
+        let orig_norm: f32 = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+        rope_inplace(&mut v, 2, 4, 7, 10_000.0).unwrap();
+        let rot_norm: f32 = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+        assert!((orig_norm - rot_norm).abs() < 1e-5);
+    }
+
+    #[test]
+    fn test_softmax_and_swiglu_and_softplus() {
+        let mut logits = [1000.0f32, 1001.0, 1002.0];
+        softmax_inplace(&mut logits);
+        let sum: f32 = logits.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-5);
+        assert!(logits[2] > logits[1] && logits[1] > logits[0]);
+
+        let gate = [0.0f32, 1.0, -1.0];
+        let up = [2.0f32, 3.0, 4.0];
+        let mut out = [0.0f32; 3];
+        swiglu_elementwise(&gate, &up, &mut out).unwrap();
+        assert!((out[0] - 0.0).abs() < 1e-6);
+        assert!((out[1] - silu(1.0) * 3.0).abs() < 1e-6);
+        assert!((softplus(25.0) - 25.0).abs() < 1e-5);
+        assert!((softplus(0.0) - 2.0f32.ln()).abs() < 1e-5);
+    }
+
+    #[test]
+    fn test_gqa_attention_step_exact() {
+        // 2 query heads sharing 1 KV head, head_dim = 2, seq_len = 2
+        let q = [1.0f32, 0.0, 0.0, 1.0];
+        let k_cache = [
+            1.0f32, 0.0, // t=0
+            0.0, 1.0,    // t=1
+        ];
+        let v_cache = [
+            10.0f32, 20.0, // t=0
+            30.0, 40.0,    // t=1
+        ];
+        let mut out = [0.0f32; 4];
+        gqa_attention_step(&q, &k_cache, &v_cache, 2, 2, 1, 2, &mut out).unwrap();
+        // Head 0 prefers t=0 (score = 1/sqrt(2) vs 0)
+        assert!(out[0] < 20.0 && out[0] > 10.0);
+        // Head 1 prefers t=1 (score = 0 vs 1/sqrt(2))
+        assert!(out[2] > 20.0 && out[2] < 30.0);
+    }
+
+    #[test]
+    fn test_moe_topk_select_renormalizes() {
+        let logits = [0.1f32, 2.5, -1.0, 1.8];
+        let selected = moe_topk_select(&logits, 2);
+        assert_eq!(selected.len(), 2);
+        assert_eq!(selected[0].0, 1);
+        assert_eq!(selected[1].0, 3);
+        let weight_sum: f32 = selected.iter().map(|(_, w)| *w).sum();
+        assert!((weight_sum - 1.0).abs() < 1e-5);
+        assert!(selected[0].1 > selected[1].1);
+    }
+
+    #[test]
+    fn test_matvec_q4_0_and_q8_0_and_f16() {
+        let rows = 2;
+        let cols = 32;
+        let x: Vec<f32> = (0..cols).map(|i| (i as f32 + 1.0) * 0.1).collect();
+
+        // F16 identity-like weights (all 1.0 for row 0, -0.5 for row 1)
+        let mut f16_bytes = Vec::with_capacity(rows * cols * 2);
+        for _ in 0..cols {
+            f16_bytes.extend_from_slice(&f32_to_f16(1.0).to_le_bytes());
+        }
+        for _ in 0..cols {
+            f16_bytes.extend_from_slice(&f32_to_f16(-0.5).to_le_bytes());
+        }
+        let mut out_f16 = vec![0.0f32; rows];
+        matvec_f16(rows, cols, &f16_bytes, &x, &mut out_f16).unwrap();
+        let sum_x: f32 = x.iter().sum();
+        assert!((out_f16[0] - sum_x).abs() < 1e-3);
+        assert!((out_f16[1] - (-0.5 * sum_x)).abs() < 1e-3);
+
+        // Q8_0: scale = 0.5, all quants = +2 -> weight = 1.0 for row 0; -1 for row 1
+        let mut q8_bytes = Vec::with_capacity(rows * 34);
+        q8_bytes.extend_from_slice(&f32_to_f16(0.5).to_le_bytes());
+        q8_bytes.extend(std::iter::repeat(2u8).take(32));
+        q8_bytes.extend_from_slice(&f32_to_f16(0.5).to_le_bytes());
+        q8_bytes.extend(std::iter::repeat((-1i8) as u8).take(32));
+        let mut out_q8 = vec![0.0f32; rows];
+        matvec_q8_0(rows, cols, &q8_bytes, &x, &mut out_q8).unwrap();
+        assert!((out_q8[0] - sum_x).abs() < 1e-3);
+        assert!((out_q8[1] - (-0.5 * sum_x)).abs() < 1e-3);
+
+        // Q4_0: scale = 1.0, all nibbles = 9 => (9 - 8) * 1.0 = +1.0 for row 0; nibbles = 7 => -1.0 for row 1
+        let mut q4_bytes = Vec::with_capacity(rows * 18);
+        q4_bytes.extend_from_slice(&f32_to_f16(1.0).to_le_bytes());
+        q4_bytes.extend(std::iter::repeat(0x99u8).take(16));
+        q4_bytes.extend_from_slice(&f32_to_f16(1.0).to_le_bytes());
+        q4_bytes.extend(std::iter::repeat(0x77u8).take(16));
+        let mut out_q4 = vec![0.0f32; rows];
+        matvec_q4_0(rows, cols, &q4_bytes, &x, &mut out_q4).unwrap();
+        assert!((out_q4[0] - sum_x).abs() < 1e-3);
+        assert!((out_q4[1] - (-sum_x)).abs() < 1e-3);
+    }
+}

@@ -3,7 +3,7 @@
  * Purpose: Runs the renderer controller against a fake DOM: proves every looked-up
  *          element exists, the CSP is strict, payload shapes match the proxy
  *          contract, and the Models / Graph / Settings sections work.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-29 (Desktop Command Center) - docs/features/desktop-app.md
  */
 
 'use strict';

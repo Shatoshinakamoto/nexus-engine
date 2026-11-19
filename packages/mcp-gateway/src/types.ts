@@ -61,9 +61,9 @@ export interface McpToolDefinition {
  * Security and rate limiting options for MCP Gateway.
  */
 export interface GatewaySecurityOptions {
-  /** Server allow-list (if empty or undefined, all allowed) */
+  /** Explicit server allow-list; empty or undefined denies all servers. */
   allowedServers?: string[];
-  /** Tool allow-list (if empty or undefined, all allowed) */
+  /** Optional tool allow-list within approved servers; empty or undefined allows all tools on those servers. */
   allowedTools?: string[];
   /** Max requests per minute per server/tool (0 = unlimited) */
   rateLimitPerMinute?: number;

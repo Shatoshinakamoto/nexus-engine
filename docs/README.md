@@ -10,10 +10,11 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 |---|---|
 | [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
 | [`docs/user-guide/using-with-clients.md`](./user-guide/using-with-clients.md) | How to connect Continue.dev, Open WebUI, curl, and Python clients to NEXUS. |
+| [`docs/user-guide/deployment-and-security.md`](./user-guide/deployment-and-security.md) | Local Docker deployment, mock versus real Ollama, persisted state, backups, and network security boundaries. |
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered M5 runbook: validation → build → tiers → CI → container → close-out. |
-| [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N8 phases, including adaptive target-rate tuning and the persistent feasibility-research loop (planned). |
+| [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N10 phases, including adaptive target-rate tuning and the persistent feasibility-research loop (planned). |
 | [`desktop/README.md`](../desktop/README.md) | Desktop space: the shipping Electron shell and the Tauri port target. |
 | [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
 
@@ -35,6 +36,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md`](./specs/00_NEXUS_Master_Context_and_Handoff_Guide.md) | Executive thesis, core bottlenecks (Tool Bloat, Data Dump Overload, Reasoning Drift), 5-pillar architecture, and non-negotiable engineering invariants. |
 | [`docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md`](./specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md) | End-to-end data flow, monorepo directory layout, SQLite DDL schemas, built-in virtual tool JSON contracts, and Track 2 IR/Ternary specifications. |
 | [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](./specs/02_NEXUS_Roadmap_and_Task_Backlog.md) | Phased engineering backlog (`Phase 0` through `Phase 5`) with Definition-of-Done verification criteria. |
+| [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | Binary container specification for `.nexus` v1 unified model format (64-byte aligned, multi-architecture, 1.58-bit grouped ternary + Q4_0/Q8_0/F16). |
 
 ---
 
@@ -50,8 +52,12 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/nexus-cli.md`](./features/nexus-cli.md) | Developer CLI for state inspection, MCP tool routing, task graph visualization, airlock queries, and benchmarks (`F-16`). |
 | [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Comparative benchmark evaluating 20 MCP tools (`F-02`), with the planned adaptive device-performance tuner documented separately from current functionality. |
 | [`docs/features/nexus-ir.md`](./features/nexus-ir.md) | Zero-copy `memmap2` model header parser for GGUF/Safetensors, attention topology, and CPU Lookahead Router (`F-17`). |
+| [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
+| [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
+| [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |
+| [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
-| [`docs/features/desktop-app.md`](./features/desktop-app.md) | Electron Command Center that supervises `nexus-proxy` and surfaces health, state, chat, tools, airlock and workflows through an allow-listed IPC bridge (`F-21`). |
+| [`docs/features/desktop-app.md`](./features/desktop-app.md) | Desktop surfaces: parallel Studio/Tauri scaffold (`F-27`) plus Electron Command Center (`F-29`), local catalog (`F-30`) and swarm graph editor (`F-31`). |
 
 ---
 

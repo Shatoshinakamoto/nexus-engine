@@ -20,6 +20,8 @@ members = [
     "crates/nexus-proxy",
     "crates/nexus-ir",
     "crates/nexus-ternary-kernels",
+    "crates/nexus-ollama",
+    "crates/nexus-runtime",
 ]
 
 [workspace.package]
@@ -37,6 +39,7 @@ nexus-packer = { path = "crates/nexus-packer" }
 nexus-proxy = { path = "crates/nexus-proxy" }
 nexus-ir = { path = "crates/nexus-ir" }
 nexus-ternary-kernels = { path = "crates/nexus-ternary-kernels" }
+nexus-ollama = { path = "crates/nexus-ollama" }
 
 # SECURITY: rusqlite bundled compiles SQLite C amalgamation with FTS5 enabled and memory-safe parameterized bindings (CWE-89)
 rusqlite = { version = "0.32.1", features = ["bundled"] }

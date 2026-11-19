@@ -2,7 +2,7 @@
  * File: test/catalog.test.js
  * Purpose: Source registry, search URL construction, host allow-listing,
  *          result normalisation and pull-plan shape.
- * Scope: F-22 (Model discovery and catalog) - docs/features/desktop-app.md
+ * Scope: F-30 (Model discovery and catalog) - docs/features/desktop-app.md
  */
 
 'use strict';

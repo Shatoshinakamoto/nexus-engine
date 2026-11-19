@@ -40,6 +40,48 @@ export interface SseServerOptions {
 
 export type ServerConnectionOptions = StdioServerOptions | SseServerOptions;
 
+/**
+ * Builds the child-process environment for stdio MCP servers.
+ *
+ * Only non-secret operating-system essentials are inherited. Application
+ * credentials and runtime configuration must be passed explicitly by the
+ * operator in `overrides`, preventing accidental secret disclosure to child
+ * processes (CWE-200, CWE-522).
+ *
+ * @param overrides Explicit environment entries configured for this server.
+ * @param parentEnv Source environment; injectable for deterministic tests.
+ * @returns A new, minimal environment object for the child process.
+ * @throws Error when an override key is malformed or its value is not a string.
+ */
+export function buildStdioEnv(
+  overrides: Record<string, string> = {},
+  parentEnv: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  const safeInheritedKeys = [
+    'PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP',
+    'SYSTEMROOT', 'WINDIR', 'PATHEXT', 'COMSPEC',
+    'USERPROFILE', 'LANG', 'LC_ALL', 'LC_CTYPE',
+  ];
+  const result: Record<string, string> = {};
+
+  // SECURITY: Inherit only platform essentials, never the full parent env.
+  for (const key of safeInheritedKeys) {
+    const value = parentEnv[key];
+    if (typeof value === 'string') result[key] = value;
+  }
+
+  // SECURITY: Explicit per-server values are operator-approved, validated,
+  // and merged after safe defaults so they can deliberately override them.
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || typeof value !== 'string') {
+      throw new Error('Invalid stdio MCP environment variable');
+    }
+    result[key] = value;
+  }
+
+  return result;
+}
+
 export interface ManagedMcpServer {
   name: string;
   options: ServerConnectionOptions;
@@ -120,14 +162,12 @@ export class McpHostPool {
 
     let transport: StdioClientTransport | SSEClientTransport;
     if (entry.options.type === 'stdio') {
-      const cleanEnv: Record<string, string> = entry.options.env ??
-        Object.fromEntries(
-          Object.entries(process.env).filter(([, v]) => typeof v === 'string') as [string, string][]
-        );
+      // SECURITY: Never pass the complete parent environment to an MCP child.
+      // buildStdioEnv inherits only platform essentials plus explicit server vars.
       transport = new StdioClientTransport({
         command: entry.options.command,
         args: entry.options.args ?? [],
-        env: cleanEnv,
+        env: buildStdioEnv(entry.options.env),
       });
     } else {
       transport = new SSEClientTransport(new URL(entry.options.url));
@@ -202,7 +242,7 @@ export class McpHostPool {
   }
 
   /**
-   * Executes a tool through the MCP connection with rate limiting and secret redaction.
+   * Executes an authorized tool with rate limiting and output secret redaction; preserves caller arguments for legitimate credential use.
    *
    * @param serverName Name of the server.
    * @param toolName Name of the tool to execute.
@@ -214,32 +254,41 @@ export class McpHostPool {
     toolName: string,
     args: Record<string, unknown> = {}
   ): Promise<unknown> {
-    // 1. Authorization check
-    if (!this.allowList.isToolAllowed(serverName, toolName)) {
-      throw new Error(`Security: Tool '${serverName}:${toolName}' execution denied by allow-list`);
-    }
-
-    // 2. Rate limit check
-    const rateStatus = this.rateLimiter.checkLimit(`${serverName}:${toolName}`);
-    if (!rateStatus.allowed) {
-      throw new Error(`Security: Rate limit exceeded for '${serverName}:${toolName}' (reset in ${rateStatus.resetMs}ms)`);
-    }
-
+    // 1. Resolve a connected, registered server before allocating rate-limit state.
     const entry = this.servers.get(serverName);
     if (!entry || !entry.connected || !entry.client) {
       throw new Error(`Server '${serverName}' is not connected`);
     }
 
-    // 3. Scrub secrets from arguments if enabled
-    const sanitizedArgs = this.redactSecrets ? SecretRedactor.redactObject(args) : args;
+    // SECURITY: Only invoke tools discovered and registered from this server.
+    // This also bounds rate-limiter keys to the finite registered tool set.
+    if (!entry.tools.has(toolName)) {
+      throw new Error(`Security: Tool '${serverName}:${toolName}' is not registered`);
+    }
 
-    // 4. Execute tool call via MCP SDK Client
+    // 2. Authorization check.
+    if (!this.allowList.isToolAllowed(serverName, toolName)) {
+      throw new Error(`Security: Tool '${serverName}:${toolName}' execution denied by allow-list`);
+    }
+
+    // 3. Rate limit check after validation to prevent attacker-controlled key growth.
+    const rateStatus = this.rateLimiter.checkLimit(`${serverName}:${toolName}`);
+    if (!rateStatus.allowed) {
+      throw new Error(`Security: Rate limit exceeded for '${serverName}:${toolName}' (reset in ${rateStatus.resetMs}ms)`);
+    }
+
+    // 4. Forward caller arguments unchanged to the explicitly authorized tool.
+    // SECURITY: Redacting here would corrupt legitimate credentials required by
+    // the tool. Arguments are not logged or persisted by this method.
+
+    // 5. Execute tool call via MCP SDK Client.
     const result = await entry.client.callTool({
       name: toolName,
-      arguments: sanitizedArgs,
+      arguments: args,
     });
 
-    // 5. Scrub secrets from output if enabled
+    // 6. Redact the result before returning it to the model/client so secrets
+    // from tool output are not exposed in subsequent context.
     return this.redactSecrets ? SecretRedactor.redactObject(result) : result;
   }
 

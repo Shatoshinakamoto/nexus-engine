@@ -36,119 +36,118 @@ offload on a workstation — with per-stage quality deltas you can measure.
 ## 2. Layered architecture
 
 ```
-┌── L5  Desktop shells ─────────────────────────────────────────────────────┐
-│  desktop/electron (shipping) · desktop/rust (Tauri port)                  │
-│  Overview · Models · Swarm graph · Chat · Settings                        │
-├── L4  Serving ────────────────────────────────────────────────────────────┤
-│  nexus-proxy: 9 HTTP routes, OpenAI + Ollama compatibility, SSE           │
-│  middleware: tool routing, airlock, cache, verifier, workflows            │
-├── L3  Runtime & kernels ──────────────────────────────────────────────────┤
-│  nexus-ternary-kernels: 2-bit packed ternary, AVX2/NEON, wgpu             │
-│  (planned) MoE expert dispatch, paged KV, speculative decoding            │
-├── L2  Compiler / converter ───────────────────────────────────────────────┤
-│  research/weight-compiler: SVD + Absmean ternary distillation             │
-│  (planned) GGUF/Ollama dequant → ternary, fidelity reports                │
-├── L1  IR & containers ────────────────────────────────────────────────────┤
-│  nexus-ir: zero-copy GGUF/SafeTensors headers, topology, lookahead router  │
-└───────────────────────────────────────────────────────────────────────────┘
+┌── L5  Desktop surfaces ────────────────────────────────────────────────────┐
+│ packages/nexus-desktop (Studio + standalone Tauri scaffold)                │
+│ desktop/electron (Electron Command Center + model catalog + graph editor) │
+├── L4  Serving ─────────────────────────────────────────────────────────────┤
+│ nexus-proxy: middleware / Ollama-facing API on 11435                      │
+│ nexus-runtime: native .nexus OpenAI/Ollama API on 11436                   │
+├── L3  Runtime & kernels ───────────────────────────────────────────────────┤
+│ nexus-runtime: autoregressive engine, hardware tier planner, streaming     │
+│ ternary grouped/SIMD and Transformer/MoE/Mamba-SSM kernel implementations │
+├── L2  Ingestion / compiler ────────────────────────────────────────────────┤
+│ nexus-ollama: Ollama store, GGUF/SafeTensors ingestion, architecture scan │
+│ .nexus v1 container/compiler; research/converter remains a small prototype│
+├── L1  IR & state ─────────────────────────────────────────────────────────┤
+│ nexus-ir: GGUF/SafeTensors metadata, topology and paged tensor inspection │
+│ nexus-store / airlock / packer: state, tool/context middleware             │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Everything above L2 is either shipped or scaffolded today. **L2 is the frontier.**
+The integrated tree contains a native `.nexus` compiler and inference runtime
+in addition to the earlier Python converter experiment. “Implemented in the
+tree” is not the same as validated production performance: Rust compilation,
+real-model end-to-end quality, memory behavior on large checkpoints, and
+hardware throughput still require the appropriate toolchain and test hardware.
+The runtime's existence also does not imply that a dense checkpoint can be
+converted into a faithful MoE or Mamba model without training/distillation.
 
 ---
 
-## 3. Status board (what exists, today)
+## 3. Status board (integrated tree; distinguish code from verified behavior)
 
 | Layer | Piece | State |
 | --- | --- | --- |
-| L1 | `nexus-ir` GGUF/SafeTensors header parser, topology, CPU lookahead router | ✅ implemented, unit-tested; no Rust toolchain in this build env |
-| L1 | `nexus-store` SQLite state (FTS5 + float32 vectors) | ✅ implemented + tested |
-| L2 | `research/weight-compiler` SVD + Absmean ternary distillation | ✅ Python pipeline, manifest with per-layer α/cosine/MSE |
-| L2 | GGUF/Ollama dequant → ternary | 🟡 **prototype landed** — `research/converter/gguf_reader.py` reads F32/F16/BF16/Q8_0/Q4_0/Q4_K, Absmean-quantises, packs 2-bit trits and reports cosine/MSE; no `.nexus` writer yet |
-| L2 | Dense → MoE / sparse conversion | ⛔ **not implemented** (research; needs training) |
-| L2 | Dense → Mamba/SSM conversion | ⛔ **not implemented** (architectural change, not a file transform) |
-| L3 | Ternary mat-vec kernels (scalar, SIMD, wgpu) | ✅ implemented; runtime perf unmeasured here |
-| L3 | MoE dispatch, paged KV, speculative decoding | ⛔ not implemented |
-| L4 | Proxy, airlock, packer, cache, verifier, workflows, 9 routes | ✅ implemented; E2E suite authored (234 tests) but **not executed** in this env |
-| L5 | Electron Command Center + 68 tests | ✅ shipped in this branch |
-| L5 | Tauri + React/TS shell | 🟡 scaffold, never compiled |
-| L5 | Model catalog, pull plans, swarm graph editor | ✅ implemented + tested (M7) |
-| L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | ⏳ planned (N7 / M8); no device tuner or real inference benchmark loop yet |
-| Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N8 / M9); no living feasibility notebook yet |
-| — | Vision (image encoder path) | ⛔ not implemented |
+| L1 | `nexus-ir` GGUF/SafeTensors inspection and topology | ✅ implementation present; build/tests require a Rust validation lane |
+| L1 | `nexus-store`, airlock, packer | ✅ implementation present; regression verification status is in the current release runbook |
+| L2 | `nexus-ollama` ingest + `.nexus` v1 compiler/writer | ✅ implementation present for Ollama manifests/blobs and GGUF/SafeTensors; do not infer broad real-checkpoint fidelity from synthetic tests alone |
+| L2 | `research/converter` GGUF→ternary prototype | ✅ small offline-tested reference (F32/F16/BF16/Q8_0/Q4_0/Q4_K); a prototype beside the native compiler, not the only conversion path |
+| L2 | Dense → learned MoE / Mamba/SSM conversion | ⛔ no general fidelity-preserving post-hoc conversion; requires model-specific training/distillation |
+| L3 | Grouped ternary, SIMD and Transformer/MoE/SSM kernels | ✅ implementation present; performance and quality on representative real models need reproducible measurements |
+| L3 | `nexus-runtime` generation/API + hardware tier planner | ✅ implementation present; actual tok/s, model coverage, long-context stability and resource scaling are not established as product guarantees |
+| L4 | Middleware proxy, vision/MCP additions and native runtime APIs | ✅ code paths are present; use M5/release checks and live integration runs before calling the complete system production-ready |
+| L5 | Electron Command Center, model catalog and swarm-graph editor (`F-29`–`F-31`) | ✅ 68 Electron logic tests; graph edits/validates configuration but does not execute cluster sharding or MoE dispatch |
+| L5 | `packages/nexus-desktop` Studio and Tauri scaffold (`F-27`) | 🟡 implementation and tests are present; local build / Tauri packaging remain environment-dependent |
+| L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | ⏳ planned (N9 / M9); no adaptive device tuner yet |
+| Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N10 / M10); no living feasibility notebook yet |
+| — | Fully validated vision quality/performance pipeline | ⚠️ code-level support exists; end-to-end quality, efficiency and compatibility remain to be measured |
 
 ---
 
 ## 4. The two paths a user will actually take
 
-### Path A — middleware, no conversion (works today)
+### Path A — middleware, no conversion
 
 ```
-Ollama (Q4_K_M GGUF)  ←  nexus-proxy  ←  clients (Continue.dev, Open WebUI, curl)
+Existing Ollama model  ←  nexus-proxy  ←  clients (OpenAI/Ollama-compatible)
 ```
 
-The proxy already gives tool-schema compression (97.57% measured on 20 MCP
-tools), airlock offload of big tool outputs (99.84%), read-only caching and
-verification — for a model you never touch. This is the "same efficiency without
-converting" story, and it is real today for *context* efficiency. It does **not**
-make generation faster; that needs L2/L3.
+This path keeps the user's existing model and adds the middleware features that
+are implemented by the selected proxy build (tool/context handling, caching and
+other documented behavior). Middleware does not change the model's weight format
+or guarantee more generation tokens/second. Verify live forwarding, vision and
+MCP bridge behavior against the exact runtime and configured upstream; mock tests
+do not establish real model performance.
 
-### Path B — convert, then serve (partially today, fully later)
+### Path B — compile and serve a `.nexus` model
 
 ```
-gguf/safetensors ─▶ nexus-ir inspect ─▶ weight-compiler (ternary) ─▶ .nexus
-                                     └─▶ fidelity report (cosine/MSE)
-.nexus ─▶ nexus-ternary matmul / runtime ─▶ nexus-proxy ─▶ clients
+Ollama/GGUF/SafeTensors ─▶ nexus-ollama inspect/compile ─▶ .nexus v1
+                                                         │
+                                  nexus-runtime (:11436) ◀┘
+                                      └─▶ OpenAI/Ollama-compatible clients
 ```
 
-Today: SafeTensors/NumPy → ternary with a manifest, plus a first GGUF prototype:
+The integrated source includes `crates/nexus-ollama` for model ingestion and
+`.nexus` writing, and `crates/nexus-runtime` for local autoregressive generation,
+serving and benchmark commands. `research/converter/convert.py` remains a narrow,
+dependency-free GGUF dequantize/ternary-fidelity prototype, not a substitute for
+the native full-format compiler.
 
-```bash
-python3 research/converter/convert.py --input ~/.ollama/models/blobs/sha256-XXXX
+What still must be proven before making broad “convert and run anything” claims:
 
-tiny.gguf  ·  llama  ·  GGUF v3
-tensors: 291  ·  elements: 3,212,749,824  ·  types: {'Q4_K': 197, 'F32': 1}
-tensor                 src     elems     alpha   zero%   packed     cos        mse
-blk.0.attn_q.weight   Q4_K     2,097,152  0.0184   31.2%   1,048,576  0.9821   0.000412
-```
+1. successful Rust workspace builds and all compiler/runtime tests in a real
+toolchain environment (Cargo was unavailable in the authoring sandbox),
+2. conversion and output-quality comparisons on unmodified real Ollama and
+SafeTensors checkpoints across supported architectures and quant types,
+3. reproducible perplexity/task-quality, TTFT, inter-token latency, tokens/sec,
+peak RAM/VRAM and failure reports against the original model and a strong
+baseline, and
+4. failure-safe handling of malformed/oversized files and evidence that claimed
+hardware tiering behaves correctly on constrained devices.
 
-What it does: bounds-checked GGUF parsing, dequantisation of F32 / F16 / BF16 /
-Q8_0 / Q4_0 / **Q4_K** (the Ollama default), Absmean ternary quantisation, 2-bit
-trit packing, and a per-tensor fidelity report (cosine, MSE, sparsity, packed
-bytes, compression ratio). 12 offline unit tests build their own containers.
-
-What is still missing for "convert my Ollama library" to be real:
-1. a `.nexus` container **writer** (header, tensor table, packed trits, manifest),
-2. Q5_K / Q6_K / IQ\* dequantisation,
-3. a runtime path that serves the written container,
-4. an end-to-end fidelity check against the *original* quantised model's output
-   (perplexity + tokens/second), not just per-tensor cosine.
-
-Q4_K note: super-blocks are 256 values in 144 bytes — one f16 `d`, one f16
-`dmin`, 12 bytes of packed 6-bit scale/min pairs and 128 bytes of 4-bit quants.
-Dequantising an already-quantised model and re-quantising to ternary stacks two
-lossy steps, which is exactly why the fidelity column exists.
+A container writer or HTTP endpoint in source is an engineering step, not by
+itself evidence of production readiness or a 600B performance result. Keep the
+compiler/runtime compatibility matrix and benchmark artifacts with each verified
+release.
 
 ---
 
 ## 5. Ollama compression, precisely
 
 An Ollama model directory contains a manifest plus content-addressed blobs. Model
-blobs are usually **already-quantised GGUF** (`Q4_K_M`, `Q5_K_M`, `Q8_0`, …).
-Consequences:
+blobs are commonly already-quantized GGUF (`Q4_K_M`, `Q5_K_M`, `Q8_0`, and
+others). The compiler must parse the manifest/tag relationship and actual GGUF
+tensor encodings rather than treating a blob as raw F32 weights. Conversion from
+a quantized source adds another lossy transformation; quality checks should
+compare generated outputs against the original quantized checkpoint, not a
+hypothetical FP16 model the user did not provide.
 
-1. You cannot simply "read f32 weights" — you must dequantise the block formats
-   first (`Q4_K`: 256-element superblocks, 6-bit scales + 4-bit quants).
-2. Converting quantised → ternary means **dequant → Absmean → 2-bit pack**. Two
-   lossy steps stack, so the fidelity report must compare against the *original
-   Q4_K_M* output, not against a phantom FP16 model.
-3. The middleware path avoids all of this: point `nexus-proxy` at `NEXUS_OLLAMA_URL`
-   and keep the existing quants, gaining context efficiency only.
-
-That is why the desktop app offers both "use as-is" and "convert", and shows the
-pull → inspect → convert → register → serve plan before doing anything.
-
----
+The native compiler and `.nexus` writer are present in the integrated tree; the
+narrow Python prototype separately demonstrates dequant → Absmean ternary
+quantization → 2-bit packing for a limited set of tensor encodings. The middleware
+path avoids conversion and preserves source quants, but its context-efficiency
+benefits must not be confused with model-generation speedups.
 
 ## 6. Phased plan
 
@@ -199,7 +198,7 @@ pull → inspect → convert → register → serve plan before doing anything.
 - Installers, auto-update, crash reporting off by default.
 - **Exit gate:** install → pick a model → chat with tools/images, offline.
 
-### N7 / M8 — Adaptive benchmark & user-targeted configuration (planned)
+### N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
 
 **Product goal:** for any supported model size—from a 1B model to a claimed 600B
 model—the user can state a desired generation rate (for example, 100 output
@@ -282,7 +281,7 @@ machine, and a deliberately infeasible target is rejected with an evidence-based
 explanation. No feature completion claim until real inference trials, quality
 checks and reproducible reports run in CI or a documented hardware test lane.
 
-### N8 / M9 — Persistent feasibility research loop (north-star goal)
+### N10 / M10 — Persistent feasibility research loop (north-star goal)
 
 The long-term ambition—making very large, high-quality models usable at
 interactive rates on increasingly modest devices—must remain an active research
@@ -345,7 +344,7 @@ and updates the best-known evidence without erasing the north-star objective.
   backend and the OpenAI-compatible sink, then validate the graph before running.
 - **Chat** — talk to the proxy; tools and airlock are one click away.
 - **Overview / Settings** — supervisor state, logs, and preferences.
-- **Planned “Tune for my device”** — declare a target output tok/s and quality/resource budgets, run safe local benchmark rounds, compare measured configs, then explicitly apply one. This depends on a real inference runtime and remains unimplemented (N7 / M8).
+- **Planned “Tune for my device”** — declare a target output tok/s and quality/resource budgets, run safe local benchmark rounds, compare measured configs, then explicitly apply one. This depends on a real inference runtime and remains unimplemented (N9 / M9).
 
 The Rust/Tauri shell exists so the same UI can ship ~10 MB instead of ~90 MB and
 call `nexus-ir` in-process instead of shelling out.

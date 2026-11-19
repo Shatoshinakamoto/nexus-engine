@@ -1,0 +1,532 @@
+// =============================================================================
+// File: packages/nexus-desktop/tests/nexus-desktop.test.ts
+// Purpose: Unit and live HTTP integration test suite for NexusEngineLLM Desktop
+//          Studio server, hardware profiler, SSRF/path-traversal/command-injection
+//          defenses, SSE reverse proxy, model aggregator, converter, and
+//          benchmark endpoints (Feature F-27).
+// Inputs/Outputs: Spawns ephemeral loopback HTTP mock backends and Studio server
+//                 instances (`port: 0`) and asserts protocol & security behavior.
+// Trust Boundaries: Untrusted HTTP requests -> Studio Server -> Mock Loopback Services.
+// Security Controls Verified:
+//   - NIST SP 800-53 SC-7: Loopback-only host binding validation.
+//   - OWASP ASVS L2 V14.4: Strict CSP, X-Content-Type-Options, X-Frame-Options.
+//   - CWE-22 / CWE-59: Raw path traversal & symlink escape rejection.
+//   - CWE-918: SSRF non-loopback upstream URL rejection.
+//   - CWE-78 / CWE-88: Allow-listed CLI arguments and flag-injection rejection.
+// Dependencies: Node.js built-ins (`node:test`, `node:assert/strict`, `node:http`).
+// =============================================================================
+
+import { describe, it, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { computeTierRecommendation, detectHardwareProfile } from '../src/hardware.js';
+import {
+  STRICT_CSP_HEADER,
+  createDesktopServer,
+  resolveSafeStaticPath,
+  startDesktopServer,
+  validateLoopbackHost,
+  validateLoopbackUrl,
+} from '../src/server.js';
+import { parseCliArgs } from '../src/index.js';
+
+/** Issues a raw `node:http` request without normalizing `..` segments in `rawPath`. */
+async function rawHttpGet(
+  host: string,
+  port: number,
+  rawPath: string
+): Promise<{ statusCode: number; headers: http.IncomingHttpHeaders; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host, port, path: rawPath, method: 'GET' }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c));
+      res.on('end', () => {
+        resolve({
+          statusCode: res.statusCode ?? 0,
+          headers: res.headers,
+          body: Buffer.concat(chunks).toString('utf8'),
+        });
+      });
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+/** Starts a lightweight loopback HTTP server on an ephemeral port for integration testing. */
+async function startMockBackend(
+  handler: http.RequestListener
+): Promise<{ url: string; close: () => Promise<void> }> {
+  const srv = http.createServer(handler);
+  await new Promise<void>((resolve, reject) => {
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => resolve());
+  });
+  const addr = srv.address();
+  assert.ok(addr && typeof addr === 'object');
+  return {
+    url: `http://127.0.0.1:${addr.port}`,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        srv.close((err) => (err ? reject(err) : resolve()));
+      }),
+  };
+}
+
+describe('Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)', () => {
+  it('accepts strictly loopback hosts and rejects wildcard or external hosts', () => {
+    assert.equal(validateLoopbackHost('127.0.0.1'), '127.0.0.1');
+    assert.equal(validateLoopbackHost('localhost'), 'localhost');
+    assert.equal(validateLoopbackHost('::1'), '::1');
+
+    // SECURITY: Ensure non-loopback binds fail closed (NIST SC-7).
+    assert.throws(() => validateLoopbackHost('0.0.0.0'), /SC-7|loopback/i);
+    assert.throws(() => validateLoopbackHost('192.168.1.50'), /SC-7|loopback/i);
+    assert.throws(() => validateLoopbackHost('example.com'), /SC-7|loopback/i);
+  });
+
+  it('rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)', () => {
+    const valid = validateLoopbackUrl('http://127.0.0.1:11435', 'proxyUrl');
+    assert.equal(valid.origin, 'http://127.0.0.1:11435');
+
+    assert.throws(
+      () => validateLoopbackUrl('http://169.254.169.254/latest/meta-data/', 'proxyUrl'),
+      /CWE-918/
+    );
+    assert.throws(() => validateLoopbackUrl('https://evil.example.com:11435', 'proxyUrl'), /CWE-918/);
+    assert.throws(() => validateLoopbackUrl('file:///etc/passwd', 'proxyUrl'), /CWE-918/);
+    assert.throws(
+      () => validateLoopbackUrl('http://user:pass@127.0.0.1:11435', 'proxyUrl'),
+      /CWE-918/
+    );
+
+    assert.throws(
+      () => createDesktopServer({ proxyUrl: 'http://169.254.169.254:80' }),
+      /CWE-918/
+    );
+    assert.throws(() => createDesktopServer({ host: '0.0.0.0' }), /SC-7/);
+  });
+
+  it('rejects symlink escapes out of static public directory (CWE-22, CWE-59)', () => {
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-desktop-symlink-'));
+    try {
+      const pubDir = path.join(tmpBase, 'public');
+      const secretFile = path.join(tmpBase, 'secret.txt');
+      fs.mkdirSync(pubDir, { recursive: true });
+      fs.writeFileSync(path.join(pubDir, 'index.html'), '<h1>ok</h1>', 'utf8');
+      fs.writeFileSync(secretFile, 'TOP_SECRET', 'utf8');
+      fs.symlinkSync(secretFile, path.join(pubDir, 'escape.txt'));
+
+      const okRes = resolveSafeStaticPath(pubDir, '/');
+      assert.equal(okRes.status, 'ok');
+
+      const escapeRes = resolveSafeStaticPath(pubDir, '/escape.txt');
+      assert.equal(escapeRes.status, 'forbidden');
+
+      const dotDotRes = resolveSafeStaticPath(pubDir, '/../secret.txt');
+      assert.equal(dotDotRes.status, 'forbidden');
+    } finally {
+      fs.rmSync(tmpBase, { recursive: true, force: true });
+    }
+  });
+
+  it('parses CLI flags and env vars strictly while rejecting unknown arguments', () => {
+    const parsed = parseCliArgs(
+      ['--port', '11499', '--proxy-url', 'http://localhost:11435'],
+      { NEXUS_DESKTOP_HOST: '127.0.0.1' }
+    );
+    assert.ok(parsed);
+    assert.equal(parsed.host, '127.0.0.1');
+    assert.equal(parsed.port, 11499);
+    assert.equal(parsed.proxyUrl, 'http://localhost:11435');
+
+    assert.equal(parseCliArgs(['--help']), null);
+    assert.throws(() => parseCliArgs(['--unknown-flag', 'x']), /Unknown CLI argument/);
+    assert.throws(() => parseCliArgs(['--port', '99999']), /Invalid --port/);
+  });
+});
+
+describe('Hardware Profiler & Tier Recommendation', () => {
+  it('detects real host CPU and RAM telemetry', () => {
+    const hw = detectHardwareProfile();
+    assert.ok(hw.cpuModel.length > 0);
+    assert.ok(hw.cpuCores >= 1);
+    assert.ok(hw.totalMemoryBytes > 0);
+    assert.ok(hw.freeMemoryBytes >= 0);
+    assert.ok(hw.freeMemoryBytes <= hw.totalMemoryBytes);
+    assert.ok(hw.tierRecommendation.maxPinnedRamBytes <= hw.totalMemoryBytes);
+    assert.ok(['edge-compact', 'workstation-balanced', 'desktop-high-memory', 'server-unbounded'].includes(hw.tierRecommendation.profile));
+  });
+
+  it('selects accurate NEXUS tier profiles across memory classes', () => {
+    const gib = 1024 ** 3;
+    assert.equal(computeTierRecommendation(4 * gib, 2 * gib, 4).profile, 'edge-compact');
+    assert.equal(computeTierRecommendation(16 * gib, 10 * gib, 8).profile, 'workstation-balanced');
+    assert.equal(computeTierRecommendation(32 * gib, 24 * gib, 16).profile, 'desktop-high-memory');
+    assert.equal(computeTierRecommendation(128 * gib, 96 * gib, 32).profile, 'server-unbounded');
+  });
+});
+
+describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
+  let mockProxy: { url: string; close: () => Promise<void> };
+  let mockRuntime: { url: string; close: () => Promise<void> };
+  let mockOllama: { url: string; close: () => Promise<void> };
+  let desktop: Awaited<ReturnType<typeof startDesktopServer>>;
+  let tempModelsDir: string;
+  let desktopPort: number;
+
+  before(async () => {
+    tempModelsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-desktop-models-'));
+    fs.writeFileSync(path.join(tempModelsDir, 'demo-ternary.nexus'), Buffer.from('NEXUS\x00\x01\x00demo'));
+
+    // Mock nexus-proxy (:11435) supporting /health, JSON chat, and SSE streaming with telemetry headers
+    mockProxy = await startMockBackend((req, res) => {
+      if (req.url === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok', service: 'nexus-proxy' }));
+        return;
+      }
+      if (req.url === '/v1/chat/completions' && req.method === 'POST') {
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', () => {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { stream?: boolean };
+          if (parsed.stream) {
+            res.writeHead(200, {
+              'Content-Type': 'text/event-stream; charset=utf-8',
+              'Cache-Control': 'no-cache',
+              'X-Nexus-Prefix-Hash': 'abc123prefixhash',
+              'X-Nexus-Original-Tokens': '1200',
+              'X-Nexus-Packed-Tokens': '180',
+              'X-Nexus-Tokens-Saved': '1020',
+            });
+            res.write(
+              `data: ${JSON.stringify({ choices: [{ delta: { content: 'Hello ' } }] })}\n\n`
+            );
+            res.write(
+              `data: ${JSON.stringify({ choices: [{ delta: { content: 'from NEXUS SSE!' } }] })}\n\n`
+            );
+            res.write('data: [DONE]\n\n');
+            res.end();
+          } else {
+            res.writeHead(200, {
+              'Content-Type': 'application/json',
+              'X-Nexus-Prefix-Hash': 'abc123prefixhash',
+            });
+            res.end(
+              JSON.stringify({
+                choices: [{ message: { role: 'assistant', content: 'Non-stream reply' } }],
+              })
+            );
+          }
+        });
+        return;
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'mock proxy route not found' }));
+    });
+
+    // Mock nexus-runtime (:11436)
+    mockRuntime = await startMockBackend((req, res) => {
+      if (req.url === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok', service: 'nexus-runtime' }));
+        return;
+      }
+      if (req.url === '/nexus/models/list') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            models: [
+              {
+                id: 'qwen2.5-ternary-v1',
+                architecture: 'dense-transformer-ternary',
+                quantization: '1.58-bit',
+                size_bytes: 524288000,
+              },
+            ],
+          })
+        );
+        return;
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'not found' }));
+    });
+
+    // Mock ollama (:11434)
+    mockOllama = await startMockBackend((req, res) => {
+      if (req.url === '/api/tags') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            models: [
+              {
+                name: 'llama3.2:latest',
+                size: 2019393189,
+                modified_at: '2026-11-18T12:00:00Z',
+                details: { format: 'gguf', family: 'llama', quantization_level: 'Q4_K_M' },
+              },
+            ],
+          })
+        );
+        return;
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'not found' }));
+    });
+
+    desktop = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      proxyUrl: mockProxy.url,
+      runtimeUrl: mockRuntime.url,
+      ollamaUrl: mockOllama.url,
+      modelsDir: tempModelsDir,
+    });
+
+    const addr = desktop.server.address();
+    assert.ok(addr && typeof addr === 'object');
+    desktopPort = addr.port;
+  });
+
+  after(async () => {
+    await desktop.close();
+    await Promise.all([mockProxy.close(), mockRuntime.close(), mockOllama.close()]);
+    fs.rmSync(tempModelsDir, { recursive: true, force: true });
+  });
+
+  it('serves Studio UI static assets with strict CSP & OWASP security headers', async () => {
+    const res = await fetch(`${desktop.url}/`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-security-policy'), STRICT_CSP_HEADER);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res.headers.get('x-frame-options'), 'DENY');
+    const html = await res.text();
+    assert.match(html, /NexusEngineLLM Desktop Studio/);
+    assert.match(html, /panel-chat/);
+    assert.match(html, /panel-models/);
+    assert.match(html, /panel-mcp/);
+    assert.match(html, /panel-benchmarks/);
+
+    const cssRes = await fetch(`${desktop.url}/styles.css`);
+    assert.equal(cssRes.status, 200);
+    assert.match(cssRes.headers.get('content-type') ?? '', /text\/css/);
+
+    const jsRes = await fetch(`${desktop.url}/app.js`);
+    assert.equal(jsRes.status, 200);
+    assert.match(jsRes.headers.get('content-type') ?? '', /application\/javascript/);
+  });
+
+  it('blocks raw and percent-encoded path traversal requests (CWE-22)', async () => {
+    const traversalPaths = [
+      '/../package.json',
+      '/%2e%2e/package.json',
+      '/..%2fpackage.json',
+      '/public/../../package.json',
+    ];
+    for (const p of traversalPaths) {
+      const resp = await rawHttpGet('127.0.0.1', desktopPort, p);
+      assert.ok(
+        resp.statusCode === 403 || resp.statusCode === 404,
+        `Expected 403/404 for ${p}, got ${resp.statusCode}`
+      );
+      assert.doesNotMatch(resp.body, /@nexus-engine\/nexus-desktop/);
+    }
+  });
+
+  it('reports live backend connectivity on GET /api/desktop/health', async () => {
+    const res = await fetch(`${desktop.url}/api/desktop/health`);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as {
+      status: string;
+      service: string;
+      services: {
+        nexusProxy: { online: boolean };
+        nexusRuntime: { online: boolean };
+        ollama: { online: boolean };
+      };
+    };
+    assert.equal(body.status, 'ok');
+    assert.equal(body.service, 'nexus-desktop');
+    assert.equal(body.services.nexusProxy.online, true);
+    assert.equal(body.services.nexusRuntime.online, true);
+    assert.equal(body.services.ollama.online, true);
+  });
+
+  it('returns real host hardware profile on GET /api/desktop/hardware', async () => {
+    const res = await fetch(`${desktop.url}/api/desktop/hardware`);
+    assert.equal(res.status, 200);
+    const hw = (await res.json()) as {
+      cpuCores: number;
+      totalMemoryBytes: number;
+      tierRecommendation: { profile: string; maxPinnedRamMb: number };
+    };
+    assert.ok(hw.cpuCores >= 1);
+    assert.ok(hw.totalMemoryBytes > 0);
+    assert.ok(hw.tierRecommendation.maxPinnedRamMb >= 0);
+  });
+
+  it('aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models', async () => {
+    const res = await fetch(`${desktop.url}/api/desktop/models`);
+    assert.equal(res.status, 200);
+    const data = (await res.json()) as {
+      models: Array<{ id: string; name: string; source: string }>;
+      sources: { ollamaOnline: boolean; runtimeOnline: boolean; localFilesScanned: number };
+    };
+    assert.equal(data.sources.ollamaOnline, true);
+    assert.equal(data.sources.runtimeOnline, true);
+    assert.equal(data.sources.localFilesScanned, 1);
+
+    const sources = new Set(data.models.map((m) => m.source));
+    assert.ok(sources.has('ollama'));
+    assert.ok(sources.has('nexus-runtime'));
+    assert.ok(sources.has('local-file'));
+    assert.ok(data.models.some((m) => m.name === 'llama3.2:latest'));
+    assert.ok(data.models.some((m) => m.name === 'qwen2.5-ternary-v1'));
+    assert.ok(data.models.some((m) => m.name === 'demo-ternary'));
+  });
+
+  it('forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers', async () => {
+    // 1. SSE streaming pass-through
+    const sseRes = await fetch(`${desktop.url}/api/proxy/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'llama3.2:latest',
+        messages: [{ role: 'user', content: 'hi' }],
+        stream: true,
+      }),
+    });
+    assert.equal(sseRes.status, 200);
+    assert.match(sseRes.headers.get('content-type') ?? '', /text\/event-stream/);
+    assert.equal(sseRes.headers.get('x-nexus-prefix-hash'), 'abc123prefixhash');
+    assert.equal(sseRes.headers.get('x-nexus-tokens-saved'), '1020');
+    const sseText = await sseRes.text();
+    assert.match(sseText, /Hello /);
+    assert.match(sseText, /from NEXUS SSE!/);
+    assert.match(sseText, /\[DONE\]/);
+
+    // 2. Non-streaming JSON pass-through
+    const jsonRes = await fetch(`${desktop.url}/api/proxy/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'llama3.2:latest',
+        messages: [{ role: 'user', content: 'hi' }],
+        stream: false,
+      }),
+    });
+    assert.equal(jsonRes.status, 200);
+    const jsonBody = (await jsonRes.json()) as {
+      choices: Array<{ message: { content: string } }>;
+    };
+    assert.equal(jsonBody.choices[0]?.message.content, 'Non-stream reply');
+  });
+
+  it('enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)', async () => {
+    // Reject flag injection in source
+    const flagRes = await fetch(`${desktop.url}/api/desktop/convert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: '--evil-flag', policy: 'ternary-hybrid' }),
+    });
+    assert.equal(flagRes.status, 400);
+
+    // Reject disallowed quantization policy
+    const policyRes = await fetch(`${desktop.url}/api/desktop/convert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: 'llama3.2:latest', policy: 'rm -rf /' }),
+    });
+    assert.equal(policyRes.status, 400);
+
+    // Reject path traversal in outputName
+    const outRes = await fetch(`${desktop.url}/api/desktop/convert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source: 'llama3.2:latest',
+        outputName: '../escape.nexus',
+        policy: 'ternary-hybrid',
+      }),
+    });
+    assert.equal(outRes.status, 400);
+
+    // Valid dry-run returns structured command & target outputPath
+    const dryRes = await fetch(`${desktop.url}/api/desktop/convert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source: 'llama3.2:latest',
+        sourceKind: 'ollama',
+        outputName: 'llama3.2-ternary.nexus',
+        policy: 'ternary-hybrid',
+        groupSize: 128,
+        dryRun: true,
+      }),
+    });
+    assert.ok(dryRes.status === 200 || dryRes.status === 503);
+    const dryBody = (await dryRes.json()) as { command: string[]; outputPath: string };
+    assert.ok(Array.isArray(dryBody.command));
+    assert.ok(dryBody.command.includes('compile'));
+    assert.ok(dryBody.outputPath.endsWith('llama3.2-ternary.nexus'));
+  });
+
+  it('validates mode and executes mock benchmark on POST /api/desktop/benchmark', async () => {
+    const badRes = await fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'invalid;id' }),
+    });
+    assert.equal(badRes.status, 400);
+
+    const benchRes = await fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'mock' }),
+    });
+    assert.equal(benchRes.status, 200);
+    const benchBody = (await benchRes.json()) as {
+      ok: boolean;
+      mode: string;
+      report: { verifications?: { all_passed?: boolean }; total_tools?: number } | null;
+    };
+    assert.equal(benchBody.ok, true);
+    assert.equal(benchBody.mode, 'mock');
+    assert.ok(benchBody.report);
+    assert.equal(benchBody.report.verifications?.all_passed, true);
+  });
+
+  it('forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline', async () => {
+    const rtRes = await fetch(`${desktop.url}/api/runtime/nexus/models/list`);
+    assert.equal(rtRes.status, 200);
+    const rtJson = (await rtRes.json()) as { models: Array<{ id: string }> };
+    assert.equal(rtJson.models[0]?.id, 'qwen2.5-ternary-v1');
+
+    const olRes = await fetch(`${desktop.url}/api/ollama/api/tags`);
+    assert.equal(olRes.status, 200);
+    const olJson = (await olRes.json()) as { models: Array<{ name: string }> };
+    assert.equal(olJson.models[0]?.name, 'llama3.2:latest');
+
+    // Start a temporary server pointing at an unbound loopback port to verify graceful 502 handling
+    const offlineServer = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      proxyUrl: 'http://127.0.0.1:1',
+      runtimeUrl: 'http://127.0.0.1:1',
+      ollamaUrl: 'http://127.0.0.1:1',
+      probeTimeoutMs: 300,
+    });
+    try {
+      const badGw = await fetch(`${offlineServer.url}/api/proxy/health`);
+      assert.equal(badGw.status, 502);
+      const errBody = (await badGw.json()) as { error: string; upstream: string };
+      assert.match(errBody.error, /unavailable/i);
+    } finally {
+      await offlineServer.close();
+    }
+  });
+});

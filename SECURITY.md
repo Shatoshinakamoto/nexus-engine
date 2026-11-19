@@ -51,7 +51,7 @@ Out of scope:
 |---|---|
 | SQL | 100% parameterized queries, FTS5 token sanitization (CWE-89) |
 | Secrets | SHA-256 hashing for cache keys, redaction of API keys/tokens in logs (CWE-532, CWE-798) |
-| Paths | Scratch and artifact paths confined to configured roots (CWE-22) |
+| Paths | Scratch/artifact paths and opt-in filesystem reads confined to canonical roots; host FS access disabled unless `NEXUS_FS_ROOT` is configured (CWE-22) |
 | Regex | Rust `regex` finite-automata engine, immune to catastrophic backtracking (CWE-1333) |
 | Resource use | Rate limiting, token budgets, airlock size thresholds, subprocess timeouts (CWE-400) |
 | Binary formats | Bounds-checked GGUF/safetensors parsing, truncation rejection (CWE-125, CWE-787) |

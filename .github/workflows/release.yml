@@ -34,8 +34,11 @@ jobs:
             target: windows-x86_64
             archive: zip
     steps:
-      - name: Checkout
+      - name: Checkout release source
         uses: actions/checkout@v4
+        with:
+          # Dispatch builds must use the requested tag, not the default branch head.
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -59,10 +62,11 @@ jobs:
           set -euo pipefail
           PKG="nexus-engine-${{ matrix.target }}"
           mkdir -p "dist/$PKG/bin"
-          cp target/release/nexus-proxy "dist/$PKG/bin/"
-          cp target/release/nexus-ir "dist/$PKG/bin/" 2>/dev/null || true
-          cp target/release/nexus-ternary "dist/$PKG/bin/" 2>/dev/null || true
-          cp README.md LICENSE-MIT LICENSE-APACHE "dist/$PKG/" 2>/dev/null || true
+          for bin in nexus-proxy nexus-ir nexus-ternary; do
+            test -x "target/release/$bin" || { echo "::error::missing required binary $bin"; exit 1; }
+            cp "target/release/$bin" "dist/$PKG/bin/"
+          done
+          cp README.md LICENSE-MIT LICENSE-APACHE NOTICE "dist/$PKG/"
           tar -czf "dist/$PKG.tar.gz" -C dist "$PKG"
           rm -rf "dist/$PKG"
 
@@ -72,10 +76,12 @@ jobs:
         run: |
           $pkg = "nexus-engine-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path "dist/$pkg/bin" | Out-Null
-          if (Test-Path "target/release/nexus-proxy.exe") { Copy-Item "target/release/nexus-proxy.exe" "dist/$pkg/bin/" }
-          if (Test-Path "target/release/nexus-ir.exe") { Copy-Item "target/release/nexus-ir.exe" "dist/$pkg/bin/" }
-          if (Test-Path "target/release/nexus-ternary.exe") { Copy-Item "target/release/nexus-ternary.exe" "dist/$pkg/bin/" }
-          Copy-Item README.md "dist/$pkg/"
+          foreach ($bin in @("nexus-proxy", "nexus-ir", "nexus-ternary")) {
+            $source = "target/release/$bin.exe"
+            if (-not (Test-Path $source)) { throw "Missing required binary: $source" }
+            Copy-Item $source "dist/$pkg/bin/"
+          }
+          Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE, NOTICE "dist/$pkg/"
           Compress-Archive -Path "dist/$pkg/*" -DestinationPath "dist/$pkg.zip"
           Remove-Item -Recurse -Force "dist/$pkg"
 

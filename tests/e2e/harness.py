@@ -1136,6 +1136,8 @@ class E2ETestContext:
         target_db = db_path or self.db_path
         merged_env = os.environ.copy()
         merged_env["NEXUS_DB_PATH"] = str(target_db)
+        # E2E filesystem fixtures are confined to the repository root; production defaults disable host FS access.
+        merged_env["NEXUS_FS_ROOT"] = str(REPO_ROOT)
         if env:
             merged_env.update(env)
         return subprocess.run(

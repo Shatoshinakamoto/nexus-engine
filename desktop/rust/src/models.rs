@@ -3,7 +3,7 @@
 // Purpose: Pure-std model discovery and format classification for the Tauri
 //          shell — the Rust twin of desktop/electron/src/lib/model-registry.js.
 //          No external crates, so `cargo test` here has no network dependency.
-// Scope: F-22 (Model discovery and catalog) — see docs/features/desktop-app.md
+// Scope: F-30 (Model discovery and catalog) — see docs/features/desktop-app.md
 // Status: SCAFFOLD — mirrors the JavaScript behaviour; not yet wired into the UI.
 // Security: read-only, never follows symlinks, bounded depth and entry count.
 // =============================================================================

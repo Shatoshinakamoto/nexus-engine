@@ -1,7 +1,7 @@
 /**
  * File: test/proxy-client.test.js
  * Purpose: Contract tests for the nexus-proxy HTTP client (loopback guard, endpoints, errors, timeouts).
- * Scope: F-21 (Desktop Command Center) - see docs/features/desktop-app.md
+ * Scope: F-29 (Desktop Command Center) - see docs/features/desktop-app.md
  */
 
 'use strict';

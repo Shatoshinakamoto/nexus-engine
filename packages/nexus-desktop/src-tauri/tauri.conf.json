@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "NexusEngineLLM",
+  "version": "0.1.0",
+  "identifier": "dev.nexusengine.desktop",
+  "build": {
+    "devUrl": "http://127.0.0.1:11438",
+    "frontendDist": "../public"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "NexusEngineLLM Desktop Studio",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:11438 http://127.0.0.1:11435 http://127.0.0.1:11436 http://127.0.0.1:11434"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "externalBin": [
+      "binaries/nexus-proxy",
+      "binaries/nexus-runtime"
+    ]
+  }
+}

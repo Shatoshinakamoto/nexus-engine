@@ -1,0 +1,46 @@
+# =============================================================================
+# File: crates/nexus-runtime/Cargo.toml
+# Purpose: Track 2 Native `.nexus` v1 Zero-Copy Inference Engine, Hardware-
+#          Adaptive Tiering Planner & OpenAI/Ollama HTTP/SSE Server (M6b).
+# Inputs/Outputs: Compiles `nexus_runtime` library and `nexus-runtime` CLI/server.
+# Security Controls:
+#   - NIST SP 800-218 (SSDF) PW.4 / OWASP ASVS L2 V14.2 (Dependency Pinning)
+#   - Strict Track 1 / Track 2 Decoupling (zero Track 1 crate dependencies)
+#   - NIST SP 800-53 SC-7 (Loopback bind 127.0.0.1:11436)
+#   - CWE-22 (Path Traversal), CWE-400 (Resource Bounds), CWE-125 (OOB Read)
+# =============================================================================
+
+[package]
+name = "nexus-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "nexus_runtime"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nexus-runtime"
+path = "src/main.rs"
+
+[dependencies]
+# Track 2 crates ONLY — strict decoupling from Track 1 middleware crates
+nexus-ollama.workspace = true
+nexus-ternary-kernels.workspace = true
+memmap2.workspace = true
+bytemuck.workspace = true
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+clap.workspace = true
+sha2.workspace = true
+hex.workspace = true
+futures-util = "0.3"
+wgpu = { version = "0.20", default-features = false, features = ["wgsl"] }
+pollster = "0.3"
+
+[dev-dependencies]
+reqwest.workspace = true

@@ -1,0 +1,892 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/synth.rs
+// Purpose: Deterministic synthetic model fixture builders for CI, unit, and
+//          runtime verification without downloading multi-GB weights. Emits
+//          spec-compliant GGUF v3 (Q4_0/Q8_0/F16/F32), HuggingFace `.safetensors`
+//          + `config.json` + `tokenizer.json` (Sparse MoE, Mamba SSM, Hybrid
+//          Attention+SSM), and local Ollama OCI stores with valid SHA-256 blobs.
+// Inputs/Outputs: Writes deterministic binary model fixtures to caller-chosen
+//                 filesystem paths using SplitMix64 PRNG weights.
+// Trust Boundaries: Output paths provided by CLI or test callers.
+// Security Controls:
+//   - NIST SP 800-53 SC-13 (FIPS 180-4): Computes genuine SHA-256 digests for
+//     all synthetic Ollama blobs so `--verify-digest` verification passes.
+//   - OWASP ASVS L2 V5.1: Generates valid, bounds-compliant binary headers.
+//   - CWE-330 note: Deterministic SplitMix64 is used strictly for reproducible
+//     synthetic ML test weights, NEVER for cryptographic keys or tokens.
+// Dependencies: `serde_json`, `sha2`, `hex`, `crate::{ollama, quant}`.
+// =============================================================================
+
+use crate::error::Result;
+use crate::ollama::{
+    parse_ollama_manifest, OllamaModelEntry, MEDIA_TYPE_MODEL, MEDIA_TYPE_PARAMS,
+    MEDIA_TYPE_SYSTEM, MEDIA_TYPE_TEMPLATE,
+};
+use crate::quant::{f32_to_f16, quantize_q4_0, quantize_q8_0, GgmlType};
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// Deterministic non-cryptographic PRNG (SplitMix64) for reproducible ML test weights.
+struct DeterministicRng {
+    state: u64,
+}
+
+impl DeterministicRng {
+    fn new(seed: u64) -> Self {
+        Self { state: seed }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+
+    /// Returns a small coherent weight in `[-scale, +scale]`.
+    fn next_weight(&mut self, scale: f32) -> f32 {
+        let u = (self.next_u64() >> 40) as f32 / ((1u32 << 24) as f32);
+        (u * 2.0 - 1.0) * scale
+    }
+
+    fn vec(&mut self, len: usize, scale: f32) -> Vec<f32> {
+        (0..len).map(|_| self.next_weight(scale)).collect()
+    }
+}
+
+/// Builds a compact 128-token vocabulary covering special tokens, printable ASCII, and common words.
+fn synthetic_vocab() -> Vec<String> {
+    let mut vocab = Vec::with_capacity(128);
+    vocab.push("<unk>".to_string()); // 0
+    vocab.push("<s>".to_string()); // 1
+    vocab.push("</s>".to_string()); // 2
+    vocab.push("\n".to_string()); // 3
+    let words = [
+        "hello", "world", "nexus", "engine", "model", "the", "a", "is", "of", "to", "in", "and",
+        "for", "with", "fast", "sparse", "ternary", "mamba", "moe", "token", "layer", "graph",
+        "code", "math", "test", "ok", "yes", "no", " ",
+    ];
+    for w in words {
+        vocab.push(w.to_string());
+    }
+    // Fill remaining slots with printable ASCII characters up to 128 tokens.
+    let mut ch = 33u8;
+    while vocab.len() < 128 {
+        if ch <= 126 {
+            vocab.push((ch as char).to_string());
+            ch += 1;
+        } else {
+            vocab.push(format!("<tok_{}>", vocab.len()));
+        }
+    }
+    vocab
+}
+
+fn synthetic_tokenizer_json(vocab: &[String]) -> serde_json::Value {
+    let mut vocab_map = serde_json::Map::new();
+    for (i, tok) in vocab.iter().enumerate() {
+        vocab_map.insert(tok.clone(), serde_json::json!(i));
+    }
+    serde_json::json!({
+        "version": "1.0",
+        "model": {
+            "type": "BPE",
+            "vocab": vocab_map,
+            "merges": []
+        }
+    })
+}
+
+/// Writes a spec-compliant `.safetensors` file from `(name, dtype, shape, raw_bytes)` entries.
+pub fn write_safetensors_file(
+    path: &Path,
+    metadata: &BTreeMap<String, String>,
+    tensors: &[(&str, &str, Vec<usize>, Vec<u8>)],
+) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+
+    let mut header = serde_json::Map::new();
+    if !metadata.is_empty() {
+        let mut meta_map = serde_json::Map::new();
+        for (k, v) in metadata {
+            meta_map.insert(k.clone(), serde_json::Value::String(v.clone()));
+        }
+        header.insert("__metadata__".to_string(), serde_json::Value::Object(meta_map));
+    }
+
+    let mut offset = 0usize;
+    for (name, dtype, shape, bytes) in tensors {
+        let end = offset + bytes.len();
+        header.insert(
+            (*name).to_string(),
+            serde_json::json!({
+                "dtype": dtype,
+                "shape": shape,
+                "data_offsets": [offset, end]
+            }),
+        );
+        offset = end;
+    }
+
+    let header_bytes = serde_json::to_vec(&serde_json::Value::Object(header))?;
+    let mut out = Vec::with_capacity(8 + header_bytes.len() + offset);
+    out.extend_from_slice(&(header_bytes.len() as u64).to_le_bytes());
+    out.extend_from_slice(&header_bytes);
+    for (_, _, _, bytes) in tensors {
+        out.extend_from_slice(bytes);
+    }
+    fs::write(path, out)?;
+    Ok(())
+}
+
+fn f32_slice_to_le_bytes(vals: &[f32]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(vals.len() * 4);
+    for &v in vals {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out
+}
+
+fn f32_slice_to_f16_bytes(vals: &[f32]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(vals.len() * 2);
+    for &v in vals {
+        out.extend_from_slice(&f32_to_f16(v).to_le_bytes());
+    }
+    out
+}
+
+fn gguf_push_str(buf: &mut Vec<u8>, s: &str) {
+    buf.extend_from_slice(&(s.len() as u64).to_le_bytes());
+    buf.extend_from_slice(s.as_bytes());
+}
+
+fn gguf_push_kv_u32(buf: &mut Vec<u8>, key: &str, v: u32) {
+    gguf_push_str(buf, key);
+    buf.extend_from_slice(&4u32.to_le_bytes());
+    buf.extend_from_slice(&v.to_le_bytes());
+}
+
+fn gguf_push_kv_f32(buf: &mut Vec<u8>, key: &str, v: f32) {
+    gguf_push_str(buf, key);
+    buf.extend_from_slice(&6u32.to_le_bytes());
+    buf.extend_from_slice(&v.to_le_bytes());
+}
+
+fn gguf_push_kv_str(buf: &mut Vec<u8>, key: &str, v: &str) {
+    gguf_push_str(buf, key);
+    buf.extend_from_slice(&8u32.to_le_bytes());
+    gguf_push_str(buf, v);
+}
+
+fn gguf_push_kv_str_array(buf: &mut Vec<u8>, key: &str, items: &[String]) {
+    gguf_push_str(buf, key);
+    buf.extend_from_slice(&9u32.to_le_bytes()); // ARRAY
+    buf.extend_from_slice(&8u32.to_le_bytes()); // STRING
+    buf.extend_from_slice(&(items.len() as u64).to_le_bytes());
+    for s in items {
+        gguf_push_str(buf, s);
+    }
+}
+
+fn gguf_push_kv_f32_array(buf: &mut Vec<u8>, key: &str, items: &[f32]) {
+    gguf_push_str(buf, key);
+    buf.extend_from_slice(&9u32.to_le_bytes()); // ARRAY
+    buf.extend_from_slice(&6u32.to_le_bytes()); // FLOAT32
+    buf.extend_from_slice(&(items.len() as u64).to_le_bytes());
+    for &v in items {
+        buf.extend_from_slice(&v.to_le_bytes());
+    }
+}
+
+/// Builds a genuine, spec-compliant GGUF v3 Dense Transformer (`llama` family)
+/// with 2 layers, `hidden=64`, `heads=4`, `kv_heads=2`, `head_dim=16`,
+/// `intermediate=128`, `vocab=128`, mixing real `Q4_0`, `Q8_0`, `F16`, and `F32`
+/// tensors plus full `tokenizer.ggml.*` metadata.
+pub fn build_synthetic_transformer_gguf(out_path: &Path) -> Result<PathBuf> {
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+
+    let mut rng = DeterministicRng::new(0x5EED_7F01);
+    let vocab = synthetic_vocab();
+    let vocab_size = vocab.len(); // 128
+    let hidden = 64usize;
+    let n_layers = 2usize;
+    let n_heads = 4usize;
+    let n_kv_heads = 2usize;
+    let head_dim = hidden / n_heads; // 16
+    let kv_dim = n_kv_heads * head_dim; // 32
+    let inter = 128usize;
+    let alignment = 32usize;
+
+    // Prepare tensors: (name, ggml_dims [ne0=cols, ne1=rows], GgmlType, raw_bytes)
+    let mut tensors: Vec<(String, Vec<u64>, GgmlType, Vec<u8>)> = Vec::new();
+
+    // Embeddings (F16)
+    let emb = rng.vec(vocab_size * hidden, 0.2);
+    tensors.push((
+        "token_embd.weight".into(),
+        vec![hidden as u64, vocab_size as u64],
+        GgmlType::F16,
+        f32_slice_to_f16_bytes(&emb),
+    ));
+
+    for l in 0..n_layers {
+        let norm_ones = vec![1.0f32; hidden];
+        tensors.push((
+            format!("blk.{l}.attn_norm.weight"),
+            vec![hidden as u64],
+            GgmlType::F32,
+            f32_slice_to_le_bytes(&norm_ones),
+        ));
+
+        // Attention projections: mix Q4_0 and Q8_0 to test real GGML dequantization!
+        let wq = rng.vec(hidden * hidden, 0.15);
+        tensors.push((
+            format!("blk.{l}.attn_q.weight"),
+            vec![hidden as u64, hidden as u64],
+            GgmlType::Q4_0,
+            quantize_q4_0(&wq)?,
+        ));
+        let wk = rng.vec(kv_dim * hidden, 0.15);
+        tensors.push((
+            format!("blk.{l}.attn_k.weight"),
+            vec![hidden as u64, kv_dim as u64],
+            GgmlType::Q8_0,
+            quantize_q8_0(&wk)?,
+        ));
+        let wv = rng.vec(kv_dim * hidden, 0.15);
+        tensors.push((
+            format!("blk.{l}.attn_v.weight"),
+            vec![hidden as u64, kv_dim as u64],
+            GgmlType::Q8_0,
+            quantize_q8_0(&wv)?,
+        ));
+        let wo = rng.vec(hidden * hidden, 0.15);
+        tensors.push((
+            format!("blk.{l}.attn_output.weight"),
+            vec![hidden as u64, hidden as u64],
+            GgmlType::Q4_0,
+            quantize_q4_0(&wo)?,
+        ));
+
+        tensors.push((
+            format!("blk.{l}.ffn_norm.weight"),
+            vec![hidden as u64],
+            GgmlType::F32,
+            f32_slice_to_le_bytes(&norm_ones),
+        ));
+        let w_gate = rng.vec(inter * hidden, 0.15);
+        tensors.push((
+            format!("blk.{l}.ffn_gate.weight"),
+            vec![hidden as u64, inter as u64],
+            GgmlType::Q4_0,
+            quantize_q4_0(&w_gate)?,
+        ));
+        let w_up = rng.vec(inter * hidden, 0.15);
+        tensors.push((
+            format!("blk.{l}.ffn_up.weight"),
+            vec![hidden as u64, inter as u64],
+            GgmlType::Q8_0,
+            quantize_q8_0(&w_up)?,
+        ));
+        let w_down = rng.vec(hidden * inter, 0.15);
+        tensors.push((
+            format!("blk.{l}.ffn_down.weight"),
+            vec![inter as u64, hidden as u64],
+            GgmlType::Q4_0,
+            quantize_q4_0(&w_down)?,
+        ));
+    }
+
+    let final_norm = vec![1.0f32; hidden];
+    tensors.push((
+        "output_norm.weight".into(),
+        vec![hidden as u64],
+        GgmlType::F32,
+        f32_slice_to_le_bytes(&final_norm),
+    ));
+    let lm_head = rng.vec(vocab_size * hidden, 0.2);
+    tensors.push((
+        "output.weight".into(),
+        vec![hidden as u64, vocab_size as u64],
+        GgmlType::Q8_0,
+        quantize_q8_0(&lm_head)?,
+    ));
+
+    let scores: Vec<f32> = (0..vocab_size).map(|i| -(i as f32) * 0.05).collect();
+
+    let mut buf = Vec::new();
+    buf.extend_from_slice(b"GGUF");
+    buf.extend_from_slice(&3u32.to_le_bytes()); // v3
+    buf.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+    buf.extend_from_slice(&17u64.to_le_bytes()); // 17 KV entries
+
+    gguf_push_kv_str(&mut buf, "general.architecture", "llama");
+    gguf_push_kv_str(&mut buf, "general.name", "nexus-synthetic-transformer");
+    gguf_push_kv_u32(&mut buf, "general.alignment", alignment as u32);
+    gguf_push_kv_u32(&mut buf, "llama.block_count", n_layers as u32);
+    gguf_push_kv_u32(&mut buf, "llama.embedding_length", hidden as u32);
+    gguf_push_kv_u32(&mut buf, "llama.feed_forward_length", inter as u32);
+    gguf_push_kv_u32(&mut buf, "llama.attention.head_count", n_heads as u32);
+    gguf_push_kv_u32(&mut buf, "llama.attention.head_count_kv", n_kv_heads as u32);
+    gguf_push_kv_u32(&mut buf, "llama.context_length", 512);
+    gguf_push_kv_f32(&mut buf, "llama.attention.layer_norm_rms_epsilon", 1e-5);
+    gguf_push_kv_f32(&mut buf, "llama.rope.freq_base", 10_000.0);
+    gguf_push_kv_str(&mut buf, "tokenizer.ggml.model", "llama");
+    gguf_push_kv_str_array(&mut buf, "tokenizer.ggml.tokens", &vocab);
+    gguf_push_kv_f32_array(&mut buf, "tokenizer.ggml.scores", &scores);
+    gguf_push_kv_u32(&mut buf, "tokenizer.ggml.bos_token_id", 1);
+    gguf_push_kv_u32(&mut buf, "tokenizer.ggml.eos_token_id", 2);
+    gguf_push_kv_str(
+        &mut buf,
+        "tokenizer.chat_template",
+        "{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:",
+    );
+
+    // Compute aligned relative tensor offsets.
+    let mut rel_offsets = Vec::with_capacity(tensors.len());
+    let mut cur_rel = 0u64;
+    for (_, _, _, raw) in &tensors {
+        let pad = (alignment as u64 - (cur_rel % alignment as u64)) % alignment as u64;
+        cur_rel += pad;
+        rel_offsets.push(cur_rel);
+        cur_rel += raw.len() as u64;
+    }
+
+    for ((name, dims, ty, _), &rel_off) in tensors.iter().zip(rel_offsets.iter()) {
+        gguf_push_str(&mut buf, name);
+        buf.extend_from_slice(&(dims.len() as u32).to_le_bytes());
+        for &d in dims {
+            buf.extend_from_slice(&d.to_le_bytes());
+        }
+        buf.extend_from_slice(&ty.id().to_le_bytes());
+        buf.extend_from_slice(&rel_off.to_le_bytes());
+    }
+
+    // Align header end to `alignment`.
+    let hdr_pad = (alignment - (buf.len() % alignment)) % alignment;
+    buf.resize(buf.len() + hdr_pad, 0);
+    let data_start = buf.len();
+
+    for ((_, _, _, raw), &rel_off) in tensors.iter().zip(rel_offsets.iter()) {
+        let target = data_start + rel_off as usize;
+        if buf.len() < target {
+            buf.resize(target, 0);
+        }
+        buf.extend_from_slice(raw);
+    }
+
+    fs::write(out_path, buf)?;
+    Ok(out_path.to_path_buf())
+}
+
+/// Builds a synthetic Mixtral-style Sparse MoE HuggingFace checkpoint directory
+/// (`model.safetensors`, `config.json`, `tokenizer.json`) with 2 layers,
+/// `hidden=64`, `heads=4`, `kv_heads=2`, `num_experts=4`, `top_k=2`, `intermediate=64`.
+pub fn build_synthetic_moe_safetensors(out_dir: &Path) -> Result<PathBuf> {
+    fs::create_dir_all(out_dir)?;
+    let mut rng = DeterministicRng::new(0x5EED_A0E2);
+    let vocab = synthetic_vocab();
+    let vocab_size = vocab.len();
+    let hidden = 64usize;
+    let n_layers = 2usize;
+    let n_heads = 4usize;
+    let n_kv_heads = 2usize;
+    let head_dim = hidden / n_heads;
+    let kv_dim = n_kv_heads * head_dim;
+    let inter = 64usize;
+    let n_experts = 4usize;
+    let top_k = 2usize;
+
+    let mut owned: Vec<(String, &'static str, Vec<usize>, Vec<u8>)> = Vec::new();
+    owned.push((
+        "model.embed_tokens.weight".into(),
+        "F16",
+        vec![vocab_size, hidden],
+        f32_slice_to_f16_bytes(&rng.vec(vocab_size * hidden, 0.2)),
+    ));
+
+    for l in 0..n_layers {
+        let ones = f32_slice_to_le_bytes(&vec![1.0f32; hidden]);
+        owned.push((
+            format!("model.layers.{l}.input_layernorm.weight"),
+            "F32",
+            vec![hidden],
+            ones.clone(),
+        ));
+        owned.push((
+            format!("model.layers.{l}.self_attn.q_proj.weight"),
+            "F32",
+            vec![hidden, hidden],
+            f32_slice_to_le_bytes(&rng.vec(hidden * hidden, 0.15)),
+        ));
+        owned.push((
+            format!("model.layers.{l}.self_attn.k_proj.weight"),
+            "F32",
+            vec![kv_dim, hidden],
+            f32_slice_to_le_bytes(&rng.vec(kv_dim * hidden, 0.15)),
+        ));
+        owned.push((
+            format!("model.layers.{l}.self_attn.v_proj.weight"),
+            "F32",
+            vec![kv_dim, hidden],
+            f32_slice_to_le_bytes(&rng.vec(kv_dim * hidden, 0.15)),
+        ));
+        owned.push((
+            format!("model.layers.{l}.self_attn.o_proj.weight"),
+            "F32",
+            vec![hidden, hidden],
+            f32_slice_to_le_bytes(&rng.vec(hidden * hidden, 0.15)),
+        ));
+        owned.push((
+            format!("model.layers.{l}.post_attention_layernorm.weight"),
+            "F32",
+            vec![hidden],
+            ones,
+        ));
+        owned.push((
+            format!("model.layers.{l}.block_sparse_moe.gate.weight"),
+            "F32",
+            vec![n_experts, hidden],
+            f32_slice_to_le_bytes(&rng.vec(n_experts * hidden, 0.25)),
+        ));
+        for e in 0..n_experts {
+            owned.push((
+                format!("model.layers.{l}.block_sparse_moe.experts.{e}.w1.weight"),
+                "F32",
+                vec![inter, hidden],
+                f32_slice_to_le_bytes(&rng.vec(inter * hidden, 0.15)),
+            ));
+            owned.push((
+                format!("model.layers.{l}.block_sparse_moe.experts.{e}.w3.weight"),
+                "F32",
+                vec![inter, hidden],
+                f32_slice_to_le_bytes(&rng.vec(inter * hidden, 0.15)),
+            ));
+            owned.push((
+                format!("model.layers.{l}.block_sparse_moe.experts.{e}.w2.weight"),
+                "F32",
+                vec![hidden, inter],
+                f32_slice_to_le_bytes(&rng.vec(hidden * inter, 0.15)),
+            ));
+        }
+    }
+
+    owned.push((
+        "model.norm.weight".into(),
+        "F32",
+        vec![hidden],
+        f32_slice_to_le_bytes(&vec![1.0f32; hidden]),
+    ));
+    owned.push((
+        "lm_head.weight".into(),
+        "F16",
+        vec![vocab_size, hidden],
+        f32_slice_to_f16_bytes(&rng.vec(vocab_size * hidden, 0.2)),
+    ));
+
+    let mut meta = BTreeMap::new();
+    meta.insert("architecture".to_string(), "mixtral".to_string());
+    let st_path = out_dir.join("model.safetensors");
+    write_safetensors_owned(&st_path, &meta, &owned)?;
+
+    let config = serde_json::json!({
+        "model_type": "mixtral",
+        "vocab_size": vocab_size,
+        "hidden_size": hidden,
+        "num_hidden_layers": n_layers,
+        "num_attention_heads": n_heads,
+        "num_key_value_heads": n_kv_heads,
+        "intermediate_size": inter,
+        "num_local_experts": n_experts,
+        "num_experts_per_tok": top_k,
+        "max_position_embeddings": 512,
+        "rms_norm_eps": 1e-5,
+        "rope_theta": 10000.0,
+        "bos_token_id": 1,
+        "eos_token_id": 2,
+        "tie_word_embeddings": false
+    });
+    fs::write(
+        out_dir.join("config.json"),
+        serde_json::to_string_pretty(&config)?,
+    )?;
+    fs::write(
+        out_dir.join("tokenizer.json"),
+        serde_json::to_string_pretty(&synthetic_tokenizer_json(&vocab))?,
+    )?;
+    Ok(out_dir.to_path_buf())
+}
+
+fn write_safetensors_owned(
+    path: &Path,
+    metadata: &BTreeMap<String, String>,
+    tensors: &[(String, &'static str, Vec<usize>, Vec<u8>)],
+) -> Result<()> {
+    let borrowed: Vec<(&str, &str, Vec<usize>, Vec<u8>)> = tensors
+        .iter()
+        .map(|(n, d, s, b)| (n.as_str(), *d, s.clone(), b.clone()))
+        .collect();
+    write_safetensors_file(path, metadata, &borrowed)
+}
+
+/// Builds a synthetic Mamba SSM HuggingFace checkpoint directory
+/// (`model.safetensors`, `config.json`, `tokenizer.json`) with 2 Mamba layers
+/// (`hidden=64`, `d_inner=128`, `d_conv=4`, `d_state=16`, `dt_rank=8`, `vocab=128`).
+pub fn build_synthetic_mamba_safetensors(out_dir: &Path) -> Result<PathBuf> {
+    fs::create_dir_all(out_dir)?;
+    let mut rng = DeterministicRng::new(0x5EED_AAA3);
+    let vocab = synthetic_vocab();
+    let vocab_size = vocab.len();
+    let hidden = 64usize;
+    let n_layers = 2usize;
+    let d_inner = 128usize;
+    let d_conv = 4usize;
+    let d_state = 16usize;
+    let dt_rank = 8usize;
+
+    let mut owned: Vec<(String, &'static str, Vec<usize>, Vec<u8>)> = Vec::new();
+    owned.push((
+        "backbone.embeddings.weight".into(),
+        "F16",
+        vec![vocab_size, hidden],
+        f32_slice_to_f16_bytes(&rng.vec(vocab_size * hidden, 0.2)),
+    ));
+
+    for l in 0..n_layers {
+        push_mamba_layer_tensors(
+            &mut owned,
+            &mut rng,
+            &format!("backbone.layers.{l}"),
+            "norm",
+            "mixer",
+            hidden,
+            d_inner,
+            d_conv,
+            d_state,
+            dt_rank,
+        );
+    }
+
+    owned.push((
+        "backbone.norm_f.weight".into(),
+        "F32",
+        vec![hidden],
+        f32_slice_to_le_bytes(&vec![1.0f32; hidden]),
+    ));
+    owned.push((
+        "lm_head.weight".into(),
+        "F16",
+        vec![vocab_size, hidden],
+        f32_slice_to_f16_bytes(&rng.vec(vocab_size * hidden, 0.2)),
+    ));
+
+    let mut meta = BTreeMap::new();
+    meta.insert("architecture".to_string(), "mamba".to_string());
+    write_safetensors_owned(&out_dir.join("model.safetensors"), &meta, &owned)?;
+
+    let config = serde_json::json!({
+        "model_type": "mamba",
+        "vocab_size": vocab_size,
+        "hidden_size": hidden,
+        "num_hidden_layers": n_layers,
+        "intermediate_size": d_inner,
+        "conv_kernel": d_conv,
+        "state_size": d_state,
+        "time_step_rank": dt_rank,
+        "max_position_embeddings": 2048,
+        "rms_norm_eps": 1e-5,
+        "bos_token_id": 1,
+        "eos_token_id": 2,
+        "tie_word_embeddings": false
+    });
+    fs::write(
+        out_dir.join("config.json"),
+        serde_json::to_string_pretty(&config)?,
+    )?;
+    fs::write(
+        out_dir.join("tokenizer.json"),
+        serde_json::to_string_pretty(&synthetic_tokenizer_json(&vocab))?,
+    )?;
+    Ok(out_dir.to_path_buf())
+}
+
+/// Builds a synthetic Jamba-style Hybrid Attention + Mamba/SSM checkpoint directory
+/// (`model.safetensors`, `config.json`, `tokenizer.json`):
+/// - Layer 0: GQA Attention + SwiGLU MLP (`LayerKind::AttentionMlp`)
+/// - Layer 1: Mamba Selective State-Space Model (`LayerKind::MambaSsm`)
+pub fn build_synthetic_hybrid_safetensors(out_dir: &Path) -> Result<PathBuf> {
+    fs::create_dir_all(out_dir)?;
+    let mut rng = DeterministicRng::new(0x5EED_B1D4);
+    let vocab = synthetic_vocab();
+    let vocab_size = vocab.len();
+    let hidden = 64usize;
+    let n_heads = 4usize;
+    let n_kv_heads = 2usize;
+    let head_dim = hidden / n_heads;
+    let kv_dim = n_kv_heads * head_dim;
+    let inter = 128usize;
+    let d_inner = 128usize;
+    let d_conv = 4usize;
+    let d_state = 16usize;
+    let dt_rank = 8usize;
+
+    let mut owned: Vec<(String, &'static str, Vec<usize>, Vec<u8>)> = Vec::new();
+    owned.push((
+        "model.embed_tokens.weight".into(),
+        "F16",
+        vec![vocab_size, hidden],
+        f32_slice_to_f16_bytes(&rng.vec(vocab_size * hidden, 0.2)),
+    ));
+
+    // Layer 0: Dense GQA Attention + SwiGLU MLP
+    let ones = f32_slice_to_le_bytes(&vec![1.0f32; hidden]);
+    owned.push(("model.layers.0.input_layernorm.weight".into(), "F32", vec![hidden], ones.clone()));
+    owned.push((
+        "model.layers.0.self_attn.q_proj.weight".into(),
+        "F32",
+        vec![hidden, hidden],
+        f32_slice_to_le_bytes(&rng.vec(hidden * hidden, 0.15)),
+    ));
+    owned.push((
+        "model.layers.0.self_attn.k_proj.weight".into(),
+        "F32",
+        vec![kv_dim, hidden],
+        f32_slice_to_le_bytes(&rng.vec(kv_dim * hidden, 0.15)),
+    ));
+    owned.push((
+        "model.layers.0.self_attn.v_proj.weight".into(),
+        "F32",
+        vec![kv_dim, hidden],
+        f32_slice_to_le_bytes(&rng.vec(kv_dim * hidden, 0.15)),
+    ));
+    owned.push((
+        "model.layers.0.self_attn.o_proj.weight".into(),
+        "F32",
+        vec![hidden, hidden],
+        f32_slice_to_le_bytes(&rng.vec(hidden * hidden, 0.15)),
+    ));
+    owned.push(("model.layers.0.post_attention_layernorm.weight".into(), "F32", vec![hidden], ones));
+    owned.push((
+        "model.layers.0.mlp.gate_proj.weight".into(),
+        "F32",
+        vec![inter, hidden],
+        f32_slice_to_le_bytes(&rng.vec(inter * hidden, 0.15)),
+    ));
+    owned.push((
+        "model.layers.0.mlp.up_proj.weight".into(),
+        "F32",
+        vec![inter, hidden],
+        f32_slice_to_le_bytes(&rng.vec(inter * hidden, 0.15)),
+    ));
+    owned.push((
+        "model.layers.0.mlp.down_proj.weight".into(),
+        "F32",
+        vec![hidden, inter],
+        f32_slice_to_le_bytes(&rng.vec(hidden * inter, 0.15)),
+    ));
+
+    // Layer 1: Mamba SSM
+    push_mamba_layer_tensors(
+        &mut owned,
+        &mut rng,
+        "model.layers.1",
+        "input_layernorm",
+        "mamba",
+        hidden,
+        d_inner,
+        d_conv,
+        d_state,
+        dt_rank,
+    );
+
+    owned.push((
+        "model.norm.weight".into(),
+        "F32",
+        vec![hidden],
+        f32_slice_to_le_bytes(&vec![1.0f32; hidden]),
+    ));
+    owned.push((
+        "lm_head.weight".into(),
+        "F16",
+        vec![vocab_size, hidden],
+        f32_slice_to_f16_bytes(&rng.vec(vocab_size * hidden, 0.2)),
+    ));
+
+    let mut meta = BTreeMap::new();
+    meta.insert("architecture".to_string(), "jamba".to_string());
+    write_safetensors_owned(&out_dir.join("model.safetensors"), &meta, &owned)?;
+
+    let config = serde_json::json!({
+        "model_type": "jamba",
+        "vocab_size": vocab_size,
+        "hidden_size": hidden,
+        "num_hidden_layers": 2,
+        "num_attention_heads": n_heads,
+        "num_key_value_heads": n_kv_heads,
+        "intermediate_size": inter,
+        "mamba_d_inner": d_inner,
+        "mamba_d_conv": d_conv,
+        "mamba_d_state": d_state,
+        "mamba_dt_rank": dt_rank,
+        "max_position_embeddings": 2048,
+        "rms_norm_eps": 1e-5,
+        "rope_theta": 10000.0,
+        "bos_token_id": 1,
+        "eos_token_id": 2,
+        "tie_word_embeddings": false
+    });
+    fs::write(
+        out_dir.join("config.json"),
+        serde_json::to_string_pretty(&config)?,
+    )?;
+    fs::write(
+        out_dir.join("tokenizer.json"),
+        serde_json::to_string_pretty(&synthetic_tokenizer_json(&vocab))?,
+    )?;
+    Ok(out_dir.to_path_buf())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_mamba_layer_tensors(
+    owned: &mut Vec<(String, &'static str, Vec<usize>, Vec<u8>)>,
+    rng: &mut DeterministicRng,
+    layer_prefix: &str,
+    norm_sub: &str,
+    ssm_sub: &str,
+    hidden: usize,
+    d_inner: usize,
+    d_conv: usize,
+    d_state: usize,
+    dt_rank: usize,
+) {
+    owned.push((
+        format!("{layer_prefix}.{norm_sub}.weight"),
+        "F32",
+        vec![hidden],
+        f32_slice_to_le_bytes(&vec![1.0f32; hidden]),
+    ));
+    // in_proj projects hidden -> 2 * d_inner (x and z branches)
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.in_proj.weight"),
+        "F32",
+        vec![2 * d_inner, hidden],
+        f32_slice_to_le_bytes(&rng.vec(2 * d_inner * hidden, 0.15)),
+    ));
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.conv1d.weight"),
+        "F32",
+        vec![d_inner, d_conv],
+        f32_slice_to_le_bytes(&rng.vec(d_inner * d_conv, 0.25)),
+    ));
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.conv1d.bias"),
+        "F32",
+        vec![d_inner],
+        f32_slice_to_le_bytes(&vec![0.0f32; d_inner]),
+    ));
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.x_proj.weight"),
+        "F32",
+        vec![dt_rank + 2 * d_state, d_inner],
+        f32_slice_to_le_bytes(&rng.vec((dt_rank + 2 * d_state) * d_inner, 0.15)),
+    ));
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.dt_proj.weight"),
+        "F32",
+        vec![d_inner, dt_rank],
+        f32_slice_to_le_bytes(&rng.vec(d_inner * dt_rank, 0.15)),
+    ));
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.dt_proj.bias"),
+        "F32",
+        vec![d_inner],
+        f32_slice_to_le_bytes(&vec![-1.0f32; d_inner]),
+    ));
+    // A_log initialized near log(1..d_state) so A = -exp(A_log) has stable negative eigenvalues
+    let mut a_log = Vec::with_capacity(d_inner * d_state);
+    for _ in 0..d_inner {
+        for n in 0..d_state {
+            a_log.push(((n + 1) as f32).ln());
+        }
+    }
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.A_log"),
+        "F32",
+        vec![d_inner, d_state],
+        f32_slice_to_le_bytes(&a_log),
+    ));
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.D"),
+        "F32",
+        vec![d_inner],
+        f32_slice_to_le_bytes(&vec![1.0f32; d_inner]),
+    ));
+    owned.push((
+        format!("{layer_prefix}.{ssm_sub}.out_proj.weight"),
+        "F32",
+        vec![hidden, d_inner],
+        f32_slice_to_le_bytes(&rng.vec(hidden * d_inner, 0.15)),
+    ));
+}
+
+/// Builds a complete, valid local Ollama model store under `out_dir`:
+/// - `blobs/sha256-<real_sha256>` for GGUF model, template, system prompt, and params JSON
+/// - `manifests/registry.ollama.ai/library/nexus-tiny/latest` OCI manifest JSON
+///
+/// All SHA-256 digests are real (`FIPS 180-4`) so `--verify-digest` passes.
+pub fn build_synthetic_ollama_store(out_dir: &Path) -> Result<OllamaModelEntry> {
+    let blobs_dir = out_dir.join("blobs");
+    let manifest_dir = out_dir
+        .join("manifests")
+        .join("registry.ollama.ai")
+        .join("library")
+        .join("nexus-tiny");
+    fs::create_dir_all(&blobs_dir)?;
+    fs::create_dir_all(&manifest_dir)?;
+
+    let tmp_gguf = out_dir.join("_tmp_synth.gguf");
+    build_synthetic_transformer_gguf(&tmp_gguf)?;
+    let gguf_bytes = fs::read(&tmp_gguf)?;
+    let _ = fs::remove_file(&tmp_gguf);
+
+    let write_blob = |bytes: &[u8]| -> Result<(String, u64)> {
+        let hex_digest = hex::encode(Sha256::digest(bytes));
+        let blob_path = blobs_dir.join(format!("sha256-{hex_digest}"));
+        fs::write(&blob_path, bytes)?;
+        Ok((format!("sha256:{hex_digest}"), bytes.len() as u64))
+    };
+
+    let (model_digest, model_size) = write_blob(&gguf_bytes)?;
+    let tpl_bytes = b"{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:";
+    let (tpl_digest, tpl_size) = write_blob(tpl_bytes)?;
+    let sys_bytes = b"You are NEXUS Engine synthetic assistant.";
+    let (sys_digest, sys_size) = write_blob(sys_bytes)?;
+    let params_bytes = br#"{"temperature": 0.7, "top_p": 0.9, "num_ctx": 512}"#;
+    let (params_digest, params_size) = write_blob(params_bytes)?;
+
+    let manifest_json = serde_json::json!({
+        "schemaVersion": 2,
+        "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+        "layers": [
+            { "mediaType": MEDIA_TYPE_MODEL, "digest": model_digest, "size": model_size },
+            { "mediaType": MEDIA_TYPE_TEMPLATE, "digest": tpl_digest, "size": tpl_size },
+            { "mediaType": MEDIA_TYPE_SYSTEM, "digest": sys_digest, "size": sys_size },
+            { "mediaType": MEDIA_TYPE_PARAMS, "digest": params_digest, "size": params_size }
+        ]
+    });
+    let manifest_path = manifest_dir.join("latest");
+    fs::write(&manifest_path, serde_json::to_string_pretty(&manifest_json)?)?;
+
+    parse_ollama_manifest(out_dir, &manifest_path, "nexus-tiny", "latest")
+}

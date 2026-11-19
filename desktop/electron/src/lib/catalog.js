@@ -3,7 +3,7 @@
  * Purpose: Catalogue of upstream model sources (Ollama, Hugging Face, the NEXUS
  *          ternary registry, Mamba/SSM) plus the pure helpers that build search
  *          URLs, normalise listings and describe a pull → convert plan.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-30 (Desktop Command Center) - docs/features/desktop-app.md
  *
  * Security:
  *  - Egress hosts are an explicit allow-list; anything not listed is refused by

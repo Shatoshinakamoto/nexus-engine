@@ -1,0 +1,332 @@
+// =============================================================================
+// File: crates/nexus-ollama/src/main.rs
+// Purpose: CLI entrypoint for `nexus-ollama` — local Ollama store discovery,
+//          GGUF/safetensors/Ollama/`.nexus` inspection, unified `.nexus` v1
+//          streaming compilation, and deterministic synthetic fixture builder.
+// Commands:
+//   - `nexus-ollama list [--models-dir <dir>]`
+//   - `nexus-ollama inspect <source> [--models-dir <dir>]`
+//   - `nexus-ollama compile <source> --output <model.nexus> [--policy ...] [--group-size 128] [--verify-digest]`
+//   - `nexus-ollama synth --arch transformer|moe|mamba|hybrid --output <path>`
+// Trust Boundaries: CLI paths, model tags, and untrusted binary files.
+// Security Controls:
+//   - NIST SP 800-53 SI-10 (Input Validation) & SI-11 (Structured Error Handling).
+//   - OWASP ASVS L2 V5.1 / V7.4 / V12.3: Clean structured error output without
+//     stack traces (`CWE-209`); delegates path-traversal & digest verification
+//     (`CWE-22`, `FIPS 180-4`) to library modules.
+// Dependencies: `clap`, `serde_json`, `nexus_ollama`.
+// =============================================================================
+
+use clap::{Parser, Subcommand};
+use nexus_ollama::{
+    build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_transformer_gguf, classify_gguf, classify_safetensors, compile_auto,
+    discover_models_dir, list_ollama_models, resolve_ollama_model, CompileOptions, GgufFile,
+    NexusFile, QuantPolicy, SafetensorsModel,
+};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::str::FromStr;
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "nexus-ollama",
+    author = "NEXUS Engine Contributors",
+    version = "0.1.0",
+    about = "Unified Ollama / GGUF / safetensors model inspector and .nexus v1 binary compiler"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand, Debug)]
+enum Commands {
+    /// List locally downloaded Ollama models and blob metadata
+    List {
+        /// Optional override for Ollama models root directory (defaults to OLLAMA_MODELS / ~/.ollama/models)
+        #[arg(long)]
+        models_dir: Option<PathBuf>,
+    },
+
+    /// Inspect an Ollama tag/store directory, .gguf file, .safetensors checkpoint, or .nexus container
+    Inspect {
+        /// Source path (.gguf, .safetensors, .nexus, Ollama store dir) or Ollama model tag (e.g. llama3:8b)
+        source: String,
+
+        /// Optional override for Ollama models root directory
+        #[arg(long)]
+        models_dir: Option<PathBuf>,
+    },
+
+    /// Compile an Ollama model, .gguf file, or .safetensors checkpoint into a unified .nexus v1 binary container
+    Compile {
+        /// Source path (.gguf, .safetensors, Ollama store dir) or Ollama model tag
+        source: String,
+
+        /// Output path for the compiled .nexus binary file
+        #[arg(short, long)]
+        output: PathBuf,
+
+        /// Optional override for Ollama models root directory
+        #[arg(long)]
+        models_dir: Option<PathBuf>,
+
+        /// Quantization policy: ternary-hybrid, ternary-all, q8_0, q4_0, f16
+        #[arg(long, default_value = "ternary-hybrid")]
+        policy: String,
+
+        /// Column group size for 1.58-bit grouped ternary Absmean scaling
+        #[arg(long, default_value_t = 128)]
+        group_size: usize,
+
+        /// Verify SHA-256 blob digest before compiling Ollama store models (FIPS 180-4)
+        #[arg(long, default_value_t = false)]
+        verify_digest: bool,
+    },
+
+    /// Generate a deterministic synthetic model fixture for end-to-end compilation & runtime testing
+    Synth {
+        /// Target architecture: transformer, moe, mamba, hybrid
+        #[arg(long)]
+        arch: String,
+
+        /// Output file (.gguf) or directory path
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+}
+
+fn main() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    match run(cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            // SECURITY: Emit concise error without stack traces or sensitive internals (CWE-209).
+            eprintln!("Error: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(cli: Cli) -> nexus_ollama::Result<()> {
+    match cli.command {
+        Commands::List { models_dir } => {
+            let dir = match discover_models_dir(models_dir.as_deref()) {
+                Some(d) => d,
+                None => {
+                    println!("[]");
+                    return Ok(());
+                }
+            };
+            let models = list_ollama_models(&dir)?;
+            println!("{}", serde_json::to_string_pretty(&models)?);
+            Ok(())
+        }
+
+        Commands::Inspect { source, models_dir } => {
+            let summary = inspect_source(&source, models_dir.as_deref())?;
+            println!("{}", serde_json::to_string_pretty(&summary)?);
+            Ok(())
+        }
+
+        Commands::Compile {
+            source,
+            output,
+            models_dir,
+            policy,
+            group_size,
+            verify_digest,
+        } => {
+            let parsed_policy = QuantPolicy::from_str(&policy)?;
+            if group_size == 0 {
+                return Err(nexus_ollama::Error::Format(
+                    "--group-size must be greater than 0".into(),
+                ));
+            }
+            let opts = CompileOptions {
+                policy: parsed_policy,
+                group_size,
+                verify_digest,
+            };
+            let manifest = compile_auto(&source, models_dir.as_deref(), &output, &opts)?;
+            let summary = serde_json::json!({
+                "output": output.display().to_string(),
+                "format_version": manifest.format_version,
+                "source": manifest.source,
+                "architecture": manifest.architecture,
+                "layer_count": manifest.layers.len(),
+                "tensor_count": manifest.tensors.len(),
+                "conversion_report": {
+                    "policy": manifest.conversion_report.policy,
+                    "total_source_bytes": manifest.conversion_report.total_source_bytes,
+                    "total_target_bytes": manifest.conversion_report.total_target_bytes,
+                    "compression_ratio": manifest.conversion_report.compression_ratio,
+                    "mean_cosine_similarity": manifest.conversion_report.mean_cosine_similarity,
+                    "mean_mse": manifest.conversion_report.mean_mse,
+                    "ternary_tensor_count": manifest.conversion_report.ternary_tensor_count,
+                    "preserved_tensor_count": manifest.conversion_report.preserved_tensor_count,
+                }
+            });
+            println!("{}", serde_json::to_string_pretty(&summary)?);
+            Ok(())
+        }
+
+        Commands::Synth { arch, output } => {
+            let arch_norm = arch.trim().to_lowercase();
+            let info = match arch_norm.as_str() {
+                "transformer" => {
+                    let is_gguf_file = output
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .map(|e| e.eq_ignore_ascii_case("gguf"))
+                        .unwrap_or(false);
+                    if is_gguf_file {
+                        let p = build_synthetic_transformer_gguf(&output)?;
+                        serde_json::json!({
+                            "arch": "transformer",
+                            "kind": "gguf",
+                            "path": p.display().to_string()
+                        })
+                    } else {
+                        let entry = build_synthetic_ollama_store(&output)?;
+                        serde_json::json!({
+                            "arch": "transformer",
+                            "kind": "ollama_store",
+                            "path": output.display().to_string(),
+                            "model_ref": entry.full_ref,
+                            "model_digest": entry.model_digest
+                        })
+                    }
+                }
+                "moe" => {
+                    let p = build_synthetic_moe_safetensors(&output)?;
+                    serde_json::json!({
+                        "arch": "moe",
+                        "kind": "safetensors",
+                        "path": p.display().to_string()
+                    })
+                }
+                "mamba" => {
+                    let p = build_synthetic_mamba_safetensors(&output)?;
+                    serde_json::json!({
+                        "arch": "mamba",
+                        "kind": "safetensors",
+                        "path": p.display().to_string()
+                    })
+                }
+                "hybrid" => {
+                    let p = build_synthetic_hybrid_safetensors(&output)?;
+                    serde_json::json!({
+                        "arch": "hybrid",
+                        "kind": "safetensors",
+                        "path": p.display().to_string()
+                    })
+                }
+                other => {
+                    return Err(nexus_ollama::Error::Format(format!(
+                        "unknown synthetic architecture '{other}' (expected: transformer, moe, mamba, hybrid)"
+                    )));
+                }
+            };
+            println!("{}", serde_json::to_string_pretty(&info)?);
+            Ok(())
+        }
+    }
+}
+
+fn inspect_source(
+    source: &str,
+    models_dir_override: Option<&Path>,
+) -> nexus_ollama::Result<serde_json::Value> {
+    let p = Path::new(source);
+    if p.is_file() {
+        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+        if ext.eq_ignore_ascii_case("nexus") {
+            let nf = NexusFile::open(p)?;
+            return Ok(serde_json::json!({
+                "kind": "nexus",
+                "file_size_bytes": nf.file_size(),
+                "header": {
+                    "alignment": nf.header().alignment,
+                    "flags": nf.header().flags,
+                    "manifest_len": nf.header().manifest_len,
+                    "payload_offset": nf.header().payload_offset,
+                    "payload_len": nf.header().payload_len,
+                    "manifest_sha256": hex::encode(nf.header().manifest_sha256),
+                },
+                "manifest": nf.manifest(),
+            }));
+        }
+        if ext.eq_ignore_ascii_case("gguf") {
+            let gguf = GgufFile::open(p)?;
+            let (arch, layers) = classify_gguf(&gguf)?;
+            return Ok(serde_json::json!({
+                "kind": "gguf",
+                "version": gguf.version,
+                "alignment": gguf.alignment,
+                "file_size_bytes": gguf.file_size,
+                "architecture": arch,
+                "layer_count": layers.len(),
+                "tensor_count": gguf.tensors.len(),
+                "tensors": gguf.tensors,
+            }));
+        }
+        let st = SafetensorsModel::open(p)?;
+        let (arch, layers) = classify_safetensors(&st)?;
+        return Ok(serde_json::json!({
+            "kind": "safetensors",
+            "total_file_bytes": st.total_file_bytes,
+            "architecture": arch,
+            "layer_count": layers.len(),
+            "tensor_count": st.tensors.len(),
+            "tensors": st.tensors,
+        }));
+    }
+
+    if p.is_dir() {
+        if p.join("manifests").is_dir() && p.join("blobs").is_dir() {
+            let models = list_ollama_models(p)?;
+            return Ok(serde_json::json!({
+                "kind": "ollama_store",
+                "models_dir": p.display().to_string(),
+                "models": models,
+            }));
+        }
+        let st = SafetensorsModel::open(p)?;
+        let (arch, layers) = classify_safetensors(&st)?;
+        return Ok(serde_json::json!({
+            "kind": "safetensors",
+            "total_file_bytes": st.total_file_bytes,
+            "architecture": arch,
+            "layer_count": layers.len(),
+            "tensor_count": st.tensors.len(),
+            "tensors": st.tensors,
+        }));
+    }
+
+    // Ollama model reference
+    let dir = discover_models_dir(models_dir_override).ok_or_else(|| {
+        nexus_ollama::Error::NotFound(format!(
+            "source '{source}' not found and no Ollama models directory detected"
+        ))
+    })?;
+    let entry = resolve_ollama_model(&dir, source)?;
+    let gguf = GgufFile::open(&entry.model_blob_path)?;
+    let (arch, layers) = classify_gguf(&gguf)?;
+    Ok(serde_json::json!({
+        "kind": "ollama_model",
+        "ollama": entry,
+        "architecture": arch,
+        "layer_count": layers.len(),
+        "tensor_count": gguf.tensors.len(),
+    }))
+}

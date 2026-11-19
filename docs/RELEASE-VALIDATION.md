@@ -30,20 +30,6 @@ bash scripts/setup-dev.sh
 `setup-dev.sh` verifies versions, installs npm workspaces, builds TypeScript,
 creates `.venv` with `numpy`/`scipy`/`safetensors`, and runs suite validation.
 
-### The one command (recommended)
-
-Once bootstrapped, the whole runbook below executes as:
-
-```bash
-bash scripts/release-check.sh                 # all gates
-bash scripts/release-check.sh --with-docker   # + container smoke test
-bash scripts/release-check.sh --skip-build    # re-run tiers only
-```
-
-It writes `e2e-reports/summary.md` (gate table, tier totals, commit/toolchain
-versions) and `e2e-reports/tierN.json`, and exits non-zero if anything fails.
-The individual gates are documented next for when you need to drill in.
-
 ---
 
 ## 1. Gate A — static contract validation (≈ 1 s, no binaries)
@@ -83,7 +69,7 @@ Artifacts required by the E2E harness:
 ```text
 target/release/nexus-proxy
 target/release/nexus-ir
-target/release/nexus-ternary        # or nexus-ternary-kernels (fallback)
+target/release/nexus-ternary
 packages/nexus-cli/dist/index.js
 packages/mcp-gateway/dist/index.js
 benchmarks/baseline-runner/dist/index.js
@@ -151,9 +137,12 @@ The workflow `.github/workflows/ci.yml` mirrors gates A–C:
 - `js` — Node 22 install, build, tests, CLI smoke test
 - `e2e-validate` — Python compile + suite validation
 - `e2e` — matrix over tiers 1–4, each uploading `tierN.json` + `tierN.log`
+- `container-smoke` — builds the dual-track image, starts it in mock mode, checks `/health` + `/api/tags`, both Track 2 binaries, and Python compiler imports
 
-Open a PR from the working branch to `main` and require all five checks. Once
-green, the same workflow guards every future change.
+For this repository's current maintainer workflow, push commits to `main` and
+inspect the resulting Actions run. The workflow also supports pull requests and
+manual dispatch. Require the Rust, JS, validation, all four tier jobs, and container-smoke to be
+green before tagging; do not treat a queued or cancelled run as a pass.
 
 Release packaging: `.github/workflows/release.yml` builds Linux/macOS/Windows
 binaries on tag `v*` and publishes a GitHub release with generated notes.
@@ -164,20 +153,24 @@ binaries on tag `v*` and publishes a GitHub release with generated notes.
 
 ```bash
 docker build -t nexus-engine:local .
-docker run --rm -p 127.0.0.1:11435:11435 \
+docker run -d --rm --name nexus-engine-ci -p 127.0.0.1:11435:11435 \
   -e NEXUS_MOCK_OLLAMA=1 nexus-engine:local
 
 # in another shell
-curl -s localhost:11435/health
-curl -s localhost:11435/api/tags
+curl --fail localhost:11435/health
+curl --fail localhost:11435/api/tags
+docker exec nexus-engine-ci nexus-ir --help
+docker exec nexus-engine-ci nexus-ternary --help
+docker exec nexus-engine-ci python -c "import numpy, scipy, safetensors"
+docker stop nexus-engine-ci
 ```
 
 Or the full stack:
 
 ```bash
-docker compose up --build                      # mock upstream
-# with a real local model:
-NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build
+docker compose up --build
+# with Ollama:
+NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
 docker compose exec ollama ollama pull llama3.2
 ```
 
@@ -191,32 +184,13 @@ docker compose exec ollama ollama pull llama3.2
 - [ ] `SECURITY.md` reporting path verified
 - [ ] `CONTRIBUTING.md` instructions match the actual toolchain versions
 - [ ] `docs/CHANGELOG.md` has the `0.1.0` entry
-- [ ] no `antigravity`-specific paths remain: `grep -rn antigravity .`
+- [ ] no machine-specific Antigravity paths remain: `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' .` returns no results
 - [ ] no secrets or `.env` values committed
 - [ ] `cargo audit` and `npm audit --omit=dev` results in `docs/SECURITY-LOG.md`
 
 ---
 
-## 7. Gate G — Desktop Command Center
-
-No Electron download is required for this gate; it exercises the pure-Node logic
-the app is built on.
-
-```bash
-node --test desktop/electron/test/*.test.js          # proxy client, supervisor, IPC guard
-python3 scripts/coverage-audit.py --check   # F-21 documented + tested
-```
-
-- [ ] All desktop tests pass (`node --test desktop/electron/test/*.test.js`)
-- [ ] `scripts/coverage-audit.py --check` exits 0 with F-01…F-21 covered
-- [ ] `docs/COVERAGE.md` is regenerated and committed when scope changes
-- [ ] Manual smoke (optional, needs a display): `npm --prefix desktop/electron install && npm --prefix desktop/electron start`
-      → state goes `starting → running`, `/health` panel returns `{"status":"ok"}`,
-      Start/Stop buttons follow the supervisor state, proxy logs stream.
-
----
-
-## 8. Close-out
+## 7. Close-out
 
 ```bash
 # 1. Record real results
@@ -239,7 +213,7 @@ binaries to the GitHub release.
 
 ---
 
-## 9. Known constraints to carry into M5
+## 8. Known constraints to carry into M5
 
 1. **Node 22.5+ is mandatory.** Node 20 (used by the previous CI draft) fails
    at `import { DatabaseSync } from 'node:sqlite'`.
@@ -251,17 +225,39 @@ binaries to the GitHub release.
    an intentional supported path, not a skip.
 5. **AirLock threshold semantics** are `> 250` tokens (251 intercepts, 250 does
    not). Tier 2 asserts both sides of the boundary.
-6. **Binary resolution** checks `target/release` before `target/debug`, and
-   accepts `nexus-ternary-kernels` as an alias for `nexus-ternary`.
+6. **Binary resolution** checks `target/release` before `target/debug`; the executable target is `nexus-ternary`.
 
 ---
+
+## 9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+
+The current 234-test suite covers Tiers 1–4. The project milestone also requires
+a separate Tier 5 white-box adversarial pass; it is **not complete** and must not
+be inferred from the E2E validator's 234-test count.
+
+Required adversarial cases include:
+
+- [ ] MCP allow-list defaults, empty/duplicate/case-confusable entries, and authorization bypass attempts.
+- [ ] Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy.
+- [ ] stdio child-process environment leakage (platform essentials only; no cloud/API secrets or NODE_OPTIONS).
+- [ ] Filesystem sandbox traversal, absolute paths, symlink escapes, missing roots, and concurrent path replacement.
+- [ ] Mock-mode environment parsing and invalid configuration fail-closed behavior.
+- [ ] Proxy exposure checks: loopback defaults, deliberate non-loopback bind warning/documentation, and unauthenticated-route risk.
+- [ ] Oversized JSON/tool outputs, rate-limiter key cardinality, and memory/CPU exhaustion boundaries.
+- [ ] SQLite injection/FTS edge cases, WAL recovery, cache idempotency collisions, and provenance/approval bypass attempts.
+- [ ] GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions.
+
+Add a dedicated adversarial test suite/runner, record reproducible reports, and
+link every finding to a fix or accepted risk before marking M5 complete.
 
 ## 10. Definition of done for M5
 
 1. `cargo test --workspace` passes.
 2. `npm test` passes.
-3. All 234 E2E tests pass, or every exception has an owner + issue link.
-4. CI is green on `main`.
-5. Container smoke test passes.
-6. Release checklist fully ticked.
-7. `v0.1.0` tagged and released.
+3. All 234 Tier 1–4 E2E tests pass, or every exception has an owner + issue link.
+4. Tier 5 adversarial coverage is implemented and passes; exceptions have an owner + accepted-risk rationale.
+5. CI is green on `main`, including all E2E tiers and the container smoke job.
+6. Container build and mock-mode health/API smoke tests pass.
+7. Live MCP integration is verified end-to-end; simulated adapters are clearly labeled and cannot substitute for real MCP execution.
+8. Release checklist fully ticked.
+9. `v0.1.0` tagged and released.

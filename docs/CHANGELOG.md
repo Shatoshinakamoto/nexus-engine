@@ -8,26 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- Switched the developer bootstrap, Makefile install target, and user/test instructions to `npm ci` so installs follow the committed lockfile and fail on lockfile drift.
+- Changed MCP server authorization to fail closed: an omitted/empty server allow-list now denies all servers; added regression coverage for the enforcer and default host pool.
+- Restricted stdio MCP child-process environments to platform essentials plus explicitly configured variables, preventing accidental inheritance of parent API keys, cloud credentials, and runtime injection variables.
+- Preserved caller-supplied tool arguments when invoking authorized MCP tools; secret redaction is applied to returned output rather than mutating credentials before execution.
+- MCP tool execution now requires the server to be connected and the tool to have been discovered/registered before a rate-limit bucket is allocated, preventing arbitrary tool-name calls from growing limiter state.
+- Confined proxy filesystem read/list operations to an explicit `NEXUS_FS_ROOT`; no host filesystem is read by default, and path traversal/symlink escapes are rejected. Documented write/delete adapters as simulations.
+- Added explicit release blockers for the missing live MCP bridge and required M5 Tier 5 adversarial test phase; the existing 234 tests cover only Tiers 1–4.
+- Corrected the container and CI/release packaging to use the actual Cargo binary target `nexus-ternary`; missing required runtime binaries now fail the CI staging step instead of silently producing an incomplete artifact.
+- Made the documented default Docker Compose startup use mock mode, and clarified that real Ollama mode must explicitly set `NEXUS_MOCK_OLLAMA=0`.
+- Aligned Rust proxy environment-variable names with the published configuration reference; added explicit parsing for `NEXUS_MOCK_OLLAMA` values (`1/0`, `true/false`, etc.) and reject invalid values.
+- Removed undocumented/unsupported Gateway environment-variable claims; Gateway security settings are documented as constructor options.
+- Added a Docker image build and mock-mode health/API CI smoke test, including Track 2 binary and Python dependency checks.
+- Expanded the runtime image to include Python 3 + NumPy/SciPy/SafeTensors and NOTICE; application/Python runtime layers are read-only and only `/data` is writable.
+
 ### Added
-- **Persistent feasibility-research goal (N8 / M9)**: keep the large-model/low-resource north star active through model, compiler, runtime and hardware changes; revisit it each major milestone and release-planning cycle, record dated evidence and failed hypotheses, and maintain falsifiable experiments without treating current infeasibility as permanent impossibility.
-- **Adaptive benchmark & user-targeted tuning roadmap (N7 / M8)**: documented a future opt-in desktop workflow where users specify an output tok/s target (e.g. 100), model/context and quality/resource constraints; NEXUS profiles the actual device, runs bounded repeated inference trials, ranks measured configurations and explains infeasible targets rather than promising impossible speed. This is a plan, not implemented functionality; see `docs/roadmap/NXLLM-ROADMAP.md` §6 and `docs/features/baseline-runner.md`.
-- **GGUF / Ollama ingestion prototype (roadmap N2)**: `research/converter/gguf_reader.py` — dependency-free, bounds-checked GGUF v2/v3 reader; dequantisation for F32, F16, BF16, Q8_0, Q4_0 and Q4_K; Absmean ternary quantisation; 2-bit trit packing; per-tensor fidelity (cosine/MSE/sparsity/compression); `convert.py` CLI for inspecting a model or an Ollama blob; 12 offline unit tests; wired into `make converter-test`, `make validate`, CI and release-check Gate A4.
-- **Desktop space split (F-21)**: `desktop/electron` (shipping shell) and `desktop/rust` (Tauri 2 + React/TS port target) with per-shell READMEs and a shared-contract umbrella doc. CI, Makefile, coverage audit and release-check follow the new paths.
-- **Model discovery + catalog (F-22 / M7)**: `model-registry.js` (read-only, symlink-safe, bounded scan of Ollama / HF / LM Studio / NEXUS roots, 7 format classifiers, inventory summary) and `catalog.js` (Ollama, Hugging Face, Mamba/SSM, ternary registry; allow-listed egress; search-URL builders; listing normalisation; pull → inspect → convert → register → serve plans).
-- **Swarm topology editor (F-23 / M7)**: `graph.js` + `graph-session.js` — MoE router (experts, top-k, temperature, capacity, balancing loss), cluster shard (nodes, strategy, VRAM, offload), conversion, runtime and OpenAI sink nodes; immutable edits, clamping, cycle rejection, validation with error/warn levels, JSON persistence.
-- **Command Center UI v2**: five tabs (Overview, Models, Swarm graph, Chat, Settings) with a node board, generated inspector controls (sliders/selects/toggles), model inventory, catalog search and pull planner, preferences persisted to storage.
-- **Browser preview**: `preview.html` + `mock-bridge.js` render the identical markup with demo data (drift guarded by a test).
-- **Tauri scaffold**: `desktop/rust` with `models.rs` (std-only scanner + unit tests), Tauri commands, and a React/TypeScript frontend shell.
-- **Roadmap**: `docs/roadmap/NXLLM-ROADMAP.md` — layered architecture, honest status board, the two user paths, Ollama compression specifics, and the N1–N8 plan with exit gates.
-- Desktop/electron tests: **68** cases (was 28).
-- **Desktop Command Center (`desktop/`, F-21 / M6)**: Electron shell that supervises `nexus-proxy` and surfaces the HTTP contract.
-  - `src/lib/supervisor.js` — `shell:false` spawn, `/health` readiness polling, exponential restart backoff (500 ms → 15 s, max 3), bounded 400-entry log ring buffer, `SIGTERM` → `SIGKILL` shutdown.
-  - `src/lib/proxy-client.js` — loopback-only client for all 9 proxy endpoints, `AbortController` timeouts, structured `ProxyError`.
-  - `src/lib/ipc-guard.js` — IPC channel / proxy action allow-lists plus a 1 MiB payload ceiling.
-  - `src/main.js` + `src/preload.js` + `src/renderer/` — sandboxed window (`contextIsolation`, `sandbox`, no `nodeIntegration`, CSP `default-src 'none'`), tray menu, health/state/chat/tool/airlock/log panels.
-  - `desktop/electron/test/` — 28 `node --test` cases (client, supervisor, IPC guard, main-process wiring with a stubbed `electron`, and the renderer controller against a fake DOM) that need no Electron binary or display.
-- **Scope coverage gate**: `scripts/coverage-audit.py` cross-checks `PROJECT.md`, `docs/`, `tests/e2e/`, `desktop/electron/test/`, the Axum router and the CLI command table, writes `docs/COVERAGE.md`, and fails CI (`--check`) when a scope loses its docs or tests. Wired into `make coverage`, `make validate`, `npm run coverage` and the `js` CI job.
-- **Docs**: `docs/features/desktop-app.md`, README desktop section, Gate G in `docs/RELEASE-VALIDATION.md`, Gate 8 in `RELEASE_CHECKLIST.md`, `F-21` + `M6` in `PROJECT.md`.
+- **Persistent feasibility-research goal (N10 / M10):** keep the large-model/low-resource north star active through model, compiler, runtime and hardware changes; revisit every major milestone and release-planning cycle, retain dated evidence and failed hypotheses, and refresh falsifiable experiments without treating current infeasibility as permanent impossibility.
+- **Adaptive benchmark & user-targeted tuning roadmap (N9 / M9):** document an opt-in local workflow for target output tok/s, device/model profiling, repeated real inference trials, quality/resource budgets, measured recommendations and evidence-based infeasibility reporting. This is planned; it is not an implemented tuner.
+- **Electron desktop shell and graph/catalog UI (F-29–F-31):** add the separate `desktop/electron` control surface, read-only model discovery/source catalog, validated swarm graph editor, browser preview, and 68 headless logic tests; these complement (rather than replace) `packages/nexus-desktop`.
+- **GGUF research prototype:** keep the limited Python GGUF dequantize/ternary fidelity prototype as a separately tested reference alongside the integrated native `nexus-ollama` compiler; it is not the broad production conversion path.
+- End-user deployment and security guide covering loopback publishing, the unauthenticated proxy boundary, mock/real Ollama operation, persistent SQLite state, backup hygiene, and troubleshooting.
 - **Public-facing root README.md**: Project overview, architecture at a glance, quick-start commands, measured efficiency wins, and status table suitable for public release.
 - **End-user tutorials**:
   - `docs/user-guide/getting-started.md` — install, build, mock/real proxy, CLI, troubleshooting.
@@ -36,7 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `scripts/run-proxy.sh` — simple launcher with sensible defaults and mock-mode support.
   - `Makefile` — common targets (`build`, `release`, `proxy`, `mock-proxy`, `test-e2e-validate`, etc.).
   - `scripts/fix-e2e-paths.py` — one-shot script to replace hard-coded antigravity paths in the E2E harness with portable dynamic detection.
-  - `tests/e2e/README.md` — how to validate and run the suite + known path issue.
+  - `tests/e2e/README.md` — portable suite validation, execution, and diagnostics.
 - **Agent Handoff**: `HANDOFF.md` summarizing current milestone status and prioritized next actions.
 - Updated `docs/README.md` to index the new user-guide section.
 
@@ -53,33 +54,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Developer bootstrap**: `scripts/setup-dev.sh` (toolchain checks, npm build, `.venv` + numpy/scipy/safetensors, suite validation).
 - **Languages & governance**: `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, PR template, issue templates, `rust-toolchain.toml`, `.dockerignore`, `.github/workflows/README.md`.
 - **Track 2 documentation**: `docs/track2/README.md` (pipeline + runnable walkthrough, storage-vs-entropy bits, guarantees/limits) and `docs/track2/weight-compiler.md` (CLI, input validation, algorithm, manifest schema, calibration metrics, exit codes, performance notes).
-- **`scripts/release-check.sh`**: one-command M5/release validation that runs
-  every gate, writes `e2e-reports/summary.md` plus per-tier JSON, and exits
-  non-zero on failure (`make release-check`).
-- **CI aggregate gate**: a single required `Release gate` check that fails
-  unless the Rust, TypeScript, validation, and all E2E tier jobs succeed.
 - **`docs/RELEASE-VALIDATION.md`**: ordered M5 runbook with triage loop, expected counts, CI/container gates, close-out steps, and known constraints.
 - `research/weight-compiler/requirements.txt` pinning numpy/scipy/safetensors.
 - npm scripts `e2e:validate`, `e2e:tier1..4`, `e2e`.
 - `.gitignore` entries for `scratch/`, `e2e-reports/`, `coverage/`, logs.
 
 ### Fixed
-- **Binary name in release packaging**: the ternary binary is `nexus-ternary`
-  (`[[bin]]` name), not `nexus-ternary-kernels`. Dockerfile, CI staging, and the
-  release workflow now use the correct name (CI also publishes a compatibility
-  alias).
-- **Proxy CLI environment contract**: `nexus-proxy` now reads the documented
-  `NEXUS_PROXY_HOST`, `NEXUS_PROXY_PORT`, and `NEXUS_OLLAMA_URL` variables
-  (previously `NEXUS_HOST`, `NEXUS_PORT`, `OLLAMA_URL`). `NEXUS_MOCK_OLLAMA` is
-  parsed with an explicit boolean parser accepting `1/0/true/false`, and
-  `--mock-ollama[=true|false]` is honored; a stray `0` can no longer enable mock
-  mode.
-- **Compose default**: `docker compose up` now starts in mock mode
-  (`NEXUS_MOCK_OLLAMA=1`); real Ollama is `NEXUS_MOCK_OLLAMA=0 docker compose
-  --profile ollama up --build`.
-- `docs/configuration/environment-variables.md` rewritten to list only
-  variables the code actually reads, with a separate "reserved" table for
-  planned names.
 - Feature docs for `nexus-ir` and `nexus-ternary` now show the real CLI flags (`inspect <path>`, `route <manifest> --domain`, `quantize --rows/--cols`, `matmul --rows/--cols`).
 - Duplicate `COPY` instruction removed from the Dockerfile.
 - `tests/e2e/README.md` rewritten: the "known issue / must fix first" section is gone; it now documents prerequisites, scratch handling, filtering, and exit codes.

@@ -1,7 +1,7 @@
 # Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)
 
 - **Document Path**: `docs/features/mcp-gateway.md`
-- **Feature ID**: `F-11` (TypeScript MCP Host Pool & Tool Card Compiler)
+- **Feature ID**: `F-11` (TypeScript MCP Host Pool & Tool Card Compiler), `F-25` (planned batch/RW and HTTP bridge extension)
 - **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Feature Specification)
 
 ---
@@ -41,7 +41,7 @@ Additionally, it provides defensive execution gating: strict input validation vi
 1. **`McpHostPool` (`src/host/mcp-host-pool.ts`)**:
    - Manages client instances from `@modelcontextprotocol/sdk`.
    - Supports subprocess lifecycle (`StdioClientTransport`) and remote streams (`SSEClientTransport`).
-   - Dispatches calls with secret scrubbing on arguments and outputs.
+   - Dispatches calls only to connected servers and tools discovered/registered from those servers, with secret redaction on returned outputs. Caller arguments are forwarded unchanged to the authorized tool so legitimate credentials are not corrupted; this method does not log or persist arguments.
 2. **`compileToolCard` (`src/compiler/tool-card-compiler.ts`)**:
    - Compiles MCP tool schemas into SQLite `ToolCard` records (`id = "<server>:<tool>"`).
    - Computes deterministic L2-normalized float32 embeddings matching Rust `crates/nexus-store`.
@@ -61,7 +61,7 @@ Additionally, it provides defensive execution gating: strict input validation vi
 | Vulnerability / Standard | Control Applied | Implementation Location |
 |---|---|---|
 | **CWE-89** (SQL Injection) | 100% Parameterized queries (`?1, ?2, ...`) and alphanumeric FTS5 `MATCH` sanitization. | `src/store/sqlite-store.ts` |
-| **CWE-532** (Information Exposure Through Logs) | `SecretRedactor` scrubs Bearer tokens, API keys, passwords, and PEM keys before persistence or logging. | `src/security/redactor.ts` |
+| **CWE-532** (Information Exposure Through Logs) | `SecretRedactor` scrubs Bearer tokens, API keys, passwords, and PEM keys from tool results before they return to the model/client. Caller-supplied arguments are preserved for the authorized tool and must not be logged. | `src/security/redactor.ts` |
 | **CWE-284 / CWE-863** (Access Control) | `AllowListEnforcer` denies unregistered servers and unapproved tool invocations by default. | `src/security/allow-list.ts` |
 | **CWE-400** (Resource Consumption) | `RateLimiter` bounds request throughput via in-memory sliding window counters. | `src/security/rate-limiter.ts` |
 | **CWE-20** (Improper Input Validation) | `zod` declarative schema validation on tool schemas and argument objects. | `src/compiler/tool-card-compiler.ts` |
@@ -121,7 +121,7 @@ console.log(card.side_effect_level); // readonly
 |---|---|---|---|
 | `@modelcontextprotocol/sdk` | `^1.32.2` | Official MCP TypeScript client SDK and transports | Verified clean (npm audit 2026-11-18) |
 | `zod` | `^3.23.8` | Declarative schema validation and type parsing | Verified clean (npm audit 2026-11-18) |
-| `node:sqlite` | Built-in (Node v24) | Zero-dependency synchronous SQLite 3 and FTS5 engine | Node.js core module |
+| `node:sqlite` | Built-in (Node.js 22.5+) | Zero-dependency synchronous SQLite 3 and FTS5 engine | Node.js core module |
 
 ---
 

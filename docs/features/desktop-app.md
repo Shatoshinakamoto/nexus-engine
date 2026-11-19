@@ -1,4 +1,4 @@
-# Desktop Command Center (`desktop/`) — F-21 · F-22 · F-23
+# Desktop Command Center (`desktop/`) — F-29 · F-30 · F-31
 
 Two shells, one product. `desktop/electron` ships today; `desktop/rust`
 (Tauri 2 + React/TypeScript) is the port target. Both render the same five
@@ -10,7 +10,7 @@ sections and speak the same `nexus-proxy` contract.
 | Port target | `desktop/rust` — Tauri 2, Rust backend, React 18 + TS frontend |
 | Tests | `npm --prefix desktop/electron test` → **68** `node:test` cases, no display |
 | Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
-| Milestones | M6 (shell) DONE · M7 (catalog + topology) IN_PROGRESS |
+| Milestones | Electron shell + model catalog + graph: implemented and tested · broader desktop suite integration: tracked under M8 |
 
 ---
 
@@ -47,7 +47,7 @@ operations and renders snapshots.
 | Endpoints | all 9 proxy routes; loopback-only unless `allowRemote` is explicit |
 | Errors | `ProxyError { message, status, body }`; non-JSON bodies preserved as `{raw}` |
 
-## 3. F-22 — Model discovery, catalog and conversion planning
+## 3. F-30 — Model discovery, catalog and conversion planning
 
 **`src/lib/model-registry.js`** (the Rust twin is `desktop/rust/src/models.rs`)
 
@@ -77,7 +77,7 @@ the runtime can later execute it. `assertHostAllowed()` runs before any socket,
 and `shell:openExternal` accepts only `https:` on `ollama.com` /
 `huggingface.co`.
 
-## 4. F-23 — Swarm topology editor (MoE, cluster, routing)
+## 4. F-31 — Swarm topology editor (MoE, cluster, routing)
 
 `src/lib/graph.js` + `graph-session.js`.
 
@@ -131,7 +131,18 @@ Guarantees enforced in code and covered by tests:
 | `graph-session.test.js` | 5 | op dispatch, error non-destructiveness, persistence, corrupt file |
 | `renderer.test.js` | 15 | id/HTML contract, tabs, scan, filter, search, plan, board, ops, payloads, settings |
 
-## 7. Planned — “Tune for my device” workflow (N7 / M8)
+## 7. F-27 — Parallel Studio/Tauri desktop surface
+
+`packages/nexus-desktop` is the parallel loopback Studio implementation in the
+integrated tree. It provides Chat/Vision/Telemetry, Model Library/Converter,
+Graphical MCP Toolkit/Airlock/Task Graph, and Hardware/Benchmark views through a
+local web server; the `src-tauri/` folder is a standalone Tauri v2 scaffold.
+Its HTTP/SSE test suite is in `packages/nexus-desktop/tests/`. This is separate
+from the Electron shell documented above, not a port already completed or a
+shared implementation contract proven across both clients. Local packaging and
+real model workflow verification remain outstanding.
+
+## 8. Planned — “Tune for my device” workflow (N9 / M9)
 
 The desktop app is intended to let a user set a generation target such as 100
 output tokens/second for a selected model, including models ranging from 1B to
@@ -154,9 +165,9 @@ when trials cannot meet the target within the user's quality/resource budget. A
 ordinary hardware can achieve it. Estimates must be labelled separately from
 measured trials; benchmarks are local by default, opt-in, cancellable and
 resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadmap/NXLLM-ROADMAP.md)
-§6, N7.
+§6, N9.
 
-## 8. Verification status (honest)
+## 9. Verification status (honest)
 
 | Check | Status |
 | --- | --- |

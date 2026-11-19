@@ -1,40 +1,48 @@
 # NEXUS Engine — Agent Handoff Notes
 
 **Last updated**: 2026-11-19
-**Status**: Scaffolding is complete. The only remaining work is executing M5 and
-fixing whatever the E2E suite surfaces.
+**Current branch**: `arena/e22220c2-nexus-engine` (PR #1; integration with latest `main`).
 
----
-
-## Current Status
+## Current status
 
 | Milestone | Status |
-|-----------|--------|
-| M1 – M4   | ✅ DONE |
-| M5 – E2E Test Suite (234 tests) + hardening | 🔄 READY TO EXECUTE |
-| M6 – Desktop Command Center (`desktop/`) | ✅ DONE (68 node tests + coverage gate) |
-| M7 – Model catalog + swarm topology editor | 🔄 IN PROGRESS (F-22, F-23 shipped; GGUF ingestion pending) |
-| M8 – Adaptive device benchmark & target-rate tuner | ⏳ PLANNED (documented in N7; requires runnable inference + repeated hardware trials) |
-| M9 – Persistent feasibility-research loop | ⏳ PLANNED (documented in N8; revisit as algorithms, models and hardware evolve) |
+|---|---|
+| M1–M4 | ✅ DONE (per current project ledger) |
+| M5 – E2E and release hardening | 🔄 IN PROGRESS; consult `docs/RELEASE-VALIDATION.md` |
+| M6 – Native compiler, `.nexus` format and runtime | 🔄 IN PROGRESS; implementation present, real-model/build validation required |
+| M7 – Middleware parity, vision and MCP bridge | ⏳ PLANNED / integration verification pending |
+| M8 – Studio, benchmarks and docs integration | ⏳ PLANNED; Studio code and Electron shell exist, full integration verification pending |
+| M9 – Adaptive device benchmark and target-rate tuner | ⏳ PLANNED (N9); requires runnable inference and repeated trials |
+| M10 – Persistent feasibility research loop | ⏳ PLANNED (N10); revisit as algorithms, models and hardware evolve |
+
+Electron feature IDs are F-29–F-31 because the integrated `main` uses F-21–F-28 for compiler/runtime, middleware parity, Studio, benchmarks and documentation. Keep both desktop surfaces; do not reuse those IDs.
+
+**Verification caution:** the current sandbox lacks Cargo and Docker. Source code, authored tests, synthetic fixtures, and successful local Node tests are distinct evidence levels. Do not report production readiness, broad model compatibility, or performance guarantees until the respective release and real-checkpoint gates have run.
+
+## Roadmap additions
+
+- N9/M9 specifies the adaptive local benchmark tuner: target tok/s, device/model profiling, bounded repeated trials, quality/resource constraints, measured recommendations and honest infeasibility reporting. It is planned, not implemented.
+- The 600B at 100 tok/s example is a feasibility test, not a speed commitment. Begin with supported small/medium models; only validate very large and MoE cases once runtime and hardware support exist.
+- N10/M10 keeps the long-term large-model/low-resource goal alive. Review it each major milestone/release-planning cycle, date evidence, retain failed hypotheses and refresh experiments when model, algorithm, compiler or hardware advances shift assumptions. “Not feasible today” is not “never.”
 
 ---
 
 ## What is already in place (do not redo)
 
 ### Build & CI
-- Rust workspace (6 crates) + Node workspaces (3 packages) + Python Track 2 compiler.
+- Rust workspace now includes the original crates plus `nexus-ollama` and `nexus-runtime`; Node packages include the MCP gateway, CLI, Studio and benchmark runner; Python Track 2/compiler prototypes remain alongside native code.
 - `.github/workflows/ci.yml` — Rust build/unit tests, TypeScript build/tests,
   suite validation, and a **4-tier E2E matrix** with JSON report artifacts.
 - `.github/workflows/release.yml` — multi-OS binaries + GitHub release on `v*` tags.
 - `rust-toolchain.toml`, `npm` lockfile, pinned `.venv` requirements.
 
 ### Developer experience
-- `scripts/setup-dev.sh` — one command: version checks, npm install/build,
+- `scripts/setup-dev.sh` — one command: version checks, npm ci/build,
   `.venv` + Track 2 deps, suite validation.
 - `scripts/run-proxy.sh` — proxy launcher (mock or real Ollama).
 - `Makefile` — `install build release proxy mock-proxy test test-rust test-js
   validate e2e e2e-tier1..4 e2e-report fmt lint audit docker-build docker-run`.
-- Portable E2E harness paths (`NEXUS_E2E_SCRATCH`, dynamic `REPO_ROOT`).
+- Portable E2E harness paths (`NEXUS_E2E_SCRATCH`, dynamic `REPO_ROOT`); no per-machine path edit should be required.
 
 ### Release assets
 - `Dockerfile` (multi-stage, non-root, healthcheck) + `docker-compose.yml`
@@ -51,7 +59,7 @@ fixing whatever the E2E suite surfaces.
 
 ### Near-term product roadmap addition (planned, not implemented)
 
-- N7 / M8 specifies the adaptive local benchmark tuner: user-selected output
+- N9 / M9 specifies the adaptive local benchmark tuner: user-selected output
   tok/s target, device/model profiling, bounded repeated trials, quality/resource
   constraints, measured recommendations, and honest infeasibility reporting.
 - Do not implement the UI as if it can tune performance until a real inference
@@ -59,7 +67,7 @@ fixing whatever the E2E suite surfaces.
 - The 600B at 100 tok/s example is a feasibility test, not a speed commitment.
   Start with working small/medium models, then validate on genuinely large/MoE
   cases when those runtimes and hardware are available.
-- N8 / M9 keeps the broader large-model/low-resource goal alive: re-review it at
+- N10 / M10 keeps the broader large-model/low-resource goal alive: re-review it at
   major milestones and release planning, date the evidence, retain failed ideas,
   and refresh experiments when relevant model, compiler, algorithm or hardware
   advances change the assumptions. “Not feasible today” is not “never.”
@@ -107,14 +115,29 @@ python3 tests/e2e/run_e2e.py --tier 4 --json-report e2e-reports/tier4.json
 Triage with `docs/RELEASE-VALIDATION.md` §3 (reproduce one test, `--keep-scratch`,
 inspect DB/logs, fix the implementation — not the test).
 
-### 5. Close the loop
+### 5. Complete the live MCP bridge (release blocker)
 
-- [ ] Mark M5 **DONE** in `PROJECT.md`
-- [ ] Replace the readiness text in `TEST_READY.md` with real counts + report path
-- [ ] Add the `0.1.0` entry to `docs/CHANGELOG.md`
-- [ ] Tick every box in `RELEASE_CHECKLIST.md`
-- [ ] Refresh this `HANDOFF.md`
-- [ ] Tag `v0.1.0` (triggers `release.yml`)
+- [ ] Choose and document the supported gateway lifecycle: embedded Node host or a separate loopback HTTP service.
+- [ ] Load a static, operator-owned server configuration; do not expose remote arbitrary command/URL registration.
+- [ ] Keep server/tool allow-lists deny-by-default and require authenticated requests across any process boundary.
+- [ ] Wire Rust `/nexus/tools/execute` to the gateway with bounded timeouts, request/response size limits, cancellation, and explicit upstream failure responses.
+- [ ] Ensure mock adapters are opt-in/test-only and cannot report simulated writes/deletes as real operations.
+- [ ] Add integration tests for stdio/SSE discovery, tool calls, credential forwarding, output redaction, disconnects, and failures.
+
+### 6. Complete Tier 5 adversarial hardening
+
+- [ ] Implement a separate Tier 5 runner as required by `PROJECT.md` M5 Phase 2.
+- [ ] Cover the Gate H cases in `docs/RELEASE-VALIDATION.md`.
+- [ ] Record reproducible reports and link every finding to a fix or accepted-risk decision.
+
+### 7. Close the loop
+
+- [ ] Mark M5 **DONE** in `PROJECT.md` only after all M5 phases pass.
+- [ ] Replace the readiness text in `TEST_READY.md` with real counts + report paths for Tiers 1–5.
+- [ ] Add the `0.1.0` entry to `docs/CHANGELOG.md`.
+- [ ] Tick every box in `RELEASE_CHECKLIST.md`.
+- [ ] Refresh this `HANDOFF.md`.
+- [ ] Tag `v0.1.0` only after CI and release gates pass (triggers `release.yml`).
 
 ---
 
@@ -130,9 +153,10 @@ inspect DB/logs, fix the implementation — not the test).
    inspection, and kernels, not text generation.
 5. **WGPU falls back to CPU SIMD** on machines without an adapter. That is a
    supported path, not a skipped test.
-6. **CI in this sandbox could not run** (GitHub Actions runs stayed queued), so
-   the pipeline itself is unverified end-to-end. The first CI run is the first
-   real check of the Rust build; treat its output as authoritative.
+6. **Authorization policy gap:** the Rust tool executor currently accepts side-effect/approval flags from request payloads. Before live execution, derive risk from trusted ToolCards and require server-side write/destructive policy; caller fields must never grant privileges or downgrade risk.
+7. **Track 1 integration gap:** the Rust `/nexus/tools/execute` route still uses deterministic mock/local adapters for non-virtual tools; the TypeScript MCP Gateway is an embeddable library and is not yet hosted/bridged into the Rust proxy. Complete and test that bridge before advertising end-to-end live MCP execution.
+8. **Tier 5 is still outstanding.** PROJECT.md M5 Phase 2 requires white-box adversarial hardening beyond the 234 Tier 1–4 tests. See Gate H in docs/RELEASE-VALIDATION.md and Gate 9 in RELEASE_CHECKLIST.md.
+9. **Do not infer CI success from a commit.** Confirm the latest `main` workflow run and all eight jobs (Rust, JS, validation, four E2E tiers, and container-smoke) have completed successfully. Earlier runs on the Antigravity branch were queued and are not proof that `main` is green.
 
 ---
 

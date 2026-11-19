@@ -1,0 +1,202 @@
+// =============================================================================
+// File: packages/nexus-desktop/src/types.ts
+// Purpose: Shared TypeScript interfaces for the NexusEngineLLM Desktop Studio
+//          server, hardware profiler, model aggregator, converter, and
+//          comparative benchmark runner (Feature F-27).
+// Inputs/Outputs: Pure type definitions imported across desktop server modules.
+// Trust Boundaries: Defines validated DTO shapes crossing the loopback HTTP API
+//                   boundary between browser UI and local NEXUS services.
+// Security Controls:
+//   - CWE-20, OWASP ASVS L2 V5.1: Narrow union allow-lists for quantization
+//     policies, model sources, and benchmark execution modes.
+//   - CWE-918, NIST SP 800-53 SC-7: Strongly typed loopback endpoint config.
+// Dependencies: None (TypeScript type-only module).
+// =============================================================================
+
+/**
+ * Configuration options accepted by `createDesktopServer` and `startDesktopServer`.
+ *
+ * Security: All host and upstream URL fields are validated against strict
+ * loopback allow-lists before binding or proxying (`CWE-918`, `NIST SC-7`).
+ */
+export interface DesktopServerOptions {
+  /** Loopback bind address (default: `127.0.0.1`). */
+  host?: string;
+  /** Listening TCP port (`0` selects an ephemeral OS port; default: `11438`). */
+  port?: number;
+  /** Loopback URL of `nexus-proxy` (default: `http://127.0.0.1:11435`). */
+  proxyUrl?: string;
+  /** Loopback URL of native `.nexus` runtime `nexus-runtime` (default: `http://127.0.0.1:11436`). */
+  runtimeUrl?: string;
+  /** Loopback URL of local Ollama daemon (default: `http://127.0.0.1:11434`). */
+  ollamaUrl?: string;
+  /** Local directory scanned for `.nexus` model files and converter outputs. */
+  modelsDir?: string;
+  /** Directory containing static Studio Web-UI assets (`index.html`, `styles.css`, `app.js`). */
+  publicDir?: string;
+  /** Monorepo root path used to locate compiled binaries (`nexus-ollama`, `baseline-runner`). */
+  repoRoot?: string;
+  /** Upstream request timeout in milliseconds for non-streaming probes (default: `3000`). */
+  probeTimeoutMs?: number;
+  /** Maximum accepted request payload size in bytes (default: `16 MiB` for vision images). */
+  maxBodyBytes?: number;
+}
+
+/** Fully resolved and validated desktop server configuration. */
+export interface ResolvedDesktopConfig {
+  host: string;
+  port: number;
+  proxyUrl: URL;
+  runtimeUrl: URL;
+  ollamaUrl: URL;
+  modelsDir: string;
+  publicDir: string;
+  repoRoot: string;
+  probeTimeoutMs: number;
+  maxBodyBytes: number;
+}
+
+/** NEXUS hardware-adaptive tier profile classification. */
+export type HardwareTierName =
+  | 'edge-compact'
+  | 'workstation-balanced'
+  | 'desktop-high-memory'
+  | 'server-unbounded';
+
+/** Allowed quantization policies for `.nexus` model compilation (`CWE-20`). */
+export type QuantPolicy = 'ternary-hybrid' | 'q8_0' | 'q4_0' | 'f16';
+
+/** Allowed source formats for `.nexus` model conversion (`CWE-20`). */
+export type ModelSourceKind = 'auto' | 'ollama' | 'gguf' | 'safetensors' | 'mamba';
+
+/** Allowed execution modes for the comparative benchmark runner (`CWE-20`). */
+export type BenchmarkMode = 'mock' | 'live';
+
+/** Hardware-adaptive tiering recommendation derived from host CPU and RAM. */
+export interface HardwareTierRecommendation {
+  profile: HardwareTierName;
+  maxPinnedRamBytes: number;
+  maxPinnedRamMb: number;
+  recommendedPolicy: QuantPolicy;
+  recommendedActiveParamCapPct: number;
+  recommendedContextTokens: number;
+  suggestedMaxModelBillions: string;
+  notes: string;
+}
+
+/** Host machine hardware profile reported by `GET /api/desktop/hardware`. */
+export interface HardwareProfile {
+  platform: string;
+  arch: string;
+  release: string;
+  cpuModel: string;
+  cpuCores: number;
+  cpuSpeedMhz: number;
+  totalMemoryBytes: number;
+  freeMemoryBytes: number;
+  usedMemoryBytes: number;
+  totalMemoryGb: number;
+  freeMemoryGb: number;
+  memoryUsagePct: number;
+  uptimeSeconds: number;
+  tierRecommendation: HardwareTierRecommendation;
+  detectedAt: string;
+}
+
+/** Live connectivity probe result for a local NEXUS / Ollama backend service. */
+export interface ServiceProbeResult {
+  name: 'nexus-proxy' | 'nexus-runtime' | 'ollama';
+  url: string;
+  online: boolean;
+  latencyMs: number;
+  statusCode: number | null;
+  error: string | null;
+  details: Record<string, unknown> | null;
+}
+
+/** Response payload for `GET /api/desktop/health`. */
+export interface DesktopHealthResponse {
+  status: 'ok';
+  service: 'nexus-desktop';
+  version: string;
+  timestamp: string;
+  bind: {
+    host: string;
+    port: number;
+  };
+  services: {
+    nexusProxy: ServiceProbeResult;
+    nexusRuntime: ServiceProbeResult;
+    ollama: ServiceProbeResult;
+  };
+}
+
+/** Unified model record aggregated across Ollama, `nexus-runtime`, and local `.nexus` files. */
+export interface DiscoveredModel {
+  id: string;
+  name: string;
+  source: 'ollama' | 'nexus-runtime' | 'local-file';
+  format: string;
+  sizeBytes: number | null;
+  modifiedAt: string | null;
+  path: string | null;
+  architecture: string | null;
+  quantization: string | null;
+  capabilities: string[];
+}
+
+/** Response payload for `GET /api/desktop/models`. */
+export interface ModelsResponse {
+  models: DiscoveredModel[];
+  sources: {
+    ollamaOnline: boolean;
+    runtimeOnline: boolean;
+    localFilesScanned: number;
+  };
+  modelsDir: string;
+  timestamp: string;
+}
+
+/** Request payload for `POST /api/desktop/convert`. */
+export interface ConvertRequest {
+  source: string;
+  sourceKind?: ModelSourceKind;
+  outputName?: string;
+  policy?: QuantPolicy;
+  groupSize?: number;
+  dryRun?: boolean;
+}
+
+/** Response payload for `POST /api/desktop/convert`. */
+export interface ConvertResponse {
+  ok: boolean;
+  dryRun: boolean;
+  binaryFound: boolean;
+  binaryPath: string | null;
+  command: string[];
+  outputPath: string;
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+  parsedMetrics: Record<string, unknown> | null;
+  error: string | null;
+  hint: string | null;
+}
+
+/** Request payload for `POST /api/desktop/benchmark`. */
+export interface BenchmarkRequest {
+  mode?: BenchmarkMode;
+  model?: string;
+}
+
+/** Response payload for `POST /api/desktop/benchmark`. */
+export interface BenchmarkRunResponse {
+  ok: boolean;
+  mode: BenchmarkMode;
+  runnerPath: string;
+  durationMs: number;
+  report: Record<string, unknown> | null;
+  stdout: string;
+  stderr: string;
+  error: string | null;
+}

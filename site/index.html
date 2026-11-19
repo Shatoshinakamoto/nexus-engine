@@ -239,8 +239,8 @@ nexus-ternary matmul --rows 2 --cols 8 \
     <section id="features" class="section alt">
       <div class="wrap">
         <div class="section-head">
-          <h2>Twenty-one features, five layers</h2>
-          <p>F-01…F-20 are covered by the opaque-box E2E suite (234 tests); F-21–F-23, the desktop Command Center (shell, model catalog, swarm graph editor), ship their own 68-test suite.</p>
+          <h2>Thirty-one tracked features, five layers</h2>
+          <p>F-01…F-20 cover the original engine; F-21…F-28 add the native compiler/runtime, middleware parity, Studio, benchmarks and docs; F-29…F-31 cover the separate Electron Command Center, local catalog and swarm graph (68 headless tests). Implementation status and verification gates are documented separately.</p>
         </div>
 
         <div class="grid four">
@@ -274,7 +274,7 @@ nexus-ternary matmul --rows 2 --cols 8 \
       <div class="wrap">
         <div class="section-head">
           <h2>A command center on your desktop</h2>
-          <p>F-21 — an Electron shell over the same HTTP contract, so the UI cannot drift from the engine.</p>
+          <p>F-29–F-31 — an Electron shell with local model discovery and a validated swarm graph; `packages/nexus-desktop` remains the parallel Studio/Tauri track.</p>
         </div>
 
         <div class="grid two">
@@ -317,7 +317,11 @@ npm --prefix desktop/electron run dist  # AppImage / dmg / nsis</code></pre>
                 <tr><td>M3</td><td>IR, ternary kernels, compiler</td><td><span class="ok">done</span></td></tr>
                 <tr><td>M4</td><td>Gateway, CLI, benchmarks, docs</td><td><span class="ok">done</span></td></tr>
                 <tr><td>M5</td><td>234-test E2E suite + hardening</td><td><span class="wip">in progress</span></td></tr>
-                <tr><td>M6</td><td>Desktop Command Center (F-21)</td><td><span class="ok">done</span></td></tr>
+                <tr><td>M6</td><td>Native model compiler, .nexus format and runtime</td><td><span class="wip">in progress</span></td></tr>
+                <tr><td>M7</td><td>Live middleware parity, vision and MCP bridge</td><td><span class="wip">planned</span></td></tr>
+                <tr><td>M8</td><td>Studio desktop, comparative reports and docs</td><td><span class="wip">planned</span></td></tr>
+                <tr><td>M9</td><td>Adaptive target-rate benchmark tuner</td><td><span class="wip">planned</span></td></tr>
+                <tr><td>M10</td><td>Persistent large-model feasibility research</td><td><span class="wip">planned</span></td></tr>
               </tbody>
             </table>
           </div>

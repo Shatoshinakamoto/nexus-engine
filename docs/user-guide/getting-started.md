@@ -26,7 +26,7 @@ cd nexus-engine
 cargo build --release
 
 # TypeScript side (npm workspaces; lockfile is package-lock.json)
-npm install
+npm ci
 npm run build
 ```
 
@@ -91,12 +91,14 @@ In mock mode the proxy returns deterministic responses so you can develop and te
 
 3. Point your chat UI / agent framework at `http://127.0.0.1:11435` instead of the Ollama port.
 
-NEXUS will automatically:
+When ToolCards have been registered in the shared SQLite store, NEXUS will:
 
-- Compress MCP tool schemas into compact ToolCards
+- Compress registered MCP tool schemas into compact ToolCards
 - Intercept large tool outputs (>250 tokens by default) into the Airlock
 - Keep a clean working-memory window
 - Maintain a task graph and episodic memory in SQLite
+
+**MCP integration status:** the TypeScript MCP Gateway is an embeddable library, not a daemon started by the Rust proxy. The proxy's built-in tool-execution endpoint currently uses deterministic mock adapters; it is not yet connected to live stdio/SSE MCP execution. See the [MCP Gateway feature guide](../features/mcp-gateway.md) and the current [release checklist](../../RELEASE_CHECKLIST.md).
 
 ---
 
@@ -123,6 +125,7 @@ Useful commands:
 
 ## 7. Next Steps
 
+- Review [Deployment and Security](./deployment-and-security.md) before enabling real models or changing network bindings.
 - Read the feature deep-dives in [`docs/features/`](../features/)
 - Configure MCP servers: [`docs/configuration/mcp-servers.md`](../configuration/mcp-servers.md)
 - Explore environment variables: [`docs/configuration/environment-variables.md`](../configuration/environment-variables.md)

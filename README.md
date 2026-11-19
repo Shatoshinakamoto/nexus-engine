@@ -17,12 +17,7 @@ NEXUS Engine is a dual-track system for tool-using LLMs:
 
 Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 
-**Status:** `v0.1.0` pre-release — Milestones 1–4 complete, Milestone 5 (E2E
-hardening across 234 tests) in progress.
-
-**Overview site:** <https://nexus-engine-docs-sigma.vercel.app> — a static
-summary of both tracks, the 5-stage request path and the test tiers
-(source: [`site/`](site/)).
+**Status:** `v0.1.0` pre-release — Milestones 1–4 complete; Milestone 5 remains in progress (Tier 1–4 test execution, Tier 5 adversarial hardening, live MCP bridge, and release validation).
 
 ---
 
@@ -41,7 +36,7 @@ curl -s localhost:11435/health
 With a real local model:
 
 ```bash
-NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build
+NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
 docker compose exec ollama ollama pull llama3.2
 ```
 
@@ -75,10 +70,19 @@ OpenAI-compatible protocols:
 | `GET` | `/api/tags` | Model list passthrough |
 | `GET` | `/health` | Liveness + configuration |
 | `POST` | `/nexus/airlock/ingest` | Archive a tool payload |
-| `POST` | `/nexus/tools/execute` | Execute a routed tool via the gateway |
+| `POST` | `/nexus/tools/execute` | Run the built-in deterministic tool pipeline (not yet bridged to live MCP servers) |
 | `POST` | `/nexus/workflows/execute` | Run a declarative workflow |
 | `GET` | `/nexus/state/summary` | Row counts for the state database |
 
+### Current integration boundary
+
+The TypeScript MCP Gateway is currently an embeddable library for connecting to
+stdio/SSE MCP servers. It is **not yet hosted as a service or bridged into the
+Rust proxy**. The proxy's `/nexus/tools/execute` route currently uses deterministic
+built-in/mock adapters; filesystem reads/listing require an explicit
+`NEXUS_FS_ROOT`, and built-in write/delete responses are simulations rather than
+disk mutations. Live MCP bridge work remains a release gate in
+[`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 Point any Ollama or OpenAI-compatible client at it. See
 [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md).
 
@@ -145,55 +149,13 @@ schema and calibration metrics.
 
 ---
 
-## Desktop Command Center
-
-`desktop/` holds the product UI in two shells that share one contract:
-
-| Shell | Status | Stack |
-|---|---|---|
-| [`desktop/electron`](desktop/electron/) | **shipping** — 68 `node:test` cases | Electron 33 + vanilla ES2022 |
-| [`desktop/rust`](desktop/rust/) | scaffold, not yet compiled | Tauri 2 + React 18 + TypeScript |
-
-Five sections: **Overview** (supervisor, health, logs), **Models** (scan every
-local `.gguf` / `.safetensors` / `.nexus`, filter by convertibility, browse and
-plan pulls from Ollama / Hugging Face / Mamba / ternary), **Swarm graph** (MoE
-router, cluster shard, conversion, runtime and OpenAI-compatible sink nodes with
-sliders, selects and toggles), **Chat** (proxy chat, tool execution, airlock
-ingest) and **Settings**.
-
-```bash
-npm --prefix desktop/electron install     # Electron dev dependency
-npm --prefix desktop/electron start       # launches, supervises nexus-proxy
-npm --prefix desktop/electron test        # 68 tests, no display needed
-
-# preview the same UI in a browser with demo data
-python3 -m http.server 8090 --directory desktop/electron/src/renderer
-# http://127.0.0.1:8090/preview.html
-```
-
-The renderer is sandboxed (`contextIsolation`, `sandbox`, no `nodeIntegration`,
-CSP `default-src 'none'`), talks to the main process through an allow-listed
-`contextBridge`, and never opens a socket. Details:
-[desktop/README.md](desktop/README.md) ·
-[docs/features/desktop-app.md](docs/features/desktop-app.md) ·
-[roadmap](docs/roadmap/NXLLM-ROADMAP.md).
-
----
-
 ## Testing
 
 ```bash
-make validate        # scope coverage audit + E2E suite contract validation (no binaries)
-make test            # cargo test --workspace + npm test + desktop tests
-make desktop-test    # node --test desktop/electron/test/*.test.js (no Electron download)
-make coverage        # every F-01…F-21 scope must have docs + tests
+make validate        # E2E suite contract validation (1 s, no binaries)
+make test            # cargo test --workspace + npm test
 make e2e-report      # all 234 E2E tests + e2e-reports/all.json
 ```
-
-`python3 scripts/coverage-audit.py` cross-checks [`PROJECT.md`](PROJECT.md), the
-`docs/` tree, `tests/e2e/`, `desktop/electron/test/`, the Axum router and the CLI command
-table, then writes [`docs/COVERAGE.md`](docs/COVERAGE.md). CI runs it with
-`--check`, so a feature that loses its docs or tests fails the build.
 
 The suite is opaque-box: it drives compiled binaries, HTTP endpoints, the SQLite
 file, and CLI entrypoints only. See [tests/e2e/README.md](tests/e2e/README.md) and
@@ -211,16 +173,13 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 |---|---|
 | [docs/user-guide/getting-started.md](docs/user-guide/getting-started.md) | Install and first run |
 | [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) | Continue.dev, Open WebUI, curl, Python |
+| [docs/user-guide/deployment-and-security.md](docs/user-guide/deployment-and-security.md) | Safe local Docker setup, real Ollama mode, data persistence, backups, and network security |
 | [docs/track2/README.md](docs/track2/README.md) | Track 2 pipeline overview |
 | [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Per-component deep dives |
-| [docs/features/desktop-app.md](docs/features/desktop-app.md) | Desktop Command Center (F-21–F-23) |
-| [docs/roadmap/NXLLM-ROADMAP.md](docs/roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap |
-| [docs/COVERAGE.md](docs/COVERAGE.md) | Generated scope-coverage matrix |
 | [docs/commands/](docs/commands/) | Binary and CLI reference |
 | [docs/configuration/](docs/configuration/) | Environment variables, MCP config |
 | [docs/RELEASE-VALIDATION.md](docs/RELEASE-VALIDATION.md) | M5 execution runbook |
-| [site/](site/) | Static landing page and its Vercel deployment notes |
 
 ---
 
@@ -233,10 +192,11 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | M3 | IR Inspector + Ternary Kernels + Weight Compiler | ✅ DONE |
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | 234-test E2E suite + release hardening | 🔄 IN PROGRESS |
-| M6 | Desktop Command Center (`desktop/`) | ✅ DONE |
-| M7 | Model catalog + swarm topology editor | 🔄 IN PROGRESS |
-| M8 | Adaptive hardware benchmarking & target-rate tuning (planned) | ⏳ PLANNED |
-| M9 | Persistent feasibility research loop for the large-model / low-resource north star | ⏳ PLANNED |
+| M6 | Native model compiler, `.nexus` format and inference runtime | 🔄 IN PROGRESS (implementation present; real-model verification required) |
+| M7 | Live middleware parity, vision and MCP bridge | ⏳ PLANNED / integration verification pending |
+| M8 | Studio desktop, comparative reports and full integration | ⏳ PLANNED; Electron shell and graph/catalog UI exist separately |
+| M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |
+| M10 | Persistent large-model feasibility research loop | ⏳ PLANNED (N10) |
 
 Feature inventory, interface contracts, and milestone definitions live in
 [PROJECT.md](PROJECT.md). Current agent notes live in [HANDOFF.md](HANDOFF.md).

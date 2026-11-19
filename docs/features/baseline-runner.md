@@ -1,7 +1,7 @@
 # Feature Specification: Comparative Benchmark Runner (`benchmarks/baseline-runner`)
 
 - **Document Path**: `docs/features/baseline-runner.md`
-- **Feature ID**: `F-02` (Comparative Baseline & NEXUS Benchmark Runner)
+- **Feature ID**: `F-02` (Comparative Baseline & NEXUS Benchmark Runner), `F-26` (planned viewable report/runtime measurement extension)
 - **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5 (Feature Specification)
 
 ---
@@ -90,11 +90,11 @@ node benchmarks/baseline-runner/dist/index.js --mode live
 
 ---
 
-## 8. Planned extension — adaptive device benchmark & configuration tuner (N7 / M8)
+## 8. Planned extension — adaptive device benchmark & configuration tuner (N9 / M9)
 
 The current `baseline-runner` compares middleware/tooling behavior. It does **not**
 currently benchmark local model generation or tune device settings. The planned
-N7 extension builds on F-02 after a real, supported inference path exists:
+N9 extension builds on F-02 after a real, supported inference path exists:
 
 - Let the user specify a target **output tokens/second** (for example 100),
   context length, maximum memory, latency preference and allowed quality delta.
@@ -120,7 +120,7 @@ resource/feasibility preflight → consent to benchmark rounds → compare measu
 candidates → explicitly apply a configuration. Reports remain local by default;
 long-running tests are opt-in, cancellable and resource-aware. The staged
 acceptance criteria and caveats are in [`NXLLM-ROADMAP.md`](../roadmap/NXLLM-ROADMAP.md)
-§6, N7.
+§6, N9.
 
 This is a roadmap goal only: no hardware profiler, adaptive search scheduler,
 per-model generation benchmark UI or automated runtime-setting application is

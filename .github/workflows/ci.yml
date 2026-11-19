@@ -1,5 +1,9 @@
 name: CI
 
+# Read-only by default; individual workflows must request write access explicitly.
+permissions:
+  contents: read
+
 on:
   push:
     branches: ["**"]
@@ -67,13 +71,11 @@ jobs:
             if [[ -f "target/release/$bin" ]]; then
               cp "target/release/$bin" "artifacts/bin/"
             else
-              echo "::warning::expected binary target/release/$bin was not produced"
+              echo "::error::required binary target/release/$bin was not produced"
+              exit 1
             fi
           done
-          # Compatibility alias: the E2E harness also accepts `nexus-ternary-kernels`.
-          if [[ -f artifacts/bin/nexus-ternary ]]; then
-            cp artifacts/bin/nexus-ternary artifacts/bin/nexus-ternary-kernels
-          fi
+          # The Cargo binary target is named `nexus-ternary` (crate name differs).
           ls -lh artifacts/bin
 
       - name: Upload runtime binaries
@@ -117,19 +119,16 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Verify CLI entrypoints
-        run: |
-          node packages/nexus-cli/dist/index.js --help
-          node benchmarks/baseline-runner/dist/index.js --help
-
-      - name: Desktop Command Center tests
+      - name: Electron desktop logic tests
         run: node --test desktop/electron/test/*.test.js
 
       - name: Scope coverage audit
         run: python3 scripts/coverage-audit.py --check
 
-      - name: GGUF ingestion tests
-        run: python3 research/converter/test_gguf_reader.py
+      - name: Verify CLI entrypoints
+        run: |
+          node packages/nexus-cli/dist/index.js --help
+          node benchmarks/baseline-runner/dist/index.js --help
 
   # ---------------------------------------------------------------------------
   # Python: syntax + AST suite contract validation (fast gate)
@@ -152,6 +151,12 @@ jobs:
 
       - name: Validate E2E suite structure
         run: python3 tests/e2e/run_e2e.py --validate-suite
+
+      - name: Test GGUF conversion prototype
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r research/weight-compiler/requirements.txt
+          .venv/bin/python research/converter/test_gguf_reader.py
 
   # ---------------------------------------------------------------------------
   # E2E: each tier in its own job so failures are isolated and visible
@@ -225,12 +230,55 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------------
-  # Aggregate gate: single required check for branch protection
+  # Container: prove the advertised image builds and starts in isolated mock mode
   # ---------------------------------------------------------------------------
+  container-smoke:
+    name: Container build & health smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build runtime image
+        run: docker build --pull -t nexus-engine:ci .
+
+      - name: Start mock-mode container
+        run: |
+          docker run -d --rm --name nexus-engine-ci \
+            -p 127.0.0.1:11435:11435 \
+            -e NEXUS_MOCK_OLLAMA=1 \
+            nexus-engine:ci
+
+      - name: Verify health and Ollama-compatible route
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:11435/health; then
+              break
+            fi
+            if [[ "$attempt" == "30" ]]; then
+              docker logs nexus-engine-ci
+              exit 1
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11435/api/tags
+          docker exec nexus-engine-ci nexus-ir --help
+          docker exec nexus-engine-ci nexus-ternary --help
+          docker exec nexus-engine-ci python -c "import numpy, scipy, safetensors"
+
+      - name: Stop container
+        if: always()
+        run: docker stop nexus-engine-ci || true
+
+
+  # Aggregate required check: a single branch-protection gate for all suites.
   release-gate:
     name: Release gate
     if: always()
-    needs: [rust, js, e2e-validate, e2e]
+    needs: [rust, js, e2e-validate, e2e, container-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate dependency results
@@ -239,10 +287,11 @@ jobs:
           JS: ${{ needs.js.result }}
           VALIDATE: ${{ needs.e2e-validate.result }}
           E2E: ${{ needs.e2e.result }}
+          CONTAINER: ${{ needs.container-smoke.result }}
         run: |
-          echo "rust=$RUST js=$JS validate=$VALIDATE e2e=$E2E"
-          for r in "$RUST" "$JS" "$VALIDATE" "$E2E"; do
-            if [[ "$r" != "success" ]]; then
+          echo "rust=$RUST js=$JS validate=$VALIDATE e2e=$E2E container=$CONTAINER"
+          for result in "$RUST" "$JS" "$VALIDATE" "$E2E" "$CONTAINER"; do
+            if [[ "$result" != "success" ]]; then
               echo "::error::one or more required jobs did not succeed"
               exit 1
             fi

@@ -15,6 +15,7 @@ import {
   buildOneLinePurpose,
   SqliteStore,
   McpHostPool,
+  buildStdioEnv,
 } from '../src/index.js';
 
 describe('SecretRedactor (CWE-532, OWASP ASVS V8.3)', () => {
@@ -70,7 +71,58 @@ describe('RateLimiter (CWE-400)', () => {
   });
 });
 
+describe('Stdio MCP environment isolation (CWE-200)', () => {
+  it('should not inherit parent credentials or runtime injection variables', () => {
+    const childEnv = buildStdioEnv(
+      { NEXUS_SERVER_MODE: 'restricted' },
+      {
+        PATH: '/usr/bin',
+        HOME: '/home/test',
+        OPENAI_API_KEY: 'parent-secret',
+        AWS_SECRET_ACCESS_KEY: 'parent-aws-secret',
+        NODE_OPTIONS: '--require /tmp/injected.js',
+      },
+    );
+
+    assert.equal(childEnv.PATH, '/usr/bin');
+    assert.equal(childEnv.HOME, '/home/test');
+    assert.equal(childEnv.NEXUS_SERVER_MODE, 'restricted');
+    assert.equal('OPENAI_API_KEY' in childEnv, false);
+    assert.equal('AWS_SECRET_ACCESS_KEY' in childEnv, false);
+    assert.equal('NODE_OPTIONS' in childEnv, false);
+  });
+
+  it('should reject malformed environment override names', () => {
+    assert.throws(() => buildStdioEnv({ 'BAD=KEY': 'value' }), /Invalid stdio MCP environment/);
+  });
+});
+
 describe('AllowListEnforcer (CWE-284, CWE-863)', () => {
+  it('should deny every server when no server allow-list is configured', () => {
+    const enforcer = new AllowListEnforcer();
+
+    assert.equal(enforcer.isServerAllowed('github'), false);
+    assert.equal(enforcer.isToolAllowed('github', 'read_file'), false);
+  });
+
+  it('should keep the MCP host pool closed until a server is explicitly approved', () => {
+    const pool = new McpHostPool();
+
+    assert.throws(
+      () => pool.registerServer('untrusted', { type: 'stdio', command: 'node' }),
+      /not authorized by allow-list/
+    );
+  });
+
+  it('should allow tools only inside explicitly approved servers', () => {
+    const enforcer = new AllowListEnforcer(['github']);
+
+    assert.equal(enforcer.isServerAllowed('github'), true);
+    assert.equal(enforcer.isServerAllowed('malicious_srv'), false);
+    assert.equal(enforcer.isToolAllowed('github', 'read_file'), true);
+    assert.equal(enforcer.isToolAllowed('malicious_srv', 'read_file'), false);
+  });
+
   it('should deny unlisted servers and tools', () => {
     const enforcer = new AllowListEnforcer(['github', 'fs'], ['github:read_file', 'fs:list_dir']);
 

@@ -86,6 +86,7 @@ python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
 - [ ] `js` job green
 - [ ] `e2e-validate` job green
 - [ ] `E2E tier 1..4` jobs green
+- [ ] `container-smoke` image build and mock endpoint checks green
 - [ ] Branch protection on `main` requires all checks
 
 ---
@@ -100,6 +101,8 @@ curl -s localhost:11435/health
 
 - [ ] Image builds
 - [ ] Healthcheck reports healthy
+- [ ] `nexus-ir --help` and `nexus-ternary --help` work inside the image
+- [ ] Python imports `numpy`, `scipy`, and `safetensors` inside the image
 - [ ] `docker compose up --build` works
 
 ---
@@ -109,7 +112,7 @@ curl -s localhost:11435/health
 - [ ] `cargo audit` output recorded in `docs/SECURITY-LOG.md`
 - [ ] `npm audit --omit=dev` output recorded
 - [ ] No secrets or `.env` files committed
-- [ ] `grep -rn antigravity .` returns only the historical fixer script
+- [ ] `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' .` returns no results
 - [ ] License files present and referenced by README and `Cargo.toml`
 
 ---
@@ -124,20 +127,23 @@ curl -s localhost:11435/health
 
 ---
 
-## Gate 8 — Desktop Command Center
+## Gate 8 — Live MCP integration
 
-```bash
-make desktop-test
-make coverage
-```
+- [ ] MCP Gateway has a supported runtime/host lifecycle for configured servers.
+- [ ] Rust proxy tool execution is connected to the Gateway and verified with real MCP server calls.
+- [ ] Calls are authenticated across the process boundary; server/tool allow-lists are deny-by-default.
+- [ ] Side-effect classifications and write/destructive approvals are derived from trusted server-side policy, never granted by caller-controlled request fields.
+- [ ] End-to-end tests prove real stdio/SSE tool discovery, call, result redaction, timeout, disconnect, and failure handling.
+- [ ] Mock/simulated tool paths are clearly distinguished from real execution and cannot report simulated writes/deletes as real mutations.
 
-- [ ] `node --test desktop/electron/test/*.test.js` — all green
-- [ ] `python3 scripts/coverage-audit.py --check` — every F-01…F-21 scope has docs + tests
-- [ ] `make desktop` launches and reaches `running` (requires a display + `npm --prefix desktop/electron install`)
+## Gate 9 — Tier 5 adversarial hardening
 
----
+- [ ] Dedicated Tier 5 adversarial suite/runner implemented as required by PROJECT.md M5 Phase 2.
+- [ ] MCP allow-list, child-process env, filesystem sandbox, proxy exposure, resource limits, SQLite, cache/provenance, and binary parser attacks covered.
+- [ ] Findings fixed or tracked with an explicit owner and accepted-risk rationale.
+- [ ] Tier 5 reports archived and linked from TEST_READY.md / HANDOFF.md.
 
-## Gate 9 — Tag and publish
+## Gate 10 — Tag and publish
 
 ```bash
 git tag -a v0.1.0 -m "NEXUS Engine v0.1.0"

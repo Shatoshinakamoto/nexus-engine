@@ -4,7 +4,7 @@
  *          MoE routers, cluster shards, conversion stages and runtime sinks.
  *          Every operation returns a new graph, so the renderer can undo/redo by
  *          keeping references.
- * Scope: F-21 (Desktop Command Center) - docs/features/desktop-app.md
+ * Scope: F-31 (Desktop Command Center) - docs/features/desktop-app.md
  */
 
 'use strict';

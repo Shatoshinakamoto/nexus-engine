@@ -1,7 +1,7 @@
 /**
  * File: test/ipc-guard.test.js
  * Purpose: Tests for the IPC allow-lists and payload ceiling enforced in the Electron main process.
- * Scope: F-21 (Desktop Command Center) - see docs/features/desktop-app.md
+ * Scope: F-29 (Desktop Command Center) - see docs/features/desktop-app.md
  */
 
 'use strict';

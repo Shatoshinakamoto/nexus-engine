@@ -1,0 +1,1120 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/server.rs
+// Purpose: Axum HTTP/SSE & NDJSON inference server exposing OpenAI-compatible
+//          (`/v1/models`, `/v1/chat/completions`, `/v1/completions`), Ollama-
+//          compatible (`/api/tags`, `/api/chat`, `/api/generate`), and NEXUS
+//          management (`/nexus/models/list`, `/nexus/models/inspect`,
+//          `/nexus/models/convert`, `/nexus/hardware/profile`, `/health`) APIs.
+// Inputs/Outputs: Accepts JSON HTTP requests on loopback `127.0.0.1:11436`;
+//                 executes genuine `NexusEngine::generate` and streams tokens
+//                 over SSE (`text/event-stream`) or NDJSON (`application/x-ndjson`).
+// Trust Boundaries: Untrusted HTTP requests, model names, conversion paths,
+//                   and Origin headers from local desktop/CLI clients.
+// Security Controls:
+//   - NIST SP 800-53 SC-7 (Boundary Protection): Loopback default bind `127.0.0.1:11436`
+//     and strict localhost-only CORS allow-list (`http://127.0.0.1:*`, `http://localhost:*`,
+//     `tauri://localhost`).
+//   - OWASP ASVS L2 V5.1 / V12.3 (Path Traversal): Strict model-name and source-path
+//     validation rejecting `..`, NUL bytes, and directory escapes (`CWE-22`).
+//   - CWE-400 (Resource Exhaustion): Request body limit (`4 MiB`), prompt byte cap,
+//     and bounded generation token limits.
+//   - CWE-209: Structured error JSON responses without internal stack traces.
+// Dependencies: `axum`, `tokio`, `futures-util`, `serde`, `serde_json`, `sha2`, `hex`,
+//               `nexus_ollama`, `nexus_ternary_kernels`, `crate::{engine, error, hardware, sampler, tokenizer}`.
+// =============================================================================
+
+use crate::engine::{GenerationResult, NexusEngine};
+use crate::error::{Result, RuntimeError};
+use crate::hardware::{HardwareProfile, TierPlan, TierPlanner};
+use crate::sampler::GenParams;
+use crate::tokenizer::ChatMessageInput;
+use axum::body::Body;
+use axum::extract::{DefaultBodyLimit, Query, Request, State};
+use axum::http::{header, HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use futures_util::stream;
+use nexus_ollama::{compile_auto, CompileOptions, NexusFile, NexusManifest, QuantPolicy};
+use nexus_ternary_kernels::active_simd_name;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::convert::Infallible;
+use std::fs;
+use std::net::SocketAddr;
+use std::path::{Component, Path, PathBuf};
+use std::str::FromStr;
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+use tokio::sync::{mpsc, RwLock};
+
+/// Default loopback host (`NIST SC-7`).
+pub const DEFAULT_HOST: &str = "127.0.0.1";
+/// Default native runtime port.
+pub const DEFAULT_PORT: u16 = 11436;
+/// Default HTTP request body cap (`4 MiB`, `CWE-400`).
+pub const DEFAULT_MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
+/// Maximum validated model identifier length (`CWE-22`, `CWE-400`).
+const MAX_MODEL_NAME_LEN: usize = 128;
+
+/// Configuration for the `nexus-runtime` HTTP/SSE server.
+#[derive(Debug, Clone)]
+pub struct ServerConfig {
+    /// Interface IP address to bind (default `"127.0.0.1"`, `NIST SC-7`).
+    pub host: String,
+    /// TCP port to bind (default `11436`).
+    pub port: u16,
+    /// Directory containing `.nexus` model files.
+    pub models_dir: PathBuf,
+    /// Optional explicit RAM budget in MiB passed to `TierPlanner`.
+    pub ram_budget_mb: Option<u64>,
+    /// Maximum allowed HTTP JSON request body size in bytes (`CWE-400`).
+    pub max_body_bytes: usize,
+}
+
+impl Default for ServerConfig {
+    fn default() -> Self {
+        Self {
+            host: DEFAULT_HOST.to_string(),
+            port: DEFAULT_PORT,
+            models_dir: PathBuf::from("./models"),
+            ram_budget_mb: None,
+            max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+        }
+    }
+}
+
+/// Shared runtime state held by the Axum router.
+pub struct RuntimeAppState {
+    pub models_dir: PathBuf,
+    pub ram_budget_mb: Option<u64>,
+    pub hardware: HardwareProfile,
+    engines: RwLock<HashMap<String, Arc<NexusEngine>>>,
+}
+
+impl RuntimeAppState {
+    /// Initializes [`RuntimeAppState`] for `models_dir`, probing host hardware once.
+    pub fn new(models_dir: impl Into<PathBuf>, ram_budget_mb: Option<u64>) -> Self {
+        Self {
+            models_dir: models_dir.into(),
+            ram_budget_mb,
+            hardware: HardwareProfile::probe_cached(),
+            engines: RwLock::new(HashMap::new()),
+        }
+    }
+
+    /// Loads (or retrieves from cache) a validated `.nexus` model by name.
+    pub async fn get_or_load_engine(&self, model_name: &str) -> Result<Arc<NexusEngine>> {
+        let clean = validate_model_name(model_name)?;
+        {
+            let guard = self.engines.read().await;
+            if let Some(eng) = guard.get(&clean) {
+                return Ok(Arc::clone(eng));
+            }
+        }
+
+        let path = resolve_model_path(&self.models_dir, &clean)?;
+        let budget = self.ram_budget_mb;
+        let engine = tokio::task::spawn_blocking(move || NexusEngine::load(&path, budget))
+            .await
+            .map_err(|e| RuntimeError::InvalidInput(format!("engine load task panicked: {e}")))??;
+
+        let arc = Arc::new(engine);
+        let mut guard = self.engines.write().await;
+        guard.insert(clean, Arc::clone(&arc));
+        Ok(arc)
+    }
+
+    /// Discovers all `.nexus` files directly inside `self.models_dir` (non-recursive).
+    pub fn discover_models(&self) -> Vec<(String, PathBuf)> {
+        let mut found = Vec::new();
+        let Ok(entries) = fs::read_dir(&self.models_dir) else {
+            return found;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() {
+                if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+                    if ext.eq_ignore_ascii_case("nexus") {
+                        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                            if validate_model_name(stem).is_ok() {
+                                found.push((stem.to_string(), path));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        found
+    }
+
+    /// Number of currently resident loaded model engines.
+    pub async fn loaded_count(&self) -> usize {
+        self.engines.read().await.len()
+    }
+}
+
+/// Validates a model name strictly against path traversal and control bytes (`CWE-22`).
+///
+/// Strips an optional trailing `.nexus` extension and accepts only `[A-Za-z0-9._-]`
+/// with no leading `.`, no `..`, no path separators, and no NUL bytes.
+pub fn validate_model_name(raw: &str) -> Result<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > MAX_MODEL_NAME_LEN {
+        return Err(RuntimeError::Security(
+            "model name must be 1..=128 characters".into(),
+        ));
+    }
+    // SECURITY: Reject NUL bytes, path traversal sequences, and separators (CWE-22).
+    if trimmed.contains('\0')
+        || trimmed.contains("..")
+        || trimmed.contains('/')
+        || trimmed.contains('\\')
+        || trimmed.contains(':')
+    {
+        return Err(RuntimeError::Security(format!(
+            "rejected unsafe model name '{trimmed}' (path traversal / separator forbidden)"
+        )));
+    }
+    let clean = trimmed.strip_suffix(".nexus").unwrap_or(trimmed);
+    if clean.is_empty()
+        || clean.starts_with('.')
+        || !clean
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.')
+    {
+        return Err(RuntimeError::Security(format!(
+            "model name '{trimmed}' contains disallowed characters"
+        )));
+    }
+    Ok(clean.to_string())
+}
+
+/// Resolves a validated model name strictly inside `models_dir` (`CWE-22`).
+pub fn resolve_model_path(models_dir: &Path, clean_name: &str) -> Result<PathBuf> {
+    let validated = validate_model_name(clean_name)?;
+    let candidate = models_dir.join(format!("{validated}.nexus"));
+    if !candidate.is_file() {
+        return Err(RuntimeError::ModelNotFound(format!(
+            "model '{validated}' not found in models directory"
+        )));
+    }
+    // SECURITY: Canonicalize and verify resolved path remains strictly within `models_dir` (CWE-22).
+    let canon_dir = fs::canonicalize(models_dir)?;
+    let canon_file = fs::canonicalize(&candidate)?;
+    if !canon_file.starts_with(&canon_dir) {
+        return Err(RuntimeError::Security(format!(
+            "resolved model path escapes models_dir for '{validated}'"
+        )));
+    }
+    Ok(canon_file)
+}
+
+/// Validates a conversion source path or Ollama reference against NUL bytes and `..` traversal (`CWE-22`).
+pub fn validate_convert_source(source: &str) -> Result<()> {
+    let trimmed = source.trim();
+    if trimmed.is_empty() || trimmed.len() > 1024 {
+        return Err(RuntimeError::Security(
+            "conversion source must be 1..=1024 characters".into(),
+        ));
+    }
+    if trimmed.contains('\0') || trimmed.contains("..") {
+        return Err(RuntimeError::Security(
+            "conversion source contains forbidden NUL byte or '..' traversal".into(),
+        ));
+    }
+    for comp in Path::new(trimmed).components() {
+        if matches!(comp, Component::ParentDir) {
+            return Err(RuntimeError::Security(
+                "conversion source contains parent-directory traversal".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Checks whether an HTTP `Origin` header belongs to a safe local origin (`NIST SC-7`).
+pub fn is_allowed_localhost_origin(origin: &str) -> bool {
+    if origin == "tauri://localhost"
+        || origin == "http://localhost"
+        || origin == "http://127.0.0.1"
+    {
+        return true;
+    }
+    for prefix in ["http://localhost:", "http://127.0.0.1:"] {
+        if let Some(port_str) = origin.strip_prefix(prefix) {
+            if !port_str.is_empty() && port_str.bytes().all(|b| b.is_ascii_digit()) {
+                return port_str.parse::<u16>().is_ok();
+            }
+        }
+    }
+    false
+}
+
+/// Axum middleware enforcing localhost-restricted CORS headers (`NIST SC-7`).
+async fn localhost_cors_middleware(req: Request, next: Next) -> Response {
+    let allowed_origin = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+        .filter(|o| is_allowed_localhost_origin(o))
+        .and_then(|o| HeaderValue::from_str(o).ok());
+
+    if req.method() == Method::OPTIONS {
+        let mut resp = StatusCode::NO_CONTENT.into_response();
+        apply_cors_headers(resp.headers_mut(), allowed_origin.as_ref());
+        return resp;
+    }
+
+    let mut resp = next.run(req).await;
+    apply_cors_headers(resp.headers_mut(), allowed_origin.as_ref());
+    resp
+}
+
+fn apply_cors_headers(headers: &mut axum::http::HeaderMap, origin: Option<&HeaderValue>) {
+    if let Some(orig) = origin {
+        headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, orig.clone());
+        headers.insert(
+            header::VARY,
+            HeaderValue::from_static("Origin"),
+        );
+    }
+    headers.insert(
+        header::ACCESS_CONTROL_ALLOW_METHODS,
+        HeaderValue::from_static("GET, POST, OPTIONS"),
+    );
+    headers.insert(
+        header::ACCESS_CONTROL_ALLOW_HEADERS,
+        HeaderValue::from_static("Content-Type, Authorization"),
+    );
+}
+
+/// Maps [`RuntimeError`] into safe structured HTTP JSON responses (`CWE-209`).
+struct ApiError(RuntimeError);
+
+impl From<RuntimeError> for ApiError {
+    fn from(e: RuntimeError) -> Self {
+        Self(e)
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let (status, kind) = match &self.0 {
+            RuntimeError::Security(_) => (StatusCode::BAD_REQUEST, "security_error"),
+            RuntimeError::InvalidInput(_) => (StatusCode::BAD_REQUEST, "invalid_request_error"),
+            RuntimeError::ModelNotFound(_) => (StatusCode::NOT_FOUND, "model_not_found"),
+            RuntimeError::Format(_) | RuntimeError::Container(_) => {
+                (StatusCode::UNPROCESSABLE_ENTITY, "model_format_error")
+            }
+            RuntimeError::Kernel(_) | RuntimeError::Io(_) | RuntimeError::Serialization(_) => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+            }
+        };
+        let body = serde_json::json!({
+            "error": {
+                "type": kind,
+                "message": self.0.to_string(),
+            }
+        });
+        (status, Json(body)).into_response()
+    }
+}
+
+/// Builds the complete Axum [`Router`] for `nexus-runtime` (exported for in-process / ephemeral-port tests).
+pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
+    build_router_with_limit(state, DEFAULT_MAX_BODY_BYTES)
+}
+
+/// Builds the Axum [`Router`] with a caller-specified HTTP body cap (`CWE-400`).
+pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usize) -> Router {
+    Router::new()
+        .route("/health", get(handle_health))
+        // OpenAI-compatible endpoints
+        .route("/v1/models", get(handle_v1_models))
+        .route("/v1/chat/completions", post(handle_v1_chat_completions))
+        .route("/v1/completions", post(handle_v1_completions))
+        // Ollama-compatible endpoints
+        .route("/api/tags", get(handle_api_tags))
+        .route("/api/chat", post(handle_api_chat))
+        .route("/api/generate", post(handle_api_generate))
+        // NEXUS management & hardware telemetry endpoints
+        .route("/nexus/models/list", get(handle_nexus_models_list))
+        .route("/nexus/models/inspect", get(handle_nexus_models_inspect))
+        .route("/nexus/models/convert", post(handle_nexus_models_convert))
+        .route("/nexus/hardware/profile", get(handle_nexus_hardware_profile))
+        .layer(DefaultBodyLimit::max(max_body_bytes))
+        .layer(middleware::from_fn(localhost_cors_middleware))
+        .with_state(state)
+}
+
+/// Starts the `nexus-runtime` Axum HTTP/SSE server bound to `config.host:config.port`.
+///
+/// # Security
+/// Binds to `127.0.0.1:11436` by default (`NIST SC-7`).
+pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
+    if !config.models_dir.exists() {
+        fs::create_dir_all(&config.models_dir)?;
+    }
+    let state = Arc::new(RuntimeAppState::new(
+        config.models_dir.clone(),
+        config.ram_budget_mb,
+    ));
+    let router = build_router_with_limit(state, config.max_body_bytes);
+
+    let addr: SocketAddr = format!("{}:{}", config.host, config.port)
+        .parse()
+        .map_err(|e| RuntimeError::InvalidInput(format!("invalid bind address: {e}")))?;
+
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    axum::serve(listener, router).await?;
+    Ok(())
+}
+
+// =============================================================================
+// Route Handlers
+// =============================================================================
+
+async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let loaded = state.loaded_count().await;
+    let available = state.discover_models().len();
+    Json(serde_json::json!({
+        "status": "ok",
+        "service": "nexus-runtime",
+        "models_loaded": loaded,
+        "models_available": available,
+        "simd": active_simd_name(),
+    }))
+}
+
+async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let now = now_unix_secs();
+    let data: Vec<serde_json::Value> = state
+        .discover_models()
+        .into_iter()
+        .map(|(name, _)| {
+            serde_json::json!({
+                "id": name,
+                "object": "model",
+                "created": now,
+                "owned_by": "nexus-runtime"
+            })
+        })
+        .collect();
+    Json(serde_json::json!({
+        "object": "list",
+        "data": data,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenAiChatRequest {
+    model: String,
+    messages: Vec<ChatMessageInput>,
+    #[serde(default)]
+    stream: bool,
+    #[serde(default)]
+    max_tokens: Option<usize>,
+    #[serde(default)]
+    temperature: Option<f32>,
+    #[serde(default)]
+    top_k: Option<usize>,
+    #[serde(default)]
+    top_p: Option<f32>,
+    #[serde(default)]
+    repetition_penalty: Option<f32>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    stop: Option<StopInput>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum StopInput {
+    Single(String),
+    Multiple(Vec<String>),
+}
+
+impl StopInput {
+    fn into_vec(self) -> Vec<String> {
+        match self {
+            Self::Single(s) => vec![s],
+            Self::Multiple(v) => v,
+        }
+    }
+}
+
+async fn handle_v1_chat_completions(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<OpenAiChatRequest>,
+) -> std::result::Result<Response, ApiError> {
+    if req.messages.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "messages must not be empty".into(),
+        )));
+    }
+    let clean_model = validate_model_name(&req.model)?;
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let params = build_gen_params(
+        req.max_tokens,
+        req.temperature,
+        req.top_k,
+        req.top_p,
+        req.repetition_penalty,
+        req.seed,
+        req.stop.map(StopInput::into_vec),
+    )?;
+    let prompt = engine.tokenizer().format_chat(&req.messages);
+    let created = now_unix_secs();
+    let id = format!("chatcmpl-nexus-{created}");
+
+    if req.stream {
+        let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
+        let model_clone = clean_model.clone();
+        let id_clone = id.clone();
+
+        tokio::task::spawn_blocking(move || {
+            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+                let chunk = serde_json::json!({
+                    "id": id_clone,
+                    "object": "chat.completion.chunk",
+                    "created": created,
+                    "model": model_clone,
+                    "choices": [{
+                        "index": 0,
+                        "delta": { "role": "assistant", "content": piece },
+                        "finish_reason": serde_json::Value::Null
+                    }]
+                });
+                tx.blocking_send(Ok(Event::default().data(chunk.to_string())))
+                    .is_ok()
+            });
+
+            let finish = match result {
+                Ok(r) => r.finish_reason,
+                Err(_) => "error".to_string(),
+            };
+            let final_chunk = serde_json::json!({
+                "id": id_clone,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": model_clone,
+                "choices": [{
+                    "index": 0,
+                    "delta": {},
+                    "finish_reason": finish
+                }]
+            });
+            let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
+            let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
+        });
+
+        let event_stream = stream::unfold(rx, |mut rx| async move {
+            rx.recv().await.map(|ev| (ev, rx))
+        });
+        return Ok(Sse::new(event_stream)
+            .keep_alive(KeepAlive::default())
+            .into_response());
+    }
+
+    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+
+    Ok(Json(serde_json::json!({
+        "id": id,
+        "object": "chat.completion",
+        "created": created,
+        "model": clean_model,
+        "choices": [{
+            "index": 0,
+            "message": {
+                "role": "assistant",
+                "content": res.text
+            },
+            "finish_reason": res.finish_reason
+        }],
+        "usage": {
+            "prompt_tokens": res.prompt_tokens,
+            "completion_tokens": res.generated_tokens,
+            "total_tokens": res.prompt_tokens + res.generated_tokens
+        },
+        "nexus_telemetry": telemetry_json(&res),
+    }))
+    .into_response())
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenAiCompletionsRequest {
+    model: String,
+    prompt: String,
+    #[serde(default)]
+    stream: bool,
+    #[serde(default)]
+    max_tokens: Option<usize>,
+    #[serde(default)]
+    temperature: Option<f32>,
+    #[serde(default)]
+    top_k: Option<usize>,
+    #[serde(default)]
+    top_p: Option<f32>,
+    #[serde(default)]
+    repetition_penalty: Option<f32>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    stop: Option<StopInput>,
+}
+
+async fn handle_v1_completions(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<OpenAiCompletionsRequest>,
+) -> std::result::Result<Response, ApiError> {
+    let clean_model = validate_model_name(&req.model)?;
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let params = build_gen_params(
+        req.max_tokens,
+        req.temperature,
+        req.top_k,
+        req.top_p,
+        req.repetition_penalty,
+        req.seed,
+        req.stop.map(StopInput::into_vec),
+    )?;
+    let created = now_unix_secs();
+    let id = format!("cmpl-nexus-{created}");
+
+    if req.stream {
+        let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
+        let model_clone = clean_model.clone();
+        let id_clone = id.clone();
+        let prompt = req.prompt;
+
+        tokio::task::spawn_blocking(move || {
+            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+                let chunk = serde_json::json!({
+                    "id": id_clone,
+                    "object": "text_completion",
+                    "created": created,
+                    "model": model_clone,
+                    "choices": [{
+                        "index": 0,
+                        "text": piece,
+                        "finish_reason": serde_json::Value::Null
+                    }]
+                });
+                tx.blocking_send(Ok(Event::default().data(chunk.to_string())))
+                    .is_ok()
+            });
+
+            let finish = match result {
+                Ok(r) => r.finish_reason,
+                Err(_) => "error".to_string(),
+            };
+            let final_chunk = serde_json::json!({
+                "id": id_clone,
+                "object": "text_completion",
+                "created": created,
+                "model": model_clone,
+                "choices": [{
+                    "index": 0,
+                    "text": "",
+                    "finish_reason": finish
+                }]
+            });
+            let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
+            let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
+        });
+
+        let event_stream = stream::unfold(rx, |mut rx| async move {
+            rx.recv().await.map(|ev| (ev, rx))
+        });
+        return Ok(Sse::new(event_stream)
+            .keep_alive(KeepAlive::default())
+            .into_response());
+    }
+
+    let prompt = req.prompt;
+    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+
+    Ok(Json(serde_json::json!({
+        "id": id,
+        "object": "text_completion",
+        "created": created,
+        "model": clean_model,
+        "choices": [{
+            "index": 0,
+            "text": res.text,
+            "finish_reason": res.finish_reason
+        }],
+        "usage": {
+            "prompt_tokens": res.prompt_tokens,
+            "completion_tokens": res.generated_tokens,
+            "total_tokens": res.prompt_tokens + res.generated_tokens
+        },
+        "nexus_telemetry": telemetry_json(&res),
+    }))
+    .into_response())
+}
+
+async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let mut models = Vec::new();
+    for (name, path) in state.discover_models() {
+        let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        let (family, policy, digest) = match NexusFile::open(&path) {
+            Ok(nf) => (
+                nf.manifest().architecture.family.clone(),
+                nf.manifest().source.quant_policy.clone(),
+                hex::encode(nf.header().manifest_sha256),
+            ),
+            Err(_) => ("unknown".into(), "unknown".into(), String::new()),
+        };
+        models.push(serde_json::json!({
+            "name": name,
+            "model": name,
+            "size": size,
+            "digest": digest,
+            "details": {
+                "format": "nexus-v1",
+                "family": family,
+                "quantization_level": policy,
+            }
+        }));
+    }
+    Json(serde_json::json!({ "models": models }))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct OllamaOptions {
+    #[serde(default)]
+    num_predict: Option<usize>,
+    #[serde(default)]
+    temperature: Option<f32>,
+    #[serde(default)]
+    top_k: Option<usize>,
+    #[serde(default)]
+    top_p: Option<f32>,
+    #[serde(default)]
+    repeat_penalty: Option<f32>,
+    #[serde(default)]
+    seed: Option<u64>,
+    #[serde(default)]
+    stop: Option<Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OllamaChatRequest {
+    model: String,
+    messages: Vec<ChatMessageInput>,
+    #[serde(default)]
+    stream: Option<bool>,
+    #[serde(default)]
+    options: Option<OllamaOptions>,
+}
+
+async fn handle_api_chat(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<OllamaChatRequest>,
+) -> std::result::Result<Response, ApiError> {
+    if req.messages.is_empty() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "messages must not be empty".into(),
+        )));
+    }
+    let clean_model = validate_model_name(&req.model)?;
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let opts = req.options.unwrap_or_default();
+    let params = build_gen_params(
+        opts.num_predict,
+        opts.temperature,
+        opts.top_k,
+        opts.top_p,
+        opts.repeat_penalty,
+        opts.seed,
+        opts.stop,
+    )?;
+    let prompt = engine.tokenizer().format_chat(&req.messages);
+    let stream_enabled = req.stream.unwrap_or(false);
+
+    if stream_enabled {
+        let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
+        let model_clone = clean_model.clone();
+
+        tokio::task::spawn_blocking(move || {
+            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+                let mut line = serde_json::json!({
+                    "model": model_clone,
+                    "message": { "role": "assistant", "content": piece },
+                    "done": false
+                })
+                .to_string();
+                line.push('\n');
+                tx.blocking_send(Ok(line)).is_ok()
+            });
+
+            let final_json = match result {
+                Ok(r) => serde_json::json!({
+                    "model": model_clone,
+                    "message": { "role": "assistant", "content": "" },
+                    "done": true,
+                    "done_reason": r.finish_reason,
+                    "prompt_eval_count": r.prompt_tokens,
+                    "eval_count": r.generated_tokens,
+                    "total_duration": (r.total_ms * 1_000_000.0) as u64,
+                }),
+                Err(e) => serde_json::json!({
+                    "model": model_clone,
+                    "done": true,
+                    "error": e.to_string(),
+                }),
+            };
+            let mut line = final_json.to_string();
+            line.push('\n');
+            let _ = tx.blocking_send(Ok(line));
+        });
+
+        let ndjson_stream = stream::unfold(rx, |mut rx| async move {
+            rx.recv().await.map(|line| (line, rx))
+        });
+        let resp = Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "application/x-ndjson")
+            .body(Body::from_stream(ndjson_stream))
+            .map_err(|e| RuntimeError::InvalidInput(format!("stream response error: {e}")))?;
+        return Ok(resp);
+    }
+
+    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+
+    Ok(Json(serde_json::json!({
+        "model": clean_model,
+        "message": {
+            "role": "assistant",
+            "content": res.text
+        },
+        "done": true,
+        "done_reason": res.finish_reason,
+        "prompt_eval_count": res.prompt_tokens,
+        "eval_count": res.generated_tokens,
+        "total_duration": (res.total_ms * 1_000_000.0) as u64,
+        "nexus_telemetry": telemetry_json(&res),
+    }))
+    .into_response())
+}
+
+#[derive(Debug, Deserialize)]
+struct OllamaGenerateRequest {
+    model: String,
+    prompt: String,
+    #[serde(default)]
+    stream: Option<bool>,
+    #[serde(default)]
+    options: Option<OllamaOptions>,
+}
+
+async fn handle_api_generate(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<OllamaGenerateRequest>,
+) -> std::result::Result<Response, ApiError> {
+    let clean_model = validate_model_name(&req.model)?;
+    let engine = state.get_or_load_engine(&clean_model).await?;
+    let opts = req.options.unwrap_or_default();
+    let params = build_gen_params(
+        opts.num_predict,
+        opts.temperature,
+        opts.top_k,
+        opts.top_p,
+        opts.repeat_penalty,
+        opts.seed,
+        opts.stop,
+    )?;
+    let stream_enabled = req.stream.unwrap_or(false);
+
+    if stream_enabled {
+        let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
+        let model_clone = clean_model.clone();
+        let prompt = req.prompt;
+
+        tokio::task::spawn_blocking(move || {
+            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+                let mut line = serde_json::json!({
+                    "model": model_clone,
+                    "response": piece,
+                    "done": false
+                })
+                .to_string();
+                line.push('\n');
+                tx.blocking_send(Ok(line)).is_ok()
+            });
+
+            let final_json = match result {
+                Ok(r) => serde_json::json!({
+                    "model": model_clone,
+                    "response": "",
+                    "done": true,
+                    "done_reason": r.finish_reason,
+                    "prompt_eval_count": r.prompt_tokens,
+                    "eval_count": r.generated_tokens,
+                    "total_duration": (r.total_ms * 1_000_000.0) as u64,
+                }),
+                Err(e) => serde_json::json!({
+                    "model": model_clone,
+                    "done": true,
+                    "error": e.to_string(),
+                }),
+            };
+            let mut line = final_json.to_string();
+            line.push('\n');
+            let _ = tx.blocking_send(Ok(line));
+        });
+
+        let ndjson_stream = stream::unfold(rx, |mut rx| async move {
+            rx.recv().await.map(|line| (line, rx))
+        });
+        let resp = Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "application/x-ndjson")
+            .body(Body::from_stream(ndjson_stream))
+            .map_err(|e| RuntimeError::InvalidInput(format!("stream response error: {e}")))?;
+        return Ok(resp);
+    }
+
+    let prompt = req.prompt;
+    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
+
+    Ok(Json(serde_json::json!({
+        "model": clean_model,
+        "response": res.text,
+        "done": true,
+        "done_reason": res.finish_reason,
+        "prompt_eval_count": res.prompt_tokens,
+        "eval_count": res.generated_tokens,
+        "total_duration": (res.total_ms * 1_000_000.0) as u64,
+        "nexus_telemetry": telemetry_json(&res),
+    }))
+    .into_response())
+}
+
+#[derive(Debug, Serialize)]
+struct NexusModelSummary {
+    name: String,
+    file_size_bytes: u64,
+    architecture_kind: String,
+    family: String,
+    quant_policy: String,
+    compression_ratio: f64,
+    mean_cosine_similarity: f64,
+    num_layers: usize,
+    vocab_size: usize,
+    hidden_size: usize,
+    active_param_ratio: f64,
+}
+
+async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let mut items = Vec::new();
+    for (name, path) in state.discover_models() {
+        if let Ok(nf) = NexusFile::open(&path) {
+            let m = nf.manifest();
+            let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
+            items.push(NexusModelSummary {
+                name,
+                file_size_bytes: nf.file_size(),
+                architecture_kind: format!("{:?}", m.architecture.kind),
+                family: m.architecture.family.clone(),
+                quant_policy: m.source.quant_policy.clone(),
+                compression_ratio: m.conversion_report.compression_ratio,
+                mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
+                num_layers: m.layers.len(),
+                vocab_size: m.architecture.vocab_size,
+                hidden_size: m.architecture.hidden_size,
+                active_param_ratio: tier.active_param_ratio,
+            });
+        }
+    }
+    Json(serde_json::json!({ "models": items }))
+}
+
+#[derive(Debug, Deserialize)]
+struct InspectQuery {
+    model: String,
+}
+
+#[derive(Debug, Serialize)]
+struct InspectResponse {
+    model: String,
+    file_size_bytes: u64,
+    manifest: NexusManifest,
+    tier_plan: TierPlan,
+}
+
+async fn handle_nexus_models_inspect(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(query): Query<InspectQuery>,
+) -> std::result::Result<Json<InspectResponse>, ApiError> {
+    let clean = validate_model_name(&query.model)?;
+    let path = resolve_model_path(&state.models_dir, &clean)?;
+    let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
+    let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
+    Ok(Json(InspectResponse {
+        model: clean,
+        file_size_bytes: nf.file_size(),
+        manifest: nf.manifest().clone(),
+        tier_plan,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+struct ConvertRequest {
+    source: String,
+    output_name: String,
+    #[serde(default)]
+    policy: Option<String>,
+    #[serde(default)]
+    group_size: Option<usize>,
+    #[serde(default)]
+    verify_digest: bool,
+}
+
+async fn handle_nexus_models_convert(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ConvertRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // SECURITY: Validate both `source` and `output_name` against traversal (`CWE-22`).
+    validate_convert_source(&req.source)?;
+    let clean_out = validate_model_name(&req.output_name)?;
+
+    let policy = match req.policy.as_deref() {
+        Some(p) => QuantPolicy::from_str(p).map_err(RuntimeError::from)?,
+        None => QuantPolicy::TernaryHybrid,
+    };
+    let group_size = req.group_size.unwrap_or(128).clamp(1, 4096);
+    let opts = CompileOptions {
+        policy,
+        group_size,
+        verify_digest: req.verify_digest,
+    };
+
+    if !state.models_dir.exists() {
+        fs::create_dir_all(&state.models_dir).map_err(RuntimeError::from)?;
+    }
+    let output_path = state.models_dir.join(format!("{clean_out}.nexus"));
+    let source = req.source.clone();
+
+    let manifest = tokio::task::spawn_blocking(move || {
+        compile_auto(&source, None, &output_path, &opts)
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
+    .map_err(RuntimeError::from)?;
+
+    // Invalidate any cached engine under the same name so reloads pick up the fresh file.
+    state.engines.write().await.remove(&clean_out);
+
+    Ok(Json(serde_json::json!({
+        "status": "ok",
+        "model": clean_out,
+        "architecture": manifest.architecture.kind,
+        "family": manifest.architecture.family,
+        "quant_policy": manifest.source.quant_policy,
+        "compression_ratio": manifest.conversion_report.compression_ratio,
+        "mean_cosine_similarity": manifest.conversion_report.mean_cosine_similarity,
+        "layers": manifest.layers.len(),
+    })))
+}
+
+async fn handle_nexus_hardware_profile(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> impl IntoResponse {
+    Json(state.hardware.clone())
+}
+
+fn build_gen_params(
+    max_tokens: Option<usize>,
+    temperature: Option<f32>,
+    top_k: Option<usize>,
+    top_p: Option<f32>,
+    repetition_penalty: Option<f32>,
+    seed: Option<u64>,
+    stop_sequences: Option<Vec<String>>,
+) -> Result<GenParams> {
+    let mut params = GenParams::default();
+    if let Some(m) = max_tokens {
+        params.max_tokens = m;
+    }
+    if let Some(t) = temperature {
+        params.temperature = t;
+    }
+    if let Some(k) = top_k {
+        params.top_k = k;
+    }
+    if let Some(p) = top_p {
+        params.top_p = p;
+    }
+    if let Some(rp) = repetition_penalty {
+        params.repetition_penalty = rp;
+    }
+    if let Some(s) = seed {
+        params.seed = s;
+    }
+    if let Some(stops) = stop_sequences {
+        params.stop_sequences = stops;
+    }
+    params.validate()?;
+    Ok(params)
+}
+
+fn telemetry_json(res: &GenerationResult) -> serde_json::Value {
+    serde_json::json!({
+        "ttft_ms": res.ttft_ms,
+        "total_ms": res.total_ms,
+        "tokens_per_sec": res.tokens_per_sec,
+        "active_param_ratio": res.active_param_ratio,
+        "experts_evaluated": res.experts_evaluated,
+        "experts_skipped": res.experts_skipped,
+        "kv_cache_bytes": res.kv_cache_bytes,
+        "ssm_state_bytes": res.ssm_state_bytes,
+    })
+}
+
+fn now_unix_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_validate_model_name_rejects_path_traversal_and_nul() {
+        assert_eq!(validate_model_name("tiny-tf").unwrap(), "tiny-tf");
+        assert_eq!(validate_model_name("tiny-tf.nexus").unwrap(), "tiny-tf");
+        assert!(validate_model_name("../secret").is_err());
+        assert!(validate_model_name("a/b").is_err());
+        assert!(validate_model_name("a\\b").is_err());
+        assert!(validate_model_name("foo\0bar").is_err());
+        assert!(validate_model_name(".hidden").is_err());
+        assert!(validate_model_name("").is_err());
+    }
+
+    #[test]
+    fn test_localhost_cors_allow_list() {
+        assert!(is_allowed_localhost_origin("http://127.0.0.1:11438"));
+        assert!(is_allowed_localhost_origin("http://localhost:3000"));
+        assert!(is_allowed_localhost_origin("tauri://localhost"));
+        assert!(!is_allowed_localhost_origin("https://evil.example.com"));
+        assert!(!is_allowed_localhost_origin("http://127.0.0.1.evil.com:80"));
+    }
+}
