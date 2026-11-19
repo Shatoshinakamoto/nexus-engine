@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Public-facing root README.md**: Project overview, architecture at a glance, quick-start commands, measured efficiency wins, and status table suitable for public release.
+- **End-user tutorial**: `docs/user-guide/getting-started.md` covering install, build, mock-mode proxy, real Ollama usage, CLI inspection, and troubleshooting.
+- **Agent Handoff**: `HANDOFF.md` summarizing current milestone status, work done in the latest session, and prioritized next actions for the next agent or human.
+- Updated `docs/README.md` to index the new user-guide section.
+
+---
+
 ## [0.1.0-m4] - 2026-11-18
 
 ### Added
