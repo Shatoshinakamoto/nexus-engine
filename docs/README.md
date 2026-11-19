@@ -9,6 +9,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | Document | One-Line Description |
 |---|---|
 | [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
+| [`docs/user-guide/using-with-clients.md`](./user-guide/using-with-clients.md) | How to connect Continue.dev, Open WebUI, curl, and Python clients to NEXUS. |
 | [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
 
 ---
