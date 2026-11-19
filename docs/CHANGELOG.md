@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Made the documented default Docker Compose startup use mock mode, and clarified that real Ollama mode must explicitly set `NEXUS_MOCK_OLLAMA=0`.
 - Aligned Rust proxy environment-variable names with the published configuration reference; added explicit parsing for `NEXUS_MOCK_OLLAMA` values (`1/0`, `true/false`, etc.) and reject invalid values.
 - Removed undocumented/unsupported Gateway environment-variable claims; Gateway security settings are documented as constructor options.
+- Added a Docker image build and mock-mode health/API CI smoke test, including Track 2 binary and Python dependency checks.
+- Expanded the runtime image to include Python 3 + NumPy/SciPy/SafeTensors and NOTICE; application/Python runtime layers are read-only and only `/data` is writable.
 
 ### Added
 - End-user deployment and security guide covering loopback publishing, the unauthenticated proxy boundary, mock/real Ollama operation, persistent SQLite state, backup hygiene, and troubleshooting.
