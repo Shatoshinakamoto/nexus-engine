@@ -203,14 +203,14 @@ No Electron download is required for this gate; it exercises the pure-Node logic
 the app is built on.
 
 ```bash
-node --test desktop/test/*.test.js          # proxy client, supervisor, IPC guard
+node --test desktop/electron/test/*.test.js          # proxy client, supervisor, IPC guard
 python3 scripts/coverage-audit.py --check   # F-21 documented + tested
 ```
 
-- [ ] All desktop tests pass (`node --test desktop/test/*.test.js`)
+- [ ] All desktop tests pass (`node --test desktop/electron/test/*.test.js`)
 - [ ] `scripts/coverage-audit.py --check` exits 0 with F-01…F-21 covered
 - [ ] `docs/COVERAGE.md` is regenerated and committed when scope changes
-- [ ] Manual smoke (optional, needs a display): `npm --prefix desktop install && npm --prefix desktop start`
+- [ ] Manual smoke (optional, needs a display): `npm --prefix desktop/electron install && npm --prefix desktop/electron start`
       → state goes `starting → running`, `/health` panel returns `{"status":"ok"}`,
       Start/Stop buttons follow the supervisor state, proxy logs stream.
 

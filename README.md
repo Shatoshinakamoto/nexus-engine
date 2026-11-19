@@ -152,10 +152,10 @@ same HTTP contract the CLI and MCP clients use — health, state summary, chat,
 tool execution, airlock ingest, workflow execution, and live proxy logs.
 
 ```bash
-npm --prefix desktop install     # Electron dev dependency
-npm --prefix desktop start       # launches the window, spawns the proxy (mock mode)
-npm --prefix desktop test        # 28 tests: client, supervisor, IPC guard, main wiring, renderer
-npm --prefix desktop run dist    # AppImage / dmg / nsis installers
+npm --prefix desktop/electron install     # Electron dev dependency
+npm --prefix desktop/electron start       # launches the window, spawns the proxy (mock mode)
+npm --prefix desktop/electron test        # 28 tests: client, supervisor, IPC guard, main wiring, renderer
+npm --prefix desktop/electron run dist    # AppImage / dmg / nsis installers
 ```
 
 The renderer is sandboxed (`contextIsolation`, `sandbox`, no `nodeIntegration`,
@@ -172,13 +172,13 @@ keeps a bounded log ring buffer. Details:
 ```bash
 make validate        # scope coverage audit + E2E suite contract validation (no binaries)
 make test            # cargo test --workspace + npm test + desktop tests
-make desktop-test    # node --test desktop/test/*.test.js (no Electron download)
+make desktop-test    # node --test desktop/electron/test/*.test.js (no Electron download)
 make coverage        # every F-01…F-21 scope must have docs + tests
 make e2e-report      # all 234 E2E tests + e2e-reports/all.json
 ```
 
 `python3 scripts/coverage-audit.py` cross-checks [`PROJECT.md`](PROJECT.md), the
-`docs/` tree, `tests/e2e/`, `desktop/test/`, the Axum router and the CLI command
+`docs/` tree, `tests/e2e/`, `desktop/electron/test/`, the Axum router and the CLI command
 table, then writes [`docs/COVERAGE.md`](docs/COVERAGE.md). CI runs it with
 `--check`, so a feature that loses its docs or tests fails the build.
 

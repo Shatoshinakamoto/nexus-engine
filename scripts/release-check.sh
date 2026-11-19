@@ -142,7 +142,7 @@ GATE_A=$?
 run_gate "Gate A2: scope coverage audit" "${REPORT_DIR}/gate-a2-coverage.log" \
   python3 scripts/coverage-audit.py --check || GATE_A=1
 run_gate "Gate A3: desktop tests" "${REPORT_DIR}/gate-a3-desktop.log" \
-  node --test desktop/test/*.test.js || GATE_A=1
+  node --test desktop/electron/test/*.test.js || GATE_A=1
 
 ###############################################################################
 # Gate B — build + unit tests

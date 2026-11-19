@@ -28,7 +28,7 @@ inside CI, so a feature that loses its docs or tests fails the build.
 | F-18 | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 8 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 8 |
 | F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/COVERAGE.md` | `tests/e2e/run_e2e.py` | 13 |
-| F-21 | Desktop Command Center (`desktop/`) | M6 | `docs/features/desktop-app.md` | `desktop/test/proxy-client.test.js` | 14 |
+| F-21 | Desktop Command Center (`desktop/`) | M6 | `docs/features/desktop-app.md` | `desktop/electron/test/proxy-client.test.js` | 14 |
 
 **Features tracked:** 21 · **HTTP routes:** 9 · **CLI commands:** 9
 

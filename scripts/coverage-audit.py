@@ -24,8 +24,8 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
 DOC_ROOTS = ["docs", "README.md", "PROJECT.md", "RELEASE_CHECKLIST.md", "site"]
-TEST_ROOTS = ["tests/e2e", "desktop/test"]
-CODE_ROOTS = ["crates", "packages", "benchmarks", "research", "desktop/src"]
+TEST_ROOTS = ["tests/e2e", "desktop/electron/test", "desktop/rust"]
+CODE_ROOTS = ["crates", "packages", "benchmarks", "research", "desktop/electron/src", "desktop/rust"]
 
 
 def read(path: pathlib.Path) -> str:

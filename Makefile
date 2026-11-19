@@ -66,11 +66,11 @@ test-js: install
 	npm test
 
 desktop-test:
-	node --test desktop/test/*.test.js
+	node --test desktop/electron/test/*.test.js
 
 desktop: release
-	@test -d desktop/node_modules || { echo "desktop dependencies missing: run 'npm --prefix desktop install'"; exit 1; }
-	npm --prefix desktop start
+	@test -d desktop/node_modules || { echo "desktop dependencies missing: run 'npm --prefix desktop/electron install'"; exit 1; }
+	npm --prefix desktop/electron start
 
 coverage:
 	python3 scripts/coverage-audit.py --check

@@ -131,9 +131,9 @@ make desktop-test
 make coverage
 ```
 
-- [ ] `node --test desktop/test/*.test.js` — all green
+- [ ] `node --test desktop/electron/test/*.test.js` — all green
 - [ ] `python3 scripts/coverage-audit.py --check` — every F-01…F-21 scope has docs + tests
-- [ ] `make desktop` launches and reaches `running` (requires a display + `npm --prefix desktop install`)
+- [ ] `make desktop` launches and reaches `running` (requires a display + `npm --prefix desktop/electron install`)
 
 ---
 

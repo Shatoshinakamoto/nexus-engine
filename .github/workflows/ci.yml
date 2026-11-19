@@ -123,7 +123,7 @@ jobs:
           node benchmarks/baseline-runner/dist/index.js --help
 
       - name: Desktop Command Center tests
-        run: node --test desktop/test/*.test.js
+        run: node --test desktop/electron/test/*.test.js
 
       - name: Scope coverage audit
         run: python3 scripts/coverage-audit.py --check

@@ -14,8 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `src/lib/proxy-client.js` — loopback-only client for all 9 proxy endpoints, `AbortController` timeouts, structured `ProxyError`.
   - `src/lib/ipc-guard.js` — IPC channel / proxy action allow-lists plus a 1 MiB payload ceiling.
   - `src/main.js` + `src/preload.js` + `src/renderer/` — sandboxed window (`contextIsolation`, `sandbox`, no `nodeIntegration`, CSP `default-src 'none'`), tray menu, health/state/chat/tool/airlock/log panels.
-  - `desktop/test/` — 28 `node --test` cases (client, supervisor, IPC guard, main-process wiring with a stubbed `electron`, and the renderer controller against a fake DOM) that need no Electron binary or display.
-- **Scope coverage gate**: `scripts/coverage-audit.py` cross-checks `PROJECT.md`, `docs/`, `tests/e2e/`, `desktop/test/`, the Axum router and the CLI command table, writes `docs/COVERAGE.md`, and fails CI (`--check`) when a scope loses its docs or tests. Wired into `make coverage`, `make validate`, `npm run coverage` and the `js` CI job.
+  - `desktop/electron/test/` — 28 `node --test` cases (client, supervisor, IPC guard, main-process wiring with a stubbed `electron`, and the renderer controller against a fake DOM) that need no Electron binary or display.
+- **Scope coverage gate**: `scripts/coverage-audit.py` cross-checks `PROJECT.md`, `docs/`, `tests/e2e/`, `desktop/electron/test/`, the Axum router and the CLI command table, writes `docs/COVERAGE.md`, and fails CI (`--check`) when a scope loses its docs or tests. Wired into `make coverage`, `make validate`, `npm run coverage` and the `js` CI job.
 - **Docs**: `docs/features/desktop-app.md`, README desktop section, Gate G in `docs/RELEASE-VALIDATION.md`, Gate 8 in `RELEASE_CHECKLIST.md`, `F-21` + `M6` in `PROJECT.md`.
 - **Public-facing root README.md**: Project overview, architecture at a glance, quick-start commands, measured efficiency wins, and status table suitable for public release.
 - **End-user tutorials**:

@@ -7,9 +7,9 @@ not a second implementation: every capability it offers is one of the
 | Item | Value |
 | --- | --- |
 | Source | `desktop/` |
-| Entry point | `desktop/src/main.js` (`npm --prefix desktop start`) |
-| Renderer | `desktop/src/renderer/index.html` + `app.js` + `styles.css` |
-| Tests | `npm --prefix desktop test` (`node --test`, no Electron binary required) |
+| Entry point | `desktop/electron/src/main.js` (`npm --prefix desktop/electron start`) |
+| Renderer | `desktop/electron/src/renderer/index.html` + `app.js` + `styles.css` |
+| Tests | `npm --prefix desktop/electron test` (`node --test`, no Electron binary required) |
 | Milestone | M6 |
 
 ---
@@ -36,7 +36,7 @@ not a second implementation: every capability it offers is one of the
 - The supervisor owns the proxy lifecycle, so closing the window does not orphan
   a child process (`before-quit` awaits `stop()`).
 
-## 2. Supervisor contract (`desktop/src/lib/supervisor.js`)
+## 2. Supervisor contract (`desktop/electron/src/lib/supervisor.js`)
 
 | Behaviour | Detail |
 | --- | --- |
@@ -50,7 +50,7 @@ not a second implementation: every capability it offers is one of the
 The binary is resolved from `NEXUS_PROXY_BIN` (default `nexus-proxy` on
 `PATH`), and the port from `NEXUS_PROXY_PORT` (default `11435`).
 
-## 3. Client contract (`desktop/src/lib/proxy-client.js`)
+## 3. Client contract (`desktop/electron/src/lib/proxy-client.js`)
 
 | Method | Endpoint |
 | --- | --- |
@@ -89,16 +89,16 @@ The binary is resolved from `NEXUS_PROXY_BIN` (default `nexus-proxy` on
 cargo build --release -p nexus-proxy
 
 # 2. install the desktop dev dependencies (Electron)
-npm --prefix desktop install
+npm --prefix desktop/electron install
 
 # 3. launch (mock upstream by default)
-npm --prefix desktop start
+npm --prefix desktop/electron start
 
 # headless logic tests (no Electron download needed)
-npm --prefix desktop test
+npm --prefix desktop/electron test
 
 # package installers (optional)
-npm --prefix desktop run dist
+npm --prefix desktop/electron run dist
 ```
 
 `NEXUS_MOCK_OLLAMA=0` makes the supervised proxy talk to a real Ollama at
@@ -106,7 +106,7 @@ npm --prefix desktop run dist
 
 ## 6. Coverage
 
-`desktop/test/` covers the logic units with `node --test` (28 cases):
+`desktop/electron/test/` covers the logic units with `node --test` (28 cases):
 
 - `proxy-client.test.js` — URL normalisation, loopback enforcement, per-endpoint
   paths/methods, non-2xx → `ProxyError`, non-JSON bodies, timeout, connection
@@ -135,8 +135,8 @@ npm --prefix desktop run dist
 | --- | --- |
 | Logic + wiring tests (`node --test`) | ✅ 28/28 pass here and in CI |
 | Renderer DOM contract | ✅ via fake-DOM harness |
-| Real Electron window launch | ⚠️ not executed in this sandbox — no display, no Xvfb, and GTK/NSS/GBM are absent, so Electron cannot start. Run `npm --prefix desktop install && npm --prefix desktop start` on a desktop OS; `docs/RELEASE-VALIDATION.md` Gate G lists the manual smoke steps. |
-| Packaged installers (`npm --prefix desktop run dist`) | ⚠️ not built here (same reason); `electron-builder` targets are configured for AppImage/dmg/nsis. |
+| Real Electron window launch | ⚠️ not executed in this sandbox — no display, no Xvfb, and GTK/NSS/GBM are absent, so Electron cannot start. Run `npm --prefix desktop/electron install && npm --prefix desktop/electron start` on a desktop OS; `docs/RELEASE-VALIDATION.md` Gate G lists the manual smoke steps. |
+| Packaged installers (`npm --prefix desktop/electron run dist`) | ⚠️ not built here (same reason); `electron-builder` targets are configured for AppImage/dmg/nsis. |
 
 Electron itself is not required for CI: the tests exercise pure Node modules.
 `scripts/coverage-audit.py` asserts this document, the feature table and the
