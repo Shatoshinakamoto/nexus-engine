@@ -25,15 +25,11 @@ pub use cache::{
     CachedToolResult, ToolCache,
 };
 pub use error::ProxyError;
-pub use executor::{
-    execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse,
-};
+pub use executor::{execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse};
 pub use failure_memory::{FailureMemory, FailureRecord};
 pub use server::{build_router, run_server, AppState};
 pub use verifier::Verifier;
-pub use workflows::{
-    execute_workflow_pipeline, WorkflowRequest, WorkflowResponse, WorkflowStep,
-};
+pub use workflows::{execute_workflow_pipeline, WorkflowRequest, WorkflowResponse, WorkflowStep};
 
 use serde::{Deserialize, Serialize};
 
@@ -218,15 +214,21 @@ mod tests {
 
         // Valid args pass
         let valid = json!({ "path": "file.txt", "count": 5 });
-        assert!(verifier.validate_args_against_schema(&valid, &schema.to_string()).is_ok());
+        assert!(verifier
+            .validate_args_against_schema(&valid, &schema.to_string())
+            .is_ok());
 
         // Missing required field fails
         let missing = json!({ "count": 5 });
-        assert!(verifier.validate_args_against_schema(&missing, &schema.to_string()).is_err());
+        assert!(verifier
+            .validate_args_against_schema(&missing, &schema.to_string())
+            .is_err());
 
         // Type mismatch fails
         let bad_type = json!({ "path": 12345 });
-        assert!(verifier.validate_args_against_schema(&bad_type, &schema.to_string()).is_err());
+        assert!(verifier
+            .validate_args_against_schema(&bad_type, &schema.to_string())
+            .is_err());
     }
 
     #[test]
@@ -254,13 +256,7 @@ mod tests {
         assert!(dest_approved.is_ok());
 
         // Readonly always succeeds
-        let ro = verifier.verify_side_effect_permissions(
-            "read_file",
-            "readonly",
-            None,
-            None,
-            None,
-        );
+        let ro = verifier.verify_side_effect_permissions("read_file", "readonly", None, None, None);
         assert!(ro.is_ok());
     }
 
@@ -300,7 +296,17 @@ mod tests {
             "distilled_summary": "fact summary",
             "provenance_id": "art-123"
         });
-        assert!(verifier.verify_tool_call("task.update", &valid_args, "write", Some(true), None, None, &store).is_ok());
+        assert!(verifier
+            .verify_tool_call(
+                "task.update",
+                &valid_args,
+                "write",
+                Some(true),
+                None,
+                None,
+                &store
+            )
+            .is_ok());
 
         // Completed with empty provenance fails (EC-05)
         let empty_prov = json!({
@@ -309,9 +315,29 @@ mod tests {
             "distilled_summary": "fact summary",
             "provenance_id": ""
         });
-        assert!(verifier.verify_tool_call("task.update", &empty_prov, "write", Some(true), None, None, &store).is_err());
+        assert!(verifier
+            .verify_tool_call(
+                "task.update",
+                &empty_prov,
+                "write",
+                Some(true),
+                None,
+                None,
+                &store
+            )
+            .is_err());
         // The virtual: alias must undergo the same provenance validation.
-        assert!(verifier.verify_tool_call("virtual:task.update", &empty_prov, "write", Some(true), None, None, &store).is_err());
+        assert!(verifier
+            .verify_tool_call(
+                "virtual:task.update",
+                &empty_prov,
+                "write",
+                Some(true),
+                None,
+                None,
+                &store
+            )
+            .is_err());
 
         // Completed with nonexistent provenance fails
         let nonexist_prov = json!({
@@ -320,7 +346,17 @@ mod tests {
             "distilled_summary": "fact summary",
             "provenance_id": "ghost-artifact-999"
         });
-        assert!(verifier.verify_tool_call("task.update", &nonexist_prov, "write", Some(true), None, None, &store).is_err());
+        assert!(verifier
+            .verify_tool_call(
+                "task.update",
+                &nonexist_prov,
+                "write",
+                Some(true),
+                None,
+                None,
+                &store
+            )
+            .is_err());
     }
 
     #[test]
@@ -355,9 +391,17 @@ mod tests {
             simulate_failure: None,
         };
         let read_resp = execute_tool_pipeline(
-            spoofed_risk, &store, &airlock, &cache, &failure_memory, &verifier,
+            spoofed_risk,
+            &store,
+            &airlock,
+            &cache,
+            &failure_memory,
+            &verifier,
         );
-        assert!(read_resp.success, "caller risk fields must not override server classification");
+        assert!(
+            read_resp.success,
+            "caller risk fields must not override server classification"
+        );
 
         // Caller claims readonly risk and self-approves a destructive tool. The
         // server heuristic still classifies it destructive and default-denies it.
@@ -377,10 +421,21 @@ mod tests {
             simulate_failure: None,
         };
         let delete_resp = execute_tool_pipeline(
-            self_approved_delete, &store, &airlock, &cache, &failure_memory, &verifier,
+            self_approved_delete,
+            &store,
+            &airlock,
+            &cache,
+            &failure_memory,
+            &verifier,
         );
-        assert!(!delete_resp.success, "caller approval must not authorize destructive execution");
-        assert!(delete_resp.error.unwrap_or_default().contains("requires explicit approval"));
+        assert!(
+            !delete_resp.success,
+            "caller approval must not authorize destructive execution"
+        );
+        assert!(delete_resp
+            .error
+            .unwrap_or_default()
+            .contains("requires explicit approval"));
     }
 
     #[test]
@@ -423,7 +478,8 @@ mod tests {
             allow_destructive: None,
         };
 
-        let resp = execute_workflow_pipeline(req, &store, &airlock, &cache, &failure_memory, &verifier);
+        let resp =
+            execute_workflow_pipeline(req, &store, &airlock, &cache, &failure_memory, &verifier);
         assert_eq!(resp.status, "completed");
         assert_eq!(resp.completed_steps, 2);
 
@@ -459,7 +515,14 @@ mod tests {
             allow_destructive: None,
         };
 
-        let dest_resp = execute_workflow_pipeline(dest_req, &store, &airlock, &cache, &failure_memory, &verifier);
+        let dest_resp = execute_workflow_pipeline(
+            dest_req,
+            &store,
+            &airlock,
+            &cache,
+            &failure_memory,
+            &verifier,
+        );
         assert_eq!(dest_resp.status, "paused");
         assert_eq!(dest_resp.completed_steps, 1);
         assert_eq!(dest_resp.paused_at_step, Some(1));

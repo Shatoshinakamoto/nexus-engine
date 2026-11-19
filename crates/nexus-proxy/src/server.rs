@@ -50,7 +50,8 @@ pub struct AppState {
     pub mcp_gateway: Option<McpGatewayConfig>,
 }
 
-fn load_mcp_gateway_config() -> Result<Option<McpGatewayConfig>, Box<dyn std::error::Error + Send + Sync>> {
+fn load_mcp_gateway_config(
+) -> Result<Option<McpGatewayConfig>, Box<dyn std::error::Error + Send + Sync>> {
     let url = std::env::var("NEXUS_MCP_GATEWAY_URL").ok();
     let token = std::env::var("NEXUS_MCP_GATEWAY_TOKEN").ok();
     match (url, token) {
@@ -72,16 +73,27 @@ fn load_mcp_gateway_config() -> Result<Option<McpGatewayConfig>, Box<dyn std::er
             if base_url.scheme() == "http"
                 && !matches!(base_url.host_str(), Some("localhost" | "127.0.0.1" | "::1"))
             {
-                return Err("Plain HTTP MCP Gateway URLs must use loopback; use HTTPS for remote gateways".into());
+                return Err(
+                    "Plain HTTP MCP Gateway URLs must use loopback; use HTTPS for remote gateways"
+                        .into(),
+                );
             }
-            let policy = std::env::var("NEXUS_MCP_TOOL_POLICIES")
-                .map_err(|_| "NEXUS_MCP_TOOL_POLICIES is required when the MCP Gateway is enabled")?;
+            let policy = std::env::var("NEXUS_MCP_TOOL_POLICIES").map_err(|_| {
+                "NEXUS_MCP_TOOL_POLICIES is required when the MCP Gateway is enabled"
+            })?;
             let parsed: serde_json::Value = serde_json::from_str(&policy)?;
-            let policies = parsed.as_object().ok_or("NEXUS_MCP_TOOL_POLICIES must be a JSON object")?;
-            if policies.is_empty() || policies.iter().any(|(tool, value)| {
-                !tool.contains(':')
-                    || !matches!(value.as_str(), Some("readonly") | Some("write") | Some("destructive"))
-            }) {
+            let policies = parsed
+                .as_object()
+                .ok_or("NEXUS_MCP_TOOL_POLICIES must be a JSON object")?;
+            if policies.is_empty()
+                || policies.iter().any(|(tool, value)| {
+                    !tool.contains(':')
+                        || !matches!(
+                            value.as_str(),
+                            Some("readonly") | Some("write") | Some("destructive")
+                        )
+                })
+            {
                 return Err("NEXUS_MCP_TOOL_POLICIES must map exact server:tool names to readonly, write, or destructive".into());
             }
             Ok(Some(McpGatewayConfig { base_url, token }))
@@ -118,17 +130,33 @@ impl AppState {
     /// Fetches the gateway's allow-listed ToolCards and persists them locally
     /// before the proxy accepts requests. Side-effect classes must agree with
     /// the separate server-operator policy map.
-    pub async fn sync_mcp_gateway_tools(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    pub async fn sync_mcp_gateway_tools(
+        &self,
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         #[derive(Deserialize)]
-        struct ToolList { tools: Vec<ToolCard> }
+        struct ToolList {
+            tools: Vec<ToolCard>,
+        }
 
-        let Some(gateway) = &self.mcp_gateway else { return Ok(()); };
+        let Some(gateway) = &self.mcp_gateway else {
+            return Ok(());
+        };
         let policy_json = std::env::var("NEXUS_MCP_TOOL_POLICIES")?;
-        let policies: std::collections::HashMap<String, String> = serde_json::from_str(&policy_json)?;
+        let policies: std::collections::HashMap<String, String> =
+            serde_json::from_str(&policy_json)?;
         let url = gateway.base_url.join("/v1/tools")?;
-        let response = self.http_client.get(url).bearer_auth(&gateway.token).send().await?;
+        let response = self
+            .http_client
+            .get(url)
+            .bearer_auth(&gateway.token)
+            .send()
+            .await?;
         if !response.status().is_success() {
-            return Err(format!("MCP Gateway tool discovery failed with HTTP {}", response.status()).into());
+            return Err(format!(
+                "MCP Gateway tool discovery failed with HTTP {}",
+                response.status()
+            )
+            .into());
         }
         let mut stream = response.bytes_stream();
         let mut payload = Vec::new();
@@ -141,17 +169,31 @@ impl AppState {
         }
         let mut list: ToolList = serde_json::from_slice(&payload)?;
         if list.tools.is_empty() || list.tools.len() > 512 || list.tools.len() != policies.len() {
-            return Err("MCP Gateway returned an empty, oversized, or incomplete tool registry".into());
+            return Err(
+                "MCP Gateway returned an empty, oversized, or incomplete tool registry".into(),
+            );
         }
         for card in &list.tools {
             let key = &card.id;
-            let expected = policies.get(key).ok_or_else(|| format!("Missing trusted policy for '{}'; expected exact server:tool key", key))?;
+            let expected = policies.get(key).ok_or_else(|| {
+                format!(
+                    "Missing trusted policy for '{}'; expected exact server:tool key",
+                    key
+                )
+            })?;
             if expected != &card.side_effect_level
                 || card.id != format!("{}:{}", card.server_name, card.tool_name)
-                || card.embedding.as_ref().is_some_and(|embedding| embedding.len() != 64)
+                || card
+                    .embedding
+                    .as_ref()
+                    .is_some_and(|embedding| embedding.len() != 64)
                 || card.full_schema_json.len() > 64 * 1024
             {
-                return Err(format!("MCP Gateway returned invalid or policy-mismatched ToolCard '{}'", key).into());
+                return Err(format!(
+                    "MCP Gateway returned invalid or policy-mismatched ToolCard '{}'",
+                    key
+                )
+                .into());
             }
             self.store.upsert_tool_card(card)?;
         }
@@ -182,7 +224,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/workflows/execute", post(workflows_execute_handler))
         // Ollama & OpenAI compatibility endpoints
         .route("/api/chat", post(api_chat_handler))
-        .route("/v1/chat/completions", post(openai_chat_completions_handler))
+        .route(
+            "/v1/chat/completions",
+            post(openai_chat_completions_handler),
+        )
         .route("/api/embed", post(embed_handler))
         .route("/api/tags", get(tags_handler))
         .fallback(not_found_handler)
@@ -190,7 +235,9 @@ pub fn build_router(state: AppState) -> Router {
 }
 
 /// Starts the reverse proxy HTTP server on the configured host and port.
-pub async fn run_server(config: ProxyConfig) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub async fn run_server(
+    config: ProxyConfig,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let state = AppState::new(config.clone())?;
     state.sync_mcp_gateway_tools().await?;
     let app = build_router(state);

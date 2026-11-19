@@ -755,10 +755,14 @@ fn execute_lines_query(
 
     // SECURITY: Parse and validate 1-indexed line bounds to prevent underflow/OOB (CWE-20, CWE-125).
     let start: usize = start_str.parse().map_err(|_| {
-        AirlockError::InvalidQuery(format!("invalid start line '{start_str}' in '{original_query}'"))
+        AirlockError::InvalidQuery(format!(
+            "invalid start line '{start_str}' in '{original_query}'"
+        ))
     })?;
     let end: usize = end_str.parse().map_err(|_| {
-        AirlockError::InvalidQuery(format!("invalid end line '{end_str}' in '{original_query}'"))
+        AirlockError::InvalidQuery(format!(
+            "invalid end line '{end_str}' in '{original_query}'"
+        ))
     })?;
 
     if start == 0 || end == 0 {
@@ -1151,7 +1155,9 @@ fn execute_regex_query(
         .nest_limit(32)
         .build()
         .map_err(|err| {
-            AirlockError::InvalidQuery(format!("invalid or unsafe regex pattern '{pattern}': {err}"))
+            AirlockError::InvalidQuery(format!(
+                "invalid or unsafe regex pattern '{pattern}': {err}"
+            ))
         })?;
 
     let text = String::from_utf8_lossy(&artifact.raw_payload);
@@ -1208,7 +1214,10 @@ mod tests {
         assert_eq!(estimate_tokens("   \n\t  "), 0);
         let short = "status: ok, count: 42";
         let count = estimate_tokens(short);
-        assert!(count > 0 && count <= 10, "expected small token count, got {count}");
+        assert!(
+            count > 0 && count <= 10,
+            "expected small token count, got {count}"
+        );
     }
 
     #[test]
@@ -1278,9 +1287,8 @@ mod tests {
                     "expected ~30-token concept map, got {compressed_tokens}: {concept_map}"
                 );
                 assert!(concept_map.starts_with("[AIRLOCK artifact_id="));
-                assert!(
-                    concept_map.ends_with("Use artifact.query(artifact_id, query) to inspect slices.")
-                );
+                assert!(concept_map
+                    .ends_with("Use artifact.query(artifact_id, query) to inspect slices."));
                 assert_eq!(structure_map.kind, "text");
 
                 // Verify lossless persistence in NexusStore.
@@ -1421,7 +1429,9 @@ mod tests {
 
         assert_eq!(structure_map.kind, "markdown");
         assert!(structure_map.headers.contains(&"Data Airlock".to_string()));
-        assert!(structure_map.headers.contains(&"Context Packer".to_string()));
+        assert!(structure_map
+            .headers
+            .contains(&"Context Packer".to_string()));
 
         // Extract `## Data Airlock` -> must include `### Deep Subheading` and stop before `## Context Packer`.
         let sec = Airlock::query_artifact(&store, &artifact_id, "section:Data Airlock", 1000)

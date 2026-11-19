@@ -118,7 +118,10 @@ pub fn write_safetensors_file(
         for (k, v) in metadata {
             meta_map.insert(k.clone(), serde_json::Value::String(v.clone()));
         }
-        header.insert("__metadata__".to_string(), serde_json::Value::Object(meta_map));
+        header.insert(
+            "__metadata__".to_string(),
+            serde_json::Value::Object(meta_map),
+        );
     }
 
     let mut offset = 0usize;
@@ -651,7 +654,12 @@ pub fn build_synthetic_hybrid_safetensors(out_dir: &Path) -> Result<PathBuf> {
 
     // Layer 0: Dense GQA Attention + SwiGLU MLP
     let ones = f32_slice_to_le_bytes(&vec![1.0f32; hidden]);
-    owned.push(("model.layers.0.input_layernorm.weight".into(), "F32", vec![hidden], ones.clone()));
+    owned.push((
+        "model.layers.0.input_layernorm.weight".into(),
+        "F32",
+        vec![hidden],
+        ones.clone(),
+    ));
     owned.push((
         "model.layers.0.self_attn.q_proj.weight".into(),
         "F32",
@@ -676,7 +684,12 @@ pub fn build_synthetic_hybrid_safetensors(out_dir: &Path) -> Result<PathBuf> {
         vec![hidden, hidden],
         f32_slice_to_le_bytes(&rng.vec(hidden * hidden, 0.15)),
     ));
-    owned.push(("model.layers.0.post_attention_layernorm.weight".into(), "F32", vec![hidden], ones));
+    owned.push((
+        "model.layers.0.post_attention_layernorm.weight".into(),
+        "F32",
+        vec![hidden],
+        ones,
+    ));
     owned.push((
         "model.layers.0.mlp.gate_proj.weight".into(),
         "F32",
@@ -868,7 +881,8 @@ pub fn build_synthetic_ollama_store(out_dir: &Path) -> Result<OllamaModelEntry> 
     };
 
     let (model_digest, model_size) = write_blob(&gguf_bytes)?;
-    let tpl_bytes = b"{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:";
+    let tpl_bytes =
+        b"{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:";
     let (tpl_digest, tpl_size) = write_blob(tpl_bytes)?;
     let sys_bytes = b"You are NEXUS Engine synthetic assistant.";
     let (sys_digest, sys_size) = write_blob(sys_bytes)?;
@@ -886,7 +900,10 @@ pub fn build_synthetic_ollama_store(out_dir: &Path) -> Result<OllamaModelEntry> 
         ]
     });
     let manifest_path = manifest_dir.join("latest");
-    fs::write(&manifest_path, serde_json::to_string_pretty(&manifest_json)?)?;
+    fs::write(
+        &manifest_path,
+        serde_json::to_string_pretty(&manifest_json)?,
+    )?;
 
     parse_ollama_manifest(out_dir, &manifest_path, "nexus-tiny", "latest")
 }

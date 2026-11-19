@@ -172,7 +172,9 @@ impl SafetensorsModel {
                 let start_rel = offsets[0]
                     .as_u64()
                     .and_then(|v| usize::try_from(v).ok())
-                    .ok_or_else(|| Error::Format(format!("tensor '{name}' invalid start offset")))?;
+                    .ok_or_else(|| {
+                        Error::Format(format!("tensor '{name}' invalid start offset"))
+                    })?;
                 let end_rel = offsets[1]
                     .as_u64()
                     .and_then(|v| usize::try_from(v).ok())
@@ -360,11 +362,7 @@ impl SafetensorsModel {
                             Some(s.to_string())
                         } else if let Some(pair) = m.as_array() {
                             if pair.len() == 2 {
-                                Some(format!(
-                                    "{} {}",
-                                    pair[0].as_str()?,
-                                    pair[1].as_str()?
-                                ))
+                                Some(format!("{} {}", pair[0].as_str()?, pair[1].as_str()?))
                             } else {
                                 None
                             }
@@ -455,8 +453,9 @@ fn validate_shard_filename(name: &str) -> Result<()> {
 }
 
 fn parse_sharded_index(index_path: &Path, base_dir: &Path) -> Result<Vec<PathBuf>> {
-    let val = read_optional_json(index_path)?
-        .ok_or_else(|| Error::NotFound(format!("index file '{}' not found", index_path.display())))?;
+    let val = read_optional_json(index_path)?.ok_or_else(|| {
+        Error::NotFound(format!("index file '{}' not found", index_path.display()))
+    })?;
     let weight_map = val
         .get("weight_map")
         .and_then(|v| v.as_object())

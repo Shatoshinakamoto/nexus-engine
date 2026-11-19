@@ -34,9 +34,7 @@ pub use engine::{
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
-pub use hardware::{
-    HardwareProfile, LayerResidency, LayerTierAssignment, TierPlan, TierPlanner,
-};
+pub use hardware::{HardwareProfile, LayerResidency, LayerTierAssignment, TierPlan, TierPlanner};
 pub use sampler::{GenParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS};
 pub use server::{
     build_router, build_router_with_limit, is_allowed_localhost_origin, resolve_model_path,

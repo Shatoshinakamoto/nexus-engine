@@ -229,21 +229,42 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "attn_v.weight" => Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into())),
         "attn_output.weight" => Some((format!("layers.{idx}.attn.o_proj.weight"), "o_proj".into())),
         "ffn_norm.weight" => Some((format!("layers.{idx}.ffn_norm.weight"), "ffn_norm".into())),
-        "ffn_gate.weight" => Some((format!("layers.{idx}.mlp.gate_proj.weight"), "gate_proj".into())),
+        "ffn_gate.weight" => Some((
+            format!("layers.{idx}.mlp.gate_proj.weight"),
+            "gate_proj".into(),
+        )),
         "ffn_up.weight" => Some((format!("layers.{idx}.mlp.up_proj.weight"), "up_proj".into())),
-        "ffn_down.weight" => Some((format!("layers.{idx}.mlp.down_proj.weight"), "down_proj".into())),
+        "ffn_down.weight" => Some((
+            format!("layers.{idx}.mlp.down_proj.weight"),
+            "down_proj".into(),
+        )),
         "ffn_gate_inp.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
         // GGUF Mamba/SSM tensors
         "ssm_norm.weight" => Some((format!("layers.{idx}.ssm_norm.weight"), "ssm_norm".into())),
         "ssm_in.weight" => Some((format!("layers.{idx}.ssm.in_proj.weight"), "in_proj".into())),
-        "ssm_conv1d.weight" => Some((format!("layers.{idx}.ssm.conv1d.weight"), "conv1d_weight".into())),
-        "ssm_conv1d.bias" => Some((format!("layers.{idx}.ssm.conv1d.bias"), "conv1d_bias".into())),
+        "ssm_conv1d.weight" => Some((
+            format!("layers.{idx}.ssm.conv1d.weight"),
+            "conv1d_weight".into(),
+        )),
+        "ssm_conv1d.bias" => Some((
+            format!("layers.{idx}.ssm.conv1d.bias"),
+            "conv1d_bias".into(),
+        )),
         "ssm_x.weight" => Some((format!("layers.{idx}.ssm.x_proj.weight"), "x_proj".into())),
-        "ssm_dt.weight" => Some((format!("layers.{idx}.ssm.dt_proj.weight"), "dt_proj_weight".into())),
-        "ssm_dt.bias" => Some((format!("layers.{idx}.ssm.dt_proj.bias"), "dt_proj_bias".into())),
+        "ssm_dt.weight" => Some((
+            format!("layers.{idx}.ssm.dt_proj.weight"),
+            "dt_proj_weight".into(),
+        )),
+        "ssm_dt.bias" => Some((
+            format!("layers.{idx}.ssm.dt_proj.bias"),
+            "dt_proj_bias".into(),
+        )),
         "ssm_a" => Some((format!("layers.{idx}.ssm.a_log"), "a_log".into())),
         "ssm_d" => Some((format!("layers.{idx}.ssm.d_skip"), "d_skip".into())),
-        "ssm_out.weight" => Some((format!("layers.{idx}.ssm.out_proj.weight"), "out_proj".into())),
+        "ssm_out.weight" => Some((
+            format!("layers.{idx}.ssm.out_proj.weight"),
+            "out_proj".into(),
+        )),
         _ => None,
     };
     if direct.is_some() {
@@ -291,15 +312,17 @@ fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "post_attention_layernorm.weight" | "pre_ff_layernorm.weight" | "ffn_norm.weight" => {
             Some((format!("layers.{idx}.ffn_norm.weight"), "ffn_norm".into()))
         }
-        "mlp.gate_proj.weight" | "feed_forward.gate_proj.weight" => {
-            Some((format!("layers.{idx}.mlp.gate_proj.weight"), "gate_proj".into()))
-        }
+        "mlp.gate_proj.weight" | "feed_forward.gate_proj.weight" => Some((
+            format!("layers.{idx}.mlp.gate_proj.weight"),
+            "gate_proj".into(),
+        )),
         "mlp.up_proj.weight" | "feed_forward.up_proj.weight" => {
             Some((format!("layers.{idx}.mlp.up_proj.weight"), "up_proj".into()))
         }
-        "mlp.down_proj.weight" | "feed_forward.down_proj.weight" => {
-            Some((format!("layers.{idx}.mlp.down_proj.weight"), "down_proj".into()))
-        }
+        "mlp.down_proj.weight" | "feed_forward.down_proj.weight" => Some((
+            format!("layers.{idx}.mlp.down_proj.weight"),
+            "down_proj".into(),
+        )),
         // MoE router gates (Mixtral / Qwen2-MoE / DeepSeek)
         "block_sparse_moe.gate.weight"
         | "mlp.gate.weight"
@@ -312,30 +335,35 @@ fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "mixer.in_proj.weight" | "mamba.in_proj.weight" | "ssm.in_proj.weight" => {
             Some((format!("layers.{idx}.ssm.in_proj.weight"), "in_proj".into()))
         }
-        "mixer.conv1d.weight" | "mamba.conv1d.weight" | "ssm.conv1d.weight" => {
-            Some((format!("layers.{idx}.ssm.conv1d.weight"), "conv1d_weight".into()))
-        }
-        "mixer.conv1d.bias" | "mamba.conv1d.bias" | "ssm.conv1d.bias" => {
-            Some((format!("layers.{idx}.ssm.conv1d.bias"), "conv1d_bias".into()))
-        }
+        "mixer.conv1d.weight" | "mamba.conv1d.weight" | "ssm.conv1d.weight" => Some((
+            format!("layers.{idx}.ssm.conv1d.weight"),
+            "conv1d_weight".into(),
+        )),
+        "mixer.conv1d.bias" | "mamba.conv1d.bias" | "ssm.conv1d.bias" => Some((
+            format!("layers.{idx}.ssm.conv1d.bias"),
+            "conv1d_bias".into(),
+        )),
         "mixer.x_proj.weight" | "mamba.x_proj.weight" | "ssm.x_proj.weight" => {
             Some((format!("layers.{idx}.ssm.x_proj.weight"), "x_proj".into()))
         }
-        "mixer.dt_proj.weight" | "mamba.dt_proj.weight" | "ssm.dt_proj.weight" => {
-            Some((format!("layers.{idx}.ssm.dt_proj.weight"), "dt_proj_weight".into()))
-        }
-        "mixer.dt_proj.bias" | "mamba.dt_proj.bias" | "ssm.dt_proj.bias" => {
-            Some((format!("layers.{idx}.ssm.dt_proj.bias"), "dt_proj_bias".into()))
-        }
+        "mixer.dt_proj.weight" | "mamba.dt_proj.weight" | "ssm.dt_proj.weight" => Some((
+            format!("layers.{idx}.ssm.dt_proj.weight"),
+            "dt_proj_weight".into(),
+        )),
+        "mixer.dt_proj.bias" | "mamba.dt_proj.bias" | "ssm.dt_proj.bias" => Some((
+            format!("layers.{idx}.ssm.dt_proj.bias"),
+            "dt_proj_bias".into(),
+        )),
         "mixer.A_log" | "mamba.A_log" | "ssm.A_log" | "ssm.a_log" => {
             Some((format!("layers.{idx}.ssm.a_log"), "a_log".into()))
         }
         "mixer.D" | "mamba.D" | "ssm.D" | "ssm.d_skip" => {
             Some((format!("layers.{idx}.ssm.d_skip"), "d_skip".into()))
         }
-        "mixer.out_proj.weight" | "mamba.out_proj.weight" | "ssm.out_proj.weight" => {
-            Some((format!("layers.{idx}.ssm.out_proj.weight"), "out_proj".into()))
-        }
+        "mixer.out_proj.weight" | "mamba.out_proj.weight" | "ssm.out_proj.weight" => Some((
+            format!("layers.{idx}.ssm.out_proj.weight"),
+            "out_proj".into(),
+        )),
         _ => None,
     };
     if direct.is_some() {
@@ -391,8 +419,8 @@ fn build_layers_from_roles(
         let is_ssm = tensors.contains_key("in_proj")
             || tensors.contains_key("a_log")
             || tensors.contains_key("conv1d_weight");
-        let is_moe = tensors.contains_key("router")
-            || tensors.keys().any(|k| k.starts_with("expert."));
+        let is_moe =
+            tensors.contains_key("router") || tensors.keys().any(|k| k.starts_with("expert."));
 
         if is_ssm {
             // If a hybrid/Mamba layer used `input_layernorm` mapped as `attn_norm`, alias as `ssm_norm`.
@@ -465,10 +493,7 @@ fn build_layers_from_roles(
 
 /// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
 pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
-    let family = gguf
-        .architecture()
-        .unwrap_or("llama")
-        .to_lowercase();
+    let family = gguf.architecture().unwrap_or("llama").to_lowercase();
 
     let meta_usize = |suffix: &str| -> Option<usize> {
         let exact = format!("{family}.{suffix}");
@@ -550,15 +575,14 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     if hidden_size == 0 {
         return fmt_err("unable to determine model hidden_size from GGUF metadata or embeddings");
     }
-    let vocab_size = inferred_vocab
-        .max(
-            gguf.get_meta("tokenizer.ggml.tokens")
-                .and_then(|v| match v {
-                    crate::gguf::GgufValue::Array(a) => Some(a.len()),
-                    _ => None,
-                })
-                .unwrap_or(0),
-        );
+    let vocab_size = inferred_vocab.max(
+        gguf.get_meta("tokenizer.ggml.tokens")
+            .and_then(|v| match v {
+                crate::gguf::GgufValue::Array(a) => Some(a.len()),
+                _ => None,
+            })
+            .unwrap_or(0),
+    );
 
     let num_attention_heads = if kind == ModelArchitectureKind::MambaSsm {
         0
@@ -575,13 +599,20 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         .map(|d| meta_usize("attention.key_length").unwrap_or(d))
         .unwrap_or(0);
     let intermediate_size = meta_usize("feed_forward_length")
-        .or(if inferred_inter > 0 { Some(inferred_inter) } else { None })
+        .or(if inferred_inter > 0 {
+            Some(inferred_inter)
+        } else {
+            None
+        })
         .unwrap_or(hidden_size * 2);
     let max_seq_len = meta_usize("context_length").unwrap_or(2048);
     let rms_norm_eps = meta_f32("attention.layer_norm_rms_epsilon").unwrap_or(1e-5);
     let rope_theta = meta_f32("rope.freq_base").unwrap_or(10_000.0);
     // Llama/GGUF conventionally uses interleaved RoPE except Qwen2/Phi3/Gemma which use NeoX split-half.
-    let rope_interleaved = !matches!(family.as_str(), "qwen2" | "qwen2moe" | "gemma" | "gemma2" | "phi3");
+    let rope_interleaved = !matches!(
+        family.as_str(),
+        "qwen2" | "qwen2moe" | "gemma" | "gemma2" | "phi3"
+    );
 
     let config = ArchitectureConfig {
         kind,
@@ -728,7 +759,11 @@ pub fn classify_safetensors(
         .map(|d| cfg_usize(&["head_dim"]).unwrap_or(d))
         .unwrap_or(0);
     let intermediate_size = cfg_usize(&["intermediate_size", "ffn_dim"])
-        .or(if inferred_inter > 0 { Some(inferred_inter) } else { None })
+        .or(if inferred_inter > 0 {
+            Some(inferred_inter)
+        } else {
+            None
+        })
         .unwrap_or(hidden_size * 2);
     let max_seq_len = cfg_usize(&["max_position_embeddings", "max_seq_len"]).unwrap_or(2048);
     let rms_norm_eps = cfg_f32(&["rms_norm_eps", "layer_norm_epsilon"]).unwrap_or(1e-5);

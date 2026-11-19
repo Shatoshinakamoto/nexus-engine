@@ -64,11 +64,18 @@ fn test_ollama_store_compile_with_digest_verification_and_roundtrip() {
         group_size: 32,
         verify_digest: true,
     };
-    let manifest = compile_ollama_model(&store_dir, "nexus-tiny:latest", &out_nexus, &opts).unwrap();
-    assert_eq!(manifest.architecture.kind, ModelArchitectureKind::DenseTransformer);
+    let manifest =
+        compile_ollama_model(&store_dir, "nexus-tiny:latest", &out_nexus, &opts).unwrap();
+    assert_eq!(
+        manifest.architecture.kind,
+        ModelArchitectureKind::DenseTransformer
+    );
     assert_eq!(manifest.architecture.num_layers, 2);
     assert_eq!(manifest.layers.len(), 2);
-    assert!(manifest.layers.iter().all(|l| l.kind == LayerKind::AttentionMlp));
+    assert!(manifest
+        .layers
+        .iter()
+        .all(|l| l.kind == LayerKind::AttentionMlp));
     assert!(manifest.conversion_report.ternary_tensor_count > 0);
     assert!(manifest.conversion_report.preserved_tensor_count > 0);
     assert!(manifest.conversion_report.mean_cosine_similarity > 0.7);
@@ -130,14 +137,23 @@ fn test_moe_mamba_and_hybrid_architectures_compile_and_roundtrip() {
     build_synthetic_moe_safetensors(&moe_dir).unwrap();
     let moe_out = dir.join("moe.nexus");
     let moe_manifest = compile_safetensors(&moe_dir, &moe_out, &opts).unwrap();
-    assert_eq!(moe_manifest.architecture.kind, ModelArchitectureKind::SparseMoe);
+    assert_eq!(
+        moe_manifest.architecture.kind,
+        ModelArchitectureKind::SparseMoe
+    );
     assert_eq!(moe_manifest.architecture.num_experts, Some(4));
     assert_eq!(moe_manifest.architecture.num_experts_per_tok, Some(2));
     assert_eq!(moe_manifest.layers.len(), 2);
-    assert!(moe_manifest.layers.iter().all(|l| l.kind == LayerKind::AttentionMoe));
+    assert!(moe_manifest
+        .layers
+        .iter()
+        .all(|l| l.kind == LayerKind::AttentionMoe));
     let moe_nf = NexusFile::open(&moe_out).unwrap();
     assert_eq!(
-        moe_nf.tensor_entry("layers.0.moe.router.weight").unwrap().dtype,
+        moe_nf
+            .tensor_entry("layers.0.moe.router.weight")
+            .unwrap()
+            .dtype,
         NexusTensorDtype::F16
     );
     assert_eq!(
@@ -153,12 +169,18 @@ fn test_moe_mamba_and_hybrid_architectures_compile_and_roundtrip() {
     build_synthetic_mamba_safetensors(&mamba_dir).unwrap();
     let mamba_out = dir.join("mamba.nexus");
     let mamba_manifest = compile_safetensors(&mamba_dir, &mamba_out, &opts).unwrap();
-    assert_eq!(mamba_manifest.architecture.kind, ModelArchitectureKind::MambaSsm);
+    assert_eq!(
+        mamba_manifest.architecture.kind,
+        ModelArchitectureKind::MambaSsm
+    );
     assert_eq!(mamba_manifest.architecture.ssm_d_inner, Some(128));
     assert_eq!(mamba_manifest.architecture.ssm_d_conv, Some(4));
     assert_eq!(mamba_manifest.architecture.ssm_d_state, Some(16));
     assert_eq!(mamba_manifest.architecture.ssm_dt_rank, Some(8));
-    assert!(mamba_manifest.layers.iter().all(|l| l.kind == LayerKind::MambaSsm));
+    assert!(mamba_manifest
+        .layers
+        .iter()
+        .all(|l| l.kind == LayerKind::MambaSsm));
     let mamba_nf = NexusFile::open(&mamba_out).unwrap();
     // SSM state tensors preserved in F32 while bulk in_proj/out_proj are ternary!
     assert_eq!(
@@ -166,7 +188,10 @@ fn test_moe_mamba_and_hybrid_architectures_compile_and_roundtrip() {
         NexusTensorDtype::F32
     );
     assert_eq!(
-        mamba_nf.tensor_entry("layers.0.ssm.in_proj.weight").unwrap().dtype,
+        mamba_nf
+            .tensor_entry("layers.0.ssm.in_proj.weight")
+            .unwrap()
+            .dtype,
         NexusTensorDtype::Ternary2BitGrouped
     );
 
@@ -174,7 +199,8 @@ fn test_moe_mamba_and_hybrid_architectures_compile_and_roundtrip() {
     let hybrid_dir = dir.join("hybrid");
     build_synthetic_hybrid_safetensors(&hybrid_dir).unwrap();
     let hybrid_out = dir.join("hybrid.nexus");
-    let hybrid_manifest = compile_auto(hybrid_dir.to_str().unwrap(), None, &hybrid_out, &opts).unwrap();
+    let hybrid_manifest =
+        compile_auto(hybrid_dir.to_str().unwrap(), None, &hybrid_out, &opts).unwrap();
     assert_eq!(
         hybrid_manifest.architecture.kind,
         ModelArchitectureKind::HybridAttentionSsm
@@ -233,7 +259,10 @@ fn test_security_path_traversal_and_manifest_tamper_rejected() {
     // 1. CWE-22: Digest allow-list rejects path traversal, wrong length, uppercase, bad prefix
     assert!(validate_sha256_digest("sha256:../../etc/passwd").is_err());
     assert!(validate_sha256_digest("sha256:../blobs/abc").is_err());
-    assert!(validate_sha256_digest("sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789").is_err());
+    assert!(validate_sha256_digest(
+        "sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+    )
+    .is_err());
     assert!(validate_sha256_digest("md5:0123456789abcdef0123456789abcdef").is_err());
     assert!(resolve_blob_path(&dir, "sha256:../../../../etc/shadow").is_err());
     assert!(matches!(
@@ -261,13 +290,17 @@ fn test_security_path_traversal_and_manifest_tamper_rejected() {
     // 3. Valid sharded safetensors checkpoint loads cleanly
     let good_shard_dir = dir.join("good_shards");
     fs::create_dir_all(&good_shard_dir).unwrap();
-    let f32_bytes = |vals: &[f32]| -> Vec<u8> {
-        vals.iter().flat_map(|v| v.to_le_bytes()).collect()
-    };
+    let f32_bytes =
+        |vals: &[f32]| -> Vec<u8> { vals.iter().flat_map(|v| v.to_le_bytes()).collect() };
     write_safetensors_file(
         &good_shard_dir.join("model-00001-of-00002.safetensors"),
         &BTreeMap::new(),
-        &[("model.embed_tokens.weight", "F32", vec![4, 4], f32_bytes(&[0.1; 16]))],
+        &[(
+            "model.embed_tokens.weight",
+            "F32",
+            vec![4, 4],
+            f32_bytes(&[0.1; 16]),
+        )],
     )
     .unwrap();
     write_safetensors_file(
@@ -289,7 +322,10 @@ fn test_security_path_traversal_and_manifest_tamper_rejected() {
     .unwrap();
     let sharded = SafetensorsModel::open(&good_shard_dir).unwrap();
     assert_eq!(sharded.tensors.len(), 2);
-    assert_eq!(sharded.read_tensor_f32("model.norm.weight").unwrap(), vec![1.0; 4]);
+    assert_eq!(
+        sharded.read_tensor_f32("model.norm.weight").unwrap(),
+        vec![1.0; 4]
+    );
 
     // 4. FIPS 180-4: Tampering with 1 byte inside `.nexus` JSON manifest triggers Error::Digest
     let gguf_path = dir.join("tf.gguf");
@@ -300,7 +336,10 @@ fn test_security_path_traversal_and_manifest_tamper_rejected() {
     let mut raw = fs::read(&nexus_path).unwrap();
     raw[70] ^= 0x01; // Flip 1 bit inside the JSON manifest (starts at byte 64)
     fs::write(&nexus_path, raw).unwrap();
-    assert!(matches!(NexusFile::open(&nexus_path), Err(Error::Digest { .. })));
+    assert!(matches!(
+        NexusFile::open(&nexus_path),
+        Err(Error::Digest { .. })
+    ));
 
     let _ = fs::remove_dir_all(&dir);
 }

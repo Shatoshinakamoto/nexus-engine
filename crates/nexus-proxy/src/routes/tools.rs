@@ -31,16 +31,18 @@ pub async fn tools_execute_handler(
     State(state): State<AppState>,
     Json(raw_body): Json<Value>,
 ) -> Result<impl IntoResponse, ProxyError> {
-    let obj = raw_body.as_object().ok_or_else(|| {
-        ProxyError::BadRequest("Request body must be a JSON object".to_string())
-    })?;
+    let obj = raw_body
+        .as_object()
+        .ok_or_else(|| ProxyError::BadRequest("Request body must be a JSON object".to_string()))?;
 
     let _tool_name = obj
         .get("tool_name")
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| ProxyError::BadRequest("Missing or empty required field 'tool_name'".to_string()))?;
+        .ok_or_else(|| {
+            ProxyError::BadRequest("Missing or empty required field 'tool_name'".to_string())
+        })?;
 
     let req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
@@ -78,9 +80,10 @@ pub(crate) async fn execute_gateway_tool(
     card: nexus_store::ToolCard,
     state: &AppState,
 ) -> Result<ToolExecuteResponse, ProxyError> {
-    let gateway = state.mcp_gateway.as_ref().ok_or_else(|| {
-        ProxyError::Internal("MCP Gateway is not configured".to_string())
-    })?;
+    let gateway = state
+        .mcp_gateway
+        .as_ref()
+        .ok_or_else(|| ProxyError::Internal("MCP Gateway is not configured".to_string()))?;
     let tool_name = req.tool_name.trim().to_string();
     let policy_tool_id = card.id.clone();
     let level = trusted_side_effect_level(&policy_tool_id, &state.store);
@@ -98,12 +101,21 @@ pub(crate) async fn execute_gateway_tool(
 
     let args_json = serde_json::to_vec(&req.args)?;
     if args_json.len() > MAX_GATEWAY_REQUEST_BYTES {
-        return Err(ProxyError::BadRequest("MCP tool arguments exceed the 256 KiB limit".to_string()));
+        return Err(ProxyError::BadRequest(
+            "MCP tool arguments exceed the 256 KiB limit".to_string(),
+        ));
     }
-    let call_id = req.tool_call_id.unwrap_or_else(|| format!("mcp_{}", now_epoch_ms()));
+    let call_id = req
+        .tool_call_id
+        .unwrap_or_else(|| format!("mcp_{}", now_epoch_ms()));
     let args_hash = compute_canonical_args_hash(&req.args);
-    let session_id = req.session_id.unwrap_or_else(|| "default-session".to_string());
-    if state.failure_memory.is_blocked(&session_id, &tool_name, &args_hash) {
+    let session_id = req
+        .session_id
+        .unwrap_or_else(|| "default-session".to_string());
+    if state
+        .failure_memory
+        .is_blocked(&session_id, &tool_name, &args_hash)
+    {
         return Ok(ToolExecuteResponse {
             tool_call_id: call_id,
             success: false,
@@ -117,9 +129,12 @@ pub(crate) async fn execute_gateway_tool(
         });
     }
 
-    let url = gateway.base_url.join("/v1/tools/call")
+    let url = gateway
+        .base_url
+        .join("/v1/tools/call")
         .map_err(|_| ProxyError::Internal("Invalid MCP Gateway URL".to_string()))?;
-    let response = state.http_client
+    let response = state
+        .http_client
         .post(url)
         .bearer_auth(&gateway.token)
         .header(reqwest::header::CONTENT_TYPE, "application/json")
@@ -133,26 +148,53 @@ pub(crate) async fn execute_gateway_tool(
         .map_err(|_| ProxyError::Upstream("MCP Gateway request failed or timed out".to_string()))?;
     if !response.status().is_success() {
         let message = format!("MCP Gateway returned HTTP {}", response.status());
-        state.failure_memory.record_failure(&session_id, &tool_name, &args_hash, &message, &state.store);
-        return Err(ProxyError::Upstream("MCP Gateway tool execution failed".to_string()));
+        state.failure_memory.record_failure(
+            &session_id,
+            &tool_name,
+            &args_hash,
+            &message,
+            &state.store,
+        );
+        return Err(ProxyError::Upstream(
+            "MCP Gateway tool execution failed".to_string(),
+        ));
     }
 
     let mut stream = response.bytes_stream();
     let mut payload = Vec::new();
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|_| ProxyError::Upstream("MCP Gateway response stream failed".to_string()))?;
+        let chunk = chunk
+            .map_err(|_| ProxyError::Upstream("MCP Gateway response stream failed".to_string()))?;
         if payload.len() + chunk.len() > MAX_GATEWAY_RESPONSE_BYTES {
             let message = "MCP Gateway response exceeded the 1 MiB limit";
-            state.failure_memory.record_failure(&session_id, &tool_name, &args_hash, message, &state.store);
+            state.failure_memory.record_failure(
+                &session_id,
+                &tool_name,
+                &args_hash,
+                message,
+                &state.store,
+            );
             return Err(ProxyError::Upstream(message.to_string()));
         }
         payload.extend_from_slice(&chunk);
     }
-    let gateway_result: GatewayToolResponse = serde_json::from_slice(&payload)
-        .map_err(|_| ProxyError::Upstream("MCP Gateway returned an invalid response".to_string()))?;
-    if gateway_result.result.get("isError").and_then(Value::as_bool) == Some(true) {
+    let gateway_result: GatewayToolResponse = serde_json::from_slice(&payload).map_err(|_| {
+        ProxyError::Upstream("MCP Gateway returned an invalid response".to_string())
+    })?;
+    if gateway_result
+        .result
+        .get("isError")
+        .and_then(Value::as_bool)
+        == Some(true)
+    {
         let message = "MCP server reported a tool execution error";
-        state.failure_memory.record_failure(&session_id, &tool_name, &args_hash, message, &state.store);
+        state.failure_memory.record_failure(
+            &session_id,
+            &tool_name,
+            &args_hash,
+            message,
+            &state.store,
+        );
         return Err(ProxyError::Upstream(message.to_string()));
     }
 
@@ -171,9 +213,11 @@ pub(crate) async fn execute_gateway_tool(
     );
     let (summary, artifact_id) = match airlock_result {
         Ok(nexus_airlock::AirlockOutcome::PassThrough { text, .. }) => (text, None),
-        Ok(nexus_airlock::AirlockOutcome::Intercepted { artifact_id, concept_map, .. }) => {
-            (concept_map, Some(artifact_id))
-        }
+        Ok(nexus_airlock::AirlockOutcome::Intercepted {
+            artifact_id,
+            concept_map,
+            ..
+        }) => (concept_map, Some(artifact_id)),
         Err(_) => (raw_output, None),
     };
 

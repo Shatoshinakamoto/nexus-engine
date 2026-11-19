@@ -206,8 +206,15 @@ pub fn execute_tool_pipeline(
         || query_str.contains("BROKEN_WORKFLOW_STEP");
 
     if should_simulate_failure {
-        let err_msg = format!("Tool execution failed for '{tool_name}': simulated or detected error");
-        failure_memory.record_failure(&session_id, &tool_name, &canonical_args_hash, &err_msg, store);
+        let err_msg =
+            format!("Tool execution failed for '{tool_name}': simulated or detected error");
+        failure_memory.record_failure(
+            &session_id,
+            &tool_name,
+            &canonical_args_hash,
+            &err_msg,
+            store,
+        );
         return ToolExecuteResponse {
             tool_call_id,
             success: false,
@@ -268,9 +275,12 @@ pub fn execute_tool_pipeline(
         return ToolExecuteResponse {
             tool_call_id,
             success: false,
-            summary: "No live MCP Gateway is configured and mock tool execution is disabled".to_string(),
+            summary: "No live MCP Gateway is configured and mock tool execution is disabled"
+                .to_string(),
             extracted_facts: vec![],
-            error: Some("No live MCP Gateway is configured and mock tool execution is disabled".to_string()),
+            error: Some(
+                "No live MCP Gateway is configured and mock tool execution is disabled".to_string(),
+            ),
             raw_artifact_id: None,
             next_capabilities: vec![],
             cache_hit: false,
@@ -320,7 +330,12 @@ pub fn execute_tool_pipeline(
 
     // 8. Cache storage
     if side_effect_level == "readonly" {
-        cache.put_readonly(&tool_name, &canonical_args_hash, server_version, result.clone());
+        cache.put_readonly(
+            &tool_name,
+            &canonical_args_hash,
+            server_version,
+            result.clone(),
+        );
     } else if let Some(ref idem_key) = req.idempotency_key {
         cache.put_idempotent(idem_key, result.clone());
     }
@@ -373,7 +388,10 @@ fn resolve_sandbox_path(root: &Path, requested: &str) -> Option<PathBuf> {
     }
 
     let requested_path = Path::new(requested);
-    if requested_path.components().any(|component| matches!(component, Component::ParentDir)) {
+    if requested_path
+        .components()
+        .any(|component| matches!(component, Component::ParentDir))
+    {
         return None;
     }
 
@@ -393,7 +411,9 @@ fn resolve_sandbox_path(root: &Path, requested: &str) -> Option<PathBuf> {
 }
 
 fn configured_filesystem_root() -> Option<PathBuf> {
-    std::env::var_os("NEXUS_FS_ROOT").filter(|value| !value.is_empty()).map(PathBuf::from)
+    std::env::var_os("NEXUS_FS_ROOT")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
 }
 
 /// Provides deterministic mock execution for common local tool names.
@@ -404,8 +424,8 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
     match tool_name {
         "filesystem:read_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
-            let safe_path = configured_filesystem_root()
-                .and_then(|root| resolve_sandbox_path(&root, path_str));
+            let safe_path =
+                configured_filesystem_root().and_then(|root| resolve_sandbox_path(&root, path_str));
             if let Some(path) = safe_path.filter(|path| path.is_file()) {
                 fs::read_to_string(&path)
                     .unwrap_or_else(|_| format!("File content unavailable: {path_str}"))
@@ -416,8 +436,8 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
         }
         "filesystem:list_dir" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or(".");
-            let safe_path = configured_filesystem_root()
-                .and_then(|root| resolve_sandbox_path(&root, path_str));
+            let safe_path =
+                configured_filesystem_root().and_then(|root| resolve_sandbox_path(&root, path_str));
             if let Some(path) = safe_path {
                 if let Ok(entries) = fs::read_dir(&path) {
                     let names: Vec<String> = entries
@@ -431,7 +451,10 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
             json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string()
         }
         "filesystem:write_file" => {
-            let path_str = args.get("path").and_then(Value::as_str).unwrap_or("out.txt");
+            let path_str = args
+                .get("path")
+                .and_then(Value::as_str)
+                .unwrap_or("out.txt");
             let content = args.get("content").and_then(Value::as_str).unwrap_or("");
             json!({ "status": "simulated", "operation": "write_file", "path": path_str, "bytes_requested": content.len(), "simulation_only": true }).to_string()
         }
@@ -440,13 +463,19 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
             json!({ "status": "simulated", "operation": "delete_file", "path": path_str, "simulation_only": true }).to_string()
         }
         "math:calculate" => {
-            let expr = args.get("expression").and_then(Value::as_str).unwrap_or("0");
+            let expr = args
+                .get("expression")
+                .and_then(Value::as_str)
+                .unwrap_or("0");
             let result = eval_simple_math(expr);
             json!({ "expression": expr, "result": result }).to_string()
         }
         "math:divide" => {
             let num = args.get("numerator").and_then(Value::as_f64).unwrap_or(0.0);
-            let den = args.get("denominator").and_then(Value::as_f64).unwrap_or(1.0);
+            let den = args
+                .get("denominator")
+                .and_then(Value::as_f64)
+                .unwrap_or(1.0);
             if den == 0.0 {
                 json!({ "error": "division by zero" }).to_string()
             } else {
@@ -454,7 +483,10 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
             }
         }
         "postgres:query" => {
-            let sql = args.get("sql").and_then(Value::as_str).unwrap_or("SELECT 1");
+            let sql = args
+                .get("sql")
+                .and_then(Value::as_str)
+                .unwrap_or("SELECT 1");
             json!({ "query": sql, "rows": [{"id": 1, "value": "test_record"}] }).to_string()
         }
         "postgres:execute_mutation" => {
@@ -466,11 +498,18 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
             json!({ "status": "ok", "dropped_table": table }).to_string()
         }
         "storage:list_exports" => {
-            let bucket = args.get("bucket").and_then(Value::as_str).unwrap_or("default");
-            json!({ "bucket": bucket, "exports": ["export_2026.json", "analytics_metrics.csv"] }).to_string()
+            let bucket = args
+                .get("bucket")
+                .and_then(Value::as_str)
+                .unwrap_or("default");
+            json!({ "bucket": bucket, "exports": ["export_2026.json", "analytics_metrics.csv"] })
+                .to_string()
         }
         "logs:fetch_json_report" => {
-            let service = args.get("service").and_then(Value::as_str).unwrap_or("system");
+            let service = args
+                .get("service")
+                .and_then(Value::as_str)
+                .unwrap_or("system");
             json!({
                 "service": service,
                 "timestamp": now_epoch_ms(),
@@ -490,16 +529,14 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
             })
             .to_string()
         }
-        _ => {
-            json!({
-                "tool": tool_name,
-                "status": "simulated",
-                "execution_mode": "mock",
-                "simulation_only": true,
-                "args": args
-            })
-            .to_string()
-        }
+        _ => json!({
+            "tool": tool_name,
+            "status": "simulated",
+            "execution_mode": "mock",
+            "simulation_only": true,
+            "args": args
+        })
+        .to_string(),
     }
 }
 
@@ -514,12 +551,15 @@ fn eval_simple_math(expr: &str) -> f64 {
         a.trim().parse::<f64>().unwrap_or(0.0) - b.trim().parse::<f64>().unwrap_or(0.0)
     } else if let Some((a, b)) = clean.split_once('/') {
         let den = b.trim().parse::<f64>().unwrap_or(1.0);
-        if den == 0.0 { 0.0 } else { a.trim().parse::<f64>().unwrap_or(0.0) / den }
+        if den == 0.0 {
+            0.0
+        } else {
+            a.trim().parse::<f64>().unwrap_or(0.0) / den
+        }
     } else {
         clean.parse::<f64>().unwrap_or(0.0)
     }
 }
-
 
 #[cfg(test)]
 mod filesystem_sandbox_tests {
@@ -551,7 +591,8 @@ mod filesystem_sandbox_tests {
         let root = test_root("outside");
         fs::create_dir_all(&root).expect("create sandbox root");
 
-        let outside = std::env::temp_dir().join(format!("nexus-outside-{}.txt", std::process::id()));
+        let outside =
+            std::env::temp_dir().join(format!("nexus-outside-{}.txt", std::process::id()));
         fs::write(&outside, "must not be exposed").expect("write outside fixture");
 
         assert!(resolve_sandbox_path(&root, outside.to_str().expect("utf8 path")).is_none());

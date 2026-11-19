@@ -108,7 +108,12 @@ fn parse_float_array(val: &Value) -> Option<Vec<f32>> {
             }
         }
         Value::Object(map) => {
-            if let Some(arr) = map.get("weights").or_else(|| map.get("matrix")).or_else(|| map.get("input")).or_else(|| map.get("x")) {
+            if let Some(arr) = map
+                .get("weights")
+                .or_else(|| map.get("matrix"))
+                .or_else(|| map.get("input"))
+                .or_else(|| map.get("x"))
+            {
                 parse_float_array(arr)
             } else {
                 None
@@ -135,7 +140,10 @@ fn main() -> ExitCode {
             output,
         } => {
             if rows == 0 || cols == 0 {
-                eprintln!("Error: rows ({}) and cols ({}) must be greater than 0", rows, cols);
+                eprintln!(
+                    "Error: rows ({}) and cols ({}) must be greater than 0",
+                    rows, cols
+                );
                 return ExitCode::FAILURE;
             }
 
@@ -226,7 +234,10 @@ fn main() -> ExitCode {
             backend,
         } => {
             if rows == 0 || cols == 0 {
-                eprintln!("Error: rows ({}) and cols ({}) must be greater than 0", rows, cols);
+                eprintln!(
+                    "Error: rows ({}) and cols ({}) must be greater than 0",
+                    rows, cols
+                );
                 return ExitCode::FAILURE;
             }
 

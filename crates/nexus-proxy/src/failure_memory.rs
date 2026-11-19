@@ -44,7 +44,11 @@ impl FailureMemory {
     /// Checks whether an exact tool call `(session_id, tool_name, args_hash)` is
     /// currently blocked by Failure Memory.
     pub fn is_blocked(&self, session_id: &str, tool_name: &str, args_hash: &str) -> bool {
-        let key = (session_id.to_string(), tool_name.to_string(), args_hash.to_string());
+        let key = (
+            session_id.to_string(),
+            tool_name.to_string(),
+            args_hash.to_string(),
+        );
         if let Ok(map) = self.records.read() {
             map.contains_key(&key)
         } else {
@@ -59,7 +63,11 @@ impl FailureMemory {
         tool_name: &str,
         args_hash: &str,
     ) -> Option<FailureRecord> {
-        let key = (session_id.to_string(), tool_name.to_string(), args_hash.to_string());
+        let key = (
+            session_id.to_string(),
+            tool_name.to_string(),
+            args_hash.to_string(),
+        );
         let map = self.records.read().ok()?;
         map.get(&key).cloned()
     }
@@ -79,7 +87,11 @@ impl FailureMemory {
             .map(|d| d.as_millis() as i64)
             .unwrap_or(0);
 
-        let key = (session_id.to_string(), tool_name.to_string(), args_hash.to_string());
+        let key = (
+            session_id.to_string(),
+            tool_name.to_string(),
+            args_hash.to_string(),
+        );
         if let Ok(mut map) = self.records.write() {
             let entry = map.entry(key).or_insert_with(|| FailureRecord {
                 session_id: session_id.to_string(),

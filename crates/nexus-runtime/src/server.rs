@@ -238,9 +238,7 @@ pub fn validate_convert_source(source: &str) -> Result<()> {
 
 /// Checks whether an HTTP `Origin` header belongs to a safe local origin (`NIST SC-7`).
 pub fn is_allowed_localhost_origin(origin: &str) -> bool {
-    if origin == "tauri://localhost"
-        || origin == "http://localhost"
-        || origin == "http://127.0.0.1"
+    if origin == "tauri://localhost" || origin == "http://localhost" || origin == "http://127.0.0.1"
     {
         return true;
     }
@@ -277,10 +275,7 @@ async fn localhost_cors_middleware(req: Request, next: Next) -> Response {
 fn apply_cors_headers(headers: &mut axum::http::HeaderMap, origin: Option<&HeaderValue>) {
     if let Some(orig) = origin {
         headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, orig.clone());
-        headers.insert(
-            header::VARY,
-            HeaderValue::from_static("Origin"),
-        );
+        headers.insert(header::VARY, HeaderValue::from_static("Origin"));
     }
     headers.insert(
         header::ACCESS_CONTROL_ALLOW_METHODS,
@@ -345,7 +340,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/models/list", get(handle_nexus_models_list))
         .route("/nexus/models/inspect", get(handle_nexus_models_inspect))
         .route("/nexus/models/convert", post(handle_nexus_models_convert))
-        .route("/nexus/hardware/profile", get(handle_nexus_hardware_profile))
+        .route(
+            "/nexus/hardware/profile",
+            get(handle_nexus_hardware_profile),
+        )
         .layer(DefaultBodyLimit::max(max_body_bytes))
         .layer(middleware::from_fn(localhost_cors_middleware))
         .with_state(state)
@@ -513,9 +511,11 @@ async fn handle_v1_chat_completions(
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
         });
 
-        let event_stream = stream::unfold(rx, |mut rx| async move {
-            rx.recv().await.map(|ev| (ev, rx))
-        });
+        let event_stream =
+            stream::unfold(
+                rx,
+                |mut rx| async move { rx.recv().await.map(|ev| (ev, rx)) },
+            );
         return Ok(Sse::new(event_stream)
             .keep_alive(KeepAlive::default())
             .into_response());
@@ -630,9 +630,11 @@ async fn handle_v1_completions(
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
         });
 
-        let event_stream = stream::unfold(rx, |mut rx| async move {
-            rx.recv().await.map(|ev| (ev, rx))
-        });
+        let event_stream =
+            stream::unfold(
+                rx,
+                |mut rx| async move { rx.recv().await.map(|ev| (ev, rx)) },
+            );
         return Ok(Sse::new(event_stream)
             .keep_alive(KeepAlive::default())
             .into_response());
@@ -1010,12 +1012,11 @@ async fn handle_nexus_models_convert(
     let output_path = state.models_dir.join(format!("{clean_out}.nexus"));
     let source = req.source.clone();
 
-    let manifest = tokio::task::spawn_blocking(move || {
-        compile_auto(&source, None, &output_path, &opts)
-    })
-    .await
-    .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
-    .map_err(RuntimeError::from)?;
+    let manifest =
+        tokio::task::spawn_blocking(move || compile_auto(&source, None, &output_path, &opts))
+            .await
+            .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
+            .map_err(RuntimeError::from)?;
 
     // Invalidate any cached engine under the same name so reloads pick up the fresh file.
     state.engines.write().await.remove(&clean_out);

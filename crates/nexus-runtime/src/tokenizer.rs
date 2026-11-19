@@ -19,6 +19,7 @@
 use nexus_ollama::NexusTokenizer;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 /// SentencePiece word-boundary marker (`U+2581` LOWER ONE EIGHTH BLOCK).
 const SPIECE_UNDERLINE: char = '\u{2581}';
@@ -43,6 +44,7 @@ pub struct RuntimeTokenizer {
     byte_tokens: [Option<u32>; 256],
     max_token_byte_len: usize,
     uses_spiece_underline: bool,
+    uses_gpt2_byte_encoding: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -81,6 +83,9 @@ impl RuntimeTokenizer {
         let mut byte_tokens = [None; 256];
         let mut max_token_byte_len = 1usize;
         let mut uses_spiece_underline = false;
+        let uses_gpt2_byte_encoding = spec.kind.eq_ignore_ascii_case("gpt2")
+            || (spec.kind.eq_ignore_ascii_case("bpe")
+                && vocab.iter().any(|tok| tok.contains('Ġ') || tok.contains('Ċ')));
 
         for (idx, tok) in vocab.iter().enumerate() {
             let id = idx as u32;
@@ -125,6 +130,7 @@ impl RuntimeTokenizer {
             byte_tokens,
             max_token_byte_len: max_token_byte_len.min(64),
             uses_spiece_underline,
+            uses_gpt2_byte_encoding,
             bos_token_id,
             eos_token_id,
             unk_token_id,
@@ -172,13 +178,13 @@ impl RuntimeTokenizer {
             return out;
         }
 
-        let normalized = if self.uses_spiece_underline {
+        let normalized = if self.uses_spiece_underline && !self.uses_gpt2_byte_encoding {
             text.replace(' ', &SPIECE_UNDERLINE.to_string())
         } else {
             text.to_string()
         };
 
-        if !self.merge_ranks.is_empty() {
+        if !self.merge_ranks.is_empty() || self.uses_gpt2_byte_encoding {
             self.encode_bpe(&normalized, &mut out);
         } else {
             self.encode_greedy(&normalized, &mut out);
@@ -189,7 +195,24 @@ impl RuntimeTokenizer {
 
     /// BPE merge-table encoder with UTF-8 byte fallback.
     fn encode_bpe(&self, text: &str, out: &mut Vec<u32>) {
-        // Split into initial UTF-8 character strings.
+        if self.uses_gpt2_byte_encoding {
+            for segment in gpt2_pretokenize(text) {
+                let byte_encoded: String = segment
+                    .as_bytes()
+                    .iter()
+                    .map(|&byte| gpt2_byte_to_char(byte))
+                    .collect();
+                self.encode_bpe_symbols(byte_encoded, true, out);
+            }
+        } else {
+            self.encode_bpe_symbols(text.to_string(), false, out);
+        }
+    }
+
+    fn encode_bpe_symbols(&self, text: String, gpt2_bytes: bool, out: &mut Vec<u32>) {
+        // GPT-2 BPE vocabularies represent each UTF-8 byte with a reversible
+        // Unicode symbol (for example, space is Ġ and newline is Ċ). Other BPE
+        // vocabularies merge their literal Unicode characters.
         let mut symbols: Vec<String> = text.chars().map(|c| c.to_string()).collect();
 
         loop {
@@ -222,6 +245,15 @@ impl RuntimeTokenizer {
         for sym in symbols {
             if let Some(&id) = self.token_to_id.get(&sym) {
                 out.push(id);
+            } else if gpt2_bytes {
+                for ch in sym.chars() {
+                    if let Some(&id) = self.token_to_id.get(&ch.to_string()) {
+                        out.push(id);
+                    } else {
+                        let byte = gpt2_char_to_byte(ch).unwrap_or(b'?');
+                        self.push_raw_byte(byte, out);
+                    }
+                }
             } else {
                 self.push_utf8_byte_fallback(&sym, out);
             }
@@ -249,8 +281,7 @@ impl RuntimeTokenizer {
                         let is_better = match best {
                             None => true,
                             Some((best_len, _, best_score)) => {
-                                cand_len > best_len
-                                    || (cand_len == best_len && score > best_score)
+                                cand_len > best_len || (cand_len == best_len && score > best_score)
                             }
                         };
                         if is_better {
@@ -280,22 +311,23 @@ impl RuntimeTokenizer {
     /// Emits `<0xNN>` or raw byte tokens for every UTF-8 byte in `s`, falling back
     /// safely to a valid vocabulary ID when the model's vocabulary omits byte tokens.
     fn push_utf8_byte_fallback(&self, s: &str, out: &mut Vec<u32>) {
-        let vlen = self.vocab.len().max(1);
-        for &b in s.as_bytes() {
-            if let Some(id) = self.byte_tokens[b as usize] {
-                out.push(id);
+        for &byte in s.as_bytes() {
+            self.push_raw_byte(byte, out);
+        }
+    }
+
+    fn push_raw_byte(&self, byte: u8, out: &mut Vec<u32>) {
+        if let Some(id) = self.byte_tokens[byte as usize] {
+            out.push(id);
+        } else {
+            let vlen = self.vocab.len().max(1);
+            // Deterministic fallback within the valid vocabulary range.
+            let fallback = if vlen > 3 {
+                (3 + ((byte as usize) % (vlen - 3))) as u32
             } else {
-                // Deterministic fallback within valid vocab range if `<0xNN>` absent.
-                let fallback = if vlen > 3 {
-                    // Map non-ASCII bytes cleanly without collapsing everything to identical UNK,
-                    // while avoiding BOS/EOS/UNK slots 0..3 when possible.
-                    let mapped = 3 + ((b as usize) % (vlen - 3));
-                    mapped as u32
-                } else {
-                    self.unk_token_id
-                };
-                out.push(fallback);
-            }
+                self.unk_token_id
+            };
+            out.push(fallback);
         }
     }
 
@@ -307,6 +339,9 @@ impl RuntimeTokenizer {
         let Some(tok) = self.vocab.get(token_id as usize) else {
             return String::new();
         };
+        if self.uses_gpt2_byte_encoding {
+            return String::from_utf8_lossy(&gpt2_token_bytes(tok)).into_owned();
+        }
         if let Some(b) = parse_hex_byte_token(tok) {
             return String::from_utf8_lossy(&[b]).into_owned();
         }
@@ -316,6 +351,21 @@ impl RuntimeTokenizer {
     /// Decodes a sequence of token IDs into UTF-8 text, cleanly reassembling
     /// multi-byte UTF-8 `<0xNN>` fallback byte sequences.
     pub fn decode(&self, tokens: &[u32], skip_special: bool) -> String {
+        if self.uses_gpt2_byte_encoding {
+            let mut bytes = Vec::new();
+            for &id in tokens {
+                if skip_special
+                    && (Some(id) == self.bos_token_id || Some(id) == self.eos_token_id)
+                {
+                    continue;
+                }
+                if let Some(tok) = self.vocab.get(id as usize) {
+                    bytes.extend(gpt2_token_bytes(tok));
+                }
+            }
+            return String::from_utf8_lossy(&bytes).into_owned();
+        }
+
         let mut out = String::new();
         let mut pending_bytes: Vec<u8> = Vec::new();
 
@@ -418,6 +468,67 @@ fn parse_hex_byte_token(tok: &str) -> Option<u8> {
     u8::from_str_radix(inner, 16).ok()
 }
 
+fn gpt2_pretokenize(text: &str) -> Vec<&str> {
+    static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
+    let regex = PRETOKENIZER.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i:'s|'t|'re|'ve|'m|'ll|'d)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+",
+        )
+        .expect("GPT-2 pre-tokenization regex is valid")
+    });
+    regex.find_iter(text).map(|m| m.as_str()).collect()
+}
+
+fn gpt2_byte_map() -> &'static [char; 256] {
+    static BYTE_MAP: OnceLock<[char; 256]> = OnceLock::new();
+    BYTE_MAP.get_or_init(|| {
+        let mut map = std::array::from_fn(|byte| char::from(byte as u8));
+        let mut next = 0x100u32;
+        for byte in 0u16..=255 {
+            let byte = byte as u8;
+            let printable = (33..=126).contains(&byte)
+                || (161..=172).contains(&byte)
+                || (174..=255).contains(&byte);
+            if !printable {
+                map[byte as usize] = char::from_u32(next).expect("valid GPT-2 byte symbol");
+                next += 1;
+            }
+        }
+        map
+    })
+}
+
+fn gpt2_byte_to_char(byte: u8) -> char {
+    gpt2_byte_map()[byte as usize]
+}
+
+fn gpt2_char_to_byte(ch: char) -> Option<u8> {
+    static CHAR_MAP: OnceLock<HashMap<char, u8>> = OnceLock::new();
+    CHAR_MAP
+        .get_or_init(|| {
+            gpt2_byte_map()
+                .iter()
+                .enumerate()
+                .map(|(byte, &ch)| (ch, byte as u8))
+                .collect()
+        })
+        .get(&ch)
+        .copied()
+}
+
+fn gpt2_token_bytes(token: &str) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(token.len());
+    for ch in token.chars() {
+        if let Some(byte) = gpt2_char_to_byte(ch) {
+            bytes.push(byte);
+        } else {
+            let mut encoded = [0u8; 4];
+            bytes.extend_from_slice(ch.encode_utf8(&mut encoded).as_bytes());
+        }
+    }
+    bytes
+}
+
 fn is_special_wrapper(tok: &str) -> bool {
     (tok.starts_with('<') && tok.ends_with('>') && tok.len() >= 3)
         || (tok.starts_with("[") && tok.ends_with("]") && tok.len() >= 3)
@@ -457,6 +568,37 @@ mod tests {
             system_prompt: Some("You are NEXUS.".into()),
         };
         RuntimeTokenizer::from_manifest(&spec, 265)
+    }
+
+    #[test]
+    fn test_gpt2_byte_bpe_roundtrips_prompt_whitespace_and_unicode() {
+        let mut vocab = vec!["<unk>".to_string(), "<s>".to_string(), "</s>".to_string()];
+        vocab.extend((0u16..=255).map(|byte| gpt2_byte_to_char(byte as u8).to_string()));
+        // A byte-level vocabulary may contain a literal SentencePiece marker;
+        // its presence must not change how spaces are encoded.
+        vocab.push("▁".to_string());
+        let spec = NexusTokenizer {
+            kind: "gpt2".into(),
+            vocab,
+            scores: Vec::new(),
+            // GPT-2 byte encoding must also work when a model omits merges.
+            merges: Vec::new(),
+            bos_token_id: Some(1),
+            eos_token_id: Some(2),
+            unk_token_id: Some(0),
+            chat_template: None,
+            system_prompt: None,
+        };
+        let tok = RuntimeTokenizer::from_manifest(&spec, 259);
+        let text = "Return exactly this text: \"NEXUS_LIVE_OK_7319\"\nspace, café 🚀";
+        let ids = tok.encode(text, true);
+        assert_eq!(ids.first(), Some(&1));
+        assert!(ids.iter().all(|&id| (id as usize) < tok.vocab_size()));
+        assert_eq!(tok.decode(&ids, true), text);
+        assert_eq!(tok.encode(" ", false), vec![3 + 32]);
+        assert_eq!(tok.encode("\n", false), vec![3 + 10]);
+        assert_eq!(tok.decode_token(3 + gpt2_char_to_byte('Ġ').unwrap() as u32), " ");
+        assert_eq!(tok.decode_token(3 + gpt2_char_to_byte('Ċ').unwrap() as u32), "\n");
     }
 
     #[test]
