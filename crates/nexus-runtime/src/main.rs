@@ -65,6 +65,9 @@ enum Commands {
         /// Deterministic sampling seed.
         #[arg(long, default_value_t = 42)]
         seed: u64,
+        /// Additional stop string; repeat for multiple strings (also works with older models).
+        #[arg(long = "stop")]
+        stops: Vec<String>,
         /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
@@ -153,6 +156,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             top_p,
             repetition_penalty,
             seed,
+            stops,
             ram_budget_mb,
             json,
         } => {
@@ -164,7 +168,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 top_p,
                 repetition_penalty,
                 seed,
-                stop_sequences: Vec::new(),
+                stop_sequences: stops,
             };
             let messages = [ChatMessageInput {
                 role: "user".to_string(),

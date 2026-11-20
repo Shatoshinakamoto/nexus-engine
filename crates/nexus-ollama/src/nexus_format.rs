@@ -26,7 +26,7 @@ use memmap2::Mmap;
 use nexus_ternary_kernels::dequantize_grouped_bytes;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
@@ -208,12 +208,49 @@ pub struct NexusTokenizer {
     /// Unknown token ID.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unk_token_id: Option<u32>,
+    /// Source-declared generation stop strings, applied in addition to request stops.
+    /// Older v1 manifests omit this field and deserialize to an empty list.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stop_sequences: Vec<String>,
     /// Optional Jinja/Ollama chat template.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chat_template: Option<String>,
     /// Optional default system prompt.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_prompt: Option<String>,
+}
+
+/// Maximum number of generation stop strings accepted from a source or request.
+pub const MAX_STOP_SEQUENCES: usize = 32;
+/// Maximum UTF-8 byte length of an individual generation stop string.
+pub const MAX_STOP_SEQUENCE_BYTES: usize = 1024;
+/// Maximum combined UTF-8 byte length of generation stop strings.
+pub const MAX_STOP_TOTAL_BYTES: usize = 16 * 1024;
+
+/// Validate source or request stop strings before using them in streaming output.
+pub fn validate_stop_sequences(stops: &[String]) -> Result<()> {
+    if stops.len() > MAX_STOP_SEQUENCES {
+        return fmt_err(format!(
+            "too many stop sequences (maximum {MAX_STOP_SEQUENCES})"
+        ));
+    }
+    let mut total = 0usize;
+    for stop in stops {
+        if stop.is_empty() || stop.len() > MAX_STOP_SEQUENCE_BYTES {
+            return fmt_err(format!(
+                "stop sequence must contain 1..={MAX_STOP_SEQUENCE_BYTES} UTF-8 bytes"
+            ));
+        }
+        total = total
+            .checked_add(stop.len())
+            .ok_or_else(|| Error::Format("stop sequence size overflow".into()))?;
+    }
+    if total > MAX_STOP_TOTAL_BYTES {
+        return fmt_err(format!(
+            "total stop sequence length exceeds {MAX_STOP_TOTAL_BYTES} bytes"
+        ));
+    }
+    Ok(())
 }
 
 /// Binary index entry for a single tensor stored inside the `.nexus` payload section.
@@ -319,12 +356,14 @@ pub struct NexusManifest {
 ///
 /// Stages 64-byte-aligned tensor payloads to a temporary sibling file so large
 /// models never need to hold the entire binary payload in RAM, then writes the
-/// 64-byte header + JSON manifest + aligned payload atomically to the output path.
+/// 64-byte header + JSON manifest + aligned payload to the output path. Final
+/// output publication is not atomic; callers must use a new path and handle failures.
 pub struct NexusPayloadStaging {
     temp_path: PathBuf,
     writer: Option<BufWriter<File>>,
     offset: u64,
     entries: Vec<NexusTensorEntry>,
+    names: HashSet<String>,
 }
 
 impl NexusPayloadStaging {
@@ -342,6 +381,7 @@ impl NexusPayloadStaging {
             writer: Some(BufWriter::new(file)),
             offset: 0,
             entries: Vec::new(),
+            names: HashSet::new(),
         })
     }
 
@@ -355,6 +395,9 @@ impl NexusPayloadStaging {
         group_size: Option<usize>,
         scales_byte_len: Option<u64>,
     ) -> Result<NexusTensorEntry> {
+        if !self.names.insert(name.clone()) {
+            return fmt_err(format!("duplicate canonical tensor name '{name}'"));
+        }
         let writer = self
             .writer
             .as_mut()
@@ -483,6 +526,8 @@ impl NexusPayloadStaging {
 
 impl Drop for NexusPayloadStaging {
     fn drop(&mut self) {
+        // Close the staging handle before cleanup, especially on Windows.
+        drop(self.writer.take());
         if self.temp_path.exists() {
             let _ = fs::remove_file(&self.temp_path);
         }
@@ -583,7 +628,9 @@ impl NexusFile {
                     ));
                 }
             }
-            tensor_index.insert(t.name.clone(), i);
+            if tensor_index.insert(t.name.clone(), i).is_some() {
+                return fmt_err(format!("duplicate .nexus tensor name '{}'", t.name));
+            }
         }
 
         Ok(Self {

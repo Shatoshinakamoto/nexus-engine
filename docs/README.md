@@ -13,6 +13,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/user-guide/deployment-and-security.md`](./user-guide/deployment-and-security.md) | Local Docker deployment, mock versus real Ollama, persisted state, backups, and network security boundaries. |
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
+| [`docs/track2/universal-model-design.md`](./track2/universal-model-design.md) | Proposed safetensors-compatible mixed-precision package, semantic graph and bounded sparse execution roadmap. |
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered release runbook: validation → build → tiers → CI → container → close-out; includes the Windows 11 log bundle. |
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |
 | [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N10 phases, including adaptive target-rate tuning and the persistent feasibility-research loop (planned). |

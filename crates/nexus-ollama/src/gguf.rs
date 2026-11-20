@@ -300,7 +300,9 @@ impl GgufFile {
             // GGML stores dimensions innermost-first [ne0, ne1, ...]; reversing gives row-major [rows, cols].
             let row_major_shape: Vec<usize> = ggml_dims.iter().rev().copied().collect();
             let idx = tensors.len();
-            tensor_index.insert(name.clone(), idx);
+            if tensor_index.insert(name.clone(), idx).is_some() {
+                return fmt_err(format!("duplicate GGUF tensor name '{name}'"));
+            }
             tensors.push(GgufTensorInfo {
                 name,
                 ggml_dims,
@@ -420,6 +422,7 @@ impl GgufFile {
             bos_token_id,
             eos_token_id,
             unk_token_id,
+            stop_sequences: Vec::new(),
             chat_template,
             system_prompt: None,
         })

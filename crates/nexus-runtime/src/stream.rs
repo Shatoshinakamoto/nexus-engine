@@ -127,6 +127,24 @@ mod tests {
     }
 
     #[test]
+    fn source_special_stop_does_not_leak_across_streamed_tokens() {
+        let stops = vec!["<|endoftext|>".to_string()];
+        let mut out = OutputBuffer::new(&stops);
+        let mut text = String::new();
+        let mut cb = |_, piece: &str| {
+            text.push_str(piece);
+            true
+        };
+        assert_eq!(out.push(1, "42<|end", false, &mut cb), (false, false));
+        assert_eq!(
+            out.push(2, "oftext|>Human: ", false, &mut cb),
+            (true, false)
+        );
+        assert_eq!(out.text, "42");
+        assert_eq!(text, "42");
+    }
+
+    #[test]
     fn incomplete_prefix_and_utf8_flush_at_end() {
         let stops = vec!["éclair".to_string()];
         let mut out = OutputBuffer::new(&stops);

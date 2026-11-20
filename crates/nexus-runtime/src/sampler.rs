@@ -60,6 +60,9 @@ impl Default for GenParams {
 impl GenParams {
     /// Validates generation parameters and enforces resource caps (`CWE-400`, `CWE-20`).
     pub fn validate(&self) -> Result<()> {
+        nexus_ollama::nexus_format::validate_stop_sequences(&self.stop_sequences).map_err(|e| {
+            RuntimeError::InvalidInput(format!("invalid request stop sequences: {e}"))
+        })?;
         if self.max_tokens > MAX_GENERATION_TOKENS {
             return Err(RuntimeError::Security(format!(
                 "max_tokens {} exceeds safety cap {}",

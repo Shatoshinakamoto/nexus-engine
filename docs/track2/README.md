@@ -1,8 +1,9 @@
 # Track 2 — 1.58-Bit Ternary Model Pipeline
 
-Track 2 is the model-side half of NEXUS: a toolchain that takes a float
-checkpoint, distils it into ternary weights `{-1, 0, +1}`, emits a portable
-intermediate representation, and executes it with zero-skipping kernels.
+Track 2 is the model-side half of NEXUS. Its research tools quantize eligible
+weights to ternary values `{-1, 0, +1}`, inspect model metadata and execute
+individual matrix operations. Quantization is not distillation, and these
+prototypes do not establish end-to-end quality or model-wide sparse routing.
 
 Track 1 (the middleware in `crates/nexus-proxy` and friends) is independent of
 Track 2 and can be adopted on its own.
@@ -23,17 +24,16 @@ Track 2 and can be adopted on its own.
             ▼
   ┌──────────────────────────┐
   │ nexus-ir inspect         │   zero-copy header parse + attention topology
-  │ (memmap2)                │   paged concept blocks for streaming
+  │ (memmap2)                │   illustrative concept blocks
   └──────────────────────────┘
             │  .nexus-ir.json
             ▼
   ┌──────────────────────────┐
-  │ nexus-ir route           │   CPU Lookahead Router (L0–L3)
+  │ nexus-ir route           │   hypothetical domain routing plan only
   └──────────────────────────┘
-            │  routing decision (2%–15% active parameters)
-            ▼
+
   ┌──────────────────────────┐
-  │ nexus-ternary matmul     │   CPU scalar / SIMD / WGPU kernels
+  │ nexus-ternary matmul     │   separate CPU / SIMD / WGPU matrix test
   └──────────────────────────┘
             │
             ▼
@@ -44,8 +44,8 @@ Track 2 and can be adopted on its own.
 
 | Component | Path | Responsibility |
 |---|---|---|
-| Weight compiler | `research/weight-compiler/compile_weights.py` | Absmean quantization, 2-bit packing, SVD calibration, 3-D concept graph sparsity profiling |
-| IR inspector | `crates/nexus-ir` (`nexus-ir`) | Zero-copy `.gguf` / `.safetensors` header parsing, attention topology, paged blocks, lookahead routing |
+| Weight compiler | `research/weight-compiler/compile_weights.py` | Absmean quantization, 2-bit packing and exploratory SVD/sparsity reports |
+| IR inspector | `crates/nexus-ir` (`nexus-ir`) | `.gguf` / `.safetensors` metadata inspection and simulated domain routing |
 | Ternary kernels | `crates/nexus-ternary-kernels` (`nexus-ternary`) | Quantization and matrix-vector execution across scalar CPU, SIMD, and WGPU backends |
 | Benchmark harness | `benchmarks/baseline-runner` | Compares Vanilla vs NEXUS-CT vs Track 2 on the same 20-tool workload |
 
@@ -87,7 +87,7 @@ cat examples/compiled/manifest.json | head -40
 # 3. Inspect the original checkpoint through the zero-copy IR
 nexus-ir inspect examples/tiny.safetensors --output examples/tiny.nexus-ir.json
 
-# 4. Ask the lookahead router what to stream for a coding workload
+# 4. Generate a hypothetical plan (no inference or streaming takes place)
 nexus-ir route examples/tiny.nexus-ir.json --domain coding
 
 # 5. Quantize + execute a matrix-vector product

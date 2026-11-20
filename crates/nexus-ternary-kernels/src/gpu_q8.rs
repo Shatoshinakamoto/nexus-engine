@@ -1,4 +1,5 @@
 //! Experimental standalone Q8_0 WGPU matvec. Not wired to model inference.
+//! Security: CWE-125 and CWE-400: validate buffer sizes and WGPU device limits.
 //!
 //! The caller chooses the adapter explicitly. Errors never fall back to the CPU.
 //! This simple implementation uploads weights for each call; it is not an

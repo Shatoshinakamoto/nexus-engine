@@ -207,7 +207,9 @@ impl SafetensorsModel {
                     .ok_or_else(|| Error::Format("tensor abs_offset overflow".into()))?;
 
                 let idx = tensors.len();
-                tensor_index.insert(name.clone(), idx);
+                if tensor_index.insert(name.clone(), idx).is_some() {
+                    return fmt_err(format!("duplicate safetensors name '{name}' across shards"));
+                }
                 tensors.push(SafetensorsTensorInfo {
                     name: name.clone(),
                     dtype,
@@ -401,6 +403,7 @@ impl SafetensorsModel {
             bos_token_id,
             eos_token_id,
             unk_token_id,
+            stop_sequences: Vec::new(),
             chat_template: None,
             system_prompt: None,
         })

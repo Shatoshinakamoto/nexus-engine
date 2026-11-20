@@ -131,9 +131,36 @@ pub fn compile_ollama_model(
         source,
         entry.chat_template.clone(),
         entry.system_prompt.clone(),
+        ollama_stop_sequences(entry.parameters.as_ref())?,
         output,
         opts,
     )
+}
+
+/// Extract explicit Ollama stop strings rather than inferring stops from a model family.
+fn ollama_stop_sequences(parameters: Option<&serde_json::Value>) -> Result<Vec<String>> {
+    let Some(value) = parameters.and_then(|p| p.get("stop")) else {
+        return Ok(Vec::new());
+    };
+    let stops = match value {
+        serde_json::Value::String(s) => vec![s.clone()],
+        serde_json::Value::Array(values) => {
+            if values.len() > crate::nexus_format::MAX_STOP_SEQUENCES {
+                return fmt_err("too many Ollama stop sequences");
+            }
+            values
+                .iter()
+                .map(|v| {
+                    v.as_str().map(str::to_owned).ok_or_else(|| {
+                        Error::Format("Ollama stop sequences must be strings".into())
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?
+        }
+        _ => return fmt_err("Ollama stop must be a string or an array of strings"),
+    };
+    crate::nexus_format::validate_stop_sequences(&stops)?;
+    Ok(stops)
 }
 
 /// Compiles a standalone `.gguf` file into `.nexus` v1.
@@ -154,7 +181,7 @@ pub fn compile_gguf(
         digest: None,
         quant_policy: opts.policy.to_string(),
     };
-    compile_gguf_loaded(&gguf, source, None, None, output, opts)
+    compile_gguf_loaded(&gguf, source, None, None, Vec::new(), output, opts)
 }
 
 /// Compiles a single or sharded `.safetensors` file or HuggingFace model directory into `.nexus` v1.
@@ -300,6 +327,7 @@ fn compile_gguf_loaded(
     source: NexusSourceInfo,
     chat_template_override: Option<String>,
     system_prompt_override: Option<String>,
+    source_stops: Vec<String>,
     output: &Path,
     opts: &CompileOptions,
 ) -> Result<NexusManifest> {
@@ -313,6 +341,7 @@ fn compile_gguf_loaded(
     if let Some(sys) = system_prompt_override {
         tokenizer.system_prompt = Some(sys);
     }
+    tokenizer.stop_sequences = source_stops;
 
     let mut staging = NexusPayloadStaging::create(output)?;
     let mut metrics = Vec::with_capacity(gguf.tensors.len());
@@ -741,6 +770,7 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
         bos_token_id: Some(1),
         eos_token_id: Some(2),
         unk_token_id: Some(0),
+        stop_sequences: Vec::new(),
         chat_template: None,
         system_prompt: None,
     }
@@ -749,6 +779,26 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
 #[cfg(test)]
 mod encoding_tests {
     use super::*;
+
+    #[test]
+    fn preserves_declared_ollama_stops_and_rejects_invalid_values() {
+        let params = serde_json::json!({"stop": ["<|im_end|>", "<|endoftext|>"]});
+        assert_eq!(
+            ollama_stop_sequences(Some(&params)).unwrap(),
+            vec!["<|im_end|>", "<|endoftext|>"]
+        );
+        assert_eq!(
+            ollama_stop_sequences(Some(&serde_json::json!({"stop": "END"}))).unwrap(),
+            vec!["END"]
+        );
+        assert!(ollama_stop_sequences(None).unwrap().is_empty());
+        assert!(ollama_stop_sequences(Some(&serde_json::json!({"stop": ["ok", 7]}))).is_err());
+        assert!(ollama_stop_sequences(Some(&serde_json::json!({"stop": ""}))).is_err());
+        assert!(ollama_stop_sequences(Some(&serde_json::json!({"stop": vec!["x"; 33]}))).is_err());
+        let legacy: NexusTokenizer =
+            serde_json::from_value(serde_json::json!({"kind":"byte", "vocab":[]})).unwrap();
+        assert!(legacy.stop_sequences.is_empty());
+    }
 
     #[test]
     fn packed_expert_slices_require_complete_source_blocks() {

@@ -383,6 +383,62 @@ fn test_all_four_architectures_genuine_forward_pass_and_generation() {
 }
 
 #[test]
+fn embedded_model_stop_is_applied_to_generation_and_stream() {
+    use nexus_ollama::nexus_format::NexusPayloadStaging;
+    let scratch = ScratchDir::new("embedded_stop");
+    let source = scratch.path().join("source.gguf");
+    let base = scratch.path().join("base.nexus");
+    let stopped_model = scratch.path().join("stopped.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(&source, &base, &CompileOptions::default()).unwrap();
+    let engine = NexusEngine::load(&base, None).unwrap();
+    let params = GenParams {
+        max_tokens: 12,
+        temperature: 0.7,
+        seed: 1337,
+        ..GenParams::default()
+    };
+    let prompt = "hello nexus engine";
+    let result = engine.generate(prompt, &params, |_, _| true).unwrap();
+    assert!(
+        !result.text.is_empty(),
+        "fixture must emit text for this regression"
+    );
+    let first = result.text.chars().next().unwrap().to_string();
+    drop(engine);
+    let nf = NexusFile::open(&base).unwrap();
+    let mut manifest = nf.manifest().clone();
+    manifest.tokenizer.stop_sequences = vec![first];
+    let mut staging = NexusPayloadStaging::create(&stopped_model).unwrap();
+    for entry in &nf.manifest().tensors {
+        staging
+            .push_tensor(
+                entry.name.clone(),
+                entry.shape.clone(),
+                entry.dtype,
+                nf.tensor_bytes(entry).unwrap(),
+                entry.group_size,
+                entry.scales_byte_len,
+            )
+            .unwrap();
+    }
+    manifest.tensors = staging.entries().to_vec();
+    staging.finalize(&stopped_model, &manifest).unwrap();
+    drop(nf);
+    let engine = NexusEngine::load(&stopped_model, None).unwrap();
+    let mut streamed = String::new();
+    let result = engine
+        .generate(prompt, &params, |_, piece| {
+            streamed.push_str(piece);
+            true
+        })
+        .unwrap();
+    assert_eq!(result.finish_reason, "stop");
+    assert_eq!(result.text, "");
+    assert_eq!(streamed, result.text);
+}
+
+#[test]
 fn packed_gguf_moe_runs_sparse_experts_after_q8_conversion() {
     let scratch = ScratchDir::new("packed_gguf_moe");
     let source = scratch.path().join("packed.gguf");

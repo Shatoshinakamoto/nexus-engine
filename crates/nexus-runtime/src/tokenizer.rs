@@ -748,6 +748,7 @@ mod tests {
             bos_token_id: Some(1),
             eos_token_id: Some(2),
             unk_token_id: Some(0),
+            stop_sequences: Vec::new(),
             chat_template: Some(
                 "{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:"
                     .into(),
@@ -773,6 +774,7 @@ mod tests {
             bos_token_id: Some(1),
             eos_token_id: Some(2),
             unk_token_id: Some(0),
+            stop_sequences: Vec::new(),
             chat_template: None,
             system_prompt: None,
         };
@@ -827,6 +829,7 @@ mod tests {
             bos_token_id: Some(1),
             eos_token_id: Some(2),
             unk_token_id: Some(0),
+            stop_sequences: Vec::new(),
             chat_template: Some("<|start_header_id|>...<|end_header_id|>...<|eot_id|>".into()),
             system_prompt: Some("Default system".into()),
         };
@@ -906,6 +909,7 @@ mod tests {
             bos_token_id: Some(1),
             eos_token_id: Some(2),
             unk_token_id: Some(0),
+            stop_sequences: Vec::new(),
             chat_template: None,
             system_prompt: Some("Be concise.".into()),
         };

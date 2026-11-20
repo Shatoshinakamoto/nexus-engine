@@ -174,7 +174,8 @@ pub struct TensorInfo {
     pub byte_length: u64,
 }
 
-/// Metadata description of a paged concept block for dynamic streaming.
+/// Hypothetical domain-labelled block in the inspection-only routing prototype.
+/// It is not evidence that weight semantics have been learned or that a block was streamed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PagedBlock {
     /// Unique block identifier.
@@ -183,7 +184,7 @@ pub struct PagedBlock {
     pub layer_idx: usize,
     /// Domain specialization affinity (`coding`, `math`, `tool_routing`, `summarization`, `general`).
     pub domain_affinity: String,
-    /// Parameter count contained within this block.
+    /// Prototype parameter-count estimate; not a verified unique element count.
     pub parameter_count: usize,
     /// Byte offset in the model weight store.
     pub byte_offset: u64,
@@ -202,29 +203,35 @@ pub struct NexusIrManifest {
     pub attention_topology: AttentionTopology,
     /// List of indexed tensors.
     pub tensors: Vec<TensorInfo>,
-    /// Sparsity masks mapping layer/tensor names to activation sparsity bitmasks.
+    /// Placeholder sparsity masks; not measured activations or validated routing.
     pub sparsity_masks: BTreeMap<String, serde_json::Value>,
-    /// Paged concept blocks for dynamic micro-routing.
+    /// Hypothetical concept blocks; inspection does not execute or stream them.
     pub paged_blocks: Vec<PagedBlock>,
     /// Optional extended architecture metadata (family, alignment, MoE, SSM).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub architecture_profile: Option<ArchitectureProfile>,
 }
 
-/// Routing decision output produced by the CPU Lookahead Router ($L_0 - L_3$).
+/// Hypothetical routing plan produced by the inspection-only prototype.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RoutingDecision {
+    /// Explicitly identifies the result as a simulation, not runtime telemetry.
+    #[serde(default)]
+    pub execution_status: String,
+    /// True only when model inference and actual block placement were measured.
+    #[serde(default)]
+    pub runtime_verified: bool,
     /// Target operational domain (`coding`, `math`, `tool_routing`, `summarization`).
     pub domain: String,
-    /// Ratio of active parameters executed per token (guaranteed in `[0.02, 0.15]`).
+    /// Hard-coded illustrative ratio, not measured parameters executed per token.
     pub active_parameter_ratio: f64,
-    /// Total parameter count of the model.
+    /// Estimated total tensor elements (with a prototype minimum), not measured execution.
     pub total_parameters: usize,
-    /// Active parameter count selected for this token / domain.
+    /// Illustrative count derived from the hard-coded ratio.
     pub active_parameters: usize,
-    /// Lookahead layers evaluated ($L_0 - L_3$).
+    /// Labels for hypothetical lookahead stages; no such stages were evaluated.
     pub lookahead_layers: Vec<String>,
-    /// Identifiers of the active paged concept blocks streamed.
+    /// Identifiers of matching prototype blocks; none were actually streamed.
     pub active_blocks: Vec<String>,
     /// Description of the routing path.
     pub plan_description: String,
@@ -951,7 +958,8 @@ fn extract_layer_idx(name: &str) -> Option<usize> {
     None
 }
 
-/// Generates sparsity bitmasks and paged concept blocks for domain routing.
+/// Generates synthetic sparsity masks and illustrative blocks; these are not
+/// measured activations, learned concept mappings, or safe execution plans.
 fn generate_concept_blocks(
     num_layers: usize,
     tensors: &[TensorInfo],
@@ -962,7 +970,7 @@ fn generate_concept_blocks(
     let domains = ["coding", "math", "tool_routing", "summarization"];
 
     for layer in 0..num_layers {
-        // Pre-compute activation sparsity masks: ~85%-95% sparse (5%-15% active)
+        // Prototype placeholders: these numbers are not measured from weights or activations.
         sparsity_masks.insert(
             format!("layer_{}_ffn_mask", layer),
             serde_json::json!({
@@ -1003,8 +1011,8 @@ fn generate_concept_blocks(
     (sparsity_masks, paged_blocks)
 }
 
-/// Executes the CPU Lookahead Router across layers $L_0 - L_3$ targeting
-/// 2%-15% active parameter execution per token.
+/// Builds an illustrative domain-labelled routing plan from synthetic ratios.
+/// No model inference, lookahead execution, loading or performance measurement occurs.
 pub fn route_manifest(
     manifest: &NexusIrManifest,
     domain: &str,
@@ -1054,7 +1062,7 @@ pub fn route_manifest(
     ];
 
     let plan_description = format!(
-        "CPU Lookahead Router selected {} blocks for domain '{}' ({:.1}% active parameters: {} / {})",
+        "SIMULATION ONLY: {} illustrative blocks for domain '{}' ({:.1}% assumed active parameters: {} / {}); no weights loaded or executed",
         active_blocks.len(),
         normalized_domain,
         active_ratio * 100.0,
@@ -1063,6 +1071,8 @@ pub fn route_manifest(
     );
 
     Ok(RoutingDecision {
+        execution_status: "simulated".to_string(),
+        runtime_verified: false,
         domain: normalized_domain,
         active_parameter_ratio: active_ratio,
         total_parameters: total_params,
@@ -1122,6 +1132,11 @@ mod tests {
         assert!(!json_str.contains("architecture_profile"));
 
         let res = route_manifest(&manifest, "coding").unwrap();
+        assert_eq!(res.execution_status, "simulated");
+        assert!(!res.runtime_verified);
+        assert!(res
+            .plan_description
+            .contains("no weights loaded or executed"));
         assert!(res.active_parameter_ratio >= 0.02 && res.active_parameter_ratio <= 0.15);
         assert_eq!(res.domain, "coding");
 

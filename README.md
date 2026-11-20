@@ -139,6 +139,7 @@ bash scripts/setup-dev.sh
     --input model.safetensors --output compiled/ --calibrate
 
 nexus-ir inspect model.safetensors --output model.nexus-ir.json
+# Illustrative routing plan only; it does not execute or stream model weights.
 nexus-ir route model.nexus-ir.json --domain coding
 
 nexus-ternary quantize --rows 64 --cols 128 --input w.json --output w.ternary.json
