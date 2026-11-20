@@ -24,6 +24,8 @@
 
 pub mod engine;
 pub mod error;
+pub mod gpu_diagnostic;
+pub mod gpu_model_check;
 pub mod hardware;
 pub mod sampler;
 pub mod server;

@@ -114,32 +114,62 @@ def http_json(url: str, *, body: dict[str, Any] | None = None, timeout: float = 
         return error.code, payload, time.monotonic() - started
 
 
-def chat_request(model: str, prompt: str, *, stream: bool = False) -> dict[str, Any]:
-    return {
+def chat_request(
+    model: str, prompt: str, *, stream: bool = False,
+    options: dict[str, Any] | None = None, think: bool | None = None,
+) -> dict[str, Any]:
+    body = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "stream": stream,
-        "options": {"temperature": 0, "num_predict": 64, "seed": 42},
+        "options": dict(options) if options is not None else {"temperature": 0, "num_predict": 64, "seed": 42},
     }
+    if think is not None:
+        body["think"] = think
+    return body
 
 
-def request_chat(base_url: str, model: str, prompt: str, timeout: float) -> tuple[str, dict[str, Any], float]:
+class ChatResponseError(RuntimeError):
+    """A completed HTTP response that failed validation, retained for diagnosis."""
+
+    def __init__(self, message: str, status: int, payload: Any, elapsed: float) -> None:
+        super().__init__(message)
+        self.status = status
+        self.payload = payload
+        self.elapsed = elapsed
+
+
+def save_chat_error(output: Path, filename: str, test: dict[str, str], exc: Exception) -> None:
+    if isinstance(exc, ChatResponseError):
+        write_json(output / filename, {
+            "request": test, "http_status": exc.status, "response": exc.payload,
+            "elapsed_seconds": round(exc.elapsed, 3), "error": str(exc),
+        })
+
+
+def request_chat(
+    base_url: str, model: str, prompt: str, timeout: float, *,
+    options: dict[str, Any] | None = None, think: bool | None = None,
+) -> tuple[str, dict[str, Any], float]:
     status, payload, elapsed = http_json(
         f"{base_url.rstrip('/')}/api/chat",
-        body=chat_request(model, prompt),
+        body=chat_request(model, prompt, options=options, think=think),
         timeout=timeout,
     )
     if status != 200:
-        raise RuntimeError(f"Ollama chat returned HTTP {status}: {json.dumps(payload, ensure_ascii=False)[:2000]}")
+        raise ChatResponseError(f"Ollama chat returned HTTP {status}: {json.dumps(payload, ensure_ascii=False)[:2000]}", status, payload, elapsed)
     message = payload.get("message") if isinstance(payload, dict) else None
     text = message.get("content") if isinstance(message, dict) else None
     if not isinstance(text, str) or not text.strip():
-        raise RuntimeError(f"Chat response omitted non-empty message.content: {json.dumps(payload, ensure_ascii=False)[:2000]}")
+        raise ChatResponseError(f"Chat response omitted non-empty message.content: {json.dumps(payload, ensure_ascii=False)[:2000]}", status, payload, elapsed)
     return text.strip(), payload, elapsed
 
 
-def request_streaming_chat(base_url: str, model: str, prompt: str, timeout: float) -> tuple[str, list[dict[str, Any]], float]:
-    body = chat_request(model, prompt, stream=True)
+def request_streaming_chat(
+    base_url: str, model: str, prompt: str, timeout: float, *,
+    options: dict[str, Any] | None = None, think: bool | None = None,
+) -> tuple[str, list[dict[str, Any]], float]:
+    body = chat_request(model, prompt, stream=True, options=options, think=think)
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}/api/chat",
         data=json.dumps(body).encode("utf-8"),
@@ -149,27 +179,49 @@ def request_streaming_chat(base_url: str, model: str, prompt: str, timeout: floa
     started = time.monotonic()
     chunks: list[dict[str, Any]] = []
     pieces: list[str] = []
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        if response.status != 200:
-            raise RuntimeError(f"Streaming chat returned HTTP {response.status}")
-        total = 0
-        for raw_line in response:
-            total += len(raw_line)
-            if total > 8 * 1024 * 1024:
-                raise ValueError("Streaming response exceeded 8 MiB test safety limit")
-            line = raw_line.decode("utf-8", errors="replace").strip()
-            if not line:
-                continue
-            payload = json.loads(line)
-            chunks.append(payload)
-            message = payload.get("message")
-            if isinstance(message, dict) and isinstance(message.get("content"), str):
-                pieces.append(message["content"])
-            if payload.get("done") is True:
-                break
+    thinking: list[str] = []
+    done = False
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            if response.status != 200:
+                raise RuntimeError(f"Streaming chat returned HTTP {response.status}")
+            total = 0
+            for raw_line in response:
+                total += len(raw_line)
+                if total > 8 * 1024 * 1024:
+                    raise ValueError("Streaming response exceeded 8 MiB test safety limit")
+                line = raw_line.decode("utf-8", errors="replace").strip()
+                if not line:
+                    continue
+                payload = json.loads(line)
+                if not isinstance(payload, dict):
+                    raise RuntimeError("Streaming chat returned a non-object NDJSON chunk")
+                chunks.append(payload)
+                if payload.get("error"):
+                    raise RuntimeError(f"Streaming chat returned an error chunk: {json.dumps(payload, ensure_ascii=False)[:2000]}")
+                message = payload.get("message")
+                if isinstance(message, dict):
+                    if isinstance(message.get("content"), str):
+                        pieces.append(message["content"])
+                    if isinstance(message.get("thinking"), str):
+                        thinking.append(message["thinking"])
+                if payload.get("done") is True:
+                    done = True
+                    break
+    except urllib.error.HTTPError as error:
+        detail = error.read(1024 * 1024).decode("utf-8", errors="replace")
+        raise RuntimeError(f"Streaming chat returned HTTP {error.code}: {detail[:2000]}") from error
     text = "".join(pieces).strip()
-    if not chunks or not text:
-        raise RuntimeError("Streaming Ollama response had no content chunks")
+    if not done:
+        raise RuntimeError("Streaming Ollama response ended without a done=true chunk")
+    if not text:
+        # A reasoning model may use its entire generation budget in `thinking`
+        # without ever returning final message.content. Include terminal evidence.
+        raise RuntimeError(
+            "Streaming Ollama response had no content; "
+            f"terminal chunk: {json.dumps(chunks[-1], ensure_ascii=False)[:2000]}; "
+            f"thinking preview: {''.join(thinking)[:2000]}"
+        )
     return text, chunks, time.monotonic() - started
 
 
@@ -258,13 +310,30 @@ def main() -> int:
     parser.add_argument("--output-dir", required=True, help="Directory for converted model, JSON results and logs")
     parser.add_argument("--timeout", type=int, default=180, help="Per-generation request/command timeout in seconds")
     parser.add_argument("--compile-timeout", type=int, default=1800, help="Conversion timeout in seconds (default: 1800)")
+    parser.add_argument("--ollama-context", type=int, default=4096, help="Requested Ollama context tokens for direct and middleware runs (default: 4096); not applied to native runtime")
+    parser.add_argument("--ollama-threads", type=int, help="Requested Ollama CPU threads; omit to let Ollama decide")
+    parser.add_argument("--ollama-think", choices=["auto", "off"], default="auto", help="Request thinking off or leave the model default; not applied to native runtime")
+    parser.add_argument("--max-tokens", type=int, default=64, help="Requested output-token limit on all paths (1-4096; default: 64)")
+    parser.add_argument("--native-ram-budget-mb", type=int, help="Native runtime tier-planning budget in MiB, not a hard process memory limit")
     parser.add_argument("--direct-only", action="store_true", help="Collect direct Ollama baseline only; mark Nexus-dependent paths blocked")
+    parser.add_argument("--skip-native", action="store_true", help="Collect direct, middleware and model inspection without native conversion or inference")
     args = parser.parse_args()
     if not args.model.strip() or args.model != args.model.strip():
         parser.error("--model must be a non-empty exact tag without surrounding whitespace")
     if args.timeout <= 0 or args.compile_timeout <= 0:
         parser.error("timeouts must be positive numbers of seconds")
+    if args.ollama_context <= 0 or (args.ollama_threads is not None and args.ollama_threads <= 0):
+        parser.error("Ollama context and thread counts must be positive")
+    if not 1 <= args.max_tokens <= 4096:
+        parser.error("--max-tokens must be between 1 and 4096")
+    if args.native_ram_budget_mb is not None and args.native_ram_budget_mb < 0:
+        parser.error("--native-ram-budget-mb must be nonnegative")
     args.ollama_url = normalize_base_url(args.ollama_url)
+    common_options = {"temperature": 0, "num_predict": args.max_tokens, "seed": 42}
+    ollama_options = {**common_options, "num_ctx": args.ollama_context}
+    if args.ollama_threads is not None:
+        ollama_options["num_thread"] = args.ollama_threads
+    think = False if args.ollama_think == "off" else None
 
     output = Path(args.output_dir).resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -276,8 +345,8 @@ def main() -> int:
         "model": args.model,
         "ollama_url": args.ollama_url,
         "conversion_policy": args.policy,
-        "requested_generation": {"temperature": 0, "max_tokens": 64, "seed": 42},
-        "generation_note": "Requested options only; effective server defaults and prompt templates may differ between paths.",
+        "requested_generation": {"ollama_options": ollama_options, "ollama_think": args.ollama_think, "native_options": common_options, "native_ram_budget_mb": args.native_ram_budget_mb},
+        "generation_note": "Requested options only; Ollama context/threads/thinking do not configure the native runtime. Effective defaults, GPU placement and prompt templates can differ; tiering budget is not a hard memory limit.",
         "checks": checks,
         "artifacts": {},
         "note": "No model is downloaded by this test. The specified local Ollama model is used as-is.",
@@ -329,17 +398,18 @@ def main() -> int:
         # Save the exact requested chat bodies, including options, alongside the
         # returned payloads; effective server settings and templates can differ.
         write_json(output / "chat-request-plan.json", {
-            test["name"]: chat_request(args.model, test["prompt"]) for test in PROMPTS
+            test["name"]: chat_request(args.model, test["prompt"], options=ollama_options, think=think) for test in PROMPTS
         })
         # Ask the cached model directly before testing NEXUS middleware. This is
         # the local baseline for the same prompts used in the other paths.
         for test in PROMPTS:
             try:
-                text, payload, elapsed = request_chat(args.ollama_url, args.model, test["prompt"], args.timeout)
+                text, payload, elapsed = request_chat(args.ollama_url, args.model, test["prompt"], args.timeout, options=ollama_options, think=think)
                 ok = exact_response(text, test["expected"])
                 write_json(output / f"ollama-direct-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
                 append_check(checks, f"ollama_direct_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
             except Exception as exc:
+                save_chat_error(output, f"ollama-direct-{test['name']}.json", test, exc)
                 append_check(checks, f"ollama_direct_{test['name']}", "failed", error=str(exc))
         # A wrong direct answer is a real failure, but must not suppress
         # independent middleware and converted-model diagnostics.
@@ -404,23 +474,27 @@ def main() -> int:
 
         for test in PROMPTS:
             try:
-                text, payload, elapsed = request_chat(proxy_base, args.model, test["prompt"], args.timeout)
+                text, payload, elapsed = request_chat(proxy_base, args.model, test["prompt"], args.timeout, options=ollama_options, think=think)
                 ok = exact_response(text, test["expected"])
                 write_json(output / f"middleware-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
                 append_check(checks, f"middleware_chat_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
             except Exception as exc:
+                save_chat_error(output, f"middleware-{test['name']}.json", test, exc)
                 append_check(checks, f"middleware_chat_{test['name']}", "failed", error=str(exc))
 
         stream_prompt = PROMPTS[0]
         try:
-            text, chunks, elapsed = request_streaming_chat(proxy_base, args.model, stream_prompt["prompt"], args.timeout)
+            text, chunks, elapsed = request_streaming_chat(proxy_base, args.model, stream_prompt["prompt"], args.timeout, options=ollama_options, think=think)
             stream_ok = exact_response(text, stream_prompt["expected"])
             write_json(output / "middleware-streaming-exact-marker.json", {"request": stream_prompt, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, stream_prompt["expected"]), "exact_response_match": stream_ok})
             append_check(checks, "middleware_streaming_ndjson", "passed" if stream_ok else "failed", chunk_count=len(chunks), response=text, elapsed_seconds=round(elapsed, 3), expected_marker=stream_prompt["expected"])
         except Exception as exc:
             append_check(checks, "middleware_streaming_ndjson", "failed", error=str(exc))
 
-        missing_native = [name for name, path in (("nexus-ollama", compiler_bin), ("nexus-runtime", runtime_bin)) if path is None]
+        required_native = [("nexus-ollama", compiler_bin)]
+        if not args.skip_native:
+            required_native.append(("nexus-runtime", runtime_bin))
+        missing_native = [name for name, path in required_native if path is None]
         if missing_native:
             append_check(checks, "required_native_binaries", "blocked", missing=missing_native)
             failed = any(check["status"] == "failed" for check in checks)
@@ -458,6 +532,11 @@ def main() -> int:
         if not inspect_ok:
             report["status"] = "failed"
             return finish(report, output, 1)
+        if args.skip_native:
+            append_check(checks, "native_validation", "skipped", reason="Native conversion and inference omitted by --skip-native.")
+            failed = any(check["status"] == "failed" for check in checks)
+            report["status"] = "failed" if failed else "blocked"
+            return finish(report, output, 1 if failed else 2)
 
         # Compile the already-downloaded Ollama store model to `.nexus` with
         # digest verification; do not alter Ollama's own store.
@@ -501,7 +580,9 @@ def main() -> int:
         # finite generated output, non-empty generation and the same easy answer
         # exact answers as the live Ollama baseline/middleware checks.
         for test in PROMPTS:
-            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--max-tokens", "64", "--temp", "0", "--seed", "42", "--json"]
+            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--max-tokens", str(args.max_tokens), "--temp", "0", "--seed", "42", "--json"]
+            if args.native_ram_budget_mb is not None:
+                command.extend(["--ram-budget-mb", str(args.native_ram_budget_mb)])
             code, generated = run_logged(f"nexus-runtime-{test['name']}", command, output, timeout=args.timeout * 4)
             try:
                 payload = json.loads(generated)
@@ -519,7 +600,9 @@ def main() -> int:
         # path. This is an independent smoke check, not a parity comparison:
         # the embedded templates and effective sampling options can differ.
         for test in PROMPTS:
-            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--chat", "--max-tokens", "64", "--temp", "0", "--seed", "42", "--json"]
+            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--chat", "--max-tokens", str(args.max_tokens), "--temp", "0", "--seed", "42", "--json"]
+            if args.native_ram_budget_mb is not None:
+                command.extend(["--ram-budget-mb", str(args.native_ram_budget_mb)])
             code, generated = run_logged(f"nexus-runtime-chat-{test['name']}", command, output, timeout=args.timeout * 4)
             try:
                 payload = json.loads(generated)
@@ -537,9 +620,12 @@ def main() -> int:
         # Ollama-compatible HTTP server as well as its CLI.
         runtime_model_ref = nexus_path.stem
         runtime_port = free_port()
+        runtime_command = [str(runtime_bin), "serve", "--models-dir", str(converted_dir), "--host", "127.0.0.1", "--port", str(runtime_port)]
+        if args.native_ram_budget_mb is not None:
+            runtime_command.extend(["--ram-budget-mb", str(args.native_ram_budget_mb)])
         with runtime_log.open("w", encoding="utf-8") as stream:
             runtime_server = subprocess.Popen(
-                [str(runtime_bin), "serve", "--models-dir", str(converted_dir), "--host", "127.0.0.1", "--port", str(runtime_port)],
+                runtime_command,
                 cwd=ROOT,
                 env=diagnostic_env(),
                 stdout=stream,
@@ -577,15 +663,16 @@ def main() -> int:
                 append_check(checks, "converted_runtime_api_tags", "failed", error=str(exc))
             for test in PROMPTS:
                 try:
-                    text, payload, elapsed = request_chat(runtime_base, runtime_model_ref, test["prompt"], args.timeout)
+                    text, payload, elapsed = request_chat(runtime_base, runtime_model_ref, test["prompt"], args.timeout, options=common_options)
                     ok = exact_response(text, test["expected"])
                     write_json(output / f"converted-runtime-http-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
                     append_check(checks, f"converted_runtime_http_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
                 except Exception as exc:
+                    save_chat_error(output, f"converted-runtime-http-{test['name']}.json", test, exc)
                     append_check(checks, f"converted_runtime_http_{test['name']}", "failed", error=str(exc))
             try:
                 stream_test = PROMPTS[0]
-                text, chunks, elapsed = request_streaming_chat(runtime_base, runtime_model_ref, stream_test["prompt"], args.timeout)
+                text, chunks, elapsed = request_streaming_chat(runtime_base, runtime_model_ref, stream_test["prompt"], args.timeout, options=common_options)
                 ok = exact_response(text, stream_test["expected"])
                 write_json(output / "converted-runtime-http-stream.json", {"request": stream_test, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, stream_test["expected"]), "exact_response_match": ok})
                 append_check(checks, "converted_runtime_http_streaming", "passed" if ok else "failed", response=text, chunk_count=len(chunks), expected_marker=stream_test["expected"], elapsed_seconds=round(elapsed, 3))

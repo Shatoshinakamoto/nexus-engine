@@ -258,6 +258,30 @@ quality results, memory/thermal observations, achieved tok/s and the user's goal
 Keep reports local by default; make benchmark generation resource-intensive only
 after explicit consent and allow cancellation/idle scheduling.
 
+**Current incremental measurement:** `scripts/benchmark-native.py` can run
+repeated fixed-workload CPU measurements with warmups, a user target and a local
+partial report. It can select the fastest of explicitly supplied converted
+files with matching declared source and matching token IDs on a single prompt;
+this is not general quality validation. It does not tune runtime settings,
+enforce a resource cap, implement GPU model inference, or replace the
+comparative runner.
+
+**GPU execution prerequisites:** distinguish adapter enumeration from usable
+compute devices and actual execution. An opt-in per-adapter WGPU diagnostic
+now checks standalone ternary and Q8 kernels against CPU, and a separate opt-in
+check shards rows of an actual Q8 model tensor across selected adapters. These
+are not full inference or proof of parallel execution on distinct physical GPUs.
+Implement and validate full model kernels,
+quantized tensor formats and synchronization on a real supported backend before
+claiming GPU support. Multi-GPU requires explicit per-device placement/scheduling,
+separate memory budgets, transfer and synchronization handling, CPU fallback or
+clear failure, and per-device evidence. Mixed NVIDIA/AMD systems may expose
+multiple API adapters for the same device; cross-vendor transport and peer access
+must be detected rather than presumed. Validate outputs against the CPU path and
+measure utilization and throughput on each device; never sum VRAM and call the
+result a shared pool. Adapter inventory or a planned layer split alone is not
+multi-GPU inference.
+
 **Delivery slices**
 
 - First extend the existing baseline runner to capture trustworthy live

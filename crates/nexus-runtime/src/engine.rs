@@ -241,6 +241,23 @@ impl NexusEngine {
         );
 
         let arch = &file.manifest().architecture;
+        if arch.family == "gemma4" {
+            return Err(RuntimeError::Format(
+                "Gemma 4 native inference is not supported: per-layer sliding/global attention geometry and model semantics are not implemented".into(),
+            ));
+        }
+        if arch.family == "qwen3moe" || arch.family == "qwen3" {
+            for layer in &file.manifest().layers {
+                for role in ["q_norm", "k_norm"] {
+                    if !layer.tensors.contains_key(role) {
+                        return Err(RuntimeError::Format(format!(
+                            "{} layer {} missing required {role}; recompile the model with a compiler that maps Q/K norms",
+                            arch.family, layer.index
+                        )));
+                    }
+                }
+            }
+        }
         if arch.hidden_size == 0 || arch.vocab_size == 0 {
             return Err(RuntimeError::Format(format!(
                 "invalid model dimensions: hidden_size={}, vocab_size={}",
@@ -275,7 +292,7 @@ impl NexusEngine {
 
         let mut ssm_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
-            for role in ["attn_norm", "ffn_norm", "ssm_norm"] {
+            for role in ["attn_norm", "ffn_norm", "ssm_norm", "q_norm", "k_norm"] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
                         norm_cache.insert(tname.clone(), file.read_tensor_f32(tname)?);
@@ -506,6 +523,15 @@ impl NexusEngine {
         matvec_tensor(&self.file, require_role(layer, "q_proj")?, norm_buf, &mut q)?;
         matvec_tensor(&self.file, require_role(layer, "k_proj")?, norm_buf, &mut k)?;
         matvec_tensor(&self.file, require_role(layer, "v_proj")?, norm_buf, &mut v)?;
+
+        // Some architectures (including Qwen3-MoE) apply RMSNorm independently
+        // to each query/key head before rotary position encoding.
+        if let Some(name) = layer.tensors.get("q_norm") {
+            normalize_attention_heads(&mut q, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
+        }
+        if let Some(name) = layer.tensors.get("k_norm") {
+            normalize_attention_heads(&mut k, head_dim, self.get_norm(name)?, arch.rms_norm_eps)?;
+        }
 
         if let Some(factors) = self.rope_factors.as_deref() {
             rope_inplace_with_factors(
@@ -913,6 +939,28 @@ impl NexusEngine {
     }
 }
 
+/// Apply the same RMSNorm weight vector to each independent attention head.
+fn normalize_attention_heads(
+    values: &mut [f32],
+    head_dim: usize,
+    weight: &[f32],
+    eps: f32,
+) -> Result<()> {
+    if head_dim == 0 || values.len().checked_rem(head_dim) != Some(0) || weight.len() != head_dim {
+        return Err(RuntimeError::Format(format!(
+            "invalid attention head norm dimensions: values={}, head_dim={head_dim}, weight={}",
+            values.len(),
+            weight.len()
+        )));
+    }
+    let mut normalized = vec![0.0_f32; head_dim];
+    for head in values.chunks_mut(head_dim) {
+        rmsnorm(head, weight, eps, &mut normalized)?;
+        head.copy_from_slice(&normalized);
+    }
+    Ok(())
+}
+
 /// Zero-copy matrix-vector product `out = W * x` dispatching across all 5 `.nexus`
 /// tensor dtypes directly against `memmap2` slices.
 ///
@@ -958,8 +1006,9 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
                     raw.len()
                 )));
             }
+            // The length check above guarantees every chunk has four bytes.
             let weights_f32: Vec<f32> = raw
-                .chunks_exact(4)
+                .chunks(4)
                 .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect();
             matvec_f32(rows, cols, &weights_f32, x, out)?;
@@ -1023,7 +1072,8 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
             let slice = raw
                 .get(start..start + row_bytes)
                 .ok_or_else(|| RuntimeError::Format("F32 embedding row out of bounds".into()))?;
-            for (dst, chunk) in out.iter_mut().zip(slice.chunks_exact(4)) {
+            // The selected row is exactly cols * 4 bytes long.
+            for (dst, chunk) in out.iter_mut().zip(slice.chunks(4)) {
                 *dst = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             }
         }
@@ -1038,7 +1088,8 @@ pub fn embed_lookup(nf: &NexusFile, token_id: u32, out: &mut [f32]) -> Result<()
             let slice = raw
                 .get(start..start + row_bytes)
                 .ok_or_else(|| RuntimeError::Format("F16 embedding row out of bounds".into()))?;
-            for (dst, chunk) in out.iter_mut().zip(slice.chunks_exact(2)) {
+            // The selected row is exactly cols * 2 bytes long.
+            for (dst, chunk) in out.iter_mut().zip(slice.chunks(2)) {
                 *dst = f16_to_f32(u16::from_le_bytes([chunk[0], chunk[1]]));
             }
         }
@@ -1191,4 +1242,27 @@ fn load_ssm_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<Own
         d_state,
         dt_rank,
     })
+}
+
+#[cfg(test)]
+mod attention_head_norm_tests {
+    use super::normalize_attention_heads;
+
+    #[test]
+    fn norms_are_applied_separately_to_each_head() {
+        let mut values = vec![3.0, 4.0, 0.0, 10.0];
+        normalize_attention_heads(&mut values, 2, &[2.0, 0.5], 1e-5).unwrap();
+        let expected = [
+            3.0 * 2.0 / (12.5_f32 + 1e-5).sqrt(),
+            4.0 * 0.5 / (12.5_f32 + 1e-5).sqrt(),
+            0.0,
+            5.0 / (50.0_f32 + 1e-5).sqrt(),
+        ];
+        for (actual, reference) in values.iter().zip(expected) {
+            assert!((actual - reference).abs() < 1e-6);
+        }
+        assert!(normalize_attention_heads(&mut values, 0, &[], 1e-5).is_err());
+        assert!(normalize_attention_heads(&mut values, 3, &[1.0; 3], 1e-5).is_err());
+        assert!(normalize_attention_heads(&mut values, 2, &[1.0], 1e-5).is_err());
+    }
 }

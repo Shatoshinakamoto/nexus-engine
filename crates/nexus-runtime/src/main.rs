@@ -89,6 +89,24 @@ enum Commands {
         ram_budget_mb: Option<u64>,
     },
 
+    /// Enumerate adapters and run a strict tiny GPU kernel parity test (not model inference).
+    GpuTest,
+
+    /// Compare Q8 model-tensor row shards on selected GPUs against CPU (not model inference).
+    GpuQ8ModelTest {
+        /// Existing .nexus file, opened read-only.
+        model: PathBuf,
+        /// Canonical name of a two-dimensional Q8_0 tensor.
+        #[arg(long)]
+        tensor: String,
+        /// WGPU adapter index in this invocation; repeat for each shard.
+        #[arg(long, required = true)]
+        adapter: Vec<usize>,
+        /// Initial tensor rows to check (1-1024 and at least one per adapter).
+        #[arg(long, default_value_t = 64)]
+        rows: usize,
+    },
+
     /// Benchmark genuine TTFT, throughput (tok/s), active parameter ratio, and memory state.
     Bench {
         /// Path to the compiled `.nexus` model file.
@@ -212,6 +230,33 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             .await
         }
 
+        Commands::GpuTest => {
+            let report = nexus_runtime::gpu_diagnostic::run_gpu_diagnostic()
+                .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            if report.status != "passed" {
+                return Err(nexus_runtime::RuntimeError::InvalidInput(format!(
+                    "GPU diagnostic did not pass: {}",
+                    report.status
+                )));
+            }
+            Ok(())
+        }
+
+        Commands::GpuQ8ModelTest {
+            model,
+            tensor,
+            adapter,
+            rows,
+        } => {
+            let report = nexus_runtime::gpu_model_check::check_q8_model_tensor(
+                &model, &tensor, &adapter, rows,
+            )
+            .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
+
         Commands::Bench {
             model,
             tokens,
@@ -235,8 +280,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let tier = engine.tier_plan();
             let hw = engine.hardware();
 
+            let mut prompt_token_ids = engine.tokenizer().encode(&prompt, true);
+            if prompt_token_ids.is_empty() {
+                prompt_token_ids.push(engine.tokenizer().bos_token_id().unwrap_or(0));
+            }
             let report = serde_json::json!({
                 "model": model.display().to_string(),
+                "source_digest": m.source.digest,
                 "architecture_kind": format!("{:?}", m.architecture.kind),
                 "family": m.architecture.family,
                 "quant_policy": m.source.quant_policy,
@@ -251,7 +301,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "simd": hw.active_simd,
                 "cpu_logical_cores": hw.cpu_logical_cores,
                 "prompt_tokens": res.prompt_tokens,
+                "prompt_token_ids": prompt_token_ids,
                 "generated_tokens": res.generated_tokens,
+                "generated_token_ids": res.token_ids,
+                "finish_reason": res.finish_reason,
+                "execution_backend": "cpu",
+                "tier_plan_is_advisory": true,
                 "ttft_ms": res.ttft_ms,
                 "total_ms": res.total_ms,
                 "tokens_per_sec": res.tokens_per_sec,

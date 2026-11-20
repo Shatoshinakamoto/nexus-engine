@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use thiserror::Error;
 
+pub mod gpu_q8;
 pub mod grouped;
 pub mod ops;
 pub mod simd;
@@ -403,7 +404,8 @@ impl QuantizedTernaryMatrix {
         y
     }
 
-    /// WGPU compute pipeline execution with automatic CPU fallback if unsupported.
+    /// WGPU compute pipeline execution on the default adapter. The higher-level
+    /// [`Self::matmul`] may fall back to CPU; this method returns errors instead.
     pub fn matmul_wgpu(&self, x: &[f32]) -> Result<Vec<f32>, String> {
         let instance = wgpu::Instance::default();
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -412,6 +414,53 @@ impl QuantizedTernaryMatrix {
             force_fallback_adapter: false,
         }))
         .ok_or_else(|| "No compatible WGPU adapter found".to_string())?;
+        self.matmul_wgpu_on_adapter(x, &adapter)
+    }
+
+    /// Runs the ternary matvec on exactly the provided WGPU adapter, without CPU fallback.
+    /// This kernel uses one global scale and is not the native model runtime's
+    /// grouped-ternary implementation. It does not establish model GPU support.
+    pub fn matmul_wgpu_on_adapter(
+        &self,
+        x: &[f32],
+        adapter: &wgpu::Adapter,
+    ) -> Result<Vec<f32>, String> {
+        let elements = self
+            .rows
+            .checked_mul(self.cols)
+            .ok_or("Matrix size overflow")?;
+        if self.rows == 0 || self.cols == 0 || x.len() != self.cols {
+            return Err("Invalid matrix or input dimensions".to_string());
+        }
+        // WGSL indexing uses u32, including the flattened row offset.
+        if elements > u32::MAX as usize {
+            return Err("Matrix exceeds GPU u32 indexing limit".to_string());
+        }
+        let packed_len = elements.div_ceil(4);
+        if self.packed_bytes.len() != packed_len
+            || !self.alpha.is_finite()
+            || !(self.alpha as f32).is_finite()
+        {
+            return Err("Invalid packed matrix or scale".to_string());
+        }
+        let limits = adapter.limits();
+        let packed_size = packed_len
+            .div_ceil(4)
+            .checked_mul(4)
+            .ok_or("Packed size overflow")?;
+        let input_size = self.cols.checked_mul(4).ok_or("Input size overflow")?;
+        let output_size = self.rows.checked_mul(4).ok_or("Output size overflow")?;
+        let max_buffer = limits
+            .max_buffer_size
+            .min(u64::from(limits.max_storage_buffer_binding_size));
+        if [packed_size, input_size, output_size]
+            .iter()
+            .any(|&n| n as u64 > max_buffer)
+            || (self.rows as u64).div_ceil(64)
+                > u64::from(limits.max_compute_workgroups_per_dimension)
+        {
+            return Err("Matrix exceeds GPU buffer or dispatch limits".to_string());
+        }
 
         let (device, queue) = pollster::block_on(adapter.request_device(
             &wgpu::DeviceDescriptor {
@@ -422,6 +471,18 @@ impl QuantizedTernaryMatrix {
             None,
         ))
         .map_err(|e| format!("WGPU request_device failed: {}", e))?;
+        let device_limits = device.limits();
+        let max_buffer = device_limits
+            .max_buffer_size
+            .min(u64::from(device_limits.max_storage_buffer_binding_size));
+        if [packed_size, input_size, output_size]
+            .iter()
+            .any(|&n| n as u64 > max_buffer)
+            || (self.rows as u64).div_ceil(64)
+                > u64::from(device_limits.max_compute_workgroups_per_dimension)
+        {
+            return Err("Matrix exceeds requested device limits".to_string());
+        }
 
         // Prepare WGSL Shader
         let shader_code = r#"

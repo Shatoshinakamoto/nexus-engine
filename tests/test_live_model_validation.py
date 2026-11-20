@@ -131,6 +131,44 @@ class MarkerAssertionTests(unittest.TestCase):
             self.assertIn("? and café", raw.getvalue().decode("cp1252"))
 
 
+class StreamingEvidenceTests(unittest.TestCase):
+    def response(self, *chunks: dict) -> mock.MagicMock:
+        result = mock.MagicMock()
+        result.status = 200
+        result.__enter__.return_value = result
+        result.__iter__.return_value = iter(json.dumps(chunk).encode("utf-8") + b"\n" for chunk in chunks)
+        return result
+
+    def test_ndjson_error_chunk_is_not_reported_as_missing_content(self) -> None:
+        response = self.response({"error": {"message": "missing expert"}})
+        with mock.patch.object(RUNNER.urllib.request, "urlopen", return_value=response):
+            with self.assertRaisesRegex(RuntimeError, "missing expert"):
+                RUNNER.request_streaming_chat("http://example", "model", "test", 1)
+
+    def test_stream_http_error_preserves_response_body(self) -> None:
+        error = RUNNER.urllib.error.HTTPError("http://example", 500, "failure", {}, io.BytesIO(b"out of memory"))
+        with mock.patch.object(RUNNER.urllib.request, "urlopen", side_effect=error):
+            with self.assertRaisesRegex(RuntimeError, "HTTP 500: out of memory"):
+                RUNNER.request_streaming_chat("http://example", "model", "test", 1)
+
+    def test_incomplete_or_thinking_only_streams_fail_with_evidence(self) -> None:
+        incomplete = self.response({"message": {"content": "answer"}, "done": False})
+        with mock.patch.object(RUNNER.urllib.request, "urlopen", return_value=incomplete):
+            with self.assertRaisesRegex(RuntimeError, "without a done=true"):
+                RUNNER.request_streaming_chat("http://example", "model", "test", 1)
+        thinking = self.response({"message": {"thinking": "reasoning"}, "done": False}, {"done": True, "done_reason": "length"})
+        with mock.patch.object(RUNNER.urllib.request, "urlopen", return_value=thinking):
+            with self.assertRaisesRegex(RuntimeError, 'length.*reasoning'):
+                RUNNER.request_streaming_chat("http://example", "model", "test", 1)
+
+    def test_stream_with_done_and_content_succeeds(self) -> None:
+        response = self.response({"message": {"content": "hel"}, "done": False}, {"message": {"content": "lo"}, "done": True})
+        with mock.patch.object(RUNNER.urllib.request, "urlopen", return_value=response):
+            text, chunks, _ = RUNNER.request_streaming_chat("http://example", "model", "test", 1)
+        self.assertEqual(text, "hello")
+        self.assertEqual(len(chunks), 2)
+
+
 class DebugEvidenceTests(unittest.TestCase):
     def test_caught_live_exception_is_saved_with_full_traceback(self) -> None:
         checks: list[dict] = []
@@ -200,6 +238,53 @@ class DebugEvidenceTests(unittest.TestCase):
         self.assertEqual(output[0], output[1])
 
 
+class HardwareSnapshotTests(unittest.TestCase):
+    def test_gpu_diagnostic_requires_fresh_release_binary(self) -> None:
+        runner = mock.Mock()
+        root = Path("test-root")
+        VALIDATOR.run_gpu_kernel_diagnostic(runner, root, root / "out", "python")
+        call = runner.step.call_args
+        self.assertEqual(call.args[0], "gpu-kernel-diagnostic")
+        self.assertEqual(call.args[1][0], "scripts/gpu-kernel-validation.py")
+        self.assertEqual(call.kwargs["needs"], ("cargo-release-build",))
+        self.assertEqual(call.kwargs["executable"], "python")
+        self.assertEqual(Path(call.args[1][2]).parent, root / "target" / "release")
+        self.assertEqual(call.kwargs["report"], root / "out" / "gpu-kernel-diagnostic.json")
+
+    def test_inventory_records_free_space_and_optional_gpu_without_claiming_usage(self) -> None:
+        result = SimpleNamespace(returncode=0, stdout="0, GPU A, 20480, 19000\n1, GPU B, 8192, 7000\n", stderr="")
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(VALIDATOR, "first_command", return_value="nvidia-smi"), mock.patch.object(VALIDATOR.subprocess, "run", return_value=result) as run:
+            snapshot = VALIDATOR.hardware_snapshot(Path(directory))
+        self.assertGreater(snapshot["output_disk"]["total_bytes"], 0)
+        self.assertEqual(snapshot["gpu_probe"]["status"], "captured")
+        self.assertIn("GPU B", snapshot["gpu_probe"]["output"])
+        self.assertIn("does not show", snapshot["gpu_probe"]["note"])
+        self.assertIn("memory.free", run.call_args.args[0][1])
+
+    def test_windows_inventory_preserves_both_display_adapters_without_claiming_compute(self) -> None:
+        display = SimpleNamespace(returncode=0, stdout='[{"Name":"NVIDIA GPU"},{"Name":"AMD GPU"}]', stderr="")
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(VALIDATOR.sys, "platform", "win32"), mock.patch.object(VALIDATOR, "first_command", side_effect=["powershell.exe", None]), mock.patch.object(VALIDATOR.subprocess, "run", return_value=display):
+            snapshot = VALIDATOR.hardware_snapshot(Path(directory))
+        adapters = snapshot["windows_display_adapters"]
+        self.assertEqual(adapters["status"], "captured")
+        self.assertIn("NVIDIA GPU", adapters["output"])
+        self.assertIn("AMD GPU", adapters["output"])
+        self.assertIn("not verified compute", adapters["note"])
+        self.assertEqual(snapshot["gpu_probe"]["status"], "unavailable")
+
+    def test_no_gpu_probe_is_not_a_failed_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(VALIDATOR, "first_command", return_value=None):
+            snapshot = VALIDATOR.hardware_snapshot(Path(directory))
+        self.assertEqual(snapshot["gpu_probe"]["status"], "unavailable")
+
+    @unittest.skipUnless(sys.platform == "win32", "requires Windows GlobalMemoryStatusEx")
+    def test_windows_reports_physical_memory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(VALIDATOR, "first_command", return_value=None):
+            snapshot = VALIDATOR.hardware_snapshot(Path(directory))
+        self.assertGreater(snapshot["physical_memory"]["total_bytes"], 0)
+        self.assertGreater(snapshot["physical_memory"]["available_bytes"], 0)
+
+
 class MultiModelValidationTests(unittest.TestCase):
     def test_selected_models_run_independently_with_separate_artifacts(self) -> None:
         runner = mock.Mock()
@@ -209,6 +294,8 @@ class MultiModelValidationTests(unittest.TestCase):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         VALIDATOR.run_live_model_validations(
             runner, root, "python", models, "http://ollama", "q8_0", "store", 900, 7200,
+            ollama_context=4096, ollama_threads=12, ollama_think="off", max_tokens=256,
+            native_ram_budget_mb=65536, skip_native=True,
         )
         self.assertEqual(runner.step.call_count, 4)
         for index, (call, tag) in enumerate(zip(runner.step.call_args_list, models), 1):
@@ -218,6 +305,9 @@ class MultiModelValidationTests(unittest.TestCase):
             self.assertEqual(command[command.index("--timeout") + 1], "900")
             self.assertEqual(command[command.index("--compile-timeout") + 1], "7200")
             self.assertEqual(command[command.index("--models-dir") + 1], "store")
+            for flag, value in [("--ollama-context", "4096"), ("--ollama-threads", "12"), ("--ollama-think", "off"), ("--max-tokens", "256"), ("--native-ram-budget-mb", "65536")]:
+                self.assertEqual(command[command.index(flag) + 1], value)
+            self.assertIn("--skip-native", command)
             self.assertEqual(call.kwargs["report"], root / "live-model" / f"{index:02d}" / "live-model-validation.json")
             self.assertNotIn("--direct-only", command)
         summary = json.loads((root / "live-model/comparison-summary.json").read_text(encoding="utf-8"))
@@ -267,6 +357,27 @@ class MultiModelValidationTests(unittest.TestCase):
         self.assertEqual(direct.kwargs["body"]["options"], {"temperature": 0, "num_predict": 64, "seed": 42})
         self.assertNotEqual(direct.args[0], middleware.args[0])
 
+    def test_http_request_sends_bounded_context_threads_and_thinking_option(self) -> None:
+        options = {"temperature": 0, "num_predict": 256, "seed": 42, "num_ctx": 4096, "num_thread": 12}
+        with mock.patch.object(RUNNER, "http_json", return_value=(200, {"message": {"content": "42"}}, 0.1)) as http:
+            RUNNER.request_chat("http://ollama", "test:1b", "prompt", 10, options=options, think=False)
+            RUNNER.request_chat("http://proxy", "test:1b", "prompt", 10, options=options, think=False)
+        self.assertEqual(http.call_args_list[0].kwargs["body"], http.call_args_list[1].kwargs["body"])
+        self.assertEqual(http.call_args.kwargs["body"]["options"], options)
+        self.assertIs(http.call_args.kwargs["body"]["think"], False)
+        self.assertNotIn("think", RUNNER.chat_request("test", "prompt"))
+
+    def test_failed_chat_response_can_be_saved_in_full(self) -> None:
+        payload = {"message": {"content": "", "thinking": "reasoning " * 500}, "done_reason": "length"}
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(RUNNER, "http_json", return_value=(200, payload, 1.5)):
+            with self.assertRaises(RUNNER.ChatResponseError) as error:
+                RUNNER.request_chat("http://ollama", "test", "prompt", 5)
+            RUNNER.save_chat_error(Path(directory), "failed.json", RUNNER.PROMPTS[0], error.exception)
+            saved = json.loads((Path(directory) / "failed.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["response"], payload)
+        self.assertEqual(saved["http_status"], 200)
+        self.assertEqual(saved["elapsed_seconds"], 1.5)
+
     def test_comparison_distinguishes_matching_wrong_answer_from_missing(self) -> None:
         checks = [
             {"name": "ollama_direct_simple_arithmetic", "status": "failed", "response": "142", "elapsed_seconds": 1.0},
@@ -284,6 +395,10 @@ class MultiModelValidationTests(unittest.TestCase):
             ["--additional-model", "codestral:22b", "--additional-model", "CODESTRAL:22B"],
             ["--additional-model", " codestral:22b"],
             ["--live-model-compile-timeout", "0"],
+            ["--live-ollama-context", "0"],
+            ["--live-ollama-threads", "-1"],
+            ["--live-model-max-tokens", "4097"],
+            ["--live-native-ram-budget-mb", "-1"],
         ]
         for args in cases:
             with self.subTest(args=args), mock.patch.object(sys, "argv", ["validator", *args]), contextlib.redirect_stderr(io.StringIO()):
@@ -292,7 +407,7 @@ class MultiModelValidationTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
 
     def test_direct_only_collects_baseline_and_marks_nexus_unavailable(self) -> None:
-        def chat(base: str, model: str, prompt: str, timeout: float) -> tuple[str, dict, float]:
+        def chat(base: str, model: str, prompt: str, timeout: float, **kwargs: object) -> tuple[str, dict, float]:
             expected = next(test["expected"] for test in RUNNER.PROMPTS if test["prompt"] == prompt)
             return expected, {"message": {"content": expected}}, 0.01
 
@@ -315,7 +430,7 @@ class MultiModelValidationTests(unittest.TestCase):
         process = mock.Mock()
         process.poll.return_value = None
 
-        def chat(base: str, model: str, prompt: str, timeout: float) -> tuple[str, dict, float]:
+        def chat(base: str, model: str, prompt: str, timeout: float, **kwargs: object) -> tuple[str, dict, float]:
             expected = next(test["expected"] for test in RUNNER.PROMPTS if test["prompt"] == prompt)
             return expected, {"message": {"content": expected}}, 0.01
 
@@ -339,6 +454,42 @@ class MultiModelValidationTests(unittest.TestCase):
         checks = {row["name"]: row["status"] for row in report["checks"]}
         self.assertEqual(checks["middleware_chat_exact_marker"], "passed")
         self.assertEqual(checks["required_native_binaries"], "blocked")
+
+    def test_skip_native_runs_direct_and_middleware_with_requested_options(self) -> None:
+        process = mock.Mock()
+        process.poll.return_value = None
+
+        def chat(base: str, model: str, prompt: str, timeout: float, **kwargs: object) -> tuple[str, dict, float]:
+            expected = next(test["expected"] for test in RUNNER.PROMPTS if test["prompt"] == prompt)
+            return expected, {"message": {"content": expected}}, 0.01
+
+        def http(url: str, **kwargs: object) -> tuple[int, dict, float]:
+            return (200, {"status": "ok"}, 0.01) if url.endswith("/health") else (200, {"models": [{"name": RUNNER.MODEL_TAG}]}, 0.01)
+
+        with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(sys, "argv", ["runner", "--output-dir", directory, "--skip-native", "--ollama-context", "4096", "--ollama-threads", "12", "--ollama-think", "off", "--max-tokens", "256"]))
+            stack.enter_context(mock.patch.object(RUNNER, "choose_binary", side_effect=lambda name: Path(name)))
+            stack.enter_context(mock.patch.object(RUNNER, "http_json", side_effect=http))
+            requests = stack.enter_context(mock.patch.object(RUNNER, "request_chat", side_effect=chat))
+            stream = stack.enter_context(mock.patch.object(RUNNER, "request_streaming_chat", return_value=("NEXUS_LIVE_OK_7319", [{"done": True}], 0.01)))
+            compiler = stack.enter_context(mock.patch.object(RUNNER, "run_logged", return_value=(0, json.dumps({"kind": "ollama_model", "layer_count": 1, "tensor_count": 1}))))
+            stack.enter_context(mock.patch.object(RUNNER, "free_port", return_value=15001))
+            stack.enter_context(mock.patch.object(RUNNER.subprocess, "Popen", return_value=process))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(RUNNER.main(), 2)
+            report = json.loads((Path(directory) / "live-model-validation.json").read_text(encoding="utf-8"))
+            request_plan = json.loads((Path(directory) / "chat-request-plan.json").read_text(encoding="utf-8"))
+        self.assertEqual(requests.call_count, 2 * len(RUNNER.PROMPTS))
+        compiler.assert_called_once()
+        self.assertEqual(compiler.call_args.args[0], "nexus-model-inspect")
+        expected = {"temperature": 0, "num_predict": 256, "seed": 42, "num_ctx": 4096, "num_thread": 12}
+        for call in [*requests.call_args_list, *stream.call_args_list]:
+            self.assertEqual(call.kwargs["options"], expected)
+            self.assertIs(call.kwargs["think"], False)
+        self.assertEqual(request_plan["exact_marker"]["options"], expected)
+        self.assertIs(request_plan["exact_marker"]["think"], False)
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(next(c for c in report["checks"] if c["name"] == "native_validation")["status"], "skipped")
 
     def test_missing_tag_is_blocked_without_chat_or_model_pull(self) -> None:
         with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
@@ -407,7 +558,7 @@ class LiveRunnerContinuationTests(unittest.TestCase):
                 return 200, {"models": [{"name": "llama3.2_1b-q8_0"}]}, 0.01
             return 200, {"models": [{"name": RUNNER.MODEL_TAG}]}, 0.01
 
-        def chat(base: str, model: str, prompt: str, timeout: float) -> tuple[str, dict, float]:
+        def chat(base: str, model: str, prompt: str, timeout: float, **kwargs: object) -> tuple[str, dict, float]:
             text = "142" if "11434" in base and "19 + 23" in prompt else (
                 "42" if "19 + 23" in prompt else "14" if "sum(x * x" in prompt else "NEXUS_LIVE_OK_7319"
             )
@@ -428,14 +579,14 @@ class LiveRunnerContinuationTests(unittest.TestCase):
             return 0, json.dumps({"text": text, "generated_tokens": 1})
 
         with tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
-            stack.enter_context(mock.patch.object(sys, "argv", ["runner", "--output-dir", directory]))
+            stack.enter_context(mock.patch.object(sys, "argv", ["runner", "--output-dir", directory, "--max-tokens", "128", "--native-ram-budget-mb", "65536"]))
             stack.enter_context(mock.patch.object(RUNNER, "choose_binary", side_effect=lambda name: Path(name)))
             stack.enter_context(mock.patch.object(RUNNER, "http_json", side_effect=http_json))
-            stack.enter_context(mock.patch.object(RUNNER, "request_chat", side_effect=chat))
+            chat_mock = stack.enter_context(mock.patch.object(RUNNER, "request_chat", side_effect=chat))
             stack.enter_context(mock.patch.object(RUNNER, "request_streaming_chat", return_value=("NEXUS_LIVE_OK_7319", [{"done": True}], 0.01)))
             stack.enter_context(mock.patch.object(RUNNER, "run_logged", side_effect=logged))
             stack.enter_context(mock.patch.object(RUNNER, "free_port", side_effect=[15001, 15002]))
-            stack.enter_context(mock.patch.object(RUNNER.subprocess, "Popen", return_value=process))
+            popen = stack.enter_context(mock.patch.object(RUNNER.subprocess, "Popen", return_value=process))
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
             exit_code = RUNNER.main()
             report = json.loads((Path(directory) / "live-model-validation.json").read_text(encoding="utf-8"))
@@ -452,6 +603,14 @@ class LiveRunnerContinuationTests(unittest.TestCase):
         self.assertEqual(statuses["converted_model_chat_exact_marker"], "passed")
         self.assertNotIn("--chat", commands["nexus-runtime-exact_marker"])
         self.assertIn("--chat", commands["nexus-runtime-chat-exact_marker"])
+        for command in (commands["nexus-runtime-exact_marker"], commands["nexus-runtime-chat-exact_marker"]):
+            self.assertEqual(command[command.index("--max-tokens") + 1], "128")
+            self.assertEqual(command[command.index("--ram-budget-mb") + 1], "65536")
+        native_calls = [call for call in chat_mock.call_args_list if "15002" in call.args[0]]
+        self.assertTrue(native_calls)
+        self.assertTrue(all(call.kwargs["options"]["num_predict"] == 128 and "num_ctx" not in call.kwargs["options"] for call in native_calls))
+        serve_command = next(call.args[0] for call in popen.call_args_list if "serve" in call.args[0])
+        self.assertEqual(serve_command[serve_command.index("--ram-budget-mb") + 1], "65536")
         self.assertEqual(statuses["converted_runtime_http_streaming"], "passed")
         self.assertEqual(report["status"], "failed")
 

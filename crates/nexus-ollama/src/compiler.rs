@@ -19,7 +19,7 @@
 
 use crate::arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
-    ArchitectureConfig, LayerDescriptor, LayerKind,
+    packed_experts, ArchitectureConfig, LayerDescriptor, LayerKind,
 };
 use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
@@ -322,6 +322,67 @@ fn compile_gguf_loaded(
     let mut preserved_count = 0usize;
 
     for info in &gguf.tensors {
+        if let Some(packed) = packed_experts(&info.name, &info.row_major_shape)? {
+            let elements = packed.rows.checked_mul(packed.cols).ok_or_else(|| {
+                Error::Format(format!("expert size overflow for '{}'", info.name))
+            })?;
+            let ty = info.ggml_type()?;
+            // Each expert must start on a GGML quantization-block boundary.
+            let expert_bytes = ty.byte_size(elements)?;
+            let expected_bytes = expert_bytes.checked_mul(packed.experts).ok_or_else(|| {
+                Error::Format(format!("packed expert size overflow for '{}'", info.name))
+            })?;
+            if expected_bytes != info.byte_len {
+                return fmt_err(format!(
+                    "packed expert byte length mismatch for '{}'",
+                    info.name
+                ));
+            }
+            let source_bytes = gguf.tensor_bytes(info)?;
+            for expert in 0..packed.experts {
+                let start = expert
+                    .checked_mul(expert_bytes)
+                    .ok_or_else(|| Error::Format("packed expert offset overflow".into()))?;
+                let end = start
+                    .checked_add(expert_bytes)
+                    .ok_or_else(|| Error::Format("packed expert end overflow".into()))?;
+                let raw = source_bytes
+                    .get(start..end)
+                    .ok_or_else(|| Error::Format("packed expert outside tensor payload".into()))?;
+                let weights_f32 = dequantize(ty, raw, elements)?;
+                let (canon_name, role) = packed.name_and_role(expert);
+                let shape = [packed.rows, packed.cols];
+                let encoded = encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
+                staging.push_tensor(
+                    canon_name.clone(),
+                    shape.to_vec(),
+                    encoded.dtype,
+                    &encoded.bytes,
+                    encoded.group_size,
+                    encoded.scales_byte_len,
+                )?;
+                let src_bytes = expert_bytes as u64;
+                let tgt_bytes = encoded.bytes.len() as u64;
+                total_source_bytes = total_source_bytes.saturating_add(src_bytes);
+                total_target_bytes = total_target_bytes.saturating_add(tgt_bytes);
+                if encoded.dtype == NexusTensorDtype::Ternary2BitGrouped {
+                    ternary_count += 1;
+                } else {
+                    preserved_count += 1;
+                }
+                metrics.push(LayerConversionMetrics {
+                    name: canon_name,
+                    source_dtype: info.dtype_name.clone(),
+                    target_dtype: encoded.dtype.as_str().to_string(),
+                    num_elements: elements,
+                    source_bytes: src_bytes,
+                    target_bytes: tgt_bytes,
+                    cosine_similarity: encoded.cosine_similarity,
+                    mse: encoded.mse,
+                });
+            }
+            continue;
+        }
         let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
         let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
@@ -425,7 +486,7 @@ fn encode_tensor(
         }
         // Both GGML formats use power-of-two blocks of 32 elements.
         QuantPolicy::Q8_0 => {
-            if is_2d && !keep_f32 && weights_f32.len() & 31 == 0 {
+            if is_2d && !keep_f32 && shape[1] & 31 == 0 {
                 NexusTensorDtype::Q8_0
             } else if keep_f32 {
                 NexusTensorDtype::F32
@@ -434,7 +495,7 @@ fn encode_tensor(
             }
         }
         QuantPolicy::Q4_0 => {
-            if is_2d && !sensitive && weights_f32.len() & 31 == 0 {
+            if is_2d && !sensitive && shape[1] & 31 == 0 {
                 NexusTensorDtype::Q4_0
             } else if keep_f32 {
                 NexusTensorDtype::F32
@@ -690,6 +751,15 @@ mod encoding_tests {
     use super::*;
 
     #[test]
+    fn packed_expert_slices_require_complete_source_blocks() {
+        for ty in [GgmlType::Q4_0, GgmlType::Q8_0, GgmlType::Q4_K] {
+            let (block_elements, _) = ty.block();
+            assert!(ty.byte_size(block_elements - 1).is_err());
+            assert!(ty.byte_size(block_elements).is_ok());
+        }
+    }
+
+    #[test]
     fn quantized_policy_respects_block_alignment_and_sensitive_weights() {
         for (policy, quantized) in [
             (QuantPolicy::Q8_0, NexusTensorDtype::Q8_0),
@@ -716,6 +786,16 @@ mod encoding_tests {
                 };
                 assert_eq!(encoded.dtype, expected, "policy={policy:?} length={len}");
             }
+            // A divisible total is insufficient: each row must have full GGML blocks.
+            let short_rows = encode_tensor(
+                "layers.0.attn.q_proj.weight",
+                Some("q_proj"),
+                &[2, 16],
+                &[0.5; 32],
+                &opts,
+            )
+            .unwrap();
+            assert_eq!(short_rows.dtype, NexusTensorDtype::F16);
             let weights = vec![0.5f32; 32];
             let embedding =
                 encode_tensor("token_embd.weight", None, &[1, 32], &weights, &opts).unwrap();
