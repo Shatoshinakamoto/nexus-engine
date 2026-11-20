@@ -244,6 +244,59 @@ Q8 tensor on a GPU while all other work stays on CPU. Its real-device parity,
 end-to-end quality and speed remain unverified. Actual speedup, an adaptive
 threshold, multi-tensor execution and multi-GPU scaling are not established.
 
+## Prompt and tokenizer parity before training or kernel tuning
+
+**Problem:** A converted model can preserve weights yet produce different answers
+because its source renderer and byte pre-tokenizer were not preserved. Strict
+short-answer failures can also reflect formatting rather than incorrect reasoning.
+
+**Experiment:** Save source and converted model hashes, rendered messages, prompt
+token IDs, sampling settings and next-token logits for a small deterministic
+corpus with multilingual text, digits, whitespace, control-looking user content,
+and multiple turns. Compare each stage separately before measuring task accuracy
+or performance. Test against the exact source version rather than guessing from
+model names; preserve unsupported cases as explicit limitations.
+
+**Status:** Explicit Qwen3 Coder renderer metadata and Qwen2 digit splitting are
+implemented for newly converted Ollama models. The captured Codestral text-chat
+template, declared SentencePiece prefix and bounded score-prioritized merging
+are also implemented. The captured Llama 3.2 template now includes its static
+system preamble and preserves message whitespace. A small synthetic
+SentencePiece reference and Go-rendered template examples pass, but these tests
+are not real-model parity evidence; tool-call semantics, other renderers and
+complete SentencePiece behavior remain open. The middleware adds packed context,
+so its output is not a matched-prompt baseline for direct Ollama.
+
+The recorded Qwen model declared `repeat_penalty 1.05` while the native run
+used 1.0. The validation suite now explicitly requests 1.0, top-k 40 and
+top-p 0.9 on both sides, without asserting effective settings or context match.
+Native repetition penalties now apply once per distinct history token rather
+than compounding duplicates; llama.cpp's penalty sampler uses token counts for
+frequency penalties but applies repeat penalty once per token. The native
+history still spans the full prompt and output, unlike a bounded repeat window.
+Top-p now uses the mass retained by top-k. These fixes have isolated synthetic
+sampler tests, not real-model evidence; temperature-zero validation does not
+exercise stochastic top-p. The previous live logs include generated native IDs
+but not the chat prefill IDs. An opt-in native CLI/validation diagnostic can
+now record the latter using the same raw/chat encoding path as generation.
+Those IDs can expose prompt contents; the live validation runners collect them
+by default with an opt-out, but do not provide independently obtained source or
+middleware reference IDs.
+Comparing them to a matched reference remains a future real-model experiment.
+
+The Qwen log reports 48 layers, 32 query heads and 4 KV heads at 128 dimensions,
+with CPU-only matvecs; Codestral reports 48 query heads at 128 dimensions. RoPE
+now computes each frequency's angle once per call rather than once per head,
+while retaining the same equations and separate Q/K calls. An isolated test
+compares bit patterns against the old head-major implementation for logged
+shapes, multiple positions, both layouts and frequency factors. An isolated
+release-mode microbenchmark on this sandbox's Xeon, using the unverified npm
+Rust toolchain and 2,000 synthetic 32-head/128-dimension split-half calls,
+measured a median about 127 ms before versus 14 ms after over seven alternating
+rounds. This is only a small kernel microbenchmark, not proof of end-to-end
+model speedup or output parity. Full workspace, GPU and real-model tests remain
+necessary.
+
 ## 9. Near-term experiment queue
 
 | Priority | Experiment | Success evidence / guardrail | Status |

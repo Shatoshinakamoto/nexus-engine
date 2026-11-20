@@ -129,7 +129,7 @@ pub fn compile_ollama_model(
     compile_gguf_loaded(
         &gguf,
         source,
-        entry.chat_template.clone(),
+        (entry.chat_template.clone(), entry.chat_renderer.clone()),
         entry.system_prompt.clone(),
         ollama_stop_sequences(entry.parameters.as_ref())?,
         output,
@@ -181,7 +181,7 @@ pub fn compile_gguf(
         digest: None,
         quant_policy: opts.policy.to_string(),
     };
-    compile_gguf_loaded(&gguf, source, None, None, Vec::new(), output, opts)
+    compile_gguf_loaded(&gguf, source, (None, None), None, Vec::new(), output, opts)
 }
 
 /// Compiles a single or sharded `.safetensors` file or HuggingFace model directory into `.nexus` v1.
@@ -325,7 +325,7 @@ pub fn compile_auto(
 fn compile_gguf_loaded(
     gguf: &GgufFile,
     source: NexusSourceInfo,
-    chat_template_override: Option<String>,
+    (chat_template_override, chat_renderer): (Option<String>, Option<String>),
     system_prompt_override: Option<String>,
     source_stops: Vec<String>,
     output: &Path,
@@ -338,6 +338,7 @@ fn compile_gguf_loaded(
     if let Some(tpl) = chat_template_override {
         tokenizer.chat_template = Some(tpl);
     }
+    tokenizer.chat_renderer = chat_renderer;
     if let Some(sys) = system_prompt_override {
         tokenizer.system_prompt = Some(sys);
     }
@@ -764,6 +765,8 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
     }
     NexusTokenizer {
         kind: "byte".to_string(),
+        pre_tokenizer: None,
+        add_space_prefix: None,
         vocab,
         scores: Vec::new(),
         merges: Vec::new(),
@@ -771,6 +774,7 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
         eos_token_id: Some(2),
         unk_token_id: Some(0),
         stop_sequences: Vec::new(),
+        chat_renderer: None,
         chat_template: None,
         system_prompt: None,
     }

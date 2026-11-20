@@ -242,12 +242,14 @@ pub fn rope_inplace(
     let half = head_dim / 2;
     let pos_f = pos as f64;
 
-    for h in 0..num_heads {
-        let base = h * head_dim;
-        for i in 0..half {
-            let freq = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
-            let angle = pos_f * freq;
-            let (sin_a, cos_a) = angle.sin_cos();
+    // Angles depend on the frequency index, not the head. Compute them once
+    // per index rather than repeating transcendental work for every head.
+    for i in 0..half {
+        let freq = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
+        let angle = pos_f * freq;
+        let (sin_a, cos_a) = angle.sin_cos();
+        for h in 0..num_heads {
+            let base = h * head_dim;
             let x0 = vec[base + i] as f64;
             let x1 = vec[base + i + half] as f64;
             vec[base + i] = (x0 * cos_a - x1 * sin_a) as f32;
@@ -293,12 +295,13 @@ pub fn rope_inplace_interleaved(
     let half = head_dim / 2;
     let pos_f = pos as f64;
 
-    for h in 0..num_heads {
-        let base = h * head_dim;
-        for i in 0..half {
-            let freq = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
-            let angle = pos_f * freq;
-            let (sin_a, cos_a) = angle.sin_cos();
+    // Every head uses the same angle for a given frequency index.
+    for i in 0..half {
+        let freq = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
+        let angle = pos_f * freq;
+        let (sin_a, cos_a) = angle.sin_cos();
+        for h in 0..num_heads {
+            let base = h * head_dim;
             let x0 = vec[base + 2 * i] as f64;
             let x1 = vec[base + 2 * i + 1] as f64;
             vec[base + 2 * i] = (x0 * cos_a - x1 * sin_a) as f32;
@@ -345,12 +348,12 @@ pub fn rope_inplace_with_factors(
     } else {
         10_000.0
     };
-    for h in 0..num_heads {
-        let base = h * head_dim;
-        for (i, &factor) in factors.iter().enumerate() {
-            let frequency = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
-            let angle = (pos as f64) * frequency / (factor as f64);
-            let (sin_a, cos_a) = angle.sin_cos();
+    for (i, &factor) in factors.iter().enumerate() {
+        let frequency = safe_theta.powf(-((2 * i) as f64) / (head_dim as f64));
+        let angle = (pos as f64) * frequency / (factor as f64);
+        let (sin_a, cos_a) = angle.sin_cos();
+        for h in 0..num_heads {
+            let base = h * head_dim;
             let (x, y) = if interleaved {
                 (base + 2 * i, base + 2 * i + 1)
             } else {
@@ -678,6 +681,85 @@ mod tests {
         rope_inplace(&mut v, 2, 4, 7, 10_000.0).unwrap();
         let rot_norm: f32 = v.iter().map(|x| x * x).sum::<f32>().sqrt();
         assert!((orig_norm - rot_norm).abs() < 1e-5);
+    }
+
+    #[test]
+    fn rope_reuses_angles_without_changing_head_major_reference() {
+        // Reference is the previous head-outer loop, including its f64 math.
+        fn reference(
+            values: &mut [f32],
+            heads: usize,
+            dim: usize,
+            pos: usize,
+            theta: f32,
+            factors: Option<&[f32]>,
+            interleaved: bool,
+        ) {
+            let theta = if theta.is_finite() && theta > 0.0 {
+                theta as f64
+            } else {
+                10_000.0
+            };
+            for head in 0..heads {
+                for i in 0..dim / 2 {
+                    let frequency = theta.powf(-((2 * i) as f64) / dim as f64);
+                    let mut angle = (pos as f64) * frequency;
+                    if let Some(factors) = factors {
+                        angle /= factors[i] as f64;
+                    }
+                    let (sin, cos) = angle.sin_cos();
+                    let base = head * dim;
+                    let (x, y) = if interleaved {
+                        (base + 2 * i, base + 2 * i + 1)
+                    } else {
+                        (base + i, base + i + dim / 2)
+                    };
+                    let (a, b) = (values[x] as f64, values[y] as f64);
+                    values[x] = (a * cos - b * sin) as f32;
+                    values[y] = (a * sin + b * cos) as f32;
+                }
+            }
+        }
+        for (heads, dim) in [(1, 4), (4, 64), (32, 64), (32, 128), (48, 128)] {
+            let input: Vec<f32> = (0..heads * dim)
+                .map(|i| (i as f32 * 0.03125 - 10.0).sin())
+                .collect();
+            let factors: Vec<f32> = (0..dim / 2).map(|i| 1.0 + (i % 7) as f32 * 0.5).collect();
+            for pos in [0, 1, 4095, 262143] {
+                for theta in [500_000.0, 10_000_000.0, f32::NAN] {
+                    for interleaved in [false, true] {
+                        for use_factors in [false, true] {
+                            let mut actual = input.clone();
+                            let mut expected = input.clone();
+                            let f = if use_factors {
+                                Some(factors.as_slice())
+                            } else {
+                                None
+                            };
+                            reference(&mut expected, heads, dim, pos, theta, f, interleaved);
+                            if let Some(f) = f {
+                                rope_inplace_with_factors(
+                                    &mut actual,
+                                    heads,
+                                    dim,
+                                    pos,
+                                    theta,
+                                    f,
+                                    interleaved,
+                                )
+                                .unwrap();
+                            } else if interleaved {
+                                rope_inplace_interleaved(&mut actual, heads, dim, pos, theta)
+                                    .unwrap();
+                            } else {
+                                rope_inplace(&mut actual, heads, dim, pos, theta).unwrap();
+                            }
+                            assert_eq!(actual.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), expected.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), "heads={heads} dim={dim} pos={pos} interleaved={interleaved} factors={use_factors}");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

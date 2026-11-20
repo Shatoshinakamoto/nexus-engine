@@ -275,6 +275,119 @@ fn gpu_offload_rejects_invalid_configuration_before_enumerating_adapters() {
 }
 
 #[test]
+fn prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation() {
+    let scratch = ScratchDir::new("prompt_ids");
+    let source = scratch.path().join("source.gguf");
+    let model = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &model,
+        &CompileOptions {
+            policy: QuantPolicy::TernaryHybrid,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let engine = NexusEngine::load(&model, None).unwrap();
+    let prompt = "hello nexus engine";
+    let messages = [ChatMessageInput {
+        role: "user".into(),
+        content: prompt.into(),
+    }];
+    let too_large = "x".repeat(nexus_runtime::MAX_PROMPT_BYTES + 1);
+    assert!(engine.prompt_token_ids(&too_large).is_err());
+    assert!(engine
+        .chat_prompt_token_ids(&[ChatMessageInput {
+            role: "user".into(),
+            content: too_large
+        }])
+        .is_err());
+    assert!(!engine.prompt_token_ids("").unwrap().is_empty());
+
+    for chat in [false, true] {
+        let expected = if chat {
+            engine.chat_prompt_token_ids(&messages).unwrap()
+        } else {
+            engine.prompt_token_ids(prompt).unwrap()
+        };
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
+        command
+            .arg("run")
+            .arg(&model)
+            .args(["--prompt", prompt, "--max-tokens", "0", "--json"]);
+        if chat {
+            command.arg("--chat");
+        }
+        let ordinary = command.output().unwrap();
+        assert!(
+            ordinary.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ordinary.stderr)
+        );
+        let ordinary: serde_json::Value = serde_json::from_slice(&ordinary.stdout).unwrap();
+        assert!(ordinary.get("prompt_token_ids").is_none());
+        let diagnostic = command.arg("--include-prompt-token-ids").output().unwrap();
+        assert!(
+            diagnostic.status.success(),
+            "{}",
+            String::from_utf8_lossy(&diagnostic.stderr)
+        );
+        let stderr = String::from_utf8_lossy(&diagnostic.stderr);
+        let captured = stderr
+            .lines()
+            .find_map(|line| line.strip_prefix("[nexus-runtime] prompt_token_ids="))
+            .expect("pre-generation diagnostic");
+        let captured: Vec<u32> = serde_json::from_str(captured).unwrap();
+        assert_eq!(captured, expected);
+        let diagnostic: serde_json::Value = serde_json::from_slice(&diagnostic.stdout).unwrap();
+        assert_eq!(diagnostic["prompt_token_ids"], serde_json::json!(expected));
+        assert_eq!(
+            diagnostic["prompt_tokens"].as_u64().unwrap() as usize,
+            expected.len()
+        );
+        assert_eq!(diagnostic["prompt_tokens"], ordinary["prompt_tokens"]);
+    }
+    // A failure after tokenization should still leave prompt IDs on stderr.
+    let long_prompt = "☃".repeat(1024);
+    let long_ids = engine.prompt_token_ids(&long_prompt).unwrap();
+    assert!(long_ids.len() >= engine.manifest().architecture.max_seq_len);
+    let failed = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .arg("run")
+        .arg(&model)
+        .args([
+            "--prompt",
+            &long_prompt,
+            "--max-tokens",
+            "0",
+            "--json",
+            "--include-prompt-token-ids",
+        ])
+        .output()
+        .unwrap();
+    assert!(!failed.status.success());
+    let stderr = String::from_utf8_lossy(&failed.stderr);
+    let captured = stderr
+        .lines()
+        .find_map(|line| line.strip_prefix("[nexus-runtime] prompt_token_ids="))
+        .expect("IDs captured before context-length failure");
+    assert_eq!(
+        serde_json::from_str::<Vec<u32>>(captured).unwrap(),
+        long_ids
+    );
+    assert!(stderr.contains("max_seq_len"));
+
+    let rejected = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .arg("run")
+        .arg(&model)
+        .args(["--prompt", prompt, "--include-prompt-token-ids"])
+        .output()
+        .unwrap();
+    assert!(!rejected.status.success());
+}
+
+#[test]
 fn benchmark_reports_actual_cpu_backend_and_termination() {
     let scratch = ScratchDir::new("bench_backend");
     let source = scratch.path().join("source.gguf");

@@ -114,6 +114,26 @@ def http_json(url: str, *, body: dict[str, Any] | None = None, timeout: float = 
         return error.code, payload, time.monotonic() - started
 
 
+def shared_generation_options(max_tokens: int) -> dict[str, Any]:
+    """Request the same supported greedy settings on all validation paths."""
+    return {
+        "temperature": 0, "num_predict": max_tokens, "seed": 42,
+        "top_k": 40, "top_p": 0.9, "repeat_penalty": 1.0,
+    }
+
+
+def native_cli_generation_options(options: dict[str, Any], *, capture_prompt_token_ids: bool = True) -> list[str]:
+    """Translate shared settings and the optional sensitive diagnostic to CLI flags."""
+    flags = [
+        "--max-tokens", str(options["num_predict"]), "--temp", str(options["temperature"]),
+        "--seed", str(options["seed"]), "--top-k", str(options["top_k"]),
+        "--top-p", str(options["top_p"]), "--repetition-penalty", str(options["repeat_penalty"]),
+    ]
+    if capture_prompt_token_ids:
+        flags.append("--include-prompt-token-ids")
+    return flags
+
+
 def chat_request(
     model: str, prompt: str, *, stream: bool = False,
     options: dict[str, Any] | None = None, think: bool | None = None,
@@ -147,6 +167,37 @@ def save_chat_error(output: Path, filename: str, test: dict[str, str], exc: Exce
         })
 
 
+def chat_error_evidence(exc: Exception) -> dict[str, Any]:
+    """Summarize observed response fields without guessing why generation stopped."""
+    if not isinstance(exc, ChatResponseError) or not isinstance(exc.payload, dict):
+        return {}
+    payload = exc.payload
+    message = payload.get("message")
+    thinking = message.get("thinking") if isinstance(message, dict) else None
+    content = message.get("content") if isinstance(message, dict) else None
+    evidence = {
+        "http_status": exc.status,
+        "done_reason": payload.get("done_reason"),
+        "eval_count": payload.get("eval_count"),
+        "thinking_present": isinstance(thinking, str) and bool(thinking.strip()),
+        "content_present": isinstance(content, str) and bool(content.strip()),
+    }
+    evidence.update(response_usage_evidence(payload))
+    return evidence
+
+
+def response_usage_evidence(payload: Any, *, native: bool = False) -> dict[str, Any]:
+    """Copy reported counts only; these do not establish matched token IDs."""
+    if not isinstance(payload, dict):
+        return {}
+    fields = (
+        ("prompt_tokens", "generated_tokens", "finish_reason", "cpu_matvecs", "gpu_q8_matvecs")
+        if native else
+        ("prompt_eval_count", "prompt_eval_cached_count", "eval_count", "done_reason")
+    )
+    return {name: payload[name] for name in fields if name in payload}
+
+
 def request_chat(
     base_url: str, model: str, prompt: str, timeout: float, *,
     options: dict[str, Any] | None = None, think: bool | None = None,
@@ -165,6 +216,31 @@ def request_chat(
     return text.strip(), payload, elapsed
 
 
+class StreamChatError(RuntimeError):
+    """Streaming failure with bounded response evidence retained for debugging."""
+
+    def __init__(self, message: str, *, chunks: list[dict[str, Any]], elapsed: float,
+                 status: int | None = None, body: str | None = None,
+                 body_truncated: bool = False, invalid_line: str | None = None) -> None:
+        super().__init__(message)
+        self.chunks = chunks
+        self.elapsed = elapsed
+        self.status = status
+        self.body = body
+        self.body_truncated = body_truncated
+        self.invalid_line = invalid_line
+
+
+def save_stream_error(output: Path, filename: str, test: dict[str, str], exc: Exception) -> None:
+    if isinstance(exc, StreamChatError):
+        write_json(output / filename, {
+            "request": test, "http_status": exc.status, "chunks": exc.chunks,
+            "error_body": exc.body, "error_body_truncated": exc.body_truncated,
+            "invalid_line": exc.invalid_line, "elapsed_seconds": round(exc.elapsed, 3),
+            "error": str(exc), "traceback": traceback.format_exc(),
+        })
+
+
 def request_streaming_chat(
     base_url: str, model: str, prompt: str, timeout: float, *,
     options: dict[str, Any] | None = None, think: bool | None = None,
@@ -181,8 +257,11 @@ def request_streaming_chat(
     pieces: list[str] = []
     thinking: list[str] = []
     done = False
+    status: int | None = None
+    line: str | None = None
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
+            status = response.status
             if response.status != 200:
                 raise RuntimeError(f"Streaming chat returned HTTP {response.status}")
             total = 0
@@ -208,21 +287,30 @@ def request_streaming_chat(
                 if payload.get("done") is True:
                     done = True
                     break
+        text = "".join(pieces).strip()
+        if not done:
+            raise RuntimeError("Streaming Ollama response ended without a done=true chunk")
+        if not text:
+            # A reasoning model may use its entire generation budget in thinking.
+            raise RuntimeError(
+                "Streaming Ollama response had no content; "
+                f"terminal chunk: {json.dumps(chunks[-1], ensure_ascii=False)[:2000]}; "
+                f"thinking preview: {''.join(thinking)[:2000]}"
+            )
+        return text, chunks, time.monotonic() - started
     except urllib.error.HTTPError as error:
-        detail = error.read(1024 * 1024).decode("utf-8", errors="replace")
-        raise RuntimeError(f"Streaming chat returned HTTP {error.code}: {detail[:2000]}") from error
-    text = "".join(pieces).strip()
-    if not done:
-        raise RuntimeError("Streaming Ollama response ended without a done=true chunk")
-    if not text:
-        # A reasoning model may use its entire generation budget in `thinking`
-        # without ever returning final message.content. Include terminal evidence.
-        raise RuntimeError(
-            "Streaming Ollama response had no content; "
-            f"terminal chunk: {json.dumps(chunks[-1], ensure_ascii=False)[:2000]}; "
-            f"thinking preview: {''.join(thinking)[:2000]}"
-        )
-    return text, chunks, time.monotonic() - started
+        raw = error.read(1024 * 1024 + 1)
+        detail = raw[:1024 * 1024].decode("utf-8", errors="replace")
+        raise StreamChatError(
+            f"Streaming chat returned HTTP {error.code}: {detail[:2000]}",
+            chunks=chunks, elapsed=time.monotonic() - started, status=error.code,
+            body=detail, body_truncated=len(raw) > 1024 * 1024,
+        ) from error
+    except Exception as error:
+        raise StreamChatError(
+            str(error), chunks=chunks, elapsed=time.monotonic() - started,
+            status=status, invalid_line=line if isinstance(error, json.JSONDecodeError) else None,
+        ) from error
 
 
 def marker_present(text: str, expected: str) -> bool:
@@ -258,36 +346,43 @@ def run_logged(name: str, command: list[str], out: Path, *, timeout: int = 3600,
     log = out / f"{name}.log"
     printable = subprocess.list2cmdline(command) if os.name == "nt" else " ".join(command)
     print(f"\n$ {printable}", flush=True)
+    def text(value: str | bytes | None) -> str:
+        return value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value or ""
+
+    stdout = stderr = diagnostic = ""
     try:
         proc = subprocess.run(
             command,
             cwd=ROOT,
             env=diagnostic_env(env),
             stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
             timeout=timeout,
             check=False,
         )
-        output = proc.stdout or ""
-        code = proc.returncode
+        stdout, stderr, code = text(proc.stdout), text(proc.stderr), proc.returncode
     except subprocess.TimeoutExpired as exc:
-        output = (exc.stdout or "")
-        if isinstance(output, bytes):
-            output = output.decode("utf-8", errors="replace")
-        output += f"\nTimed out after {timeout} seconds.\n{traceback.format_exc()}\n"
+        stdout, stderr = text(exc.stdout), text(exc.stderr)
+        diagnostic = f"Timed out after {timeout} seconds.\n{traceback.format_exc()}"
         code = 124
     except OSError as exc:
-        output = f"Could not start command: {exc}\n{traceback.format_exc()}\n"
+        diagnostic = f"Could not start command: {exc}\n{traceback.format_exc()}"
         code = 127
-    log.write_text(f"# Command: {printable}\n# Exit code: {code}\n\n{output}", encoding="utf-8")
-    # Preserve the full UTF-8 log, but don't let a legacy Windows console
-    # encoding (for example cp1252) crash the runner on model output like Ċ.
+    # Separate streams preserve machine-readable stdout even when the program
+    # emits warnings or traces on stderr. Both complete streams remain in the
+    # log; their original interleaving is not recorded.
+    log_text = f"# Command: {printable}\n# Exit code: {code}\n\n# stdout\n{stdout}\n# stderr\n{stderr}\n# runner diagnostics\n{diagnostic}\n"
+    log.write_text(log_text, encoding="utf-8")
+    display = "\n".join(part for part in (stdout, stderr, diagnostic) if part)
     console_encoding = sys.stdout.encoding or "utf-8"
-    console_output = console_compatible_text(output[-6000:], console_encoding)
-    print(console_output, end="" if output.endswith("\n") else "\n", flush=True)
+    console_output = console_compatible_text(display[-6000:], console_encoding)
+    print(console_output, end="" if display.endswith("\n") else "\n", flush=True)
+    # Successful callers parse stdout as JSON. On failure retain all diagnostics
+    # in the returned text too, so summary tails are useful without opening logs.
+    output = stdout if code == 0 else display
     return code, output
 
 
@@ -315,6 +410,9 @@ def main() -> int:
     parser.add_argument("--ollama-think", choices=["auto", "off"], default="auto", help="Request thinking off or leave the model default; not applied to native runtime")
     parser.add_argument("--max-tokens", type=int, default=64, help="Requested output-token limit on all paths (1-4096; default: 64)")
     parser.add_argument("--native-ram-budget-mb", type=int, help="Native runtime tier-planning budget in MiB, not a hard process memory limit")
+    prompt_ids = parser.add_mutually_exclusive_group()
+    prompt_ids.add_argument("--capture-prompt-token-ids", dest="capture_prompt_token_ids", action="store_true", default=True, help="Include sensitive native CLI prompt IDs in result files and logs (default)")
+    prompt_ids.add_argument("--no-capture-prompt-token-ids", dest="capture_prompt_token_ids", action="store_false", help="Do not capture native CLI prompt IDs")
     parser.add_argument("--direct-only", action="store_true", help="Collect direct Ollama baseline only; mark Nexus-dependent paths blocked")
     parser.add_argument("--skip-native", action="store_true", help="Collect direct, middleware and model inspection without native conversion or inference")
     args = parser.parse_args()
@@ -329,7 +427,7 @@ def main() -> int:
     if args.native_ram_budget_mb is not None and args.native_ram_budget_mb < 0:
         parser.error("--native-ram-budget-mb must be nonnegative")
     args.ollama_url = normalize_base_url(args.ollama_url)
-    common_options = {"temperature": 0, "num_predict": args.max_tokens, "seed": 42}
+    common_options = shared_generation_options(args.max_tokens)
     ollama_options = {**common_options, "num_ctx": args.ollama_context}
     if args.ollama_threads is not None:
         ollama_options["num_thread"] = args.ollama_threads
@@ -345,8 +443,8 @@ def main() -> int:
         "model": args.model,
         "ollama_url": args.ollama_url,
         "conversion_policy": args.policy,
-        "requested_generation": {"ollama_options": ollama_options, "ollama_think": args.ollama_think, "native_options": common_options, "native_ram_budget_mb": args.native_ram_budget_mb},
-        "generation_note": "Requested options only; Ollama context/threads/thinking do not configure the native runtime. Effective defaults, GPU placement and prompt templates can differ; tiering budget is not a hard memory limit.",
+        "requested_generation": {"ollama_options": ollama_options, "ollama_think": args.ollama_think, "native_options": common_options, "native_ram_budget_mb": args.native_ram_budget_mb, "capture_native_prompt_token_ids": args.capture_prompt_token_ids},
+        "generation_note": "Requested options only; Ollama context/threads/thinking do not configure the native runtime. The middleware adds packed system and reference-context messages before forwarding, so identical client requests are not identical model prompts. Effective defaults, GPU placement and prompt templates can differ; tiering budget is not a hard memory limit.",
         "checks": checks,
         "artifacts": {},
         "note": "No model is downloaded by this test. The specified local Ollama model is used as-is.",
@@ -393,7 +491,7 @@ def main() -> int:
             write_json(output / "ollama-api-show.json", {"http_status": show_status, "response": show_payload, "elapsed_seconds": round(show_elapsed, 3)})
             report["ollama_api_show"] = {"status": "captured" if show_status == 200 else "unavailable", "http_status": show_status, "artifact": "ollama-api-show.json"}
         except Exception as exc:
-            report["ollama_api_show"] = {"status": "unavailable", "error": str(exc)}
+            report["ollama_api_show"] = {"status": "unavailable", "error": str(exc), "traceback": traceback.format_exc()}
 
         # Save the exact requested chat bodies, including options, alongside the
         # returned payloads; effective server settings and templates can differ.
@@ -407,10 +505,10 @@ def main() -> int:
                 text, payload, elapsed = request_chat(args.ollama_url, args.model, test["prompt"], args.timeout, options=ollama_options, think=think)
                 ok = exact_response(text, test["expected"])
                 write_json(output / f"ollama-direct-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
-                append_check(checks, f"ollama_direct_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
+                append_check(checks, f"ollama_direct_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"], response_evidence=response_usage_evidence(payload))
             except Exception as exc:
                 save_chat_error(output, f"ollama-direct-{test['name']}.json", test, exc)
-                append_check(checks, f"ollama_direct_{test['name']}", "failed", error=str(exc))
+                append_check(checks, f"ollama_direct_{test['name']}", "failed", error=str(exc), response_evidence=chat_error_evidence(exc))
         # A wrong direct answer is a real failure, but must not suppress
         # independent middleware and converted-model diagnostics.
         proxy_bin = choose_binary("nexus-proxy")
@@ -477,10 +575,10 @@ def main() -> int:
                 text, payload, elapsed = request_chat(proxy_base, args.model, test["prompt"], args.timeout, options=ollama_options, think=think)
                 ok = exact_response(text, test["expected"])
                 write_json(output / f"middleware-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
-                append_check(checks, f"middleware_chat_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
+                append_check(checks, f"middleware_chat_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"], response_evidence=response_usage_evidence(payload))
             except Exception as exc:
                 save_chat_error(output, f"middleware-{test['name']}.json", test, exc)
-                append_check(checks, f"middleware_chat_{test['name']}", "failed", error=str(exc))
+                append_check(checks, f"middleware_chat_{test['name']}", "failed", error=str(exc), response_evidence=chat_error_evidence(exc))
 
         stream_prompt = PROMPTS[0]
         try:
@@ -489,6 +587,7 @@ def main() -> int:
             write_json(output / "middleware-streaming-exact-marker.json", {"request": stream_prompt, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, stream_prompt["expected"]), "exact_response_match": stream_ok})
             append_check(checks, "middleware_streaming_ndjson", "passed" if stream_ok else "failed", chunk_count=len(chunks), response=text, elapsed_seconds=round(elapsed, 3), expected_marker=stream_prompt["expected"])
         except Exception as exc:
+            save_stream_error(output, "middleware-streaming-exact-marker.json", stream_prompt, exc)
             append_check(checks, "middleware_streaming_ndjson", "failed", error=str(exc))
 
         required_native = [("nexus-ollama", compiler_bin)]
@@ -580,7 +679,7 @@ def main() -> int:
         # finite generated output, non-empty generation and the same easy answer
         # exact answers as the live Ollama baseline/middleware checks.
         for test in PROMPTS:
-            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--max-tokens", str(args.max_tokens), "--temp", "0", "--seed", "42", "--json"]
+            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], *native_cli_generation_options(common_options, capture_prompt_token_ids=args.capture_prompt_token_ids), "--json"]
             if args.native_ram_budget_mb is not None:
                 command.extend(["--ram-budget-mb", str(args.native_ram_budget_mb)])
             code, generated = run_logged(f"nexus-runtime-{test['name']}", command, output, timeout=args.timeout * 4)
@@ -594,13 +693,13 @@ def main() -> int:
             telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
             ok = code == 0 and exact_ok and telemetry_ok
             write_json(output / f"converted-runtime-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "exact_response_match": exact_ok, "telemetry_present": telemetry_ok})
-            append_check(checks, f"converted_model_prompt_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None)
+            append_check(checks, f"converted_model_prompt_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None, response_evidence=response_usage_evidence(payload, native=True))
 
         # Keep the raw-prompt checks above.  Separately exercise the CLI chat
         # path. This is an independent smoke check, not a parity comparison:
         # the embedded templates and effective sampling options can differ.
         for test in PROMPTS:
-            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--chat", "--max-tokens", str(args.max_tokens), "--temp", "0", "--seed", "42", "--json"]
+            command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--chat", *native_cli_generation_options(common_options, capture_prompt_token_ids=args.capture_prompt_token_ids), "--json"]
             if args.native_ram_budget_mb is not None:
                 command.extend(["--ram-budget-mb", str(args.native_ram_budget_mb)])
             code, generated = run_logged(f"nexus-runtime-chat-{test['name']}", command, output, timeout=args.timeout * 4)
@@ -614,7 +713,7 @@ def main() -> int:
             telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
             ok = code == 0 and exact_ok and telemetry_ok
             write_json(output / f"converted-runtime-chat-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "exact_response_match": exact_ok, "telemetry_present": telemetry_ok})
-            append_check(checks, f"converted_model_chat_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None)
+            append_check(checks, f"converted_model_chat_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None, response_evidence=response_usage_evidence(payload, native=True))
 
         # Exercise the converted artifact through the native runtime's actual
         # Ollama-compatible HTTP server as well as its CLI.
@@ -666,10 +765,10 @@ def main() -> int:
                     text, payload, elapsed = request_chat(runtime_base, runtime_model_ref, test["prompt"], args.timeout, options=common_options)
                     ok = exact_response(text, test["expected"])
                     write_json(output / f"converted-runtime-http-{test['name']}.json", {"request": test, "response": payload, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, test["expected"]), "exact_response_match": ok})
-                    append_check(checks, f"converted_runtime_http_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"])
+                    append_check(checks, f"converted_runtime_http_{test['name']}", "passed" if ok else "failed", response=text, elapsed_seconds=round(elapsed, 3), expected_marker=test["expected"], response_evidence=response_usage_evidence(payload))
                 except Exception as exc:
                     save_chat_error(output, f"converted-runtime-http-{test['name']}.json", test, exc)
-                    append_check(checks, f"converted_runtime_http_{test['name']}", "failed", error=str(exc))
+                    append_check(checks, f"converted_runtime_http_{test['name']}", "failed", error=str(exc), response_evidence=chat_error_evidence(exc))
             try:
                 stream_test = PROMPTS[0]
                 text, chunks, elapsed = request_streaming_chat(runtime_base, runtime_model_ref, stream_test["prompt"], args.timeout, options=common_options)
@@ -677,6 +776,7 @@ def main() -> int:
                 write_json(output / "converted-runtime-http-stream.json", {"request": stream_test, "chunks": chunks, "assembled_text": text, "elapsed_seconds": round(elapsed, 3), "expected_marker_found": marker_present(text, stream_test["expected"]), "exact_response_match": ok})
                 append_check(checks, "converted_runtime_http_streaming", "passed" if ok else "failed", response=text, chunk_count=len(chunks), expected_marker=stream_test["expected"], elapsed_seconds=round(elapsed, 3))
             except Exception as exc:
+                save_stream_error(output, "converted-runtime-http-stream.json", stream_test, exc)
                 append_check(checks, "converted_runtime_http_streaming", "failed", error=str(exc))
 
         failures = any(check["status"] == "failed" for check in checks)
@@ -716,11 +816,18 @@ def compare_answers(checks: list[dict[str, Any]]) -> dict[str, Any]:
         paths = {}
         for path, prefix in prefixes.items():
             check = indexed.get(prefix + test["name"])
+            response = check.get("response") if check else None
+            # An embedded marker is only a triage hint: it can occur in an
+            # incorrect or contradictory explanation. Never change the gate.
+            has_text = isinstance(response, str) and bool(response.strip())
             paths[path] = {
                 "status": check.get("status") if check else "not_run",
-                "response": check.get("response") if check else None,
+                "response": response,
                 "elapsed_seconds": check.get("elapsed_seconds") if check else None,
                 "error": check.get("error") if check else None,
+                "exact_response_match": exact_response(response, test["expected"]) if has_text else None,
+                "expected_marker_found": marker_present(response, test["expected"]) if has_text else None,
+                "response_evidence": check.get("response_evidence") if check else None,
             }
         baseline = paths["ollama_direct"]["response"]
         matches = {
@@ -730,7 +837,7 @@ def compare_answers(checks: list[dict[str, Any]]) -> dict[str, Any]:
         }
         rows.append({"name": test["name"], "prompt": test["prompt"], "expected": test["expected"], "paths": paths, "matches_direct_response": matches})
     return {
-        "note": "Strict-answer smoke tests, not a standardized benchmark or proof of parity: templates, token IDs, context and effective settings may differ. Matching a wrong baseline is not correctness. Latencies are unpaired wall times with varying load/warmup.",
+        "note": "Strict-answer smoke tests, not a standardized benchmark or proof of parity: middleware adds packed system and reference-context messages, and templates, token IDs, context and effective settings may differ. Reported token counts are not token-ID parity. A marker in non-exact output is not proof of a correct answer; matching a wrong baseline is not correctness. Latencies are unpaired wall times with varying load/warmup.",
         "tests": rows,
     }
 

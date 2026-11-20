@@ -34,7 +34,8 @@ pub struct GenParams {
     pub top_k: usize,
     /// Top-p (nucleus) cumulative probability cutoff in `(0.0, 1.0]`.
     pub top_p: f32,
-    /// Repetition penalty (`1.0` disables penalty; `> 1.0` penalizes repeated tokens).
+    /// Repetition penalty (`1.0` disables penalty; `> 1.0` penalizes tokens
+    /// appearing in the full supplied history once per distinct token).
     pub repetition_penalty: f32,
     /// Deterministic PRNG seed for reproducible sampling.
     pub seed: u64,
@@ -152,12 +153,18 @@ impl Sampler {
             .map(|&v| if v.is_finite() { v } else { f32::NEG_INFINITY })
             .collect();
 
-        // 1. Apply repetition penalty (> 1.0 discourages repeating tokens in `history`).
+        // 1. Apply the penalty once per distinct token, not once per occurrence.
+        // The supplied history currently includes the full prompt and output;
+        // it is not an Ollama-compatible repeat_last_n window.
         if (params.repetition_penalty - 1.0).abs() > 1e-6 {
             let pen = params.repetition_penalty;
+            let mut seen = vec![false; adjusted.len()];
             for &tok in history {
-                if let Some(slot) = adjusted.get_mut(tok as usize) {
-                    if slot.is_finite() {
+                let index = tok as usize;
+                if let (Some(slot), Some(was_seen)) = (adjusted.get_mut(index), seen.get_mut(index))
+                {
+                    if !*was_seen && slot.is_finite() {
+                        *was_seen = true;
                         if *slot > 0.0 {
                             *slot /= pen;
                         } else {
@@ -221,14 +228,17 @@ impl Sampler {
             candidates.truncate(params.top_k);
         }
 
-        // 5. Top-p (nucleus) truncation — always retains at least 1 candidate.
+        // 5. Top-p is a fraction of the probability mass remaining after
+        // top-k, not of the original full-vocabulary distribution.
         if params.top_p < 1.0 {
+            let top_k_mass: f64 = candidates.iter().map(|(_, p)| *p).sum();
+            let threshold = params.top_p as f64 * top_k_mass;
             let mut cum = 0.0f64;
             let mut keep = 0usize;
             for &(_, p) in &candidates {
                 cum += p;
                 keep += 1;
-                if cum >= params.top_p as f64 {
+                if cum >= threshold {
                     break;
                 }
             }
@@ -275,6 +285,55 @@ mod tests {
             ..GenParams::default()
         };
         assert_eq!(s.sample(&logits, &[1], &penalized).unwrap(), 2);
+    }
+
+    #[test]
+    fn repetition_penalty_is_applied_once_per_distinct_history_token() {
+        let params = GenParams {
+            temperature: 0.0,
+            repetition_penalty: 1.1,
+            ..GenParams::default()
+        };
+        let mut sampler = Sampler::new(42);
+        let positive = [4.0f32, 3.2];
+        assert_eq!(sampler.sample(&positive, &[0], &params).unwrap(), 0);
+        assert_eq!(
+            sampler
+                .sample(&positive, &[0, 0, 0, u32::MAX, 0], &params)
+                .unwrap(),
+            0
+        );
+        let negative = [-2.0f32, -2.3];
+        assert_eq!(sampler.sample(&negative, &[0], &params).unwrap(), 0);
+        assert_eq!(sampler.sample(&negative, &[0, 0, 0], &params).unwrap(), 0);
+        assert_eq!(
+            sampler.sample(&positive, &[0, 1, 0, 1], &params).unwrap(),
+            0
+        );
+    }
+
+    #[test]
+    fn top_p_threshold_is_relative_to_top_k_probability_mass() {
+        // Full softmax is [0.4, 0.3, 0.2, 0.1]. After top_k=2, the first
+        // candidate has probability 4/7 > 0.5, so nucleus keeps only it.
+        let logits = [4.0f32.ln(), 3.0f32.ln(), 2.0f32.ln(), 1.0f32.ln()];
+        let params = GenParams {
+            temperature: 1.0,
+            top_k: 2,
+            top_p: 0.5,
+            ..GenParams::default()
+        };
+        for seed in 0..128 {
+            assert_eq!(Sampler::new(seed).sample(&logits, &[], &params).unwrap(), 0);
+        }
+        let untruncated = GenParams {
+            top_p: 1.0,
+            ..params
+        };
+        assert!((0..128).any(|seed| Sampler::new(seed)
+            .sample(&logits, &[], &untruncated)
+            .unwrap()
+            == 1));
     }
 
     #[test]
