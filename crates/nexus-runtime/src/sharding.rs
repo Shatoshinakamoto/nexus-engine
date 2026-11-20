@@ -85,7 +85,7 @@ pub fn plan_row_shards(
         RowEncoding::F32 => (0, mul(cols, 4)?, 0),
         RowEncoding::F16 => (0, mul(cols, 2)?, 0),
         RowEncoding::Q8 | RowEncoding::Q4 => {
-            if cols % 32 != 0 {
+            if cols & 31 != 0 {
                 return Err("Q8/Q4 columns must be a multiple of 32");
             }
             let block_size = if encoding == RowEncoding::Q8 { 34 } else { 18 };
@@ -98,13 +98,14 @@ pub fn plan_row_shards(
             if group_size == 0 {
                 return Err("ternary group size must be nonzero");
             }
-            // Division/remainder avoids overflow in ceil division.
-            let groups = cols / group_size + usize::from(cols % group_size != 0);
+            // Integer div_ceil is available since Rust 1.73 and avoids
+            // overflow from computing (cols + group_size - 1).
+            let groups = cols.div_ceil(group_size);
             let stride = mul(groups, 4)?;
             if scales_bytes != mul(rows, stride)? {
                 return Err("ternary scale byte length mismatch");
             }
-            (scales_bytes, cols / 4 + usize::from(cols % 4 != 0), stride)
+            (scales_bytes, cols.div_ceil(4), stride)
         }
     };
     let expected = data_offset
@@ -221,6 +222,38 @@ mod tests {
         assert_eq!(p[1].scales, Some(ByteRange { start: 24, end: 48 }));
         assert_eq!(p[1].data, ByteRange { start: 64, end: 68 });
         assert_eq!(p[2].data.end, 70);
+    }
+
+    #[test]
+    fn ternary_ceil_handles_large_dimensions_without_overflow() {
+        // This plans ranges only; it does not allocate a tensor of this size.
+        let packed_bytes = usize::MAX / 4 + 1;
+        let plan = plan_row_shards(
+            1,
+            usize::MAX,
+            RowEncoding::Ternary {
+                group_size: usize::MAX,
+                scales_bytes: 4,
+            },
+            packed_bytes + 4,
+            1,
+            1,
+        )
+        .unwrap();
+        assert_eq!(plan[0].scales, Some(ByteRange { start: 0, end: 4 }));
+        assert_eq!(plan[0].data.end, packed_bytes + 4);
+        assert!(plan_row_shards(
+            1,
+            usize::MAX,
+            RowEncoding::Ternary {
+                group_size: 1,
+                scales_bytes: 4,
+            },
+            0,
+            1,
+            1,
+        )
+        .is_err());
     }
 
     #[test]

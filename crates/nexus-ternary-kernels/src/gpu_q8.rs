@@ -1,10 +1,12 @@
-//! Experimental standalone Q8_0 WGPU matvec. Not wired to model inference.
+//! Experimental Q8_0 WGPU matvec primitive used by diagnostics and optional
+//! single-tensor hybrid model inference.
 //! Security: CWE-125 and CWE-400: validate buffer sizes and WGPU device limits.
 //!
 //! The caller chooses the adapter explicitly. Errors never fall back to the CPU.
-//! This simple implementation uploads weights for each call; it is not an
-//! optimized residency or multi-GPU backend.
+//! Prepared matrices keep a device, pipeline, weights and buffers across calls.
+//! This primitive is not full-model or multi-GPU execution.
 
+use std::borrow::Cow;
 use wgpu::util::DeviceExt;
 
 const SHADER: &str = include_str!("q8_matvec.wgsl");
@@ -60,10 +62,210 @@ fn validate_layout(
     })
 }
 
-/// Experimental strict GPU Q8_0 matvec against the selected adapter. No fallback.
+fn padded_weights(data: &[u8], layout: Layout) -> Cow<'_, [u8]> {
+    let bytes = &data[..layout.data_bytes];
+    if layout.data_bytes == layout.padded_bytes {
+        Cow::Borrowed(bytes)
+    } else {
+        let mut padded = vec![0u8; layout.padded_bytes];
+        padded[..layout.data_bytes].copy_from_slice(bytes);
+        Cow::Owned(padded)
+    }
+}
+
+/// A prepared Q8 matrix and its GPU resources, reusable for multiple inputs.
 ///
-/// Weights are copied to the device per call; oversized buffers and malformed
-/// dimensions are rejected. This API does not enable `.nexus` model inference.
+/// Each call still uploads its input and synchronously reads back its output.
+/// Dropping this object releases its GPU resources; it is not a memory cap.
+pub struct PreparedQ8Matvec {
+    layout: Layout,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    input: wgpu::Buffer,
+    output: wgpu::Buffer,
+    staging: wgpu::Buffer,
+    pipeline: wgpu::ComputePipeline,
+    group: wgpu::BindGroup,
+}
+
+impl PreparedQ8Matvec {
+    /// Upload a matrix and prepare the pipeline once, without CPU fallback.
+    pub fn new(
+        adapter: &wgpu::Adapter,
+        rows: usize,
+        cols: usize,
+        data: &[u8],
+    ) -> Result<Self, String> {
+        let layout = validate_layout(rows, cols, data.len(), cols)?;
+        if cfg!(target_endian = "big") {
+            return Err("Q8_0 GPU matvec currently requires a little-endian host".to_string());
+        }
+        let (device, queue) = pollster::block_on(adapter.request_device(
+            &wgpu::DeviceDescriptor {
+                label: Some("nexus-q8-diagnostic-device"),
+                required_features: wgpu::Features::empty(),
+                required_limits: wgpu::Limits::default(),
+            },
+            None,
+        ))
+        .map_err(|e| format!("WGPU request_device failed: {e}"))?;
+        let limits = device.limits();
+        let max_storage = limits
+            .max_buffer_size
+            .min(u64::from(limits.max_storage_buffer_binding_size));
+        if [layout.padded_bytes, layout.input_bytes, layout.output_bytes]
+            .iter()
+            .any(|&n| n as u64 > max_storage)
+            || rows.div_ceil(64) as u64 > u64::from(limits.max_compute_workgroups_per_dimension)
+        {
+            return Err("Q8_0 matrix exceeds GPU buffer or dispatch limits".to_string());
+        }
+
+        // WGSL reads little-endian u32 words. Borrow whole bytes when already
+        // padded; otherwise copy once and zero the last word's unused bytes.
+        let packed = padded_weights(data, layout);
+        #[repr(C)]
+        #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+        struct Params {
+            rows: u32,
+            cols: u32,
+            blocks_per_row: u32,
+            row_bytes: u32,
+        }
+        let params = Params {
+            rows: layout.rows,
+            cols: layout.cols,
+            blocks_per_row: layout.blocks_per_row,
+            row_bytes: layout.row_bytes,
+        };
+        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("q8-params"),
+            contents: bytemuck::bytes_of(&params),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let weights = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("q8-weights"),
+            contents: packed.as_ref(),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+        let input = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("q8-input"),
+            size: layout.input_bytes as u64,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let output = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("q8-output"),
+            size: layout.output_bytes as u64,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let staging = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("q8-readback"),
+            size: layout.output_bytes as u64,
+            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("q8-matvec"),
+            source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+        });
+        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("q8-matvec-pipeline"),
+            layout: None,
+            module: &shader,
+            entry_point: "main",
+            compilation_options: Default::default(),
+        });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("q8-matvec-bindings"),
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: uniform.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: weights.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: input.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: output.as_entire_binding(),
+                },
+            ],
+        });
+        Ok(Self {
+            layout,
+            device,
+            queue,
+            input,
+            output,
+            staging,
+            pipeline,
+            group,
+        })
+    }
+
+    /// Upload an input, execute and synchronously read back the result.
+    pub fn matvec(&mut self, x: &[f32]) -> Result<Vec<f32>, String> {
+        let mut output = vec![0.0; self.layout.rows as usize];
+        self.matvec_into(x, &mut output)?;
+        Ok(output)
+    }
+
+    /// Reuse the caller's output allocation for synchronous readback.
+    pub fn matvec_into(&mut self, x: &[f32], result: &mut [f32]) -> Result<(), String> {
+        if x.len() != self.layout.cols as usize || result.len() != self.layout.rows as usize {
+            return Err("Invalid Q8_0 input or output length".to_string());
+        }
+        let device = &self.device;
+        let queue = &self.queue;
+        let layout = self.layout;
+        let output = &self.output;
+        let staging = &self.staging;
+        let pipeline = &self.pipeline;
+        let group = &self.group;
+        queue.write_buffer(&self.input, 0, bytemuck::cast_slice(x));
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("q8-matvec-encoder"),
+        });
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("q8-matvec-pass"),
+                timestamp_writes: None,
+            });
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(0, group, &[]);
+            pass.dispatch_workgroups(layout.rows.div_ceil(64), 1, 1);
+        }
+        encoder.copy_buffer_to_buffer(output, 0, staging, 0, layout.output_bytes as u64);
+        queue.submit(Some(encoder.finish()));
+        let slice = staging.slice(..);
+        let (sender, receiver) = std::sync::mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
+        device.poll(wgpu::Maintain::Wait);
+        receiver
+            .recv()
+            .map_err(|e| format!("Q8_0 readback channel failed: {e}"))?
+            .map_err(|e| format!("Q8_0 readback failed: {e}"))?;
+        let mapped = slice.get_mapped_range();
+        let readback = bytemuck::try_cast_slice::<u8, f32>(&mapped)
+            .map(|values| result.copy_from_slice(values))
+            .map_err(|e| format!("Q8_0 readback alignment: {e}"));
+        drop(mapped);
+        staging.unmap();
+        readback
+    }
+}
+
+/// One-shot compatibility wrapper. Device setup and weight upload are included.
 pub fn matvec_q8_0_wgpu_on_adapter(
     adapter: &wgpu::Adapter,
     rows: usize,
@@ -71,146 +273,68 @@ pub fn matvec_q8_0_wgpu_on_adapter(
     data: &[u8],
     x: &[f32],
 ) -> Result<Vec<f32>, String> {
-    let layout = validate_layout(rows, cols, data.len(), x.len())?;
-    if cfg!(target_endian = "big") {
-        return Err("Q8_0 GPU matvec currently requires a little-endian host".to_string());
-    }
-    let (device, queue) = pollster::block_on(adapter.request_device(
-        &wgpu::DeviceDescriptor {
-            label: Some("nexus-q8-diagnostic-device"),
-            required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::default(),
-        },
-        None,
-    ))
-    .map_err(|e| format!("WGPU request_device failed: {e}"))?;
-    let limits = device.limits();
-    let max_storage = limits
-        .max_buffer_size
-        .min(u64::from(limits.max_storage_buffer_binding_size));
-    if [layout.padded_bytes, layout.input_bytes, layout.output_bytes]
-        .iter()
-        .any(|&n| n as u64 > max_storage)
-        || rows.div_ceil(64) as u64 > u64::from(limits.max_compute_workgroups_per_dimension)
-    {
-        return Err("Q8_0 matrix exceeds GPU buffer or dispatch limits".to_string());
-    }
-
-    // Pack the bytes into u32 words and zero-pad the last word for WGSL access.
-    let mut words = vec![0u32; layout.padded_bytes / 4];
-    for (i, &byte) in data[..layout.data_bytes].iter().enumerate() {
-        words[i / 4] |= u32::from(byte) << ((i % 4) * 8);
-    }
-    #[repr(C)]
-    #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
-    struct Params {
-        rows: u32,
-        cols: u32,
-        blocks_per_row: u32,
-        row_bytes: u32,
-    }
-    let params = Params {
-        rows: layout.rows,
-        cols: layout.cols,
-        blocks_per_row: layout.blocks_per_row,
-        row_bytes: layout.row_bytes,
-    };
-    let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("q8-params"),
-        contents: bytemuck::bytes_of(&params),
-        usage: wgpu::BufferUsages::UNIFORM,
-    });
-    let weights = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("q8-weights"),
-        contents: bytemuck::cast_slice(&words),
-        usage: wgpu::BufferUsages::STORAGE,
-    });
-    let input = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("q8-input"),
-        contents: bytemuck::cast_slice(x),
-        usage: wgpu::BufferUsages::STORAGE,
-    });
-    let output = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("q8-output"),
-        size: layout.output_bytes as u64,
-        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-        mapped_at_creation: false,
-    });
-    let staging = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("q8-readback"),
-        size: layout.output_bytes as u64,
-        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("q8-matvec"),
-        source: wgpu::ShaderSource::Wgsl(SHADER.into()),
-    });
-    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-        label: Some("q8-matvec-pipeline"),
-        layout: None,
-        module: &shader,
-        entry_point: "main",
-        compilation_options: Default::default(),
-    });
-    let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("q8-matvec-bindings"),
-        layout: &pipeline.get_bind_group_layout(0),
-        entries: &[
-            wgpu::BindGroupEntry {
-                binding: 0,
-                resource: uniform.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 1,
-                resource: weights.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 2,
-                resource: input.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 3,
-                resource: output.as_entire_binding(),
-            },
-        ],
-    });
-    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-        label: Some("q8-matvec-encoder"),
-    });
-    {
-        let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
-            label: Some("q8-matvec-pass"),
-            timestamp_writes: None,
-        });
-        pass.set_pipeline(&pipeline);
-        pass.set_bind_group(0, &group, &[]);
-        pass.dispatch_workgroups(layout.rows.div_ceil(64), 1, 1);
-    }
-    encoder.copy_buffer_to_buffer(&output, 0, &staging, 0, layout.output_bytes as u64);
-    queue.submit(Some(encoder.finish()));
-    let slice = staging.slice(..);
-    let (sender, receiver) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |result| {
-        let _ = sender.send(result);
-    });
-    device.poll(wgpu::Maintain::Wait);
-    receiver
-        .recv()
-        .map_err(|e| format!("Q8_0 readback channel failed: {e}"))?
-        .map_err(|e| format!("Q8_0 readback failed: {e}"))?;
-    let mapped = slice.get_mapped_range();
-    let values = bytemuck::try_cast_slice::<u8, f32>(&mapped)
-        .map_err(|e| format!("Q8_0 readback alignment: {e}"))?
-        .to_vec();
-    drop(mapped);
-    staging.unmap();
-    Ok(values)
+    validate_layout(rows, cols, data.len(), x.len())?;
+    PreparedQ8Matvec::new(adapter, rows, cols, data)?.matvec(x)
 }
 
 #[cfg(test)]
 mod tests {
     use super::validate_layout;
+
+    #[test]
+    #[ignore = "requires a real WGPU hardware adapter"]
+    fn prepared_q8_reuses_resources_for_distinct_inputs() {
+        let adapters = wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all());
+        let adapter = adapters
+            .iter()
+            .find(|adapter| {
+                matches!(
+                    adapter.get_info().device_type,
+                    wgpu::DeviceType::DiscreteGpu
+                        | wgpu::DeviceType::IntegratedGpu
+                        | wgpu::DeviceType::VirtualGpu
+                )
+            })
+            .expect("hardware WGPU adapter required");
+        // Three 34-byte rows exercise half-word offsets and final padding.
+        let mut data = Vec::new();
+        for block in 0..3 {
+            data.extend_from_slice(&[0x00, 0x3c]); // f16 scale = 1
+            for i in 0..32 {
+                data.push(((i + block) % 11 - 5_i32) as i8 as u8);
+            }
+        }
+        let mut prepared = super::PreparedQ8Matvec::new(adapter, 3, 32, &data).unwrap();
+        assert!(prepared.matvec(&[0.0; 31]).is_err());
+        assert!(prepared.matvec_into(&[0.0; 32], &mut [0.0; 2]).is_err());
+        for factor in [1.0, -0.5, 0.0, 1.0] {
+            let x: Vec<f32> = (0..32).map(|i| (i as f32 - 15.0) * factor / 16.0).collect();
+            let mut cpu = vec![0.0; 3];
+            crate::matvec_q8_0(3, 32, &data, &x, &mut cpu).unwrap();
+            let gpu = prepared.matvec(&x).unwrap();
+            let mut reused_output = [0.0; 3];
+            prepared.matvec_into(&x, &mut reused_output).unwrap();
+            for (a, b) in cpu.iter().zip(gpu.iter()) {
+                assert!((a - b).abs() <= 1e-3, "CPU {a}, GPU {b}");
+            }
+            assert_eq!(gpu, reused_output);
+        }
+    }
+
+    #[test]
+    fn weights_are_borrowed_or_zero_padded_without_extra_source_bytes() {
+        let source: Vec<u8> = (0..140).collect();
+        let aligned = validate_layout(2, 32, source.len(), 32).unwrap();
+        let aligned_data = super::padded_weights(&source, aligned);
+        assert!(matches!(aligned_data, std::borrow::Cow::Borrowed(_)));
+        assert_eq!(aligned_data.as_ref(), &source[..68]);
+
+        let unaligned = validate_layout(3, 32, source.len(), 32).unwrap();
+        let padded = super::padded_weights(&source, unaligned);
+        assert!(matches!(padded, std::borrow::Cow::Owned(_)));
+        assert_eq!(&padded[..102], &source[..102]);
+        assert_eq!(&padded[102..], &[0, 0]);
+    }
 
     #[test]
     fn q8_layout_checks_dimensions_lengths_and_overflow() {

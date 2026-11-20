@@ -17,8 +17,8 @@
 
 use clap::{Parser, Subcommand};
 use nexus_runtime::{
-    serve_runtime, ChatMessageInput, GenParams, NexusEngine, ServerConfig, DEFAULT_HOST,
-    DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
+    serve_runtime, ChatMessageInput, GenParams, GpuQ8Options, NexusEngine, ServerConfig,
+    DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
 };
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -33,6 +33,42 @@ use std::process::ExitCode;
 struct Cli {
     #[command(subcommand)]
     command: Commands,
+}
+
+#[derive(Debug, clap::Args)]
+struct GpuOptions {
+    /// Experimental: offload exactly one named Q8_0 tensor, all other operations remain CPU.
+    #[arg(long, requires_all = ["gpu_adapter", "gpu_buffer_mb"])]
+    gpu_q8_tensor: Option<String>,
+    /// Explicit hardware WGPU adapter index from gpu-test (indices may change).
+    #[arg(long, requires = "gpu_q8_tensor")]
+    gpu_adapter: Option<usize>,
+    /// Budget for the selected tensor's GPU buffers in MiB, excluding driver overhead.
+    #[arg(long, requires = "gpu_q8_tensor")]
+    gpu_buffer_mb: Option<u64>,
+}
+
+fn configure_gpu(engine: NexusEngine, options: GpuOptions) -> nexus_runtime::Result<NexusEngine> {
+    match (
+        options.gpu_q8_tensor,
+        options.gpu_adapter,
+        options.gpu_buffer_mb,
+    ) {
+        (None, None, None) => Ok(engine),
+        (Some(tensor), Some(adapter_index), Some(mb)) if mb > 0 => {
+            let buffer_budget_bytes = mb.checked_mul(1024 * 1024).ok_or_else(|| {
+                nexus_runtime::RuntimeError::InvalidInput("GPU buffer budget overflow".into())
+            })?;
+            engine.with_gpu_q8(GpuQ8Options {
+                tensor,
+                adapter_index,
+                buffer_budget_bytes,
+            })
+        }
+        _ => Err(nexus_runtime::RuntimeError::InvalidInput(
+            "Provide a GPU tensor, adapter and positive buffer budget together".into(),
+        )),
+    }
 }
 
 #[derive(Debug, Subcommand)]
@@ -71,6 +107,8 @@ enum Commands {
         /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
+        #[command(flatten)]
+        gpu: GpuOptions,
         /// Output full generation result and telemetry as JSON.
         #[arg(long, default_value_t = false)]
         json: bool,
@@ -123,6 +161,9 @@ enum Commands {
         /// Initial tensor rows to check (1-1024 and at least one per adapter).
         #[arg(long, default_value_t = 64)]
         rows: usize,
+        /// Number of GPU matvecs per shard (1-100); repeats reuse device and weights.
+        #[arg(long, default_value_t = 1)]
+        iterations: usize,
     },
 
     /// Benchmark genuine TTFT, throughput (tok/s), active parameter ratio, and memory state.
@@ -138,6 +179,8 @@ enum Commands {
         /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
+        #[command(flatten)]
+        gpu: GpuOptions,
         /// Deterministic sampling seed.
         #[arg(long, default_value_t = 42)]
         seed: u64,
@@ -173,9 +216,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             seed,
             stops,
             ram_budget_mb,
+            gpu,
             json,
         } => {
-            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
             let params = GenParams {
                 max_tokens,
                 temperature: temp,
@@ -303,9 +347,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             tensor,
             adapter,
             rows,
+            iterations,
         } => {
-            let report = nexus_runtime::gpu_model_check::check_q8_model_tensor(
-                &model, &tensor, &adapter, rows,
+            let report = nexus_runtime::gpu_model_check::check_q8_model_tensor_repeated(
+                &model, &tensor, &adapter, rows, iterations,
             )
             .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
@@ -317,10 +362,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             tokens,
             prompt,
             ram_budget_mb,
+            gpu,
             seed,
             json,
         } => {
-            let engine = NexusEngine::load(&model, ram_budget_mb)?;
+            let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
             let params = GenParams {
                 max_tokens: tokens,
                 temperature: 0.0,
@@ -360,7 +406,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "generated_tokens": res.generated_tokens,
                 "generated_token_ids": res.token_ids,
                 "finish_reason": res.finish_reason,
-                "execution_backend": "cpu",
+                "execution_backend": if res.gpu_q8_matvecs > 0 { "cpu_gpu_q8_hybrid" } else { "cpu" },
+                "gpu_q8_matvecs": res.gpu_q8_matvecs,
+                "cpu_matvecs": res.cpu_matvecs,
+                "gpu_q8_device": res.gpu_q8_device,
                 "tier_plan_is_advisory": true,
                 "ttft_ms": res.ttft_ms,
                 "total_ms": res.total_ms,
@@ -389,6 +438,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 );
                 println!("  SIMD Backend:     {}", hw.active_simd);
                 println!(
+                    "  Actual matvecs:   CPU={} GPU Q8={}",
+                    res.cpu_matvecs, res.gpu_q8_matvecs
+                );
+                println!(
                     "  Tiering:          pinned={} streamed={} gpu={}",
                     tier.pinned_layers, tier.streamed_layers, tier.gpu_layers
                 );
@@ -409,6 +462,42 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 );
             }
             Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Cli;
+    use clap::Parser;
+
+    #[test]
+    fn gpu_offload_cli_requires_all_three_flags() {
+        for command in ["run", "bench"] {
+            let base = if command == "run" {
+                vec!["nexus-runtime", command, "model.nexus", "--prompt", "test"]
+            } else {
+                vec!["nexus-runtime", command, "model.nexus"]
+            };
+            assert!(Cli::try_parse_from(base.clone()).is_ok());
+            for option in ["--gpu-q8-tensor", "--gpu-adapter", "--gpu-buffer-mb"] {
+                let mut partial = base.clone();
+                partial.extend([option, "1"]);
+                assert!(
+                    Cli::try_parse_from(partial).is_err(),
+                    "{command} accepted {option} alone"
+                );
+            }
+            let mut all = base;
+            all.extend([
+                "--gpu-q8-tensor",
+                "layers.0.attn.q_proj.weight",
+                "--gpu-adapter",
+                "0",
+                "--gpu-buffer-mb",
+                "128",
+            ]);
+            assert!(Cli::try_parse_from(all).is_ok());
         }
     }
 }

@@ -34,7 +34,7 @@ Multiplication instructions are replaced with integer adds and subtracts, follow
 ### Hardware Backends
 
 1. **CPU SIMD (AVX2 / NEON)**: Vectorized bit-unpacking and parallel addition/subtraction.
-2. **GPU Shaders (`wgpu`)**: WGSL compute shaders executing parallel bit-shifts. Automatically falls back to CPU SIMD when no GPU adapter is present.
+2. **GPU Shaders (`wgpu`)**: WGSL compute shaders executing parallel bit-shifts. The explicit ternary `wgpu` backend falls back to CPU SIMD on failure. The one-shot `auto` backend uses CPU SIMD to avoid repeated GPU setup; it is not an adaptive benchmark. A separate experimental Q8 primitive reuses its GPU device, pipeline, and uploaded weights for repeated matvecs. The native runtime can opt in to offload one selected Q8 tensor with it, but that is hybrid execution, not full GPU inference.
 
 ---
 

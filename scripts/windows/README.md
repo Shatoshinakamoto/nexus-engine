@@ -223,13 +223,27 @@ one or more hardware-class adapter entries to test rows of a real tensor. For
 example, **replace** the path and indices with the values in your report:
 
 ```bat
-target\release\nexus-runtime.exe gpu-q8-model-test "path\to\model.nexus" --tensor layers.0.attn.q_proj.weight --rows 64 --adapter 0 --adapter 1
+target\release\nexus-runtime.exe gpu-q8-model-test "path\to\model.nexus" --tensor layers.0.attn.q_proj.weight --rows 64 --adapter 0 --iterations 10
 ```
 
-Workers dispatch separate row shards concurrently and compare each result to
-the CPU Q8 kernel; there is no fallback. The result identifies adapters, APIs,
-row ranges and error. The command reads at most 1024 rows and 128 MiB of weights,
-and recreates GPU devices and uploads weights for this test. Copies, GPU buffers
+Workers dispatch separate row shards concurrently and compare every result to
+the CPU Q8 kernel; there is no fallback. `--iterations` (1–100, default 1)
+reuses the prepared device, pipeline and weights within each shard, reporting
+setup, first-call and subsequent host wall times separately. Warm calls still
+upload the input and synchronously read back the output. Driver work can be
+deferred, so these are not GPU timestamp measurements. `cpu_reference_ms` is the
+first CPU pass and `warm_cpu_ms` contains subsequent CPU passes over all
+requested rows. These run before the GPU passes, not interleaved with them, and
+must not be compared directly with individual multi-GPU shards. To compare a
+single adapter, use the same tensor and rows, multiple iterations, and repeat
+under similar conditions; do not infer model tokens/sec from this.
+
+To check prepared-buffer reuse with several different inputs on real hardware:
+
+```bat
+cargo test --locked -p nexus-ternary-kernels prepared_q8_reuses_resources_for_distinct_inputs -- --ignored --nocapture
+```
+The command reads at most 1024 rows and 128 MiB of weights. Copies, GPU buffers
 and driver allocations require additional memory; this is not a hard resource
 cap. Adapter indices can
 change between invocations; inspect the resulting names and vendor IDs to verify
@@ -241,6 +255,36 @@ test is **one tensor and one fixed vector**, not generation or proof of full
 model correctness or GPU acceleration. Neither automatic layer placement nor
 multi-GPU model inference is implemented; model compatibility failures still
 need separate investigation.
+
+### Experimental single-tensor GPU forward execution
+
+After a release build and `gpu-test`, select a Q8_0 tensor from an existing
+model and an adapter index from that invocation. The selected tensor must be
+used by the model's forward graph. For example (replace the placeholders):
+
+```bat
+target\release\nexus-runtime.exe bench "path\to\model.nexus" --prompt "Hello" --tokens 16 --gpu-q8-tensor layers.0.attn.q_proj.weight --gpu-adapter 0 --gpu-buffer-mb 128 --json
+```
+
+`run` accepts the same three flags. Only that one tensor's Q8 matvecs use GPU;
+all other operations remain CPU. The tensor is uploaded lazily on first use and
+kept until the engine is dropped or its Rust API `clear_gpu_q8_cache()` is
+called. It is not automatically scrubbed on release. The budget covers estimated
+logical weight, input, output, readback and uniform buffers, not driver memory,
+CPU staging or total VRAM. A tensor exceeding WGPU limits is rejected; GPU
+errors do not silently fall back to CPU. Reported adapter identity and actual
+`gpu_q8_matvecs` / `cpu_matvecs` distinguish real execution from an advisory
+plan. A zero GPU count means the chosen tensor was not reached. Adapter indices
+may change; verify the reported name and backend. This synchronous hybrid path
+may be slower than CPU. Compare identical model, prompt, token IDs and sampling,
+including setup and output quality; it has not yet been validated on real GPU
+hardware.
+
+To run synthetic multi-token CPU/GPU forward parity on real hardware:
+
+```bat
+cargo test --locked -p nexus-runtime experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens -- --ignored --nocapture
+```
 
 ### Repeated native throughput measurement
 

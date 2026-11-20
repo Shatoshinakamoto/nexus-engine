@@ -84,6 +84,15 @@ pub fn plan_tensor_shards(
     .map_err(|e| RuntimeError::Format(format!("tensor '{}': {e}", entry.name)))
 }
 
+// Caller validates that the F32 byte length is divisible by four. Decoding is
+// also used when a mapped/owned slice is not aligned for a zero-copy cast.
+fn decode_f32_le(data: &[u8]) -> Vec<f32> {
+    debug_assert_eq!(data.len() & 3, 0);
+    data.chunks(4)
+        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .collect()
+}
+
 /// Compute one complete v1 tensor matvec, processing row shards sequentially.
 ///
 /// Every row is computed: this is paging-oriented partitioning, not sparsity.
@@ -274,10 +283,9 @@ fn routed_impl(
                     matvec_f32(count, cols, weights, x, output)?;
                     continue;
                 }
-                let weights: Vec<f32> = data
-                    .chunks_exact(4)
-                    .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-                    .collect();
+                // The validated F32 row plan guarantees the slice length is a
+                // multiple of four, so no partial final chunk can occur.
+                let weights = decode_f32_le(data);
                 matvec_f32(count, cols, &weights, x, output)?;
             }
             NexusTensorDtype::F16 => matvec_f16(count, cols, data, x, output)?,
@@ -300,4 +308,19 @@ fn routed_impl(
         }
     }
     Ok(stats)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_f32_le;
+
+    #[test]
+    fn f32_fallback_decodes_little_endian_rows_at_nonzero_offset() {
+        let expected = [1.0f32, -2.5, 0.25];
+        let mut bytes = vec![0xff];
+        for value in expected {
+            bytes.extend_from_slice(&value.to_le_bytes());
+        }
+        assert_eq!(decode_f32_le(&bytes[1..]), expected);
+    }
 }
