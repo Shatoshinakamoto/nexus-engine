@@ -243,8 +243,16 @@ are not automatically pooled, peer access is not guaranteed, and CPU fallback
 must be reported. Reuse device buffers and pipelines; per-token device creation,
 re-upload and readback is a diagnostic, not an inference backend. Compare
 measured device work against a CPU reference and report effective placement.
-The existing GPU commands only check small kernels/tensor shards; native
-forward inference is currently CPU-only.
+By default native forward inference uses CPU only. An experimental, explicit
+single-tensor Q8 GPU option now routes that matrix's actual native forward
+matvecs to one WGPU adapter; all other operators remain on CPU. It lazily prepares
+and retains that tensor, reuses its buffers, and reports actual matvec counts and
+adapter identity. Every matvec still uploads input, synchronizes, and reads
+output back. The caller can release the prepared tensor, but dropping GPU
+buffers is not a scrubbing guarantee. The buffer budget excludes driver
+allocations and is not a VRAM limit. This path requires real-device correctness
+and performance validation and is not full GPU inference or a speed claim.
+The separate Q8 tensor diagnostic also reports cold and warm host timings.
 
 ### Configurable sharded execution: incremental foundation
 

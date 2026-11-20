@@ -248,15 +248,11 @@ impl QuantizedTernaryMatrix {
                     }
                 }
             }
-            Backend::Auto => {
-                // If matrix is reasonably sized and WGPU works, use it; else SIMD
-                if self.rows * self.cols >= 1024 {
-                    if let Ok(y) = self.matmul_wgpu(x) {
-                        return Ok(y);
-                    }
-                }
-                Ok(self.matmul_simd(x))
-            }
+            // This one-shot API recreates a device, pipeline and buffers on
+            // every GPU call. A fixed size threshold cannot account for that
+            // cost or distinguish hardware from software adapters. Prefer SIMD
+            // until a reusable, measured GPU executor is available here.
+            Backend::Auto => Ok(self.matmul_simd(x)),
         }
     }
 
@@ -698,6 +694,21 @@ mod tests {
         let y_simd = q.matmul(&x, Backend::Simd).unwrap();
         assert!((y_simd[0] - 1.875).abs() < 1e-4);
         assert!((y_simd[1] - 1.25).abs() < 1e-4);
+    }
+
+    #[test]
+    fn auto_matches_simd_for_oneshot_matrix() {
+        let rows = 32;
+        let cols = 64;
+        let weights: Vec<f32> = (0..rows * cols)
+            .map(|i| (i as i32 % 3 - 1) as f32)
+            .collect();
+        let input: Vec<f32> = (0..cols).map(|i| i as f32 / 17.0).collect();
+        let matrix = QuantizedTernaryMatrix::quantize(rows, cols, &weights).unwrap();
+        assert_eq!(
+            matrix.matmul(&input, Backend::Auto).unwrap(),
+            matrix.matmul_simd(&input)
+        );
     }
 
     #[test]

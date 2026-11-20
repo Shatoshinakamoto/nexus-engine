@@ -161,16 +161,117 @@ fn q8_model_tensor_runs_on_two_selected_adapters() {
         },
     )
     .unwrap();
-    let report = nexus_runtime::gpu_model_check::check_q8_model_tensor(
+    let report = nexus_runtime::gpu_model_check::check_q8_model_tensor_repeated(
         &output,
         "layers.0.attn.q_proj.weight",
         &selected,
         8,
+        3,
     )
     .unwrap();
     assert_eq!(report.status, "passed");
+    assert_eq!(report.iterations, 3);
+    assert_eq!(report.warm_cpu_ms.len(), 2);
     assert_eq!(report.shards.len(), 2);
+    assert!(report.shards.iter().all(|s| s.warm_matvec_ms.len() == 2));
     assert_eq!(report.shards.iter().map(|s| s.row_count).sum::<usize>(), 8);
+}
+
+#[test]
+#[ignore = "requires a real WGPU hardware adapter"]
+fn experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens() {
+    let adapters = wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all());
+    let index = adapters
+        .iter()
+        .position(|adapter| {
+            matches!(
+                adapter.get_info().device_type,
+                wgpu::DeviceType::DiscreteGpu
+                    | wgpu::DeviceType::IntegratedGpu
+                    | wgpu::DeviceType::VirtualGpu
+            )
+        })
+        .expect("hardware WGPU adapter required");
+    let scratch = ScratchDir::new("gpu_forward_parity");
+    let source = scratch.path().join("source.gguf");
+    let output = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &output,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let cpu = nexus_runtime::NexusEngine::load(&output, None).unwrap();
+    let gpu = nexus_runtime::NexusEngine::load(&output, None)
+        .unwrap()
+        .with_gpu_q8(nexus_runtime::GpuQ8Options {
+            tensor: "layers.0.attn.q_proj.weight".into(),
+            adapter_index: index,
+            buffer_budget_bytes: 1024 * 1024,
+        })
+        .unwrap();
+    let mut cpu_state = cpu.new_state().unwrap();
+    let mut gpu_state = gpu.new_state().unwrap();
+    for (pos, token) in [5, 9, 3].into_iter().enumerate() {
+        let cpu_logits = cpu.forward_token(token, pos, &mut cpu_state).unwrap();
+        let gpu_logits = gpu.forward_token(token, pos, &mut gpu_state).unwrap();
+        assert_eq!(cpu_logits.len(), gpu_logits.len());
+        for (a, b) in cpu_logits.iter().zip(&gpu_logits) {
+            assert!((a - b).abs() <= 1e-4 * (1.0 + a.abs()), "CPU {a}, GPU {b}");
+        }
+    }
+    assert_eq!(cpu_state.gpu_q8_matvecs, 0);
+    assert_eq!(gpu_state.gpu_q8_matvecs, 3);
+    assert!(gpu_state.cpu_matvecs > gpu_state.gpu_q8_matvecs);
+    assert!(gpu.clear_gpu_q8_cache().unwrap());
+    assert!(!gpu.clear_gpu_q8_cache().unwrap());
+    let cpu_logits = cpu.forward_token(7, 3, &mut cpu_state).unwrap();
+    let gpu_logits = gpu.forward_token(7, 3, &mut gpu_state).unwrap();
+    for (a, b) in cpu_logits.iter().zip(&gpu_logits) {
+        assert!((a - b).abs() <= 1e-4 * (1.0 + a.abs()), "CPU {a}, GPU {b}");
+    }
+    assert_eq!(gpu_state.gpu_q8_matvecs, 4);
+    assert!(gpu.clear_gpu_q8_cache().unwrap());
+    gpu_state.reset();
+    assert_eq!(gpu_state.gpu_q8_matvecs, 0);
+    assert_eq!(gpu_state.cpu_matvecs, 0);
+}
+
+#[test]
+fn gpu_offload_rejects_invalid_configuration_before_enumerating_adapters() {
+    let scratch = ScratchDir::new("gpu_q8_invalid");
+    let source = scratch.path().join("source.gguf");
+    let output = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &output,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    for (tensor, budget) in [
+        ("missing", 1024 * 1024),
+        ("output_norm.weight", 1024 * 1024),
+        ("layers.0.attn.q_proj.weight", 1),
+    ] {
+        let engine = nexus_runtime::NexusEngine::load(&output, None).unwrap();
+        assert!(engine
+            .with_gpu_q8(nexus_runtime::GpuQ8Options {
+                tensor: tensor.into(),
+                adapter_index: 0,
+                buffer_budget_bytes: budget,
+            })
+            .is_err());
+    }
 }
 
 #[test]
@@ -202,6 +303,8 @@ fn benchmark_reports_actual_cpu_backend_and_termination() {
     );
     let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
     assert_eq!(report["execution_backend"], "cpu");
+    assert_eq!(report["gpu_q8_matvecs"], 0);
+    assert!(report["cpu_matvecs"].as_u64().unwrap() > 0);
     assert_eq!(report["tier_plan_is_advisory"], true);
     assert!(matches!(
         report["finish_reason"].as_str(),

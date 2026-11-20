@@ -217,15 +217,41 @@ test('index.html ships a strict CSP and no inline script', () => {
   assert.match(html, /<script src="app\.js"><\/script>/);
 });
 
+function assertPreviewMatchesIndex(previewContent, indexContent) {
+  // Git may check out either file with CRLF on Windows. Normalize only line
+  // endings; keep every other character in the fidelity comparison.
+  const preview = previewContent.replace(/\r\n/g, '\n');
+  const index = indexContent.replace(/\r\n/g, '\n');
+  const banner = /  <p class="preview-banner">[\s\S]*?<\/p>\n\n/;
+  const bridge = /  <!-- Dev preview only: a mock bridge replaces the preload script\. -->\n  <script src="mock-bridge\.js"><\/script>\n/;
+  const previewTitle = '<title>NEXUS Command Center — browser preview</title>';
+  assert.match(preview, banner, 'preview banner is required');
+  assert.match(preview, bridge, 'preview mock bridge is required');
+  assert.ok(preview.includes(previewTitle), 'preview title is required');
+  const stripped = preview
+    .replace(banner, '')
+    .replace(bridge, '')
+    .replace(previewTitle, '<title>NEXUS Command Center</title>');
+  assert.equal(stripped, index, 'regenerate preview.html from index.html when the markup changes');
+}
+
 test('preview.html stays a faithful copy of index.html', () => {
   const preview = fs.readFileSync(path.join(RENDERER, 'preview.html'), 'utf8');
-  const stripped = preview
-    .replace(/  <p class="preview-banner">[\s\S]*?<\/p>\n\n/, '')
-    .replace(/  <!-- Dev preview only: a mock bridge replaces the preload script\. -->\n  <script src="mock-bridge\.js"><\/script>\n/, '')
-    .replace('<title>NEXUS Command Center — browser preview</title>', '<title>NEXUS Command Center</title>');
-  assert.equal(stripped, html, 'regenerate preview.html from index.html when the markup changes');
+  assertPreviewMatchesIndex(preview, html);
   const mock = fs.readFileSync(path.join(RENDERER, 'mock-bridge.js'), 'utf8');
   assert.match(mock, /window\.nexus = \{/, 'the mock exposes the same bridge shape');
+});
+
+test('preview comparison handles Windows line endings without hiding markup drift', () => {
+  const preview = fs.readFileSync(path.join(RENDERER, 'preview.html'), 'utf8').replace(/\r\n/g, '\n');
+  const index = html.replace(/\r\n/g, '\n');
+  const crlf = (s) => s.replace(/\n/g, '\r\n');
+  assertPreviewMatchesIndex(crlf(preview), crlf(index));
+  assertPreviewMatchesIndex(crlf(preview), index);
+  assertPreviewMatchesIndex(preview, crlf(index));
+  assert.throws(() => assertPreviewMatchesIndex(preview.replace('Swarm topology', 'Changed topology'), index));
+  assert.throws(() => assertPreviewMatchesIndex(preview.replace('mock-bridge.js', 'wrong-bridge.js'), index));
+  assert.throws(() => assertPreviewMatchesIndex(preview.replace('class="preview-banner"', 'class="changed-banner"'), index));
 });
 
 test('boot settles on Overview and loads sources plus the graph', async () => {

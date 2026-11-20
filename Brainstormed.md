@@ -216,7 +216,35 @@ into trusted training labels, or claiming improvement from self-generated data
 alone. Investigate catastrophic forgetting and benchmark regression after each
 update.
 
-## 8. Near-term experiment queue
+## 8. GPU execution and fair performance comparisons
+
+**Problem:** A one-shot GPU call may pay for device creation, shader compilation,
+weight transfers and synchronous readback, while a CPU baseline may already be
+warm. Native model generation defaults to CPU even when a tier plan mentions
+GPUs; the new experimental option offloads only one explicitly selected Q8 tensor.
+
+**Hypothesis:** A bounded reusable GPU executor with demand-loaded selected
+weights, persistent pipelines, batched device-side operations and infrequent
+readbacks can amortize overhead. Test first on a single Q8 tensor, then on a
+small real model; do not conflate these milestones. Reuse must respect shard
+selection, budgets, synchronization and eviction; caches must not silently keep
+unneeded shards indefinitely.
+
+**Experiment:** On the same machine, record cold setup, first and repeated
+end-to-end matvecs against the same CPU tensor/input, including transfers and
+readback, and validate each result. Report warmup, adapter and API, tensor size,
+load, memory and dispersion; test multiple sizes before choosing a backend.
+Then evaluate end-to-end prefill, decode tokens/sec, first-token latency,
+placement/fallback, output quality and peak resource use. Compare against
+matched CPU inference and the source runtime, not a single standalone kernel.
+
+**Status:** The Q8 diagnostic has a reusable per-shard primitive and optional
+repetitions. An explicit experimental native forward path can use one selected
+Q8 tensor on a GPU while all other work stays on CPU. Its real-device parity,
+end-to-end quality and speed remain unverified. Actual speedup, an adaptive
+threshold, multi-tensor execution and multi-GPU scaling are not established.
+
+## 9. Near-term experiment queue
 
 | Priority | Experiment | Success evidence / guardrail | Status |
 |---|---|---|---|

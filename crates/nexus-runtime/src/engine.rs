@@ -19,6 +19,7 @@
 // =============================================================================
 
 use crate::error::{Result, RuntimeError};
+use crate::gpu_inference::{GpuQ8Device, GpuQ8Offload, GpuQ8Options};
 use crate::hardware::{HardwareProfile, TierPlan, TierPlanner};
 use crate::sampler::{GenParams, Sampler};
 use crate::stream::OutputBuffer;
@@ -109,6 +110,10 @@ pub struct InferenceState {
     pub experts_skipped: u64,
     /// Total tokens processed through `forward_token` in this session.
     pub tokens_processed: usize,
+    /// Successfully completed Q8 matvecs on the explicitly selected GPU tensor.
+    pub gpu_q8_matvecs: u64,
+    /// Successfully completed matvecs on CPU, including all unsupported formats.
+    pub cpu_matvecs: u64,
 }
 
 impl InferenceState {
@@ -141,6 +146,8 @@ impl InferenceState {
         self.experts_evaluated = 0;
         self.experts_skipped = 0;
         self.tokens_processed = 0;
+        self.gpu_q8_matvecs = 0;
+        self.cpu_matvecs = 0;
     }
 }
 
@@ -204,6 +211,15 @@ pub struct GenerationResult {
     pub ssm_state_bytes: usize,
     /// Termination reason (`"stop"`, `"length"`, or `"cancelled"`).
     pub finish_reason: String,
+    /// Number of Q8 matvecs actually executed on the selected GPU tensor.
+    #[serde(default)]
+    pub gpu_q8_matvecs: u64,
+    /// Number of matvecs actually executed on CPU.
+    #[serde(default)]
+    pub cpu_matvecs: u64,
+    /// Selected adapter identity, even if the tensor was never reached.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gpu_q8_device: Option<GpuQ8Device>,
 }
 
 /// Native zero-copy `.nexus` v1 inference engine.
@@ -218,6 +234,7 @@ pub struct NexusEngine {
     rope_factors: Option<Vec<f32>>,
     /// Pre-loaded sensitive SSM parameters indexed by layer position in `manifest.layers`.
     ssm_weights: HashMap<usize, OwnedSsmLayerWeights>,
+    gpu_q8: Option<GpuQ8Offload>,
 }
 
 impl NexusEngine {
@@ -317,7 +334,46 @@ impl NexusEngine {
             norm_cache,
             rope_factors,
             ssm_weights,
+            gpu_q8: None,
         })
+    }
+
+    /// Enable experimental strict GPU execution for one named Q8 matrix.
+    ///
+    /// This is a hybrid CPU/GPU path, not full GPU inference. The selected
+    /// tensor is uploaded lazily on its first use and reused thereafter; all
+    /// other matvecs remain CPU. GPU errors are returned without CPU fallback.
+    pub fn with_gpu_q8(mut self, options: GpuQ8Options) -> Result<Self> {
+        self.gpu_q8 = Some(GpuQ8Offload::new(&self.file, options)?);
+        Ok(self)
+    }
+
+    /// Release this engine's prepared GPU tensor, if present. A later use
+    /// uploads it again. This does not guarantee GPU-memory scrubbing.
+    pub fn clear_gpu_q8_cache(&self) -> Result<bool> {
+        match &self.gpu_q8 {
+            Some(gpu) => gpu.clear(),
+            None => Ok(false),
+        }
+    }
+
+    fn linear(
+        &self,
+        name: &str,
+        x: &[f32],
+        out: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        if let Some(gpu) = &self.gpu_q8 {
+            if gpu.matches(name) {
+                gpu.matvec(&self.file, x, out)?;
+                state.gpu_q8_matvecs = state.gpu_q8_matvecs.saturating_add(1);
+                return Ok(());
+            }
+        }
+        matvec_tensor(&self.file, name, x, out)?;
+        state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
+        Ok(())
     }
 
     /// Returns the underlying zero-copy [`NexusFile`].
@@ -384,13 +440,16 @@ impl NexusEngine {
             experts_evaluated: 0,
             experts_skipped: 0,
             tokens_processed: 0,
+            gpu_q8_matvecs: 0,
+            cpu_matvecs: 0,
         })
     }
 
     /// Executes one genuine autoregressive forward pass for `token_id` at sequence
     /// position `pos`, updating `state` in place and returning FP32 logits `[vocab_size]`.
     ///
-    /// All 2D linear projections execute zero-copy directly against `memmap2` slices.
+    /// By default 2D projections read `memmap2` slices on CPU. An explicitly
+    /// configured Q8 tensor can instead use the experimental GPU path.
     ///
     /// # Security
     /// Bounds-checks `token_id < vocab_size` and `pos < max_seq_len` (`CWE-125`, `CWE-400`).
@@ -444,7 +503,13 @@ impl NexusEngine {
                         &mut proj_buf,
                         state,
                     )?;
-                    self.run_dense_mlp_block(layer, &mut hidden, &mut norm_buf, &mut proj_buf)?;
+                    self.run_dense_mlp_block(
+                        layer,
+                        &mut hidden,
+                        &mut norm_buf,
+                        &mut proj_buf,
+                        state,
+                    )?;
                 }
                 LayerKind::AttentionMoe => {
                     self.run_attention_block(
@@ -491,7 +556,7 @@ impl NexusEngine {
                 "token_embd.weight"
             };
         let mut logits = vec![0.0f32; vocab_size];
-        matvec_tensor(&self.file, lm_head_name, &norm_buf, &mut logits)?;
+        self.linear(lm_head_name, &norm_buf, &mut logits, state)?;
 
         state.tokens_processed += 1;
         Ok(logits)
@@ -524,9 +589,9 @@ impl NexusEngine {
         let mut k = vec![0.0f32; kv_dim];
         let mut v = vec![0.0f32; kv_dim];
 
-        matvec_tensor(&self.file, require_role(layer, "q_proj")?, norm_buf, &mut q)?;
-        matvec_tensor(&self.file, require_role(layer, "k_proj")?, norm_buf, &mut k)?;
-        matvec_tensor(&self.file, require_role(layer, "v_proj")?, norm_buf, &mut v)?;
+        self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
+        self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
+        self.linear(require_role(layer, "v_proj")?, norm_buf, &mut v, state)?;
 
         // Some architectures (including Qwen3-MoE) apply RMSNorm independently
         // to each query/key head before rotary position encoding.
@@ -584,12 +649,7 @@ impl NexusEngine {
             &mut attn_out,
         )?;
 
-        matvec_tensor(
-            &self.file,
-            require_role(layer, "o_proj")?,
-            &attn_out,
-            proj_buf,
-        )?;
+        self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
             *h += p;
         }
@@ -603,6 +663,7 @@ impl NexusEngine {
         hidden: &mut [f32],
         norm_buf: &mut [f32],
         proj_buf: &mut [f32],
+        state: &mut InferenceState,
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
         let ffn_norm_name = require_role(layer, "ffn_norm")?;
@@ -618,10 +679,10 @@ impl NexusEngine {
         let mut up = vec![0.0f32; inter];
         let mut swiglu = vec![0.0f32; inter];
 
-        matvec_tensor(&self.file, gate_name, norm_buf, &mut gate)?;
-        matvec_tensor(&self.file, up_name, norm_buf, &mut up)?;
+        self.linear(gate_name, norm_buf, &mut gate, state)?;
+        self.linear(up_name, norm_buf, &mut up, state)?;
         swiglu_elementwise(&gate, &up, &mut swiglu)?;
-        matvec_tensor(&self.file, down_name, &swiglu, proj_buf)?;
+        self.linear(down_name, &swiglu, proj_buf, state)?;
 
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
             *h += p;
@@ -655,7 +716,7 @@ impl NexusEngine {
             .max(1);
 
         let mut router_logits = vec![0.0f32; num_experts];
-        matvec_tensor(&self.file, router_name, norm_buf, &mut router_logits)?;
+        self.linear(router_name, norm_buf, &mut router_logits, state)?;
 
         let selected = moe_topk_select(&router_logits, top_k);
         let evaluated = selected.len() as u64;
@@ -680,10 +741,10 @@ impl NexusEngine {
             let mut up = vec![0.0f32; inter];
             let mut swiglu = vec![0.0f32; inter];
 
-            matvec_tensor(&self.file, gate_name, norm_buf, &mut gate)?;
-            matvec_tensor(&self.file, up_name, norm_buf, &mut up)?;
+            self.linear(gate_name, norm_buf, &mut gate, state)?;
+            self.linear(up_name, norm_buf, &mut up, state)?;
             swiglu_elementwise(&gate, &up, &mut swiglu)?;
-            matvec_tensor(&self.file, down_name, &swiglu, proj_buf)?;
+            self.linear(down_name, &swiglu, proj_buf, state)?;
 
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
                 *acc += weight * v;
@@ -715,29 +776,18 @@ impl NexusEngine {
         let sw = self.ssm_weights.get(&layer_pos).ok_or_else(|| {
             RuntimeError::Format(format!("missing SSM weights for layer {}", layer.index))
         })?;
-        let ssm_state = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
-            RuntimeError::Format(format!("missing SSM state for layer {}", layer.index))
-        })?;
-
         let d_inner = sw.d_inner;
         let mut xz = vec![0.0f32; 2 * d_inner];
-        matvec_tensor(
-            &self.file,
-            require_role(layer, "in_proj")?,
-            norm_buf,
-            &mut xz,
-        )?;
+        self.linear(require_role(layer, "in_proj")?, norm_buf, &mut xz, state)?;
         let (x_branch, z_branch) = xz.split_at(d_inner);
 
         let mut ssm_out = vec![0.0f32; d_inner];
+        let ssm_state = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing SSM state for layer {}", layer.index))
+        })?;
         ssm_step(x_branch, z_branch, &sw.as_ref(), ssm_state, &mut ssm_out)?;
 
-        matvec_tensor(
-            &self.file,
-            require_role(layer, "out_proj")?,
-            &ssm_out,
-            proj_buf,
-        )?;
+        self.linear(require_role(layer, "out_proj")?, &ssm_out, proj_buf, state)?;
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
             *h += p;
         }
@@ -891,6 +941,9 @@ impl NexusEngine {
             kv_cache_bytes: state.kv_cache_bytes(),
             ssm_state_bytes: state.ssm_state_bytes(),
             finish_reason,
+            gpu_q8_matvecs: state.gpu_q8_matvecs,
+            cpu_matvecs: state.cpu_matvecs,
+            gpu_q8_device: self.gpu_q8.as_ref().map(|gpu| gpu.device().clone()),
         })
     }
 
