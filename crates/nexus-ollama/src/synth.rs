@@ -213,6 +213,15 @@ fn gguf_push_kv_f32_array(buf: &mut Vec<u8>, key: &str, items: &[f32]) {
 /// `intermediate=128`, `vocab=128`, mixing real `Q4_0`, `Q8_0`, `F16`, and `F32`
 /// tensors plus full `tokenizer.ggml.*` metadata.
 pub fn build_synthetic_transformer_gguf(out_path: &Path) -> Result<PathBuf> {
+    build_transformer_gguf(out_path, false)
+}
+
+/// Builds a tiny GGUF with stacked gate/up/down MoE tensors for conversion tests.
+pub fn build_synthetic_packed_moe_gguf(out_path: &Path) -> Result<PathBuf> {
+    build_transformer_gguf(out_path, true)
+}
+
+fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> {
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)?;
@@ -252,6 +261,24 @@ pub fn build_synthetic_transformer_gguf(out_path: &Path) -> Result<PathBuf> {
             f32_slice_to_le_bytes(&norm_ones),
         ));
 
+        // Qwen-style Q/K per-head norms exercise optional attention roles.
+        if packed_moe {
+            let q_norm = vec![0.75f32; head_dim];
+            let k_norm = vec![1.25f32; head_dim];
+            tensors.push((
+                format!("blk.{l}.attn_q_norm.weight"),
+                vec![head_dim as u64],
+                GgmlType::F32,
+                f32_slice_to_le_bytes(&q_norm),
+            ));
+            tensors.push((
+                format!("blk.{l}.attn_k_norm.weight"),
+                vec![head_dim as u64],
+                GgmlType::F32,
+                f32_slice_to_le_bytes(&k_norm),
+            ));
+        }
+
         // Attention projections: mix Q4_0 and Q8_0 to test real GGML dequantization!
         let wq = rng.vec(hidden * hidden, 0.15);
         tensors.push((
@@ -288,27 +315,59 @@ pub fn build_synthetic_transformer_gguf(out_path: &Path) -> Result<PathBuf> {
             GgmlType::F32,
             f32_slice_to_le_bytes(&norm_ones),
         ));
-        let w_gate = rng.vec(inter * hidden, 0.15);
-        tensors.push((
-            format!("blk.{l}.ffn_gate.weight"),
-            vec![hidden as u64, inter as u64],
-            GgmlType::Q4_0,
-            quantize_q4_0(&w_gate)?,
-        ));
-        let w_up = rng.vec(inter * hidden, 0.15);
-        tensors.push((
-            format!("blk.{l}.ffn_up.weight"),
-            vec![hidden as u64, inter as u64],
-            GgmlType::Q8_0,
-            quantize_q8_0(&w_up)?,
-        ));
-        let w_down = rng.vec(hidden * inter, 0.15);
-        tensors.push((
-            format!("blk.{l}.ffn_down.weight"),
-            vec![inter as u64, hidden as u64],
-            GgmlType::Q4_0,
-            quantize_q4_0(&w_down)?,
-        ));
+        if packed_moe {
+            let experts = 3usize;
+            let router = rng.vec(experts * hidden, 0.15);
+            tensors.push((
+                format!("blk.{l}.ffn_gate_inp.weight"),
+                vec![hidden as u64, experts as u64],
+                GgmlType::F32,
+                f32_slice_to_le_bytes(&router),
+            ));
+            let gate = rng.vec(experts * inter * hidden, 0.15);
+            tensors.push((
+                format!("blk.{l}.ffn_gate_exps.weight"),
+                vec![hidden as u64, inter as u64, experts as u64],
+                GgmlType::Q4_0,
+                quantize_q4_0(&gate)?,
+            ));
+            let up = rng.vec(experts * inter * hidden, 0.15);
+            tensors.push((
+                format!("blk.{l}.ffn_up_exps.weight"),
+                vec![hidden as u64, inter as u64, experts as u64],
+                GgmlType::Q8_0,
+                quantize_q8_0(&up)?,
+            ));
+            let down = rng.vec(experts * hidden * inter, 0.15);
+            tensors.push((
+                format!("blk.{l}.ffn_down_exps.weight"),
+                vec![inter as u64, hidden as u64, experts as u64],
+                GgmlType::Q4_0,
+                quantize_q4_0(&down)?,
+            ));
+        } else {
+            let w_gate = rng.vec(inter * hidden, 0.15);
+            tensors.push((
+                format!("blk.{l}.ffn_gate.weight"),
+                vec![hidden as u64, inter as u64],
+                GgmlType::Q4_0,
+                quantize_q4_0(&w_gate)?,
+            ));
+            let w_up = rng.vec(inter * hidden, 0.15);
+            tensors.push((
+                format!("blk.{l}.ffn_up.weight"),
+                vec![hidden as u64, inter as u64],
+                GgmlType::Q8_0,
+                quantize_q8_0(&w_up)?,
+            ));
+            let w_down = rng.vec(hidden * inter, 0.15);
+            tensors.push((
+                format!("blk.{l}.ffn_down.weight"),
+                vec![inter as u64, hidden as u64],
+                GgmlType::Q4_0,
+                quantize_q4_0(&w_down)?,
+            ));
+        }
     }
 
     let final_norm = vec![1.0f32; hidden];
@@ -332,7 +391,7 @@ pub fn build_synthetic_transformer_gguf(out_path: &Path) -> Result<PathBuf> {
     buf.extend_from_slice(b"GGUF");
     buf.extend_from_slice(&3u32.to_le_bytes()); // v3
     buf.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
-    buf.extend_from_slice(&17u64.to_le_bytes()); // 17 KV entries
+    buf.extend_from_slice(&(if packed_moe { 19u64 } else { 17u64 }).to_le_bytes());
 
     gguf_push_kv_str(&mut buf, "general.architecture", "llama");
     gguf_push_kv_str(&mut buf, "general.name", "nexus-synthetic-transformer");
@@ -340,6 +399,10 @@ pub fn build_synthetic_transformer_gguf(out_path: &Path) -> Result<PathBuf> {
     gguf_push_kv_u32(&mut buf, "llama.block_count", n_layers as u32);
     gguf_push_kv_u32(&mut buf, "llama.embedding_length", hidden as u32);
     gguf_push_kv_u32(&mut buf, "llama.feed_forward_length", inter as u32);
+    if packed_moe {
+        gguf_push_kv_u32(&mut buf, "llama.expert_count", 3);
+        gguf_push_kv_u32(&mut buf, "llama.expert_used_count", 2);
+    }
     gguf_push_kv_u32(&mut buf, "llama.attention.head_count", n_heads as u32);
     gguf_push_kv_u32(&mut buf, "llama.attention.head_count_kv", n_kv_heads as u32);
     gguf_push_kv_u32(&mut buf, "llama.context_length", 512);

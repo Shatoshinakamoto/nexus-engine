@@ -106,13 +106,14 @@ impl HardwareProfile {
     }
 }
 
-/// Residency tier assigned by [`TierPlanner`] for an individual model layer.
+/// Advisory residency tier proposed by [`TierPlanner`] for an individual model layer.
+/// The native engine currently executes CPU kernels and does not enforce these assignments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LayerResidency {
-    /// Layer weights stay hot in pinned host RAM / OS page cache.
+    /// Layer weights are candidates for pinned host RAM / OS page cache.
     PinnedRam,
-    /// Layer weights stream on demand via zero-copy `memmap2` to stay within RAM budget.
+    /// Layer weights are candidates for on-demand `memmap2` access.
     StreamedMmap,
     /// Layer weights are eligible for WGPU GPU compute residency.
     GpuCompute,
@@ -169,8 +170,8 @@ impl TierPlanner {
     ///
     /// # Arguments
     /// * `profile` - Probed host hardware profile.
-    /// * `ram_budget_mb` - Optional explicit RAM cap in MiB. When `None`, defaults
-    ///   to 75% of `profile.available_ram_bytes`.
+    /// * `ram_budget_mb` - Optional planning budget in MiB, not an enforced process
+    ///   memory cap. When `None`, defaults to 75% of `profile.available_ram_bytes`.
     /// * `manifest` - Parsed `.nexus` v1 manifest.
     ///
     /// # Security
@@ -266,8 +267,8 @@ impl TierPlanner {
         let mut assignments = Vec::with_capacity(layer_metrics.len());
 
         // Conservative GPU layer budget when a hardware WGPU adapter is available (default 512 MiB).
-        // When an explicit `--ram-budget-mb` is set, cap GPU residency by that budget so callers
-        // can strictly constrain resident memory (e.g., `--ram-budget-mb 0` forces `StreamedMmap`).
+        // An explicit `--ram-budget-mb` also caps the proposed GPU assignment
+        // budget. These assignments do not enforce actual residency or memory use.
         let mut remaining_gpu = if profile.wgpu_available {
             let default_gpu = 512u64 * 1024 * 1024;
             match ram_budget_mb {

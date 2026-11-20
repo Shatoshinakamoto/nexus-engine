@@ -90,6 +90,174 @@ to start, the current lane ends before conversion for that model. Each model is
 attempted independently. Successful inspection or a few smoke tests do not
 prove native architecture implementation or parity.
 
+### Resource-aware live checks
+
+The live runner now **requests** a 4096-token Ollama context by default, rather
+than leaving a model's potentially enormous default context in effect. This is a
+starting point, not a guarantee against OOM. Ollama may allocate weights, KV
+cache and GPU/CPU memory according to its own version and configuration. A
+20 GiB and an 8 GiB GPU are separate devices; neither their capacities nor
+system RAM are automatically additive. `summary.json` records logical CPU
+count, output-disk free space, Windows physical memory, Windows display
+adapter inventory (including NVIDIA/AMD where reported), and, when available,
+`nvidia-smi` inventory. Windows adapter RAM reports may be inaccurate, and
+display adapters are not necessarily usable compute devices. This is a snapshot,
+not proof of effective allocation. The runner does not select devices or claim
+GPU offload occurred.
+
+For a 12-core machine, an initial direct-Ollama plus middleware-only comparison
+that avoids creating large `.nexus` files is:
+
+```bat
+scripts\windows\run-all-validation.cmd --skip-live-native --live-ollama-context 4096 --live-ollama-threads 12 --live-model-max-tokens 256 --live-ollama-think off
+```
+
+`--live-ollama-think off` is an explicit request for models/server versions
+that support it; use the default `auto` to preserve thinking behavior instead.
+The 256-token output limit applies to all paths; a higher limit increases runtime
+and still may not complete a reasoning model's response. When native checks are
+intentionally omitted, they are recorded as skipped and the model lane is not
+reported as a complete pass. The `num_ctx`, `num_thread`, and `think` settings
+apply to direct Ollama and middleware requests only, not native inference; they
+are recorded in the evidence. Prompt templates and effective settings can still
+differ. For native tests, `--live-native-ram-budget-mb` controls a tier-planning
+input, **not a hard limit on process RAM or GPU memory**. The native hardware
+probe currently falls back to 2 GiB available RAM on Windows rather than
+measuring your installed RAM, so its default tier plan does not reflect the
+reported 95 GB machine.
+
+Native inference currently executes CPU kernels regardless of the advisory tier
+plan; a planned GPU layer is not evidence of GPU execution. The separate ternary
+kernel supports a WGPU path, but this does not mean the native model runtime
+uses both GPUs. Check available disk before full conversion: the prior four
+Q8 conversions retained roughly 90.6 GiB, with extra temporary space required.
+The previous Gemma 4 run showed per-layer sliding-window attention geometry
+that the native runtime does not yet implement. The compiler now splits standard
+GGUF packed MoE expert tensors and the runtime recognizes Qwen-style Q/K head
+norms and split-half RoPE, but these changes have not yet been validated with
+your Qwen model. A conversion can succeed while native inference or parity fails.
+Gemma 4 now fails at native load with an explicit unsupported-geometry message,
+not the former projection shape error; direct and middleware tests still run.
+Older Qwen3 conversions without Q/K norm roles must be recompiled.
+
+### Staged machine run
+
+From the Git worktree containing the current changes, first build and run the
+Rust regressions before allocating time or disk to model conversion:
+
+```bat
+git status --short --branch
+cargo test --locked -p nexus-ollama --test compiler_integration
+cargo test --locked -p nexus-runtime --test runtime_integration
+cargo clippy --workspace --all-targets --locked -- -D warnings
+```
+
+Stop if a command fails; preserve its full output. The following full run keeps
+all four default cached-model paths, including direct Ollama, middleware and
+native conversion/inference, and opts in to the bounded GPU kernel diagnostic:
+
+```bat
+scripts\windows\run-all-validation.cmd --skip-install --gpu-test --conversion-policy q8_0 --live-ollama-context 4096 --live-ollama-threads 12 --live-model-max-tokens 256 --live-ollama-think off --live-native-ram-budget-mb 65536
+```
+
+Run only after confirming the exact tags are already cached with `ollama list`,
+Ollama is serving, and the output drive has ample free space. The previous
+four retained outputs alone used about 91 GiB; allow substantial additional
+space for staging, builds and the OS, and do not assume the new Qwen output size
+until measured. The 65536 MiB value is an advisory native planner input, not a
+memory reservation or limit. Monitor actual system commit/RAM, free disk, GPU
+memory and temperatures throughout; stop with Ctrl+C if memory pressure,
+exhaustion, overheating or system instability appears. Lower context or test
+models individually if needed; a 4096 request still caused no proven allocation
+limit. Do not delete existing Ollama models or previous evidence to make room
+without a separate decision. If `--skip-install` lacks prerequisites, rerun
+without it. The ZIP path is printed at completion even for failed gates; review
+its contents before sharing, and keep the raw directory for retained models.
+
+### Opt-in GPU kernel diagnostic
+
+To enumerate WGPU compute adapters and run small ternary and Q8_0 matrix-vector
+calculations independently on each hardware-class adapter, add `--gpu-test` to
+the full validation command. It runs only after a fresh successful release
+build, with a 120-second timeout, and writes `gpu-kernel-diagnostic.json`
+and a gate log:
+
+```bat
+scripts\windows\run-all-validation.cmd --gpu-test --skip-live-native --live-ollama-threads 12 --live-ollama-think off
+```
+
+Or run `target\release\nexus-runtime.exe gpu-test` after building. This diagnostic
+requests each adapter explicitly, checks the GPU result against a CPU reference
+and **does not fall back to CPU**. A missing usable adapter is blocked; a failed
+parity check or timeout fails the gate. NVIDIA and AMD adapters may be listed
+when their drivers and graphics backend support WGPU. The current dependency
+configuration enables Vulkan/GLES on Windows, not DX12. Enumeration entries can
+refer to the same physical GPU via different APIs; device IDs and Windows
+inventory do not prove peer access or combined VRAM. A pass exercises only tiny
+single-scale ternary and Q8 fixtures, not model inference or throughput. Driver
+availability and real hardware results remain to be verified.
+
+### Experimental Q8 model-tensor GPU check
+
+After building the current release runtime, `gpu-test` lists transient adapter
+indices. With an existing converted Q8 `.nexus` file, you may explicitly select
+one or more hardware-class adapter entries to test rows of a real tensor. For
+example, **replace** the path and indices with the values in your report:
+
+```bat
+target\release\nexus-runtime.exe gpu-q8-model-test "path\to\model.nexus" --tensor layers.0.attn.q_proj.weight --rows 64 --adapter 0 --adapter 1
+```
+
+Workers dispatch separate row shards concurrently and compare each result to
+the CPU Q8 kernel; there is no fallback. The result identifies adapters, APIs,
+row ranges and error. The command reads at most 1024 rows and 128 MiB of weights,
+and recreates GPU devices and uploads weights for this test. Copies, GPU buffers
+and driver allocations require additional memory; this is not a hard resource
+cap. Adapter indices can
+change between invocations; inspect the resulting names and vendor IDs to verify
+your intended devices. Entries with identical vendor, device and name are
+rejected as ambiguous (this also rejects identical cards that cannot be
+distinguished). Different entries still might represent one physical GPU, and
+concurrent dispatch does not establish simultaneous physical execution. The
+test is **one tensor and one fixed vector**, not generation or proof of full
+model correctness or GPU acceleration. Neither automatic layer placement nor
+multi-GPU model inference is implemented; model compatibility failures still
+need separate investigation.
+
+### Repeated native throughput measurement
+
+After a successful release build and conversion of a model that actually runs,
+you can opt in to repeated CPU measurements with a specific target:
+
+```bat
+python scripts\benchmark-native.py --runtime target\release\nexus-runtime.exe --model path\to\model.nexus --output e2e-reports\native-benchmark.json --prompt "Explain the water cycle in detail." --tokens 64 --warmups 1 --repetitions 3 --target-tps 20
+```
+
+This is resource-intensive. Each sample starts a new runtime process; warmups
+may warm filesystem caches but do not retain a loaded engine. End-to-end tok/s
+includes prompt prefill and excludes model loading; each trial also records
+subprocess wall time. Reports use the median and range of complete fixed-length
+runs; early stops, timeouts and failures cannot establish target achievement.
+Ctrl+C saves a partial report. `--hash-models` opts into reading the entire
+model to calculate its SHA-256. Reports include the prompt, generated token IDs
+and local file paths.
+
+To compare already-converted variants, repeat `--model` and opt in to
+`--recommend-variant`. The first file is the reference. A candidate is eligible
+only if repeated runs finish at the requested length and its declared source
+SHA-256, family, architecture, prompt token IDs and generated token IDs match
+the reference for this prompt. The script selects the fastest median among
+eligible files, or reports insufficient evidence; it does not change any file
+or apply the choice. Declared source metadata and one matching output are **not**
+proof of provenance, general model equivalence or quality. Run broader quality
+and parity tests before using a quantized variant.
+
+This is not a general runtime optimizer or quality test: it tests the current
+CPU configuration only, and a target result applies only to the specified
+prompt and workload. It does not determine optimal GPU splits, memory budgets,
+CPU thread counts, quality or long-context settings; GPU and multi-GPU model
+inference are not implemented in the native runtime.
+
 For a focused run of only one already-cached model, use the prebuilt Rust
 binaries and a fresh output folder, for example:
 

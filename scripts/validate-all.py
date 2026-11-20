@@ -66,6 +66,65 @@ def first_command(*names: str) -> str | None:
     return None
 
 
+def hardware_snapshot(output: Path) -> dict[str, Any]:
+    """Capture available host information without claiming any GPU was used."""
+    info: dict[str, Any] = {"logical_cpu_count": os.cpu_count(), "gpu_probe": {"status": "unavailable"}}
+    try:
+        disk = shutil.disk_usage(output)
+        info["output_disk"] = {"total_bytes": disk.total, "free_bytes": disk.free}
+    except OSError as exc:
+        info["output_disk"] = {"status": "unavailable", "error": str(exc)}
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class MemoryStatus(ctypes.Structure):
+                _fields_ = [
+                    ("length", wintypes.DWORD), ("load", wintypes.DWORD),
+                    ("total_phys", ctypes.c_ulonglong), ("avail_phys", ctypes.c_ulonglong),
+                    ("total_page", ctypes.c_ulonglong), ("avail_page", ctypes.c_ulonglong),
+                    ("total_virtual", ctypes.c_ulonglong), ("avail_virtual", ctypes.c_ulonglong),
+                    ("avail_extended_virtual", ctypes.c_ulonglong),
+                ]
+
+            state = MemoryStatus()
+            state.length = ctypes.sizeof(state)
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(state)):
+                raise OSError("GlobalMemoryStatusEx failed")
+            info["physical_memory"] = {"total_bytes": state.total_phys, "available_bytes": state.avail_phys, "source": "GlobalMemoryStatusEx"}
+        except (OSError, AttributeError, ImportError) as exc:
+            info["physical_memory"] = {"status": "unavailable", "error": str(exc)}
+    if sys.platform == "win32":
+        powershell = first_command("powershell.exe", "powershell")
+        if powershell:
+            try:
+                result = subprocess.run(
+                    [powershell, "-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_VideoController | Select-Object Name,PNPDeviceID,AdapterRAM,DriverVersion | ConvertTo-Json -Compress"],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15, check=False,
+                )
+                info["windows_display_adapters"] = {
+                    "status": "captured" if result.returncode == 0 else "failed",
+                    "exit_code": result.returncode, "output": result.stdout, "error": result.stderr,
+                    "note": "Windows display inventory, not verified compute adapters or execution. AdapterRAM can be inaccurate, particularly above 4 GiB; do not add device memories.",
+                }
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                info["windows_display_adapters"] = {"status": "failed", "error": str(exc)}
+        else:
+            info["windows_display_adapters"] = {"status": "unavailable"}
+    gpu_tool = first_command("nvidia-smi", "nvidia-smi.exe")
+    if gpu_tool:
+        try:
+            result = subprocess.run(
+                [gpu_tool, "--query-gpu=index,name,memory.total,memory.free", "--format=csv,noheader,nounits"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10, check=False,
+            )
+            info["gpu_probe"] = {"status": "captured" if result.returncode == 0 else "failed", "exit_code": result.returncode, "output": result.stdout, "error": result.stderr, "note": "NVIDIA inventory only; this does not show which GPU was used for inference."}
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            info["gpu_probe"] = {"status": "failed", "error": str(exc)}
+    return info
+
+
 def windows_batch_invocation(command: list[str], comspec: str) -> list[str]:
     """Build a cmd.exe invocation that preserves quoted paths with spaces."""
     return [comspec, "/d", "/c", "call", *command]
@@ -232,6 +291,8 @@ def select_live_models(additional: list[str], include_suggested: bool = True) ->
 def run_live_model_validations(
     runner: ValidationRun, output: Path, python_cmd: str, models: list[str],
     ollama_url: str, policy: str, models_dir: str | None, timeout: int, compile_timeout: int,
+    *, ollama_context: int = 4096, ollama_threads: int | None = None, ollama_think: str = "auto",
+    max_tokens: int = 64, native_ram_budget_mb: int | None = None, skip_native: bool = False,
 ) -> None:
     """Run each selected cached model independently and serially."""
     model_results = []
@@ -245,7 +306,15 @@ def run_live_model_validations(
             "scripts/live-model-validation.py", "--ollama-url", ollama_url,
             "--model", model, "--policy", policy, "--timeout", str(timeout),
             "--compile-timeout", str(compile_timeout), "--output-dir", str(live_output),
+            "--ollama-context", str(ollama_context), "--ollama-think", ollama_think,
+            "--max-tokens", str(max_tokens),
         ]
+        if ollama_threads is not None:
+            live_command.extend(["--ollama-threads", str(ollama_threads)])
+        if native_ram_budget_mb is not None:
+            live_command.extend(["--native-ram-budget-mb", str(native_ram_budget_mb)])
+        if skip_native:
+            live_command.append("--skip-native")
         if models_dir:
             live_command.extend(["--models-dir", models_dir])
         # If the build failed, avoid accidentally testing stale binaries, but
@@ -270,6 +339,14 @@ def run_live_model_validations(
     (output / "live-model" / "comparison-summary.json").write_text(json.dumps(aggregate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def run_gpu_kernel_diagnostic(runner: ValidationRun, root: Path, output: Path, python: str) -> None:
+    """Test the freshly built binary only; this does not run model inference."""
+    binary = root / "target" / "release" / ("nexus-runtime.exe" if os.name == "nt" else "nexus-runtime")
+    report = output / "gpu-kernel-diagnostic.json"
+    runner.step("gpu-kernel-diagnostic", ["scripts/gpu-kernel-validation.py", "--runtime", str(binary), "--report", str(report)],
+                executable=python, needs=("cargo-release-build",), report=report)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", default="e2e-reports/validation", help="Evidence folder root (default: e2e-reports/validation)")
@@ -282,11 +359,24 @@ def main() -> int:
     parser.add_argument("--default-model-only", action="store_true", help="Do not automatically test the three suggested large models; explicit --additional-model tags still run")
     parser.add_argument("--live-model-timeout", type=int, default=900, help="Per-generation HTTP timeout in seconds for each live model (default: 900; CLI uses four times this)")
     parser.add_argument("--live-model-compile-timeout", type=int, default=7200, help="Conversion timeout in seconds per model (default: 7200)")
+    parser.add_argument("--live-ollama-context", type=int, default=4096, help="Requested Ollama context length for direct and middleware checks (default: 4096)")
+    parser.add_argument("--live-ollama-threads", type=int, help="Requested Ollama CPU thread count (default: Ollama chooses)")
+    parser.add_argument("--live-ollama-think", choices=["auto", "off"], default="auto", help="Leave model thinking default or explicitly request it off for Ollama checks")
+    parser.add_argument("--live-model-max-tokens", type=int, default=64, help="Requested generation limit for all paths (1-4096; default: 64)")
+    parser.add_argument("--live-native-ram-budget-mb", type=int, help="Native tier-planning budget in MiB; not a hard memory cap")
+    parser.add_argument("--skip-live-native", action="store_true", help="Run direct and middleware checks without native model conversion or inference")
+    parser.add_argument("--gpu-test", action="store_true", help="Opt in to a tiny per-adapter GPU kernel test; not model inference")
     parser.add_argument("--conversion-policy", choices=["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"], default="q8_0", help="Quantization policy for the live local model compile")
     parser.add_argument("--no-stream", action="store_true", help="Write full logs without echoing subprocess output to the console")
     args = parser.parse_args()
     if args.live_model_timeout <= 0 or args.live_model_compile_timeout <= 0:
         parser.error("live-model timeouts must be positive")
+    if args.live_ollama_context <= 0 or (args.live_ollama_threads is not None and args.live_ollama_threads <= 0):
+        parser.error("Ollama context and thread counts must be positive")
+    if not 1 <= args.live_model_max_tokens <= 4096:
+        parser.error("--live-model-max-tokens must be between 1 and 4096")
+    if args.live_native_ram_budget_mb is not None and args.live_native_ram_budget_mb < 0:
+        parser.error("--live-native-ram-budget-mb must be nonnegative")
     try:
         live_models = select_live_models(args.additional_model, not args.default_model_only)
     except ValueError as exc:
@@ -333,6 +423,7 @@ def main() -> int:
         "generated_at_utc": utc_now(),
         "platform": platform.platform(),
         "python": sys.version,
+        "hardware": hardware_snapshot(output),
         "branch": "unknown",
         "commit": "unknown",
         "tools": {"python": python_cmd, "node": node, "npm": npm, "rustc": rustc, "cargo": cargo, "py_launcher": py_launcher},
@@ -380,10 +471,14 @@ def main() -> int:
         # retain the normal workspace test gate above for those.
         runner.step("cargo-all-target-tests", ["test", "--workspace", "--all-targets", "--locked", "--", "--nocapture"], executable=cargo or "cargo")
         runner.step("tier5-rust-policy", ["test", "--locked", "-p", "nexus-proxy", "tier5_adversarial", "--", "--nocapture"], executable=cargo or "cargo")
+        if args.gpu_test:
+            run_gpu_kernel_diagnostic(runner, ROOT, output, python_cmd)
 
         # Python syntax, contracts, coverage and Track 2 CLI fixtures.
         runner.step("python-compileall", ["-m", "compileall", "-q", "tests/e2e", "tests/security", "research/weight-compiler", "scripts"], executable=python_cmd)
         runner.step("live-model-validation-unit-tests", ["tests/test_live_model_validation.py"], executable=python_cmd)
+        runner.step("native-benchmark-unit-tests", ["tests/test_native_benchmark.py"], executable=python_cmd)
+        runner.step("gpu-kernel-validation-unit-tests", ["tests/test_gpu_kernel_validation.py"], executable=python_cmd)
         runner.step("e2e-harness-regression-tests", ["-m", "unittest", "tests.test_e2e_regressions"], executable=python_cmd)
         runner.step("coverage-audit", ["scripts/coverage-audit.py", "--check"], executable=python_cmd)
         runner.step("e2e-suite-structure", ["tests/e2e/run_e2e.py", "--validate-suite"], executable=python_cmd)
@@ -446,6 +541,9 @@ def main() -> int:
             run_live_model_validations(
                 runner, output, python_cmd, live_models, args.ollama_url,
                 args.conversion_policy, args.models_dir, args.live_model_timeout, args.live_model_compile_timeout,
+                ollama_context=args.live_ollama_context, ollama_threads=args.live_ollama_threads,
+                ollama_think=args.live_ollama_think, max_tokens=args.live_model_max_tokens,
+                native_ram_budget_mb=args.live_native_ram_budget_mb, skip_native=args.skip_live_native,
             )
     except KeyboardInterrupt:
         overall_error = "Validation interrupted by user (Ctrl+C)."

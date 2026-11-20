@@ -56,6 +56,6 @@ pub use quant::{dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0
 pub use safetensors::{SafetensorsModel, SafetensorsTensorInfo};
 pub use synth::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
-    build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
     build_synthetic_transformer_gguf,
 };

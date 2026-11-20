@@ -14,7 +14,7 @@
 // Dependencies: `serde`, `crate::error`, `crate::gguf`, `crate::safetensors`.
 // =============================================================================
 
-use crate::error::{fmt_err, Result};
+use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
 use crate::safetensors::SafetensorsModel;
 use serde::{Deserialize, Serialize};
@@ -224,6 +224,8 @@ pub fn canonicalize_tensor_name(raw: &str) -> (String, Option<(usize, String)>) 
 fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
     let direct = match tail {
         "attn_norm.weight" => Some((format!("layers.{idx}.attn_norm.weight"), "attn_norm".into())),
+        "attn_q_norm.weight" => Some((format!("layers.{idx}.attn.q_norm.weight"), "q_norm".into())),
+        "attn_k_norm.weight" => Some((format!("layers.{idx}.attn.k_norm.weight"), "k_norm".into())),
         "attn_q.weight" => Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into())),
         "attn_k.weight" => Some((format!("layers.{idx}.attn.k_proj.weight"), "k_proj".into())),
         "attn_v.weight" => Some((format!("layers.{idx}.attn.v_proj.weight"), "v_proj".into())),
@@ -296,6 +298,12 @@ fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
     let direct = match tail {
         "input_layernorm.weight" | "attn_norm.weight" => {
             Some((format!("layers.{idx}.attn_norm.weight"), "attn_norm".into()))
+        }
+        "self_attn.q_norm.weight" | "attn.q_norm.weight" => {
+            Some((format!("layers.{idx}.attn.q_norm.weight"), "q_norm".into()))
+        }
+        "self_attn.k_norm.weight" | "attn.k_norm.weight" => {
+            Some((format!("layers.{idx}.attn.k_norm.weight"), "k_norm".into()))
         }
         "self_attn.q_proj.weight" | "attn.q_proj.weight" => {
             Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into()))
@@ -491,6 +499,76 @@ fn build_layers_from_roles(
     (layers, kind)
 }
 
+/// Descriptor for GGUF's stacked MoE projections, stored as
+/// `[experts, rows, columns]` after reversing GGML dimensions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PackedExperts {
+    pub layer: usize,
+    pub role_suffix: &'static str,
+    pub experts: usize,
+    pub rows: usize,
+    pub cols: usize,
+}
+
+impl PackedExperts {
+    pub fn name_and_role(&self, expert: usize) -> (String, String) {
+        (
+            format!(
+                "layers.{}.moe.experts.{expert}.{}.weight",
+                self.layer, self.role_suffix
+            ),
+            format!("expert.{expert}.{}", self.role_suffix),
+        )
+    }
+}
+
+/// Recognizes only the standard GGUF stacked gate/up/down expert tensors.
+/// Malformed recognized tensors fail rather than silently compiling unusable roles.
+pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<PackedExperts>> {
+    let Some(rest) = raw.strip_prefix("blk.") else {
+        return Ok(None);
+    };
+    let Some((layer, tail)) = rest.split_once('.') else {
+        return Ok(None);
+    };
+    let role_suffix = match tail {
+        "ffn_gate_exps.weight" => "gate_proj",
+        "ffn_up_exps.weight" => "up_proj",
+        "ffn_down_exps.weight" => "down_proj",
+        _ => return Ok(None),
+    };
+    let layer = layer
+        .parse::<usize>()
+        .map_err(|_| Error::Format(format!("invalid packed expert layer in '{raw}'")))?;
+    if shape.len() != 3 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 || shape[2] == 0 {
+        return fmt_err(format!(
+            "invalid packed expert shape for '{raw}': {shape:?}"
+        ));
+    }
+    Ok(Some(PackedExperts {
+        layer,
+        role_suffix,
+        experts: shape[0],
+        rows: shape[1],
+        cols: shape[2],
+    }))
+}
+
+fn gguf_rope_interleaved(family: &str) -> bool {
+    !matches!(
+        family,
+        "qwen2"
+            | "qwen2moe"
+            | "qwen3"
+            | "qwen3moe"
+            | "gemma"
+            | "gemma2"
+            | "gemma3"
+            | "gemma4"
+            | "phi3"
+    )
+}
+
 /// Classifies a [`GgufFile`] into a canonical [`ArchitectureConfig`] and per-layer graph.
 pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>)> {
     let family = gguf.architecture().unwrap_or("llama").to_lowercase();
@@ -527,8 +605,44 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let mut inferred_ssm_d_conv = None;
     let mut inferred_ssm_d_state = None;
     let mut inferred_ssm_dt_rank = None;
+    let num_experts = meta_usize("expert_count");
+    let mut packed_role_count = 0usize;
+    let mut packed_counts = BTreeMap::<usize, usize>::new();
 
     for t in &gguf.tensors {
+        if let Some(packed) = packed_experts(&t.name, &t.row_major_shape)? {
+            packed_role_count = packed_role_count
+                .checked_add(packed.experts)
+                .ok_or_else(|| Error::Format("packed expert role count overflow".into()))?;
+            if packed_role_count > 131_072 {
+                return fmt_err("packed expert role count exceeds safety limit");
+            }
+            if let Some(previous) = packed_counts.insert(packed.layer, packed.experts) {
+                if previous != packed.experts {
+                    return fmt_err(format!(
+                        "inconsistent packed expert counts in layer {}",
+                        packed.layer
+                    ));
+                }
+            }
+            if num_experts.is_some() && num_experts != Some(packed.experts) {
+                return fmt_err(format!(
+                    "expert count mismatch for '{}': tensor has {}, metadata says {:?}",
+                    t.name, packed.experts, num_experts
+                ));
+            }
+            let roles = layer_maps.entry(packed.layer).or_default();
+            for expert in 0..packed.experts {
+                let (name, role) = packed.name_and_role(expert);
+                if roles.insert(role.clone(), name).is_some() {
+                    return fmt_err(format!(
+                        "duplicate expert tensor role '{role}' in layer {}",
+                        packed.layer
+                    ));
+                }
+            }
+            continue;
+        }
         let (canon, layer_role) = canonicalize_tensor_name(&t.name);
         if canon == "token_embd.weight" && t.row_major_shape.len() == 2 {
             inferred_vocab = t.row_major_shape[0];
@@ -549,11 +663,16 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
                 inferred_ssm_d_inner = Some(t.row_major_shape[0]);
                 inferred_ssm_dt_rank = Some(t.row_major_shape[1]);
             }
-            layer_maps.entry(idx).or_default().insert(role, canon);
+            let roles = layer_maps.entry(idx).or_default();
+            if role.starts_with("expert.") && roles.contains_key(&role) {
+                return fmt_err(format!(
+                    "duplicate expert tensor role '{role}' in layer {idx}"
+                ));
+            }
+            roles.insert(role, canon);
         }
     }
 
-    let num_experts = meta_usize("expert_count");
     let num_experts_per_tok = meta_usize("expert_used_count");
     let ssm_d_inner = meta_usize("ssm.inner_size").or(inferred_ssm_d_inner);
     let ssm_d_conv = meta_usize("ssm.conv_kernel").or(inferred_ssm_d_conv);
@@ -608,11 +727,8 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let max_seq_len = meta_usize("context_length").unwrap_or(2048);
     let rms_norm_eps = meta_f32("attention.layer_norm_rms_epsilon").unwrap_or(1e-5);
     let rope_theta = meta_f32("rope.freq_base").unwrap_or(10_000.0);
-    // Llama/GGUF conventionally uses interleaved RoPE except Qwen2/Phi3/Gemma which use NeoX split-half.
-    let rope_interleaved = !matches!(
-        family.as_str(),
-        "qwen2" | "qwen2moe" | "gemma" | "gemma2" | "phi3"
-    );
+    // GGUF Qwen2/Qwen3, Phi3 and Gemma use NeoX split-half RoPE.
+    let rope_interleaved = gguf_rope_interleaved(&family);
 
     let config = ArchitectureConfig {
         kind,
@@ -797,4 +913,53 @@ pub fn classify_safetensors(
     };
 
     Ok((config, layers))
+}
+
+#[cfg(test)]
+mod packed_expert_tests {
+    use super::{canonicalize_tensor_name, gguf_rope_interleaved, packed_experts};
+
+    #[test]
+    fn qwen3_uses_head_norm_roles_and_split_half_rope() {
+        assert!(!gguf_rope_interleaved("qwen3moe"));
+        assert!(!gguf_rope_interleaved("qwen3"));
+        assert!(gguf_rope_interleaved("llama"));
+        assert_eq!(
+            canonicalize_tensor_name("blk.3.attn_q_norm.weight").1,
+            Some((3, "q_norm".into()))
+        );
+        assert_eq!(
+            canonicalize_tensor_name("blk.3.attn_k_norm.weight").1,
+            Some((3, "k_norm".into()))
+        );
+        assert_eq!(
+            canonicalize_tensor_name("model.layers.3.self_attn.q_norm.weight").1,
+            Some((3, "q_norm".into()))
+        );
+    }
+
+    #[test]
+    fn packed_expert_names_are_checked_and_mapped_without_guessing() {
+        let spec = packed_experts("blk.7.ffn_down_exps.weight", &[3, 64, 128])
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (spec.layer, spec.experts, spec.rows, spec.cols),
+            (7, 3, 64, 128)
+        );
+        assert_eq!(
+            spec.name_and_role(2),
+            (
+                "layers.7.moe.experts.2.down_proj.weight".into(),
+                "expert.2.down_proj".into()
+            )
+        );
+        assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[3, 64]).is_err());
+        assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[0, 64, 128]).is_err());
+        assert!(packed_experts("blk.7.ffn_gate_exps.weight", &[4097, 64, 128]).is_err());
+        assert!(packed_experts("blk.no.ffn_gate_exps.weight", &[3, 64, 128]).is_err());
+        assert!(packed_experts("blk.7.ffn_gate.weight", &[64, 128])
+            .unwrap()
+            .is_none());
+    }
 }

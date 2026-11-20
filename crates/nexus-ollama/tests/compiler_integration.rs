@@ -18,7 +18,7 @@
 use nexus_ollama::synth::write_safetensors_file;
 use nexus_ollama::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
-    build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
     build_synthetic_transformer_gguf, compile_auto, compile_gguf, compile_ollama_model,
     compile_safetensors, list_ollama_models, resolve_blob_path, resolve_ollama_model,
     validate_sha256_digest, CompileOptions, Error, GgufFile, LayerKind, ModelArchitectureKind,
@@ -43,6 +43,120 @@ fn temp_test_dir(label: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
+}
+
+#[test]
+fn packed_gguf_experts_compile_as_independent_expert_matrices() {
+    let dir = temp_test_dir("packed_gguf_experts");
+    let source = dir.join("packed.gguf");
+    let output = dir.join("packed.nexus");
+    build_synthetic_packed_moe_gguf(&source).unwrap();
+    let gguf = GgufFile::open(&source).unwrap();
+    let opts = CompileOptions {
+        policy: QuantPolicy::F16,
+        group_size: 32,
+        verify_digest: false,
+    };
+    let manifest = compile_gguf(&source, &output, &opts).unwrap();
+    assert_eq!(manifest.architecture.kind, ModelArchitectureKind::SparseMoe);
+    let nf = NexusFile::open(&output).unwrap();
+    for layer in &manifest.layers {
+        assert_eq!(layer.num_experts, Some(3));
+        assert!(layer.tensors.contains_key("q_norm"));
+        assert!(layer.tensors.contains_key("k_norm"));
+        for (source_role, role, rows, cols) in [
+            ("ffn_gate_exps", "gate_proj", 128, 64),
+            ("ffn_up_exps", "up_proj", 128, 64),
+            ("ffn_down_exps", "down_proj", 64, 128),
+        ] {
+            let source_name = format!("blk.{}.{source_role}.weight", layer.index);
+            let data = gguf.read_tensor_f32(&source_name).unwrap();
+            for expert in 0..3 {
+                let role_key = format!("expert.{expert}.{role}");
+                let name = layer.tensors.get(&role_key).unwrap();
+                let entry = nf.tensor_entry(name).unwrap();
+                assert_eq!(entry.shape, vec![rows, cols]);
+                let actual = nf.read_tensor_f32(name).unwrap();
+                let begin = expert * rows * cols;
+                let expected = &data[begin..begin + rows * cols];
+                assert!(actual
+                    .iter()
+                    .zip(expected)
+                    .all(|(a, b)| (a - b).abs() < 1e-3));
+            }
+            assert!(nf.tensor_entry(&source_name).is_none());
+        }
+    }
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn packed_gguf_rejects_inconsistent_expert_counts_and_duplicate_roles() {
+    use nexus_ollama::{classify_gguf, gguf::GgufValue};
+    let dir = temp_test_dir("packed_bad_metadata");
+    let source = dir.join("packed.gguf");
+    build_synthetic_packed_moe_gguf(&source).unwrap();
+    let mut gguf = GgufFile::open(&source).unwrap();
+    gguf.metadata
+        .insert("llama.expert_count".into(), GgufValue::U32(4));
+    assert!(classify_gguf(&gguf)
+        .unwrap_err()
+        .to_string()
+        .contains("expert count mismatch"));
+    gguf.metadata.remove("llama.expert_count");
+    let position = gguf
+        .tensors
+        .iter()
+        .position(|t| t.name == "blk.0.ffn_up_exps.weight")
+        .unwrap();
+    gguf.tensors[position].row_major_shape[0] = 2;
+    assert!(classify_gguf(&gguf)
+        .unwrap_err()
+        .to_string()
+        .contains("inconsistent packed expert counts"));
+    gguf.tensors[position].row_major_shape[0] = 3;
+    let mut duplicate = gguf.tensors[position].clone();
+    duplicate.name = "model.layers.0.mlp.experts.0.up_proj.weight".into();
+    gguf.tensors.push(duplicate);
+    assert!(classify_gguf(&gguf)
+        .unwrap_err()
+        .to_string()
+        .contains("duplicate expert tensor role"));
+    drop(gguf);
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn ollama_inspection_includes_source_shapes_and_mapped_layer_roles() {
+    let dir = temp_test_dir("inspect_ollama_layout");
+    let store_dir = dir.join("store");
+    let entry = build_synthetic_ollama_store(&store_dir).unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-ollama"))
+        .arg("inspect")
+        .arg(&entry.full_ref)
+        .arg("--models-dir")
+        .arg(&store_dir)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["kind"], "ollama_model");
+    assert_eq!(result["tensor_listing_truncated"], false);
+    let tensors = result["tensors"].as_array().unwrap();
+    let q_proj = tensors
+        .iter()
+        .find(|t| t["name"] == "blk.0.attn_q.weight")
+        .unwrap();
+    assert_eq!(q_proj["row_major_shape"], serde_json::json!([64, 64]));
+    assert_eq!(
+        result["layers"][0]["tensors"]["q_proj"],
+        "layers.0.attn.q_proj.weight"
+    );
+    let _ = fs::remove_dir_all(dir);
 }
 
 #[test]

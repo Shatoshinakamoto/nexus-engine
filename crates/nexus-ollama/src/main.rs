@@ -328,5 +328,11 @@ fn inspect_source(
         "architecture": arch,
         "layer_count": layers.len(),
         "tensor_count": gguf.tensors.len(),
+        // Bound the diagnostic listing for unusually large or hostile models.
+        // It contains source shapes and role mappings, never tensor weights.
+        "layers": layers.iter().take(10_000).collect::<Vec<_>>(),
+        "layer_listing_truncated": layers.len() > 10_000,
+        "tensors": gguf.tensors.iter().take(10_000).collect::<Vec<_>>(),
+        "tensor_listing_truncated": gguf.tensors.len() > 10_000,
     }))
 }

@@ -20,12 +20,13 @@
 
 use nexus_ollama::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
-    build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
     build_synthetic_transformer_gguf, compile_gguf, compile_ollama_model, compile_safetensors,
-    CompileOptions, QuantPolicy,
+    CompileOptions, NexusFile, NexusTensorDtype, QuantPolicy,
 };
 use nexus_runtime::{
-    build_router, ChatMessageInput, GenParams, LayerResidency, NexusEngine, RuntimeAppState,
+    build_router, embed_lookup, ChatMessageInput, GenParams, LayerResidency, NexusEngine,
+    RuntimeAppState,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -92,6 +93,159 @@ fn compile_all_four_models(dir: &Path) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
     compile_safetensors(&hybrid_dir, &hybrid_nexus, &opts).expect("compile hybrid");
 
     (tf_nexus, moe_nexus, mamba_nexus, hybrid_nexus)
+}
+
+/// Opt in on a machine with a usable WGPU device; never claims GPU coverage on CPU CI.
+#[test]
+#[ignore = "requires a real WGPU hardware adapter"]
+fn gpu_diagnostic_real_adapter_when_explicitly_requested() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .arg("gpu-test")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["status"], "passed");
+    assert!(report["adapters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["status"] == "passed" && a["q8_max_abs_error"].is_number()));
+    assert!(report["adapters"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|a| a["status"] != "failed"));
+}
+
+/// Requires two distinct hardware devices; adapter APIs can duplicate a physical device.
+#[test]
+#[ignore = "requires two distinct real WGPU devices; verify names before running"]
+fn q8_model_tensor_runs_on_two_selected_adapters() {
+    let adapters = wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all());
+    let mut selected = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (index, adapter) in adapters.iter().enumerate() {
+        let info = adapter.get_info();
+        if matches!(
+            info.device_type,
+            wgpu::DeviceType::DiscreteGpu | wgpu::DeviceType::IntegratedGpu
+        ) && seen.insert((info.vendor, info.device, info.name))
+        {
+            selected.push(index);
+        }
+        if selected.len() == 2 {
+            break;
+        }
+    }
+    assert_eq!(
+        selected.len(),
+        2,
+        "two distinct adapter identities required"
+    );
+    let scratch = ScratchDir::new("gpu_q8_model");
+    let source = scratch.path().join("source.gguf");
+    let output = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &output,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let report = nexus_runtime::gpu_model_check::check_q8_model_tensor(
+        &output,
+        "layers.0.attn.q_proj.weight",
+        &selected,
+        8,
+    )
+    .unwrap();
+    assert_eq!(report.status, "passed");
+    assert_eq!(report.shards.len(), 2);
+    assert_eq!(report.shards.iter().map(|s| s.row_count).sum::<usize>(), 8);
+}
+
+#[test]
+fn benchmark_reports_actual_cpu_backend_and_termination() {
+    let scratch = ScratchDir::new("bench_backend");
+    let source = scratch.path().join("source.gguf");
+    let output = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &output,
+        &CompileOptions {
+            policy: QuantPolicy::TernaryHybrid,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .arg("bench")
+        .arg(&output)
+        .args(["--prompt", "hello", "--tokens", "4", "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(report["execution_backend"], "cpu");
+    assert_eq!(report["tier_plan_is_advisory"], true);
+    assert!(matches!(
+        report["finish_reason"].as_str(),
+        Some("stop" | "length")
+    ));
+    assert!(report["generated_tokens"].as_u64().unwrap() <= 4);
+    assert_eq!(
+        report["prompt_token_ids"].as_array().unwrap().len() as u64,
+        report["prompt_tokens"].as_u64().unwrap()
+    );
+    assert_eq!(
+        report["generated_token_ids"].as_array().unwrap().len() as u64,
+        report["generated_tokens"].as_u64().unwrap()
+    );
+}
+
+#[test]
+fn f16_embedding_rows_match_decoded_tensor() {
+    let scratch = ScratchDir::new("embedding_f16");
+    let source = scratch.path().join("source.gguf");
+    let output = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &output,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let model = NexusFile::open(&output).unwrap();
+    let entry = model.tensor_entry("token_embd.weight").unwrap();
+    assert_eq!(entry.dtype, NexusTensorDtype::F16);
+    let (rows, cols) = (entry.shape[0], entry.shape[1]);
+    let decoded = model.read_tensor_f32("token_embd.weight").unwrap();
+    for row in [0, 1, rows - 1] {
+        let mut output = vec![0.0; cols];
+        embed_lookup(&model, row as u32, &mut output).unwrap();
+        assert_eq!(output, decoded[row * cols..(row + 1) * cols]);
+    }
+    assert!(embed_lookup(&model, rows as u32, &mut vec![0.0; cols]).is_err());
+    assert!(embed_lookup(&model, 0, &mut vec![0.0; cols - 1]).is_err());
 }
 
 #[test]
@@ -226,6 +380,37 @@ fn test_all_four_architectures_genuine_forward_pass_and_generation() {
         }
         assert_ne!(l1, l2, "{label}: different prompts must diverge in logits");
     }
+}
+
+#[test]
+fn packed_gguf_moe_runs_sparse_experts_after_q8_conversion() {
+    let scratch = ScratchDir::new("packed_gguf_moe");
+    let source = scratch.path().join("packed.gguf");
+    let output = scratch.path().join("packed.nexus");
+    build_synthetic_packed_moe_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &output,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let engine = NexusEngine::load(&output, Some(512)).unwrap();
+    let result = engine
+        .generate(
+            "packed expert test",
+            &GenParams {
+                max_tokens: 3,
+                ..GenParams::default()
+            },
+            |_, _| true,
+        )
+        .unwrap();
+    assert!(result.experts_evaluated > 0);
+    assert!(result.experts_skipped > 0);
 }
 
 #[test]
