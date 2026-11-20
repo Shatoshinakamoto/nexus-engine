@@ -176,6 +176,12 @@ fn gguf_push_kv_u32(buf: &mut Vec<u8>, key: &str, v: u32) {
     buf.extend_from_slice(&v.to_le_bytes());
 }
 
+fn gguf_push_kv_bool(buf: &mut Vec<u8>, key: &str, v: bool) {
+    gguf_push_str(buf, key);
+    buf.extend_from_slice(&7u32.to_le_bytes());
+    buf.push(u8::from(v));
+}
+
 fn gguf_push_kv_f32(buf: &mut Vec<u8>, key: &str, v: f32) {
     gguf_push_str(buf, key);
     buf.extend_from_slice(&6u32.to_le_bytes());
@@ -391,7 +397,7 @@ fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> 
     buf.extend_from_slice(b"GGUF");
     buf.extend_from_slice(&3u32.to_le_bytes()); // v3
     buf.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
-    buf.extend_from_slice(&(if packed_moe { 19u64 } else { 17u64 }).to_le_bytes());
+    buf.extend_from_slice(&(if packed_moe { 21u64 } else { 19u64 }).to_le_bytes());
 
     gguf_push_kv_str(&mut buf, "general.architecture", "llama");
     gguf_push_kv_str(&mut buf, "general.name", "nexus-synthetic-transformer");
@@ -409,6 +415,8 @@ fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> 
     gguf_push_kv_f32(&mut buf, "llama.attention.layer_norm_rms_epsilon", 1e-5);
     gguf_push_kv_f32(&mut buf, "llama.rope.freq_base", 10_000.0);
     gguf_push_kv_str(&mut buf, "tokenizer.ggml.model", "llama");
+    gguf_push_kv_str(&mut buf, "tokenizer.ggml.pre", "default");
+    gguf_push_kv_bool(&mut buf, "tokenizer.ggml.add_space_prefix", false);
     gguf_push_kv_str_array(&mut buf, "tokenizer.ggml.tokens", &vocab);
     gguf_push_kv_f32_array(&mut buf, "tokenizer.ggml.scores", &scores);
     gguf_push_kv_u32(&mut buf, "tokenizer.ggml.bos_token_id", 1);

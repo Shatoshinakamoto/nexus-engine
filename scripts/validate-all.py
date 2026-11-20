@@ -293,6 +293,7 @@ def run_live_model_validations(
     ollama_url: str, policy: str, models_dir: str | None, timeout: int, compile_timeout: int,
     *, ollama_context: int = 4096, ollama_threads: int | None = None, ollama_think: str = "auto",
     max_tokens: int = 64, native_ram_budget_mb: int | None = None, skip_native: bool = False,
+    capture_prompt_token_ids: bool = True,
 ) -> None:
     """Run each selected cached model independently and serially."""
     model_results = []
@@ -308,6 +309,7 @@ def run_live_model_validations(
             "--compile-timeout", str(compile_timeout), "--output-dir", str(live_output),
             "--ollama-context", str(ollama_context), "--ollama-think", ollama_think,
             "--max-tokens", str(max_tokens),
+            "--capture-prompt-token-ids" if capture_prompt_token_ids else "--no-capture-prompt-token-ids",
         ]
         if ollama_threads is not None:
             live_command.extend(["--ollama-threads", str(ollama_threads)])
@@ -365,6 +367,7 @@ def main() -> int:
     parser.add_argument("--live-model-max-tokens", type=int, default=64, help="Requested generation limit for all paths (1-4096; default: 64)")
     parser.add_argument("--live-native-ram-budget-mb", type=int, help="Native tier-planning budget in MiB; not a hard memory cap")
     parser.add_argument("--skip-live-native", action="store_true", help="Run direct and middleware checks without native model conversion or inference")
+    parser.add_argument("--no-live-prompt-token-ids", action="store_true", help="Do not record sensitive native CLI prompt IDs in the live-model evidence")
     parser.add_argument("--gpu-test", action="store_true", help="Opt in to a tiny per-adapter GPU kernel test; not model inference")
     parser.add_argument("--conversion-policy", choices=["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"], default="q8_0", help="Quantization policy for the live local model compile")
     parser.add_argument("--no-stream", action="store_true", help="Write full logs without echoing subprocess output to the console")
@@ -541,12 +544,15 @@ def main() -> int:
         else:
             print("\nLive model plan (serial; cached exact tags only): " + ", ".join(live_models), flush=True)
             print("Large model conversion/inference may require substantial time, RAM and disk; use --default-model-only to opt out of suggested models.", flush=True)
+            if not args.no_live_prompt_token_ids:
+                print("Live native CLI prompt IDs will be recorded and can reveal prompt contents; review the bundle before sharing (disable with --no-live-prompt-token-ids).", flush=True)
             run_live_model_validations(
                 runner, output, python_cmd, live_models, args.ollama_url,
                 args.conversion_policy, args.models_dir, args.live_model_timeout, args.live_model_compile_timeout,
                 ollama_context=args.live_ollama_context, ollama_threads=args.live_ollama_threads,
                 ollama_think=args.live_ollama_think, max_tokens=args.live_model_max_tokens,
                 native_ram_budget_mb=args.live_native_ram_budget_mb, skip_native=args.skip_live_native,
+                capture_prompt_token_ids=not args.no_live_prompt_token_ids,
             )
     except KeyboardInterrupt:
         overall_error = "Validation interrupted by user (Ctrl+C)."
@@ -578,6 +584,7 @@ def main() -> int:
                 "This bundle contains test output and generated JSON reports, not source files or environment-variable dumps.",
                 "Large converted .nexus model files and generated SQLite databases are kept in the raw run directory and intentionally excluded from the ZIP; live-model reports record the converted model path, size, and SHA-256.",
                 "E2E scratch is retained locally; only .log files from scratch are included in the ZIP. Logs can contain sensitive output and must be reviewed.",
+                "Live native CLI prompt token IDs are recorded by default and can reveal prompt or system contents; disable with --no-live-prompt-token-ids and review evidence before sharing.",
                 "Stack traces require the failing component to produce one. HTTP response safety limits still apply; these gates cannot guarantee complete functional coverage.",
                 "BLOCKED means a required tool or prerequisite was unavailable; inspect the matching log and result details.",
                 "Review logs before sharing in case local tooling or test output printed private data. Never add .env files, credentials, or unrelated files.",

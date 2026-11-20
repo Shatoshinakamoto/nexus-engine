@@ -260,6 +260,11 @@ impl NexusEngine {
             &file.manifest().tokenizer,
             file.manifest().architecture.vocab_size,
         );
+        if !tokenizer.chat_renderer_ready() {
+            return Err(RuntimeError::Format(
+                "qwen3-coder chat renderer requires a GPT-2 byte vocabulary with <|im_start|> and <|im_end|> tokens".into(),
+            ));
+        }
 
         let arch = &file.manifest().architecture;
         if arch.family == "gemma4" {
@@ -794,6 +799,44 @@ impl NexusEngine {
         Ok(())
     }
 
+    /// Tokenizes a raw prompt exactly as native generation does, including its
+    /// fallback token for an otherwise empty prompt. This exposes potentially
+    /// sensitive prompt information and should only be logged deliberately.
+    pub fn prompt_token_ids(&self, prompt: &str) -> Result<Vec<u32>> {
+        if prompt.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(format!(
+                "prompt length {} bytes exceeds safety limit {} bytes",
+                prompt.len(),
+                MAX_PROMPT_BYTES
+            )));
+        }
+        Ok(self.ensure_nonempty_prompt(self.tokenizer.encode(prompt, true)))
+    }
+
+    /// Tokenizes chat messages exactly as native chat generation does.
+    /// The returned IDs can reveal the contents of the messages.
+    pub fn chat_prompt_token_ids(&self, messages: &[ChatMessageInput]) -> Result<Vec<u32>> {
+        let input_len = self.tokenizer.chat_size_upper_bound(messages);
+        if input_len.is_none() || input_len.unwrap_or(usize::MAX) > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(
+                "chat prompt exceeds safety limit".into(),
+            ));
+        }
+        if self.tokenizer.format_chat(messages).len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(
+                "formatted chat prompt exceeds safety limit".into(),
+            ));
+        }
+        Ok(self.ensure_nonempty_prompt(self.tokenizer.encode_chat(messages)))
+    }
+
+    fn ensure_nonempty_prompt(&self, mut ids: Vec<u32>) -> Vec<u32> {
+        if ids.is_empty() {
+            ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
+        }
+        ids
+    }
+
     /// Runs full prompt prefill and autoregressive token generation, streaming
     /// each newly sampled token through `on_token(token_id, piece)`. Callbacks
     /// may be delayed and earlier pieces empty while UTF-8 or stop prefixes are
@@ -812,22 +855,14 @@ impl NexusEngine {
     where
         F: FnMut(u32, &str) -> bool,
     {
-        // SECURITY: Bound prompt byte length and sampling limits (CWE-400, NIST SC-5).
-        if prompt.len() > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::Security(format!(
-                "prompt length {} bytes exceeds safety limit {} bytes",
-                prompt.len(),
-                MAX_PROMPT_BYTES
-            )));
-        }
         params.validate()?;
-        let prompt_ids = self.tokenizer.encode(prompt, true);
+        let prompt_ids = self.prompt_token_ids(prompt)?;
         self.generate_token_ids(prompt_ids, params, on_token)
     }
 
     fn generate_token_ids<F>(
         &self,
-        mut prompt_ids: Vec<u32>,
+        prompt_ids: Vec<u32>,
         params: &GenParams,
         mut on_token: F,
     ) -> Result<GenerationResult>
@@ -840,9 +875,6 @@ impl NexusEngine {
             &params.stop_sequences,
         )?;
         let arch = &self.file.manifest().architecture;
-        if prompt_ids.is_empty() {
-            prompt_ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
-        }
         if prompt_ids.len() >= arch.max_seq_len {
             return Err(RuntimeError::InvalidInput(format!(
                 "prompt length ({} tokens) exceeds model max_seq_len ({})",
@@ -957,26 +989,9 @@ impl NexusEngine {
     where
         F: FnMut(u32, &str) -> bool,
     {
-        // Reject oversized input before formatting or tokenization, including
-        // role strings and the model's optional default system prompt.
-        let input_len = messages.iter().try_fold(0usize, |total, message| {
-            total
-                .checked_add(message.role.len())?
-                .checked_add(message.content.len())
-        });
-        if input_len.is_none() || input_len.unwrap_or(usize::MAX) > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::Security(
-                "chat prompt exceeds safety limit".into(),
-            ));
-        }
-        let formatted = self.tokenizer.format_chat(messages);
-        if formatted.len() > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::Security(
-                "formatted chat prompt exceeds safety limit".into(),
-            ));
-        }
         params.validate()?;
-        self.generate_token_ids(self.tokenizer.encode_chat(messages), params, on_token)
+        let prompt_ids = self.chat_prompt_token_ids(messages)?;
+        self.generate_token_ids(prompt_ids, params, on_token)
     }
 
     fn get_norm(&self, tensor_name: &str) -> Result<&[f32]> {

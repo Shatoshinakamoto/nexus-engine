@@ -83,6 +83,9 @@ pub struct OllamaModelEntry {
     pub model_digest: String,
     /// Declared size of the model blob in bytes.
     pub model_size_bytes: u64,
+    /// Supported chat renderer explicitly declared by the OCI config, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat_renderer: Option<String>,
     /// Optional chat template extracted from `image.template` blob.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chat_template: Option<String>,
@@ -248,6 +251,24 @@ pub fn parse_ollama_manifest(
     let raw = fs::read_to_string(manifest_path)?;
     let manifest: OciManifest = serde_json::from_str(&raw)?;
 
+    // Ollama may select a built-in renderer from its config rather than the
+    // template layer. Enable only the renderer we explicitly implement; do not
+    // infer chat format from a model name or generic GPT-2 vocabulary.
+    let chat_renderer = if let Some(config) = &manifest.config {
+        let path = resolve_blob_path(models_dir, &config.digest)?;
+        read_small_text_blob(&path)?
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .and_then(|value| {
+                value
+                    .get("renderer")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_owned)
+            })
+            .filter(|name| name == "qwen3-coder")
+    } else {
+        None
+    };
+
     let mut model_blob_path: Option<PathBuf> = None;
     let mut model_digest: Option<String> = None;
     let mut model_size_bytes: u64 = 0;
@@ -311,6 +332,7 @@ pub fn parse_ollama_manifest(
         model_blob_path,
         model_digest,
         model_size_bytes,
+        chat_renderer,
         chat_template,
         system_prompt,
         parameters,

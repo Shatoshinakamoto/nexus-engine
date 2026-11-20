@@ -13,7 +13,14 @@ This is implementation status, not a blanket quality or speed guarantee. The run
 
 The runtime loads a `.nexus` manifest and tensors, tokenizes input, executes the
 model and samples generated tokens. The HTTP chat endpoints first format message
-turns; the CLI `run` command currently sends its prompt directly.
+turns; CLI `run` sends its prompt directly unless `--chat` is used. The sampler
+applies a non-neutral repetition penalty once per distinct token in the full
+prompt and output history, not an Ollama-compatible `repeat_last_n` window.
+For stochastic sampling, top-p is computed over the probability mass retained
+by top-k. Rotary position encoding computes each frequency angle once per call
+and reuses it across heads, without changing the rotation equations. This is a
+kernel-level optimization, not a measured end-to-end speedup. Matching these
+settings alone does not establish output parity.
 
 ## How it is secure
 
@@ -25,6 +32,11 @@ Loopback binding is not a substitute for authentication on a shared machine.
 
 Run `nexus-runtime run --help` or `nexus-runtime serve --help` for CLI options.
 Use `scripts/windows/run-all-validation.cmd` for the Windows evidence bundle.
+For a targeted CLI diagnostic, `nexus-runtime run MODEL --prompt TEXT --chat
+--json --include-prompt-token-ids` includes native chat prompt IDs in the JSON;
+omit `--chat` for raw input. Prompt IDs can reveal sensitive text, and this
+opt-in does not capture source-model or middleware IDs. Matching IDs still does
+not prove matching inference. The CLI's `bench` command also reports raw IDs.
 
 ## Dependencies
 
@@ -35,7 +47,26 @@ supported compiled `.nexus` model and sufficient memory.
 
 Real-model correctness remains unproven: a recent `llama3.2:1b` conversion
 passed tensor preservation checks but failed CLI and HTTP generation checks.
-Chat formatting and tokenization require further parity investigation.
+For newly converted Ollama models that explicitly declare the `qwen3-coder`
+renderer, the runtime formats text chat with its control token IDs and applies
+Qwen2 pre-tokenization when declared in GGUF. This covers ordinary messages and
+text tool responses, not tool definitions or tool-call parsing. Older `.nexus`
+files lack this metadata and must be recompiled to use it. The exact Codestral
+Ollama template from the validation logs also has a text-chat handler: when
+GGUF declares a leading SentencePiece space and supplies scores, the runtime
+uses score-prioritized adjacent merges rather than greedy longest matching.
+It handles the captured system/user/assistant template, not fill-in-the-middle
+or general Mistral templates. SentencePiece merge candidates are capped at 256
+UTF-8 bytes; byte fallback and special-token handling are not a complete
+implementation of every SentencePiece variant. Other renderers and
+pre-tokenizers are not generally implemented. The exact Llama 3.2 Ollama
+template captured in the Windows logs has a text-chat handler that includes its
+static system preamble, preserves message whitespace and handles assistant
+prefill. Existing `.nexus` files containing that exact template can use it
+without reconversion. Other Llama templates still use the generic fallback;
+structured tool-call definitions are not implemented. Actual Llama, Qwen and
+Codestral token and answer parity must still be measured against their source
+models.
 
 ## Troubleshooting
 

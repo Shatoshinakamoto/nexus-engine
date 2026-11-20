@@ -397,6 +397,8 @@ impl SafetensorsModel {
 
         Some(NexusTokenizer {
             kind,
+            pre_tokenizer: None,
+            add_space_prefix: None,
             vocab,
             scores: Vec::new(),
             merges,
@@ -404,6 +406,7 @@ impl SafetensorsModel {
             eos_token_id,
             unk_token_id,
             stop_sequences: Vec::new(),
+            chat_renderer: None,
             chat_template: None,
             system_prompt: None,
         })

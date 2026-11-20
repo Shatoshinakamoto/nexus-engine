@@ -13,7 +13,12 @@ The compiler is intended to inspect and validate source data before conversion, 
 
 The native compiler resolves the local model, reads container metadata and
 tensors, maps supported architecture roles and writes a `.nexus` file with a
-conversion report. Tensor fidelity metrics are not an inference parity test.
+conversion report. GGUF pre-tokenizer and SentencePiece space-prefix metadata,
+and the supported `qwen3-coder` Ollama config renderer, are preserved in
+optional tokenizer fields. The renderer
+is not inferred from the model name; other renderers are not implemented by this
+path. Existing files need reconversion to acquire the new fields. Tensor fidelity
+metrics are not an inference parity test.
 
 ## How it is secure
 

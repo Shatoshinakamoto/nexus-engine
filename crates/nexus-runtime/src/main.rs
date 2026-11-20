@@ -109,6 +109,9 @@ enum Commands {
         ram_budget_mb: Option<u64>,
         #[command(flatten)]
         gpu: GpuOptions,
+        /// Include sensitive prompt token IDs in JSON output (opt-in diagnostics).
+        #[arg(long, requires = "json")]
+        include_prompt_token_ids: bool,
         /// Output full generation result and telemetry as JSON.
         #[arg(long, default_value_t = false)]
         json: bool,
@@ -217,6 +220,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             stops,
             ram_budget_mb,
             gpu,
+            include_prompt_token_ids,
             json,
         } => {
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
@@ -233,6 +237,23 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 role: "user".to_string(),
                 content: prompt.clone(),
             }];
+            let prompt_token_ids = if include_prompt_token_ids {
+                Some(if chat {
+                    engine.chat_prompt_token_ids(&messages)?
+                } else {
+                    engine.prompt_token_ids(&prompt)?
+                })
+            } else {
+                None
+            };
+            // Emit the diagnostic before prefill, so a later inference error or
+            // panic does not erase the captured prompt. These IDs are sensitive.
+            if let Some(ids) = prompt_token_ids.as_ref() {
+                eprintln!(
+                    "[nexus-runtime] prompt_token_ids={}",
+                    serde_json::to_string(ids)?
+                );
+            }
             let result = if json {
                 if chat {
                     engine.generate_chat(&messages, &params, |_, _| true)?
@@ -256,7 +277,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             };
 
             if json {
-                println!("{}", serde_json::to_string_pretty(&result)?);
+                if let Some(ids) = prompt_token_ids {
+                    let mut value = serde_json::to_value(&result)?;
+                    value["prompt_token_ids"] = serde_json::json!(ids);
+                    println!("{}", serde_json::to_string_pretty(&value)?);
+                } else {
+                    println!("{}", serde_json::to_string_pretty(&result)?);
+                }
             } else {
                 eprintln!(
                     "[nexus-runtime] prompt_tokens={} generated_tokens={} ttft_ms={:.2} tok/s={:.2} active_ratio={:.3} kv_bytes={} ssm_bytes={} simd={}",
@@ -381,10 +408,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let tier = engine.tier_plan();
             let hw = engine.hardware();
 
-            let mut prompt_token_ids = engine.tokenizer().encode(&prompt, true);
-            if prompt_token_ids.is_empty() {
-                prompt_token_ids.push(engine.tokenizer().bos_token_id().unwrap_or(0));
-            }
+            let prompt_token_ids = engine.prompt_token_ids(&prompt)?;
             let report = serde_json::json!({
                 "model": model.display().to_string(),
                 "source_digest": m.source.digest,

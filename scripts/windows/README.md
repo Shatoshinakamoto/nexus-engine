@@ -114,8 +114,14 @@ scripts\windows\run-all-validation.cmd --skip-live-native --live-ollama-context 
 
 `--live-ollama-think off` is an explicit request for models/server versions
 that support it; use the default `auto` to preserve thinking behavior instead.
+For example, if a direct Ollama result has empty content but nonempty thinking
+and `done_reason` is `length`, try the explicit off setting or a larger token
+budget and compare the captured responses. This is a diagnostic change, not
+proof that the runtime supports the model or that thinking was disabled.
 The 256-token output limit applies to all paths; a higher limit increases runtime
-and still may not complete a reasoning model's response. When native checks are
+and still may not complete a reasoning model's response. The comparison report
+retains strict pass/fail and separately flags expected-marker presence; a marker
+in an explanation (including a contradictory answer) does not establish correctness. When native checks are
 intentionally omitted, they are recorded as skipped and the model lane is not
 reported as a complete pass. The `num_ctx`, `num_thread`, and `think` settings
 apply to direct Ollama and middleware requests only, not native inference; they
@@ -126,16 +132,30 @@ probe currently falls back to 2 GiB available RAM on Windows rather than
 measuring your installed RAM, so its default tier plan does not reflect the
 reported 95 GB machine.
 
-Native inference currently executes CPU kernels regardless of the advisory tier
-plan; a planned GPU layer is not evidence of GPU execution. The separate ternary
-kernel supports a WGPU path, but this does not mean the native model runtime
-uses both GPUs. Check available disk before full conversion: the prior four
+By default native inference executes CPU kernels regardless of the advisory tier
+plan; a planned GPU layer is not evidence of GPU execution. There is also an
+explicit experimental single-Q8-tensor GPU offload for `run` and `bench` (see
+below), which is hybrid rather than full GPU inference. The live-model suite
+does not enable it. The separate ternary kernel supports a WGPU path, but this
+does not mean the native model runtime uses both GPUs. Check available disk before full conversion: the prior four
 Q8 conversions retained roughly 90.6 GiB, with extra temporary space required.
+The exact Llama 3.2 template observed in the logs now includes its static
+knowledge-date system preamble, preserves message whitespace, and handles
+text-only assistant prefill and tool responses. Existing `.nexus` files with
+that exact template can use this handler without reconversion. This does not
+establish Llama output or token parity.
+
+Direct Ollama and middleware calls send the same *client request*, but the
+middleware packs additional system and reference-context messages before
+forwarding. The comparison report now exposes the counts each path reported;
+equal token counts do not prove identical token IDs or equivalent prompts.
 The previous Gemma 4 run showed per-layer sliding-window attention geometry
-that the native runtime does not yet implement. The compiler now splits standard
+that the native runtime does not yet implement. The compiler splits standard
 GGUF packed MoE expert tensors and the runtime recognizes Qwen-style Q/K head
-norms and split-half RoPE, but these changes have not yet been validated with
-your Qwen model. A conversion can succeed while native inference or parity fails.
+norms and split-half RoPE. A Qwen conversion and native smoke run completed in a
+Windows validation bundle, but strict chat answers frequently differed from
+Ollama; that run does not establish parity. A conversion can succeed while
+native inference or parity fails.
 Gemma 4 now fails at native load with an explicit unsupported-geometry message,
 not the former projection shape error; direct and middleware tests still run.
 Older Qwen3 conversions without Q/K norm roles must be recompiled. A newer
@@ -151,8 +171,25 @@ target\release\nexus-runtime.exe run "path\to\qwen.nexus" --chat --prompt "Retur
 ```
 
 This is a focused stop-behavior check, not model parity or correctness proof.
-Check that the output stops before a declared delimiter and that `finish_reason`
-is `stop`; compare direct Ollama with matched prompts/settings where possible.
+The Ollama API may also report `{{ .Prompt }}` while using a separate
+`qwen3-coder` renderer. Newly compiled Ollama models preserve that explicitly
+declared renderer and GGUF pre-tokenizer metadata; the runtime implements the
+text-only Qwen3 Coder chat format and Qwen2 pre-tokenization. Previously
+converted files lack those fields and continue using the old fallback: rebuild
+the `.nexus` file from the Ollama store to exercise the new path. Tool
+calling/definitions are not implemented by this formatter. Passing stops alone
+does not fix an old file's formatting. Check that output stops before a declared
+delimiter and compare direct Ollama with matched prompts/settings. This change
+has not yet demonstrated real-model answer or token parity.
+
+The log bundle also showed a Codestral Ollama `[INST]` template and a declared
+SentencePiece space prefix. Newly converted files preserve that prefix setting;
+the runtime supports the exact captured text-chat template and score-prioritized
+SentencePiece merges when the source scores are present. This is not general
+Mistral template or fill-in-the-middle support. Merge pieces over 256 UTF-8
+bytes and some special-token/byte-fallback variants are not fully implemented.
+Older conversions need recompilation to use this path, and actual Codestral
+prompt-token and answer parity remain unverified.
 For HTTP requests use the API `stop` parameter. Stop strings can also suppress
 legitimate content, so use source-declared values or explicit caller intent.
 Older readers may ignore the new optional v1 metadata field; use the current
@@ -347,10 +384,15 @@ before sharing the ZIP.
 
 These are independent smoke tests, **not inference-parity tests**. Raw CLI input
 is not chat input; the middleware can add context; and the native runtime does
-not generally render the model's embedded chat template. In the previously
-inspected `llama3.2:1b` model, Ollama's template includes a static knowledge-date
-system turn that the native simplified Llama 3 formatter does not reproduce.
-A correct answer on one path and a wrong answer on another does not by itself
+not generally render arbitrary embedded chat templates. The exact logged Llama
+3.2 template is handled as described above, not all Llama templates. The suite
+explicitly requests greedy temperature 0, seed 42, top-k 40, top-p 0.9 and
+repeat penalty 1.0 on the tested paths, overriding model defaults such as the
+logged Qwen penalty of 1.05. These are requested settings, not proof of effective
+settings: middleware, context, stops and other sampling options can still differ.
+The native sampler uses the full prompt/output history for non-neutral repetition
+penalties rather than Ollama's configurable repeat window. A correct answer on
+one path and a wrong answer on another does not by itself
 identify whether the cause is prompting, sampling, tokenization, or inference.
 Likewise, tensor conversion cosine similarity is not proof of output parity.
 
@@ -365,6 +407,23 @@ math; investigate logits, attention, RoPE, KV cache and quantized kernels if
 identical token IDs still diverge. Keep answer correctness as a separate gate:
 matching an incorrect baseline is parity, not correctness. No finite smoke test
 can guarantee zero model errors.
+
+For a targeted native CLI capture, add `--json --include-prompt-token-ids`
+to `nexus-runtime run`, and add `--chat` to inspect the single-user chat path.
+The all-validation and standalone live-model runners **capture raw and chat
+native CLI prompt IDs by default** in their result JSON and command logs. To
+omit them, pass `--no-live-prompt-token-ids` to `validate-all.py` (or its Windows
+wrapper), or `--no-capture-prompt-token-ids` to `live-model-validation.py`.
+A direct `nexus-runtime run --json` remains opt-in; `bench` already reports raw
+prompt IDs. The native CLI writes IDs to stderr before prefill as well as to
+successful JSON output, so its command log can retain them if inference later
+fails or panics. Capture requires model loading and tokenization to succeed;
+blocked or skipped lanes will not contain IDs. The HTTP server is unchanged.
+
+This does not capture Ollama or middleware token IDs; obtain a reference
+independently with the exact rendered messages and tokenizer, and compare IDs
+rather than counts. Token IDs can reveal prompt contents, including system
+text; review and protect the raw folder and ZIP before sharing.
 
 Run from the root of a Git clone, not an extracted source ZIP. The full E2E
 suite includes Git-dependent checks, and the evidence bundle needs the branch
@@ -395,7 +454,9 @@ e2e-reports\validation\<run-id>.zip
 
 Attach the ZIP to the Arena conversation. It contains `summary.json`, complete
 command stdout/stderr logs, E2E failure tracebacks, live-model exception
-tracebacks, and generated Tier 5 / E2E / bridge / live-model reports. Rust
+tracebacks, bounded partial streaming responses on failure, and generated Tier 5 /
+E2E / bridge / live-model reports. Live native command logs preserve stdout and
+stderr separately in full; their original interleaving is not retained. Rust
 panics request full backtraces and release builds retain debug symbols (which
 increases build size and time); Python fault handling is enabled, and Node
 uncaught errors and warnings request traces. Stack traces are available only

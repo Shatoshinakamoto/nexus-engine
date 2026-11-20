@@ -25,6 +25,7 @@ use nexus_ollama::{
     NexusFile, NexusTensorDtype, QuantPolicy, SafetensorsModel,
 };
 use nexus_ternary_kernels::matmul_packed_bytes;
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
@@ -160,6 +161,83 @@ fn ollama_inspection_includes_source_shapes_and_mapped_layer_roles() {
 }
 
 #[test]
+fn legacy_tokenizer_metadata_deserializes_without_new_fields() {
+    let tokenizer: nexus_ollama::NexusTokenizer = serde_json::from_value(serde_json::json!({
+        "kind": "gpt2", "vocab": ["<unk>"]
+    }))
+    .unwrap();
+    assert_eq!(tokenizer.pre_tokenizer, None);
+    assert_eq!(tokenizer.add_space_prefix, None);
+    assert_eq!(tokenizer.chat_renderer, None);
+    assert!(tokenizer.stop_sequences.is_empty());
+}
+
+#[test]
+fn ollama_config_renderer_is_preserved_in_compiled_manifest() {
+    let dir = temp_test_dir("ollama_renderer");
+    let store_dir = dir.join("store");
+    let entry = build_synthetic_ollama_store(&store_dir).unwrap();
+    assert_eq!(entry.chat_renderer, None);
+
+    let config = br#"{"renderer":"qwen3-coder","parser":"qwen3-coder"}"#;
+    let digest = hex::encode(Sha256::digest(config));
+    fs::write(
+        store_dir.join("blobs").join(format!("sha256-{digest}")),
+        config,
+    )
+    .unwrap();
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(&entry.manifest_path).unwrap()).unwrap();
+    manifest["config"] = serde_json::json!({
+        "mediaType": "application/vnd.docker.container.image.v1+json",
+        "digest": format!("sha256:{digest}"),
+        "size": config.len()
+    });
+    fs::write(&entry.manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let resolved = resolve_ollama_model(&store_dir, "nexus-tiny:latest").unwrap();
+    assert_eq!(resolved.chat_renderer.as_deref(), Some("qwen3-coder"));
+    let out = dir.join("model.nexus");
+    let compiled = compile_ollama_model(
+        &store_dir,
+        "nexus-tiny:latest",
+        &out,
+        &CompileOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        compiled.tokenizer.chat_renderer.as_deref(),
+        Some("qwen3-coder")
+    );
+    assert_eq!(
+        NexusFile::open(&out)
+            .unwrap()
+            .manifest()
+            .tokenizer
+            .chat_renderer
+            .as_deref(),
+        Some("qwen3-coder")
+    );
+
+    // A different renderer or a missing config is never guessed by model name.
+    let unknown = br#"{"renderer":"some-other-renderer"}"#;
+    fs::write(
+        store_dir.join("blobs").join(format!("sha256-{digest}")),
+        unknown,
+    )
+    .unwrap();
+    assert_eq!(
+        resolve_ollama_model(&store_dir, "nexus-tiny:latest")
+            .unwrap()
+            .chat_renderer,
+        None
+    );
+    manifest["config"]["digest"] = serde_json::json!("sha256:../../escape");
+    fs::write(&entry.manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    assert!(resolve_ollama_model(&store_dir, "nexus-tiny:latest").is_err());
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
 fn test_ollama_store_compile_with_digest_verification_and_roundtrip() {
     let dir = temp_test_dir("ollama_store");
     let store_dir = dir.join("store");
@@ -194,6 +272,8 @@ fn test_ollama_store_compile_with_digest_verification_and_roundtrip() {
     assert!(manifest.conversion_report.preserved_tensor_count > 0);
     assert!(manifest.conversion_report.mean_cosine_similarity > 0.7);
     assert!(manifest.tokenizer.vocab.len() == 128);
+    assert_eq!(manifest.tokenizer.pre_tokenizer.as_deref(), Some("default"));
+    assert_eq!(manifest.tokenizer.add_space_prefix, Some(false));
     assert!(manifest.tokenizer.chat_template.is_some());
     assert!(manifest.tokenizer.system_prompt.is_some());
     assert_eq!(
@@ -204,6 +284,11 @@ fn test_ollama_store_compile_with_digest_verification_and_roundtrip() {
     // Zero-copy open & execute a ternary projection directly on memmap2 bytes!
     let nf = NexusFile::open(&out_nexus).unwrap();
     assert_eq!(nf.manifest().architecture.family, "llama");
+    assert_eq!(
+        nf.manifest().tokenizer.pre_tokenizer.as_deref(),
+        Some("default")
+    );
+    assert_eq!(nf.manifest().tokenizer.add_space_prefix, Some(false));
     assert_eq!(
         nf.manifest().tokenizer.stop_sequences,
         manifest.tokenizer.stop_sequences

@@ -191,6 +191,12 @@ pub struct NexusSourceInfo {
 pub struct NexusTokenizer {
     /// Tokenizer kind (`"bpe"`, `"llama"`, `"gpt2"`, `"byte"`).
     pub kind: String,
+    /// Source-declared pre-tokenizer identifier, if available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_tokenizer: Option<String>,
+    /// Whether SentencePiece text fragments receive a leading space.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub add_space_prefix: Option<bool>,
     /// Vocabulary token strings indexed by token ID.
     pub vocab: Vec<String>,
     /// Optional SentencePiece token scores.
@@ -212,6 +218,10 @@ pub struct NexusTokenizer {
     /// Older v1 manifests omit this field and deserialize to an empty list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stop_sequences: Vec<String>,
+    /// Source-declared chat renderer, when it is separate from the template.
+    /// Older v1 manifests omit this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat_renderer: Option<String>,
     /// Optional Jinja/Ollama chat template.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chat_template: Option<String>,

@@ -18,11 +18,79 @@
 
 use nexus_ollama::NexusTokenizer;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::cmp::Ordering;
+use std::collections::{BinaryHeap, HashMap};
 use std::sync::OnceLock;
 
 /// SentencePiece word-boundary marker (`U+2581` LOWER ONE EIGHTH BLOCK).
 const SPIECE_UNDERLINE: char = '\u{2581}';
+// Bound adversarially long vocabulary pieces and associated hashing work.
+const MAX_SPM_MERGE_BYTES: usize = 256;
+
+// Exact Ollama template captured for llama3.2:1b. Other Llama templates may
+// have different dates, system prompts, tool protocols, or whitespace.
+const LLAMA32_OLLAMA_TEMPLATE: &str = r#"<|start_header_id|>system<|end_header_id|>
+
+Cutting Knowledge Date: December 2023
+
+{{ if .System }}{{ .System }}
+{{- end }}
+{{- if .Tools }}When you receive a tool call response, use the output to format an answer to the orginal user question.
+
+You are a helpful assistant with tool calling capabilities.
+{{- end }}<|eot_id|>
+{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if eq .Role "user" }}<|start_header_id|>user<|end_header_id|>
+{{- if and $.Tools $last }}
+
+Given the following functions, please respond with a JSON for a function call with its proper arguments that best answers the given prompt.
+
+Respond in the format {"name": function name, "parameters": dictionary of argument name and its value}. Do not use variables.
+
+{{ range $.Tools }}
+{{- . }}
+{{ end }}
+{{ .Content }}<|eot_id|>
+{{- else }}
+
+{{ .Content }}<|eot_id|>
+{{- end }}{{ if $last }}<|start_header_id|>assistant<|end_header_id|>
+
+{{ end }}
+{{- else if eq .Role "assistant" }}<|start_header_id|>assistant<|end_header_id|>
+{{- if .ToolCalls }}
+{{ range .ToolCalls }}
+{"name": "{{ .Function.Name }}", "parameters": {{ .Function.Arguments }}}{{ end }}
+{{- else }}
+
+{{ .Content }}
+{{- end }}{{ if not $last }}<|eot_id|>{{ end }}
+{{- else if eq .Role "tool" }}<|start_header_id|>ipython<|end_header_id|>
+
+{{ .Content }}<|eot_id|>{{ if $last }}<|start_header_id|>assistant<|end_header_id|>
+
+{{ end }}
+{{- end }}
+{{- end }}"#;
+
+// Exact Ollama template captured for codestral:22b. Other [INST] templates
+// have different system placement and whitespace and must not be conflated.
+const CODESTRAL_OLLAMA_TEMPLATE: &str = r#"{{- if .Suffix }}[SUFFIX]{{ .Suffix }}[PREFIX] {{ .Prompt }}
+{{- else if .Messages }}
+{{- range $index, $_ := .Messages }}
+{{- if eq .Role "user" }}[INST] {{ if and $.System (eq (len (slice $.Messages $index)) 1) }}{{ $.System }}
+
+{{ end }}{{ .Content }}[/INST]
+{{- else if eq .Role "assistant" }} {{ .Content }}</s>
+{{- end }}
+{{- end }}
+{{- else }}[INST] {{ if .System }}{{ .System }}
+
+{{ end }}{{ .Prompt }} [/INST]
+{{- end }} {{ .Response }}
+{{- if .Response }}</s>
+{{- end }}"#;
 
 /// A single chat message passed to OpenAI/Ollama chat endpoints or CLI formatting.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,12 +114,61 @@ pub struct RuntimeTokenizer {
     uses_spiece_underline: bool,
     uses_gpt2_byte_encoding: bool,
     uses_llama3_pretokenizer: bool,
+    uses_llama32_template: bool,
+    uses_qwen2_pretokenizer: bool,
+    uses_codestral_template: bool,
+    uses_scored_spm: bool,
+    add_space_prefix: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
+    chat_renderer: Option<String>,
     chat_template: Option<String>,
     system_prompt: Option<String>,
 }
+
+#[derive(Debug)]
+struct SpmSymbol {
+    start: usize,
+    end: usize,
+    prev: Option<usize>,
+    next: Option<usize>,
+    alive: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct SpmMerge {
+    left: usize,
+    right: usize,
+    left_end: usize,
+    right_end: usize,
+    score: f32,
+}
+
+impl Ord for SpmMerge {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.score
+            .total_cmp(&other.score)
+            .then_with(|| other.left.cmp(&self.left))
+            .then_with(|| self.right.cmp(&other.right))
+            .then_with(|| self.left_end.cmp(&other.left_end))
+            .then_with(|| self.right_end.cmp(&other.right_end))
+    }
+}
+
+impl PartialOrd for SpmMerge {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl PartialEq for SpmMerge {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for SpmMerge {}
 
 /// Stateful UTF-8 decoder for tokens that may split a Unicode scalar across IDs.
 pub struct TokenStreamDecoder<'a> {
@@ -194,6 +311,21 @@ impl RuntimeTokenizer {
             .unwrap_or(0)
             .min(vocab_len.saturating_sub(1));
 
+        let uses_llama32_template = uses_llama3_pretokenizer
+            && spec
+                .chat_template
+                .as_deref()
+                .is_some_and(|template| template.replace("\r\n", "\n") == LLAMA32_OLLAMA_TEMPLATE);
+        let uses_codestral_template = spec.kind.eq_ignore_ascii_case("llama")
+            && spec.add_space_prefix == Some(true)
+            && spec.chat_template.as_deref().is_some_and(|template| {
+                template.replace("\r\n", "\n") == CODESTRAL_OLLAMA_TEMPLATE
+            })
+            && token_to_id.contains_key("[INST]")
+            && token_to_id.contains_key("[/INST]")
+            && bos_token_id.is_some()
+            && eos_token_id.is_some();
+
         Self {
             kind: spec.kind.clone(),
             vocab,
@@ -205,9 +337,21 @@ impl RuntimeTokenizer {
             uses_spiece_underline,
             uses_gpt2_byte_encoding,
             uses_llama3_pretokenizer,
+            uses_llama32_template,
+            uses_qwen2_pretokenizer: uses_gpt2_byte_encoding
+                && spec.pre_tokenizer.as_deref() == Some("qwen2"),
+            uses_codestral_template,
+            uses_scored_spm: spec.kind.eq_ignore_ascii_case("llama")
+                && spec.add_space_prefix == Some(true)
+                && !spec.vocab.is_empty()
+                && spec.scores.len() == spec.vocab.len()
+                && spec.merges.is_empty(),
+            add_space_prefix: spec.kind.eq_ignore_ascii_case("llama")
+                && spec.add_space_prefix == Some(true),
             bos_token_id,
             eos_token_id,
             unk_token_id,
+            chat_renderer: spec.chat_renderer.clone(),
             chat_template: spec.chat_template.clone(),
             system_prompt: spec.system_prompt.clone(),
         }
@@ -253,12 +397,19 @@ impl RuntimeTokenizer {
         }
 
         let normalized = if self.uses_spiece_underline && !self.uses_gpt2_byte_encoding {
-            text.replace(' ', &SPIECE_UNDERLINE.to_string())
+            let text = text.replace(' ', &SPIECE_UNDERLINE.to_string());
+            if self.add_space_prefix {
+                format!("{SPIECE_UNDERLINE}{text}")
+            } else {
+                text
+            }
         } else {
             text.to_string()
         };
 
-        if !self.merge_ranks.is_empty() || self.uses_gpt2_byte_encoding {
+        if self.uses_scored_spm {
+            self.encode_scored_spm(&normalized, &mut out);
+        } else if !self.merge_ranks.is_empty() || self.uses_gpt2_byte_encoding {
             self.encode_bpe(&normalized, &mut out);
         } else {
             self.encode_greedy(&normalized, &mut out);
@@ -267,10 +418,106 @@ impl RuntimeTokenizer {
         out
     }
 
+    /// SentencePiece BPE merges adjacent Unicode symbols by highest token score,
+    /// then by leftmost position. This differs from greedy longest matching.
+    /// The heap and linked indices avoid repeatedly scanning the entire prompt.
+    fn encode_scored_spm(&self, text: &str, out: &mut Vec<u32>) {
+        let mut symbols: Vec<SpmSymbol> = text
+            .char_indices()
+            .map(|(start, ch)| SpmSymbol {
+                start,
+                end: start + ch.len_utf8(),
+                prev: None,
+                next: None,
+                alive: true,
+            })
+            .collect();
+        let symbol_count = symbols.len();
+        for (index, symbol) in symbols.iter_mut().enumerate() {
+            symbol.prev = index.checked_sub(1);
+            symbol.next = (index + 1 < symbol_count).then_some(index + 1);
+        }
+        let mut heap = BinaryHeap::new();
+        for index in 1..symbols.len() {
+            self.add_spm_merge(text, &symbols, index - 1, index, &mut heap);
+        }
+        while let Some(merge) = heap.pop() {
+            if !symbols[merge.left].alive
+                || !symbols[merge.right].alive
+                || symbols[merge.left].next != Some(merge.right)
+                || symbols[merge.left].end != merge.left_end
+                || symbols[merge.right].end != merge.right_end
+            {
+                continue;
+            }
+            let prev = symbols[merge.left].prev;
+            let next = symbols[merge.right].next;
+            symbols[merge.left].end = symbols[merge.right].end;
+            symbols[merge.left].next = next;
+            symbols[merge.right].alive = false;
+            if let Some(next) = next {
+                symbols[next].prev = Some(merge.left);
+            }
+            if let Some(prev) = prev {
+                self.add_spm_merge(text, &symbols, prev, merge.left, &mut heap);
+            }
+            if let Some(next) = next {
+                self.add_spm_merge(text, &symbols, merge.left, next, &mut heap);
+            }
+        }
+        let mut cursor = if symbols.is_empty() { None } else { Some(0) };
+        while let Some(index) = cursor {
+            let piece = &text[symbols[index].start..symbols[index].end];
+            if let Some(&id) = self.token_to_id.get(piece) {
+                if !self.is_chat_control(id, piece) && parse_hex_byte_token(piece).is_none() {
+                    out.push(id);
+                } else {
+                    self.push_utf8_byte_fallback(piece, out);
+                }
+            } else {
+                self.push_utf8_byte_fallback(piece, out);
+            }
+            cursor = symbols[index].next;
+        }
+    }
+
+    fn add_spm_merge(
+        &self,
+        text: &str,
+        symbols: &[SpmSymbol],
+        left: usize,
+        right: usize,
+        heap: &mut BinaryHeap<SpmMerge>,
+    ) {
+        if symbols[right].end - symbols[left].start > MAX_SPM_MERGE_BYTES {
+            return;
+        }
+        let piece = &text[symbols[left].start..symbols[right].end];
+        if let Some(&id) = self.token_to_id.get(piece) {
+            if self.is_chat_control(id, piece) || parse_hex_byte_token(piece).is_some() {
+                return;
+            }
+            if let Some(&score) = self.scores.get(id as usize) {
+                if score.is_finite() {
+                    heap.push(SpmMerge {
+                        left,
+                        right,
+                        left_end: symbols[left].end,
+                        right_end: symbols[right].end,
+                        // SentencePiece treats -0.0 and +0.0 as equal scores.
+                        score: if score == 0.0 { 0.0 } else { score },
+                    });
+                }
+            }
+        }
+    }
+
     /// BPE merge-table encoder with UTF-8 byte fallback.
     fn encode_bpe(&self, text: &str, out: &mut Vec<u32>) {
         if self.uses_gpt2_byte_encoding {
-            let segments = if self.uses_llama3_pretokenizer {
+            let segments = if self.uses_qwen2_pretokenizer {
+                qwen2_pretokenize(text)
+            } else if self.uses_llama3_pretokenizer {
                 llama3_pretokenize(text)
             } else {
                 gpt2_pretokenize(text)
@@ -322,7 +569,11 @@ impl RuntimeTokenizer {
         }
 
         for sym in symbols {
-            if let Some(&id) = self.token_to_id.get(&sym) {
+            if let Some(&id) = self
+                .token_to_id
+                .get(&sym)
+                .filter(|&&id| !self.is_chat_control(id, &sym))
+            {
                 out.push(id);
             } else if gpt2_bytes {
                 for ch in sym.chars() {
@@ -355,6 +606,12 @@ impl RuntimeTokenizer {
                 if text.is_char_boundary(end) {
                     let cand = &text[pos..end];
                     if let Some(&id) = self.token_to_id.get(cand) {
+                        // Control boundaries are inserted by the trusted chat
+                        // formatter; literal user text cannot create them.
+                        if self.is_chat_control(id, cand) {
+                            end -= 1;
+                            continue;
+                        }
                         let score = self.scores.get(id as usize).copied().unwrap_or(0.0);
                         let cand_len = end - pos;
                         let is_better = match best {
@@ -385,6 +642,16 @@ impl RuntimeTokenizer {
                 pos += ch_len;
             }
         }
+    }
+
+    fn is_chat_control(&self, id: u32, text: &str) -> bool {
+        Some(id) == self.bos_token_id
+            || Some(id) == self.eos_token_id
+            || matches!(
+                text,
+                "[INST]" | "[/INST]" | "[PREFIX]" | "[MIDDLE]" | "[SUFFIX]"
+            )
+            || (text.starts_with("<|") && text.ends_with("|>"))
     }
 
     /// Emits `<0xNN>` or raw byte tokens for every UTF-8 byte in `s`, falling back
@@ -480,10 +747,52 @@ impl RuntimeTokenizer {
         out
     }
 
-    /// Encodes recognized Llama 3 chat templates with trusted control IDs.
-    /// Message content is always encoded as ordinary text, never as control tokens.
+    /// Conservative bound covering message contents, control markers, tool
+    /// wrappers, and a possible default system prompt for supported renderers.
+    pub fn chat_size_upper_bound(&self, messages: &[ChatMessageInput]) -> Option<usize> {
+        let mut size = 128usize.checked_add(self.system_prompt.as_ref().map_or(0, String::len))?;
+        for message in messages {
+            size = size.checked_add(message.role.len())?;
+            size = size.checked_add(message.content.len())?;
+            size = size.checked_add(128)?;
+        }
+        Some(size)
+    }
+
+    /// Whether the explicitly declared Qwen3 Coder renderer has its required
+    /// control tokens. Callers loading a model should reject false rather than
+    /// silently using an unrelated prompt format.
+    pub fn chat_renderer_ready(&self) -> bool {
+        self.chat_renderer.as_deref() != Some("qwen3-coder")
+            || (self.uses_gpt2_byte_encoding
+                && self.token_to_id.contains_key("<|im_start|>")
+                && self.token_to_id.contains_key("<|im_end|>"))
+    }
+
+    /// Encodes recognized chat formats with trusted control IDs. Message
+    /// contents are always ordinary text, never interpreted as control tokens.
     /// Other templates use the existing plain-text formatting fallback.
     pub fn encode_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        if self.chat_renderer.as_deref() == Some("qwen3-coder") && self.chat_renderer_ready() {
+            return self.encode_qwen3_coder_chat(messages);
+        }
+        if self.uses_llama32_template
+            && messages.iter().all(|message| {
+                matches!(
+                    message.role.as_str(),
+                    "system" | "user" | "assistant" | "tool"
+                )
+            })
+        {
+            return self.encode_llama32_chat(messages);
+        }
+        if self.uses_codestral_template
+            && messages
+                .iter()
+                .all(|message| matches!(message.role.as_str(), "system" | "user" | "assistant"))
+        {
+            return self.encode_codestral_chat(messages);
+        }
         let template_is_llama3 = self.chat_template.as_deref().is_some_and(|tpl| {
             tpl.contains("<|start_header_id|>")
                 && tpl.contains("<|end_header_id|>")
@@ -541,9 +850,206 @@ impl RuntimeTokenizer {
         ids
     }
 
-    /// Llama 3 chat models can terminate with either end-of-text or end-of-turn.
+    /// Text-only subset of the exact Ollama Llama 3.2 template from the logs.
+    /// Tool definitions and structured tool calls are not exposed by this API.
+    fn encode_llama32_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let mut turns: Vec<(&str, String)> = Vec::new();
+        let mut systems = Vec::new();
+        if !messages.iter().any(|message| message.role == "system") {
+            if let Some(system) = self.system_prompt.as_ref().filter(|s| !s.is_empty()) {
+                turns.push(("system", system.clone()));
+                systems.push(system.clone());
+            }
+        }
+        for message in messages {
+            if message.role == "system" {
+                systems.push(message.content.clone());
+            }
+            if message.role != "tool" {
+                if let Some((role, content)) = turns.last_mut() {
+                    if *role == message.role {
+                        content.push_str("\n\n");
+                        content.push_str(&message.content);
+                        continue;
+                    }
+                }
+            }
+            turns.push((message.role.as_str(), message.content.clone()));
+        }
+
+        let start = self.token_to_id["<|start_header_id|>"];
+        let end = self.token_to_id["<|end_header_id|>"];
+        let eot = self.token_to_id["<|eot_id|>"];
+        let mut ids = Vec::new();
+        if let Some(bos) = self
+            .bos_token_id
+            .or_else(|| self.token_to_id.get("<|begin_of_text|>").copied())
+        {
+            ids.push(bos);
+        }
+        let append_header = |ids: &mut Vec<u32>, role: &str| {
+            ids.push(start);
+            ids.extend(self.encode(role, false));
+            ids.push(end);
+        };
+        append_header(&mut ids, "system");
+        let system = systems.join("\n\n");
+        ids.extend(self.encode(
+            &format!("\n\nCutting Knowledge Date: December 2023\n\n{system}"),
+            false,
+        ));
+        ids.push(eot);
+
+        for (index, (role, content)) in turns.iter().enumerate() {
+            let last = index + 1 == turns.len();
+            let rendered_role = match *role {
+                "user" => "user",
+                "assistant" => "assistant",
+                "tool" => "ipython",
+                _ => continue,
+            };
+            append_header(&mut ids, rendered_role);
+            ids.extend(self.encode(&format!("\n\n{content}"), false));
+            if *role != "assistant" || !last {
+                ids.push(eot);
+            }
+            if last && (*role == "user" || *role == "tool") {
+                append_header(&mut ids, "assistant");
+                ids.extend(self.encode("\n\n", false));
+            }
+        }
+        ids
+    }
+
+    /// Text-only handling of the exact Ollama Codestral template captured in
+    /// the validation bundle. Go-template `collate` merges consecutive roles;
+    /// system content is inserted only into the final user turn.
+    fn encode_codestral_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let mut turns: Vec<(&str, String)> = Vec::new();
+        let has_system = messages.iter().any(|message| message.role == "system");
+        if !has_system {
+            if let Some(system) = self.system_prompt.as_ref().filter(|s| !s.is_empty()) {
+                turns.push(("system", system.clone()));
+            }
+        }
+        let mut systems = Vec::new();
+        if !has_system {
+            if let Some((_, system)) = turns.first() {
+                systems.push(system.clone());
+            }
+        }
+        for message in messages {
+            if message.role == "system" {
+                systems.push(message.content.clone());
+            }
+            if let Some((role, content)) = turns.last_mut() {
+                if *role == message.role {
+                    content.push_str("\n\n");
+                    content.push_str(&message.content);
+                    continue;
+                }
+            }
+            turns.push((message.role.as_str(), message.content.clone()));
+        }
+        let system = systems.join("\n\n");
+        let mut ids = vec![self.bos_token_id.expect("validated BOS")];
+        let start = self.token_to_id["[INST]"];
+        let end = self.token_to_id["[/INST]"];
+        for (index, (role, content)) in turns.iter().enumerate() {
+            if *role == "user" {
+                ids.push(start);
+                let body = if index + 1 == turns.len() && !system.is_empty() {
+                    format!(" {system}\n\n{content}")
+                } else {
+                    format!(" {content}")
+                };
+                ids.extend(self.encode(&body, false));
+                ids.push(end);
+            } else if *role == "assistant" {
+                ids.extend(self.encode(&format!(" {content}"), false));
+                ids.push(self.eos_token_id.expect("validated EOS"));
+            }
+        }
+        // The template places a literal space before its empty .Response.
+        ids.extend(self.encode(" ", false));
+        ids
+    }
+
+    /// Text-only subset of Ollama's Qwen3 Coder renderer. Tool *responses*
+    /// are rendered, but tool definitions/calls are not represented by the
+    /// current ChatMessageInput API. Do not inject a BOS token.
+    fn encode_qwen3_coder_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let start = self.token_to_id["<|im_start|>"];
+        let end = self.token_to_id["<|im_end|>"];
+        let mut ids = Vec::new();
+        let has_system = messages
+            .iter()
+            .any(|message| message.role.eq_ignore_ascii_case("system"));
+        let system = if has_system {
+            messages
+                .iter()
+                .filter(|message| message.role.eq_ignore_ascii_case("system"))
+                .map(|message| message.content.as_str())
+                .find(|content| !content.is_empty())
+        } else {
+            self.system_prompt.as_deref()
+        };
+        if let Some(system) = system.filter(|content| !content.is_empty()) {
+            ids.push(start);
+            ids.extend(self.encode(&format!("system\n{system}"), false));
+            ids.push(end);
+            ids.extend(self.encode("\n", false));
+        }
+
+        let turns: Vec<_> = messages
+            .iter()
+            .filter(|message| !message.role.eq_ignore_ascii_case("system"))
+            .collect();
+        let mut index = 0;
+        while index < turns.len() {
+            let message = turns[index];
+            if message.role.eq_ignore_ascii_case("tool") {
+                // Ollama groups adjacent tool responses in one user turn.
+                let mut text = String::from("user");
+                while index < turns.len() && turns[index].role.eq_ignore_ascii_case("tool") {
+                    text.push_str("\n<tool_response>\n");
+                    text.push_str(&turns[index].content);
+                    text.push_str("\n</tool_response>");
+                    index += 1;
+                }
+                ids.push(start);
+                ids.extend(self.encode(&text, false));
+                ids.push(end);
+                ids.extend(self.encode("\n", false));
+                continue;
+            }
+            let assistant = message.role.eq_ignore_ascii_case("assistant");
+            let role = if assistant { "assistant" } else { "user" };
+            ids.push(start);
+            ids.extend(self.encode(&format!("{role}\n{}", message.content), false));
+            index += 1;
+            // Ollama treats a final assistant message as a partial response.
+            if !assistant || index != turns.len() {
+                ids.push(end);
+                ids.extend(self.encode("\n", false));
+            }
+        }
+        if !turns.is_empty()
+            && !turns
+                .last()
+                .is_some_and(|turn| turn.role.eq_ignore_ascii_case("assistant"))
+        {
+            ids.push(start);
+            ids.extend(self.encode("assistant\n", false));
+        }
+        ids
+    }
+
+    /// Recognize the configured EOS and supported chat end-of-turn tokens.
     pub fn is_stop_token(&self, token_id: u32) -> bool {
         Some(token_id) == self.eos_token_id
+            || (self.chat_renderer.as_deref() == Some("qwen3-coder")
+                && self.token_to_id.get("<|im_end|>") == Some(&token_id))
             || (self.uses_llama3_pretokenizer
                 && (self.token_to_id.get("<|eot_id|>") == Some(&token_id)
                     || self.token_to_id.get("<|end_of_text|>") == Some(&token_id)))
@@ -642,6 +1148,21 @@ fn llama3_pretokenize(text: &str) -> Vec<&str> {
         regex::Regex::new(r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+")
             .expect("Llama 3 pre-tokenization regex is valid")
     });
+    split_with_trailing_whitespace(text, regex)
+}
+
+/// Qwen2/Qwen3 Coder use the same general pattern as Llama 3 but tokenize
+/// digits individually instead of groups of up to three.
+fn qwen2_pretokenize(text: &str) -> Vec<&str> {
+    static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
+    let regex = PRETOKENIZER.get_or_init(|| {
+        regex::Regex::new(r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+")
+            .expect("Qwen2 pre-tokenization regex is valid")
+    });
+    split_with_trailing_whitespace(text, regex)
+}
+
+fn split_with_trailing_whitespace<'a>(text: &'a str, regex: &regex::Regex) -> Vec<&'a str> {
     let mut pieces = Vec::new();
     let mut pos = 0;
     while pos < text.len() {
@@ -742,6 +1263,8 @@ mod tests {
         }
         let spec = NexusTokenizer {
             kind: "bpe".into(),
+            pre_tokenizer: None,
+            add_space_prefix: None,
             vocab,
             scores: Vec::new(),
             merges: vec!["h e".into(), "l l".into(), "he ll".into(), "hell o".into()],
@@ -749,6 +1272,7 @@ mod tests {
             eos_token_id: Some(2),
             unk_token_id: Some(0),
             stop_sequences: Vec::new(),
+            chat_renderer: None,
             chat_template: Some(
                 "{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:"
                     .into(),
@@ -767,6 +1291,8 @@ mod tests {
         vocab.push("▁".to_string());
         let spec = NexusTokenizer {
             kind: "gpt2".into(),
+            pre_tokenizer: None,
+            add_space_prefix: None,
             vocab,
             scores: Vec::new(),
             // GPT-2 byte encoding must also work when a model omits merges.
@@ -775,6 +1301,7 @@ mod tests {
             eos_token_id: Some(2),
             unk_token_id: Some(0),
             stop_sequences: Vec::new(),
+            chat_renderer: None,
             chat_template: None,
             system_prompt: None,
         };
@@ -808,6 +1335,28 @@ mod tests {
     }
 
     #[test]
+    fn qwen2_pretokenizer_splits_each_digit_and_preserves_whitespace() {
+        let text = "What is 19 + 12345?\n  hello café";
+        let pieces = qwen2_pretokenize(text);
+        assert_eq!(
+            pieces,
+            vec![
+                "What", " is", " ", "1", "9", " +", " ", "1", "2", "3", "4", "5", "?\n", " ",
+                " hello", " café"
+            ]
+        );
+        assert_eq!(pieces.concat(), text);
+        let mut tok = qwen_coder_tokenizer();
+        let merged_id = tok.vocab.len() as u32;
+        tok.vocab.push("19".into());
+        tok.token_to_id.insert("19".into(), merged_id);
+        tok.merge_ranks.insert(("1".into(), "9".into()), 0);
+        assert_eq!(tok.encode("19", false).len(), 2);
+        tok.uses_qwen2_pretokenizer = false;
+        assert_eq!(tok.encode("19", false), vec![merged_id]);
+    }
+
+    #[test]
     fn test_llama3_chat_uses_control_ids_only_for_template_boundaries() {
         let mut vocab = vec![
             "<unk>".to_string(),
@@ -823,6 +1372,8 @@ mod tests {
         vocab.push("<|eot_id|>".into());
         let spec = NexusTokenizer {
             kind: "gpt2".into(),
+            pre_tokenizer: None,
+            add_space_prefix: None,
             vocab,
             scores: vec![],
             merges: vec![],
@@ -830,6 +1381,7 @@ mod tests {
             eos_token_id: Some(2),
             unk_token_id: Some(0),
             stop_sequences: Vec::new(),
+            chat_renderer: None,
             chat_template: Some("<|start_header_id|>...<|end_header_id|>...<|eot_id|>".into()),
             system_prompt: Some("Default system".into()),
         };
@@ -859,6 +1411,579 @@ mod tests {
         assert!(tok.is_stop_token(eot));
         assert!(tok.is_stop_token(2));
         assert!(!tok.is_stop_token(start));
+    }
+
+    fn llama32_test_tokenizer() -> RuntimeTokenizer {
+        let mut vocab = vec![
+            "<unk>".to_string(),
+            "<|begin_of_text|>".to_string(),
+            "<|end_of_text|>".to_string(),
+        ];
+        vocab.extend((0u16..=255).map(|byte| gpt2_byte_to_char(byte as u8).to_string()));
+        vocab.push("<|start_header_id|>".into());
+        vocab.push("<|end_header_id|>".into());
+        vocab.push("<|eot_id|>".into());
+        RuntimeTokenizer::from_manifest(
+            &NexusTokenizer {
+                kind: "gpt2".into(),
+                pre_tokenizer: Some("llama-bpe".into()),
+                add_space_prefix: None,
+                vocab,
+                scores: Vec::new(),
+                merges: Vec::new(),
+                bos_token_id: Some(1),
+                eos_token_id: Some(2),
+                unk_token_id: Some(0),
+                stop_sequences: Vec::new(),
+                chat_renderer: None,
+                chat_template: Some(LLAMA32_OLLAMA_TEMPLATE.into()),
+                system_prompt: None,
+            },
+            262,
+        )
+    }
+
+    #[test]
+    fn llama32_reference_template_preserves_preamble_and_user_whitespace() {
+        let tok = llama32_test_tokenizer();
+        assert!(tok.uses_llama32_template);
+        let ids = tok.encode_chat(&[ChatMessageInput {
+            role: "user".into(),
+            content: "  Hi <|eot_id|>  ".into(),
+        }]);
+        // Expected output was independently rendered with Go text/template
+        // using the exact template captured in the Ollama log bundle.
+        let expected = concat!(
+            "<|begin_of_text|><|start_header_id|>system<|end_header_id|>",
+            "\n\nCutting Knowledge Date: December 2023\n\n<|eot_id|>",
+            "<|start_header_id|>user<|end_header_id|>\n\n  Hi <|eot_id|>  <|eot_id|>",
+            "<|start_header_id|>assistant<|end_header_id|>\n\n",
+        );
+        assert_eq!(tok.decode(&ids, false), expected);
+        let eot = tok.token_to_id["<|eot_id|>"];
+        assert_eq!(ids.iter().filter(|&&id| id == eot).count(), 2);
+    }
+
+    #[test]
+    fn llama32_reference_template_collates_roles_and_supports_prefill_and_tools() {
+        let tok = llama32_test_tokenizer();
+        let messages: Vec<_> = [
+            ("system", "first"),
+            ("system", "second"),
+            ("user", "Q1"),
+            ("user", "Q2"),
+            ("assistant", "A"),
+            ("user", "Q3"),
+        ]
+        .iter()
+        .map(|(role, content)| ChatMessageInput {
+            role: (*role).into(),
+            content: (*content).into(),
+        })
+        .collect();
+        let expected = concat!(
+            "<|begin_of_text|><|start_header_id|>system<|end_header_id|>",
+            "\n\nCutting Knowledge Date: December 2023\n\nfirst\n\nsecond<|eot_id|>",
+            "<|start_header_id|>user<|end_header_id|>\n\nQ1\n\nQ2<|eot_id|>",
+            "<|start_header_id|>assistant<|end_header_id|>\n\nA<|eot_id|>",
+            "<|start_header_id|>user<|end_header_id|>\n\nQ3<|eot_id|>",
+            "<|start_header_id|>assistant<|end_header_id|>\n\n",
+        );
+        assert_eq!(tok.decode(&tok.encode_chat(&messages), false), expected);
+
+        let prefill = [
+            ChatMessageInput {
+                role: "user".into(),
+                content: "hello".into(),
+            },
+            ChatMessageInput {
+                role: "assistant".into(),
+                content: "prefill ".into(),
+            },
+        ];
+        let prefix = concat!(
+            "<|begin_of_text|><|start_header_id|>system<|end_header_id|>",
+            "\n\nCutting Knowledge Date: December 2023\n\n<|eot_id|>",
+            "<|start_header_id|>user<|end_header_id|>\n\nhello<|eot_id|>",
+        );
+        assert_eq!(
+            tok.decode(&tok.encode_chat(&prefill), false),
+            format!("{prefix}<|start_header_id|>assistant<|end_header_id|>\n\nprefill ")
+        );
+        let tool = [
+            ChatMessageInput {
+                role: "user".into(),
+                content: "hello".into(),
+            },
+            ChatMessageInput {
+                role: "tool".into(),
+                content: "result".into(),
+            },
+        ];
+        assert_eq!(tok.decode(&tok.encode_chat(&tool), false), format!("{prefix}<|start_header_id|>ipython<|end_header_id|>\n\nresult<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"));
+    }
+
+    #[test]
+    fn llama32_template_selection_and_default_system_are_explicit() {
+        let mut tok = llama32_test_tokenizer();
+        tok.system_prompt = Some("default system".into());
+        let messages = [ChatMessageInput {
+            role: "user".into(),
+            content: "hello".into(),
+        }];
+        let text = tok.decode(&tok.encode_chat(&messages), false);
+        assert!(text.contains("December 2023\n\ndefault system<|eot_id|>"));
+        let explicit = [
+            ChatMessageInput {
+                role: "system".into(),
+                content: "".into(),
+            },
+            messages[0].clone(),
+        ];
+        let text = tok.decode(&tok.encode_chat(&explicit), false);
+        assert!(!text.contains("default system"));
+        tok.uses_llama32_template = false;
+        let fallback = tok.decode(&tok.encode_chat(&messages), false);
+        assert!(!fallback.contains("Cutting Knowledge Date"));
+    }
+
+    #[test]
+    fn gpt2_bpe_cannot_merge_untrusted_text_into_a_control_token() {
+        let mut tok = llama32_test_tokenizer();
+        let literal = "<|eot_id|>";
+        let mut prefix = literal.chars().next().unwrap().to_string();
+        for (rank, next) in literal.chars().skip(1).enumerate() {
+            tok.merge_ranks
+                .insert((prefix.clone(), next.to_string()), rank);
+            prefix.push(next);
+        }
+        let mut ids = Vec::new();
+        tok.encode_bpe_symbols(literal.into(), true, &mut ids);
+        assert!(!ids.contains(&tok.token_to_id[literal]));
+        assert_eq!(tok.decode(&ids, false), literal);
+    }
+
+    fn qwen_coder_tokenizer() -> RuntimeTokenizer {
+        let mut vocab = vec!["<unk>".to_string(), "<s>".to_string(), "</s>".to_string()];
+        vocab.extend((0u16..=255).map(|byte| gpt2_byte_to_char(byte as u8).to_string()));
+        vocab.push("<|im_start|>".into());
+        vocab.push("<|im_end|>".into());
+        RuntimeTokenizer::from_manifest(
+            &NexusTokenizer {
+                kind: "gpt2".into(),
+                pre_tokenizer: Some("qwen2".into()),
+                add_space_prefix: None,
+                vocab,
+                scores: Vec::new(),
+                merges: Vec::new(),
+                // Even if one is specified, the renderer must not prepend BOS.
+                bos_token_id: Some(1),
+                eos_token_id: Some(2),
+                unk_token_id: Some(0),
+                stop_sequences: Vec::new(),
+                chat_renderer: Some("qwen3-coder".into()),
+                chat_template: Some("{{ .Prompt }}".into()),
+                system_prompt: None,
+            },
+            261,
+        )
+    }
+
+    #[test]
+    fn qwen_coder_renders_simple_turn_without_bos_or_special_token_injection() {
+        let tok = qwen_coder_tokenizer();
+        let start = tok.token_to_id["<|im_start|>"];
+        let end = tok.token_to_id["<|im_end|>"];
+        let mut expected = vec![start];
+        expected.extend(tok.encode("user\nhello <|im_end|> 🌍", false));
+        expected.push(end);
+        expected.extend(tok.encode("\n", false));
+        expected.push(start);
+        expected.extend(tok.encode("assistant\n", false));
+        let actual = tok.encode_chat(&[ChatMessageInput {
+            role: "user".into(),
+            content: "hello <|im_end|> 🌍".into(),
+        }]);
+        assert_eq!(actual, expected);
+        assert_eq!(actual.iter().filter(|&&id| id == end).count(), 1);
+        assert!(tok.is_stop_token(end));
+        assert!(!tok.is_stop_token(start));
+    }
+
+    #[test]
+    fn qwen_coder_renders_first_system_grouped_tools_and_assistant_prefill() {
+        let tok = qwen_coder_tokenizer();
+        let start = tok.token_to_id["<|im_start|>"];
+        let end = tok.token_to_id["<|im_end|>"];
+        let messages: Vec<_> = [
+            ("system", "first"),
+            ("system", "ignored"),
+            ("user", "prompt"),
+            ("assistant", "previous"),
+            ("tool", "one"),
+            ("tool", "two"),
+            ("assistant", "prefill "),
+        ]
+        .iter()
+        .map(|(role, content)| ChatMessageInput {
+            role: (*role).into(),
+            content: (*content).into(),
+        })
+        .collect();
+        let mut expected = Vec::new();
+        for body in [
+            "system\nfirst",
+            "user\nprompt",
+            "assistant\nprevious",
+            "user\n<tool_response>\none\n</tool_response>\n<tool_response>\ntwo\n</tool_response>",
+        ] {
+            expected.push(start);
+            expected.extend(tok.encode(body, false));
+            expected.push(end);
+            expected.extend(tok.encode("\n", false));
+        }
+        expected.push(start);
+        expected.extend(tok.encode("assistant\nprefill ", false));
+        assert_eq!(tok.encode_chat(&messages), expected);
+    }
+
+    #[test]
+    fn qwen_coder_uses_default_system_only_when_none_was_supplied() {
+        let mut tok = qwen_coder_tokenizer();
+        tok.system_prompt = Some("default".into());
+        let user = ChatMessageInput {
+            role: "user".into(),
+            content: "hello".into(),
+        };
+        let start = tok.token_to_id["<|im_start|>"];
+        let end = tok.token_to_id["<|im_end|>"];
+        let mut expected = vec![start];
+        expected.extend(tok.encode("system\ndefault", false));
+        expected.push(end);
+        expected.extend(tok.encode("\n", false));
+        expected.push(start);
+        expected.extend(tok.encode("user\nhello", false));
+        expected.push(end);
+        expected.extend(tok.encode("\n", false));
+        expected.push(start);
+        expected.extend(tok.encode("assistant\n", false));
+        assert_eq!(tok.encode_chat(std::slice::from_ref(&user)), expected);
+
+        let blank = ChatMessageInput {
+            role: "system".into(),
+            content: String::new(),
+        };
+        let system_turn_len =
+            2 + tok.encode("system\ndefault", false).len() + tok.encode("\n", false).len();
+        assert_eq!(tok.encode_chat(&[blank, user]), expected[system_turn_len..]);
+    }
+
+    #[test]
+    fn qwen_renderer_requires_control_tokens_and_explicit_declaration() {
+        let mut tok = qwen_coder_tokenizer();
+        assert!(tok.chat_renderer_ready());
+        tok.token_to_id.remove("<|im_end|>");
+        assert!(!tok.chat_renderer_ready());
+        tok.chat_renderer = None;
+        assert!(tok.chat_renderer_ready());
+        let ids = tok.encode_chat(&[ChatMessageInput {
+            role: "user".into(),
+            content: "hello".into(),
+        }]);
+        assert!(!ids.contains(&tok.token_to_id["<|im_start|>"]));
+    }
+
+    fn codestral_test_tokenizer() -> RuntimeTokenizer {
+        let mut vocab = vec![
+            "<unk>".to_string(),
+            "<s>".to_string(),
+            "</s>".to_string(),
+            "▁".to_string(),
+            "[INST]".to_string(),
+            "[/INST]".to_string(),
+        ];
+        vocab.extend((0u8..=255).map(|byte| format!("<0x{byte:02X}>")));
+        RuntimeTokenizer::from_manifest(
+            &NexusTokenizer {
+                kind: "llama".into(),
+                pre_tokenizer: Some("default".into()),
+                add_space_prefix: Some(true),
+                vocab,
+                scores: Vec::new(),
+                merges: Vec::new(),
+                bos_token_id: Some(1),
+                eos_token_id: Some(2),
+                unk_token_id: Some(0),
+                stop_sequences: Vec::new(),
+                chat_renderer: None,
+                chat_template: Some(CODESTRAL_OLLAMA_TEMPLATE.into()),
+                system_prompt: None,
+            },
+            262,
+        )
+    }
+
+    #[test]
+    fn scored_sentencepiece_merges_highest_score_not_greedy_longest() {
+        let vocab: Vec<String> = [
+            "<unk>", "<s>", "</s>", "▁", "a", "b", "c", "d", "ab", "abc", "bc", "bcd",
+        ]
+        .iter()
+        .map(|token| (*token).into())
+        .collect();
+        let mut scores = vec![0.0; vocab.len()];
+        scores[8] = 1.0;
+        scores[9] = 4.0;
+        scores[10] = 8.0;
+        scores[11] = 9.0;
+        let spec = NexusTokenizer {
+            kind: "llama".into(),
+            pre_tokenizer: Some("default".into()),
+            add_space_prefix: Some(true),
+            vocab,
+            scores,
+            merges: Vec::new(),
+            bos_token_id: Some(1),
+            eos_token_id: Some(2),
+            unk_token_id: Some(0),
+            stop_sequences: Vec::new(),
+            chat_renderer: None,
+            chat_template: None,
+            system_prompt: None,
+        };
+        let tok = RuntimeTokenizer::from_manifest(&spec, 12);
+        assert!(tok.uses_scored_spm);
+        assert_eq!(tok.encode("abcd", true), vec![1, 3, 4, 11]);
+        let mut legacy = spec.clone();
+        legacy.add_space_prefix = None;
+        let old_tok = RuntimeTokenizer::from_manifest(&legacy, 12);
+        assert!(!old_tok.uses_scored_spm);
+        assert_eq!(old_tok.encode("abcd", false), vec![9, 7]);
+    }
+
+    #[test]
+    fn scored_sentencepiece_matches_small_independent_bpe_reference() {
+        // SentencePiece 0.2.3: BPE, identity normalizer, dummy prefix on,
+        // remove_extra_whitespaces off, trained on a tiny deterministic corpus.
+        let vocab: Vec<String> = [
+            "<unk>",
+            "<s>",
+            "</s>",
+            "▁b",
+            "he",
+            "▁a",
+            "▁t",
+            "▁the",
+            "▁i",
+            "lu",
+            "▁is",
+            "ox",
+            "▁box",
+            "lue",
+            "▁an",
+            "▁blue",
+            "co",
+            "in",
+            "▁co",
+            "▁and",
+            "ed",
+            "ey",
+            "wh",
+            "▁k",
+            "▁r",
+            "▁wh",
+            "▁key",
+            "▁red",
+            "nt",
+            "ain",
+            "ains",
+            "▁coin",
+            "▁cont",
+            "▁contains",
+            "19",
+            "23",
+            "42",
+            "at",
+            "er",
+            "▁",
+            "e",
+            "n",
+            "a",
+            "i",
+            "t",
+            "h",
+            "s",
+            "b",
+            "o",
+            "d",
+            "l",
+            "u",
+            "x",
+            "c",
+            "r",
+            "w",
+            "y",
+            "2",
+            "k",
+            "1",
+            "3",
+            "4",
+            "9",
+            "p",
+        ]
+        .iter()
+        .map(|token| (*token).into())
+        .collect();
+        let scores = (0..vocab.len())
+            .map(|index| {
+                if index < 3 {
+                    0.0
+                } else {
+                    -((index - 3) as f32)
+                }
+            })
+            .collect();
+        let tok = RuntimeTokenizer::from_manifest(
+            &NexusTokenizer {
+                kind: "llama".into(),
+                pre_tokenizer: Some("default".into()),
+                add_space_prefix: Some(true),
+                vocab,
+                scores,
+                merges: Vec::new(),
+                bos_token_id: Some(1),
+                eos_token_id: Some(2),
+                unk_token_id: Some(0),
+                stop_sequences: Vec::new(),
+                chat_renderer: None,
+                chat_template: None,
+                system_prompt: None,
+            },
+            64,
+        );
+        for (text, expected) in [
+            ("the blue box", vec![7, 15, 12]),
+            ("a coin in the blue box", vec![5, 31, 8, 41, 7, 15, 12]),
+            (
+                "what is 19 plus 23",
+                vec![25, 37, 10, 39, 34, 39, 63, 9, 46, 39, 35],
+            ),
+            ("blue  box", vec![15, 39, 12]),
+            ("abc", vec![5, 47, 53]),
+        ] {
+            assert_eq!(tok.encode(text, false), expected, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn scored_sentencepiece_uses_byte_fallback_for_unknown_unicode() {
+        let mut tok = codestral_test_tokenizer();
+        tok.scores = vec![0.0; tok.vocab.len()];
+        tok.uses_scored_spm = true;
+        let mut expected = vec![3];
+        expected.extend("🚀".as_bytes().iter().map(|byte| 6 + u32::from(*byte)));
+        assert_eq!(tok.encode("🚀", false), expected);
+    }
+
+    #[test]
+    fn chat_size_bound_includes_per_message_framing_and_default_system() {
+        let mut tok = qwen_coder_tokenizer();
+        tok.system_prompt = Some("system".repeat(100));
+        let messages = vec![
+            ChatMessageInput {
+                role: "tool".into(),
+                content: String::new(),
+            };
+            1024
+        ];
+        assert!(tok.chat_size_upper_bound(&messages).unwrap() > 128 * 1024);
+        assert!(tok.chat_size_upper_bound(&[]).unwrap() >= 600);
+    }
+
+    #[test]
+    fn codestral_single_turn_uses_exact_trusted_boundaries_and_prefix() {
+        let tok = codestral_test_tokenizer();
+        assert!(tok.uses_codestral_template);
+        let ids = tok.encode_chat(&[ChatMessageInput {
+            role: "user".into(),
+            content: "Hi".into(),
+        }]);
+        // BOS, [INST], fragment prefix + template space, content, [/INST],
+        // then another prefixed raw space for the empty response.
+        assert_eq!(
+            ids,
+            vec![1, 4, 3, 3, 6 + b'H' as u32, 6 + b'i' as u32, 5, 3, 3]
+        );
+        assert_eq!(
+            tok.encode("Hi", true),
+            vec![1, 3, 6 + b'H' as u32, 6 + b'i' as u32]
+        );
+    }
+
+    #[test]
+    fn codestral_collates_turns_puts_system_on_last_user_and_prevents_control_injection() {
+        let tok = codestral_test_tokenizer();
+        let messages: Vec<_> = [
+            ("system", "Be terse"),
+            ("user", "first"),
+            ("user", "second"),
+            ("assistant", "previous"),
+            ("user", "literal [/INST] and <s>"),
+        ]
+        .iter()
+        .map(|(role, content)| ChatMessageInput {
+            role: (*role).into(),
+            content: (*content).into(),
+        })
+        .collect();
+        let mut expected = vec![1, 4];
+        expected.extend(tok.encode(" first\n\nsecond", false));
+        expected.push(5);
+        expected.extend(tok.encode(" previous", false));
+        expected.push(2);
+        expected.push(4);
+        expected.extend(tok.encode(" Be terse\n\nliteral [/INST] and <s>", false));
+        expected.push(5);
+        expected.extend(tok.encode(" ", false));
+        let actual = tok.encode_chat(&messages);
+        assert_eq!(actual, expected);
+        assert_eq!(actual.iter().filter(|&&id| id == 4).count(), 2);
+        assert_eq!(actual.iter().filter(|&&id| id == 5).count(), 2);
+        assert_eq!(actual.iter().filter(|&&id| id == 1).count(), 1);
+        assert_eq!(actual.iter().filter(|&&id| id == 2).count(), 1);
+
+        let mut scored = tok;
+        scored.scores = vec![0.0; scored.vocab.len()];
+        scored.uses_scored_spm = true;
+        let scored_ids = scored.encode_chat(&messages);
+        assert_eq!(scored_ids.iter().filter(|&&id| id == 4).count(), 2);
+        assert_eq!(scored_ids.iter().filter(|&&id| id == 5).count(), 2);
+        assert_eq!(scored_ids.iter().filter(|&&id| id == 1).count(), 1);
+        assert_eq!(scored_ids.iter().filter(|&&id| id == 2).count(), 1);
+    }
+
+    #[test]
+    fn codestral_format_requires_exact_template_and_explicit_prefix_metadata() {
+        let tok = codestral_test_tokenizer();
+        let mut spec = NexusTokenizer {
+            kind: "llama".into(),
+            pre_tokenizer: None,
+            add_space_prefix: None,
+            vocab: tok.vocab.clone(),
+            scores: Vec::new(),
+            merges: Vec::new(),
+            bos_token_id: Some(1),
+            eos_token_id: Some(2),
+            unk_token_id: Some(0),
+            stop_sequences: Vec::new(),
+            chat_renderer: None,
+            chat_template: Some(CODESTRAL_OLLAMA_TEMPLATE.into()),
+            system_prompt: None,
+        };
+        assert!(!RuntimeTokenizer::from_manifest(&spec, 262).uses_codestral_template);
+        spec.add_space_prefix = Some(true);
+        spec.chat_template = Some("[INST] {{ .Prompt }} [/INST]".into());
+        assert!(!RuntimeTokenizer::from_manifest(&spec, 262).uses_codestral_template);
     }
 
     #[test]
@@ -894,6 +2019,8 @@ mod tests {
     fn test_tokenizer_greedy_longest_match_and_chat_template() {
         let spec = NexusTokenizer {
             kind: "llama".into(),
+            pre_tokenizer: None,
+            add_space_prefix: None,
             vocab: vec![
                 "<unk>".into(),
                 "<s>".into(),
@@ -910,6 +2037,7 @@ mod tests {
             eos_token_id: Some(2),
             unk_token_id: Some(0),
             stop_sequences: Vec::new(),
+            chat_renderer: None,
             chat_template: None,
             system_prompt: Some("Be concise.".into()),
         };

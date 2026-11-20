@@ -389,6 +389,13 @@ impl GgufFile {
             .and_then(|v| v.as_str())
             .unwrap_or("llama")
             .to_string();
+        let pre_tokenizer = self
+            .get_meta("tokenizer.ggml.pre")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned);
+        let add_space_prefix = self
+            .get_meta("tokenizer.ggml.add_space_prefix")
+            .and_then(GgufValue::as_bool);
         let scores = self
             .get_meta("tokenizer.ggml.scores")
             .and_then(|v| v.as_f32_array())
@@ -416,6 +423,8 @@ impl GgufFile {
 
         Some(NexusTokenizer {
             kind,
+            pre_tokenizer,
+            add_space_prefix,
             vocab,
             scores,
             merges,
@@ -423,6 +432,7 @@ impl GgufFile {
             eos_token_id,
             unk_token_id,
             stop_sequences: Vec::new(),
+            chat_renderer: None,
             chat_template,
             system_prompt: None,
         })
