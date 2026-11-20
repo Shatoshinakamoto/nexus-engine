@@ -233,6 +233,10 @@ impl NexusEngine {
     /// [`NexusFile::open`] before inspecting any tensors (`CWE-125`, `NIST SC-13`).
     pub fn load(path: impl AsRef<Path>, ram_budget_mb: Option<u64>) -> Result<Self> {
         let file = NexusFile::open(path)?;
+        nexus_ollama::nexus_format::validate_stop_sequences(
+            &file.manifest().tokenizer.stop_sequences,
+        )
+        .map_err(|e| RuntimeError::Format(format!("invalid model stop sequences: {e}")))?;
         let hardware = HardwareProfile::probe_cached();
         let tier_plan = TierPlanner::plan(&hardware, ram_budget_mb, file.manifest());
         let tokenizer = RuntimeTokenizer::from_manifest(
@@ -781,6 +785,10 @@ impl NexusEngine {
         F: FnMut(u32, &str) -> bool,
     {
         params.validate()?;
+        let stops = combined_stop_sequences(
+            &self.file.manifest().tokenizer.stop_sequences,
+            &params.stop_sequences,
+        )?;
         let arch = &self.file.manifest().architecture;
         if prompt_ids.is_empty() {
             prompt_ids.push(self.tokenizer.bos_token_id().unwrap_or(0));
@@ -808,7 +816,7 @@ impl NexusEngine {
             .min(arch.max_seq_len.saturating_sub(prompt_ids.len()));
 
         let mut history = prompt_ids.clone();
-        let mut output = OutputBuffer::new(&params.stop_sequences);
+        let mut output = OutputBuffer::new(&stops);
         let mut ttft_ms = 0.0f64;
         let mut finish_reason = "length".to_string();
         let mut decoder = self.tokenizer.stream_decoder();
@@ -937,6 +945,19 @@ impl NexusEngine {
         }
         Ok(entry.shape[0])
     }
+}
+
+/// Source stop strings and request stop strings are additive, with duplicate removal.
+fn combined_stop_sequences(model: &[String], request: &[String]) -> Result<Vec<String>> {
+    let mut stops = model.to_vec();
+    for stop in request {
+        if !stops.contains(stop) {
+            stops.push(stop.clone());
+        }
+    }
+    nexus_ollama::nexus_format::validate_stop_sequences(&stops)
+        .map_err(|e| RuntimeError::InvalidInput(format!("invalid combined stop sequences: {e}")))?;
+    Ok(stops)
 }
 
 /// Apply the same RMSNorm weight vector to each independent attention head.
@@ -1246,7 +1267,19 @@ fn load_ssm_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<Own
 
 #[cfg(test)]
 mod attention_head_norm_tests {
-    use super::normalize_attention_heads;
+    use super::{combined_stop_sequences, normalize_attention_heads};
+
+    #[test]
+    fn model_and_request_stops_are_additive_and_bounded() {
+        let model = vec!["<|endoftext|>".to_string(), "<|im_end|>".to_string()];
+        let request = vec!["<|im_end|>".to_string(), "CUSTOM".to_string()];
+        assert_eq!(
+            combined_stop_sequences(&model, &request).unwrap(),
+            vec!["<|endoftext|>", "<|im_end|>", "CUSTOM"]
+        );
+        let many: Vec<String> = (0..32).map(|i| format!("stop{i}")).collect();
+        assert!(combined_stop_sequences(&model, &many).is_err());
+    }
 
     #[test]
     fn norms_are_applied_separately_to_each_head() {

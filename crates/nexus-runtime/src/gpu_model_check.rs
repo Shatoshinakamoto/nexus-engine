@@ -1,4 +1,5 @@
 //! Experimental Q8 model-tensor parity check, not autoregressive inference.
+//! Security: CWE-125 and CWE-400: bound tensor slices, adapters, and requested work.
 
 use crate::gpu_diagnostic::max_abs_error;
 use nexus_ollama::{NexusFile, NexusTensorDtype};

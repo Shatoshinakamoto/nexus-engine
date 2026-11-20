@@ -196,10 +196,18 @@ fn test_ollama_store_compile_with_digest_verification_and_roundtrip() {
     assert!(manifest.tokenizer.vocab.len() == 128);
     assert!(manifest.tokenizer.chat_template.is_some());
     assert!(manifest.tokenizer.system_prompt.is_some());
+    assert_eq!(
+        manifest.tokenizer.stop_sequences,
+        vec!["<|synthetic_end|>", "<|synthetic_turn|>"]
+    );
 
     // Zero-copy open & execute a ternary projection directly on memmap2 bytes!
     let nf = NexusFile::open(&out_nexus).unwrap();
     assert_eq!(nf.manifest().architecture.family, "llama");
+    assert_eq!(
+        nf.manifest().tokenizer.stop_sequences,
+        manifest.tokenizer.stop_sequences
+    );
     let q_entry = nf.tensor_entry("layers.0.attn.q_proj.weight").unwrap();
     assert_eq!(q_entry.dtype, NexusTensorDtype::Ternary2BitGrouped);
     assert_eq!(q_entry.byte_offset % 64, 0);
@@ -364,6 +372,76 @@ fn test_all_quant_policies_on_gguf() {
     }
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn duplicate_tensor_names_and_canonical_collisions_fail_closed() {
+    use nexus_ollama::nexus_format::NexusPayloadStaging;
+    let dir = temp_test_dir("duplicate_tensors");
+    let shard_dir = dir.join("shards");
+    fs::create_dir_all(&shard_dir).unwrap();
+    for name in ["a.safetensors", "b.safetensors"] {
+        write_safetensors_file(
+            &shard_dir.join(name),
+            &BTreeMap::new(),
+            &[("w", "F32", vec![1], 1.0f32.to_le_bytes().to_vec())],
+        )
+        .unwrap();
+    }
+    let err = SafetensorsModel::open(&shard_dir)
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(err.contains("duplicate safetensors name"), "{err}");
+
+    let source = dir.join("alias.safetensors");
+    let raw: Vec<u8> = [1.0f32; 4].iter().flat_map(|v| v.to_le_bytes()).collect();
+    write_safetensors_file(
+        &source,
+        &BTreeMap::new(),
+        &[
+            ("model.embed_tokens.weight", "F32", vec![2, 2], raw.clone()),
+            ("token_embd.weight", "F32", vec![2, 2], raw),
+        ],
+    )
+    .unwrap();
+    let target = dir.join("alias.nexus");
+    let err = compile_safetensors(&source, &target, &CompileOptions::default())
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("duplicate canonical tensor name"), "{err}");
+    assert!(!target.exists());
+    assert!(!target.with_extension("nexus.payload.tmp").exists());
+
+    let source = dir.join("source.gguf");
+    let valid = dir.join("valid.nexus");
+    let malformed = dir.join("duplicate.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(&source, &valid, &CompileOptions::default()).unwrap();
+    let nf = NexusFile::open(&valid).unwrap();
+    let mut manifest = nf.manifest().clone();
+    let mut stage = NexusPayloadStaging::create(&malformed).unwrap();
+    for t in &manifest.tensors {
+        stage
+            .push_tensor(
+                t.name.clone(),
+                t.shape.clone(),
+                t.dtype,
+                nf.tensor_bytes(t).unwrap(),
+                t.group_size,
+                t.scales_byte_len,
+            )
+            .unwrap();
+    }
+    manifest.tensors.push(manifest.tensors[0].clone());
+    stage.finalize(&malformed, &manifest).unwrap();
+    assert!(NexusFile::open(&malformed)
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("duplicate .nexus tensor name"));
+    drop(nf);
+    let _ = fs::remove_dir_all(dir);
 }
 
 #[test]

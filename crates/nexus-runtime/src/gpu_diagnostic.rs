@@ -1,4 +1,5 @@
 //! Opt-in, strict per-adapter WGPU kernel diagnostics. This is not model inference.
+//! Security: CWE-400: bounded fixture and adapter diagnostics; hardware failures are reported.
 
 use nexus_ternary_kernels::{
     f32_to_f16, gpu_q8::matvec_q8_0_wgpu_on_adapter, matvec_q8_0, QuantizedTernaryMatrix,

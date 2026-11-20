@@ -138,7 +138,25 @@ norms and split-half RoPE, but these changes have not yet been validated with
 your Qwen model. A conversion can succeed while native inference or parity fails.
 Gemma 4 now fails at native load with an explicit unsupported-geometry message,
 not the former projection shape error; direct and middleware tests still run.
-Older Qwen3 conversions without Q/K norm roles must be recompiled.
+Older Qwen3 conversions without Q/K norm roles must be recompiled. A newer
+conversion from an Ollama store also preserves its explicitly declared stop
+strings; the runtime applies them together with any caller-supplied stops.
+Pre-existing `.nexus` files do not acquire those stops automatically. After
+building this branch, you can test an already-converted Qwen file without
+reconverting its 32+ GB of weights by passing the source model's stop strings
+explicitly (replace the path):
+
+```bat
+target\release\nexus-runtime.exe run "path\to\qwen.nexus" --chat --prompt "Return exactly this text and nothing else: NEXUS_LIVE_OK_7319" --max-tokens 64 --stop "<|im_start|>" --stop "<|im_end|>" --stop "<|endoftext|>" --json
+```
+
+This is a focused stop-behavior check, not model parity or correctness proof.
+Check that the output stops before a declared delimiter and that `finish_reason`
+is `stop`; compare direct Ollama with matched prompts/settings where possible.
+For HTTP requests use the API `stop` parameter. Stop strings can also suppress
+legitimate content, so use source-declared values or explicit caller intent.
+Older readers may ignore the new optional v1 metadata field; use the current
+runtime when relying on it.
 
 ### Staged machine run
 

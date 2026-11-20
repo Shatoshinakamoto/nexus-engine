@@ -949,7 +949,7 @@ pub fn build_synthetic_ollama_store(out_dir: &Path) -> Result<OllamaModelEntry> 
     let (tpl_digest, tpl_size) = write_blob(tpl_bytes)?;
     let sys_bytes = b"You are NEXUS Engine synthetic assistant.";
     let (sys_digest, sys_size) = write_blob(sys_bytes)?;
-    let params_bytes = br#"{"temperature": 0.7, "top_p": 0.9, "num_ctx": 512}"#;
+    let params_bytes = br#"{"temperature": 0.7, "top_p": 0.9, "num_ctx": 512, "stop": ["<|synthetic_end|>", "<|synthetic_turn|>"]}"#;
     let (params_digest, params_size) = write_blob(params_bytes)?;
 
     let manifest_json = serde_json::json!({

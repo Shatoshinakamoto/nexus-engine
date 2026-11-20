@@ -503,8 +503,10 @@ def main() -> int:
                 runner.step("python-track2-dependencies", ["install", "-r", "research/weight-compiler/requirements.txt"], executable=str(pip))
                 dependency_gate = "python-track2-dependencies"
             runner.step("weight-compiler-tests", ["research/weight-compiler/test_compile_weights.py"], executable=py, needs=(dependency_gate,))
+            runner.step("unified-container-prototype-tests", ["-m", "unittest", "tests.test_unified_container_prototype", "-v"], executable=py, needs=(dependency_gate,))
         else:
             runner.record("weight-compiler-tests", [".venv Python", "weight-compiler-tests"], "blocked", 127, utc_now(), 0, "weight-compiler-tests.log", "Could not create/find the Python virtual environment.")
+            runner.record("unified-container-prototype-tests", [".venv Python", "-m", "unittest", "tests.test_unified_container_prototype"], "blocked", 127, utc_now(), 0, "unified-container-prototype-tests.log", "Could not create/find the Python virtual environment.")
 
         # Tier 5 wrapper writes a machine-readable report; interpret its internal blocked status honestly.
         tier5_report = output / "tier5-adversarial.json"
