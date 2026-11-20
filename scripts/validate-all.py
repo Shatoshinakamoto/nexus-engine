@@ -475,7 +475,8 @@ def main() -> int:
             run_gpu_kernel_diagnostic(runner, ROOT, output, python_cmd)
 
         # Python syntax, contracts, coverage and Track 2 CLI fixtures.
-        runner.step("python-compileall", ["-m", "compileall", "-q", "tests/e2e", "tests/security", "research/weight-compiler", "scripts"], executable=python_cmd)
+        runner.step("python-compileall", ["-m", "compileall", "-q", "tests/e2e", "tests/security", "research/weight-compiler", "research/shard-routing", "scripts"], executable=python_cmd)
+        runner.step("toy-learned-shard-router-tests", ["-m", "unittest", "tests.test_toy_learned_router", "-v"], executable=python_cmd)
         runner.step("live-model-validation-unit-tests", ["tests/test_live_model_validation.py"], executable=python_cmd)
         runner.step("native-benchmark-unit-tests", ["tests/test_native_benchmark.py"], executable=python_cmd)
         runner.step("gpu-kernel-validation-unit-tests", ["tests/test_gpu_kernel_validation.py"], executable=python_cmd)

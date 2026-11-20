@@ -650,6 +650,280 @@ fn test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion() {
     }
 }
 
+#[test]
+fn experimental_sharded_matvec_matches_existing_kernels_and_plan_cli() {
+    let scratch = ScratchDir::new("sharded_matvec");
+    let source = scratch.path().join("source.gguf");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    for (policy, dtype) in [
+        (
+            QuantPolicy::TernaryHybrid,
+            NexusTensorDtype::Ternary2BitGrouped,
+        ),
+        (QuantPolicy::Q8_0, NexusTensorDtype::Q8_0),
+        (QuantPolicy::Q4_0, NexusTensorDtype::Q4_0),
+        (QuantPolicy::F16, NexusTensorDtype::F16),
+    ] {
+        let path = scratch.path().join(format!("shards_{policy}.nexus"));
+        compile_gguf(
+            &source,
+            &path,
+            &CompileOptions {
+                policy,
+                group_size: 32,
+                verify_digest: false,
+            },
+        )
+        .unwrap();
+        let file = NexusFile::open(&path).unwrap();
+        let entry = file
+            .manifest()
+            .tensors
+            .iter()
+            .find(|e| e.dtype == dtype && e.shape.len() == 2 && e.shape[0] >= 7)
+            .expect("fixture must contain the requested matrix dtype");
+        let (rows, cols) = (entry.shape[0], entry.shape[1]);
+        let x: Vec<f32> = (0..cols).map(|i| (i as f32 - 10.0) / 16.0).collect();
+        let mut expected = vec![0.0; rows];
+        nexus_runtime::matvec_tensor(&file, &entry.name, &x, &mut expected).unwrap();
+        for (shards, active) in [(1, 1), (3, 1), (7, 2), (7, 7)] {
+            let mut actual = vec![0.0; rows];
+            nexus_runtime::matvec_tensor_sharded(
+                &file,
+                &entry.name,
+                &x,
+                &mut actual,
+                shards,
+                active,
+            )
+            .unwrap();
+            for (a, b) in actual.iter().zip(&expected) {
+                assert!((a - b).abs() < 1e-5, "{policy}: {a} != {b}");
+            }
+        }
+        // Caller-supplied routing skips weight rows, rather than merely paging
+        // every shard. Inactive rows must be zero; active rows match full matvec.
+        let plan = nexus_runtime::plan_tensor_shards(entry, 7, 2).unwrap();
+        let selected =
+            nexus_runtime::select_top_k_shards(&[0.0, 3.0, -1.0, 2.0, 0.0, 0.0, 0.0], 2).unwrap();
+        assert_eq!(selected, vec![1, 3]);
+        let mut routed = vec![42.0; rows];
+        let stats = nexus_runtime::matvec_tensor_routed_shards(
+            &file,
+            &entry.name,
+            &x,
+            &mut routed,
+            7,
+            2,
+            &selected,
+        )
+        .unwrap();
+        let active_rows: usize = selected
+            .iter()
+            .map(|&id| plan[id].row_end - plan[id].row_start)
+            .sum();
+        assert_eq!(stats.executed_shards, 2);
+        assert_eq!(stats.skipped_shards, 5);
+        assert_eq!(stats.active_weight_elements, active_rows * cols);
+        assert_eq!(stats.total_weight_elements, rows * cols);
+        let selected_bytes: usize = selected
+            .iter()
+            .map(|&id| {
+                let s = &plan[id];
+                s.data.end - s.data.start + s.scales.map_or(0, |r| r.end - r.start)
+            })
+            .sum();
+        assert_eq!(stats.selected_encoded_bytes, selected_bytes);
+        assert_eq!(stats.peak_owned_encoded_bytes, 0);
+        let max_shard_bytes = selected
+            .iter()
+            .map(|&id| {
+                let s = &plan[id];
+                s.data.end - s.data.start + s.scales.map_or(0, |r| r.end - r.start)
+            })
+            .max()
+            .unwrap();
+        let options = nexus_runtime::BufferedShardOptions {
+            shards: 7,
+            max_active: 2,
+            max_encoded_bytes: max_shard_bytes,
+            scrub_on_drop: true,
+        };
+        let mut buffered = vec![42.0; rows];
+        let buffered_stats = nexus_runtime::matvec_tensor_routed_buffered(
+            &file,
+            &entry.name,
+            &x,
+            &mut buffered,
+            options,
+            &selected,
+        )
+        .unwrap();
+        assert_eq!(buffered, routed);
+        assert_eq!(buffered_stats.peak_owned_encoded_bytes, max_shard_bytes);
+        assert!(buffered_stats.buffer_scrubbing_enabled);
+        assert_eq!(
+            buffered_stats.active_weight_elements,
+            stats.active_weight_elements
+        );
+        let too_small = nexus_runtime::BufferedShardOptions {
+            max_encoded_bytes: max_shard_bytes - 1,
+            ..options
+        };
+        let mut untouched = vec![42.0; rows];
+        assert!(nexus_runtime::matvec_tensor_routed_buffered(
+            &file,
+            &entry.name,
+            &x,
+            &mut untouched,
+            too_small,
+            &selected,
+        )
+        .is_err());
+        assert!(untouched.iter().all(|&v| v == 42.0));
+        for shard in &plan {
+            for row in shard.row_start..shard.row_end {
+                if selected.contains(&shard.index) {
+                    assert!((routed[row] - expected[row]).abs() < 1e-5);
+                } else {
+                    assert_eq!(routed[row], 0.0);
+                }
+            }
+        }
+        for bad in [&[][..], &[1, 1][..], &[7][..]] {
+            let mut untouched = vec![42.0; rows];
+            assert!(nexus_runtime::matvec_tensor_routed_shards(
+                &file,
+                &entry.name,
+                &x,
+                &mut untouched,
+                7,
+                2,
+                bad,
+            )
+            .is_err());
+            assert!(untouched.iter().all(|&v| v == 42.0));
+        }
+        assert!(
+            nexus_runtime::matvec_tensor_sharded(&file, &entry.name, &x, &mut expected, 0, 1)
+                .is_err()
+        );
+        assert!(
+            nexus_runtime::matvec_tensor_sharded(&file, &entry.name, &x, &mut expected, 3, 4)
+                .is_err()
+        );
+        assert!(nexus_runtime::matvec_tensor_sharded(
+            &file,
+            &entry.name,
+            &x[..cols - 1],
+            &mut expected,
+            3,
+            1
+        )
+        .is_err());
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+            .arg("shard-plan")
+            .arg(&path)
+            .args([
+                "--tensor",
+                &entry.name,
+                "--shards",
+                "3",
+                "--max-active",
+                "2",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(report["status"], "advisory_single_tensor_plan");
+        assert_eq!(report["inference_executed"], false);
+        assert_eq!(report["resident_memory_limit_enforced"], false);
+        assert_eq!(report["plan"].as_array().unwrap().len(), 3);
+        assert_eq!(report["plan"][2]["batch"], 1);
+    }
+}
+
+#[test]
+fn selected_ffn_all_shards_match_existing_synthetic_model_block() {
+    let scratch = ScratchDir::new("structured_ffn");
+    let source = scratch.path().join("source.gguf");
+    let path = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &path,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let file = NexusFile::open(&path).unwrap();
+    let gate_name = "layers.0.mlp.gate_proj.weight";
+    let up_name = "layers.0.mlp.up_proj.weight";
+    let down_name = "layers.0.mlp.down_proj.weight";
+    let gate_entry = file.tensor_entry(gate_name).unwrap();
+    let down_entry = file.tensor_entry(down_name).unwrap();
+    let (intermediate, input) = (gate_entry.shape[0], gate_entry.shape[1]);
+    let output_width = down_entry.shape[0];
+    assert_eq!(down_entry.shape[1], intermediate);
+    let x: Vec<_> = (0..input).map(|v| (v as f32 - 8.0) / 32.0).collect();
+    let mut gate = vec![0.0; intermediate];
+    let mut up = vec![0.0; intermediate];
+    let mut activation = vec![0.0; intermediate];
+    let mut expected = vec![0.0; output_width];
+    nexus_runtime::matvec_tensor(&file, gate_name, &x, &mut gate).unwrap();
+    nexus_runtime::matvec_tensor(&file, up_name, &x, &mut up).unwrap();
+    nexus_ternary_kernels::swiglu_elementwise(&gate, &up, &mut activation).unwrap();
+    nexus_runtime::matvec_tensor(&file, down_name, &activation, &mut expected).unwrap();
+    // Materializing F32 is intentional for this small research parity fixture;
+    // it does not validate bounded model-weight loading.
+    let gate_weights = file.read_tensor_f32(gate_name).unwrap();
+    let up_weights = file.read_tensor_f32(up_name).unwrap();
+    let down_weights = file.read_tensor_f32(down_name).unwrap();
+    let weights = nexus_runtime::F32SwiGlu {
+        input_width: input,
+        intermediate_width: intermediate,
+        output_width,
+        gate: &gate_weights,
+        up: &up_weights,
+        down: &down_weights,
+    };
+    let mut actual = vec![0.0; output_width];
+    let work =
+        nexus_runtime::selected_swiglu_ffn(&weights, &x, &mut actual, 4, &[0, 1, 2, 3]).unwrap();
+    assert_eq!(work.evaluated_weight_elements, work.total_weight_elements);
+    for (a, b) in actual.iter().zip(expected) {
+        assert!(
+            (a - b).abs() < 1e-4,
+            "selected FFN {a} differs from dense {b}"
+        );
+    }
+    let sparse = nexus_runtime::selected_swiglu_ffn(&weights, &x, &mut actual, 4, &[0]).unwrap();
+    assert_eq!(sparse.active_neurons, intermediate / 4);
+    assert!(sparse.evaluated_weight_elements < sparse.total_weight_elements);
+    let router_weights = vec![0.0; 4 * input];
+    let router = nexus_runtime::F32ShardRouter {
+        input_width: input,
+        shard_count: 4,
+        weights: &router_weights,
+        biases: Some(&[1.0, 0.0, 0.0, 0.0]),
+    };
+    let mut routed = vec![0.0; output_width];
+    let result = nexus_runtime::routed_swiglu_ffn(&weights, &router, &x, &mut routed, 1).unwrap();
+    assert_eq!(result.selected_shards, vec![0]);
+    assert_eq!(result.ffn, sparse);
+    assert_eq!(result.router_multiply_accumulates, 4 * input);
+    assert_eq!(result.router_bias_values, 4);
+    assert_eq!(routed, actual);
+}
+
 #[tokio::test]
 async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
     let scratch = ScratchDir::new("http_server");
