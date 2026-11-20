@@ -246,6 +246,129 @@ measured device work against a CPU reference and report effective placement.
 The existing GPU commands only check small kernels/tensor shards; native
 forward inference is currently CPU-only.
 
+### Configurable sharded execution: incremental foundation
+
+The requested direction is **conditional weight-shard execution**, not merely
+paging every shard. A router should select only a subset of weight shards for
+an input/token; the rest should not be evaluated. Users should be able to choose
+how finely the weights are partitioned and, subject to validated model support,
+how many shards are selected. This is intended for all three execution modes.
+Three different controls are needed: `shard_count` describes a partition;
+`selection_budget` bounds how many shards the router selects for an operation or
+token; `max_active_shards` limits concurrently loaded/leased shards. A batch
+size alone is not a compute-selection budget. A practical executor also needs an
+explicit **byte budget**, because shard sizes need not be equal, plus reservations
+for shared tensors, temporary activations, KV/recurrent state, allocator and
+OS overhead. Requests that cannot hold even the minimum required working set
+must fail clearly, not silently exceed the budget. Counts are not a substitute
+for measured RAM/VRAM and I/O. Physical file shards need not match execution
+shards: logical ranges can be selected at runtime from a single `.nexus` file.
+
+As an initial, narrowly scoped step, `nexus-runtime shard-plan` can inspect a
+**single 2D tensor in an existing v1 file** and produce an advisory row partition
+with `--shards` and `--max-active`. It validates sizes for F32, F16, Q8_0,
+Q4_0 and grouped ternary and keeps ternary scale and code ranges row-aligned.
+The experimental `matvec_tensor_sharded` Rust API computes all rows, whereas
+`matvec_tensor_routed_shards` calls the existing kernels **only for the caller's
+selected row shards**, writes zeros to inactive output rows, and reports selected
+and skipped shards, matrix elements and encoded range bytes. `select_top_k_shards`
+selects from externally provided scores; it is not a learned router. These are
+single-matrix primitives, not model generation. Skipping arbitrary rows changes
+the computation, so the caller must provide routing and a compatible downstream
+graph; total model compute and task quality are not established. Selected byte
+ranges are logical kernel inputs, not measured physical I/O. The experimental
+`matvec_tensor_routed_buffered` optionally copies exactly one selected shard's
+encoded data and scales into a temporary owned buffer at a time, rejects any
+selected shard exceeding a caller-specified encoded-byte limit before changing
+the output, and drops the buffer before proceeding. Optional best-effort volatile
+clearing overwrites the initialized bytes of that owned copy before release,
+including error/unwind paths. It does not scrub mapped source pages, OS caches,
+allocator internals, CPU registers, kernel-created copies or GPU buffers. A drop
+releases the allocation to its allocator, not necessarily to the OS. The budget
+is not a bound on RSS or total memory, especially with concurrent calls. Batch
+labels do not enforce a memory or I/O limit or actually run multiple shards concurrently.
+mmap and the OS page cache can keep more pages resident than a shard. This work
+does not load v2 or raw safetensors models, implement graph memory or train a
+router. It does not
+provide the user-facing runtime controls for model inference yet. For example,
+replace the tensor name with a 2D tensor actually present in the model:
+
+```sh
+nexus-runtime shard-plan model.nexus --tensor layers.0.attn.q_proj.weight --shards 8 --max-active 2
+```
+
+The output's ranges are relative to the tensor start, not absolute file
+positions; each `row_range` and byte range is end-exclusive. The requested
+shard count cannot exceed the number of rows or 4,096, and `max-active` cannot
+exceed the shard count. It is an inspection command, not a `run` flag.
+
+A future model executor needs an operator dependency scheduler that loads each
+required layer/tensor range or selected trained MoE expert, protects buffers in
+use, releases or evicts under budget, and keeps residuals, attention state,
+embeddings and output head correct. Row sharding is natural for matvec outputs;
+column splitting instead requires correct accumulation, while grouped ternary
+and Q4/Q8 chunks must align with their encoding. Inter-layer dependencies mean
+that planning batches of a single tensor does not automatically define safe
+whole-model concurrency. Safetensors source and safetensors-ternary need their
+own compatible validated readers/kernels; the native v1 path must not be
+mistaken for them. Cancellation, concurrent requests, CPU/GPU synchronization,
+cache eviction, OOM and I/O errors need explicit tests. Each selected buffer
+must remain leased until its kernel/transfer completes, then be dropped or
+explicitly reused under a declared policy. Cancellation, stop strings and EOS
+must prevent scheduling any subsequent token's shards after a completed final
+answer; an in-flight asynchronous operation must be safely synchronized or
+cancelled before releasing its memory. Current stop handling is independent of
+the new single-matrix experiment, which is not connected to generation.
+
+**Compute target:** 1B active weight elements out of 600B total is about
+0.167%, not 2–5% (which would be 12–30B). Count embeddings/output, attention,
+routers, shared experts and any dense fallback as well as selected expert or
+micro-shard weights; otherwise the number is misleading. A model whose mandatory
+active components already exceed 1B cannot meet this target without changing
+those components too. A selected-row fraction in one matrix is not evidence
+that the whole model reaches the target. Parameter counts also omit router,
+attention/KV, activation, communication and other work, so even matching the
+count does not guarantee the same FLOPs, latency or energy as a 1B model.
+
+A path to genuinely lower compute is a model-aware sparse graph: preserve a
+source MoE's trained per-token expert routing first; for a dense checkpoint,
+experiment with structured FFN neuron groups, corresponding gate/up rows and
+down-projection columns, and a small trained per-token router. Routing must
+happen *before* accessing selected weights and execute only the chosen groups;
+paired tensor axes and accumulation must remain mathematically consistent.
+Collect teacher activations on calibration prompts, train/distill the router and
+where necessary fine-tune the model, then evaluate held-out logits and tasks
+against the original and a dense fallback at declared target budgets. The
+experimental `selected_swiglu_ffn` API in `structured_ffn.rs` pairs F32 gate/up
+rows and corresponding down columns for caller-selected neuron groups and
+counts logical weights; unit tests compare against a masked dense reference.
+The adjacent `routed_swiglu_ffn` prototype scores each input using caller-provided
+linear router weights, selects top-k groups, executes the corresponding FFN
+and reports router multiply-accumulates separately. Its tests exercise varying
+routes and invalid inputs; the code does not train, load or validate a router.
+It accepts borrowed F32 matrices, excludes FFN biases/norms/residuals, uses a
+strided down-projection layout and is not integrated into model inference, the
+one-shard buffer or the separately trained Python toy router. Reported router
+multiply-accumulates omit score sorting, activation and all other model work. The added real-kernel integration
+fixture is a synthetic-model parity test and remains unverified until Cargo tests
+run. A router
+that just labels chunks or chooses rows without quality evidence is not a
+successful conversion. A bounded, deterministic toy experiment at
+`research/shard-routing/toy_learned_router.py` trains a small linear router
+using synthetic teacher-output labels, evaluates separate synthetic inputs and
+reports routed/oracle/fixed error and router-inclusive matrix multiply-add
+estimates. Its data is intentionally structured to be routable; it neither
+trains on a real checkpoint nor proves language-model quality or speed. Per-token/per-layer selection, low-confidence fallback,
+shared components, resident byte limits, and actual kernel work must all be
+observable. Experiments should sweep budgets—including 1/600 where feasible—
+without presenting that target as already achieved.
+
+By contrast, **paging alone** that processes all weights eventually may reduce
+the working set but not the total weight computation; frequent disk rereads can
+make it slower and more expensive. For both paging and sparse execution, measure
+cold/warm I/O, resident memory, prefill/decode latency, energy, hardware cost,
+router overhead and held-out quality, rather than inferring them from shard count.
+
 ### Weight concept graph and dynamic micro-routing research
 
 The proposed **weight concept graph** is distinct from the context-memory graph.

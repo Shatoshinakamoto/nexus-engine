@@ -92,6 +92,21 @@ enum Commands {
         ram_budget_mb: Option<u64>,
     },
 
+    /// Plan row shards of one v1 tensor (advisory only; does not run inference).
+    ShardPlan {
+        /// Path to a compiled `.nexus` v1 model.
+        model: PathBuf,
+        /// Canonical name of a 2D tensor.
+        #[arg(long)]
+        tensor: String,
+        /// Exact number of nonempty row shards, at most 4096.
+        #[arg(long)]
+        shards: usize,
+        /// Maximum shards per planned batch; not an enforced memory limit.
+        #[arg(long)]
+        max_active: usize,
+    },
+
     /// Enumerate adapters and run a strict tiny GPU kernel parity test (not model inference).
     GpuTest,
 
@@ -232,6 +247,42 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 max_body_bytes: DEFAULT_MAX_BODY_BYTES,
             })
             .await
+        }
+
+        Commands::ShardPlan {
+            model,
+            tensor,
+            shards,
+            max_active,
+        } => {
+            let file = nexus_ollama::NexusFile::open(&model)?;
+            let entry = file.tensor_entry(&tensor).ok_or_else(|| {
+                nexus_runtime::RuntimeError::Format(format!("tensor '{tensor}' not found"))
+            })?;
+            let plan = nexus_runtime::plan_tensor_shards(entry, shards, max_active)?;
+            let entries: Vec<_> = plan
+                .iter()
+                .map(|s| {
+                    serde_json::json!({
+                        "index": s.index, "batch": s.batch,
+                        "row_range": [s.row_start, s.row_end],
+                        "data_range": [s.data.start, s.data.end],
+                        "scales_range": s.scales.map(|r| [r.start, r.end]),
+                    })
+                })
+                .collect();
+            let report = serde_json::json!({
+                "status": "advisory_single_tensor_plan",
+                "inference_executed": false,
+                "resident_memory_limit_enforced": false,
+                "tensor": tensor, "shape": entry.shape, "dtype": entry.dtype.as_str(),
+                "tensor_payload_offset": entry.byte_offset,
+                "range_origin": "tensor_start", "shards": shards, "max_active_per_batch": max_active,
+                "note": "All rows are required; batches do not change model computation or guarantee residency.",
+                "plan": entries,
+            });
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
         }
 
         Commands::GpuTest => {

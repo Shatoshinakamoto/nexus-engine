@@ -29,7 +29,11 @@ pub mod gpu_model_check;
 pub mod hardware;
 pub mod sampler;
 pub mod server;
+mod shard_buffer;
+pub mod sharding;
 mod stream;
+pub mod structured_ffn;
+pub mod tensor_shards;
 pub mod tokenizer;
 
 pub use engine::{
@@ -43,5 +47,14 @@ pub use server::{
     build_router, build_router_with_limit, is_allowed_localhost_origin, resolve_model_path,
     serve_runtime, validate_convert_source, validate_model_name, RuntimeAppState, ServerConfig,
     DEFAULT_HOST, DEFAULT_MAX_BODY_BYTES, DEFAULT_PORT,
+};
+pub use sharding::select_top_k_shards;
+pub use structured_ffn::{
+    routed_swiglu_ffn, selected_swiglu_ffn, F32ShardRouter, F32SwiGlu, RoutedFfnWork,
+    SelectedFfnWork,
+};
+pub use tensor_shards::{
+    matvec_tensor_routed_buffered, matvec_tensor_routed_shards, matvec_tensor_sharded,
+    plan_tensor_shards, BufferedShardOptions, RoutedMatvecStats,
 };
 pub use tokenizer::{ChatMessageInput, RuntimeTokenizer};
