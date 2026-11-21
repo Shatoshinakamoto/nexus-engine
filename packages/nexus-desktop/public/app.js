@@ -28,6 +28,7 @@ const state = {
   dedupedImageCount: 0,
   activeAbortController: null,
   lastBenchmarkReport: null,
+  benchmarkAbortController: null,
 };
 
 /** Helper to safely clear child nodes of an element without touching `innerHTML`. */
@@ -1073,6 +1074,27 @@ function renderBarChart(title, rows, unit) {
   return card;
 }
 
+function displayLiveBenchmark(report, container) {
+  for (const endpoint of report.endpoints ?? []) {
+    const card = el('div', 'chart-card');
+    card.appendChild(el('h4', null, `${endpoint.name} · ${endpoint.model}`));
+    const summary = endpoint.summary;
+    if (!summary) {
+      card.appendChild(el('p', 'muted small', 'Run interrupted; this endpoint has no completed summary.'));
+    } else {
+      const format = (value, unit) => Number.isFinite(value) ? `${value.toFixed(3)} ${unit}` : 'unavailable';
+      card.appendChild(el('p', null, `Completed ${summary.trials_completed} / ${summary.trials_requested} trials; failed ${summary.trials_failed}.`));
+      card.appendChild(el('p', null, `Median wall time: ${format(summary.wall_seconds?.median, 's')}`));
+      card.appendChild(el('p', null, `Median first visible content: ${format(summary.first_visible_content_seconds?.median, 's')}`));
+      card.appendChild(el('p', null, `Median server-reported output tokens / wall second: ${format(summary.output_tokens_per_wall_second?.median, 'tok/s')}`));
+    }
+    for (const trial of [...(endpoint.warmups ?? []), ...(endpoint.trials ?? [])]) {
+      if (trial.status !== 'completed') card.appendChild(el('p', 'muted small', `Failed call: ${trial.error ?? 'unknown error'}`));
+    }
+    container.appendChild(card);
+  }
+}
+
 async function runComparativeBenchmark() {
   const mode = document.getElementById('bench-mode').value;
   const model = document.getElementById('bench-model').value.trim();
@@ -1082,27 +1104,57 @@ async function runComparativeBenchmark() {
   const runBtn = document.getElementById('btn-run-benchmark');
   const dlBtn = document.getElementById('btn-download-benchmark');
 
+  const stopBtn = document.getElementById('btn-stop-benchmark');
+  let payload = { mode, model: model || undefined };
+  if (mode === 'live') {
+    const endpoints = [];
+    if (document.getElementById('bench-ollama').checked) endpoints.push({ service: 'ollama', model });
+    if (document.getElementById('bench-proxy').checked) endpoints.push({ service: 'proxy', model });
+    if (document.getElementById('bench-runtime').checked) {
+      endpoints.push({ service: 'runtime', model: document.getElementById('bench-native-model').value.trim() });
+    }
+    if (!endpoints.length || endpoints.some((endpoint) => !endpoint.model)) {
+      statusEl.textContent = 'Select at least one service and enter its model identifier.';
+      return;
+    }
+    payload = { mode, endpoints, prompt: document.getElementById('bench-prompt').value,
+      tokens: Number(document.getElementById('bench-tokens').value),
+      warmups: Number(document.getElementById('bench-warmups').value),
+      repetitions: Number(document.getElementById('bench-repetitions').value) };
+  }
   runBtn.disabled = true;
+  stopBtn.disabled = mode !== 'live';
   dlBtn.disabled = true;
+  state.lastBenchmarkReport = null;
+  state.benchmarkAbortController = new AbortController();
   clearChildren(pillsEl);
   clearChildren(chartsEl);
-  statusEl.textContent = `Executing comparative benchmark (${mode.toUpperCase()} mode)...`;
+  statusEl.textContent = mode === 'live' ? 'Measuring local HTTP requests; this may take several minutes...' : 'Running synthetic demonstration...';
 
   try {
     const resp = await fetch('/api/desktop/benchmark', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, model: model || undefined }),
+      body: JSON.stringify(payload),
+      signal: state.benchmarkAbortController.signal,
     });
     const data = await resp.json();
+    if (data.report) {
+      state.lastBenchmarkReport = data.report;
+      dlBtn.disabled = false;
+    }
+    if (mode === 'live') {
+      statusEl.textContent = data.ok
+        ? `HTTP measurement completed in ${(data.durationMs / 1000).toFixed(1)}s. Counts are server-reported; quality and model equivalence are not verified.`
+        : `HTTP measurement incomplete: ${data.error || 'Unknown error'}. Any partial report can be downloaded.`;
+      if (data.report) displayLiveBenchmark(data.report, chartsEl);
+      return;
+    }
     if (!data.ok || !data.report) {
       statusEl.textContent = `Benchmark failed: ${data.error || 'Unknown error'}`;
       return;
     }
-
-    state.lastBenchmarkReport = data.report;
-    dlBtn.disabled = false;
-    statusEl.textContent = `Completed in ${data.durationMs}ms (${data.mode.toUpperCase()} mode · ${data.report.total_tools ?? 20} MCP tools evaluated).`;
+    statusEl.textContent = `Simulation completed in ${data.durationMs}ms · ${data.report.total_tools ?? 20} fixture tools. Token counts are estimates; performance figures are illustrative, not measurements.`;
 
     const ver = data.report.verifications ?? {};
     const checks = [
@@ -1120,7 +1172,7 @@ async function runComparativeBenchmark() {
     const m = data.report.metrics ?? {};
     chartsEl.appendChild(
       renderBarChart(
-        'Tool Schema Tokens per Turn (Lower is Better)',
+        'Estimated Fixture Schema Tokens per Turn',
         [
           { label: 'Vanilla Ollama', value: Number(m.avg_schema_tokens_per_turn_vanilla ?? 0), color: '#fb7185' },
           { label: 'NEXUS-CT Proxy', value: Number(m.avg_schema_tokens_per_turn_nexus ?? 0), color: '#34d399' },
@@ -1130,7 +1182,7 @@ async function runComparativeBenchmark() {
     );
     chartsEl.appendChild(
       renderBarChart(
-        'Large Payload Airlock Tokens (Lower is Better)',
+        'Estimated Synthetic Payload Tokens',
         [
           { label: 'Vanilla Raw Output', value: Number(m.airlock_original_tokens ?? 0), color: '#fbbf24' },
           { label: 'NEXUS Concept Map', value: Number(m.airlock_compressed_tokens ?? 0), color: '#38bdf8' },
@@ -1140,7 +1192,7 @@ async function runComparativeBenchmark() {
     );
     chartsEl.appendChild(
       renderBarChart(
-        'Total Multi-Step Prompt Tokens (Lower is Better)',
+        'Estimated Synthetic Prompt Tokens',
         [
           { label: 'Vanilla Ollama', value: Number(m.vanilla_total_prompt_tokens ?? 0), color: '#fb7185' },
           { label: 'NEXUS-CT Proxy', value: Number(m.nexus_total_prompt_tokens ?? 0), color: '#34d399' },
@@ -1150,7 +1202,7 @@ async function runComparativeBenchmark() {
     );
     chartsEl.appendChild(
       renderBarChart(
-        'Track 2 Active Parameters & Memory Compression',
+        'Illustrative Track 2 and Synthetic Cache Figures',
         [
           { label: 'Dense Model Active', value: 100, color: '#64748b' },
           { label: 'Track 2 Active', value: Number(m.track2_active_params_pct ?? 6.8), color: '#a78bfa' },
@@ -1160,9 +1212,13 @@ async function runComparativeBenchmark() {
       )
     );
   } catch (err) {
-    statusEl.textContent = `Benchmark request failed: ${err instanceof Error ? err.message : String(err)}`;
+    statusEl.textContent = err?.name === 'AbortError'
+      ? 'Benchmark stopped. The backend may still be processing its current request; partial results are not retained in the UI.'
+      : `Benchmark request failed: ${err instanceof Error ? err.message : String(err)}`;
   } finally {
+    state.benchmarkAbortController = null;
     runBtn.disabled = false;
+    stopBtn.disabled = true;
   }
 }
 
@@ -1249,6 +1305,13 @@ function bootstrap() {
   // Tab 4: Hardware & Benchmarks
   document.getElementById('btn-refresh-hardware').addEventListener('click', () => void refreshHardware());
   document.getElementById('btn-run-benchmark').addEventListener('click', () => void runComparativeBenchmark());
+  document.getElementById('btn-stop-benchmark').addEventListener('click', () => state.benchmarkAbortController?.abort());
+  document.getElementById('bench-mode').addEventListener('change', (event) => {
+    document.getElementById('bench-live-controls').hidden = event.target.value !== 'live';
+    document.getElementById('bench-status').textContent = event.target.value === 'live'
+      ? 'Select local services and models, then run the benchmark.'
+      : 'Synthetic demonstration only: token counts are estimates and performance figures are illustrative.';
+  });
   document.getElementById('btn-download-benchmark').addEventListener('click', downloadBenchmarkJson);
 
   // Initial parallel data load

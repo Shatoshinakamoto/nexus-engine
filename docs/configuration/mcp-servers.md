@@ -50,6 +50,6 @@ The current Gateway API is configured programmatically; it does not automaticall
 ## 4. Side-Effect Classification Levels
 
 Tools are tagged with side-effect levels:
-- `readonly`: Purely observational (e.g. `read_file`, `git_status`, `db_query`). Eligible for exact and semantic caching.
-- `write`: Mutates state (e.g. `write_file`, `http_post`, `db_execute`). Requires idempotency tokens.
-- `destructive`: Irreversible state alterations (e.g. `delete_file`, `db_drop_table`). Requires explicit human approval or verifier pause boundaries.
+- `readonly`: Observational (e.g. `read_file`, `git_status`, `db_query`). Local eligible calls may use a bounded exact cache; live Gateway calls bypass it.
+- `write`: Mutates state (e.g. `write_file`, `http_post`, `db_execute`). Requires an operator grant; side-effecting calls with idempotency keys are rejected until idempotency is implemented.
+- `destructive`: Irreversible state alterations (e.g. `delete_file`, `db_drop_table`). Requires an operator grant; caller approval fields do not grant authority.

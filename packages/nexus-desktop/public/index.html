@@ -427,19 +427,36 @@
         <!-- Benchmark Runner Controls & Charts -->
         <div class="card">
           <div class="card-header">
-            <h3>Comparative Benchmark Runner</h3>
+            <h3>Inference Measurements</h3>
             <div class="bench-controls">
-              <select id="bench-mode" aria-label="Benchmark Mode">
-                <option value="mock" selected>Offline Deterministic (Mock)</option>
-                <option value="live">Live Ollama (:11434 vs :11435)</option>
+              <select id="bench-mode" aria-label="Benchmark mode">
+                <option value="live" selected>Live HTTP inference measurement</option>
+                <option value="mock">Synthetic demonstration (not measured)</option>
               </select>
-              <input id="bench-model" type="text" placeholder="Optional model (live mode)">
-              <button class="btn btn-primary" id="btn-run-benchmark" type="button">Run Comparative Benchmark</button>
+              <button class="btn btn-primary" id="btn-run-benchmark" type="button">Run benchmark</button>
+              <button class="btn btn-ghost" id="btn-stop-benchmark" type="button" disabled>Stop</button>
               <button class="btn btn-ghost" id="btn-download-benchmark" type="button" disabled>Download JSON</button>
             </div>
           </div>
+          <div id="bench-live-controls" class="benchmark-live-controls">
+            <p class="muted small">Runs real HTTP requests to configured local services. Model identity, quality, GPU use and server-reported token counts are not verified. Models may take time to load.</p>
+            <div class="bench-controls">
+              <label><input id="bench-ollama" type="checkbox" checked> Ollama</label>
+              <label><input id="bench-proxy" type="checkbox"> NEXUS proxy</label>
+              <label><input id="bench-runtime" type="checkbox"> Native runtime</label>
+              <label>Ollama / proxy model <input id="bench-model" type="text" placeholder="e.g. llama3.2:1b" maxlength="128"></label>
+              <label>Native model <input id="bench-native-model" type="text" placeholder="registered native model" maxlength="128"></label>
+            </div>
+            <div class="bench-controls">
+              <label>Prompt <input id="bench-prompt" type="text" value="Explain why the sky appears blue in one sentence." maxlength="2048"></label>
+              <label>Max tokens <input id="bench-tokens" type="number" min="1" max="512" value="64"></label>
+              <label>Warmups <input id="bench-warmups" type="number" min="0" max="2" value="1"></label>
+              <label>Trials <input id="bench-repetitions" type="number" min="1" max="5" value="3"></label>
+            </div>
+            <p class="muted small">Runs sequentially; selecting several endpoints can take many minutes. Stop cancels the client and benchmark process, but the backend may continue a request.</p>
+          </div>
 
-          <div id="bench-status" class="muted small">Click "Run Comparative Benchmark" to evaluate 20 MCP tools across Vanilla Ollama, NEXUS-CT Middleware, and Track 2 Ternary Runtime.</div>
+          <div id="bench-status" class="muted small" aria-live="polite">Select local services and models, then run the benchmark. No model downloads are performed.</div>
           <div id="bench-verifications" class="verification-pills"></div>
           <div id="bench-charts" class="charts-grid"></div>
         </div>

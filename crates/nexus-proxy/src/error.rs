@@ -34,6 +34,10 @@ pub enum ProxyError {
     #[error("Permission denied: {0}")]
     PermissionDenied(String),
 
+    /// An endpoint or requested capability is not implemented.
+    #[error("Not implemented: {0}")]
+    NotImplemented(String),
+
     /// Requested resource or entity was not found.
     #[error("Not found: {0}")]
     NotFound(String),
@@ -73,6 +77,7 @@ impl IntoResponse for ProxyError {
             ProxyError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
             ProxyError::Validation(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg.clone()),
             ProxyError::PermissionDenied(msg) => (StatusCode::FORBIDDEN, msg.clone()),
+            ProxyError::NotImplemented(msg) => (StatusCode::NOT_IMPLEMENTED, msg.clone()),
             ProxyError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
             ProxyError::BlockedByFailureMemory(msg) => (StatusCode::OK, msg.clone()),
             ProxyError::Upstream(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),

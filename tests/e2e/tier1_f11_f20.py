@@ -478,37 +478,32 @@ def test_t1_f13_03_server_version_cache_invalidation(ctx: E2ETestContext) -> Non
     "T1-F13-04",
     tier=1,
     features=["F-13"],
-    description="Verify write tool bypasses readonly cache and deduplicates repeated idempotency_key",
+    description="Verify write calls bypass cache and unsupported idempotency keys fail closed",
 )
 def test_t1_f13_04_write_tool_cache_bypass_and_idempotency(ctx: E2ETestContext) -> None:
     ctx.sqlite().seed_20_tools()
     proxy = ctx.start_proxy(env={"NEXUS_ALLOW_WRITE_TOOLS": "filesystem:write_file"})
 
-    _, r1 = proxy.execute_tool(
-        "filesystem:write_file",
-        args={"path": "out.txt", "content": "hello"},
-        side_effect_level="write",
-        idempotency_key="idem-1",
+    _, normal = proxy.execute_tool(
+        "filesystem:write_file", args={"path": "out.txt", "content": "hello"},
         approved=True,
     )
-    _, r2 = proxy.execute_tool(
-        "filesystem:write_file",
-        args={"path": "out.txt", "content": "hello"},
-        side_effect_level="write",
-        idempotency_key="idem-2",
-        approved=True,
-    )
-    _, r3 = proxy.execute_tool(
-        "filesystem:write_file",
-        args={"path": "out.txt", "content": "hello"},
-        side_effect_level="write",
-        idempotency_key="idem-2",
-        approved=True,
-    )
-    assert r1.get("cache_hit") is False
-    assert r2.get("cache_hit") is False
-    assert r3.get("success") is True
-    assert r3.get("summary") == r2.get("summary")
+    assert normal.get("success") is True and normal.get("cache_hit") is False
+    ctx.sqlite().seed_task_node("write-subgoal", "write-session", "Subgoal", "active", "write test")
+    _, w1 = proxy.execute_tool("filesystem:write_file", args={"path": "a.txt", "content": "a"}, session_id="write-session", approved=True)
+    _, w2 = proxy.execute_tool("filesystem:write_file", args={"path": "b.txt", "content": "b"}, session_id="write-session", approved=True)
+    assert w1.get("success") is True and w2.get("success") is True
+    assert w1.get("cache_hit") is False and w2.get("cache_hit") is False
+    assert "b.txt" in w2.get("summary", "")
+    for content in ("hello", "changed"):
+        _, response = proxy.execute_tool(
+            "filesystem:write_file", args={"path": "out.txt", "content": content},
+            idempotency_key="idem-1", approved=True,
+        )
+        assert response.get("success") is False
+        assert "idempotency" in response.get("error", "").lower()
+        assert response.get("cache_hit") is False
+
 
 
 @e2e_test(
@@ -809,6 +804,7 @@ def test_t1_f15_05_workflow_step_reuses_readonly_cache(ctx: E2ETestContext) -> N
         "filesystem:read_file",
         args={"path": "Cargo.toml"},
         side_effect_level="readonly",
+        session_id="wf-cache",
     )
     assert warm.get("cache_hit") is False
 

@@ -91,12 +91,32 @@ nexus-cli airlock query -a, --artifact-id <id> -q, --query <query> [--db <path>]
 ---
 
 ### `benchmark`
-Launches the comparative baseline runner benchmark.
+Measures real streaming HTTP requests to running local Ollama-compatible endpoints.
+It does not start services or establish that real inference happened. Requires a
+built CLI in the repository checkout, Python 3, and `scripts/benchmark-http.py`;
+set `NEXUS_PYTHON` to a Python executable if the default (`python3`, or `python`
+on Windows) is not appropriate. It invokes the script without a shell.
 
 ```bash
-nexus-cli benchmark [-m, --mode <mock|live>] [-o, --output <file>]
+printf 'Explain why the sky is blue.' | nexus-cli benchmark \
+  --endpoint direct,http://127.0.0.1:11434,llama3.2:1b \
+  --endpoint proxy,http://127.0.0.1:11435,llama3.2:1b \
+  --prompt-stdin --warmups 1 --repetitions 3 --output ./local-reports/http.json
 ```
 
 **Options**:
-- `-m, --mode <mode>`: Benchmark mode: `mock` (default) or `live`.
-- `-o, --output <file>`: Destination path for JSON report.
+- `-m, --mode <live|mock>`: `live` (default) uses HTTP; `mock` explicitly runs the separately built synthetic comparative demonstration, not a measurement. The change of default is intentional.
+- `--endpoint <NAME,ORIGIN,MODEL>`: Repeat 1–8 times with unique names and loopback-only origins. Split occurs on the first two commas; model names may contain commas.
+- Exactly one of `--prompt <text>` or `--prompt-stdin` is required in live mode. Stdin avoids exposing the prompt in arguments and shell history.
+- `-o, --output <file>`: Required in live mode, resolved relative to the caller's working directory. Existing paths are refused unless `--overwrite` is supplied; no-clobber requires filesystem hard-link support. Mock mode retains the baseline runner's output behavior.
+- `--expected <text>`: Optional trimmed exact-output check; this value is exposed in arguments.
+- `--tokens <n>`, `--seed <n>`, `--warmups <n>`, `--repetitions <n>`, `--timeout <seconds>`: Workload controls; timeout bounds socket operations, not total execution time.
+- `--include-text`: Save raw prompt and outputs; default reports contain hashes, not raw text. Hashes can still reveal predictable content.
+- `--overwrite`: Permit replacement of an existing live report.
+
+Errors and mismatches return nonzero, with a partial or failed report if a run
+started. HTTP response timings and server-reported token counts do not prove
+model identity, equivalent workloads, quality, GPU execution or speedup; older
+or unmarked mocks may be indistinguishable. Review privacy, metrics and remaining
+limitations in the [HTTP measurement reference](benchmark-http.md). The
+planned live MCP/tool comparative benchmark is not implemented.

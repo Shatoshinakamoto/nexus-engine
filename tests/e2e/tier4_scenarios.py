@@ -523,7 +523,7 @@ def test_t4_10_end_to_end_security_and_compliance_audit(ctx: E2ETestContext) -> 
     "T4-11",
     tier=4,
     features=["F-03", "F-04", "F-05", "F-06", "F-08", "F-09", "F-13", "F-14"],
-    description="Cross-session long-term episodic recall and artifact TTL lifecycle across two sequential sessions",
+    description="Session-scoped episodic recall and artifact TTL lifecycle across two sequential sessions",
 )
 def test_t4_11_cross_session_recall_and_artifact_ttl_lifecycle(ctx: E2ETestContext) -> None:
     now_ms = int(time.time() * 1000)
@@ -577,7 +577,13 @@ def test_t4_11_cross_session_recall_and_artifact_ttl_lifecycle(ctx: E2ETestConte
         args={"query": "SQLite WAL mode concurrent access", "budget_tokens": 256},
         session_id="session-day-2",
     )
-    assert r_mem.get("success") is True and "art-persistent-spec" in json.dumps(r_mem)
+    assert r_mem.get("success") is True and "art-persistent-spec" not in json.dumps(r_mem)
+    _, r_owner = proxy.execute_tool(
+        "memory.recall",
+        args={"query": "SQLite WAL mode concurrent access", "budget_tokens": 256},
+        session_id="session-day-1",
+    )
+    assert r_owner.get("success") is True and "art-persistent-spec" in json.dumps(r_owner)
 
 
 @e2e_test(

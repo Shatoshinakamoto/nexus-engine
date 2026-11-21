@@ -62,7 +62,7 @@ Expected response:
 
 ## 4. Point an OpenAI-compatible client at NEXUS
 
-The proxy's OpenAI-shaped chat route currently returns a synthetic fixture even when mock mode is off; the following example is not live inference. Use `/api/chat` with live Ollama for the tested forwarding path, and verify each client's required features. See the [source audit](../reports/20261120-deep-source-followup.md).
+The proxy's OpenAI-shaped chat route returns a labeled synthetic fixture only in mock mode (as started above). In live mode it returns HTTP 501; live OpenAI forwarding is not implemented. Use `/api/chat` with live Ollama for the tested forwarding path, and verify each client's required features. See the [source audit](../reports/20261120-deep-source-followup.md).
 
 **Example with curl (synthetic chat):**
 

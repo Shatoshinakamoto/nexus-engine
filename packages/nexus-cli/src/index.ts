@@ -84,9 +84,20 @@ airlockCmd
 // 5. Benchmark
 program
   .command('benchmark')
-  .description('Run comparative baseline benchmark (Vanilla vs NEXUS-CT vs Track 2)')
-  .option('-m, --mode <mode>', 'Benchmark mode: mock or live', 'mock')
-  .option('-o, --output <file>', 'Path to write structured JSON benchmark report')
+  .description('Measure local HTTP inference endpoints, or explicitly run a synthetic demo')
+  .option('-m, --mode <mode>', 'live (default) or mock (synthetic demo)', 'live')
+  .option('-o, --output <file>', 'JSON report path (required for live mode)')
+  .option('--endpoint <name,origin,model>', 'local endpoint; repeat for up to eight', (value: string, prior: string[]) => [...prior, value], [])
+  .option('--prompt <text>', 'fixed user prompt (visible in command-line history)')
+  .option('--prompt-stdin', 'read prompt from stdin instead of process arguments')
+  .option('--expected <text>', 'optional exact-output check')
+  .option('--tokens <n>', 'requested output token limit, 1–4096')
+  .option('--seed <n>', 'requested generation seed')
+  .option('--warmups <n>', 'warmups per endpoint, 0–5')
+  .option('--repetitions <n>', 'measured requests per endpoint, 1–10')
+  .option('--timeout <seconds>', 'socket operation timeout, not overall deadline')
+  .option('--include-text', 'include prompt and generated outputs in report')
+  .option('--overwrite', 'allow replacing an existing live report')
   .action(async (options) => {
     await executeBenchmark(options);
   });

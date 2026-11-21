@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-The **NEXUS Comparative Benchmark Runner** (`benchmarks/baseline-runner`) is a synthetic demonstration of a 20-tool workload. It performs some real local SQLite/routing operations, but uses approximate character-based token counts and preconfigured latency, throughput, RAM and Track 2 values. **Neither `--mode mock` nor `--mode live` establishes physical endpoint timing, actual model throughput, memory usage, or product speedup.** The `mode` is a report label in the current runner; it does not switch to live inference. See the [deep source audit](../reports/20261120-deep-source-followup.md) before using its output.
+The **NEXUS Comparative Benchmark Runner** (`benchmarks/baseline-runner`) is a synthetic demonstration of a 20-tool workload. It performs some real local SQLite/routing operations, but uses approximate character-based token counts and preconfigured latency, throughput, RAM and Track 2 values. **Mock mode does not establish physical endpoint timing, actual model throughput, memory usage, or product speedup. Live mode is not implemented and fails before writing a report.** Mock reports carry `measurement_kind: "simulation"` and an explanatory `measurement_note`. See the [deep source audit](../reports/20261120-deep-source-followup.md) before using its output.
 
 ---
 
@@ -55,7 +55,7 @@ node benchmarks/baseline-runner/dist/index.js --mode mock
 # Run benchmark and save structured JSON report
 node benchmarks/baseline-runner/dist/index.js --mode mock --output /tmp/nexus_benchmark_report.json
 
-# This label does NOT enable live inference in the current implementation
+# Live mode is unsupported and exits with an error, without writing a report
 node benchmarks/baseline-runner/dist/index.js --mode live
 ```
 
@@ -71,7 +71,7 @@ node benchmarks/baseline-runner/dist/index.js --mode live
 
 ## 7. Limitations & Known Risks
 
-1. **Synthetic values**: Both mode labels use the same illustrative workload and include fixed performance figures; `--mode live` does not benchmark a physical endpoint.
+1. **Synthetic values**: Mock mode includes fixed performance figures; `--mode live` is rejected and does not benchmark a physical endpoint.
 2. **Token estimates**: Character-based estimates are not model-tokenizer counts; thresholds apply to the synthetic scenario only.
 
 ---
@@ -108,9 +108,10 @@ long-running tests are opt-in, cancellable and resource-aware. The staged
 acceptance criteria and caveats are in [`NXLLM-ROADMAP.md`](../roadmap/NXLLM-ROADMAP.md)
 §6, N9.
 
-This is a roadmap goal only: no hardware profiler, adaptive search scheduler,
-per-model generation benchmark UI or automated runtime-setting application is
-implemented today.
+The adaptive tuner remains a roadmap goal: there is no adaptive search scheduler
+or automated runtime-setting application today. The separate Studio HTTP
+measurement view can run repeated local endpoint calls; it does not provide the
+planned tuning workflow or validate quality. See [HTTP benchmark](../commands/benchmark-http.md).
 
 ## 9. Troubleshooting
 

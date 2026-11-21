@@ -198,6 +198,32 @@ benefits must not be confused with model-generation speedups.
 - Installers, auto-update, crash reporting off by default.
 - **Exit gate:** install → pick a model → chat with tools/images, offline.
 
+Incremental tool-path work (not the N6 exit gate):
+- [x] Gateway validates a bounded input-schema profile before live MCP dispatch;
+  tested with a counting local stdio MCP fixture. See the
+  [profile and compatibility limits](../MCP-GATEWAY.md#gateway-input-schema-validation).
+- [x] Fail closed on received MCP tool-list changes or transport closure;
+  readiness and registry endpoints indicate degraded state. Node tests cover real
+  local stdio and SSE fixtures; this is not silent-drift detection or reapproval.
+- [x] Follow bounded MCP tool-list pagination and refuse incomplete configured
+  registries at service startup; local stdio fixtures cover success and failures.
+  Paginated tools with output schemas or task metadata remain unsupported.
+- [x] Bound SDK stdio read buffering before JSON parsing, mask extra SDK-inherited
+  environment variables and discard child stderr; tested with spawned local MCP fixtures.
+- [x] Bound SSE event bytes before parser buffering, reject unexpected stream EOF,
+  cap opening time, and discard POST error bodies; tested with local SSE fixtures.
+  This is not a total memory limit, and it cannot undo effects already dispatched.
+- [x] Exercise the memory-ID session collision UPSERT and FTS update behavior
+  against SQLite using extracted production SQL, including same-session updates.
+- [ ] Validate the Rust removal of implicit global memory fallback and the
+  memory-ID session collision guard with Cargo and proxy E2E tests. The extracted
+  SQL contract alone does not validate the Rust paths; this is not tenant isolation.
+- [ ] Full schema coverage across local/virtual and Gateway paths, schema-drift
+  detection and reapproval, authenticated tenant boundaries, explicit authorized
+  shared memory and artifact ownership, and durable side-effect handling.
+- [ ] Rust proxy ↔ Gateway end-to-end verification on the current tree, and
+  install-to-real-model tool/vision workflows on target hardware.
+
 ### N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
 
 **Product goal:** for any supported model size—from a 1B model to a claimed 600B
@@ -265,6 +291,20 @@ files with matching declared source and matching token IDs on a single prompt;
 this is not general quality validation. It does not tune runtime settings,
 enforce a resource cap, implement GPU model inference, or replace the
 comparative runner.
+
+**Additional incremental measurement:** `scripts/benchmark-http.py` makes opt-in
+streaming `/api/chat` calls to local Ollama-compatible endpoints and records
+client wall time, first visible content, server-reported token counts, failures
+and repeated-run summaries. It does not verify endpoint identity, model
+equivalence, output quality or GPU execution, and is not the planned adaptive
+tuner or a live MCP workload benchmark. The `nexus-cli benchmark` command also
+exposes this HTTP measurement, with explicit synthetic mock mode and no-clobber
+output by default. See the [command reference](../commands/benchmark-http.md).
+
+- [x] Expose bounded local HTTP endpoint measurements through the CLI and test
+  request, failure and report-preservation behavior with HTTP fixtures (not models).
+- [ ] Run and publish independently verified real-model comparisons on target
+  systems, including model/workload identity and quality evidence.
 
 **GPU execution prerequisites:** distinguish adapter enumeration from usable
 compute devices and actual execution. An opt-in per-adapter WGPU diagnostic

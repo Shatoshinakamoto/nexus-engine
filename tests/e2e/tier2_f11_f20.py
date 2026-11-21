@@ -418,7 +418,7 @@ def test_t2_f13_03_failure_memory_recovery_on_changed_args(ctx: E2ETestContext) 
     "T2-F13-04",
     tier=2,
     features=["F-13"],
-    description="Verify duplicate tool call prevention within the same active subgoal",
+    description="Verify exact readonly caching within an active subgoal respects session, args and TTL",
 )
 def test_t2_f13_04_duplicate_call_prevention_in_active_subgoal(ctx: E2ETestContext) -> None:
     ctx.sqlite().seed_20_tools()
@@ -436,7 +436,15 @@ def test_t2_f13_04_duplicate_call_prevention_in_active_subgoal(ctx: E2ETestConte
         session_id="sess-dup",
     )
     assert r1.get("success") is True
-    assert r2.get("cache_hit") is True or r2.get("deduplicated") is True
+    assert r2.get("cache_hit") is True
+    _, other_args = proxy.execute_tool("filesystem:read_file", args={"path": "other.txt"}, session_id="sess-dup")
+    _, other_session = proxy.execute_tool("filesystem:read_file", args={"path": "README.md"}, session_id="sess-other")
+    _, bypass = proxy.execute_tool("filesystem:read_file", args={"path": "README.md"}, session_id="sess-dup", ttl=0)
+    _, fixture = proxy.execute_tool("filesystem:read_file", args={"path": "README.md"}, session_id="sess-dup", mock_output="different explicit output")
+    assert other_args.get("cache_hit") is False and "other.txt" in other_args.get("summary", "")
+    assert other_session.get("cache_hit") is False
+    assert bypass.get("cache_hit") is False
+    assert fixture.get("cache_hit") is False and "different explicit output" in fixture.get("summary", "")
 
 
 @e2e_test(

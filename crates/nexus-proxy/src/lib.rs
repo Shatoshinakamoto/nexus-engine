@@ -123,43 +123,56 @@ mod tests {
             ttl_ms: Some(500),
         };
 
-        cache.put_readonly("fs:read", args_hash, "1.0.0", res);
+        cache.put_readonly("session-a", "fs:read", args_hash, "1.0.0", res);
 
         // Hit within TTL
-        let hit = cache.get_readonly("fs:read", args_hash, "1.0.0", 1200);
+        let hit = cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1200, 500);
         assert!(hit.is_some());
 
+        // Different session or a shorter requested lifetime cannot reuse the entry.
+        assert!(cache.get_readonly("session-b", "fs:read", args_hash, "1.0.0", 1200, 500).is_none());
+        assert!(cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1200, 100).is_none());
+
+        assert!(cache.get_readonly("session-a", "fs:other", args_hash, "1.0.0", 1200, 500).is_none());
+        assert!(cache.get_readonly("session-a", "fs:read", "different-args", "1.0.0", 1200, 500).is_none());
+        // Expiration is inclusive at the boundary.
+        assert!(cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1500, 500).is_none());
+
         // Miss on different version
-        let diff_version = cache.get_readonly("fs:read", args_hash, "1.0.1", 1200);
+        let diff_version = cache.get_readonly("session-a", "fs:read", args_hash, "1.0.1", 1200, 500);
         assert!(diff_version.is_none());
 
         // Miss after TTL expiration
-        let expired = cache.get_readonly("fs:read", args_hash, "1.0.0", 1600);
+        let expired = cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1600, 500);
         assert!(expired.is_none());
     }
 
     #[test]
-    fn test_idempotency_key_caching() {
+    fn test_readonly_cache_default_ttl_and_capacity() {
         let cache = ToolCache::new();
-        let res = CachedToolResult {
-            tool_call_id: "c-idem".to_string(),
-            success: true,
-            summary: "write completed".to_string(),
-            extracted_facts: vec![],
-            error: None,
-            raw_artifact_id: None,
-            next_capabilities: vec![],
-            created_at_ms: 1000,
-            ttl_ms: None,
+        let result = CachedToolResult {
+            tool_call_id: "call".into(), success: true, summary: "value".into(),
+            extracted_facts: vec![], error: None, raw_artifact_id: None,
+            next_capabilities: vec![], created_at_ms: 1000, ttl_ms: None,
         };
-
-        cache.put_idempotent("idem-key-42", res);
-        let hit = cache.get_idempotent("idem-key-42");
-        assert!(hit.is_some());
-        assert_eq!(hit.unwrap().summary, "write completed");
-
-        let miss = cache.get_idempotent("idem-key-99");
-        assert!(miss.is_none());
+        cache.put_readonly("s", "t", "first", "v", result.clone());
+        let mut newer = result.clone();
+        newer.created_at_ms = 1100;
+        newer.summary = "newer".into();
+        cache.put_readonly("s", "t", "race", "v", newer);
+        cache.put_readonly("s", "t", "race", "v", result.clone());
+        // A lookup that began before insertion must not delete the newer entry.
+        assert!(cache.get_readonly("s", "t", "race", "v", 1000, 60_000).is_none());
+        assert_eq!(cache.get_readonly("s", "t", "race", "v", 1100, 60_000).unwrap().summary, "newer");
+        assert!(cache.get_readonly("s", "t", "first", "v", 60_999, 60_000).is_some());
+        assert!(cache.get_readonly("s", "t", "first", "v", 61_000, 60_000).is_none());
+        for i in 0..1025 {
+            let mut entry = result.clone();
+            entry.created_at_ms = 1000 + i;
+            cache.put_readonly("s", "t", &i.to_string(), "v", entry);
+        }
+        assert!(cache.get_readonly("s", "t", "0", "v", 2025, 60_000).is_none());
+        assert!(cache.get_readonly("s", "t", "1024", "v", 2025, 60_000).is_some());
     }
 
     #[test]

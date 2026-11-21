@@ -415,7 +415,7 @@ export class SqliteStore {
    */
   public getTaskGraph(sessionId?: string): { nodes: TaskNodeRow[]; edges: TaskEdgeRow[] } {
     let nodes: TaskNodeRow[] = [];
-    if (sessionId) {
+    if (sessionId !== undefined) {
       // SECURITY: Parameterized query (CWE-89)
       const stmt = this.db.prepare(`
         SELECT id, session_id, node_type, status, summary, provenance_id
@@ -430,11 +430,20 @@ export class SqliteStore {
       nodes = stmt.all() as unknown as TaskNodeRow[];
     }
 
-    const edgesStmt = this.db.prepare(`
-      SELECT source_id, target_id, relation
-      FROM task_edges ORDER BY source_id ASC;
-    `);
-    const edges = edgesStmt.all() as unknown as TaskEdgeRow[];
+    // A session-scoped inspection must not return other sessions' edges, even
+    // for legacy databases that contain cross-session relationships.
+    const edges = sessionId !== undefined
+      ? this.db.prepare(`
+          SELECT e.source_id, e.target_id, e.relation FROM task_edges e
+          JOIN task_nodes source ON source.id = e.source_id
+          JOIN task_nodes target ON target.id = e.target_id
+          WHERE source.session_id = ? AND target.session_id = ?
+          ORDER BY e.source_id, e.target_id, e.relation;
+        `).all(sessionId, sessionId) as unknown as TaskEdgeRow[]
+      : this.db.prepare(`
+          SELECT source_id, target_id, relation FROM task_edges
+          ORDER BY source_id, target_id, relation;
+        `).all() as unknown as TaskEdgeRow[];
 
     return { nodes, edges };
   }

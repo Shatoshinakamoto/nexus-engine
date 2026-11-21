@@ -144,6 +144,30 @@ from the Electron shell documented above, not a port already completed or a
 shared implementation contract proven across both clients. Local packaging and
 real model workflow verification remain outstanding.
 
+The Studio Hardware/Benchmarks view can invoke opt-in live streaming HTTP
+measurements for the configured local Ollama, proxy and/or native runtime
+services. Enter model identifiers, a prompt and trial limits, then explicitly
+run; results can be downloaded as JSON. Python 3 (`python3` on Unix, `python`
+on Windows) and the repository benchmark script must be present. Calls are
+sequential, capped to one live run per Studio server, and bounded by a 30-minute
+process timeout. Stop terminates the client benchmark process; the backend may
+continue the active inference request, and canceled partial reports are not
+retained in the UI. Failed runs may return partial reports. Prompt text is sent
+through stdin rather than the subprocess argument list and is omitted from the
+report by default, but it is still sent to the selected services. The route uses
+same-origin checks for browser requests and configured loopback targets only;
+loopback access is not local-user authentication. Do not expose Studio to
+untrusted users or networks.
+
+The benchmark measures client-observed HTTP timings and uses server-reported
+token counts. It does not verify inference, model/weight equivalence, output
+quality or GPU use, and proxy prompt packing changes the workload. Its fixture
+integration tests do not demonstrate actual model performance. Details and CLI:
+[HTTP benchmark](../commands/benchmark-http.md). The Studio's optional synthetic
+demonstration remains separate and is not a performance measurement. This live
+view is not the adaptive tuner below and is not yet in the separate Electron
+shell.
+
 ## 8. Planned — “Tune for my device” workflow (N9 / M9)
 
 The desktop app is intended to let a user set a generation target such as 100

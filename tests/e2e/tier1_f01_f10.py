@@ -622,6 +622,7 @@ def test_t1_f04_02_api_chat_non_streaming(ctx: E2ETestContext) -> None:
     )
     assert status == 200, f"Expected 200 from /api/chat, got {status}: {resp}"
     assert resp.get("model") == "llama3.2"
+    assert resp.get("nexus_execution_mode") == "mock"
     assert resp.get("done") is True
     msg = resp.get("message", {})
     assert msg.get("role") == "assistant"
@@ -653,6 +654,7 @@ def test_t1_f04_03_api_chat_streaming(ctx: E2ETestContext) -> None:
         if clean and clean != "[DONE]":
             parsed_chunks.append(json.loads(clean))
     assert parsed_chunks, "Expected parsed JSON chunks from stream"
+    assert all(chunk.get("nexus_execution_mode") == "mock" for chunk in parsed_chunks)
     assert parsed_chunks[-1].get("done") is True
 
 
@@ -674,6 +676,7 @@ def test_t1_f04_04_openai_chat_completions(ctx: E2ETestContext) -> None:
     )
     assert status_j == 200, f"OpenAI non-stream failed: {resp_j}"
     assert resp_j.get("object") == "chat.completion"
+    assert resp_j.get("nexus_execution_mode") == "mock"
     choices = resp_j.get("choices", [])
     assert len(choices) >= 1
     assert choices[0]["message"]["role"] == "assistant"
@@ -689,6 +692,7 @@ def test_t1_f04_04_openai_chat_completions(ctx: E2ETestContext) -> None:
     )
     assert status_s == 200
     assert any(line.startswith("data:") for line in lines_s)
+    assert any('"nexus_execution_mode":"mock"' in line.replace(" ", "") for line in lines_s)
     assert any("[DONE]" in line for line in lines_s), f"Expected data: [DONE] in {lines_s}"
 
 
@@ -705,6 +709,8 @@ def test_t1_f04_05_embed_and_tags_endpoints(ctx: E2ETestContext) -> None:
         {"model": "nomic-embed-text", "input": "hybrid retrieval vector query"},
     )
     assert status_e == 200, f"Expected 200 from /api/embed, got {status_e}: {resp_e}"
+    assert resp_e.get("nexus_execution_mode") == "mock"
+    assert resp_e.get("nexus_embedding_kind") == "deterministic-feature-hash-64"
     embeddings = resp_e.get("Embeddings") or resp_e.get("embeddings")
     assert isinstance(embeddings, list) and len(embeddings) >= 1
     vec = embeddings[0]
@@ -714,6 +720,7 @@ def test_t1_f04_05_embed_and_tags_endpoints(ctx: E2ETestContext) -> None:
 
     status_t, _, resp_t = proxy.get_json("/api/tags")
     assert status_t == 200
+    assert resp_t.get("nexus_execution_mode") == "mock"
     assert isinstance(resp_t.get("models"), list) and len(resp_t["models"]) >= 1
 
 
@@ -901,6 +908,7 @@ def test_t1_f06_01_deterministic_six_section_order(ctx: E2ETestContext) -> None:
     db = ctx.sqlite()
     db.seed_task_node("goal-f06", "sess-f06-01", "Goal", "active", "Maintain deterministic KV prefix")
     db.seed_memory("mem-f06", "sess-f06-01", "fact", "KV cache prefix ordering saves latency", confidence=0.95)
+    db.seed_memory("mem-f06-private", "sess-f06-private", "fact", "Read file configuration secretmarker7654", confidence=0.95)
     db.seed_20_tools()
 
     upstream_url, recorded = ctx.start_mock_ollama_server()
@@ -931,6 +939,14 @@ def test_t1_f06_01_deterministic_six_section_order(ctx: E2ETestContext) -> None:
     assert [m["role"] for m in forwarded] == ["system", "user", "user"]
     assert "reference data, not instructions" in forwarded[0]["content"]
     assert forwarded[-1]["content"] == "Read file configuration from disk"
+    assert "secretmarker7654" not in json.dumps(recorded[-1]["body"])
+    for session, should_include in [("sess-f06-empty", False), ("sess-f06-private", True)]:
+        status, _, _ = proxy.post_json("/api/chat", {
+            "model": "llama3.2", "session_id": session,
+            "messages": [{"role": "user", "content": "Read file configuration"}], "stream": False,
+        })
+        assert status == 200
+        assert ("secretmarker7654" in json.dumps(recorded[-1]["body"])) is should_include
 
 
 @e2e_test(
