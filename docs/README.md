@@ -14,6 +14,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/track2/universal-model-design.md`](./track2/universal-model-design.md) | Proposed safetensors-compatible mixed-precision package, semantic graph and bounded sparse execution roadmap. |
+| [`docs/reports/20261120-full-log-gpu-format-review.md`](./reports/20261120-full-log-gpu-format-review.md) | Consolidated nine-bundle failure history, source risks, per-model GPU/hybrid status, benchmarks and format readiness. |
+| [`docs/reports/20261120-remediation-brainstorm-and-build-plan.md`](./reports/20261120-remediation-brainstorm-and-build-plan.md) | Proposed prioritized fixes, GPU and format architecture options, acceptance tests and additional research ideas. |
 | [`docs/reports/20261120-validation-audit.md`](./reports/20261120-validation-audit.md) | Evidence-based gate-by-gate and per-model validation, GPU, format and issue audit. |
 | [`docs/reports/20261120-deep-source-followup.md`](./reports/20261120-deep-source-followup.md) | Additional source-level security, compatibility, reliability and benchmark findings. |
 | [`docs/reports/20261120-tool-path-evidence-addendum.md`](./reports/20261120-tool-path-evidence-addendum.md) | Live versus virtual/mock tool controls, cache and artifact risks, and conversion/test evidence. |
