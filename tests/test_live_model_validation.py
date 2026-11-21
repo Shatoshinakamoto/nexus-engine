@@ -449,6 +449,33 @@ class MultiModelValidationTests(unittest.TestCase):
         self.assertEqual(saved["http_status"], 200)
         self.assertEqual(saved["elapsed_seconds"], 1.5)
 
+    def test_native_cli_failures_retain_reason_and_log_without_prompt_ids(self) -> None:
+        test = RUNNER.PROMPTS[0]
+        output = '[nexus-runtime] prompt_token_ids=[123,456]\nerror: Gemma 4 native inference is not supported\n'
+        result, check = RUNNER.assess_native_cli(test, 1, output, 'native.log')
+        self.assertEqual(check['status'], 'failed')
+        self.assertIn('Gemma 4 native inference is not supported', check['error'])
+        self.assertEqual(check['command_log'], 'native.log')
+        self.assertNotIn('123,456', json.dumps([result, check]))
+        row = RUNNER.compare_answers([{'name': 'converted_model_chat_exact_marker', **check}])['tests'][0]
+        self.assertIn('Gemma 4', row['paths']['converted_chat_cli']['error'])
+        self.assertEqual(row['paths']['converted_chat_cli']['command_log'], 'native.log')
+
+    def test_native_cli_malformed_telemetry_fails_without_raising(self) -> None:
+        test = RUNNER.PROMPTS[0]
+        for count in [None, 'not-a-number', True, 1.2, 0, -1]:
+            with self.subTest(count=count):
+                result, check = RUNNER.assess_native_cli(test, 0, json.dumps({'text': test['expected'], 'generated_tokens': count}), 'native.log')
+                self.assertEqual(check['status'], 'failed')
+                self.assertIn('positive integer', check['error'])
+                self.assertFalse(result['telemetry_present'])
+        for payload in ['not json', '[]']:
+            _, check = RUNNER.assess_native_cli(test, 0, payload, 'native.log')
+            self.assertIn('JSON object', check['error'])
+        _, check = RUNNER.assess_native_cli(test, 0, json.dumps({'text': test['expected'], 'generated_tokens': 1}), 'native.log')
+        self.assertEqual(check['status'], 'passed')
+        self.assertIsNone(check['error'])
+
     def test_comparison_distinguishes_matching_wrong_answer_from_missing(self) -> None:
         checks = [
             {"name": "ollama_direct_simple_arithmetic", "status": "failed", "response": "142", "elapsed_seconds": 1.0},
@@ -697,6 +724,10 @@ class LiveRunnerContinuationTests(unittest.TestCase):
             if name == "nexus-model-compile":
                 Path(command[command.index("--output") + 1]).write_bytes(b"model")
                 return 0, json.dumps({"conversion_report": {"mean_cosine_similarity": 1.0}})
+            if name == "nexus-runtime-chat-logical_reasoning":
+                return 1, "[nexus-runtime] prompt_token_ids=[9,8]\nerror: unsupported model architecture"
+            if name == "nexus-runtime-chat-code_string_result":
+                return 0, json.dumps({"text": "cba", "generated_tokens": "not-a-number"})
             text = "42" if "arithmetic" in name else "14" if "python_code_reasoning" in name else "NEXUS_LIVE_OK_7319"
             if name == "nexus-runtime-exact_marker":
                 text = "NEXUS_LIVE_OK_7319 (extra explanation)"
@@ -730,6 +761,13 @@ class LiveRunnerContinuationTests(unittest.TestCase):
         self.assertEqual(statuses["ollama_model_to_nexus_compile"], "passed")
         self.assertEqual(statuses["converted_model_prompt_exact_marker"], "failed")
         self.assertEqual(statuses["converted_model_chat_exact_marker"], "passed")
+        failed = next(c for c in report["checks"] if c["name"] == "converted_model_chat_logical_reasoning")
+        self.assertIn("unsupported model architecture", failed["error"])
+        self.assertNotIn("[9,8]", failed["error"])
+        self.assertEqual(failed["command_log"], "nexus-runtime-chat-logical_reasoning.log")
+        malformed = next(c for c in report["checks"] if c["name"] == "converted_model_chat_code_string_result")
+        self.assertEqual(malformed["status"], "failed")
+        self.assertIn("positive integer", malformed["error"])
         self.assertNotIn("--chat", commands["nexus-runtime-exact_marker"])
         self.assertIn("--chat", commands["nexus-runtime-chat-exact_marker"])
         for command in (commands["nexus-runtime-exact_marker"], commands["nexus-runtime-chat-exact_marker"]):

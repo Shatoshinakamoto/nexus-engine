@@ -76,7 +76,7 @@ with a `weights` / `matrix` key. Input/output vectors are JSON arrays.
 
 ## 6. Limitations & Known Risks
 
-- Quantization introduces small precision loss on dense float32 weights; use `--calibrate` low-rank SVD compensation for sensitivity layers.
+- Ternary quantization can materially degrade model quality; loss must be measured per model and task. The research compiler's `--calibrate` performs SVD analysis, not demonstrated low-rank compensation or quality restoration. No real-model ternary quality result is established by the latest Q8-only validation bundle.
 
 ---
 

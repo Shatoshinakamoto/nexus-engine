@@ -8,11 +8,18 @@
 **Byte Order:** Little-Endian across all binary headers and tensor payloads
 **Payload Alignment:** `64` bytes (CPU cache-line and AVX2/AVX-512 SIMD aligned)
 
+> **Validation and safety notice:** This document describes the v1 layout and
+> design goals, not blanket model-family support. The reader verifies the
+> manifest hash, not tensor-payload authenticity. The current writer can
+> overwrite an existing target and does not atomically publish it. Use a new,
+> separate output path and keep backups. See the [validation audit](../reports/20261120-validation-audit.md)
+> and [source follow-up](../reports/20261120-deep-source-followup.md).
+
 ---
 
 ## 1. Design Goals
 
-The `.nexus` v1 binary container is the unified Track 2 execution format for NEXUS Engine. It compiles heterogeneous model sources—local Ollama OCI stores (`~/.ollama/models`), standalone GGUF v2/v3 binaries, and single or sharded HuggingFace `.safetensors` checkpoints—into a single, cryptographically verified, zero-copy `memmap2`-mappable file supporting:
+The `.nexus` v1 binary container is the unified Track 2 execution format for NEXUS Engine. It compiles heterogeneous model sources—local Ollama OCI stores (`~/.ollama/models`), standalone GGUF v2/v3 binaries, and single or sharded HuggingFace `.safetensors` checkpoints—into a single `memmap2`-mappable file with a SHA-256-checked manifest (not a payload signature), with the following design goals:
 
 1. **Multi-Architecture Native Execution**: Dense Transformers (`llama`, `qwen2`, `mistral`, `gemma`, `phi3`), Sparse Mixture-of-Experts (`mixtral`, `deepseek`, `qwen2_moe`), Selective State-Space Models (`mamba`, `mamba2`), and Hybrid Attention + SSM graphs (`jamba`).
 2. **Mixed-Precision / Sensitive-Layer Preservation**: Bulk 2D linear projections can be packed into 1.58-bit grouped ternary (`Ternary2BitGrouped`) while embeddings, RMSNorm vectors, `lm_head`, MoE router gates, biases, and SSM state/conv/time-step parameters (`a_log`, `d_skip`, `conv1d`, `dt_proj`, `x_proj`) remain in `F16`/`F32`.

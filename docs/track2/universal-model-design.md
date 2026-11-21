@@ -51,21 +51,30 @@ explicitly unsupported; direct Ollama and middleware still need testing.
    lazy virtual addressing, not a bounded cache, guaranteed physical residency
    or GPU use.
 
-## 3. Proposed single-file, three-mode model (future v2)
+## 3. Proposed single-file, four-mode model system (future v2)
 
-**The requested deliverable is one portable `.nexus` model file with three
-explicitly selectable execution modes**, not three separate files and not just
-two storage variants. The three modes share model identity, tokenizer,
-architecture semantics, a model-associated spatial context graph, and the
-interfaces for sparse activation and on-demand loading:
+**The proposed deliverable is one portable `.nexus` package advertising four
+explicitly selectable modes**, not four separate files. The first three select
+tensor representations and execution approaches for a compatible model; the
+fourth is a higher-level evidence-and-tool system mode that can use a selected
+compatible executor or a separately configured model adapter. Multi-model
+experts retain their own tokenizer and architecture rather than assuming those
+are shared. Mutable private workspace state remains outside the immutable package;
+a user-controlled portable export may include independently protected snapshots.
+The original three tensor modes are:
 
 | Proposed mode | Selected weight representation | Execution path | Intended capabilities |
 |---|---|---|---|
 | `safetensors-source` | Original supported source tensor bytes in their preserved dtype | Nexus-optimized safetensors-backed executor | Spatial context, chunked loading, native MoE or validated added sparse routing; no ternarization |
 | `safetensors-ternary` | Packed ternary codes/scales exposed as safetensors-compatible tensors, plus required higher-precision tensors | Nexus-aware safetensors-backed executor with ternary operations | Same context, chunking and routing interfaces, with ternary arithmetic where supported |
 | `native-ternary` | Native-compatible packed ternary codes/scales and required higher-precision tensors | Original Nexus native ternary-hybrid execution lineage, extended to this container and shared services | Same context, chunking and routing interfaces, without requiring a safetensors execution backend |
+| `nexus-evidence` | Chosen compatible model representation plus optional authorized evidence snapshots | Proposed capability-aware model, evidence, tool and verification coordinator; it can use a selected tensor executor or independently configured model adapter | Typed evidence memory, approved integrated tools, durable workspaces and optional multimodal adapters; all require separately implemented services and permissions |
 
-The names are illustrative configuration values, **not implemented CLI flags**.
+The fourth mode is not a tensor quantization and does not claim to turn weights
+into training data or to merge unrelated model competencies. Its design,
+security boundaries, optional shared knowledge and evaluation gates are in the
+[Nexus Evidence proposal](./nexus-evidence-mode.md). All four names are
+illustrative configuration values, **not implemented CLI flags**.
 The first is the optimized preserved-weight path, not the original model
 executable unchanged. The second uses the safetensors-backed path with
 Nexus-aware ternary decoding/kernels; merely using a standard safetensors reader
@@ -132,7 +141,8 @@ the sum of both, plus indexes and context state; a second incompatible ternary
 layout adds more. A single portable file does not mean all variants must be
 resident simultaneously; disk space, temporary conversion space, I/O and actual
 loading still matter. Optional single-variant export is a future space-saving
-choice, not the default three-mode goal.
+choice, not the default multi-mode goal. The evidence mode's optional models,
+read-only corpus snapshots and tool assets can add further storage costs.
 
 A bounded, non-executable proof of this *container idea* exists in
 `research/weight-compiler/prototype_unified_container.py`, with interoperability
@@ -260,7 +270,7 @@ The requested direction is **conditional weight-shard execution**, not merely
 paging every shard. A router should select only a subset of weight shards for
 an input/token; the rest should not be evaluated. Users should be able to choose
 how finely the weights are partitioned and, subject to validated model support,
-how many shards are selected. This is intended for all three execution modes.
+how many shards are selected. This is intended for the three tensor execution modes; the fourth evidence system mode would use it only through a compatible underlying executor.
 Three different controls are needed: `shard_count` describes a partition;
 `selection_budget` bounds how many shards the router selects for an operation or
 token; `max_active_shards` limits concurrently loaded/leased shards. A batch
@@ -531,7 +541,7 @@ storage bandwidth and cache misses can make throughput very low. Splitting
 weights across RAM, disks and GPUs makes capacity possible in some settings,
 not a guarantee of useful speed or quality on a low-end machine.
 
-Evaluate all three execution modes with the same rendered prompt token IDs,
+Evaluate all three tensor execution modes with the same rendered prompt token IDs,
 deterministic greedy logits/top-k over multiple positions, EOS/stops, layer
 outputs where possible, and representative quality workloads. Compare the
 preserved dense path against the source implementation, both ternary paths
@@ -555,8 +565,9 @@ matched settings where possible and label unmatched comparisons as smoke tests.
 3. Extend the toy container toward a single file with source and ternary
    variants, graph metadata and independent payload hashes; prove source-byte
    preservation, standard-reader interoperability and native payload access.
-4. Implement the three explicitly selectable execution modes and their payload
-   adapters, with measured quality constraints and cross-backend parity. Build a
+4. Implement the three explicitly selectable tensor execution modes and their payload
+   adapters, with measured quality constraints and cross-backend parity. The
+   fourth `nexus-evidence` system mode has [separate milestones and gates](./nexus-evidence-mode.md#9-delivery-plan-with-explicit-gono-go-gates). Build a
    bounded CPU chunk/expert cache and stress it with synthetic eviction and
    concurrent workloads; preserve the existing native ternary execution lineage.
 5. Implement persistent GPU execution and explicit, measured multi-device

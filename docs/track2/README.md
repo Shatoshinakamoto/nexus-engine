@@ -6,7 +6,21 @@ individual matrix operations. Quantization is not distillation, and these
 prototypes do not establish end-to-end quality or model-wide sparse routing.
 
 Track 1 (the middleware in `crates/nexus-proxy` and friends) is independent of
-Track 2 and can be adopted on its own.
+Track 2 and can be adopted on its own. The proposed fourth [`nexus-evidence`
+mode](./nexus-evidence-mode.md) explores a capability-aware system alongside
+three tensor execution modes; it is not implemented by this pipeline. The
+[brain-inspired Nexus proposal](./nexus-brain-desktop-continuous-learning.md)
+explores optional desktop control and governed background learning; the
+[native-model research plan](./nexus-native-model-research.md) explores
+trainable model capabilities and their host-enforced boundaries, while the
+[Nexus Pulse frontier](./nexus-native-frontier-architecture.md) extends this
+with streaming and bounded-state research. The [anti-degradation and repair
+plan](./nexus-anti-degradation-and-repair.md) proposes quarantine, failure-pattern
+memory, controlled repair and model-retention research. The [relational
+reasoning frontier](./nexus-relational-reasoning-frontier.md) explores a
+model-native working state and compares it to simpler host-ledger baselines.
+The [intent-to-outcome frontier](./nexus-intent-to-outcome-frontier.md) explores
+trainable requirement tracking and verifiable task outcomes.
 
 ---
 
@@ -119,8 +133,10 @@ weight memory, and multiplications are replaced by conditional adds/subtracts.
 - Handles all-zero tensors (`α = 0`) without division by zero.
 - Supports non-multiple-of-4 element counts via zero padding in the final byte.
 - WGPU falls back to CPU SIMD when no adapter is available.
-- Track 2 is **research-grade**: it is a compiler and kernels library, not a
-  full inference server. It does not ship a tokenizer or attention runtime.
+- The research pipeline illustrated here is **not** itself an inference server.
+  The separate `nexus-runtime` does implement a tokenizer, attention runtime and
+  inference endpoints; real-model correctness and hardware support remain limited.
+  See the [runtime status](../features/nexus-runtime.md) and [validation audit](../reports/20261120-validation-audit.md).
 
 See [`weight-compiler.md`](./weight-compiler.md) for the manifest schema and
 calibration metrics, and the per-feature specs in `docs/features/`.

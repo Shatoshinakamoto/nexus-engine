@@ -8,9 +8,9 @@
 
 ## 1. Overview
 
-The **NEXUS MCP Gateway** (`packages/mcp-gateway`) is a high-assurance TypeScript host and compilation middleware connecting the NEXUS Engine to Model Context Protocol (MCP) servers over `stdio` and `SSE` transports. It solves the critical **Tool Bloat** problem by transforming verbose JSON Schema specifications (which typically consume 200–500 tokens per tool) into compact `ToolCard` engram rows (~25 tokens each) stored directly in the embedded SQLite runtime store (`nexus-store`).
+The **NEXUS MCP Gateway** (`packages/mcp-gateway`) is a TypeScript host and compilation middleware connecting NEXUS to Model Context Protocol (MCP) servers over `stdio` and `SSE` transports. It compiles tool descriptions into compact `ToolCard` records for routing; token savings and end-to-end quality depend on the workload and need measurement.
 
-Additionally, it provides defensive execution gating: strict input validation via `zod`, allow-list authorization, sliding-window rate limiting, and automated secret redaction for credentials and API keys.
+The Gateway includes tool-definition validation, allow-list checks, sliding-window rate limiting and pattern-based output redaction. These controls are not a production security certification or a guarantee that all secrets are redacted. The Rust proxy implements only a subset of JSON Schema argument validation; see the [remediation plan](../reports/20261120-comprehensive-remediation-plan.md).
 
 ---
 
@@ -64,7 +64,7 @@ Additionally, it provides defensive execution gating: strict input validation vi
 | **CWE-532** (Information Exposure Through Logs) | `SecretRedactor` scrubs Bearer tokens, API keys, passwords, and PEM keys from tool results before they return to the model/client. Caller-supplied arguments are preserved for the authorized tool and must not be logged. | `src/security/redactor.ts` |
 | **CWE-284 / CWE-863** (Access Control) | `AllowListEnforcer` denies unregistered servers and unapproved tool invocations by default. | `src/security/allow-list.ts` |
 | **CWE-400** (Resource Consumption) | `RateLimiter` bounds request throughput via in-memory sliding window counters. | `src/security/rate-limiter.ts` |
-| **CWE-20** (Improper Input Validation) | `zod` declarative schema validation on tool schemas and argument objects. | `src/compiler/tool-card-compiler.ts` |
+| **CWE-20** (Improper Input Validation) | Zod validates the shape of discovered tool definitions; it is not full invocation validation against every tool's input JSON Schema. | `src/compiler/tool-card-compiler.ts` |
 | **NIST SP 800-53 SC-28** | Enforces `PRAGMA foreign_keys = ON;` and `PRAGMA journal_mode = WAL;`. | `src/store/sqlite-store.ts` |
 
 ---
@@ -126,12 +126,13 @@ it synchronizes the allow-listed ToolCards and refuses mismatched policy. Use
 order.
 
 This is **not yet release-verified**: Cargo is unavailable in the current
-workspace, so the Rust bridge has not been compiled or exercised end-to-end.
-Gateway-backed workflows, Rust↔Node integration, Rust-proxy-to-SSE coverage,
-container orchestration, and upstream failure/timeout coverage remain unverified.
-Node tests cover real local stdio/SSE servers and HTTP-disconnect cancellation. The compiler's inferred risk
-level is not the production authority when this service is configured; the
-operator's static policy map overrides it.
+workspace. A later Windows bundle reports a passing six-case Rust↔Node smoke,
+including a sequential workflow, on a heavily modified checkout; it does not
+verify this exact branch. Clean-revision reproduction, broader Rust-proxy-to-SSE,
+container orchestration, and upstream failure/timeout coverage remain open.
+Node tests cover selected local stdio/SSE servers and HTTP-disconnect cancellation.
+The operator's static policy, not the compiler's inferred risk, is authoritative
+when configured.
 
 ## 5. Dependencies
 

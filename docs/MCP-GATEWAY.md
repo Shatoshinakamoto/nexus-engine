@@ -4,9 +4,10 @@ The supported production shape is a **separately hosted Node MCP Gateway** on a
 loopback interface, connected to the Rust proxy over authenticated HTTP. The
 proxy synchronizes the Gateway's allow-listed ToolCards at startup and uses the
 Gateway for registered external MCP calls. It does not silently fall back to a
-mock adapter when a Gateway is configured. Gateway-backed external-tool
-workflows are implemented as sequential steps, but the Rust bridge is not yet
-compiled or integration-tested in this workspace.
+mock adapter when a Gateway is configured. Gateway-backed external-tool workflows are implemented as sequential steps.
+A later Windows bundle reports a passing Rust-to-Gateway smoke test on a heavily
+modified checkout; this does not verify the exact current branch or comprehensive
+production behavior. See the [validation audit](./reports/20261120-validation-audit.md).
 
 ## Operator configuration
 
@@ -48,6 +49,10 @@ cargo run --release -p nexus-proxy
 
 The Gateway defaults to `127.0.0.1:11436`, exposes an unauthenticated minimal
 `GET /health`, and requires Bearer authentication for tool discovery and calls.
+The separate native runtime also defaults to port 11436; if running both on the
+same host, configure a different port for one service and update the Gateway URL
+in the proxy configuration. The Gateway token authenticates the proxy-to-Gateway
+connection, not clients connecting to the proxy or native runtime.
 The proxy fails startup if the configured Gateway is unreachable, its tool list
 is incomplete, or a discovered ToolCard disagrees with the trusted policy. The
 proxy allows HTTP only to loopback; use HTTPS for a remote Gateway. Both sides
@@ -65,7 +70,11 @@ export NEXUS_ALLOW_WRITE_TOOLS='filesystem:write_file'
 These policy gates are separate: the risk map classifies the tool; the grant
 list decides whether that class may execute. Caller-provided `side_effect_level`,
 `approved`, `allow_write`, `allow_destructive`, and `mock_output` do not alter a
-live Gateway call.
+live Gateway call. The Rust verifier checks only a subset of JSON Schema, not all
+constraints, and the live path does not enforce idempotency keys. An upstream
+server may perform additional validation but must not be assumed to do so. See
+the [remediation plan](./reports/20261120-comprehensive-remediation-plan.md)
+before enabling side-effecting tools or sharing a proxy.
 
 ## Mock mode
 
@@ -80,9 +89,10 @@ The Gateway service exposes stdio/SSE clients through the existing MCP host pool
 This branch has passing Node tests for HTTP authentication, static policy/config
 validation, request limits, local stdio/SSE discovery and calls, output redaction,
 upstream failure sanitization/retry, MCP timeout recovery, and HTTP-disconnect
-cancellation, plus an implemented but uncompiled Rust bridge. Rust↔Node end-to-end
-tests, Rust-proxy-to-SSE integration, upstream failure/timeout coverage,
-container orchestration, and workflow-path verification remain outstanding. The
-Node HTTP Gateway suite now covers real local stdio and SSE MCP servers. Follow
+cancellation. A later Windows bundle reports a passing Rust↔Node smoke including
+single-tool and sequential-workflow calls on a dirty checkout. Clean-revision
+reproduction, broader Rust-proxy-to-SSE integration, upstream failure/timeout
+coverage, container orchestration, and broader workflow-path verification remain
+outstanding. The Node HTTP Gateway suite covers real local stdio and SSE MCP servers. Follow
 `RELEASE_CHECKLIST.md` and `docs/RELEASE-VALIDATION.md`; this document is not a
 release-readiness claim.

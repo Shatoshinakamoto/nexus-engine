@@ -152,10 +152,12 @@ equal token counts do not prove identical token IDs or equivalent prompts.
 The previous Gemma 4 run showed per-layer sliding-window attention geometry
 that the native runtime does not yet implement. The compiler splits standard
 GGUF packed MoE expert tensors and the runtime recognizes Qwen-style Q/K head
-norms and split-half RoPE. A Qwen conversion and native smoke run completed in a
-Windows validation bundle, but strict chat answers frequently differed from
-Ollama; that run does not establish parity. A conversion can succeed while
-native inference or parity fails.
+norms and split-half RoPE. In a later Windows bundle, the six Qwen native chat
+answers matched the corresponding direct Ollama answers and all passed the
+strict-answer checks; this is encouraging but does not prove token or general
+inference parity. The bundle came from a heavily modified worktree based on an
+older commit, so it cannot verify the exact committed revision. A conversion
+can succeed while native inference or parity fails.
 Gemma 4 now fails at native load with an explicit unsupported-geometry message,
 not the former projection shape error; direct and middleware tests still run.
 Older Qwen3 conversions without Q/K norm roles must be recompiled. A newer
@@ -317,6 +319,12 @@ may be slower than CPU. Compare identical model, prompt, token IDs and sampling,
 including setup and output quality; it has not yet been validated on real GPU
 hardware.
 
+A successful small row-slice diagnostic does not prove that the full selected
+matrix fits a WGPU storage binding. The current Q8 executor requests default
+WGPU limits, including a 128 MiB storage-binding limit in the locked version;
+large output heads may therefore fail only when first reached, even with a higher
+logical buffer budget. See the [GPU and timing addendum](../../docs/reports/20261120-gpu-timing-source-addendum.md) for model-specific calculations and timing boundaries.
+
 To run synthetic multi-token CPU/GPU forward parity on real hardware:
 
 ```bat
@@ -376,8 +384,10 @@ surrounding whitespace is ignored. JSON artifacts retain the looser
 `live-model/comparison-summary.json` lists every planned model, gate status and
 per-prompt comparison; each model folder also contains `answer-comparison.json`,
 `chat-request-plan.json`, individual responses and, when available,
-`ollama-api-show.json` with Ollama's template and parameters. A missing answer
-is `not_run`, not a pass. Equal responses may both be wrong. Wall times include
+`ollama-api-show.json` with Ollama's template and parameters. Failed native CLI
+checks report an error summary and a relative `command_log` link to the full
+stdout/stderr evidence; non-exact answers still fail the strict gate. A missing
+answer is `not_run`, not a pass. Equal responses may both be wrong. Wall times include
 different loading/warmup conditions and should not be used as a speed ranking.
 The `/api/show` output and prompts may contain sensitive information: review
 before sharing the ZIP.
