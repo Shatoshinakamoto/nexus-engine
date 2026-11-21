@@ -45,7 +45,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::Mutex;
 
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -846,7 +846,8 @@ impl NexusStore {
     ///
     /// # Errors
     /// Returns [`StoreError::Validation`] if `entry_type` is not in
-    /// `ALLOWED_ENTRY_TYPES` or `confidence` is outside `[0.0, 1.0]`.
+    /// `ALLOWED_ENTRY_TYPES`, `confidence` is outside `[0.0, 1.0]`, or an
+    /// existing globally unique memory ID belongs to a different session.
     ///
     /// # Security
     /// Enforces allow-list input validation (`CWE-20`) and parameterized SQL (`CWE-89`).
@@ -879,17 +880,17 @@ impl NexusStore {
 
         let conn = self.lock_conn();
         // SECURITY: Parameterized INSERT prevents SQL injection (CWE-89).
-        conn.execute(
+        let changed = conn.execute(
             "INSERT INTO episodic_memories (id, session_id, entry_type, content, source_artifact_id, confidence, embedding, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
              ON CONFLICT(id) DO UPDATE SET
-                 session_id = excluded.session_id,
                  entry_type = excluded.entry_type,
                  content = excluded.content,
                  source_artifact_id = excluded.source_artifact_id,
                  confidence = excluded.confidence,
                  embedding = excluded.embedding,
-                 created_at = excluded.created_at",
+                 created_at = excluded.created_at
+             WHERE episodic_memories.session_id = excluded.session_id",
             params![
                 mem.id,
                 mem.session_id,
@@ -901,6 +902,11 @@ impl NexusStore {
                 mem.created_at,
             ],
         )?;
+        if changed == 0 {
+            return Err(StoreError::Validation(
+                "episodic memory ID already belongs to another session".to_string(),
+            ));
+        }
         Ok(())
     }
 
@@ -1067,16 +1073,16 @@ impl NexusStore {
         })
     }
 
-    /// Inserts or updates a [`TaskNode`] in the `task_nodes` table.
+    /// Inserts or updates a task node. IDs are globally unique; an existing
+    /// ID cannot be reassigned to another session or change its node type.
     ///
-    /// # Errors
-    /// Returns [`StoreError::Validation`] if `node_type` or `status` is not in
-    /// the allow-list (`CWE-20`).
-    ///
-    /// # Security
-    /// Enforces allow-list validation (`CWE-20`) and parameterized SQL (`CWE-89`).
+    /// This consistency rule is not authentication or tenant authorization.
     pub fn upsert_task_node(&self, node: &TaskNode) -> Result<(), StoreError> {
-        // SECURITY: Validate node_type and status against strict allow-lists (CWE-20).
+        let conn = self.lock_conn();
+        Self::upsert_task_node_in(&conn, node)
+    }
+
+    fn upsert_task_node_in(conn: &Connection, node: &TaskNode) -> Result<(), StoreError> {
         if !ALLOWED_NODE_TYPES.contains(&node.node_type.as_str()) {
             return Err(StoreError::Validation(format!(
                 "invalid task_nodes.node_type '{}'; expected one of {:?}",
@@ -1095,27 +1101,85 @@ impl NexusStore {
             ));
         }
 
-        let conn = self.lock_conn();
-        // SECURITY: Parameterized UPSERT prevents SQL injection (CWE-89).
-        conn.execute(
+        // The conditional UPSERT is atomic across separate SQLite connections.
+        // No read-then-write window can reassign ownership or reinterpret a node.
+        let changed = conn.execute(
             "INSERT INTO task_nodes (id, session_id, node_type, status, summary, provenance_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT(id) DO UPDATE SET
-                 session_id = excluded.session_id,
-                 node_type = excluded.node_type,
                  status = excluded.status,
                  summary = excluded.summary,
-                 provenance_id = excluded.provenance_id",
-            params![
-                node.id,
-                node.session_id,
-                node.node_type,
-                node.status,
-                node.summary,
-                node.provenance_id,
-            ],
+                 provenance_id = excluded.provenance_id
+             WHERE task_nodes.session_id = excluded.session_id
+               AND task_nodes.node_type = excluded.node_type",
+            params![node.id, node.session_id, node.node_type, node.status, node.summary, node.provenance_id],
         )?;
+        if changed == 0 {
+            return Err(StoreError::Validation(
+                "task node ID conflicts with a different session or node type".to_string(),
+            ));
+        }
         Ok(())
+    }
+
+    /// Atomically completes a subgoal, prunes linked intermediate nodes, and
+    /// creates its derived fact and edge. `provenance_id` is only checked for
+    /// non-emptiness here; callers must separately verify its trust and scope.
+    pub fn complete_subgoal(
+        &self,
+        session_id: &str,
+        subgoal_id: &str,
+        summary: &str,
+        provenance_id: &str,
+    ) -> Result<String, StoreError> {
+        if session_id.trim().is_empty() || subgoal_id.trim().is_empty() || provenance_id.trim().is_empty() {
+            return Err(StoreError::Validation("session, subgoal and provenance must not be empty".to_string()));
+        }
+        let fact_id = format!("fact:{subgoal_id}");
+        let mut conn = self.lock_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let subgoal = TaskNode {
+            id: subgoal_id.to_string(), session_id: session_id.to_string(),
+            node_type: "Subgoal".to_string(), status: "completed".to_string(),
+            summary: summary.to_string(), provenance_id: Some(provenance_id.to_string()),
+        };
+        Self::upsert_task_node_in(&tx, &subgoal)?;
+
+        // Do not overwrite an unrelated pre-existing Fact with the reserved ID.
+        // A repeated completion is allowed only if the prior derived edge exists.
+        let fact_exists: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM task_nodes WHERE id = ?1)", params![fact_id], |row| row.get(0),
+        )?;
+        if fact_exists {
+            let linked: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM task_edges WHERE source_id = ?1 AND target_id = ?2 AND relation = 'derived_from')",
+                params![fact_id, subgoal_id], |row| row.get(0),
+            )?;
+            if !linked {
+                return Err(StoreError::Validation("derived fact ID is already in use".to_string()));
+            }
+        }
+        tx.execute(
+            "UPDATE task_nodes SET status = 'pruned'
+             WHERE session_id = ?1 AND node_type IN ('ToolCall', 'Observation') AND status != 'pruned'
+             AND id IN (
+                 SELECT source_id FROM task_edges WHERE target_id = ?2
+                 UNION SELECT target_id FROM task_edges WHERE source_id = ?2
+             )",
+            params![session_id, subgoal_id],
+        )?;
+        let fact = TaskNode {
+            id: fact_id.clone(), session_id: session_id.to_string(),
+            node_type: "Fact".to_string(), status: "completed".to_string(),
+            summary: summary.to_string(), provenance_id: Some(provenance_id.to_string()),
+        };
+        Self::upsert_task_node_in(&tx, &fact)?;
+        tx.execute(
+            "INSERT OR IGNORE INTO task_edges (source_id, target_id, relation) VALUES (?1, ?2, 'derived_from')",
+            params![fact_id, subgoal_id],
+        )?;
+        tx.commit()?;
+        Ok(fact_id)
     }
 
     /// Retrieves a single [`TaskNode`] by `id`.
@@ -1150,8 +1214,8 @@ impl NexusStore {
     ///
     /// # Errors
     /// Returns [`StoreError::Validation`] if `relation` is not in
-    /// `ALLOWED_EDGE_RELATIONS`, or [`StoreError::Sqlite`] if foreign-key
-    /// constraints fail.
+    /// `ALLOWED_EDGE_RELATIONS` or the endpoints belong to different sessions,
+    /// or [`StoreError::Sqlite`] if foreign-key constraints fail.
     ///
     /// # Security
     /// Validates `relation` against allow-list (`CWE-20`) and binds parameters (`CWE-89`).
@@ -1169,13 +1233,30 @@ impl NexusStore {
             ));
         }
 
-        let conn = self.lock_conn();
-        // SECURITY: Parameterized INSERT OR IGNORE prevents SQL injection (CWE-89).
-        conn.execute(
+        let mut conn = self.lock_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let source_session: Option<String> = tx.query_row(
+            "SELECT session_id FROM task_nodes WHERE id = ?1",
+            params![edge.source_id],
+            |row| row.get(0),
+        ).optional()?;
+        let target_session: Option<String> = tx.query_row(
+            "SELECT session_id FROM task_nodes WHERE id = ?1",
+            params![edge.target_id],
+            |row| row.get(0),
+        ).optional()?;
+        if let (Some(source), Some(target)) = (&source_session, &target_session) {
+            if source != target {
+                return Err(StoreError::Validation("task edge endpoints must belong to the same session".to_string()));
+            }
+        }
+        // Missing endpoints still fail via the existing foreign-key constraints.
+        tx.execute(
             "INSERT OR IGNORE INTO task_edges (source_id, target_id, relation)
              VALUES (?1, ?2, ?3)",
             params![edge.source_id, edge.target_id, edge.relation],
         )?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -1214,7 +1295,8 @@ impl NexusStore {
             "SELECT e.source_id, e.target_id, e.relation
              FROM task_edges e
              INNER JOIN task_nodes n ON e.source_id = n.id
-             WHERE n.session_id = ?1
+             INNER JOIN task_nodes target ON e.target_id = target.id
+             WHERE n.session_id = ?1 AND target.session_id = ?1
              ORDER BY e.source_id ASC, e.target_id ASC, e.relation ASC",
         )?;
         let edges = edge_stmt
@@ -1581,6 +1663,27 @@ mod tests {
     }
 
     #[test]
+    fn memory_id_cannot_be_reassigned_to_another_session() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let mut memory = EpisodicMemory {
+            id: "shared-id".to_string(), session_id: "a".to_string(),
+            entry_type: "fact".to_string(), content: "original kiwi".to_string(),
+            source_artifact_id: None, confidence: 0.8, embedding: None, created_at: 1,
+        };
+        store.insert_memory(&memory).unwrap();
+        memory.session_id = "b".to_string();
+        memory.content = "replacement kiwi".to_string();
+        assert!(matches!(store.insert_memory(&memory), Err(StoreError::Validation(_))));
+        assert!(store.recall_memories(Some("b"), "kiwi", None, 100).unwrap().is_empty());
+        let original = store.recall_memories(Some("a"), "kiwi", None, 100).unwrap();
+        assert_eq!(original[0].memory.content, "original kiwi");
+        memory.session_id = "a".to_string();
+        store.insert_memory(&memory).unwrap();
+        let updated = store.recall_memories(Some("a"), "kiwi", None, 100).unwrap();
+        assert_eq!(updated[0].memory.content, "replacement kiwi");
+    }
+
+    #[test]
     fn test_episodic_memory_hybrid_recall_and_token_budget() {
         let store = NexusStore::open_in_memory().expect("open in-memory store");
 
@@ -1687,6 +1790,91 @@ mod tests {
         let fetched_sub = nodes.iter().find(|n| n.id == "sub-1").expect("sub-1");
         assert_eq!(fetched_sub.status, "completed");
         assert_eq!(fetched_sub.provenance_id.as_deref(), Some("art-1"));
+    }
+
+    fn graph_node(id: &str, session: &str, kind: &str) -> TaskNode {
+        TaskNode {
+            id: id.to_string(), session_id: session.to_string(), node_type: kind.to_string(),
+            status: "active".to_string(), summary: format!("original {id}"), provenance_id: None,
+        }
+    }
+
+    #[test]
+    fn task_ids_and_edges_cannot_cross_sessions_or_change_type() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let original = graph_node("shared-id", "session-a", "Subgoal");
+        let other = graph_node("other", "session-b", "Subgoal");
+        store.upsert_task_node(&original).unwrap();
+        store.upsert_task_node(&other).unwrap();
+        let mut collision = original.clone();
+        collision.session_id = "session-b".to_string();
+        collision.summary = "hijacked".to_string();
+        assert!(matches!(store.upsert_task_node(&collision), Err(StoreError::Validation(_))));
+        collision.session_id = "session-a".to_string();
+        collision.node_type = "Goal".to_string();
+        assert!(matches!(store.upsert_task_node(&collision), Err(StoreError::Validation(_))));
+        assert_eq!(store.get_task_node("shared-id").unwrap(), Some(original.clone()));
+        let edge = TaskEdge { source_id: "shared-id".into(), target_id: "other".into(), relation: "depends_on".into() };
+        assert!(matches!(store.insert_task_edge(&edge), Err(StoreError::Validation(_))));
+        // Legacy/direct SQL may contain cross-session edges. Never include them in session graphs.
+        {
+            let conn = store.lock_conn();
+            conn.execute("INSERT INTO task_edges VALUES (?1, ?2, ?3)", params![edge.source_id, edge.target_id, edge.relation]).unwrap();
+        }
+        assert!(store.get_session_task_graph("session-a").unwrap().1.is_empty());
+        assert!(store.get_session_task_graph("session-b").unwrap().1.is_empty());
+        let mut changed = original;
+        changed.summary = "legitimate update".to_string();
+        store.upsert_task_node(&changed).unwrap();
+        assert_eq!(store.get_task_node("shared-id").unwrap(), Some(changed));
+    }
+
+    #[test]
+    fn subgoal_completion_rolls_back_collisions_and_database_failures() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let subgoal = graph_node("sub", "session-a", "Subgoal");
+        let tool = graph_node("tool", "session-a", "ToolCall");
+        let reserved = graph_node("fact:sub", "session-b", "Fact");
+        store.upsert_task_node(&subgoal).unwrap();
+        store.upsert_task_node(&tool).unwrap();
+        store.upsert_task_node(&reserved).unwrap();
+        store.insert_task_edge(&TaskEdge { source_id: "tool".into(), target_id: "sub".into(), relation: "depends_on".into() }).unwrap();
+        assert!(matches!(store.complete_subgoal("session-a", "sub", "done", "evidence"), Err(StoreError::Validation(_))));
+        assert_eq!(store.get_task_node("sub").unwrap(), Some(subgoal.clone()));
+        assert_eq!(store.get_task_node("tool").unwrap(), Some(tool.clone()));
+        assert_eq!(store.get_task_node("fact:sub").unwrap(), Some(reserved));
+        {
+            let conn = store.lock_conn();
+            conn.execute("DELETE FROM task_nodes WHERE id = ?1", params!["fact:sub"]).unwrap();
+            conn.execute_batch("CREATE TRIGGER fail_fact BEFORE INSERT ON task_nodes WHEN new.id = 'fact:sub' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END;").unwrap();
+        }
+        assert!(matches!(store.complete_subgoal("session-a", "sub", "done", "evidence"), Err(StoreError::Sqlite(_))));
+        assert_eq!(store.get_task_node("sub").unwrap(), Some(subgoal));
+        assert_eq!(store.get_task_node("tool").unwrap(), Some(tool));
+        assert_eq!(store.get_task_node("fact:sub").unwrap(), None);
+        {
+            let conn = store.lock_conn();
+            conn.execute_batch("DROP TRIGGER fail_fact").unwrap();
+        }
+        assert_eq!(store.complete_subgoal("session-a", "sub", "done", "evidence").unwrap(), "fact:sub");
+        assert_eq!(store.complete_subgoal("session-a", "sub", "done again", "evidence").unwrap(), "fact:sub");
+        assert_eq!(store.get_task_node("tool").unwrap().unwrap().status, "pruned");
+        assert_eq!(store.get_task_node("fact:sub").unwrap().unwrap().summary, "done again");
+    }
+
+    #[test]
+    fn unrelated_fact_in_same_session_is_not_overwritten() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let subgoal = graph_node("unrelated", "session-a", "Subgoal");
+        let fact = graph_node("fact:unrelated", "session-a", "Fact");
+        store.upsert_task_node(&subgoal).unwrap();
+        store.upsert_task_node(&fact).unwrap();
+        assert!(matches!(
+            store.complete_subgoal("session-a", "unrelated", "new", "evidence"),
+            Err(StoreError::Validation(_))
+        ));
+        assert_eq!(store.get_task_node("unrelated").unwrap(), Some(subgoal));
+        assert_eq!(store.get_task_node("fact:unrelated").unwrap(), Some(fact));
     }
 
     #[test]

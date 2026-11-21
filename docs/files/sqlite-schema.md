@@ -120,7 +120,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS tool_cards_fts USING fts5(
 | `artifacts.created_at` | `INTEGER NOT NULL` | Creation epoch timestamp in milliseconds | `01_NEXUS` §3.1 (`F-05`) | 2026-11-18 |
 | `artifacts.ttl` | `INTEGER` (nullable) | Optional expiration timestamp/duration in milliseconds (`EC-06`) | `01_NEXUS` §3.1 (`F-05`) | 2026-11-18 |
 | `episodic_memories.id` | `TEXT PRIMARY KEY` | Unique identifier for historical memory record | `01_NEXUS` §3.1 (`F-03`, `F-09`) | 2026-11-18 |
-| `episodic_memories.session_id` | `TEXT NOT NULL` | Logical session boundary preventing cross-session leakage | `01_NEXUS` §3.1 (`F-09`) | 2026-11-18 |
+| `episodic_memories.session_id` | `TEXT NOT NULL` | Logical recall filter, not an authenticated access boundary; explicit store-wide recall and direct SQL remain possible | `01_NEXUS` §3.1 (`F-09`) | 2026-11-18 |
 | `episodic_memories.entry_type` | `TEXT NOT NULL CHECK(...)` | Allow-list: `'fact'`, `'observation'`, `'summary'`, `'decision'`, `'artifact'` | `01_NEXUS` §3.1 (`F-03`) | 2026-11-18 |
 | `episodic_memories.content` | `TEXT NOT NULL` | Cleaned textual memory indexed by `episodic_memories_fts` | `01_NEXUS` §3.1 (`F-09`) | 2026-11-18 |
 | `episodic_memories.source_artifact_id` | `TEXT REFERENCES artifacts(id)` | Foreign-key provenance link to source artifact | `01_NEXUS` §3.1 (`F-09`) | 2026-11-18 |

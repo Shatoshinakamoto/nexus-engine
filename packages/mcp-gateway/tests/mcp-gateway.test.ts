@@ -5,6 +5,10 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import {
   SecretRedactor,
   RateLimiter,
@@ -187,6 +191,37 @@ describe('ToolCard Compiler (F-11, CWE-20)', () => {
 });
 
 describe('SqliteStore & Hybrid Router (F-03, F-12, CWE-89)', () => {
+  it('scopes graph edges as well as nodes, including legacy cross-session edges', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-graph-test-'));
+    const dbPath = path.join(dir, 'state.db');
+    const store = new SqliteStore(dbPath);
+    const seed = new DatabaseSync(dbPath);
+    try {
+      seed.exec(`
+        INSERT INTO task_nodes VALUES ('a1','a','Goal','active','a goal',NULL);
+        INSERT INTO task_nodes VALUES ('a2','a','Subgoal','active','a subgoal',NULL);
+        INSERT INTO task_nodes VALUES ('b1','b','Goal','active','b goal',NULL);
+        INSERT INTO task_nodes VALUES ('b2','b','Subgoal','active','b subgoal',NULL);
+        INSERT INTO task_edges VALUES ('a2','a1','depends_on');
+        INSERT INTO task_edges VALUES ('b2','b1','depends_on');
+        INSERT INTO task_edges VALUES ('a2','b1','depends_on');
+      `);
+      const scoped = store.getTaskGraph('a');
+      assert.deepEqual(scoped.nodes.map((n) => n.id), ['a1', 'a2']);
+      assert.equal(scoped.edges.length, 1);
+      assert.equal(scoped.edges[0]?.source_id, 'a2');
+      assert.equal(scoped.edges[0]?.target_id, 'a1');
+      assert.equal(store.getTaskGraph('b').edges.length, 1);
+      assert.equal(store.getTaskGraph('').nodes.length, 0);
+      assert.equal(store.getTaskGraph('').edges.length, 0);
+      assert.equal(store.getTaskGraph().edges.length, 3); // Explicit all-session operator view.
+    } finally {
+      seed.close();
+      store.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('should store and retrieve ToolCards and compute state summary', () => {
     const store = new SqliteStore(':memory:');
 

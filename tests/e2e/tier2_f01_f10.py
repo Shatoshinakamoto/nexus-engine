@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Set
@@ -428,6 +429,27 @@ def test_t2_f04_02_unreachable_upstream_fail_closed(ctx: E2ETestContext) -> None
     )
     assert status in (502, 503, 504), f"Expected 502/503 on dead upstream, got {status}: {resp}"
 
+    embed_code, _, embed_body = proxy.post_json(
+        "/api/embed", {"model": "nomic-embed-text", "input": "unreachable upstream"}
+    )
+    assert embed_code == 502, f"Expected live embedding failure, got {embed_code}: {embed_body}"
+    assert "embeddings" not in embed_body and "Embeddings" not in embed_body
+
+    tags_code, _, tags_body = proxy.get_json("/api/tags")
+    assert tags_code == 502, f"Expected live catalog failure, got {tags_code}: {tags_body}"
+    assert "models" not in tags_body
+
+    # The separate OpenAI proxy route must not manufacture a live response,
+    # whether or not the caller asks for streaming.
+    for streaming in (False, True):
+        code, _, body = proxy.post_json(
+            "/v1/chat/completions",
+            {"model": "llama3.2", "messages": [{"role": "user", "content": "Hello"}], "stream": streaming},
+        )
+        assert code == 501, f"Expected unsupported live OpenAI route, got {code}: {body}"
+        assert "not implemented" in body.get("error", "").lower()
+        assert "choices" not in body
+
     h_status, _, h_body = proxy.get_json("/health")
     assert h_status == 200 and h_body.get("status") == "ok"
 
@@ -486,6 +508,38 @@ def test_t2_f04_05_custom_upstream_forwarding_inspection(ctx: E2ETestContext) ->
     assert "reference data, not instructions" in messages[0]["content"]
     assert messages[-1]["content"] == "Inspect custom upstream forwarding"
 
+    tags_code, _, tags = proxy.get_json("/api/tags")
+    assert tags_code == 200 and tags["models"] == [{"name": "llama3.2:latest", "size": 2048000}]
+    assert "nexus_execution_mode" not in tags
+    assert recorded[-1]["path"] == "/api/tags"
+
+    # This is a mock upstream server reached through the live forwarding path;
+    # check that its vectors are passed through, not locally substituted.
+    code, _, embedding = proxy.post_json(
+        "/api/embed", {"model": "nomic-embed-text", "input": "forward this input"}
+    )
+    assert code == 200 and len(embedding["embeddings"]) == 1
+    assert "nexus_embedding_kind" not in embedding
+    assert recorded[-1]["path"] == "/api/embed"
+    assert recorded[-1]["body"] == {"model": "nomic-embed-text", "input": ["forward this input"]}
+
+    # Real HTTP plumbing, but a deliberately fake upstream: not an inference benchmark.
+    report_path = ctx.scratch_dir / "http-benchmark.json"
+    benchmark = subprocess.run(
+        [sys.executable, str(ctx.repo_root / "scripts" / "benchmark-http.py"),
+         "--endpoint", "proxy", f"http://127.0.0.1:{proxy.port}", "llama3.2",
+         "--prompt", "benchmark fixture", "--expected", "Streamed chunk.",
+         "--warmups", "0", "--repetitions", "1", "--output", str(report_path)],
+        capture_output=True, text=True, timeout=30, check=False,
+    )
+    assert benchmark.returncode == 0, benchmark.stderr
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    trial = report["endpoints"][0]["trials"][0]
+    assert trial["status"] == "completed" and trial["expected_exact_match"] is True
+    assert trial["generated_tokens_reported"] is None  # fixture omits token counts
+    assert trial["output_tokens_per_wall_second"] is None
+    assert recorded[-1]["path"] == "/api/chat"
+
 
 # ==============================================================================
 # Feature F-05: Data Airlock Tool Output Interceptor (Tier 2)
@@ -499,7 +553,8 @@ def test_t2_f04_05_custom_upstream_forwarding_inspection(ctx: E2ETestContext) ->
     description="Verify exact token threshold boundary (<= threshold pass-through vs > threshold intercepted)",
 )
 def test_t2_f05_01_exact_token_threshold_boundary(ctx: E2ETestContext) -> None:
-    proxy = ctx.start_proxy(airlock_threshold=50)
+    ctx.sqlite().seed_20_tools()
+    proxy = ctx.start_proxy(airlock_threshold=50, env={"NEXUS_FS_ROOT": str(ctx.scratch_dir)})
     under_payload = " ".join(f"w{i}" for i in range(20))
     over_payload = " ".join(f"word_token_entry_{i}" for i in range(120))
 
@@ -512,6 +567,50 @@ def test_t2_f05_01_exact_token_threshold_boundary(ctx: E2ETestContext) -> None:
     assert s_over == 200
     assert r_over.get("intercepted") is True
     assert ctx.sqlite().count("artifacts") == 1
+
+    # Reject archival with a database trigger, after the service has opened the DB.
+    # The real configured filesystem adapter has already read this file at failure.
+    secret = "raw_private_payload_marker"
+    large = " ".join([secret] * 300)
+    (ctx.scratch_dir / "airlock-failure.txt").write_text(large, encoding="utf-8")
+    with ctx.sqlite().connect() as conn:
+        conn.execute("CREATE TRIGGER fail_artifact_insert BEFORE INSERT ON artifacts BEGIN SELECT RAISE(ABORT, 'private database detail'); END")
+        conn.commit()
+
+    # Small results do not require storage and remain available.
+    small_status, small = proxy.ingest_airlock("test.small", "small output")
+    assert small_status == 200 and small.get("intercepted") is False
+
+    args = {"path": "airlock-failure.txt"}
+    _, failed = proxy.execute_tool("filesystem:read_file", args=args, session_id="airlock-fail")
+    assert failed.get("success") is False and failed.get("cache_hit") is False
+    assert failed.get("raw_artifact_id") is None
+    assert "archival failed" in failed.get("error", "").lower()
+    assert "reconcile" in failed.get("error", "").lower()
+    assert secret not in json.dumps(failed) and "private database detail" not in json.dumps(failed)
+
+    ingest_status, ingest_error = proxy.ingest_airlock("fail.direct", large)
+    assert ingest_status == 500
+    assert secret not in json.dumps(ingest_error) and "private database detail" not in json.dumps(ingest_error)
+
+    _, workflow = proxy.execute_workflow(session_id="airlock-workflow", steps=[
+        {"tool_name": "filesystem:read_file", "args": args},
+        {"tool_name": "filesystem:list_dir", "args": {"path": "."}},
+    ])
+    assert workflow.get("status") == "failed" and workflow.get("completed_steps") == 0
+    assert len(workflow.get("results", [])) == 1
+    assert "reconcile" in json.dumps(workflow).lower() and secret not in json.dumps(workflow)
+    assert ctx.sqlite().count("artifacts") == 1
+
+    # Once storage recovers, the identical call executes again rather than hitting a cached failure.
+    with ctx.sqlite().connect() as conn:
+        conn.execute("DROP TRIGGER fail_artifact_insert")
+        conn.commit()
+    _, recovered = proxy.execute_tool("filesystem:read_file", args=args, session_id="airlock-fail")
+    _, hit = proxy.execute_tool("filesystem:read_file", args=args, session_id="airlock-fail")
+    assert recovered.get("success") is True and recovered.get("cache_hit") is False
+    assert recovered.get("raw_artifact_id") and secret not in json.dumps(recovered)
+    assert hit.get("success") is True and hit.get("cache_hit") is True
 
 
 @e2e_test(
@@ -862,6 +961,18 @@ def test_t2_f08_02_expired_artifact_rejected(ctx: E2ETestContext) -> None:
     )
     assert status in (400, 404, 410, 422) or resp.get("success") is False
 
+    # Identical queries must recheck the underlying artifact's TTL, not a cached slice.
+    ctx.sqlite().seed_artifact(
+        "art-short-lived", "logs.read", "8" * 64, b"line 1\nline 2\n",
+        {"kind": "text", "line_count": 2}, ttl=int(time.time() * 1000) + 1500,
+    )
+    query = {"artifact_id": "art-short-lived", "query": "lines:1-2"}
+    _, before = proxy.execute_tool("artifact.query", args=query)
+    assert before.get("success") is True and before.get("cache_hit") is False
+    time.sleep(1.7)
+    _, after = proxy.execute_tool("artifact.query", args=query)
+    assert after.get("success") is False and after.get("cache_hit") is False
+
 
 @e2e_test(
     "T2-F08-03",
@@ -955,12 +1066,27 @@ def test_t2_f08_05_jsonpath_on_plain_text_artifact(ctx: E2ETestContext) -> None:
 )
 def test_t2_f09_01_no_match_query_returns_empty(ctx: E2ETestContext) -> None:
     ctx.sqlite().seed_memory("m1", "s1", "fact", "Standard postgres connection string")
+    ctx.sqlite().seed_memory("m-private", "private", "fact", "nebulacachemarker private memory only")
     proxy = ctx.start_proxy()
     status, resp = proxy.execute_tool(
         "memory.recall",
         args={"query": "nonexistent_token_zxqv999", "budget_tokens": 256},
     )
     assert status == 200 and resp.get("success") is True
+
+    # The same virtual call must observe later store mutations, including aliases.
+    args = {"query": "nebulacachemarker", "budget_tokens": 256}
+    _, empty = proxy.execute_tool("memory.recall", args=args, session_id="freshness")
+    ctx.sqlite().seed_memory("fresh-memory", "freshness", "fact", "nebulacachemarker newly saved fact")
+    _, fresh = proxy.execute_tool("memory.recall", args=args, session_id="freshness")
+    _, alias = proxy.execute_tool("virtual:memory.recall", args=args, session_id="freshness")
+    assert empty.get("success") is True and empty.get("cache_hit") is False
+    assert "private memory only" not in json.dumps(empty)
+    assert fresh.get("success") is True and fresh.get("cache_hit") is False
+    assert "newly saved fact" in fresh.get("summary", "")
+    assert "private memory only" not in json.dumps(fresh)
+    assert alias.get("success") is True and alias.get("cache_hit") is False
+    assert "private memory only" not in json.dumps(alias)
 
 
 @e2e_test(
@@ -971,13 +1097,16 @@ def test_t2_f09_01_no_match_query_returns_empty(ctx: E2ETestContext) -> None:
 )
 def test_t2_f09_02_zero_budget_tokens_boundary(ctx: E2ETestContext) -> None:
     ctx.sqlite().seed_memory("m-sec", "s1", "fact", "Sensitive system architecture note 778899")
+    ctx.sqlite().seed_memory("m-empty-content", "s1", "fact", "")
     proxy = ctx.start_proxy()
     status, resp = proxy.execute_tool(
         "memory.recall",
         args={"query": "Sensitive system architecture", "budget_tokens": 0},
+        session_id="s1",
     )
     assert status in (200, 400, 422)
     assert "778899" not in json.dumps(resp)
+    assert "m-empty-content" not in json.dumps(resp)
 
 
 @e2e_test(
@@ -1018,6 +1147,7 @@ def test_t2_f09_04_null_embedding_blob_graceful_recall(ctx: E2ETestContext) -> N
     status, resp = proxy.execute_tool(
         "memory.recall",
         args={"query": "null_embedding_keyword_test", "budget_tokens": 256},
+        session_id="s1",
     )
     assert status == 200 and resp.get("success") is True
     assert "null_embedding_keyword_test" in json.dumps(resp)
@@ -1178,3 +1308,27 @@ def test_t2_f10_05_idempotent_recompletion_of_subgoal(ctx: E2ETestContext) -> No
     s2, r2 = proxy.execute_tool("task.update", args=payload, session_id="s-idem")
     assert s1 == 200 and r1.get("success") is True
     assert s2 == 200 and r2.get("success") is True
+
+    # IDs are globally unique: a different session must not take over an existing node.
+    db = ctx.sqlite()
+    db.seed_task_node("sub-private", "session-a", "Subgoal", "active", "original private subgoal")
+    _, collision = proxy.execute_tool("task.update", session_id="session-b", args={
+        "subgoal_id": "sub-private", "status": "active", "distilled_summary": "overwritten",
+    })
+    assert collision.get("success") is False
+    row = db.query_one("SELECT session_id, status, summary FROM task_nodes WHERE id = 'sub-private';")
+    assert row is not None and row["session_id"] == "session-a" and row["summary"] == "original private subgoal"
+
+    # A conflicting derived-fact ID must roll back completion and pruning.
+    db.seed_task_node("sub-conflict", "session-a", "Subgoal", "active", "original")
+    db.seed_task_node("tool-conflict", "session-a", "ToolCall", "active", "retain")
+    db.seed_task_edge("tool-conflict", "sub-conflict", "depends_on")
+    db.seed_task_node("fact:sub-conflict", "session-b", "Fact", "active", "other session fact")
+    _, failed = proxy.execute_tool("task.update", session_id="session-a", args={
+        "subgoal_id": "sub-conflict", "status": "completed", "distilled_summary": "new fact",
+        "provenance_id": "art-idem",
+    })
+    assert failed.get("success") is False
+    assert db.query_one("SELECT status FROM task_nodes WHERE id = 'sub-conflict';")["status"] == "active"
+    assert db.query_one("SELECT status FROM task_nodes WHERE id = 'tool-conflict';")["status"] == "active"
+    assert db.query_one("SELECT summary FROM task_nodes WHERE id = 'fact:sub-conflict';")["summary"] == "other session fact"

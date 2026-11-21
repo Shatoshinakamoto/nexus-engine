@@ -20,11 +20,11 @@ Runs a synthetic 20-tool demonstration. It estimates token counts and includes f
 
 ## Options
 
-- `-m, --mode <mode>`: Report label `mock` or `live`; neither enables a live proxy/Ollama benchmark in the current runner. Default is `mock`.
+- `-m, --mode <mode>`: `mock` (default) produces a synthetic report marked `measurement_kind: "simulation"`; `live` is not implemented and exits with an error before writing output.
 - `-o, --output <file>`: Writes detailed JSON benchmark report to destination file.
 - `-h, --help`: Displays usage guide.
 
 ## Exit Status
 
-- `0`: All verification thresholds passed successfully ($\ge 90\%$ schema reduction, $> 85\%$ airlock payload reduction, cache hit verified, loop prevention verified).
-- `1`: One or more verification criteria failed.
+- `0`: Synthetic scenario thresholds passed (not a live performance verification) ($\ge 90\%$ schema reduction, $> 85\%$ airlock payload reduction, cache hit verified, loop prevention verified).
+- `1`: Unsupported live mode, execution error, or one or more synthetic scenario checks failed.

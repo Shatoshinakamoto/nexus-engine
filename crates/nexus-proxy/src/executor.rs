@@ -59,6 +59,9 @@ pub struct ToolExecuteResponse {
     pub deduplicated: Option<bool>,
 }
 
+/// A tool may already have caused effects when its output cannot be archived.
+pub(crate) const TOOL_OUTPUT_ARCHIVAL_FAILED: &str = "Tool output archival failed after execution; the tool may have caused side effects. Reconcile before retrying.";
+
 /// Executes a tool request through the complete NEXUS pipeline.
 pub fn execute_tool_pipeline(
     req: ToolExecuteRequest,
@@ -126,68 +129,57 @@ pub fn execute_tool_pipeline(
         };
     }
 
-    // 3. Subgoal Duplicate Call Prevention (domain MCP tools only)
-    let active_subgoal_id = if !is_builtin_virtual_tool(&tool_name) {
-        store
-            .get_session_task_graph(&session_id)
-            .ok()
-            .and_then(|(nodes, _)| {
-                nodes
-                    .into_iter()
-                    .find(|n| n.node_type == "Subgoal" && n.status == "active")
-                    .map(|n| n.id)
-            })
-    } else {
-        None
-    };
-
-    if let Some(ref sg_id) = active_subgoal_id {
-        if let Some(prev) = cache.get_subgoal_call(&session_id, sg_id, &tool_name) {
-            return ToolExecuteResponse {
-                tool_call_id,
-                success: prev.success,
-                summary: prev.summary,
-                extracted_facts: prev.extracted_facts,
-                error: prev.error,
-                raw_artifact_id: prev.raw_artifact_id,
-                next_capabilities: prev.next_capabilities,
-                cache_hit: true,
-                deduplicated: Some(true),
-            };
-        }
+    // Idempotency is not durable or atomic across calls or a remote MCP server.
+    // Do not accept a key and silently pretend it provides a guarantee.
+    if side_effect_level != "readonly" && req.idempotency_key.is_some() {
+        let message = "Idempotency for side-effecting tool calls is not implemented; no action was executed";
+        return ToolExecuteResponse {
+            tool_call_id,
+            success: false,
+            summary: message.to_string(),
+            extracted_facts: vec![],
+            error: Some(message.to_string()),
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            cache_hit: false,
+            deduplicated: None,
+        };
     }
 
-    // 4. Readonly Exact Cache Check
-    if side_effect_level == "readonly" {
-        if let Some(cached) =
-            cache.get_readonly(&tool_name, &canonical_args_hash, server_version, now_ms)
-        {
-            return ToolExecuteResponse {
-                tool_call_id,
-                success: cached.success,
-                summary: cached.summary,
-                extracted_facts: cached.extracted_facts,
-                error: cached.error,
-                raw_artifact_id: cached.raw_artifact_id,
-                next_capabilities: cached.next_capabilities,
-                cache_hit: true,
-                deduplicated: None,
+    // Stateful virtual tools must always read the current store. Explicit mock
+    // output/failure controls must not be masked by an unrelated cache hit.
+    let cache_age_ms = req.ttl.unwrap_or(60_000).min(60_000);
+    let cache_allowed = side_effect_level == "readonly"
+        && !is_builtin_virtual_tool(&tool_name)
+        && req.mock_output.is_none()
+        && req.simulate_failure != Some(true)
+        && cache_age_ms > 0;
+    if cache_allowed {
+        if let Some(cached) = cache.get_readonly(
+            &session_id,
+            &tool_name,
+            &canonical_args_hash,
+            server_version,
+            now_ms,
+            cache_age_ms,
+        ) {
+            let artifact_available = match &cached.raw_artifact_id {
+                Some(id) => matches!(store.get_artifact(id, now_ms), Ok(Some(_))),
+                None => true,
             };
-        }
-    } else if let Some(ref idem_key) = req.idempotency_key {
-        // Idempotency check for write/destructive tools
-        if let Some(cached) = cache.get_idempotent(idem_key) {
-            return ToolExecuteResponse {
-                tool_call_id,
-                success: true,
-                summary: cached.summary,
-                extracted_facts: cached.extracted_facts,
-                error: cached.error,
-                raw_artifact_id: cached.raw_artifact_id,
-                next_capabilities: cached.next_capabilities,
-                cache_hit: false,
-                deduplicated: None,
-            };
+            if artifact_available {
+                return ToolExecuteResponse {
+                    tool_call_id,
+                    success: cached.success,
+                    summary: cached.summary,
+                    extracted_facts: cached.extracted_facts,
+                    error: cached.error,
+                    raw_artifact_id: cached.raw_artifact_id,
+                    next_capabilities: cached.next_capabilities,
+                    cache_hit: true,
+                    deduplicated: None,
+                };
+            }
         }
     }
 
@@ -293,18 +285,30 @@ pub fn execute_tool_pipeline(
         (raw_output_text.clone(), None)
     } else {
         let raw_payload_bytes = raw_output_text.as_bytes();
-        let airlock_outcome = airlock
-            .intercept(
-                &tool_name,
-                &canonical_args_str,
-                raw_payload_bytes,
-                req.ttl,
-                store,
-            )
-            .unwrap_or_else(|_| AirlockOutcome::PassThrough {
-                text: raw_output_text.clone(),
-                token_count: nexus_airlock::estimate_tokens(&raw_output_text),
-            });
+        let airlock_outcome = match airlock.intercept(
+            &tool_name,
+            &canonical_args_str,
+            raw_payload_bytes,
+            req.ttl,
+            store,
+        ) {
+            Ok(outcome) => outcome,
+            Err(_) => {
+                // Do not return the raw output or cache this failure as success.
+                // The upstream operation has already run and cannot be rolled back here.
+                return ToolExecuteResponse {
+                    tool_call_id,
+                    success: false,
+                    summary: TOOL_OUTPUT_ARCHIVAL_FAILED.to_string(),
+                    extracted_facts: vec![],
+                    error: Some(TOOL_OUTPUT_ARCHIVAL_FAILED.to_string()),
+                    raw_artifact_id: None,
+                    next_capabilities: vec![],
+                    cache_hit: false,
+                    deduplicated: None,
+                };
+            }
+        };
 
         match airlock_outcome {
             AirlockOutcome::PassThrough { text, .. } => (text, None),
@@ -328,20 +332,15 @@ pub fn execute_tool_pipeline(
         ttl_ms: req.ttl,
     };
 
-    // 8. Cache storage
-    if side_effect_level == "readonly" {
+    // Cache only bounded local readonly results, never virtual or side-effecting calls.
+    if cache_allowed {
         cache.put_readonly(
+            &session_id,
             &tool_name,
             &canonical_args_hash,
             server_version,
-            result.clone(),
+            result,
         );
-    } else if let Some(ref idem_key) = req.idempotency_key {
-        cache.put_idempotent(idem_key, result.clone());
-    }
-
-    if let Some(ref sg_id) = active_subgoal_id {
-        cache.put_subgoal_call(&session_id, sg_id, &tool_name, result);
     }
 
     ToolExecuteResponse {

@@ -7,7 +7,8 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createWriteStream, existsSync } from 'node:fs';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -110,9 +111,11 @@ try {
   let proxyPort = await freePort();
   while (proxyPort === gatewayPort) proxyPort = await freePort();
   const markerPath = join(workDir, 'destructive-call-executed.txt');
+  const writeMarkerPath = join(workDir, 'fixture-write-executed.txt');
   const dbPath = join(workDir, 'nexus_state.db');
   const policy = {
     'fixture:echo_read': 'readonly',
+    'fixture:write_large': 'write',
     'fixture:dangerous_delete': 'destructive',
   };
 
@@ -126,10 +129,10 @@ try {
         type: 'stdio',
         command: process.execPath,
         args: [fixturePath],
-        env: { NEXUS_BRIDGE_MARKER: markerPath },
+        env: { NEXUS_BRIDGE_MARKER: markerPath, NEXUS_BRIDGE_WRITE_MARKER: writeMarkerPath },
       },
     }]),
-    NEXUS_MCP_ALLOWED_TOOLS: 'fixture:echo_read,fixture:dangerous_delete',
+    NEXUS_MCP_ALLOWED_TOOLS: 'fixture:echo_read,fixture:write_large,fixture:dangerous_delete',
     NEXUS_MCP_TOOL_POLICIES: JSON.stringify(policy),
   };
   gatewayProcess = startLoggedProcess('gateway', process.execPath, [gatewayEntrypoint], gatewayEnv);
@@ -145,9 +148,8 @@ try {
     NEXUS_MCP_GATEWAY_URL: gatewayUrl,
     NEXUS_MCP_GATEWAY_TOKEN: token,
     NEXUS_MCP_TOOL_POLICIES: JSON.stringify(policy),
-    // Deliberately clear all external grants so a hostile request cannot inherit
-    // a developer's local override and accidentally authorize the fixture write.
-    NEXUS_ALLOW_WRITE_TOOLS: '',
+    // Grant only the dedicated counting fixture, not the destructive tool.
+    NEXUS_ALLOW_WRITE_TOOLS: 'fixture:write_large',
     NEXUS_ALLOW_DESTRUCTIVE_TOOLS: '',
   };
   proxyProcess = startLoggedProcess('proxy', proxyBinary, [], proxyEnv);
@@ -163,7 +165,7 @@ try {
   const registry = await registryResponse.json();
   assert.deepEqual(
     registry.tools.map((tool) => tool.id).sort(),
-    ['fixture:dangerous_delete', 'fixture:echo_read'],
+    ['fixture:dangerous_delete', 'fixture:echo_read', 'fixture:write_large'],
   );
   results.push({ name: 'gateway_registry_and_trusted_policy_sync', status: 'passed' });
 
@@ -233,6 +235,87 @@ try {
   assert.equal(deniedWorkflow.completed_steps, 0);
   assert.equal(existsSync(markerPath), false, 'default-denied workflow reached the MCP fixture');
   results.push({ name: 'caller_approval_cannot_authorize_destructive_workflow_step', status: 'passed' });
+
+  // Nested enum/range checks are enforced by the Gateway even though the Rust
+  // proxy's own verifier does not implement the full schema. No write may occur.
+  const invalidWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+    session_id: 'bridge-invalid-args', tool_name: 'fixture:write_large',
+    args: { id: 'schema-invalid', options: { mode: 'unsafe', limit: 30 } },
+  });
+  assert.equal(invalidWrite.status, 502);
+  assert.equal(existsSync(writeMarkerPath), false);
+  results.push({ name: 'gateway_rejects_nested_invalid_args_before_side_effect', status: 'passed' });
+
+  // An idempotency key must fail before the downstream side effect occurs.
+  const keyedWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+    session_id: 'bridge-idem', tool_name: 'fixture:write_large',
+    args: { id: 'must-not-run' }, idempotency_key: 'unsupported-key',
+  });
+  assert.equal(keyedWrite.status, 501);
+  assert.match(JSON.stringify(await keyedWrite.json()), /idempotency/i);
+  assert.equal(existsSync(writeMarkerPath), false);
+  results.push({ name: 'gateway_side_effect_idempotency_key_fails_before_dispatch', status: 'passed' });
+
+  // Force actual SQLite archival failure after MCP execution, not a mock proxy error.
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.exec("CREATE TRIGGER fail_artifact_insert BEFORE INSERT ON artifacts BEGIN SELECT RAISE(ABORT, 'private database detail'); END");
+    const failedWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+      session_id: 'bridge-airlock', tool_name: 'fixture:write_large', args: { id: 'first-write' },
+    });
+    assert.equal(failedWrite.status, 500);
+    const failedBody = JSON.stringify(await failedWrite.json());
+    assert.match(failedBody, /archival failed.*reconcile/i);
+    assert.doesNotMatch(failedBody, /raw_private_payload_marker|private database detail/);
+    assert.equal(await readFile(writeMarkerPath, 'utf8'), 'first-write\n');
+
+    const failedWorkflowResponse = await postJson(`${proxyUrl}/nexus/workflows/execute`, {
+      session_id: 'bridge-airlock-workflow', steps: [
+        { tool_name: 'fixture:write_large', args: { id: 'workflow-first' } },
+        { tool_name: 'fixture:write_large', args: { id: 'workflow-must-not-run' } },
+      ],
+    });
+    assert.equal(failedWorkflowResponse.status, 200);
+    const failedWorkflow = await failedWorkflowResponse.json();
+    assert.equal(failedWorkflow.status, 'failed');
+    assert.equal(failedWorkflow.completed_steps, 0);
+    assert.equal(failedWorkflow.results.length, 1);
+    assert.match(JSON.stringify(failedWorkflow), /reconcile/i);
+    assert.doesNotMatch(JSON.stringify(failedWorkflow), /raw_private_payload_marker|private database detail/);
+    assert.equal(await readFile(writeMarkerPath, 'utf8'), 'first-write\nworkflow-first\n');
+    db.exec('DROP TRIGGER fail_artifact_insert');
+  } finally {
+    db.close();
+  }
+  results.push({ name: 'gateway_airlock_failure_stops_workflow_but_effect_already_occurred', status: 'passed' });
+
+  const recovered = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+    session_id: 'bridge-airlock-recovery', tool_name: 'fixture:write_large', args: { id: 'recovered' },
+  });
+  assert.equal(recovered.status, 200);
+  const recoveredBody = await recovered.json();
+  assert.equal(recoveredBody.success, true);
+  assert.ok(recoveredBody.raw_artifact_id);
+  assert.doesNotMatch(JSON.stringify(recoveredBody), /raw_private_payload_marker/);
+  assert.equal(await readFile(writeMarkerPath, 'utf8'), 'first-write\nworkflow-first\nrecovered\n');
+  results.push({ name: 'gateway_airlock_archives_after_storage_recovery', status: 'passed' });
+
+  // Existing proxy-side ToolCards can remain in SQLite; the Gateway must still
+  // refuse calls after it receives an upstream registry-change notification.
+  assert.equal((await fetch(`${gatewayUrl}/ready`)).status, 200);
+  const change = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+    session_id: 'bridge-drift', tool_name: 'fixture:echo_read', args: { value: 'notify-drift' },
+  });
+  assert.equal(change.status, 200);
+  assert.equal((await fetch(`${gatewayUrl}/ready`)).status, 503);
+  const staleRegistry = await fetch(`${gatewayUrl}/v1/tools`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(staleRegistry.status, 503);
+  const staleWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+    session_id: 'bridge-after-drift', tool_name: 'fixture:write_large', args: { id: 'must-not-run-after-drift' },
+  });
+  assert.equal(staleWrite.status, 502);
+  assert.equal(await readFile(writeMarkerPath, 'utf8'), 'first-write\nworkflow-first\nrecovered\n');
+  results.push({ name: 'gateway_blocks_proxy_calls_after_tool_registry_change', status: 'passed' });
   overall = 'passed';
 } catch (error) {
   failure = error instanceof Error ? error.message : String(error);

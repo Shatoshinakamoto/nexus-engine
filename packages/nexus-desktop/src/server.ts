@@ -29,7 +29,7 @@ import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { execFile } from 'node:child_process';
+import { execFile, type ExecFileException } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { detectHardwareProfile } from './hardware.js';
@@ -1008,11 +1008,110 @@ async function handleConvertRequest(
   }
 }
 
+/** Local-only guard for the resource-intensive live benchmark route. Loopback is not authentication. */
+function benchmarkRequestIsSameOrigin(req: http.IncomingMessage): boolean {
+  try {
+    const host = req.headers.host;
+    if (!host || /[\s/@?#]/.test(host)) return false;
+    const target = new URL(`http://${host}`);
+    if (!ALLOWED_LOOPBACK_HOSTS.has(target.hostname.toLowerCase()) ||
+        Number(target.port || 80) !== req.socket.localPort) return false;
+    const origin = req.headers.origin;
+    if (origin === undefined) return true; // Local non-browser API clients.
+    const parsed = new URL(origin);
+    return parsed.origin === target.origin && origin === parsed.origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Run the HTTP measurement command, with a fixed process and configured endpoints only. */
+async function handleLiveBenchmark(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  config: ResolvedDesktopConfig,
+  payload: BenchmarkRequest,
+): Promise<void> {
+  if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+    sendJson(res, 403, { ok: false, mode: 'live', report: null, error: 'Same-origin JSON request required.' });
+    return;
+  }
+  const endpoints = payload.endpoints;
+  const prompt = payload.prompt;
+  const tokens = payload.tokens ?? 64;
+  const warmups = payload.warmups ?? 1;
+  const repetitions = payload.repetitions ?? 3;
+  const allowed = new Map<string, URL>([
+    ['ollama', config.ollamaUrl], ['proxy', config.proxyUrl], ['runtime', config.runtimeUrl],
+  ]);
+  if (!Array.isArray(endpoints) || endpoints.length < 1 || endpoints.length > 3 ||
+      typeof prompt !== 'string' || !prompt.trim() || Buffer.byteLength(prompt, 'utf8') > 8192 ||
+      !Number.isInteger(tokens) || tokens < 1 || tokens > 512 ||
+      !Number.isInteger(warmups) || warmups < 0 || warmups > 2 ||
+      !Number.isInteger(repetitions) || repetitions < 1 || repetitions > 5) {
+    sendJson(res, 400, { ok: false, mode: 'live', report: null, error: 'Invalid endpoints, prompt, or benchmark limits.' });
+    return;
+  }
+  const names = new Set<string>();
+  for (const item of endpoints) {
+    if (!item || typeof item !== 'object' || !allowed.has(item.service) || names.has(item.service) ||
+        typeof item.model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/.test(item.model)) {
+      sendJson(res, 400, { ok: false, mode: 'live', report: null, error: 'Invalid or duplicate service or model identifier.' });
+      return;
+    }
+    names.add(item.service);
+  }
+  const runner = path.join(config.repoRoot, 'scripts', 'benchmark-http.py');
+  if (!fs.existsSync(runner)) {
+    sendJson(res, 503, { ok: false, mode: 'live', report: null, error: 'HTTP benchmark script not found.' });
+    return;
+  }
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-http-benchmark-'));
+  const reportFile = path.join(tempDir, 'report.json');
+  const args = [runner, '--prompt-stdin', '--tokens', String(tokens), '--warmups', String(warmups),
+    '--repetitions', String(repetitions), '--timeout', '300', '--output', reportFile];
+  for (const item of endpoints) {
+    args.push('--endpoint', item.service, allowed.get(item.service)!.origin, item.model);
+  }
+  const start = performance.now();
+  try {
+    if (res.destroyed || req.aborted) return;
+    const outcome = await new Promise<{ error: ExecFileException | null; stderr: string }>((resolve) => {
+      const python = process.platform === 'win32' ? 'python' : 'python3';
+      const child = execFile(python, args, {
+        cwd: config.repoRoot, shell: false, timeout: 30 * 60 * 1000, maxBuffer: 1024 * 1024,
+      }, (error, _stdout, stderr) => resolve({ error, stderr }));
+      // Prompt never appears in process arguments or temporary files.
+      child.stdin?.on('error', () => {});
+      child.stdin?.end(prompt, 'utf8');
+      res.once('close', () => { if (!res.writableEnded) child.kill(); });
+      if (res.destroyed || req.aborted) child.kill();
+    });
+    if (res.destroyed) return;
+    let report: Record<string, unknown> | null = null;
+    if (fs.existsSync(reportFile) && fs.statSync(reportFile).size <= 16 * 1024 * 1024) {
+      try { report = JSON.parse(fs.readFileSync(reportFile, 'utf8')) as Record<string, unknown>; } catch { /* incomplete file */ }
+    }
+    if (report?.measurement_kind !== 'http_endpoint_measurement') report = null;
+    const ok = !outcome.error && report?.status === 'completed';
+    const error = ok ? null : outcome.error?.code === 'ENOENT'
+      ? 'Python 3 is required to run the HTTP benchmark.'
+      : report ? 'HTTP benchmark failed or was interrupted; inspect the partial report.'
+      : 'HTTP benchmark could not produce a report.';
+    sendJson(res, ok ? 200 : outcome.error?.code === 'ENOENT' ? 503 : 502, {
+      ok, mode: 'live', durationMs: Number((performance.now() - start).toFixed(1)), report, error,
+    });
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
 /** Handles `POST /api/desktop/benchmark` invoking `benchmarks/baseline-runner` safely (`CWE-78`). */
 async function handleBenchmarkRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  config: ResolvedDesktopConfig
+  config: ResolvedDesktopConfig,
+  liveLock: { active: boolean },
 ): Promise<void> {
   let payload: BenchmarkRequest;
   try {
@@ -1022,6 +1121,10 @@ async function handleBenchmarkRequest(
     return;
   }
 
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    sendJson(res, 400, { ok: false, error: 'Expected a JSON object.' });
+    return;
+  }
   const mode: BenchmarkMode = payload.mode ?? 'mock';
   // SECURITY: Strict mode allow-list prevents arbitrary argument injection (CWE-20, CWE-78).
   if (!ALLOWED_BENCHMARK_MODES.has(mode)) {
@@ -1029,6 +1132,20 @@ async function handleBenchmarkRequest(
       ok: false,
       error: `Invalid benchmark mode '${String(mode)}'. Allowed values: 'mock', 'live'.`,
     });
+    return;
+  }
+
+  if (mode === 'live') {
+    if (liveLock.active) {
+      sendJson(res, 429, { ok: false, mode, report: null, error: 'A live benchmark is already running.' });
+      return;
+    }
+    liveLock.active = true;
+    try {
+      await handleLiveBenchmark(req, res, config, payload);
+    } finally {
+      liveLock.active = false;
+    }
     return;
   }
 
@@ -1061,12 +1178,6 @@ async function handleBenchmarkRequest(
   const reportFile = path.join(tempDir, 'report.json');
 
   const args = [runnerPath, '--mode', mode, '--output', reportFile];
-  if (mode === 'live') {
-    args.push('--ollama-url', config.ollamaUrl.origin, '--proxy-url', config.proxyUrl.origin);
-    if (model) {
-      args.push('--model', model);
-    }
-  }
 
   try {
     // SECURITY: Invoke Node directly via execFile with shell: false (CWE-78).
@@ -1127,6 +1238,7 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
   config: ResolvedDesktopConfig;
 } {
   const config = resolveDesktopConfig(options);
+  const liveBenchmarkLock = { active: false };
 
   const server = http.createServer((req, res) => {
     void (async () => {
@@ -1195,7 +1307,7 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
       }
 
       if (pathname === '/api/desktop/benchmark' && method === 'POST') {
-        await handleBenchmarkRequest(req, res, config);
+        await handleBenchmarkRequest(req, res, config, liveBenchmarkLock);
         return;
       }
 

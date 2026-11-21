@@ -1,13 +1,12 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/cache.rs
-// Purpose: Tool call cache, canonical argument hashing, deduplication, and
-//          idempotency key management (Track 1 - Feature F-13).
-// Inputs/Outputs: Caches readonly tool outputs with TTL/ETag; deduplicates
-//                 write/destructive tool calls via idempotency keys.
+// Purpose: Session-scoped local readonly tool cache and canonical argument hashing.
+// Inputs/Outputs: Caches local readonly outputs with bounded TTL and entry count;
+//                 does not implement write idempotency or live Gateway caching.
 // Security Controls:
 //   - FIPS 180-4 / NIST SP 800-131A: SHA-256 cryptographic hashing for
 //     canonical argument digests (args_hash).
-//   - CWE-400: Strict TTL expiration prevents unbounded memory growth.
+//   - CWE-400: Bounded entry count and short TTL limit cache growth.
 //   - OWASP ASVS L2 V5.1: Strict separation of readonly vs write/destructive tools.
 // =============================================================================
 
@@ -84,134 +83,106 @@ pub struct CachedToolResult {
 impl CachedToolResult {
     /// Returns true if this cached entry has expired according to its TTL.
     pub fn is_expired(&self, now_ms: i64) -> bool {
-        if let Some(ttl) = self.ttl_ms {
-            now_ms - self.created_at_ms > ttl
-        } else {
-            false
-        }
+        let ttl = self.ttl_ms.unwrap_or(DEFAULT_CACHE_TTL_MS).min(DEFAULT_CACHE_TTL_MS);
+        ttl <= 0 || now_ms.saturating_sub(self.created_at_ms) >= ttl
     }
 }
 
 /// Exact cache key for readonly tool invocations.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct ReadonlyCacheKey {
+    session_id: String,
     tool_name: String,
     args_hash: String,
     server_version: String,
 }
 
-/// In-memory cache manager implementing exact/semantic caching, idempotency keys,
-/// and subgoal deduplication (`F-13`).
+/// Maximum in-memory readonly entries and maximum lifetime. Not an authorization boundary.
+const MAX_READONLY_ENTRIES: usize = 1024;
+const DEFAULT_CACHE_TTL_MS: i64 = 60_000;
+
+/// Session-scoped exact readonly cache for the local/mock pipeline.
+/// Live Gateway dispatch and stateful virtual tools do not use this cache.
 pub struct ToolCache {
     readonly_cache: RwLock<HashMap<ReadonlyCacheKey, CachedToolResult>>,
-    idempotency_cache: RwLock<HashMap<String, CachedToolResult>>,
-    subgoal_calls: RwLock<HashMap<(String, String, String), CachedToolResult>>,
 }
 
 impl ToolCache {
-    /// Initializes a new, empty [`ToolCache`].
+    /// Initializes a new, empty cache.
     pub fn new() -> Self {
         Self {
             readonly_cache: RwLock::new(HashMap::new()),
-            idempotency_cache: RwLock::new(HashMap::new()),
-            subgoal_calls: RwLock::new(HashMap::new()),
         }
     }
 
-    /// Looks up a cached result for a `readonly` tool call.
-    /// Returns `Some(CachedToolResult)` only if present and not expired.
+    /// Returns an exact, unexpired session-scoped entry.
     pub fn get_readonly(
         &self,
+        session_id: &str,
         tool_name: &str,
         args_hash: &str,
         server_version: &str,
         now_ms: i64,
+        max_age_ms: i64,
     ) -> Option<CachedToolResult> {
         let key = ReadonlyCacheKey {
+            session_id: session_id.to_string(),
             tool_name: tool_name.to_string(),
             args_hash: args_hash.to_string(),
             server_version: server_version.to_string(),
         };
-
-        let map = self.readonly_cache.read().ok()?;
-        if let Some(entry) = map.get(&key) {
-            if entry.is_expired(now_ms) {
-                drop(map);
-                // Evict expired entry
-                if let Ok(mut write_map) = self.readonly_cache.write() {
-                    write_map.remove(&key);
-                }
-                None
-            } else {
-                Some(entry.clone())
-            }
-        } else {
-            None
+        // A single write lock prevents an expiry eviction racing a fresh replacement.
+        let mut map = self.readonly_cache.write().ok()?;
+        let entry = map.get(&key)?;
+        if now_ms < entry.created_at_ms {
+            return None;
         }
+        if entry.is_expired(now_ms) {
+            map.remove(&key);
+            return None;
+        }
+        if max_age_ms <= 0 || now_ms.saturating_sub(entry.created_at_ms) >= max_age_ms {
+            return None;
+        }
+        Some(entry.clone())
     }
 
-    /// Inserts or updates a cached result for a `readonly` tool call.
+    /// Insert a bounded, short-lived entry. Evicts the oldest entry at capacity.
     pub fn put_readonly(
         &self,
+        session_id: &str,
         tool_name: &str,
         args_hash: &str,
         server_version: &str,
-        result: CachedToolResult,
+        mut result: CachedToolResult,
     ) {
         let key = ReadonlyCacheKey {
+            session_id: session_id.to_string(),
             tool_name: tool_name.to_string(),
             args_hash: args_hash.to_string(),
             server_version: server_version.to_string(),
         };
+        result.ttl_ms = Some(
+            result.ttl_ms.unwrap_or(DEFAULT_CACHE_TTL_MS).min(DEFAULT_CACHE_TTL_MS),
+        );
         if let Ok(mut map) = self.readonly_cache.write() {
-            map.insert(key, result);
-        }
-    }
-
-    /// Looks up an idempotency key for write/destructive tool invocations.
-    pub fn get_idempotent(&self, idempotency_key: &str) -> Option<CachedToolResult> {
-        let map = self.idempotency_cache.read().ok()?;
-        map.get(idempotency_key).cloned()
-    }
-
-    /// Stores a result under an idempotency key.
-    pub fn put_idempotent(&self, idempotency_key: &str, result: CachedToolResult) {
-        if let Ok(mut map) = self.idempotency_cache.write() {
-            map.insert(idempotency_key.to_string(), result);
-        }
-    }
-
-    /// Looks up an existing call within the same session and active subgoal.
-    pub fn get_subgoal_call(
-        &self,
-        session_id: &str,
-        subgoal_id: &str,
-        tool_name: &str,
-    ) -> Option<CachedToolResult> {
-        let key = (
-            session_id.to_string(),
-            subgoal_id.to_string(),
-            tool_name.to_string(),
-        );
-        let map = self.subgoal_calls.read().ok()?;
-        map.get(&key).cloned()
-    }
-
-    /// Records an executed call within an active subgoal.
-    pub fn put_subgoal_call(
-        &self,
-        session_id: &str,
-        subgoal_id: &str,
-        tool_name: &str,
-        result: CachedToolResult,
-    ) {
-        let key = (
-            session_id.to_string(),
-            subgoal_id.to_string(),
-            tool_name.to_string(),
-        );
-        if let Ok(mut map) = self.subgoal_calls.write() {
-            map.insert(key, result);
+            // An older in-flight request must not evict or replace newer entries.
+            map.retain(|_, entry| !entry.is_expired(result.created_at_ms));
+            if map.get(&key).is_some_and(|entry| entry.created_at_ms > result.created_at_ms) {
+                return;
+            }
+            if !map.contains_key(&key) && map.len() >= MAX_READONLY_ENTRIES {
+                if let Some(oldest) = map
+                    .iter()
+                    .min_by_key(|(_, entry)| entry.created_at_ms)
+                    .map(|(key, _)| key.clone())
+                {
+                    map.remove(&oldest);
+                }
+            }
+            if !result.is_expired(result.created_at_ms) {
+                map.insert(key, result);
+            }
         }
     }
 }

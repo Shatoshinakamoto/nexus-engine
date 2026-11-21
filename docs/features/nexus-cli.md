@@ -38,7 +38,7 @@ The **NEXUS Developer CLI** (`packages/nexus-cli`, executable as `nexus-cli` or 
 - **`tools route`**: Simulates the hybrid tool router (BM25 FTS5 + vector cosine similarity) against a natural language query, outputting top-k ranked tool engrams.
 - **`graph inspect`**: Renders task nodes (Goals, Subgoals, Facts) and relational directed edges for a session.
 - **`airlock query`**: Executes structural slice queries (`lines:A-B`, `jsonpath:$.path`, `section:header`, `regex:pattern`) directly against archived raw artifacts with provenance citations.
-- **`benchmark`**: Launches the comparative baseline runner evaluating 20 MCP tools across Vanilla, NEXUS-CT, and Track 2 modes.
+- **`benchmark`**: Measures sequential HTTP requests to existing local Ollama-compatible endpoints by default; `--mode mock` explicitly launches the synthetic 20-tool comparative demonstration. The HTTP path does not implement a live MCP/tool comparison or verify model execution, identity, equivalence, quality or GPU usage.
 
 ---
 
@@ -70,8 +70,12 @@ node packages/nexus-cli/dist/index.js graph inspect --session main-session
 # Query an airlock artifact slice
 node packages/nexus-cli/dist/index.js airlock query --artifact-id art-12345 --query "lines:1-25"
 
-# Run comparative benchmark
-node packages/nexus-cli/dist/index.js benchmark --mode mock --output report.json
+# Measure a running local endpoint (Python 3 and the repository script required)
+printf 'Explain the sky.' | node packages/nexus-cli/dist/index.js benchmark \
+  --endpoint local,http://127.0.0.1:11434,my-model --prompt-stdin --output local-report.json
+
+# Explicit synthetic demonstration, not a live measurement
+node packages/nexus-cli/dist/index.js benchmark --mode mock --output mock-report.json
 ```
 
 ---
@@ -80,6 +84,7 @@ node packages/nexus-cli/dist/index.js benchmark --mode mock --output report.json
 
 - `@nexus-engine/mcp-gateway` (Internal workspace package)
 - `commander` (`^12.1.0`): Command-line argument parsing and help generator.
+- Python 3 and `scripts/benchmark-http.py` in the checkout for live HTTP measurements; the separately built baseline runner for the explicit mock demonstration.
 
 ---
 

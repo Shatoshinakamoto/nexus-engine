@@ -8,14 +8,14 @@
 
 ## 1. Overview
 
-`crates/nexus-proxy` is a Rust HTTP server listening by default on `127.0.0.1:11435`. In live mode its `/api/chat` route forwards packed prompts to upstream Ollama. **The proxy's `/v1/chat/completions` currently returns a fixed synthetic response even in live mode; it is not a live inference endpoint.** `/api/embed` may silently fall back to deterministic feature-hash vectors if upstream fails. See the [deep source audit](../reports/20261120-deep-source-followup.md) before deploying or interpreting results. The separate native runtime has its own distinct endpoints.
+`crates/nexus-proxy` is a Rust HTTP server listening by default on `127.0.0.1:11435`. In live mode its `/api/chat` route forwards packed prompts to upstream Ollama. **The proxy's `/v1/chat/completions` returns HTTP 501 in live mode; it is not a live inference endpoint.** Explicit mock mode returns labeled synthetic responses instead. `/api/embed` forwards live requests and returns HTTP 502 for upstream failures or malformed embeddings; deterministic feature-hash vectors are returned only in explicitly labeled mock mode. `/api/tags` similarly fails on upstream errors instead of inventing a live model catalog. See the [deep source audit](../reports/20261120-deep-source-followup.md) before deploying or interpreting results. The separate native runtime has its own distinct endpoints.
 
 It serves as the active execution gateway for Track 1, embedding:
 1. **Deterministic Mock Ollama Mode (`--mock-ollama`)** for headless CI/CD and VM testing.
 2. **Lazy Schema Expansion**: Mounts full MCP JSON schemas only when `NEED_CAPABILITY: <tag>` is detected.
-3. **Tool Call Cache & Deduplication**: The virtual/mock pipeline has an exact readonly cache and in-memory idempotency/subgoal maps. Live Gateway calls bypass these maps. Current keys and expiry do not provide tenant isolation or a reliable idempotency guarantee; see the [tool-path audit](../reports/20261120-tool-path-evidence-addendum.md).
+3. **Tool Call Cache**: The local/mock pipeline caches eligible readonly domain calls by session ID, tool, canonical arguments and caller-provided version. The cache is process-local, limited to 1,024 entries and at most 60 seconds; shorter requested TTLs are respected and TTL ≤ 0 bypasses it. Virtual tools, explicit mock outputs and simulated failures bypass it. Live Gateway calls bypass this cache. Session IDs and versions are caller-controlled, not authenticated isolation or authoritative freshness.
 4. **Failure Memory**: Blocks some repeated broken calls; not all live Gateway error paths record failures.
-5. **Verifier**: Checks a subset of argument schema constraints, trusted operator side-effect policy and certain provenance requirements before dispatch; this is not full JSON Schema validation, client authentication or tenant authorization.
+5. **Verifier**: The Rust verifier checks a subset of argument constraints, trusted operator side-effect policy and certain provenance requirements before dispatch. Live Gateway calls additionally undergo bounded input-schema validation in the Gateway; local/virtual tools do not. Neither is client authentication or tenant authorization; see the [Gateway validation profile](../MCP-GATEWAY.md#gateway-input-schema-validation).
 
 ---
 
@@ -25,7 +25,7 @@ It serves as the active execution gateway for Track 1, embedding:
 
 1. **Context Packing**: Intercepts chat completions, compiles Task Graph, recalls episodic memories, routes top-k ToolCards, and packs deterministic prompts.
 2. **Side-Effect Safety**: Verifies calls against trusted server-side risk/grants and a limited subset of JSON Schema constraints; request approval fields are not trusted as operator grants.
-3. **Caching & Airlock**: The virtual/mock pipeline caches readonly responses; live Gateway calls do not use that cache. Airlock normally archives outputs above its threshold, but execution paths fall back to raw output if archival fails.
+3. **Caching & Airlock**: The local/mock pipeline caches eligible readonly domain responses; virtual tools and live Gateway calls do not use that cache. Before returning a cached artifact reference, its availability and TTL are rechecked. Airlock archives outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.
 
 ### HTTP Endpoints
 
@@ -33,11 +33,11 @@ It serves as the active execution gateway for Track 1, embedding:
 |---|---|---|
 | `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy"}`) |
 | `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint |
-| `/v1/chat/completions` | `POST` | Synthetic fixed OpenAI-shaped response; no live upstream forwarding |
-| `/api/embed` | `POST` | Embedding proxy / deterministic fallback |
-| `/api/tags` | `GET` | Model catalogue discovery |
+| `/v1/chat/completions` | `POST` | Mock-only fixed OpenAI-shaped response; live mode returns HTTP 501 |
+| `/api/embed` | `POST` | Live embedding proxy; labeled deterministic vectors in mock mode only |
+| `/api/tags` | `GET` | Live upstream model catalogue; labeled fixture in mock mode only |
 | `/nexus/airlock/ingest` | `POST` | Ingests raw tool outputs into Data Airlock |
-| `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline |
+| `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline; local archival failures return `success: false`, Gateway archival failures return HTTP 500 |
 | `/nexus/workflows/execute`| `POST` | Declarative multi-step workflow execution |
 | `/nexus/state/summary` | `GET` | SQLite table counts summary |
 
@@ -46,7 +46,7 @@ It serves as the active execution gateway for Track 1, embedding:
 ## 3. How It Is Secure
 
 - **Loopback Binding**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`).
-- **Side-Effect Gating**: Trusted operator policy controls write/destructive tool grants. An idempotency key is not required, and live Gateway calls do not enforce one. Subgoal deduplication in the mock/local pipeline also applies beyond readonly calls.
+- **Side-Effect Gating**: Trusted operator policy controls write/destructive tool grants. Side-effecting calls carrying an idempotency key are rejected before execution in both local and Gateway paths: no durable idempotency is implemented. Calls without a key can still execute and retries can repeat side effects. Readonly keys do not provide idempotency. Unsafe active-subgoal deduplication has been removed.
 - **Provenance Verification**: Some fact-update paths check provenance; this is not an ownership or authenticity guarantee.
 - **Security status**: The presence of policy and schema checks does not establish NIST or OWASP compliance. See the [tool-path audit](../reports/20261120-tool-path-evidence-addendum.md) for cache, persistence and error-handling limitations.
 
@@ -74,11 +74,14 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 
 ## 6. Limitations & Known Risks
 
-- `/api/chat` can forward to live Ollama, but `/v1/chat/completions` remains synthetic even when mock mode is disabled.
-- Upstream embedding failures can silently return feature-hash vectors under the requested model name; do not mix them with real embedding indexes.
-- Loopback is not authentication. Session IDs and cross-session recall are not tenant isolation; use separate trusted stores until authenticated workspace scoping exists.
-- Virtual recall and artifact-query cache entries can cross sessions or outlive artifact TTL; artifact IDs do not enforce ownership. Live Gateway side effects do not have built-in idempotency. Airlock archival failure may return raw output as success.
-- The built-in mock calculator is not a reliable general calculator; malformed or unsupported expressions can produce successful incorrect results. The proxy checks only a subset of JSON Schema, and task-graph updates do not enforce session ownership. See the [remediation plan](../reports/20261120-comprehensive-remediation-plan.md).
+- Explicit mock `/api/chat` JSON and NDJSON events carry `nexus_execution_mode: "mock"` and an `x-nexus-execution-mode: mock` header. Older proxy versions and unrelated mock services may not label their outputs.
+- `/api/chat` can forward to live Ollama, but `/v1/chat/completions` has no live forwarding and returns 501 when mock mode is disabled. Mock JSON and SSE chunks carry `nexus_execution_mode: "mock"` and the response has the `x-nexus-execution-mode: mock` header.
+- Live `/api/tags` returns HTTP 502 for upstream errors, invalid JSON or a missing/non-array `models` field. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
+- Mock embedding vectors are 64-dimensional feature hashes, not model embeddings. Mock responses include `nexus_execution_mode: "mock"` and `nexus_embedding_kind: "deterministic-feature-hash-64"`; never mix them with live indexes. Live upstream errors, invalid JSON and invalid embedding shapes return HTTP 502; shape validation does not prove model identity or vector quality. An empty input array returns 400.
+- Loopback is not authentication. Session IDs are not tenant isolation; use separate trusted stores until authenticated workspace scoping exists.
+- Prompt packing and `memory.recall` no longer fall back to other sessions when the selected session has no matching memory. This changes prior implicit cross-session behavior; use the same session for continuity. Authorized shared-memory policy is not yet implemented. The Rust changes require build and runtime validation.
+- Virtual recall and artifact queries bypass the cache, but artifact IDs do not enforce ownership. Local readonly outputs can be stale for up to 60 seconds (or a shorter TTL); omitted session IDs share `default-session`, and any caller can impersonate a session. Gateway side effects have no built-in idempotency. An archival failure after dispatch does not roll back an effect, create a durable unknown-outcome record, or prevent the client from retrying.
+- The built-in mock calculator is not a reliable general calculator; malformed or unsupported expressions can produce successful incorrect results. The Rust proxy checks only a subset of JSON Schema; the live Gateway independently enforces its documented limited profile. Task-node upserts now reject session/type collisions, but session IDs are caller-controlled and are not authentication or tenant authorization; provenance and authenticated cache scoping remain incomplete. See the [remediation plan](../reports/20261120-comprehensive-remediation-plan.md).
 
 ---
 

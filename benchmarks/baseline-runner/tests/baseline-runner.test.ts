@@ -6,6 +6,11 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { runComparativeBenchmark, estimateTokens } from '../src/runner.js';
 import { BENCHMARK_MCP_TOOLS } from '../src/tools.js';
 
@@ -27,9 +32,42 @@ describe('Benchmark MCP Tool Catalogue (F-02)', () => {
 });
 
 describe('Comparative Baseline Verification (F-02)', () => {
+  it('rejects live mode instead of returning synthetic performance', async () => {
+    await assert.rejects(runComparativeBenchmark('live'), /not implemented/i);
+  });
+
+  it('CLI live mode exits nonzero and preserves an existing output file', () => {
+    const temp = mkdtempSync(path.join(os.tmpdir(), 'nexus-benchmark-test-'));
+    try {
+      const output = path.join(temp, 'report.json');
+      writeFileSync(output, 'previous-report');
+      const entry = fileURLToPath(new URL('../src/index.ts', import.meta.url));
+      const result = spawnSync(process.execPath, ['--import', 'tsx', entry, '--mode', 'live', '--output', output], {
+        cwd: process.cwd(), encoding: 'utf8', timeout: 15000,
+      });
+      assert.equal(result.error, undefined);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /live comparative benchmark is not implemented/i);
+      assert.equal(readFileSync(output, 'utf8'), 'previous-report');
+      const missingOutput = path.join(temp, 'missing.json');
+      const second = spawnSync(process.execPath, ['--import', 'tsx', entry, '--mode', 'live', '--output', missingOutput], {
+        cwd: process.cwd(), encoding: 'utf8', timeout: 15000,
+      });
+      assert.equal(second.error, undefined);
+      assert.notEqual(second.status, 0);
+      assert.match(second.stderr, /live comparative benchmark is not implemented/i);
+      assert.equal(existsSync(missingOutput), false);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+
   it('should run multi-step benchmark and pass all verification constraints', async () => {
     const report = await runComparativeBenchmark('mock');
 
+    assert.equal(report.mode, 'mock');
+    assert.equal(report.measurement_kind, 'simulation');
+    assert.match(report.measurement_note, /not live measurements/);
     assert.equal(report.total_tools, 20);
     assert.equal(report.tasks_executed, 3);
 

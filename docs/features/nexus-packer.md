@@ -13,7 +13,7 @@
 `nexus-packer` enforces three architectural guarantees:
 1. **Deterministic 6-Section KV-Prefix Stabilizer (`EC-08`)**: Locks static and slowly changing sections (`[SYSTEM_INSTRUCTIONS]`, `[GOAL_AND_CONSTRAINTS]`, `[STABLE_TASK_GRAPH_SLICE]`) at the top of every prompt and verifies byte-level prefix stability via a SHA-256 `prefix_hash`.
 2. **Active Working Memory Budgeter (~500 Words)**: Caps `[DYNAMIC_WORKING_MEMORY]` to `~500` words (`~650` tokens) while extracting and pinning high-signal identifiers, file paths, numbers, inline code blocks, and latest errors in `[PRESERVED_SIGNALS]`.
-3. **Working Memory Scrubber (`scrub_subgoal`, `EC-05`) & 4 Built-In Virtual Tools**: Collapses completed subgoals into a single verified `Fact` node in `task_nodes` (requiring a mandatory non-empty `provenance_id`) and flushes intermediate turns from active Working Memory.
+3. **Working Memory Scrubber (`scrub_subgoal`, `EC-05`) & 4 Built-In Virtual Tools**: Collapses completed subgoals into a `Fact` node in `task_nodes` (requiring a non-empty `provenance_id`) and flushes intermediate turns after the graph transaction commits. A non-empty provenance pointer is not proof of fact accuracy or authorization.
 
 ---
 
@@ -40,8 +40,8 @@ flowchart TD
 ### Built-In Virtual Tools (`ContextPacker::execute_virtual_tool`)
 1. **`capability.find({ "description": "...", "top_k": 5 })`**: Routes query against `tool_cards` in `NexusStore` and mounts matching `full_schema_json` schemas for subsequent turns (also triggered automatically by `NEED_CAPABILITY: <tag>`).
 2. **`artifact.query({ "artifact_id": "...", "query": "..." })`**: Delegates to `Airlock::query_artifact` to extract lines, JSONPath values, sections, or regex matches.
-3. **`memory.recall({ "query": "...", "budget_tokens": 256 })`**: Delegates to `NexusStore::recall_memories` for hybrid BM25 + vector recall within token budget.
-4. **`task.update({ "subgoal_id": "...", "status": "completed", "distilled_summary": "...", "provenance_id": "..." })`**: Updates `task_nodes` and triggers `scrub_subgoal` when `status == "completed"`.
+3. **`memory.recall({ "query": "...", "budget_tokens": 256 })`**: Delegates to session-filtered `NexusStore::recall_memories` for hybrid BM25 + vector recall within token budget. Zero budget returns no memories. Prompt packing uses the same session filter. Neither path falls back to store-wide memory; reuse the same session for continuity. Explicit authorized cross-session sharing is not implemented.
+4. **`task.update({ "subgoal_id": "...", "status": "completed", "distilled_summary": "...", "provenance_id": "..." })`**: Updates `task_nodes` and triggers `scrub_subgoal` when `status == "completed"`. The subgoal, linked-node pruning, fact and edge are committed together; a collision or storage failure rolls back and preserves working-memory turns. Node IDs are global and cannot change session or type. Session IDs are not authentication.
 
 ---
 
@@ -49,7 +49,7 @@ flowchart TD
 
 | Threat / Weakness | Security Control Applied | Governing Standard |
 |---|---|---|
-| **Unverified / Hallucinated Fact Injection** into long-term Task State Graph | `scrub_subgoal` and `task.update(status = "completed")` require a non-empty `provenance_id` (`source_artifact_id` or memory ID), failing closed with `PackerError::MissingProvenance` (`EC-05`). | `CWE-345`, `NIST SP 800-53 AU-10` |
+| **Missing provenance pointer** on a completed fact | `scrub_subgoal` requires a non-empty `provenance_id`, failing with `PackerError::MissingProvenance`. The proxy separately checks whether an artifact or task node exists; neither check establishes ownership or truth. | `CWE-345`, `NIST SP 800-53 AU-10` |
 | **KV-Cache Prefix Tampering / Drift** | Computes FIPS 140-3 SHA-256 `prefix_hash` (`sha2::Sha256`) over Sections 1–3 (`EC-08`). | `FIPS 140-3`, `NIST SP 800-53 SC-13` |
 | **Invalid Task Status / Tool Dispatch** | Validates `status` against `ALLOWED_TASK_STATUSES` (`active`, `completed`, `pruned`, `failed`) and rejects unknown virtual tool names with `PackerError::UnknownVirtualTool`. | `CWE-20`, `OWASP ASVS L2 V5.1` |
 | **Context Window Exhaustion** | Enforces `working_memory_word_budget` (`500` words) and `working_memory_token_budget` (`650` tokens) on every `push_turn` and `pack_prompt`. | `CWE-400` |

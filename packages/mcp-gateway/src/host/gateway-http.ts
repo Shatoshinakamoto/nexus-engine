@@ -10,7 +10,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { decodeEmbeddingBlob } from '../compiler/tool-card-compiler.js';
-import { McpHostPool, ServerConnectionOptions } from './mcp-host-pool.js';
+import { ToolArgumentValidationError } from '../security/tool-argument-validator.js';
+import { McpHostPool, McpServerUnavailableError, ServerConnectionOptions } from './mcp-host-pool.js';
 
 const MAX_REQUEST_BYTES = 256 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
@@ -98,8 +99,8 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
   if (allowedTools.some((tool) => !/^[a-zA-Z0-9_-]{1,64}:[a-zA-Z0-9_.:-]{1,128}$/.test(tool))) {
     throw new Error('NEXUS_MCP_ALLOWED_TOOLS entries must use exact server:tool names');
   }
-  const configuredServers = new Set(servers.map((server) => server.name.toLowerCase()));
-  if (allowedTools.some((entry) => !configuredServers.has(entry.slice(0, entry.indexOf(':')).toLowerCase()))) {
+  const configuredServers = new Set(servers.map((server) => server.name));
+  if (allowedTools.some((entry) => !configuredServers.has(entry.slice(0, entry.indexOf(':'))))) {
     throw new Error('NEXUS_MCP_ALLOWED_TOOLS references an unconfigured server');
   }
   let rawPolicies: unknown;
@@ -110,14 +111,14 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
   }
   const toolPolicies: Record<string, 'readonly' | 'write' | 'destructive'> = {};
   for (const [toolId, policy] of Object.entries(rawPolicies)) {
-    if (!allowedTools.some((allowed) => allowed.toLowerCase() === toolId.toLowerCase()) ||
+    if (!allowedTools.includes(toolId) ||
         !['readonly', 'write', 'destructive'].includes(String(policy))) {
       throw new Error('NEXUS_MCP_TOOL_POLICIES contains an unallowed tool or invalid risk level');
     }
     toolPolicies[toolId] = policy as 'readonly' | 'write' | 'destructive';
   }
   if (Object.keys(toolPolicies).length !== allowedTools.length ||
-      allowedTools.some((tool) => !Object.keys(toolPolicies).some((key) => key.toLowerCase() === tool.toLowerCase()))) {
+      allowedTools.some((tool) => !Object.hasOwn(toolPolicies, tool))) {
     throw new Error('Every allowed MCP tool must have exactly one trusted side-effect policy');
   }
 
@@ -128,6 +129,17 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
   const port = Number(env.NEXUS_MCP_GATEWAY_PORT ?? '11436');
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('NEXUS_MCP_GATEWAY_PORT is invalid');
   return { token, servers, allowedTools, toolPolicies, host, port };
+}
+
+/** Production startup must not advertise readiness with a partial or ambiguous registry. */
+export function assertCompleteGatewayRegistry(pool: McpHostPool, allowedTools: string[]): void {
+  const expected = new Set(allowedTools);
+  const cards = pool.listTools();
+  const discovered = new Set(cards.map((card) => card.id));
+  if (!pool.isReady() || discovered.size !== cards.length || discovered.size !== expected.size ||
+      [...expected].some((id) => !discovered.has(id))) {
+    throw new Error('Configured MCP tool registry is incomplete or mismatched');
+  }
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown, maxBytes = MAX_RESPONSE_BYTES): void {
@@ -182,9 +194,26 @@ export function createGatewayHttpHandler(
       sendJson(res, 200, { status: 'ok', service: 'nexus-mcp-gateway' });
       return;
     }
+    if (req.method === 'GET' && req.url === '/ready') {
+      const ready = pool.isReady();
+      sendJson(res, ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready', service: 'nexus-mcp-gateway' });
+      return;
+    }
+    if (req.method === 'GET' && req.url === '/v1/status') {
+      if (!authorized(req, token)) {
+        sendJson(res, 401, { error: 'Unauthorized' });
+        return;
+      }
+      sendJson(res, 200, { ready: pool.isReady(), servers: pool.serverStatuses() });
+      return;
+    }
     if (req.method === 'GET' && req.url === '/v1/tools') {
       if (!authorized(req, token)) {
         sendJson(res, 401, { error: 'Unauthorized' });
+        return;
+      }
+      if (!pool.isReady()) {
+        sendJson(res, 503, { error: 'MCP Gateway registry is not ready' });
         return;
       }
       const cards = pool.listTools().flatMap((card) => {
@@ -245,9 +274,14 @@ export function createGatewayHttpHandler(
       if (res.destroyed) return;
       const message = error instanceof Error ? error.message : 'MCP tool call failed';
       const isClientError = ['Invalid JSON body', 'Body must be a JSON object'].includes(message);
-      const status = message === 'Request too large' ? 413 : isClientError ? 400 : 502;
+      const isArgumentError = error instanceof ToolArgumentValidationError;
+      const isUnavailable = error instanceof McpServerUnavailableError;
+      const status = message === 'Request too large' ? 413 : isClientError ? 400 :
+        isArgumentError ? 422 : isUnavailable ? 503 : 502;
       sendJson(res, status, {
-        error: status === 413 ? 'Request too large' : isClientError ? 'Invalid request body' : 'MCP tool execution failed',
+        error: status === 413 ? 'Request too large' : isClientError ? 'Invalid request body' :
+          isArgumentError ? 'Tool arguments do not satisfy the input schema' :
+          isUnavailable ? 'MCP server is not available' : 'MCP tool execution failed',
       });
     }
   };

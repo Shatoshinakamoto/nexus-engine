@@ -1,5 +1,7 @@
 # Comprehensive remediation plan and further source review
 
+> Historical audit: subsequent Gateway changes add bounded input-schema validation for live Gateway calls; the Rust verifier and local/virtual paths remain partial. See the current [Gateway validation profile](../MCP-GATEWAY.md#gateway-input-schema-validation) and test status rather than treating the D2 source observations below as current Gateway behavior. Other findings remain subject to their individual follow-up and validation.
+
 This is a **consolidated work plan**, not certification that every possible defect has been discovered. It integrates the [37-gate and 156-check audit](20261120-validation-audit.md), [source follow-up B1–B14](20261120-deep-source-followup.md), [tool-path review C1–C6](20261120-tool-path-evidence-addendum.md), and new source findings D1–D4 below. See the later [GPU and timing addendum](20261120-gpu-timing-source-addendum.md) for full-tensor device-limit and telemetry findings E1–E3. The source tree here differs from the heavily modified Windows checkout that produced the bundle; source reasoning is not a claim that a specific incident occurred in the logs. Preserve the untracked ZIP privately; it includes paths, prompts and other potentially sensitive diagnostic data.
 
 ## Bottom line and priority

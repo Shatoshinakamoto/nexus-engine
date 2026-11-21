@@ -6,7 +6,7 @@
 
 import { createServer } from 'node:http';
 import { McpHostPool } from './mcp-host-pool.js';
-import { createGatewayHttpHandler, parseGatewayConfig } from './gateway-http.js';
+import { assertCompleteGatewayRegistry, createGatewayHttpHandler, parseGatewayConfig } from './gateway-http.js';
 
 async function main(): Promise<void> {
   const config = parseGatewayConfig();
@@ -35,6 +35,7 @@ async function main(): Promise<void> {
   try {
     for (const entry of config.servers) pool.registerServer(entry.name, entry.options);
     for (const entry of config.servers) await pool.connectServer(entry.name);
+    assertCompleteGatewayRegistry(pool, config.allowedTools);
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(config.port, config.host, resolve);

@@ -32,6 +32,24 @@ flowchart TD
     C --> G["tool_cards + tool_cards_fts (Hybrid Tool Router)"]
 ```
 
+### Task graph consistency
+
+Task-node IDs remain **globally unique** in the current schema, not unique per session. An upsert of an existing ID with a different session or node type fails instead of reassigning or reinterpreting the node. Choose distinct IDs for different sessions. New edges inserted through the Rust store require both endpoints to belong to the same session; scoped Rust and TypeScript graph reads exclude legacy cross-session edges, which remain in the database for operator review. An unscoped TypeScript graph inspection still returns all edges.
+
+Subgoal completion, linked intermediate-node pruning, fact creation and the derived edge are committed in one SQLite transaction. A conflicting fact ID or database error rolls back the graph changes, and working-memory turns are retained. Recompletion of the same derived fact remains supported. These are storage consistency checks, **not** client authentication, tenant isolation, or proof that provenance is trustworthy. Direct SQL writers can bypass Rust API checks, session IDs are caller-supplied, and existing cross-session records are not repaired automatically. Back up and inspect older databases before migration or cleanup.
+
+### Memory scoping and ID conflicts
+
+Memory IDs are globally unique. Rust `insert_memory` rejects attempts to reuse
+an ID from a different session; updates within the original session still work.
+The packer and virtual recall request only the selected session and do not
+implicitly retry globally. This removes previous cross-session continuity: use
+the same session or implement an authorized sharing policy before sharing data.
+The lower-level `recall_memories(None, ...)` remains an explicit store-wide API,
+and direct SQL can bypass the upsert guard. Caller-supplied session IDs are not
+identity or access control, and artifact retrieval still has no ownership checks.
+The Rust changes and their integration tests require a Cargo build to validate.
+
 ### Hybrid Rank Fusion
 - **Deterministic Local Embeddings (`compute_deterministic_embedding`)**: Generates L2-normalized `f32` vectors (`DEFAULT_EMBEDDING_DIMS = 64`) using multi-granular signed FNV-1a feature hashing over word unigrams, 4/5-char morphological stems, word bigrams, and character 3-grams.
 - **`recall_memories` Rank Fusion (`F-09`, `EC-07`)**:

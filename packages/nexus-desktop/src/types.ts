@@ -187,6 +187,11 @@ export interface ConvertResponse {
 export interface BenchmarkRequest {
   mode?: BenchmarkMode;
   model?: string;
+  endpoints?: Array<{ service: 'ollama' | 'proxy' | 'runtime'; model: string }>;
+  prompt?: string;
+  tokens?: number;
+  warmups?: number;
+  repetitions?: number;
 }
 
 /** Response payload for `POST /api/desktop/benchmark`. */

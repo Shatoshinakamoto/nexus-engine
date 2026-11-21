@@ -10,7 +10,7 @@
 
 The **NEXUS MCP Gateway** (`packages/mcp-gateway`) is a TypeScript host and compilation middleware connecting NEXUS to Model Context Protocol (MCP) servers over `stdio` and `SSE` transports. It compiles tool descriptions into compact `ToolCard` records for routing; token savings and end-to-end quality depend on the workload and need measurement.
 
-The Gateway includes tool-definition validation, allow-list checks, sliding-window rate limiting and pattern-based output redaction. These controls are not a production security certification or a guarantee that all secrets are redacted. The Rust proxy implements only a subset of JSON Schema argument validation; see the [remediation plan](../reports/20261120-comprehensive-remediation-plan.md).
+The Gateway includes tool-definition validation, bounded input-schema validation before live dispatch, allow-list checks, sliding-window rate limiting and pattern-based output redaction. The supported input profile is deliberately narrower than full JSON Schema; see [Gateway input-schema validation](../MCP-GATEWAY.md#gateway-input-schema-validation). These controls are not a production security certification or a guarantee that all secrets are redacted. The Rust proxy and local/virtual paths still implement only a subset of argument validation.
 
 ---
 
@@ -64,7 +64,7 @@ The Gateway includes tool-definition validation, allow-list checks, sliding-wind
 | **CWE-532** (Information Exposure Through Logs) | `SecretRedactor` scrubs Bearer tokens, API keys, passwords, and PEM keys from tool results before they return to the model/client. Caller-supplied arguments are preserved for the authorized tool and must not be logged. | `src/security/redactor.ts` |
 | **CWE-284 / CWE-863** (Access Control) | `AllowListEnforcer` denies unregistered servers and unapproved tool invocations by default. | `src/security/allow-list.ts` |
 | **CWE-400** (Resource Consumption) | `RateLimiter` bounds request throughput via in-memory sliding window counters. | `src/security/rate-limiter.ts` |
-| **CWE-20** (Improper Input Validation) | Zod validates the shape of discovered tool definitions; it is not full invocation validation against every tool's input JSON Schema. | `src/compiler/tool-card-compiler.ts` |
+| **CWE-20** (Improper Input Validation) | Zod validates tool definition shape; the host pool enforces a bounded JSON Schema profile on invocation, not every JSON Schema feature. | `src/security/tool-argument-validator.ts` |
 | **NIST SP 800-53 SC-28** | Enforces `PRAGMA foreign_keys = ON;` and `PRAGMA journal_mode = WAL;`. | `src/store/sqlite-store.ts` |
 
 ---

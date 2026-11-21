@@ -6,7 +6,7 @@
 // Outputs: Structured benchmark metrics report, terminal tables, verification flags.
 // Security Controls:
 //   - Parameterized queries and real state manipulation in SQLite.
-//   - NIST SP 800-218 SSDF: Verifiable empirical measurements without hardcoded outputs.
+//   - NIST SP 800-218 SSDF: Clearly label synthetic results and reject unsupported live mode.
 // Dependencies: `@nexus-engine/mcp-gateway`.
 // =============================================================================
 
@@ -40,7 +40,9 @@ export interface TaskStepResult {
 
 export interface BenchmarkReport {
   timestamp: string;
-  mode: 'mock' | 'live';
+  mode: 'mock';
+  measurement_kind: 'simulation';
+  measurement_note: string;
   total_tools: number;
   tool_count?: number;
   mcp_tool_count?: number;
@@ -95,6 +97,9 @@ export function estimateTokens(text: string): number {
  * Runs the comparative benchmark across Vanilla, NEXUS-CT, and Track 2.
  */
 export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): Promise<BenchmarkReport> {
+  if (mode !== 'mock') {
+    throw new Error('Live comparative benchmark is not implemented; use mock for a synthetic demonstration.');
+  }
   const store = new SqliteStore(':memory:');
   const compiledCards: ToolCard[] = [];
 
@@ -429,6 +434,8 @@ export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): P
   return {
     timestamp: new Date().toISOString(),
     mode,
+    measurement_kind: 'simulation',
+    measurement_note: 'Synthetic scenario: token counts are estimates and performance figures are illustrative, not live measurements.',
     total_tools: BENCHMARK_MCP_TOOLS.length,
     tool_count: BENCHMARK_MCP_TOOLS.length,
     mcp_tool_count: BENCHMARK_MCP_TOOLS.length,

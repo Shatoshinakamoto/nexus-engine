@@ -177,6 +177,9 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
   let desktop: Awaited<ReturnType<typeof startDesktopServer>>;
   let tempModelsDir: string;
   let desktopPort: number;
+  const benchmarkRequests: Array<Record<string, unknown>> = [];
+  let slowStarted: (() => void) | undefined;
+  let releaseSlow: (() => void) | undefined;
 
   before(async () => {
     tempModelsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-desktop-models-'));
@@ -258,6 +261,34 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
 
     // Mock ollama (:11434)
     mockOllama = await startMockBackend((req, res) => {
+      if (req.url === '/api/chat' && req.method === 'POST') {
+        const chunks: Buffer[] = [];
+        req.on('data', (chunk: Buffer) => chunks.push(chunk));
+        req.on('end', () => {
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+          benchmarkRequests.push(body);
+          const reply = () => {
+            if (body.model === 'broken') {
+              res.writeHead(503);
+              res.end();
+              return;
+            }
+            res.writeHead(200, {
+              'Content-Type': 'application/x-ndjson',
+              ...(body.model === 'labeled-mock' ? { 'x-nexus-execution-mode': 'mock' } : {}),
+            });
+            res.write(`${JSON.stringify({ model: body.model, message: { content: 'fixture output' }, done: false })}\n`);
+            res.end(`${JSON.stringify({ model: body.model, done: true, eval_count: 2, prompt_eval_count: 5 })}\n`);
+          };
+          if (body.model === 'slow-model') {
+            releaseSlow = reply;
+            slowStarted?.();
+          } else {
+            reply();
+          }
+        });
+        return;
+      }
       if (req.url === '/api/tags') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
@@ -483,6 +514,17 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     });
     assert.equal(badRes.status, 400);
 
+    const liveRes = await fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'live' }),
+    });
+    assert.equal(liveRes.status, 400);
+    const liveBody = (await liveRes.json()) as { ok: boolean; report: unknown; error: string };
+    assert.equal(liveBody.ok, false);
+    assert.equal(liveBody.report, null);
+    assert.match(liveBody.error, /invalid/i);
+
     const benchRes = await fetch(`${desktop.url}/api/desktop/benchmark`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -492,12 +534,127 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     const benchBody = (await benchRes.json()) as {
       ok: boolean;
       mode: string;
-      report: { verifications?: { all_passed?: boolean }; total_tools?: number } | null;
+      report: { verifications?: { all_passed?: boolean }; total_tools?: number; measurement_kind?: string } | null;
     };
     assert.equal(benchBody.ok, true);
     assert.equal(benchBody.mode, 'mock');
     assert.ok(benchBody.report);
+    assert.equal(benchBody.report.measurement_kind, 'simulation');
     assert.equal(benchBody.report.verifications?.all_passed, true);
+  });
+
+  it('measures live HTTP requests through a fixture and exposes honest failures', async () => {
+    // The backend is a fixture: these tests verify transport and reporting, not model performance.
+    benchmarkRequests.length = 0;
+    const payload = { mode: 'live', endpoints: [{ service: 'ollama', model: 'fixture-model' }],
+      prompt: 'private test prompt', tokens: 10, warmups: 0, repetitions: 2 };
+    const request = (body: unknown, extraHeaders: Record<string, string> = {}) => fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...extraHeaders }, body: JSON.stringify(body),
+    });
+    const result = await request(payload);
+    assert.equal(result.status, 200);
+    const body = (await result.json()) as { ok: boolean; report: any };
+    assert.equal(body.ok, true);
+    assert.equal(body.report.measurement_kind, 'http_endpoint_measurement');
+    assert.equal(body.report.status, 'completed');
+    assert.equal(body.report.endpoints[0].summary.trials_completed, 2);
+    assert.equal(body.report.endpoints[0].trials[0].generated_tokens_reported, 2);
+    assert.equal(benchmarkRequests.length, 2);
+    assert.equal((benchmarkRequests[0].messages as Array<{ content: string }>)[0].content, payload.prompt);
+    assert.ok(!JSON.stringify(body.report).includes(payload.prompt));
+    assert.ok(!JSON.stringify(body.report).includes('fixture output'));
+
+    const badService = await request({ ...payload, endpoints: [{ service: 'http://evil.example', model: 'x' }] });
+    assert.equal(badService.status, 400);
+    const badModel = await request({ ...payload, endpoints: [{ service: 'ollama', model: '--help' }] });
+    assert.equal(badModel.status, 400);
+    const duplicated = await request({ ...payload, endpoints: [payload.endpoints[0], payload.endpoints[0]] });
+    assert.equal(duplicated.status, 400);
+    const crossOrigin = await request(payload, { Origin: 'http://evil.example' });
+    assert.equal(crossOrigin.status, 403);
+    const wrongHost = await new Promise<number>((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port: desktopPort, path: '/api/desktop/benchmark',
+        method: 'POST', headers: { Host: 'evil.example', 'Content-Type': 'application/json' } },
+        (res) => { res.resume(); resolve(res.statusCode ?? 0); });
+      req.on('error', reject);
+      req.end(JSON.stringify(payload));
+    });
+    assert.equal(wrongHost, 403);
+
+    for (const model of ['broken', 'labeled-mock']) {
+      const failed = await request({ ...payload, endpoints: [{ service: 'ollama', model }], repetitions: 1 });
+      assert.equal(failed.status, 502);
+      const response = (await failed.json()) as { ok: boolean; report: any };
+      assert.equal(response.ok, false);
+      assert.equal(response.report.status, 'incomplete_or_failed');
+      assert.equal(response.report.endpoints[0].summary.trials_failed, 1);
+    }
+  });
+
+  it('limits concurrent live benchmarks and releases the slot after completion', async () => {
+    const started = new Promise<void>((resolve) => { slowStarted = resolve; });
+    const payload = { mode: 'live', endpoints: [{ service: 'ollama', model: 'slow-model' }],
+      prompt: 'test', warmups: 0, repetitions: 1, tokens: 2 };
+    const invoke = () => fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    });
+    const first = invoke();
+    try {
+      await Promise.race([started, new Promise<never>((_, reject) => {
+        const timer = setTimeout(() => reject(new Error('fixture timed out')), 5000);
+        timer.unref();
+      })]);
+      const second = await invoke();
+      assert.equal(second.status, 429);
+    } finally {
+      releaseSlow?.();
+      slowStarted = undefined;
+      releaseSlow = undefined;
+    }
+    assert.equal((await first).status, 200);
+    const next = await fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, endpoints: [{ service: 'ollama', model: 'fixture-model' }] }),
+    });
+    assert.equal(next.status, 200);
+  });
+
+  it('terminates the benchmark subprocess on client cancellation and releases its slot', async () => {
+    const started = new Promise<void>((resolve) => { slowStarted = resolve; });
+    const controller = new AbortController();
+    const payload = { mode: 'live', endpoints: [{ service: 'ollama', model: 'slow-model' }],
+      prompt: 'test', warmups: 0, repetitions: 1, tokens: 2 };
+    const first = fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload), signal: controller.signal,
+    }).catch((error: Error) => error);
+    try {
+      await Promise.race([started, new Promise<never>((_, reject) => {
+        const timer = setTimeout(() => reject(new Error('fixture timed out')), 5000);
+        timer.unref();
+      })]);
+      controller.abort();
+      const aborted = await first;
+      assert.ok(aborted instanceof Error);
+      releaseSlow?.();
+      releaseSlow = undefined;
+      const deadline = Date.now() + 5000;
+      let status = 429;
+      while (status === 429 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const response = await fetch(`${desktop.url}/api/desktop/benchmark`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, endpoints: [{ service: 'ollama', model: 'fixture-model' }] }),
+        });
+        status = response.status;
+      }
+      assert.equal(status, 200);
+    } finally {
+      controller.abort();
+      releaseSlow?.();
+      slowStarted = undefined;
+      releaseSlow = undefined;
+    }
   });
 
   it('forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline', async () => {

@@ -14,6 +14,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/track2/universal-model-design.md`](./track2/universal-model-design.md) | Proposed safetensors-compatible mixed-precision package, semantic graph and bounded sparse execution roadmap. |
+| [`docs/reports/20261121-050658-validation-followup.md`](./reports/20261121-050658-validation-followup.md) | Latest completed Windows bundle: model failures, comparison with the previous run, GPU evidence and conversion reproducibility. |
 | [`docs/reports/20261120-full-log-gpu-format-review.md`](./reports/20261120-full-log-gpu-format-review.md) | Consolidated nine-bundle failure history, source risks, per-model GPU/hybrid status, benchmarks and format readiness. |
 | [`docs/reports/20261120-remediation-brainstorm-and-build-plan.md`](./reports/20261120-remediation-brainstorm-and-build-plan.md) | Proposed prioritized fixes, GPU and format architecture options, acceptance tests and additional research ideas. |
 | [`docs/reports/20261120-validation-audit.md`](./reports/20261120-validation-audit.md) | Evidence-based gate-by-gate and per-model validation, GPU, format and issue audit. |
@@ -85,7 +86,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | Document | One-Line Description |
 |---|---|
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
-| [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for `baseline-runner` comparative benchmark runner. |
+| [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
+| [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |

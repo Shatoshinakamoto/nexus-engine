@@ -204,6 +204,7 @@ pub async fn api_chat_handler(
         let chunks = vec![
             json!({
                 "model": model,
+                "nexus_execution_mode": "mock",
                 "created_at": now_iso,
                 "message": { "role": "assistant", "content": "NEXUS " },
                 "done": false
@@ -212,6 +213,7 @@ pub async fn api_chat_handler(
                 + "\n",
             json!({
                 "model": model,
+                "nexus_execution_mode": "mock",
                 "created_at": now_iso,
                 "message": { "role": "assistant", "content": content },
                 "done": false
@@ -220,6 +222,7 @@ pub async fn api_chat_handler(
                 + "\n",
             json!({
                 "model": model,
+                "nexus_execution_mode": "mock",
                 "created_at": now_iso,
                 "message": { "role": "assistant", "content": "" },
                 "done": true,
@@ -240,10 +243,15 @@ pub async fn api_chat_handler(
             CONTENT_TYPE,
             HeaderValue::from_static("application/x-ndjson; charset=utf-8"),
         );
+        response.headers_mut().insert(
+            "x-nexus-execution-mode",
+            HeaderValue::from_static("mock"),
+        );
         Ok(response)
     } else {
         let resp_json = json!({
             "model": model,
+            "nexus_execution_mode": "mock",
             "created_at": now_iso,
             "message": {
                 "role": "assistant",
@@ -255,15 +263,28 @@ pub async fn api_chat_handler(
             "prompt_eval_count": 40,
             "eval_count": 25
         });
-        Ok((StatusCode::OK, Json(resp_json)).into_response())
+        let mut response = (StatusCode::OK, Json(resp_json)).into_response();
+        response.headers_mut().insert(
+            "x-nexus-execution-mode",
+            HeaderValue::from_static("mock"),
+        );
+        Ok(response)
     }
 }
 
 /// `POST /v1/chat/completions` handler (OpenAI format).
+/// Live forwarding is not implemented. Only explicit mock mode returns fixtures.
 pub async fn openai_chat_completions_handler(
     State(state): State<AppState>,
     Json(raw_body): Json<Value>,
 ) -> Result<Response, ProxyError> {
+    // SECURITY: Never return a synthetic completion when a live model was requested.
+    // This check precedes context packing and applies to both streaming and JSON.
+    if !state.config.mock_ollama {
+        return Err(ProxyError::NotImplemented(
+            "Live OpenAI chat forwarding is not implemented by nexus-proxy; use /api/chat with Ollama or an independently configured native runtime".to_string(),
+        ));
+    }
     let obj = raw_body
         .as_object()
         .ok_or_else(|| ProxyError::BadRequest("Request body must be a JSON object".to_string()))?;
@@ -330,6 +351,7 @@ pub async fn openai_chat_completions_handler(
                 "data: {}\n\n",
                 json!({
                     "id": "chatcmpl-nexus-001",
+                    "nexus_execution_mode": "mock",
                     "object": "chat.completion.chunk",
                     "created": now_sec,
                     "model": model,
@@ -346,6 +368,7 @@ pub async fn openai_chat_completions_handler(
                 "data: {}\n\n",
                 json!({
                     "id": "chatcmpl-nexus-001",
+                    "nexus_execution_mode": "mock",
                     "object": "chat.completion.chunk",
                     "created": now_sec,
                     "model": model,
@@ -362,6 +385,7 @@ pub async fn openai_chat_completions_handler(
                 "data: {}\n\n",
                 json!({
                     "id": "chatcmpl-nexus-001",
+                    "nexus_execution_mode": "mock",
                     "object": "chat.completion.chunk",
                     "created": now_sec,
                     "model": model,
@@ -385,10 +409,15 @@ pub async fn openai_chat_completions_handler(
             CONTENT_TYPE,
             HeaderValue::from_static("text/event-stream; charset=utf-8"),
         );
+        response.headers_mut().insert(
+            "x-nexus-execution-mode",
+            HeaderValue::from_static("mock"),
+        );
         Ok(response)
     } else {
         let resp_json = json!({
             "id": "chatcmpl-nexus-001",
+            "nexus_execution_mode": "mock",
             "object": "chat.completion",
             "created": now_sec,
             "model": model,
@@ -408,14 +437,112 @@ pub async fn openai_chat_completions_handler(
                 "total_tokens": 65
             }
         });
-        Ok((StatusCode::OK, Json(resp_json)).into_response())
+        let mut response = (StatusCode::OK, Json(resp_json)).into_response();
+        response.headers_mut().insert(
+            "x-nexus-execution-mode",
+            HeaderValue::from_static("mock"),
+        );
+        Ok(response)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{FailureMemory, ProxyConfig, ToolCache, Verifier};
+    use nexus_airlock::Airlock;
     use nexus_store::NexusStore;
+    use std::sync::Arc;
+
+    fn test_state(mock_ollama: bool) -> AppState {
+        AppState {
+            config: ProxyConfig {
+                mock_ollama,
+                ..ProxyConfig::default()
+            },
+            store: Arc::new(NexusStore::open_in_memory().unwrap()),
+            airlock: Arc::new(Airlock::with_threshold(250)),
+            cache: Arc::new(ToolCache::new()),
+            failure_memory: Arc::new(FailureMemory::new()),
+            verifier: Arc::new(Verifier::new()),
+            http_client: reqwest::Client::new(),
+            mcp_gateway: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn ollama_mock_labels_json_and_streaming() {
+        for streaming in [false, true] {
+            let request = json!({
+                "model": "example",
+                "messages": [{"role": "user", "content": "hello"}],
+                "stream": streaming,
+            });
+            let response = api_chat_handler(State(test_state(true)), Json(request))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()["x-nexus-execution-mode"], "mock");
+            let bytes = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+            let text = std::str::from_utf8(&bytes).unwrap();
+            for line in text.lines().filter(|line| !line.is_empty()) {
+                let body: Value = serde_json::from_str(line).unwrap();
+                assert_eq!(body["nexus_execution_mode"], "mock");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn openai_live_fails_closed_for_json_and_streaming() {
+        for streaming in [false, true] {
+            let request = json!({
+                "model": "example",
+                "messages": [{"role": "user", "content": "unique request"}],
+                "stream": streaming,
+            });
+            let response = openai_chat_completions_handler(State(test_state(false)), Json(request))
+                .await
+                .unwrap_err()
+                .into_response();
+            assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED);
+            let bytes = axum::body::to_bytes(response.into_body(), 4096).await.unwrap();
+            let body: Value = serde_json::from_slice(&bytes).unwrap();
+            assert!(body["error"].as_str().unwrap().contains("not implemented"));
+            assert!(body.get("choices").is_none());
+        }
+    }
+
+    #[tokio::test]
+    async fn openai_mock_labels_json_and_streaming() {
+        for streaming in [false, true] {
+            let request = json!({
+                "model": "example",
+                "messages": [{"role": "user", "content": "hello"}],
+                "stream": streaming,
+            });
+            let response = openai_chat_completions_handler(State(test_state(true)), Json(request))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()["x-nexus-execution-mode"], "mock");
+            let bytes = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+            let text = std::str::from_utf8(&bytes).unwrap();
+            if streaming {
+                let chunks: Vec<Value> = text
+                    .lines()
+                    .filter_map(|line| line.strip_prefix("data: "))
+                    .filter(|line| *line != "[DONE]")
+                    .map(|line| serde_json::from_str(line).unwrap())
+                    .collect();
+                assert!(!chunks.is_empty());
+                assert!(chunks.iter().all(|chunk| chunk["nexus_execution_mode"] == "mock"));
+                assert!(text.contains("data: [DONE]"));
+            } else {
+                let body: Value = serde_json::from_str(text).unwrap();
+                assert_eq!(body["nexus_execution_mode"], "mock");
+            }
+        }
+    }
 
     #[test]
     fn upstream_preserves_budgeted_chat_roles_and_separates_context() {

@@ -30,11 +30,12 @@ program
     console.log(`\n================================================================================`);
     console.log(`           NEXUS ENGINE: COMPARATIVE BASELINE RUNNER (F-02)                     `);
     console.log(`================================================================================`);
-    console.log(`Mode: ${mode.toUpperCase()} | Tools Evaluated: 20 MCP Tools | Date: ${new Date().toISOString()}`);
+    console.log(`Mode: ${mode.toUpperCase()} | Tools in fixture: 20 | Date: ${new Date().toISOString()}`);
 
     const report = await runComparativeBenchmark(mode);
+    console.log(`SIMULATION ONLY: token counts are estimates; latency, throughput, memory and Track 2 figures are illustrative, not measured.`);
 
-    console.log(`\n--- Step-by-Step Task Execution Trace ---`);
+    console.log(`\n--- Simulated Task Trace ---`);
     console.table(
       report.step_details.map((s) => ({
         Step: s.step,
@@ -94,7 +95,7 @@ program
       },
     ]);
 
-    console.log(`\n--- Mandatory Verification Criteria Checks ---`);
+    console.log(`\n--- Synthetic Scenario Checks (not production verification) ---`);
     console.log(`[${report.verifications.schema_reduction_ge_90 ? 'PASS' : 'FAIL'}] Tool Schema Token Reduction >= 90%: ${report.metrics.schema_token_reduction_pct}%`);
     console.log(`[${report.verifications.airlock_reduction_gt_85 ? 'PASS' : 'FAIL'}] Data Airlock Payload Reduction > 85%: ${report.metrics.airlock_payload_reduction_pct}%`);
     console.log(`[${report.verifications.cache_hit_verified ? 'PASS' : 'FAIL'}] Readonly Exact/Semantic Cache Hit Verification: ${report.metrics.cache_hit_rate_pct}%`);
@@ -111,7 +112,7 @@ program
       process.exit(1);
     }
 
-    console.log(`\nBenchmark complete: ALL VERIFICATION CHECKS PASSED SUCCESSFULLY!\n`);
+    console.log(`\nSimulation complete: scenario checks passed; no live performance was measured.\n`);
   });
 
 program.parseAsync(process.argv).catch((err) => {

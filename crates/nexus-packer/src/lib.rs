@@ -40,7 +40,7 @@
 use std::collections::BTreeSet;
 
 use nexus_airlock::{estimate_tokens, Airlock, AirlockError};
-use nexus_store::{compute_deterministic_embedding, NexusStore, StoreError, TaskEdge, TaskNode};
+use nexus_store::{compute_deterministic_embedding, NexusStore, StoreError, TaskNode};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -617,20 +617,13 @@ impl ContextPacker {
 
         // 4. [EPISODIC_CONCEPTS]
         let query_emb = compute_deterministic_embedding(active_query, self.config.embedding_dims);
-        let mut recalled_memories = store.recall_memories(
+        // An empty session must not silently fall back to another session's memories.
+        let recalled_memories = store.recall_memories(
             Some(session_id),
             active_query,
             Some(&query_emb),
             self.config.episodic_recall_budget_tokens,
         )?;
-        if recalled_memories.is_empty() {
-            recalled_memories = store.recall_memories(
-                None,
-                active_query,
-                Some(&query_emb),
-                self.config.episodic_recall_budget_tokens,
-            )?;
-        }
         let mut memory_lines = Vec::new();
         for m in &recalled_memories {
             let art_ref = m.memory.source_artifact_id.as_deref().unwrap_or("none");
@@ -754,55 +747,14 @@ impl ContextPacker {
             ));
         }
 
-        // 1. Mark the Subgoal node as completed with provenance.
-        let subgoal_node = TaskNode {
-            id: trimmed_subgoal.to_string(),
-            session_id: session_id.to_string(),
-            node_type: "Subgoal".to_string(),
-            status: "completed".to_string(),
-            summary: distilled_summary.to_string(),
-            provenance_id: Some(trimmed_prov.to_string()),
-        };
-        store.upsert_task_node(&subgoal_node)?;
-
-        // 2. Prune intermediate ToolCall / Observation nodes linked to this subgoal.
-        let (nodes, edges) = store.get_session_task_graph(session_id)?;
-        let mut connected_ids = BTreeSet::new();
-        for edge in &edges {
-            if edge.target_id == trimmed_subgoal {
-                connected_ids.insert(edge.source_id.clone());
-            } else if edge.source_id == trimmed_subgoal {
-                connected_ids.insert(edge.target_id.clone());
-            }
-        }
-        for mut node in nodes {
-            if (node.node_type == "ToolCall" || node.node_type == "Observation")
-                && connected_ids.contains(&node.id)
-                && node.status != "pruned"
-            {
-                node.status = "pruned".to_string();
-                store.upsert_task_node(&node)?;
-            }
-        }
-
-        // 3. Create the verified Fact node and `derived_from` edge.
-        let fact_id = format!("fact:{trimmed_subgoal}");
-        let fact_node = TaskNode {
-            id: fact_id.clone(),
-            session_id: session_id.to_string(),
-            node_type: "Fact".to_string(),
-            status: "completed".to_string(),
-            summary: distilled_summary.to_string(),
-            provenance_id: Some(trimmed_prov.to_string()),
-        };
-        store.upsert_task_node(&fact_node)?;
-
-        let derived_edge = TaskEdge {
-            source_id: fact_id.clone(),
-            target_id: trimmed_subgoal.to_string(),
-            relation: "derived_from".to_string(),
-        };
-        store.insert_task_edge(&derived_edge)?;
+        // Persist the entire graph transition in one SQLite transaction. The
+        // working-memory turns are removed only after that transaction commits.
+        let fact_id = store.complete_subgoal(
+            session_id,
+            trimmed_subgoal,
+            distilled_summary,
+            trimmed_prov,
+        )?;
 
         // 4. Flush intermediate turns tagged with `subgoal_id` from active Working Memory.
         self.working_memory
@@ -929,15 +881,12 @@ impl ContextPacker {
                 let budget_tokens = args
                     .get("budget_tokens")
                     .and_then(|v| v.as_u64())
-                    .map(|n| (n as usize).clamp(1, 4096))
+                    .map(|n| n.min(4096) as usize)
                     .unwrap_or(self.config.episodic_recall_budget_tokens);
 
                 let emb = compute_deterministic_embedding(query, self.config.embedding_dims);
-                let mut memories =
+                let memories =
                     store.recall_memories(Some(session_id), query, Some(&emb), budget_tokens)?;
-                if memories.is_empty() {
-                    memories = store.recall_memories(None, query, Some(&emb), budget_tokens)?;
-                }
                 let total_tokens: usize = memories.iter().map(|m| m.token_estimate).sum();
 
                 Ok(VirtualToolResponse {
@@ -1363,6 +1312,30 @@ mod tests {
     }
 
     #[test]
+    fn test_scrub_preserves_memory_and_graph_when_fact_id_conflicts() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let subgoal = TaskNode {
+            id: "sub".into(), session_id: "session-a".into(), node_type: "Subgoal".into(),
+            status: "active".into(), summary: "before".into(), provenance_id: None,
+        };
+        let existing_fact = TaskNode {
+            id: "fact:sub".into(), session_id: "session-b".into(), node_type: "Fact".into(),
+            status: "active".into(), summary: "other session".into(), provenance_id: None,
+        };
+        store.upsert_task_node(&subgoal).unwrap();
+        store.upsert_task_node(&existing_fact).unwrap();
+        let mut packer = ContextPacker::default();
+        packer.push_message("turn", "tool", "retain this", Some("sub".into()));
+        assert!(matches!(
+            packer.scrub_subgoal("session-a", "sub", "new summary", "evidence", &store),
+            Err(PackerError::Store(StoreError::Validation(_)))
+        ));
+        assert_eq!(packer.working_memory().len(), 1);
+        assert_eq!(store.get_task_node("sub").unwrap(), Some(subgoal));
+        assert_eq!(store.get_task_node("fact:sub").unwrap(), Some(existing_fact));
+    }
+
+    #[test]
     fn test_scrub_subgoal_creates_fact_node_and_flushes_turns() {
         let store = NexusStore::open_in_memory().expect("open in-memory store");
         let airlock = Airlock::new();
@@ -1490,6 +1463,48 @@ mod tests {
         assert!(packed
             .available_tool_engrams
             .contains("[MountedSchema id=db:sql_query]"));
+    }
+
+    #[test]
+    fn recall_and_packed_prompt_do_not_fall_back_to_other_sessions() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let airlock = Airlock::new();
+        let mut packer = ContextPacker::default();
+        let memory = EpisodicMemory {
+            id: "private-memory".to_string(),
+            session_id: "session-a".to_string(),
+            entry_type: "fact".to_string(),
+            content: "privateuniquemarker orchard".to_string(),
+            source_artifact_id: None,
+            confidence: 1.0,
+            embedding: None,
+            created_at: 1000,
+        };
+        store.insert_memory(&memory).unwrap();
+        let packed_empty = packer.pack_prompt("session-b", "privateuniquemarker orchard", &store).unwrap();
+        assert!(!packed_empty.full_prompt.contains("privateuniquemarker"));
+        let empty = packer.execute_virtual_tool(
+            "session-b", "memory.recall", &json!({"query": "privateuniquemarker orchard"}),
+            &store, &airlock, 1000,
+        ).unwrap();
+        assert!(empty.output_json["memories"].as_array().unwrap().is_empty());
+        let own = packer.execute_virtual_tool(
+            "session-a", "memory.recall", &json!({"query": "privateuniquemarker orchard"}),
+            &store, &airlock, 1000,
+        ).unwrap();
+        assert_eq!(own.output_json["memories"][0]["memory"]["id"], "private-memory");
+        let short_memory = EpisodicMemory {
+            id: "empty-content".to_string(), content: "".to_string(), ..memory.clone()
+        };
+        store.insert_memory(&short_memory).unwrap();
+        let zero = packer.execute_virtual_tool(
+            "session-a", "memory.recall", &json!({"query": "privateuniquemarker orchard", "budget_tokens": 0}),
+            &store, &airlock, 1000,
+        ).unwrap();
+        assert!(zero.output_json["memories"].as_array().unwrap().is_empty());
+        assert_eq!(zero.output_json["used_tokens"], 0);
+        assert!(packer.pack_prompt("session-a", "privateuniquemarker orchard", &store).unwrap()
+            .episodic_concepts.contains("privateuniquemarker"));
     }
 
     #[test]

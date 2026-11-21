@@ -377,7 +377,7 @@ def test_t3_09_readonly_cache_normalized_hit_and_ttl_expiry(ctx: E2ETestContext)
     "T3-10",
     tier=3,
     features=["F-03", "F-04", "F-11", "F-13", "F-14"],
-    description="nexus-proxy /nexus/tools/execute on write & destructive tools -> cache bypass, idempotency, and permission gate",
+    description="nexus-proxy write cache bypass, unsupported idempotency rejection, and permission gate",
 )
 def test_t3_10_write_and_destructive_cache_bypass_and_permissions(ctx: E2ETestContext) -> None:
     tools_file = ctx.scratch_dir / "t3_10_tools.json"
@@ -414,7 +414,8 @@ def test_t3_10_write_and_destructive_cache_bypass_and_permissions(ctx: E2ETestCo
         idempotency_key="idem-key-001",
         approved=True,
     )
-    assert idem1.get("success") is True and idem2.get("success") is True
+    assert idem1.get("success") is False and idem2.get("success") is False
+    assert "idempotency" in idem1.get("error", "").lower()
 
     _, dest = proxy.execute_tool(
         "filesystem:delete_file",

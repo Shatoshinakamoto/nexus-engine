@@ -44,13 +44,16 @@ pub async fn airlock_ingest_handler(
         "{}".to_string()
     };
 
-    let outcome = state.airlock.intercept(
-        &req.tool_name,
-        &args_str,
-        req.payload.as_bytes(),
-        req.ttl,
-        &state.store,
-    )?;
+    let outcome = state
+        .airlock
+        .intercept(
+            &req.tool_name,
+            &args_str,
+            req.payload.as_bytes(),
+            req.ttl,
+            &state.store,
+        )
+        .map_err(|_| ProxyError::Internal("Airlock archival failed".to_string()))?;
 
     let resp = match outcome {
         AirlockOutcome::PassThrough { text, token_count } => json!({

@@ -15,7 +15,9 @@ use serde_json::{json, Value};
 
 use crate::cache::{canonicalize_json_str, compute_canonical_args_hash, now_epoch_ms};
 use crate::error::ProxyError;
-use crate::executor::{execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse};
+use crate::executor::{
+    execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse, TOOL_OUTPUT_ARCHIVAL_FAILED,
+};
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
 
@@ -99,6 +101,14 @@ pub(crate) async fn execute_gateway_tool(
         Some(trusted_grant),
         &state.store,
     )?;
+
+    // Gateway dispatch does not yet implement durable idempotency. Reject the
+    // requested guarantee before issuing any potentially side-effecting call.
+    if level != "readonly" && req.idempotency_key.is_some() {
+        return Err(ProxyError::NotImplemented(
+            "Idempotency for side-effecting tool calls is not implemented; no action was executed".to_string(),
+        ));
+    }
 
     let args_json = serde_json::to_vec(&req.args)?;
     if args_json.len() > MAX_GATEWAY_REQUEST_BYTES {
@@ -219,7 +229,9 @@ pub(crate) async fn execute_gateway_tool(
             concept_map,
             ..
         }) => (concept_map, Some(artifact_id)),
-        Err(_) => (raw_output, None),
+        // The MCP operation has already run. Never leak raw output or imply
+        // that a failed archive means the side effect did not occur.
+        Err(_) => return Err(ProxyError::Internal(TOOL_OUTPUT_ARCHIVAL_FAILED.to_string())),
     };
 
     Ok(ToolExecuteResponse {

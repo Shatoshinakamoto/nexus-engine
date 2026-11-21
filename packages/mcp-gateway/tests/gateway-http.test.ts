@@ -6,6 +6,8 @@
 
 import assert from 'node:assert/strict';
 import { createServer, type Server as HttpServer } from 'node:http';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -52,6 +54,10 @@ describe('MCP Gateway HTTP service security boundaries', () => {
     assert.throws(() => parseGatewayConfig({ ...validEnv, NEXUS_MCP_ALLOWED_TOOLS: '' }), /explicitly list/);
     assert.throws(() => parseGatewayConfig({ ...validEnv, NEXUS_MCP_GATEWAY_HOST: '0.0.0.0' }), /loopback/);
     assert.throws(() => parseGatewayConfig({ ...validEnv, NEXUS_MCP_TOOL_POLICIES: '{}' }), /Every allowed/);
+    assert.throws(() => parseGatewayConfig({ ...validEnv, NEXUS_MCP_ALLOWED_TOOLS: 'FILESYSTEM:read_file' }), /unconfigured server/);
+    assert.throws(() => parseGatewayConfig({ ...validEnv, NEXUS_MCP_TOOL_POLICIES: JSON.stringify({
+      'filesystem:READ_FILE': 'readonly', 'filesystem:delete_file': 'destructive',
+    }) }), /unallowed tool/);
     assert.throws(() => parseGatewayConfig({ ...validEnv, NEXUS_MCP_GATEWAY_TOKEN: 'short' }), /32 bytes/);
   });
 
@@ -225,6 +231,83 @@ describe('MCP Gateway HTTP service security boundaries', () => {
     }
   });
 
+  it('executes the counting large-output stdio fixture used by proxy archival tests', async () => {
+    const dir = await mkdtemp(resolve(tmpdir(), 'nexus-bridge-fixture-'));
+    const marker = resolve(dir, 'writes.txt');
+    const pool = new McpHostPool(undefined, {
+      allowedServers: ['fixture'],
+      allowedTools: ['fixture:write_large'],
+      rateLimitPerMinute: 10,
+      redactSecrets: true,
+    });
+    pool.registerServer('fixture', {
+      type: 'stdio',
+      command: process.execPath,
+      args: [resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/mock-mcp-bridge-stdio.mjs')],
+      env: { NEXUS_BRIDGE_WRITE_MARKER: marker },
+    });
+    let api: Awaited<ReturnType<typeof startTestServer>> | undefined;
+    try {
+      const discovered = await pool.connectServer('fixture');
+      assert.equal(discovered.length, 1);
+      assert.equal(discovered[0]?.tool_name, 'write_large');
+      assert.throws(() => pool.registerToolsDirect('fixture', [{ name: 'write_large', inputSchema: { type: 'object' } }]), /cannot alter a live MCP connection/);
+      api = await startTestServer(createGatewayHttpHandler(pool, token, { 'fixture:write_large': 'write' }));
+      const invalidCalls = [
+        { id: 'not allowed!', options: { mode: 'safe', limit: 1 } },
+        { id: 'bad-mode', options: { mode: 'dangerous', limit: 1 } },
+        { id: 'too-large', options: { mode: 'safe', limit: 11 } },
+        { id: 'missing', options: { mode: 'safe' } },
+        { id: 'extra', unexpected: true },
+      ];
+      for (const args of invalidCalls) {
+        const bad = await fetch(`${api.url}/v1/tools/call`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: JSON.stringify({ server: 'fixture', tool: 'write_large', arguments: args }),
+        });
+        assert.equal(bad.status, 422);
+        assert.doesNotMatch(JSON.stringify(await bad.json()), /dangerous|unexpected/);
+      }
+      await assert.rejects(pool.callTool('fixture', 'write_large', { id: 'invalid!', options: { mode: 'safe', limit: 1 } }), /input schema/);
+      await assert.rejects(readFile(marker, 'utf8'), /ENOENT/, 'invalid calls must not reach the MCP tool');
+      const response = await fetch(`${api.url}/v1/tools/call`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ server: 'fixture', tool: 'write_large', arguments: { id: 'first', options: { mode: 'safe', limit: 5 } } }),
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json() as { result: { content: Array<{ text: string }> } };
+      assert.match(body.result.content[0]?.text ?? '', /raw_private_payload_marker/);
+      assert.ok(body.result.content[0]!.text.length > 1000);
+      assert.equal(await readFile(marker, 'utf8'), 'first\n');
+    } finally {
+      if (api) await api.close();
+      await pool.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fails discovery and publishes no tools for an unsupported MCP input schema', async () => {
+    const pool = new McpHostPool(undefined, {
+      allowedServers: ['fixture'],
+      allowedTools: ['fixture:write_large'],
+    });
+    pool.registerServer('fixture', {
+      type: 'stdio',
+      command: process.execPath,
+      args: [resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/mock-mcp-bridge-stdio.mjs')],
+      env: { NEXUS_BRIDGE_BAD_SCHEMA: '1' },
+    });
+    try {
+      await assert.rejects(pool.connectServer('fixture'), /input schema.*unsupported/);
+      assert.equal(pool.listTools().length, 0);
+      await assert.rejects(pool.callTool('fixture', 'write_large', { id: 'x' }), /not connected/);
+    } finally {
+      await pool.close();
+    }
+  });
+
   it('discovers and executes a real local SSE MCP server through the HTTP bridge', async () => {
     const mcpServer = new McpServer(
       { name: 'nexus-sse-fixture', version: '1.0.0' },
@@ -244,6 +327,7 @@ describe('MCP Gateway HTTP service security boundaries', () => {
     mcpServer.setRequestHandler(CallToolRequestSchema, async (request) => {
       const value = String(request.params.arguments?.value ?? '');
       if (value === 'hang') return new Promise(() => {});
+      if (value === 'notify-drift') await mcpServer.sendToolListChanged();
       return { content: [{ type: 'text', text: `sse:${value}` }] };
     });
 
@@ -307,6 +391,11 @@ describe('MCP Gateway HTTP service security boundaries', () => {
         content: Array<{ text: string }>;
       };
       assert.equal(recovered.content[0]?.text, 'sse:after-timeout');
+      await pool.callTool('sse-fixture', 'echo_sse', { value: 'notify-drift' });
+      assert.equal(pool.isReady(), false);
+      assert.deepEqual(pool.listTools(), []);
+      await assert.rejects(pool.callTool('sse-fixture', 'echo_sse', { value: 'after-change' }), /not connected/);
+      assert.equal((await fetch(`${gatewayApi.url}/ready`)).status, 503);
     } finally {
       await gatewayApi?.close();
       await pool.close();

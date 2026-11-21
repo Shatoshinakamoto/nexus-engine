@@ -92,3 +92,92 @@ describe('CLI Commands Integration (F-16)', () => {
     await executeAirlockQuery({ artifactId: 'art-12345', query: '$.message', db: testDb });
   });
 });
+
+// These are HTTP fixtures, not model inference or performance evidence.
+describe('CLI HTTP benchmark integration', () => {
+  it('measures local streaming requests, preserves reports, and fails honestly', async () => {
+    const { createServer } = await import('node:http');
+    const { spawn } = await import('node:child_process');
+    const os = await import('node:os');
+    const { fileURLToPath } = await import('node:url');
+    const cli = fileURLToPath(new URL('../dist/index.js', import.meta.url));
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-cli-bench-'));
+    let requests: any[] = [];
+    let failure = false;
+    const server = createServer((req, res) => {
+      let body = '';
+      req.setEncoding('utf8');
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', () => {
+        requests.push({ path: req.url, body: JSON.parse(body) });
+        if (failure) { res.writeHead(503); res.end('unavailable'); return; }
+        res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+        res.write(JSON.stringify({ message: { role: 'assistant', content: 'hello' }, done: false }) + '\n');
+        res.end(JSON.stringify({ message: { role: 'assistant', content: '' }, done: true, eval_count: 3 }) + '\n');
+      });
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const endpoint = `fixture,http://127.0.0.1:${address.port},fixture-model`;
+    const run = (args: string[], input = '') => new Promise<{ code: number | null; stderr: string; stdout: string }>((resolve, reject) => {
+      const child = spawn(process.execPath, [cli, 'benchmark', ...args], { cwd: temp, stdio: 'pipe' });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => resolve({ code, stdout, stderr }));
+      child.stdin.end(input);
+    });
+    try {
+      const args = ['--endpoint', endpoint, '--prompt-stdin', '--warmups', '0', '--repetitions', '1', '--output', 'report.json'];
+      const success = await run(args, 'private prompt');
+      assert.equal(success.code, 0, success.stderr);
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].path, '/api/chat');
+      assert.equal(requests[0].body.messages[0].content, 'private prompt');
+      const reportFile = path.join(temp, 'report.json');
+      const reportText = fs.readFileSync(reportFile, 'utf8');
+      const report = JSON.parse(reportText);
+      assert.equal(report.measurement_kind, 'http_endpoint_measurement');
+      assert.equal(report.status, 'completed');
+      assert.equal(report.endpoints[0].summary.trials_completed, 1);
+      assert.ok(!reportText.includes('private prompt'));
+      const noClobber = await run(args, 'different');
+      assert.notEqual(noClobber.code, 0);
+      assert.equal(fs.readFileSync(reportFile, 'utf8'), reportText);
+      assert.equal(requests.length, 1);
+      failure = true;
+      const failed = await run([...args, '--overwrite'], 'private prompt');
+      assert.notEqual(failed.code, 0);
+      const failedReport = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+      assert.equal(failedReport.status, 'incomplete_or_failed');
+      assert.equal(failedReport.endpoints[0].trials[0].http_status, 503);
+      assert.equal(requests.length, 2);
+      for (const invalid of [[], ['--mode', 'live', '--output', 'bad.json'],
+        ['--endpoint', 'invalid', '--prompt', 'q', '--output', 'bad.json'],
+        ['--mode', 'mock', '--prompt', 'q'], ['--mode', 'other']]) {
+        assert.notEqual((await run(invalid)).code, 0);
+      }
+      assert.equal(requests.length, 2);
+      assert.ok(!fs.existsSync(path.join(temp, 'bad.json')));
+      failure = false;
+      const pair = await run(['--endpoint', endpoint, '--endpoint', `other,http://127.0.0.1:${address.port},model,two`,
+        '--prompt', 'question', '--expected', 'not hello', '--warmups', '0', '--repetitions', '1', '--output', 'pair.json']);
+      assert.notEqual(pair.code, 0);
+      const pairReport = JSON.parse(fs.readFileSync(path.join(temp, 'pair.json'), 'utf8'));
+      assert.equal(pairReport.status, 'incomplete_or_failed');
+      assert.equal(pairReport.endpoints.length, 2);
+      assert.equal(requests.length, 4);
+      assert.ok(requests.some(request => request.body.model === 'model,two'));
+      const mock = await run(['--mode', 'mock', '--output', 'mock.json']);
+      assert.equal(mock.code, 0, mock.stderr);
+      const mockText = fs.readFileSync(path.join(temp, 'mock.json'), 'utf8');
+      assert.match(mockText, /synthetic/i);
+      assert.equal(requests.length, 4);
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  });
+});
