@@ -8,28 +8,18 @@
 
 ## 1. Overview
 
-The **NEXUS Comparative Benchmark Runner** (`benchmarks/baseline-runner`, executable as `nexus-benchmark` or `node benchmarks/baseline-runner/dist/index.js`) is an empirical evaluation harness that quantitatively proves the token reduction, cache acceleration, and loop prevention benefits of the NEXUS Engine dual-track architecture.
-
-It pits **Vanilla Ollama + MCP** (where 20 complete, verbose JSON schemas are injected into every turn and raw payloads are dumped directly into the context window) against **NEXUS-CT Middleware** (hybrid top-k ToolCard engram routing, Data Airlock payload interception, exact/semantic readonly caching, and Failure Memory loop blocking) and **Track 2 Ternary Runtime** (Lookahead Router and 1.58-bit ternary quantization).
+The **NEXUS Comparative Benchmark Runner** (`benchmarks/baseline-runner`) is a synthetic demonstration of a 20-tool workload. It performs some real local SQLite/routing operations, but uses approximate character-based token counts and preconfigured latency, throughput, RAM and Track 2 values. **Neither `--mode mock` nor `--mode live` establishes physical endpoint timing, actual model throughput, memory usage, or product speedup.** The `mode` is a report label in the current runner; it does not switch to live inference. See the [deep source audit](../reports/20261120-deep-source-followup.md) before using its output.
 
 ---
 
 ## 2. Benchmark Target Invariants
 
-The runner empirically measures and asserts four critical non-negotiable thresholds:
+The synthetic scenario computes or asserts illustrative thresholds; its estimated token counts and hardcoded timings are not empirical production results:
 
-1. **Tool Schema Token Reduction $\ge 90\%$**:
-   - Vanilla: 20 full schemas in prompt $\approx 2,670$ tokens per turn.
-   - NEXUS-CT: Top-k (2) ToolCard engrams $\approx 65$ tokens per turn.
-   - Empirically Verified Reduction: **97.57%** ($\ge 90\%$).
-2. **Data Airlock Payload Token Reduction $> 85\%$**:
-   - Vanilla: 14KB uncompressed tool payload $\approx 22,600$ tokens dumped raw into context.
-   - NEXUS-CT: Payload archived losslessly in SQLite; replaced with $\approx 36$-token Concept Map.
-   - Empirically Verified Reduction: **99.84%** ($> 85\%$).
-3. **Readonly Cache Verification**:
-   - Repeated calls to `readonly` tools with identical argument hashes are served from cache ($100\%$ hit rate, $<2\text{ms}$ latency).
-4. **Failure Memory Loop Prevention**:
-   - Failing tool calls are indexed; identical retries are aborted before dispatching ($0$ redundant calls in NEXUS vs $2+$ in Vanilla).
+1. **Schema reduction**: compares estimated tokens in full synthetic schemas with compact routed cards.
+2. **Payload reduction**: compares estimated tokens in a synthetic payload with an illustrative concept map.
+3. **Readonly caching**: exercises a local synthetic cache scenario, not measured production latency.
+4. **Failure memory**: simulates redundant retries and checks the scenario's counters.
 
 ---
 
@@ -37,14 +27,10 @@ The runner empirically measures and asserts four critical non-negotiable thresho
 
 ### Multi-Step Task Suite
 
-1. **Task 1: Large File Inspection & Slice Extraction**:
-   - Tests file search routing, large code file ingestion ($> 250$ tokens), Data Airlock concept mapping, and targeted line slicing (`artifact.query`).
-2. **Task 2: Readonly Caching & Idempotency**:
-   - Executes `git_status`, tests cache population, and verifies instant cache hit on subsequent identical invocation.
-3. **Task 3: Failure Memory & Loop Prevention**:
-   - Dispatches a malformed database query (`db_query`), records failure signature, and verifies that the duplicate retry is intercepted and blocked at the Verifier boundary.
-4. **Track 2 Helper Evaluation**:
-   - Evaluates CPU Lookahead Router sparsity ($2\%–15\%$ active parameters) and 2-bit packed ternary memory compression ($4.0\times$ footprint reduction).
+1. **Synthetic file scenario**: routes cards, constructs generated content and stores an artifact in local SQLite.
+2. **Synthetic cache scenario**: models repeated readonly tool calls using local test data.
+3. **Synthetic failure scenario**: models a duplicate failing call with local state.
+4. **Track 2 figures**: fixed illustrative numbers, not execution of a real model, GPU or ternary inference.
 
 ---
 
@@ -52,10 +38,10 @@ The runner empirically measures and asserts four critical non-negotiable thresho
 
 | Standard / Control | Application | Implementation |
 |---|---|---|
-| **CWE-22** (Path Traversal) | Resolves report output paths safely using `path.resolve`. | `src/index.ts` |
+| Output path | Resolves the operator-supplied output path using `path.resolve`; this is not a sandbox boundary. | `src/index.ts` |
 | **CWE-20** (Improper Input Validation) | Strict CLI option validation with Commander (`--mode <mock\|live>`). | `src/index.ts` |
 | **CWE-89** (SQL Injection) | Parameterized SQLite queries when verifying store state. | `src/runner.ts` |
-| **NIST SP 800-53 SI-10** | Input validation on all synthetic and live tool execution inputs. | `src/tools.ts` |
+| Synthetic tool definitions | Test fixtures, not live tool execution or evidence of input validation across all live tools. | `src/tools.ts` |
 | **OWASP ASVS L2 V5.1** | Fail-closed verification assertions ensuring invariants are strictly met. | `src/runner.ts` |
 
 ---
@@ -69,7 +55,7 @@ node benchmarks/baseline-runner/dist/index.js --mode mock
 # Run benchmark and save structured JSON report
 node benchmarks/baseline-runner/dist/index.js --mode mock --output /tmp/nexus_benchmark_report.json
 
-# Run live benchmark against local proxy (if running on 127.0.0.1:11435)
+# This label does NOT enable live inference in the current implementation
 node benchmarks/baseline-runner/dist/index.js --mode live
 ```
 
@@ -85,15 +71,15 @@ node benchmarks/baseline-runner/dist/index.js --mode live
 
 ## 7. Limitations & Known Risks
 
-1. **Mock Mode Assumptions**: In mock mode, synthetic tool payloads and token counts are pre-configured to mirror real-world distributions. Use `--mode live` for physical endpoint timing.
-2. **Local Port Availability**: Live mode requires `nexus-proxy` listening on `127.0.0.1:11435`.
+1. **Synthetic values**: Both mode labels use the same illustrative workload and include fixed performance figures; `--mode live` does not benchmark a physical endpoint.
+2. **Token estimates**: Character-based estimates are not model-tokenizer counts; thresholds apply to the synthetic scenario only.
 
 ---
 
 ## 8. Planned extension — adaptive device benchmark & configuration tuner (N9 / M9)
 
-The current `baseline-runner` compares middleware/tooling behavior. It does **not**
-currently benchmark local model generation or tune device settings. The planned
+The current `baseline-runner` simulates a middleware/tooling comparison. It does **not**
+currently benchmark live model generation, live proxy latency or device settings. The planned
 N9 extension builds on F-02 after a real, supported inference path exists:
 
 - Let the user specify a target **output tokens/second** (for example 100),

@@ -62,9 +62,9 @@ Expected response:
 
 ## 4. Point an OpenAI-compatible client at NEXUS
 
-Any client that can talk to Ollama or an OpenAI-compatible endpoint can use NEXUS.
+The proxy's OpenAI-shaped chat route currently returns a synthetic fixture even when mock mode is off; the following example is not live inference. Use `/api/chat` with live Ollama for the tested forwarding path, and verify each client's required features. See the [source audit](../reports/20261120-deep-source-followup.md).
 
-**Example with curl (chat):**
+**Example with curl (synthetic chat):**
 
 ```bash
 curl http://127.0.0.1:11435/v1/chat/completions \
@@ -98,7 +98,7 @@ When ToolCards have been registered in the shared SQLite store, NEXUS will:
 - Keep a clean working-memory window
 - Maintain a task graph and episodic memory in SQLite
 
-**MCP integration status:** a separate authenticated Node Gateway service and Rust single-tool bridge are implemented on the active work branch; configure them as described in the [MCP Gateway deployment guide](../MCP-GATEWAY.md). The Rust bridge has not yet been compiled or tested end-to-end in this workspace, and Gateway-backed sequential workflows are implemented but remain unverified. Deterministic adapters require explicit `NEXUS_MOCK_TOOLS=1` and are not live MCP execution. See the current [release checklist](../../RELEASE_CHECKLIST.md).
+**MCP integration status:** a separate authenticated Node Gateway and Rust bridge support single-tool calls and sequential workflows; configure them using the [MCP Gateway deployment guide](../MCP-GATEWAY.md). A later Windows bundle reports a six-case Rust↔Gateway smoke including a workflow on a heavily modified checkout; it is not clean-revision verification of this branch or production readiness. Deterministic adapters require `NEXUS_MOCK_TOOLS=1` and are not live MCP execution. Read the [remediation plan](../reports/20261120-comprehensive-remediation-plan.md) and [release checklist](../../RELEASE_CHECKLIST.md).
 
 ---
 

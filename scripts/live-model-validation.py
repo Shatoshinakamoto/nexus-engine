@@ -313,6 +313,44 @@ def request_streaming_chat(
         ) from error
 
 
+def assess_native_cli(test: dict[str, str], code: int, output: str, log_name: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Keep CLI failure reasons visible without copying prompt IDs from stderr."""
+    try:
+        payload = json.loads(output)
+    except json.JSONDecodeError:
+        payload = None
+    text = payload.get("text", "") if isinstance(payload, dict) else ""
+    count = payload.get("generated_tokens") if isinstance(payload, dict) else None
+    telemetry_ok = isinstance(count, int) and not isinstance(count, bool) and count > 0
+    marker_ok = isinstance(text, str) and marker_present(text, test["expected"])
+    exact_ok = isinstance(text, str) and exact_response(text, test["expected"])
+    error = None
+    if code != 0:
+        # Rust's top-level CLI errors normally start with `error:`. Do not copy
+        # the whole output: stderr can contain sensitive prompt-token IDs.
+        error_lines = [line.strip() for line in output.splitlines() if line.lstrip().startswith("error:")]
+        error = f"Native CLI exited with code {code}" + (f": {error_lines[-1][:2000]}" if error_lines else "")
+    elif not isinstance(payload, dict):
+        error = "Native CLI did not return a JSON object"
+    elif not isinstance(text, str):
+        error = "Native CLI returned non-string text"
+    elif not telemetry_ok:
+        error = "Native CLI did not report a positive integer generated_tokens"
+    ok = code == 0 and error is None and exact_ok and telemetry_ok
+    result = {
+        "request": test, "result": payload, "expected_marker_found": marker_ok,
+        "exact_response_match": exact_ok, "telemetry_present": telemetry_ok,
+        "command_log": log_name, "error": error,
+    }
+    details = {
+        "exit_code": code, "response": text if isinstance(text, str) else "",
+        "expected_marker": test["expected"], "generated_tokens": count,
+        "response_evidence": response_usage_evidence(payload, native=True),
+        "command_log": log_name, "error": error,
+    }
+    return result, {"status": "passed" if ok else "failed", **details}
+
+
 def marker_present(text: str, expected: str) -> bool:
     # Numeric smoke outputs must match a complete number: accepting "42" inside
     # "142" made a previously failing arithmetic run look successful.
@@ -682,18 +720,11 @@ def main() -> int:
             command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], *native_cli_generation_options(common_options, capture_prompt_token_ids=args.capture_prompt_token_ids), "--json"]
             if args.native_ram_budget_mb is not None:
                 command.extend(["--ram-budget-mb", str(args.native_ram_budget_mb)])
+            log_name = f"nexus-runtime-{test['name']}.log"
             code, generated = run_logged(f"nexus-runtime-{test['name']}", command, output, timeout=args.timeout * 4)
-            try:
-                payload = json.loads(generated)
-            except json.JSONDecodeError:
-                payload = None
-            text = payload.get("text", "") if isinstance(payload, dict) else ""
-            marker_ok = isinstance(text, str) and marker_present(text, test["expected"])
-            exact_ok = isinstance(text, str) and exact_response(text, test["expected"])
-            telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
-            ok = code == 0 and exact_ok and telemetry_ok
-            write_json(output / f"converted-runtime-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "exact_response_match": exact_ok, "telemetry_present": telemetry_ok})
-            append_check(checks, f"converted_model_prompt_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None, response_evidence=response_usage_evidence(payload, native=True))
+            result, assessment = assess_native_cli(test, code, generated, log_name)
+            write_json(output / f"converted-runtime-{test['name']}.json", result)
+            append_check(checks, f"converted_model_prompt_{test['name']}", **assessment)
 
         # Keep the raw-prompt checks above.  Separately exercise the CLI chat
         # path. This is an independent smoke check, not a parity comparison:
@@ -702,18 +733,11 @@ def main() -> int:
             command = [str(runtime_bin), "run", str(nexus_path), "--prompt", test["prompt"], "--chat", *native_cli_generation_options(common_options, capture_prompt_token_ids=args.capture_prompt_token_ids), "--json"]
             if args.native_ram_budget_mb is not None:
                 command.extend(["--ram-budget-mb", str(args.native_ram_budget_mb)])
+            log_name = f"nexus-runtime-chat-{test['name']}.log"
             code, generated = run_logged(f"nexus-runtime-chat-{test['name']}", command, output, timeout=args.timeout * 4)
-            try:
-                payload = json.loads(generated)
-            except json.JSONDecodeError:
-                payload = None
-            text = payload.get("text", "") if isinstance(payload, dict) else ""
-            marker_ok = isinstance(text, str) and marker_present(text, test["expected"])
-            exact_ok = isinstance(text, str) and exact_response(text, test["expected"])
-            telemetry_ok = isinstance(payload, dict) and int(payload.get("generated_tokens", 0)) > 0
-            ok = code == 0 and exact_ok and telemetry_ok
-            write_json(output / f"converted-runtime-chat-{test['name']}.json", {"request": test, "result": payload, "expected_marker_found": marker_ok, "exact_response_match": exact_ok, "telemetry_present": telemetry_ok})
-            append_check(checks, f"converted_model_chat_{test['name']}", "passed" if ok else "failed", exit_code=code, response=text, expected_marker=test["expected"], generated_tokens=payload.get("generated_tokens") if isinstance(payload, dict) else None, response_evidence=response_usage_evidence(payload, native=True))
+            result, assessment = assess_native_cli(test, code, generated, log_name)
+            write_json(output / f"converted-runtime-chat-{test['name']}.json", result)
+            append_check(checks, f"converted_model_chat_{test['name']}", **assessment)
 
         # Exercise the converted artifact through the native runtime's actual
         # Ollama-compatible HTTP server as well as its CLI.
@@ -825,6 +849,7 @@ def compare_answers(checks: list[dict[str, Any]]) -> dict[str, Any]:
                 "response": response,
                 "elapsed_seconds": check.get("elapsed_seconds") if check else None,
                 "error": check.get("error") if check else None,
+                "command_log": check.get("command_log") if check else None,
                 "exact_response_match": exact_response(response, test["expected"]) if has_text else None,
                 "expected_marker_found": marker_present(response, test["expected"]) if has_text else None,
                 "response_evidence": check.get("response_evidence") if check else None,

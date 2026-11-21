@@ -5,7 +5,26 @@ It captures ambitious directions, testable first steps, open questions and
 possible failure modes. Add ideas as they arise; promote them to the roadmap only
 after defining an experiment, resource budget and acceptance criteria. See the
 [universal model design](docs/track2/universal-model-design.md) for the more
-specific `.nexus` proposal and implementation boundaries.
+specific `.nexus` proposal and implementation boundaries. The [research
+frontier](docs/track2/nexus-evidence-research-frontier.md) adds ten testable
+ideas, overlooked product risks and an offline comparison prototype. The
+[brain-inspired Nexus proposal](docs/track2/nexus-brain-desktop-continuous-learning.md)
+adds optional desktop/RDP control, idle or anytime background learning, and
+further cognitive research ideas with security boundaries and experiments. The
+[Nexus-native model research plan](docs/track2/nexus-native-model-research.md)
+explores what to train into the neural model itself, what must remain a trusted
+host capability, and a controlled first adapter experiment. The [Nexus Pulse
+frontier](docs/track2/nexus-native-frontier-architecture.md) extends this with
+streaming model architecture, new trainable capabilities, data requirements
+and a separate interruption and bounded-state experiment. The
+[anti-degradation and repair plan](docs/track2/nexus-anti-degradation-and-repair.md)
+explores duplicate floods, recursive contamination, failure-pattern memory,
+controlled rollback and model-level retention research without promising perfect
+truth or automatic improvement. The [relational reasoning frontier](docs/track2/nexus-relational-reasoning-frontier.md)
+explores model-native entity binding, time, uncertainty and compositional skills
+against simpler structured-ledger baselines. The [intent-to-outcome frontier](docs/track2/nexus-intent-to-outcome-frontier.md)
+adds trainable requirement tracking, evidence checks and honest task-completion
+reporting, with a controlled comparison against an ordinary checklist.
 
 ## North star
 
@@ -56,9 +75,18 @@ ambiguous cases where the correct result is to stop and report uncertainty. No
 real code modification or test execution should occur without appropriate user
 permission and scoped tools.
 
-## 2. One portable `.nexus`, three execution approaches
+## 2. One portable `.nexus`, four selectable modes
 
-**Idea — proposed:** A single model file should support (1) optimized,
+**Idea — proposed:** The fourth mode, `nexus-evidence`, is a new experimental
+system architecture for a compatible model plus typed evidence, integrated
+permissioned tools, verification and persistent workspaces. It can reuse one
+of the three tensor paths below or a separately configured model adapter. It is
+not a fourth weight encoding or an implemented product. The dedicated
+[fourth-mode design](docs/track2/nexus-evidence-mode.md) covers optional image
+input/generation, opt-in background knowledge ingestion and governed sharing,
+including privacy limits, benchmarks and staged milestones.
+
+The original three tensor approaches remain: A single model file should support (1) optimized,
 source-preserving safetensors-backed execution, (2) safetensors-backed ternary
 execution, and (3) the native ternary-hybrid execution approach. All should
 share a model-associated expandable spatial-context graph and expose sparse
@@ -283,6 +311,20 @@ Those IDs can expose prompt contents; the live validation runners collect them
 by default with an opt-out, but do not provide independently obtained source or
 middleware reference IDs.
 Comparing them to a matched reference remains a future real-model experiment.
+
+The later Windows bundle `20261120-154538.zip` reports 33 passed gates and four
+failed live-model gates; E2E was 234/234. Its `main` worktree reported older
+commit `1504eaf` with extensive uncommitted changes, so it is not evidence of
+the exact merged revision. For the six smoke questions, strict passes for direct
+Ollama / middleware / native chat CLI / native HTTP were Llama 1/4/1/1, Gemma
+1/1/0/0, Codestral 2/2/2/2, and Qwen 6/5/6/6. In each of the 18 Llama,
+Codestral and Qwen cases, native chat and direct Ollama returned equal text after
+trimming whitespace, and reported equal prompt-token counts. These observations
+are not matching-token or logit proof, and the Llama and Codestral baselines
+were often wrong or non-exact. Gemma native inference explicitly returned an
+unsupported-architecture error; five direct replies spent the 64-token budget
+in thinking with no content. Native telemetry recorded zero GPU matvecs. No
+performance comparison can be inferred from the unpaired runs.
 
 The Qwen log reports 48 layers, 32 query heads and 4 KV heads at 128 dimensions,
 with CPU-only matvecs; Codestral reports 48 query heads at 128 dimensions. RoPE

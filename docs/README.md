@@ -14,6 +14,20 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/track2/universal-model-design.md`](./track2/universal-model-design.md) | Proposed safetensors-compatible mixed-precision package, semantic graph and bounded sparse execution roadmap. |
+| [`docs/reports/20261120-validation-audit.md`](./reports/20261120-validation-audit.md) | Evidence-based gate-by-gate and per-model validation, GPU, format and issue audit. |
+| [`docs/reports/20261120-deep-source-followup.md`](./reports/20261120-deep-source-followup.md) | Additional source-level security, compatibility, reliability and benchmark findings. |
+| [`docs/reports/20261120-tool-path-evidence-addendum.md`](./reports/20261120-tool-path-evidence-addendum.md) | Live versus virtual/mock tool controls, cache and artifact risks, and conversion/test evidence. |
+| [`docs/reports/20261120-comprehensive-remediation-plan.md`](./reports/20261120-comprehensive-remediation-plan.md) | Consolidated priorities, new calculator/schema/graph findings, per-model GPU status and long-context estimates. |
+| [`docs/reports/20261120-gpu-timing-source-addendum.md`](./reports/20261120-gpu-timing-source-addendum.md) | Full-Q8 tensor binding limits, diagnostic-versus-inference distinctions and precise timing boundaries. |
+| [`docs/track2/agent-capability-roadmap.md`](./track2/agent-capability-roadmap.md) | Proposed secure tools, workspaces, knowledge stores, model formats and benchmark program. |
+| [`docs/track2/nexus-evidence-mode.md`](./track2/nexus-evidence-mode.md) | Proposed fourth experimental package mode: models, evidence programs, integrated tools, multimodal adapters and governed learning/sharing. |
+| [`docs/track2/nexus-evidence-research-frontier.md`](./track2/nexus-evidence-research-frontier.md) | Ten additional research bets, overlooked risks and a falsifiable offline prototype plan. |
+| [`docs/track2/nexus-brain-desktop-continuous-learning.md`](./track2/nexus-brain-desktop-continuous-learning.md) | Brain-inspired Nexus proposal, optional desktop/RDP control and user-governed background learning. |
+| [`docs/track2/nexus-native-model-research.md`](./track2/nexus-native-model-research.md) | Model-native capability research, host boundaries, training experiments and evaluation. |
+| [`docs/track2/nexus-native-frontier-architecture.md`](./track2/nexus-native-frontier-architecture.md) | Nexus Pulse streaming/state hypothesis, thirteen further model research bets and controlled experiments. |
+| [`docs/track2/nexus-anti-degradation-and-repair.md`](./track2/nexus-anti-degradation-and-repair.md) | Proposed duplicate/feedback-loop defenses, failure memory, controlled repair and model-retention experiments. |
+| [`docs/track2/nexus-relational-reasoning-frontier.md`](./track2/nexus-relational-reasoning-frontier.md) | Model-native entity, relation and temporal reasoning research with a controlled baseline comparison. |
+| [`docs/track2/nexus-intent-to-outcome-frontier.md`](./track2/nexus-intent-to-outcome-frontier.md) | Proposed task contracts, model-native requirement tracking and honest outcome verification. |
 | [`Brainstormed.md`](../Brainstormed.md) | Living research notebook for model efficiency, memory, specialist agents, tools, vision and continual improvement. |
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered release runbook: validation → build → tiers → CI → container → close-out; includes the Windows 11 log bundle. |
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |

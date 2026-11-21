@@ -43,8 +43,12 @@ Or with the OpenAI-compatible provider:
 
 ## 2. Open WebUI
 
+Use the Ollama connection for live proxy chat. The proxy's OpenAI-shaped chat
+route is currently a synthetic fixture even when mock mode is off; it does not
+forward model inference. See the [source audit](../reports/20261120-deep-source-followup.md).
+
 1. Go to **Admin Panel → Settings → Connections**.
-2. Add a new Ollama connection (or OpenAI-compatible).
+2. Add a new Ollama connection.
 3. Set the base URL to `http://127.0.0.1:11435`.
 4. Save and refresh models.
 
@@ -54,8 +58,10 @@ NEXUS will appear as a normal Ollama instance. Large tool outputs will be airloc
 
 ## 3. curl / scripts
 
+The following OpenAI-shaped proxy response is synthetic, not a live model response:
+
 ```bash
-# Chat completion (OpenAI style)
+# Synthetic chat completion (OpenAI style)
 curl http://127.0.0.1:11435/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
@@ -72,7 +78,7 @@ curl http://127.0.0.1:11435/health
 
 ## 4. Custom agents / LangChain / LlamaIndex
 
-Any library that accepts an `base_url` or `api_base` for Ollama or OpenAI can use NEXUS:
+Client integration requires route-by-route validation; the following OpenAI client example receives a synthetic proxy response, not live inference. Use the proxy's tested Ollama chat path for live Ollama, and verify the client's supported features separately.
 
 ```python
 from openai import OpenAI

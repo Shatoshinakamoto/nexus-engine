@@ -78,7 +78,7 @@ The exact volume name may be prefixed by your Compose project name. Confirm it w
 
 ## 5. Filesystem tool sandbox
 
-The proxy's local filesystem read/list adapter is disabled unless `NEXUS_FS_ROOT` is set. When enabled, requests are canonicalized and confined beneath that directory; parent traversal and symlink escapes are rejected. The E2E harness explicitly sets its sandbox to the repository root, but production deployments should choose a dedicated workspace directory.
+Local read/list adapters run only when mock tools are explicitly enabled, and host reads additionally require `NEXUS_FS_ROOT`. They reject parent components and canonicalized paths outside the configured root, but a path check followed by a separate file open is not a race-safe OS sandbox if an adversary can modify the tree concurrently. Use a trusted, dedicated workspace and an independently enforced OS/container isolation boundary; do not expose this mock adapter as a production filesystem service. The E2E harness explicitly uses the repository root for its tests.
 
 For a container deployment, mount only the workspace that NEXUS should be able to inspect, preferably read-only:
 
@@ -87,6 +87,7 @@ docker run --rm \
   -p 127.0.0.1:11435:11435 \
   -v "$PWD/workspace:/workspace:ro" \
   -e NEXUS_FS_ROOT=/workspace \
+  -e NEXUS_MOCK_TOOLS=1 \
   -e NEXUS_MOCK_OLLAMA=1 \
   nexus-engine:local
 ```

@@ -16,11 +16,11 @@ nexus-benchmark [options]
 
 ## Description
 
-Executes an empirical comparative benchmark measuring multi-step tasks across 20 realistic MCP tools, evaluating Vanilla Baseline vs. NEXUS-CT Middleware vs. Track 2 Ternary Runtime.
+Runs a synthetic 20-tool demonstration. It estimates token counts and includes fixed timing, throughput, RAM and Track 2 figures; it does not measure live model or proxy performance. See the [source audit](../reports/20261120-deep-source-followup.md).
 
 ## Options
 
-- `-m, --mode <mode>`: Execution mode: `mock` (deterministic local execution) or `live` (connects to live proxy/Ollama). Default is `mock`.
+- `-m, --mode <mode>`: Report label `mock` or `live`; neither enables a live proxy/Ollama benchmark in the current runner. Default is `mock`.
 - `-o, --output <file>`: Writes detailed JSON benchmark report to destination file.
 - `-h, --help`: Displays usage guide.
 
