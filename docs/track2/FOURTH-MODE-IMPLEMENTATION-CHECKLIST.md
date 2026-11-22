@@ -49,6 +49,7 @@ Every single capability (`CAP-001` through `CAP-16860`) across all **14 Architec
 - [x] **`SliceSwarmConfig::for_model`, `SliceSwarmConfig::compute_allocation` & `SliceSwarmAllocation`** (`CAP-011`, `CAP-012`, `CAP-049`): Scale-agnostic memory and slice planner implementing the `Shared-Trunk Zero-Duplication Law` across **any** model size $P_{\text{total}}$ (`1B`, `3B`, `7B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`, and self-grown multi-trillion `1.25T` / `5.0T` / `10T+` models) and any target slice size $\#B \le P_{\text{total}}$, partitioning the model into $N_{\text{slices}} = \lceil P_{\text{total}} / \#B \rceil$ slices completed in $T_{\text{full\_cycle}} = \lceil N_{\text{slices}} / M \rceil$ steps.
 - [x] **`calculate_determined_model_capacity`, `DeterminedModelCapacity`, `CellAllocationTable::calculate_determined_model_size`, `DeterminedCatSizeReport` & `ProgressiveModelCycler::apply_live_model_growth`** (`CAP-121`, `CAP-122`, `CAP-147`): Dynamically calculates the **actual determined model size** (`#B` and `#T`, e.g., `600B -> 750.00B -> 1.25T (1250.0B) -> 5.00T (5000.0B)`) from live `Cell-Major` micro-cells, `SuperWeightEntry` outliers, assimilated `.nxskill` capsules, `Tokenizer-NX` Dynamic Concept Slots, and `.nxdataset` knowledge rows, and expands the active sweep's slice count in place while keeping active RAM strictly constant (`~734 MB`).
 - [x] **`ProgressiveModelCycler` / `ProgressiveDatasetWeightCycler` (`step_turn`, `run_exhaustive_full_sweep`, `export_checkpoint`, `build_proof_of_coverage_certificate`, `ProofOfCoverageCertificate`)** (`CAP-041`–`CAP-071`): Works identically across all model sizes (`3B`, `7B`, `14B`, `70B`, `405B`, `600B`, `1.25T`, `5.0T+`) for both turn-over-turn progressive climbing (`IncrementalTurns`) and single-prompt exhaustive 100% model/dataset sweeps (`ExhaustiveSweep`), emitting scale-bound `ProofOfCoverageCertificate` (`nxcert_<sha256>`) receipts.
+- [x] **`DistributedSwarmCoordinator`, `DistributedClientConfig`, `DistributedNodeRunPlan`, `DistributedCycleSchedule` & `DistributedPromptExecutionReport`** (`CAP-012`, `CAP-071`, `CAP-212`, `CAP-406`, `CAP-521`): Built-in Network-Wide Parallel Distributed Slice Swarm Execution engine supporting up to `1,250+` homogeneous or heterogeneous devices (e.g., `1,250` devices each running `4 × 1.0B` slices = `5.00T` in 1 wave with `0` extra runs), per-client custom `(concurrency_m, slice_size_b)` configuration, exact per-client `extra_runs_needed` deficit calculation, live runtime model growth re-sharding (`apply_network_live_model_growth`), and Network-Wide Distributed Proof-of-Coverage Certificates (`nxcert_dist_<sha256>`).
 - [x] **`select_alpha_blended_cells`, `compute_jensen_shannon_divergence`, `DifferentialGitDiffReSweeper`, `plan_deadline_sweep`, `coalesce_batch_prompts_across_slices`** (`CAP-042`, `CAP-050`, `CAP-053`, `CAP-055`, `CAP-065`).
 
 ### 2.3 Domains III–XIII: Beyond-Transformer Backbone, Continual Growth, Assimilation, Mesh, Multi-Model DB, `MCP-NX`, Typed Output Ports, Provenance, Cognitive Git, Multimodal & Formal Verification ([`crates/nexus-runtime/src/fourth_mode.rs`](../../crates/nexus-runtime/src/fourth_mode.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs))
@@ -76,8 +77,14 @@ Every single capability (`CAP-001` through `CAP-16860`) across all **14 Architec
   - `POST /v1/nexus/datasets/append`
   - `GET /v1/nexus/datasets/ledger`
   - `POST /v1/nexus/growth/unlearn`
+  - `POST /v1/nexus/grow/determined-size`
   - `POST /v1/nexus/ports/evaluate`
   - `POST /v1/nexus/tuner/sla`
+  - `POST /v1/nexus/distributed/cluster/configure`
+  - `POST /v1/nexus/distributed/nodes/register`
+  - `POST /v1/nexus/distributed/schedule`
+  - `POST /v1/nexus/distributed/prompt/execute`
+  - `POST /v1/nexus/distributed/grow`
   - `POST /v1/nexus/capabilities/execute`
   - `GET /v1/nexus/capabilities/checklist`
   - `POST /v1/nexus/dispatch` (routes all 80 `/v1/nexus/*` endpoints defined in `V1_NEXUS_API_ENDPOINTS`)

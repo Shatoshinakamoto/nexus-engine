@@ -1311,7 +1311,17 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
     })
 }
 
-/// Universal dispatcher for all 80 `/v1/nexus/*` Built-In Developer API routes (`CAP-521`..`CAP-600`, `CAP-14861`..`CAP-16860`).
+/// Extended Developer API endpoints for Distributed Slice Swarm Execution & Live Determined Size (`CAP-012`, `CAP-121`, `CAP-521`).
+pub const V1_NEXUS_DISTRIBUTED_API_ENDPOINTS: [&str; 6] = [
+    "POST /v1/nexus/grow/determined-size",
+    "POST /v1/nexus/distributed/cluster/configure",
+    "POST /v1/nexus/distributed/nodes/register",
+    "POST /v1/nexus/distributed/schedule",
+    "POST /v1/nexus/distributed/prompt/execute",
+    "POST /v1/nexus/distributed/grow",
+];
+
+/// Universal dispatcher for all built-in `/v1/nexus/*` Developer API routes (`CAP-521`..`CAP-600`, `CAP-14861`..`CAP-16860`).
 pub fn dispatch_v1_nexus_api(
     endpoint_route: &str,
     payload: &serde_json::Value,
@@ -1319,6 +1329,7 @@ pub fn dispatch_v1_nexus_api(
 ) -> Result<serde_json::Value> {
     let matched = V1_NEXUS_API_ENDPOINTS
         .iter()
+        .chain(V1_NEXUS_DISTRIBUTED_API_ENDPOINTS.iter())
         .find(|&&ep| ep == endpoint_route || ep.ends_with(endpoint_route))
         .copied()
         .unwrap_or("POST /v1/nexus/dispatch");

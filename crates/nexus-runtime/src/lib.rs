@@ -47,11 +47,13 @@ pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
     calculate_determined_model_capacity, eval_deterministic_compute_trap, scrub_secrets_for_mesh,
     CognitiveGitRepo, CognitiveStateCommit, CognitiveStateDiff, CopySpanPointer, CyclePolicy,
-    DeterminedModelCapacity, EpistemicEstimate, HaltDecision, LatentThoughtPacket, NxDatasetLedger,
-    NxDatasetRow, OriginTrustClass, Progressive600BCycler, ProgressiveDatasetWeightCycler,
+    DeterminedModelCapacity, DistributedClientConfig, DistributedCycleSchedule,
+    DistributedNodeRunPlan, DistributedPromptExecutionReport, DistributedSwarmCoordinator,
+    EpistemicEstimate, HaltDecision, LatentThoughtPacket, NxDatasetLedger, NxDatasetRow,
+    OriginTrustClass, Progressive600BCycler, ProgressiveDatasetWeightCycler,
     ProgressiveModelCycler, ProofOfCoverageCertificate, QuorumMode, SlaContract,
     SliceSwarmAllocation, SliceSwarmConfig, SweepCheckpoint, SweepFinding, TitansMirasMemory,
-    TypedOutputPorts, LATENT_SCRATCHPAD_SLOTS, SSM_STATE_MB_PER_SLICE,
+    TypedOutputPorts, LATENT_SCRATCHPAD_SLOTS, MAX_DISTRIBUTED_SWARM_NODES, SSM_STATE_MB_PER_SLICE,
     TERNARY_EFFECTIVE_BITS_PER_WEIGHT, UNIVERSAL_ANCHOR_DIM,
 };
 pub use fourth_mode_domains::{

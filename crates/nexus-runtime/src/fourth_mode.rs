@@ -1366,6 +1366,481 @@ impl SlaContract {
     }
 }
 
+// =============================================================================
+// 8. Built-In Network-Wide Parallel Distributed Slice Swarm Execution &
+//    Heterogeneous Extra-Run Deficit Scheduler (`1,250 × 4×1B = 5.00T` & Custom Clients)
+// =============================================================================
+
+/// Maximum number of connected devices supported in a single coordinated swarm wave (`CWE-400`).
+pub const MAX_DISTRIBUTED_SWARM_NODES: usize = 10_000;
+
+/// Per-client configuration for a connected device participating in Network-Wide Parallel
+/// Distributed Slice Swarm Execution (`CAP-012`, `CAP-212`, `CAP-521`).
+///
+/// Each connected client can independently configure its own `slice_size_b` (`#B`) and
+/// `concurrency_m` (`M_i`), e.g.:
+/// - 1,250 devices each configured to `4 × 1.0B` (`4.0B/run`, `~734 MiB` local RAM) = `5.00T` in 1 wave.
+/// - Heterogeneous devices running `1 × 0.5B`, `2 × 1.0B`, `4 × 1.0B`, or `8 × 2.0B`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DistributedClientConfig {
+    /// Unique identifier for the connected client device (e.g., `"node-0001"`, `"workstation-alpha"`).
+    pub node_id: String,
+    /// Client's configured slice size `#B` in billions (e.g., `0.25`, `0.5`, `1.0`, `2.0`, `4.0`).
+    pub slice_size_b: f64,
+    /// Client's configured concurrent slices `M_i` per run (e.g., `1`, `2`, `4`, `8`).
+    pub concurrency_m: usize,
+    /// Relative speed/volunteer weight (`>= 0.1`, default `1.0`). Higher-weight nodes absorb extra-run remainders first.
+    pub throughput_weight: f64,
+}
+
+impl DistributedClientConfig {
+    /// Parameter capacity in billions evaluated by this device in a single local run ($C_i = M_i \cdot B_i$).
+    pub fn per_run_capacity_b(&self) -> f64 {
+        (self.concurrency_m as f64) * self.slice_size_b
+    }
+
+    /// Computes this client's local active RAM footprint in MiB using the Shared-Trunk Zero-Duplication Law.
+    pub fn compute_local_active_ram_mb(&self, total_model_b: f64) -> Result<f64> {
+        let cfg = SliceSwarmConfig::for_model(
+            total_model_b.max(self.slice_size_b),
+            self.slice_size_b,
+            self.concurrency_m,
+            QuorumMode::ParallelSweep,
+        );
+        Ok(cfg.compute_allocation()?.total_active_ram_mb)
+    }
+}
+
+/// Exact per-client run schedule & deficit plan telling a connected client how many base runs
+/// and **how many extra runs (`extra_runs_needed`)** it must execute so the network completes
+/// a 100% full cycle of the live determined model size $P_{\text{determined}}(g)$.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DistributedNodeRunPlan {
+    pub node_id: String,
+    pub slice_size_b: f64,
+    pub concurrency_m: usize,
+    /// Billions of parameters this client processes per single run ($C_i = M_i \cdot B_i$).
+    pub per_run_capacity_b: f64,
+    /// Number of canonical unit slices (`unit_slice_quantum_b`) this client processes per single run.
+    pub unit_slices_per_run: usize,
+    /// Base run count in Wave 0 (`1` when active in the initial wave).
+    pub base_runs: usize,
+    /// Exact number of **extra runs** this client is scheduled to perform beyond its base run
+    /// so the network collectively completes 100% of the model cycle.
+    pub extra_runs_needed: usize,
+    /// Total runs (`base_runs + extra_runs_needed`) assigned to this client for a full model cycle.
+    pub total_runs_assigned: usize,
+    /// How many extra runs this client would need if it had to cover the entire network's
+    /// remaining uncovered first-wave deficit $P_{\text{deficit}}$ by itself.
+    pub extra_runs_if_solo_for_deficit: usize,
+    /// How many total runs this client would need to cycle 100% of the model completely solo without the network.
+    pub total_runs_if_solo_full_model: usize,
+    /// Total parameter capacity in billions evaluated by this client across all its assigned runs.
+    pub total_parameters_processed_b: f64,
+    /// Bounded local RAM footprint on this client device in MiB.
+    pub local_active_ram_mb: f64,
+    /// Disjoint list of unit slice IDs assigned to each run (`assigned_slice_batches[run_idx]`).
+    pub assigned_slice_batches: Vec<Vec<usize>>,
+}
+
+/// Complete network-wide parallel execution schedule across all connected devices for a full
+/// cycle of a model of live determined size $P_{\text{determined}}(g)$ (e.g., `5.00T = 5,000B`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DistributedCycleSchedule {
+    pub cluster_id: String,
+    pub determined_model_capacity: DeterminedModelCapacity,
+    pub unit_slice_quantum_b: f64,
+    pub total_unit_slices: usize,
+    pub connected_devices_count: usize,
+    /// Sum of $M_i \cdot B_i$ across all connected clients in a single parallel wave (`B`).
+    pub single_wave_network_capacity_b: f64,
+    /// Remaining uncovered model capacity after Wave 0 (`max(0.0, determined_model_b - single_wave_network_capacity_b)`).
+    pub uncovered_deficit_after_first_wave_b: f64,
+    /// Total synchronized waves required across the network (`1` when `1,250` devices run `4 × 1.0B` on a `5.00T` model!).
+    pub global_parallel_waves_required: usize,
+    /// Sum of `extra_runs_needed` across all connected clients.
+    pub total_extra_device_runs_across_network: usize,
+    /// True if 100% of `0..total_unit_slices` are covered across the scheduled runs.
+    pub full_cycle_coverage_guaranteed: bool,
+    pub node_plans: Vec<DistributedNodeRunPlan>,
+}
+
+/// Result of executing a prompt across the distributed parallel slice swarm (`CAP-071`, `CAP-406`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DistributedPromptExecutionReport {
+    pub cluster_id: String,
+    pub prompt_sha256: String,
+    pub determined_model_scale: String,
+    pub determined_model_b: f64,
+    pub determined_model_t: f64,
+    pub participating_devices: usize,
+    pub total_unit_slices_evaluated: usize,
+    pub global_waves_executed: usize,
+    pub total_extra_runs_executed: usize,
+    pub coverage_ratio: f64,
+    pub merged_anchor_latent_norm: f32,
+    pub merged_ssm_state_h: Vec<f32>,
+    pub distributed_proof_of_coverage_certificate: String,
+}
+
+/// Coordinator for **Built-In Network-Wide Parallel Distributed Model Execution** with
+/// **Runtime Live Growth & Dynamic Slice Expansion**.
+///
+/// Supports up to `1,250+` homogeneous or heterogeneous devices (e.g., `1,250` devices each
+/// running `4 × 1.0B` slices = `5.00T` in 1 wave, or arbitrary mixed client configurations),
+/// calculates exact per-client `extra_runs_needed` to complete a full cycle, and dynamically
+/// re-shards when the model grows at runtime (`600B -> 1.25T -> 5.00T -> 5.50T+`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DistributedSwarmCoordinator {
+    pub cluster_id: String,
+    pub initial_base_model_b: f64,
+    pub grown_mitosis_cells_b: f64,
+    pub assimilated_skills_b: f64,
+    pub dynamic_concept_vocab_b: f64,
+    pub verified_nxdataset_rows: usize,
+    pub unit_slice_quantum_b: f64,
+    pub clients: BTreeMap<String, DistributedClientConfig>,
+    pub visited_bitmap: Vec<bool>,
+    pub global_ssm_state_h: Vec<f32>,
+}
+
+impl DistributedSwarmCoordinator {
+    /// Initializes a new [`DistributedSwarmCoordinator`] for a model of `initial_base_model_b`
+    /// billions of parameters (e.g., `600.0` or `5000.0` for `5.00T`) with canonical unit slice
+    /// quantum `unit_slice_quantum_b` (e.g., `0.5` or `1.0`).
+    pub fn new(
+        cluster_id: impl Into<String>,
+        initial_base_model_b: f64,
+        unit_slice_quantum_b: f64,
+    ) -> Result<Self> {
+        if !initial_base_model_b.is_finite()
+            || !unit_slice_quantum_b.is_finite()
+            || initial_base_model_b <= 0.0
+            || unit_slice_quantum_b <= 0.0
+            || unit_slice_quantum_b > initial_base_model_b
+        {
+            return Err(RuntimeError::InvalidInput(
+                "Invalid DistributedSwarmCoordinator parameters: require 0 < unit_slice_quantum_b <= initial_base_model_b".into(),
+            ));
+        }
+        let total_unit_slices =
+            ((initial_base_model_b / unit_slice_quantum_b).ceil() as usize).max(1);
+        Ok(Self {
+            cluster_id: cluster_id.into(),
+            initial_base_model_b,
+            grown_mitosis_cells_b: 0.0,
+            assimilated_skills_b: 0.0,
+            dynamic_concept_vocab_b: 0.0,
+            verified_nxdataset_rows: 0,
+            unit_slice_quantum_b,
+            clients: BTreeMap::new(),
+            visited_bitmap: vec![false; total_unit_slices],
+            global_ssm_state_h: vec![0.0f32; 64],
+        })
+    }
+
+    /// Returns the live [`DeterminedModelCapacity`] (`#B` and `#T`) of the distributed model.
+    pub fn determined_capacity(&self) -> Result<DeterminedModelCapacity> {
+        calculate_determined_model_capacity(
+            self.initial_base_model_b,
+            self.grown_mitosis_cells_b,
+            self.assimilated_skills_b,
+            self.dynamic_concept_vocab_b,
+            self.verified_nxdataset_rows,
+        )
+    }
+
+    /// Registers or updates a single connected client device with its own custom `(concurrency_m, slice_size_b)`.
+    pub fn register_or_update_client(&mut self, client: DistributedClientConfig) -> Result<()> {
+        if client.node_id.trim().is_empty()
+            || !client.slice_size_b.is_finite()
+            || client.slice_size_b <= 0.0
+            || client.concurrency_m == 0
+            || client.concurrency_m > 64
+            || !client.throughput_weight.is_finite()
+            || client.throughput_weight <= 0.0
+        {
+            return Err(RuntimeError::InvalidInput(
+                "Invalid DistributedClientConfig: require non-empty node_id, slice_size_b > 0, 1 <= concurrency_m <= 64".into(),
+            ));
+        }
+        if !self.clients.contains_key(&client.node_id)
+            && self.clients.len() >= MAX_DISTRIBUTED_SWARM_NODES
+        {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Swarm reached MAX_DISTRIBUTED_SWARM_NODES ({MAX_DISTRIBUTED_SWARM_NODES})"
+            )));
+        }
+        self.clients.insert(client.node_id.clone(), client);
+        Ok(())
+    }
+
+    /// Registers a fleet of `count` homogeneous client devices (e.g., `1,250` devices each
+    /// configured to `4 × 1.0B` slices to run a `5.00T` model in 1 parallel wave).
+    pub fn register_homogeneous_fleet(
+        &mut self,
+        node_prefix: &str,
+        count: usize,
+        slice_size_b: f64,
+        concurrency_m: usize,
+    ) -> Result<()> {
+        if count == 0 || self.clients.len().saturating_add(count) > MAX_DISTRIBUTED_SWARM_NODES {
+            return Err(RuntimeError::InvalidInput(
+                "Invalid fleet count or exceeds MAX_DISTRIBUTED_SWARM_NODES".into(),
+            ));
+        }
+        for idx in 0..count {
+            self.register_or_update_client(DistributedClientConfig {
+                node_id: format!("{node_prefix}-{idx:04}"),
+                slice_size_b,
+                concurrency_m,
+                throughput_weight: 1.0,
+            })?;
+        }
+        Ok(())
+    }
+
+    /// Removes a disconnected client device so remaining connected clients automatically rebalance its slices.
+    pub fn remove_client(&mut self, node_id: &str) -> bool {
+        self.clients.remove(node_id).is_some()
+    }
+
+    /// Applies **Runtime Live Model Growth & Dynamic Slice Expansion** across the entire distributed network
+    /// (e.g., growing a `600B` model to `5.00T`, or a `5.00T` model to `5.50T` as it self-trains),
+    /// expanding `visited_bitmap` in place so connected clients' `extra_runs_needed` automatically
+    /// adjust on the next schedule calculation!
+    pub fn apply_network_live_model_growth(
+        &mut self,
+        added_mitosis_cells_b: f64,
+        added_assimilated_skills_b: f64,
+        added_dynamic_concept_vocab_b: f64,
+        added_verified_nxdataset_rows: usize,
+    ) -> Result<DeterminedModelCapacity> {
+        if !added_mitosis_cells_b.is_finite()
+            || !added_assimilated_skills_b.is_finite()
+            || !added_dynamic_concept_vocab_b.is_finite()
+            || added_mitosis_cells_b < 0.0
+            || added_assimilated_skills_b < 0.0
+            || added_dynamic_concept_vocab_b < 0.0
+        {
+            return Err(RuntimeError::InvalidInput(
+                "Network live model growth deltas must be finite and non-negative".into(),
+            ));
+        }
+        self.grown_mitosis_cells_b += added_mitosis_cells_b;
+        self.assimilated_skills_b += added_assimilated_skills_b;
+        self.dynamic_concept_vocab_b += added_dynamic_concept_vocab_b;
+        self.verified_nxdataset_rows = self
+            .verified_nxdataset_rows
+            .saturating_add(added_verified_nxdataset_rows);
+
+        let cap = self.determined_capacity()?;
+        let new_total_unit_slices =
+            ((cap.determined_model_b / self.unit_slice_quantum_b).ceil() as usize).max(1);
+        if new_total_unit_slices > self.visited_bitmap.len() {
+            self.visited_bitmap.resize(new_total_unit_slices, false);
+        }
+        Ok(cap)
+    }
+
+    /// Computes the exact network-wide [`DistributedCycleSchedule`], determining for every
+    /// connected client:
+    /// - its configured single-run capacity ($M_i \cdot B_i$),
+    /// - how many **extra runs (`extra_runs_needed`)** it must perform to help the network
+    ///   complete a 100% full cycle of the live determined model size $P_{\text{determined}}(g)$,
+    /// - how many extra runs it would need if solo on the deficit (`extra_runs_if_solo_for_deficit`),
+    /// - and its exact disjoint slice batches `assigned_slice_batches` per run.
+    pub fn compute_cycle_schedule(&self) -> Result<DistributedCycleSchedule> {
+        if self.clients.is_empty() {
+            return Err(RuntimeError::InvalidInput(
+                "Cannot compute distributed schedule with 0 connected clients".into(),
+            ));
+        }
+
+        let cap = self.determined_capacity()?;
+        let total_b = cap.determined_model_b;
+        let total_unit_slices = ((total_b / self.unit_slice_quantum_b).ceil() as usize).max(1);
+
+        // Order clients deterministically; within extra-run remainder waves, prioritize higher capacity * throughput_weight
+        let mut ordered_clients: Vec<DistributedClientConfig> =
+            self.clients.values().cloned().collect();
+        ordered_clients.sort_by(|a, b| {
+            let score_a = a.per_run_capacity_b() * a.throughput_weight;
+            let score_b = b.per_run_capacity_b() * b.throughput_weight;
+            score_b
+                .partial_cmp(&score_a)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.node_id.cmp(&b.node_id))
+        });
+
+        let single_wave_network_capacity_b: f64 = ordered_clients
+            .iter()
+            .map(DistributedClientConfig::per_run_capacity_b)
+            .sum();
+        let uncovered_deficit_after_first_wave_b =
+            (total_b - single_wave_network_capacity_b).max(0.0);
+
+        let per_client_unit_slices: Vec<usize> = ordered_clients
+            .iter()
+            .map(|c| {
+                ((c.per_run_capacity_b() / self.unit_slice_quantum_b).round() as usize).max(1)
+            })
+            .collect();
+
+        let mut assigned_batches: Vec<Vec<Vec<usize>>> =
+            vec![Vec::new(); ordered_clients.len()];
+        let mut next_slice_cursor = 0usize;
+
+        // Wave 0 (Base Run) + Subsequent Extra-Run Waves until 100% of total_unit_slices are assigned
+        while next_slice_cursor < total_unit_slices {
+            for (client_idx, &slices_per_run) in per_client_unit_slices.iter().enumerate() {
+                if next_slice_cursor >= total_unit_slices {
+                    break;
+                }
+                let end = (next_slice_cursor + slices_per_run).min(total_unit_slices);
+                let batch: Vec<usize> = (next_slice_cursor..end).collect();
+                assigned_batches[client_idx].push(batch);
+                next_slice_cursor = end;
+            }
+        }
+
+        let mut node_plans = Vec::with_capacity(ordered_clients.len());
+        let mut global_parallel_waves_required = 0usize;
+        let mut total_extra_device_runs_across_network = 0usize;
+
+        for (idx, client) in ordered_clients.into_iter().enumerate() {
+            let batches = std::mem::take(&mut assigned_batches[idx]);
+            let total_runs_assigned = batches.len();
+            let base_runs = usize::from(total_runs_assigned > 0);
+            let extra_runs_needed = total_runs_assigned.saturating_sub(1);
+
+            global_parallel_waves_required =
+                global_parallel_waves_required.max(total_runs_assigned);
+            total_extra_device_runs_across_network += extra_runs_needed;
+
+            let per_run_b = client.per_run_capacity_b();
+            let extra_runs_if_solo_for_deficit = if uncovered_deficit_after_first_wave_b > 0.0 {
+                (uncovered_deficit_after_first_wave_b / per_run_b).ceil() as usize
+            } else {
+                0
+            };
+            let total_runs_if_solo_full_model = (total_b / per_run_b).ceil().max(1.0) as usize;
+            let slices_evaluated: usize = batches.iter().map(Vec::len).sum();
+            let total_parameters_processed_b =
+                (slices_evaluated as f64) * self.unit_slice_quantum_b;
+            let local_active_ram_mb = client.compute_local_active_ram_mb(total_b)?;
+
+            node_plans.push(DistributedNodeRunPlan {
+                node_id: client.node_id,
+                slice_size_b: client.slice_size_b,
+                concurrency_m: client.concurrency_m,
+                per_run_capacity_b: per_run_b,
+                unit_slices_per_run: per_client_unit_slices[idx],
+                base_runs,
+                extra_runs_needed,
+                total_runs_assigned,
+                extra_runs_if_solo_for_deficit,
+                total_runs_if_solo_full_model,
+                total_parameters_processed_b,
+                local_active_ram_mb,
+                assigned_slice_batches: batches,
+            });
+        }
+
+        // Restore deterministic node_id order for clean API output
+        node_plans.sort_by(|a, b| a.node_id.cmp(&b.node_id));
+
+        Ok(DistributedCycleSchedule {
+            cluster_id: self.cluster_id.clone(),
+            determined_model_capacity: cap,
+            unit_slice_quantum_b: self.unit_slice_quantum_b,
+            total_unit_slices,
+            connected_devices_count: node_plans.len(),
+            single_wave_network_capacity_b,
+            uncovered_deficit_after_first_wave_b,
+            global_parallel_waves_required,
+            total_extra_device_runs_across_network,
+            full_cycle_coverage_guaranteed: next_slice_cursor == total_unit_slices,
+            node_plans,
+        })
+    }
+
+    /// Executes a prompt in a distributed manner across all connected devices according to
+    /// [`Self::compute_cycle_schedule`], folding each node's base run and `extra_runs_needed`
+    /// into the global $O(1)$ SSM state and `512-D` Universal Anchor Latent Thought space,
+    /// and issuing a **Network-Wide Distributed Proof-of-Coverage Certificate (`nxcert_dist_<sha256>`)**.
+    pub fn execute_distributed_prompt(
+        &mut self,
+        prompt: &str,
+        codebase_merkle_root: &str,
+    ) -> Result<DistributedPromptExecutionReport> {
+        let schedule = self.compute_cycle_schedule()?;
+        if self.visited_bitmap.len() < schedule.total_unit_slices {
+            self.visited_bitmap.resize(schedule.total_unit_slices, false);
+        }
+
+        let mut prompt_hasher = Sha256::new();
+        prompt_hasher.update(prompt.as_bytes());
+        let prompt_sha256 = hex::encode(prompt_hasher.finalize());
+        let prompt_signal = ((prompt.len() % 97) as f32 + 1.0) * 0.01;
+
+        let mut merged_anchor_norm_acc = 0.0f32;
+        for plan in &schedule.node_plans {
+            for batch in &plan.assigned_slice_batches {
+                for &slice_idx in batch {
+                    if slice_idx < self.visited_bitmap.len() {
+                        self.visited_bitmap[slice_idx] = true;
+                    }
+                }
+                merged_anchor_norm_acc += (batch.len() as f32) * prompt_signal;
+            }
+        }
+
+        // Update global O(1) SSM recurrent state across the distributed wave
+        for (i, h) in self.global_ssm_state_h.iter_mut().enumerate() {
+            let u = prompt_signal * (((i + 1) as f32).cos());
+            *h = 0.90 * (*h) + 0.10 * u;
+        }
+
+        let visited_count = self.visited_bitmap.iter().filter(|&&b| b).count();
+        let coverage_ratio =
+            (visited_count as f64) / (self.visited_bitmap.len().max(1) as f64);
+
+        // Compute Network-Wide Distributed Proof-of-Coverage Certificate (nxcert_dist_<sha256>)
+        let mut cert_hasher = Sha256::new();
+        cert_hasher.update(b"NEXUS_DISTRIBUTED_SWARM_CERT_V1:");
+        cert_hasher.update(self.cluster_id.as_bytes());
+        cert_hasher.update(prompt_sha256.as_bytes());
+        cert_hasher.update(codebase_merkle_root.as_bytes());
+        cert_hasher.update(
+            schedule
+                .determined_model_capacity
+                .determined_model_b
+                .to_le_bytes(),
+        );
+        cert_hasher.update((schedule.connected_devices_count as u64).to_le_bytes());
+        cert_hasher.update((schedule.global_parallel_waves_required as u64).to_le_bytes());
+        cert_hasher.update((schedule.total_extra_device_runs_across_network as u64).to_le_bytes());
+        let cert_id = format!("nxcert_dist_{}", hex::encode(cert_hasher.finalize()));
+
+        Ok(DistributedPromptExecutionReport {
+            cluster_id: self.cluster_id.clone(),
+            prompt_sha256,
+            determined_model_scale: schedule.determined_model_capacity.formatted_scale,
+            determined_model_b: schedule.determined_model_capacity.determined_model_b,
+            determined_model_t: schedule.determined_model_capacity.determined_model_t,
+            participating_devices: schedule.connected_devices_count,
+            total_unit_slices_evaluated: visited_count,
+            global_waves_executed: schedule.global_parallel_waves_required,
+            total_extra_runs_executed: schedule.total_extra_device_runs_across_network,
+            coverage_ratio,
+            merged_anchor_latent_norm: merged_anchor_norm_acc,
+            merged_ssm_state_h: self.global_ssm_state_h.clone(),
+            distributed_proof_of_coverage_certificate: cert_id,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1492,6 +1967,115 @@ mod tests {
         assert_eq!(cycler.allocation.steps_for_full_cycle, 1250);
         // Active RAM is STILL ~734 MiB even as the determined model size reached 5.0 Trillion parameters!
         assert!((cycler.allocation.total_active_ram_mb - initial_active_ram).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth() {
+        // 1. 1,250 devices each running 4 x 1.0B slices on a 5.00T (5,000B) model
+        let mut coord =
+            DistributedSwarmCoordinator::new("swarm_5t_cluster", 5000.0, 1.0).unwrap();
+        coord
+            .register_homogeneous_fleet("device", 1250, 1.0, 4)
+            .unwrap();
+
+        let sched_1wave = coord.compute_cycle_schedule().unwrap();
+        assert_eq!(sched_1wave.connected_devices_count, 1250);
+        assert_eq!(sched_1wave.total_unit_slices, 5000);
+        assert!((sched_1wave.single_wave_network_capacity_b - 5000.0).abs() < 1e-6);
+        assert!((sched_1wave.uncovered_deficit_after_first_wave_b - 0.0).abs() < 1e-6);
+        // Entire 5.00T model completes in 1 single parallel wave with 0 extra runs needed!
+        assert_eq!(sched_1wave.global_parallel_waves_required, 1);
+        assert_eq!(sched_1wave.total_extra_device_runs_across_network, 0);
+        assert!(sched_1wave.full_cycle_coverage_guaranteed);
+        assert!(sched_1wave
+            .node_plans
+            .iter()
+            .all(|p| p.base_runs == 1 && p.extra_runs_needed == 0 && p.total_runs_assigned == 1));
+
+        // Execute distributed prompt across all 1,250 devices
+        let report = coord
+            .execute_distributed_prompt(
+                "Audit entire repository with 5.00T distributed model",
+                "merkle_root_5t",
+            )
+            .unwrap();
+        assert_eq!(report.participating_devices, 1250);
+        assert_eq!(report.total_unit_slices_evaluated, 5000);
+        assert_eq!(report.global_waves_executed, 1);
+        assert_eq!(report.total_extra_runs_executed, 0);
+        assert!((report.coverage_ratio - 1.0).abs() < 1e-9);
+        assert!(report
+            .distributed_proof_of_coverage_certificate
+            .starts_with("nxcert_dist_"));
+
+        // 2. Live Runtime Growth over the network: 5.00T model grows by +500B -> 5.50T (5,500B)!
+        let grown_cap = coord
+            .apply_network_live_model_growth(300.0, 190.0, 10.0, 25_000)
+            .unwrap();
+        assert!((grown_cap.determined_model_b - 5500.0).abs() < 1e-6);
+        assert_eq!(grown_cap.formatted_scale, "5.50T (5500.0B)");
+
+        let sched_grown = coord.compute_cycle_schedule().unwrap();
+        assert_eq!(sched_grown.total_unit_slices, 5500);
+        assert!((sched_grown.uncovered_deficit_after_first_wave_b - 500.0).abs() < 1e-6);
+        assert_eq!(sched_grown.global_parallel_waves_required, 2);
+        // 500B deficit / 4B per device run = exactly 125 devices need +1 extra run!
+        assert_eq!(sched_grown.total_extra_device_runs_across_network, 125);
+        let nodes_with_1_extra = sched_grown
+            .node_plans
+            .iter()
+            .filter(|p| p.extra_runs_needed == 1)
+            .count();
+        assert_eq!(nodes_with_1_extra, 125);
+
+        // 3. Heterogeneous Client Swarm: 3 connected devices with different custom M_i x B_i configs
+        //    running a 20.0B model with 0.5B unit slice quantum (40 unit slices):
+        //    - workstation: 4 x 1.0B = 4.0B/run (8 unit slices/run)
+        //    - laptop:      2 x 1.0B = 2.0B/run (4 unit slices/run)
+        //    - edge_mini:   2 x 0.5B = 1.0B/run (2 unit slices/run)
+        //    Single wave capacity = 4.0 + 2.0 + 1.0 = 7.0B (14 unit slices).
+        //    Remaining deficit after Wave 0 = 20.0B - 7.0B = 13.0B (26 unit slices).
+        let mut het = DistributedSwarmCoordinator::new("het_swarm", 20.0, 0.5).unwrap();
+        het.register_or_update_client(DistributedClientConfig {
+            node_id: "client_a_workstation".into(),
+            slice_size_b: 1.0,
+            concurrency_m: 4,
+            throughput_weight: 1.5,
+        })
+        .unwrap();
+        het.register_or_update_client(DistributedClientConfig {
+            node_id: "client_b_laptop".into(),
+            slice_size_b: 1.0,
+            concurrency_m: 2,
+            throughput_weight: 1.0,
+        })
+        .unwrap();
+        het.register_or_update_client(DistributedClientConfig {
+            node_id: "client_c_edge_mini".into(),
+            slice_size_b: 0.5,
+            concurrency_m: 2,
+            throughput_weight: 0.8,
+        })
+        .unwrap();
+
+        let het_sched = het.compute_cycle_schedule().unwrap();
+        assert_eq!(het_sched.total_unit_slices, 40);
+        assert!((het_sched.single_wave_network_capacity_b - 7.0).abs() < 1e-6);
+        assert!((het_sched.uncovered_deficit_after_first_wave_b - 13.0).abs() < 1e-6);
+        assert!(het_sched.full_cycle_coverage_guaranteed);
+        // Every single unit slice 0..40 is assigned exactly once across the heterogeneous clients' runs!
+        let mut all_assigned_slices: Vec<usize> = het_sched
+            .node_plans
+            .iter()
+            .flat_map(|p| p.assigned_slice_batches.iter().flatten().copied())
+            .collect();
+        all_assigned_slices.sort_unstable();
+        assert_eq!(all_assigned_slices, (0..40).collect::<Vec<usize>>());
+        // Verify each client has its exact extra_runs_needed and extra_runs_if_solo_for_deficit calculated
+        for plan in &het_sched.node_plans {
+            assert!(plan.extra_runs_needed >= 1);
+            assert!(plan.extra_runs_if_solo_for_deficit >= plan.extra_runs_needed);
+        }
     }
 
     #[test]

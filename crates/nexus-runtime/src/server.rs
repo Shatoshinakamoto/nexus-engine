@@ -95,6 +95,8 @@ pub struct RuntimeAppState {
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     pub active_sweeps: RwLock<HashMap<String, crate::fourth_mode::Progressive600BCycler>>,
+    pub distributed_clusters:
+        RwLock<HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>>,
 }
 
 impl RuntimeAppState {
@@ -108,6 +110,7 @@ impl RuntimeAppState {
             cognitive_git: RwLock::new(crate::fourth_mode::CognitiveGitRepo::new()),
             dataset_ledger: RwLock::new(crate::fourth_mode::NxDatasetLedger::new()),
             active_sweeps: RwLock::new(HashMap::new()),
+            distributed_clusters: RwLock::new(HashMap::new()),
         }
     }
 
@@ -381,6 +384,26 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_ports_evaluate),
         )
         .route("/v1/nexus/tuner/sla", post(handle_v1_nexus_tuner_sla))
+        .route(
+            "/v1/nexus/distributed/cluster/configure",
+            post(handle_v1_nexus_distributed_cluster_configure),
+        )
+        .route(
+            "/v1/nexus/distributed/nodes/register",
+            post(handle_v1_nexus_distributed_nodes_register),
+        )
+        .route(
+            "/v1/nexus/distributed/schedule",
+            post(handle_v1_nexus_distributed_schedule),
+        )
+        .route(
+            "/v1/nexus/distributed/prompt/execute",
+            post(handle_v1_nexus_distributed_prompt_execute),
+        )
+        .route(
+            "/v1/nexus/distributed/grow",
+            post(handle_v1_nexus_distributed_grow),
+        )
         .route(
             "/v1/nexus/capabilities/execute",
             post(handle_v1_nexus_capabilities_execute),
@@ -1454,6 +1477,145 @@ async fn handle_v1_nexus_dispatch(
     Ok(Json(res))
 }
 
+#[derive(Debug, Deserialize)]
+struct DistributedClusterConfigureRequest {
+    cluster_id: String,
+    initial_base_model_b: f64,
+    unit_slice_quantum_b: f64,
+    #[serde(default)]
+    homogeneous_fleet_count: Option<usize>,
+    #[serde(default)]
+    fleet_node_prefix: Option<String>,
+    #[serde(default)]
+    fleet_slice_size_b: Option<f64>,
+    #[serde(default)]
+    fleet_concurrency_m: Option<usize>,
+}
+
+async fn handle_v1_nexus_distributed_cluster_configure(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DistributedClusterConfigureRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut coord = crate::fourth_mode::DistributedSwarmCoordinator::new(
+        req.cluster_id.clone(),
+        req.initial_base_model_b,
+        req.unit_slice_quantum_b,
+    )?;
+    if let Some(count) = req.homogeneous_fleet_count {
+        let prefix = req
+            .fleet_node_prefix
+            .unwrap_or_else(|| "device".to_string());
+        let slice_b = req.fleet_slice_size_b.unwrap_or(req.unit_slice_quantum_b);
+        let m = req.fleet_concurrency_m.unwrap_or(4);
+        coord.register_homogeneous_fleet(&prefix, count, slice_b, m)?;
+    }
+    let cap = coord.determined_capacity()?;
+    let connected = coord.clients.len();
+    state
+        .distributed_clusters
+        .write()
+        .await
+        .insert(req.cluster_id.clone(), coord);
+    Ok(Json(serde_json::json!({
+        "cluster_id": req.cluster_id,
+        "determined_model_capacity": cap,
+        "unit_slice_quantum_b": req.unit_slice_quantum_b,
+        "connected_devices": connected,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct DistributedNodesRegisterRequest {
+    cluster_id: String,
+    clients: Vec<crate::fourth_mode::DistributedClientConfig>,
+}
+
+async fn handle_v1_nexus_distributed_nodes_register(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DistributedNodesRegisterRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::DistributedCycleSchedule>, ApiError> {
+    let mut clusters = state.distributed_clusters.write().await;
+    let coord = clusters.get_mut(&req.cluster_id).ok_or_else(|| {
+        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+    })?;
+    for c in req.clients {
+        coord.register_or_update_client(c)?;
+    }
+    let schedule = coord.compute_cycle_schedule()?;
+    Ok(Json(schedule))
+}
+
+#[derive(Debug, Deserialize)]
+struct DistributedScheduleRequest {
+    cluster_id: String,
+}
+
+async fn handle_v1_nexus_distributed_schedule(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DistributedScheduleRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::DistributedCycleSchedule>, ApiError> {
+    let clusters = state.distributed_clusters.read().await;
+    let coord = clusters.get(&req.cluster_id).ok_or_else(|| {
+        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+    })?;
+    let schedule = coord.compute_cycle_schedule()?;
+    Ok(Json(schedule))
+}
+
+#[derive(Debug, Deserialize)]
+struct DistributedPromptExecuteRequest {
+    cluster_id: String,
+    prompt: String,
+    #[serde(default)]
+    codebase_merkle_root: Option<String>,
+}
+
+async fn handle_v1_nexus_distributed_prompt_execute(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DistributedPromptExecuteRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::DistributedPromptExecutionReport>, ApiError> {
+    let mut clusters = state.distributed_clusters.write().await;
+    let coord = clusters.get_mut(&req.cluster_id).ok_or_else(|| {
+        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+    })?;
+    let root = req
+        .codebase_merkle_root
+        .unwrap_or_else(|| "merkle_root_distributed".to_string());
+    let report = coord.execute_distributed_prompt(&req.prompt, &root)?;
+    Ok(Json(report))
+}
+
+#[derive(Debug, Deserialize)]
+struct DistributedGrowRequest {
+    cluster_id: String,
+    #[serde(default)]
+    added_mitosis_cells_b: f64,
+    #[serde(default)]
+    added_assimilated_skills_b: f64,
+    #[serde(default)]
+    added_dynamic_concept_vocab_b: f64,
+    #[serde(default)]
+    added_verified_nxdataset_rows: usize,
+}
+
+async fn handle_v1_nexus_distributed_grow(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DistributedGrowRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::DistributedCycleSchedule>, ApiError> {
+    let mut clusters = state.distributed_clusters.write().await;
+    let coord = clusters.get_mut(&req.cluster_id).ok_or_else(|| {
+        RuntimeError::InvalidInput(format!("Distributed cluster '{}' not found", req.cluster_id))
+    })?;
+    coord.apply_network_live_model_growth(
+        req.added_mitosis_cells_b,
+        req.added_assimilated_skills_b,
+        req.added_dynamic_concept_vocab_b,
+        req.added_verified_nxdataset_rows,
+    )?;
+    let schedule = coord.compute_cycle_schedule()?;
+    Ok(Json(schedule))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1621,6 +1783,64 @@ mod tests {
         .ok()
         .unwrap();
         assert!(sla_alloc.total_active_ram_mb <= 800.0);
+
+        // 6. Test Network-Wide Parallel Distributed 5.00T Model Execution across 1,250 Devices (4 x 1.0B)
+        //    + Live Runtime Model Growth (5.00T -> 5.50T) & Extra-Run Deficit Calculation
+        let Json(cluster_cfg) = handle_v1_nexus_distributed_cluster_configure(
+            State(Arc::clone(&state)),
+            Json(DistributedClusterConfigureRequest {
+                cluster_id: "cluster_5t_api".to_string(),
+                initial_base_model_b: 5000.0,
+                unit_slice_quantum_b: 1.0,
+                homogeneous_fleet_count: Some(1250),
+                fleet_node_prefix: Some("peer".to_string()),
+                fleet_slice_size_b: Some(1.0),
+                fleet_concurrency_m: Some(4),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(cluster_cfg["connected_devices"], serde_json::json!(1250));
+
+        let Json(exec_report) = handle_v1_nexus_distributed_prompt_execute(
+            State(Arc::clone(&state)),
+            Json(DistributedPromptExecuteRequest {
+                cluster_id: "cluster_5t_api".to_string(),
+                prompt: "Verify full repository security invariants across 5.00T swarm".to_string(),
+                codebase_merkle_root: Some("merkle_repo_5t".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(exec_report.participating_devices, 1250);
+        assert_eq!(exec_report.global_waves_executed, 1);
+        assert_eq!(exec_report.total_extra_runs_executed, 0);
+        assert!((exec_report.coverage_ratio - 1.0).abs() < 1e-9);
+        assert!(exec_report
+            .distributed_proof_of_coverage_certificate
+            .starts_with("nxcert_dist_"));
+
+        // Grow the distributed 5.00T model live by +500B -> 5.50T and verify extra_runs_needed calculation
+        let Json(grown_sched) = handle_v1_nexus_distributed_grow(
+            State(Arc::clone(&state)),
+            Json(DistributedGrowRequest {
+                cluster_id: "cluster_5t_api".to_string(),
+                added_mitosis_cells_b: 350.0,
+                added_assimilated_skills_b: 150.0,
+                added_dynamic_concept_vocab_b: 0.0,
+                added_verified_nxdataset_rows: 10_000,
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(
+            grown_sched.determined_model_capacity.formatted_scale,
+            "5.50T (5500.0B)"
+        );
+        assert_eq!(grown_sched.total_extra_device_runs_across_network, 125);
     }
 }
 
