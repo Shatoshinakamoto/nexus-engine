@@ -150,29 +150,175 @@ For the **Fourth Model Mode (`nexus-evidence` + `Nexus-Native` cognitive archite
   - Every generated claim span in `nexus-evidence` mode is linked to an explicit **Epistemic Lineage Graph** (`supported_by`, `contradicts`, `supersedes`, `computed_by_tool`).
   - When authoritative sources conflict, the Fourth Mode is trained and constrained to surface the conflict (`Source A v1.2 states X, whereas Source B v1.4 states Y`) rather than collapsing them into a single fabricated consensus.
 
+### Capability 9: Elastic Self-Growing Model Files, Expert Mitosis & Embedded Self-Training Dataset Ledgers
+- **The Problem Today**: Every model today is frozen at birth. If an 8B model encounters a new programming language, API, or recurring user workflow, it cannot grow new parameters or persist a curated training dataset inside its own package—any fine-tuning overwrites existing weights and risks catastrophic forgetting.
+- **Fourth-Mode Design (`Living SafeTensors-NX`)**:
+  - **Append-Only Cell Allocation Table (`CAT`)**: `SafeTensors-NX` and `.nxm` v2 reserve a dynamic **Cell Allocation Table** in the `.nxdelta` overlay / `SEG 7` ring. The model file can physically grow on disk by appending new 4096-byte-aligned 1.58-bit `Micro-Cells` without rewriting or disturbing frozen base weights.
+  - **Surprise-Driven Expert Mitosis**: When a micro-cell's activation surprise ($\Delta_{\text{surprise}}$) and router gradient variance remain elevated on a new domain cluster, the runtime triggers **Mitosis**: cloning the overloaded parent cell's anchor routing centroid into two specialized child micro-cells and training only the new child cells on verified trajectories.
+  - **Self-Growing Dataset Ledger (`SEG 8 / .nxdataset`)**: The model maintains its own content-addressed, deduplicated, provenance-verified training dataset store alongside its weights. Every time a tool chain, code patch, or math proof passes deterministic host verification (`Verifier` + test runner), the minimal state-action-outcome trajectory is appended as a high-purity training example for idle-time consolidation.
+
+### Capability 10: Cross-Model Capability Harvesting & Dataset Growth from Existing Models
+- **The Problem Today**: Knowledge trapped inside existing massive dense models (Ollama GGUF models, HuggingFace `.safetensors` models, Mamba checkpoints) requires expensive full-model distillation clusters to transfer.
+- **Fourth-Mode Design**:
+  - **Universal Model Ingestor & Teacher Harvester**: NEXUS can mount any existing local Ollama model (`sha256-*` blob), HuggingFace checkpoint, or Mamba model and use it in two ways:
+    1. **Direct Structural Transcoding**: Convert existing dense/MoE/Mamba weights into `SafeTensors-NX` 1.58-bit Cell-Major micro-shards with SVD/Absmean activation calibration.
+    2. **Targeted Failure-Driven Dataset Harvesting**: When a compact local 1B–3B NEXUS model encounters an epistemic abstention (`p_unknown > τ`) or a verification failure, it queries a mounted teacher model (locally in sectioned 1B passes or via endpoint), runs the teacher's output through the deterministic **NEXUS Verifier & Execution Sandbox**, and—*only if verification passes*—stores the verified trace in its own Self-Growing Dataset Ledger and compiles a new domain `Micro-Cell` into itself.
+
+### Capability 11: Public & Private Federated Knowledge Sharing (`.nxskill` Capsules & Encrypted Private Mesh Networks)
+- **The Problem Today**: Sharing what a model has learned requires either uploading raw private conversation logs to a central server or redistributing a multi-gigabyte full model checkpoint.
+- **Fourth-Mode Design**:
+  - **Modular Knowledge & Skill Capsules (`.nxskill` / `.nxdelta`)**: Because new knowledge is stored in isolated, 4KB-aligned `Micro-Cells`, Spatial Engram sub-graphs (`SEG 4`), and verified dataset shards rather than smeared across all parameters, a model can export a 5–50 MB **signed Skill Capsule** (e.g., `rust-security-auditor.nxskill`) that other NEXUS instances can mount instantly.
+  - **Two-Tier Sharing Network (Public Commons + Private Encrypted Enterprise/Team Mesh)**:
+    - **Public Mode**: Opt-in sharing of secret-scrubbed (`crates/nexus-airlock` + `packages/mcp-gateway`), provenance-signed skill capsules and verified dataset benchmarks.
+    - **Private Network Mode**: End-to-end encrypted (`X25519` key exchange + `ChaCha20-Poly1305` / `AES-256-GCM`), zero-trust private mesh where a user's personal devices or an organization's private cluster share proprietary trained datasets, Engram graphs, and domain micro-cells across a LAN/VPN without ever exposing weights or datasets to the public internet. Every incoming peer capsule is quarantined and tested against the local regression suite before mounting.
+
+### Capability 12: Native Relational/Vector Database (`SQLite-NX`) & Graphical/Headless MCP Co-Processing
+- **The Problem Today**: Models interact with databases and tools clumsily by emitting long markdown code blocks or JSON strings, waiting for an external wrapper to parse text, and reading back huge text dumps.
+- **Fourth-Mode Design**:
+  - **Database-Native Latent Cursors**: The model's `H_state_delta` and `H_compute_trap` heads bind directly to [`NexusStore`](../../crates/nexus-store/src/lib.rs) transactional SQLite WAL tables, FTS5 BM25 indexes, and vector similarity engines—allowing the model to open a cursor, filter rows, join tables, and read Airlock Concept Maps (`art_<hash12>`) as structured state slots rather than raw text dumps.
+  - **First-Class Graphical & Headless MCP Toolkit Execution**: Tool cards (`ToolCard`) are compiled directly into the model's `SEG 5` grammar and routing table. In the NexusEngineLLM Desktop App, tool calls render live interactive graphical cards, visual diff inspectors, and swarm DAG execution nodes while enforcing fail-closed capability allow-lists and schema pins.
+
+### Capability 13: Latent-to-Latent Inter-Model Telepathy (`Latent Bus` / Thought Packets)
+- **The Problem Today**: When multiple agents or models collaborate today, Model A must decode its rich high-dimensional hidden state ($d=4096$) into slow, ambiguous English text tokens one by one, and Model B must re-tokenize and re-encode that English text back into hidden states.
+- **Fourth-Mode Design**:
+  - **Calibrated Latent Thought Bus**: All micro-cells and sub-models compiled into `SafeTensors-NX` share a calibrated **Universal Anchor Subspace** ($d_{\text{anchor}} = 256\text{ or }512$).
+  - A 1B Coordinator Capsule can send a compact **Latent Thought Packet** (`[Anchor_State_F16 || Epistemic_Covariance || Provenance_IDs]`) directly into a specialist 1B Capsule (or a 600B specialist shard) at memory bandwidth speed—**50× to 100× faster** than serializing and re-parsing conversational text.
+
+### Capability 14: Reversible Cognitive Execution & Neural `fork()` / `git revert` Checkpointing
+- **The Problem Today**: When an autoregressive LLM goes down a wrong reasoning path or makes a bad tool call in a 32k-token context, the failed reasoning stays in the KV cache and continues to poison subsequent attention layers ("context pollution").
+- **Fourth-Mode Design**:
+  - Because active working state is held in a compact $O(1)$ Mamba/SSM recurrent state vector ($< 16\text{ MB}$) plus a transactional SQLite savepoint, the runtime supports **`cognitive_fork()`** and **`cognitive_revert()`**:
+    - Before exploring an uncertain hypothesis, the runtime snapshots `(SSM_State_h, KV_Anchor_Prefix, SQLite_Savepoint)`.
+    - If a branch hits a verification failure or high causal surprise, the runtime **reverts the neural state** back to the exact pre-branch checkpoint in $< 1\text{ ms}$, writing only a 30-token failure signature into `FailureMemory` so the model immediately tries a clean alternative path with zero context pollution.
+
+### Capability 15: Hardware-Telemetry Proprioception (Self-Awareness of Live Device Resources)
+- **The Problem Today**: An LLM has zero awareness of the hardware executing it—it generates the same verbose chain-of-thought whether it is running on a throttling 8 GB laptop on battery or a 128 GB workstation.
+- **Fourth-Mode Design**:
+  - Inject a live **Hardware Proprioception Vector** $\vec{p}_{\text{hw}} = [\text{free\_ram\_ratio}, \text{vram\_pressure}, \text{nvme\_page\_fault\_ms}, \text{target\_tok\_s\_delta}, \text{thermal\_headroom}]$ into the Lookahead Router and Halting Head (`H_halt`).
+  - When memory pressure rises or `tok/s` drops below the user's target floor, the model automatically tightens its active Micro-Cell budget (e.g., dropping from 8 active cells/layer to 2), switches to copy-pointers instead of verbose prose, and exits earlier on high-confidence tokens.
+
+### Capability 16: Multi-Resolution Speculative Self-Drafting (Hot 1B Core Drafts, Streamed 600B Shards Verify in One Batch Pass)
+- **The Problem Today**: Streaming weights from RAM/NVMe for a huge model on every single autoregressive token is latency-bound by sequential I/O.
+- **Fourth-Mode Design**:
+  - Because the **1B Core Trunk** lives permanently in hot RAM/VRAM inside the 600B `SafeTensors-NX` package, the 1B Core acts as a native zero-overhead **Self-Drafter**, generating $M = 8\dots 16$ candidate draft tokens + predicted routing paths at $150+\text{ tok/s}$.
+  - The runtime then streams the union of required 600B `Micro-Cells` **once** from NVMe/RAM and verifies all $M$ draft tokens in parallel in a **single batched matrix-matrix pass**, multiplying effective tokens/sec by $4\times\text{ to }10\times$ while preserving exact 600B-level output distribution.
+
+### Capability 17: Sleep-Cycle Counterfactual Dreaming & System-2 $\to$ System-1 Skill Compilation
+- **The Problem Today**: If an agent takes 15 slow tool-and-reflection steps ("System 2") to solve a complex task today, it will still take 15 slow steps the next hundred times it sees the same pattern.
+- **Fourth-Mode Design**:
+  - During authorized idle windows, the background consolidation loop replays multi-step verified episodes from the Self-Growing Dataset Ledger, generates counterfactual perturbations, verifies them in the sandbox, and compiles the 15-step deliberate trajectory into a single fast 1.58-bit reflexive `Micro-Cell` ("System 1 muscle memory").
+
+### Capability 18: Cryptographic Provenance Lineage, Temporal Fact Supersession & Instant Surgical Unlearning
+- **The Problem Today**: Once bad, outdated, or copyrighted/private data is trained into a standard LLM, removing it is practically impossible without retraining from scratch.
+- **Fourth-Mode Design**:
+  - Every `Micro-Cell` delta and Engram node carries a cryptographic lineage tag (`source_dataset_merkle_hash`, `valid_from_utc`, `valid_until_utc`, `supersedes_node_id`).
+  - If an API changes in v2.0 or a private dataset must be revoked, the runtime can **surgically unlearn or supersede** that exact knowledge in milliseconds by tombstoning the linked Engram nodes and unmounting the specific `.nxdelta` micro-cell pages tied to that Merkle lineage.
+
 ---
 
-## 4. Concrete Comparison: The Four Selectable Model Modes in One View
+## 4. Deep Dive: How `SafeTensors-NX` & `.nxm` v2 Solve the 600B $\to$ 1B Dynamic Execution Barrier
 
-| Dimension | Mode 1: `safetensors-source` (Preserved Dense / Native Quant) | Mode 2: `safetensors-ternary` (SafeTensors-NX Ternary) | Mode 3: `native-ternary` (`.nexus` v1/v2 Native Ternary) | Mode 4: `nexus-evidence` + `Nexus-Native` (Fourth Model Mode — Planned) |
+The single biggest physical barrier in modern AI is that **even sparse or Mixture-of-Experts (MoE) 600B-class models still require massive RAM/VRAM footprints at runtime**. Why does vanilla `.safetensors` fail at running a 600B model inside a 1B active memory budget, and how does our `SafeTensors-NX` fork / `.nxm` v2 architecture solve it?
+
+### 4.1 The Three Physical Reasons Vanilla `.safetensors` Cannot Run a 600B Model as a 1B Model
+
+1. **The Row-vs-Column Strided Page-Fault Trap (The Hidden `mmap` Killer)**:
+   - In a standard Transformer FFN (`SwiGLU`), activating a sparse subset of neurons $S \subset \{1 \dots d_{\text{ff}}\}$ where $|S| \ll d_{\text{ff}}$ requires reading:
+     - Row slices $W_{\text{gate}}[S, :]$ and $W_{\text{up}}[S, :]$ from shape $(d_{\text{ff}}, d_{\text{model}})$ — which are contiguous in row-major storage.
+     - **Column slices** $W_{\text{down}}[:, S]$ from shape $(d_{\text{model}}, d_{\text{ff}})$ — where the weights for neuron $j \in S$ are **strided by $d_{\text{ff}}$ elements across every single row of the matrix**!
+   - Because OS virtual memory (`mmap`) pages in 4096-byte (4 KB) blocks, reading 0.5% of the columns of `down_proj` touches a few bytes inside **almost 100% of the 4 KB pages of `down_proj`**, causing the OS to fault the entire multi-gigabyte matrix into RAM anyway!
+2. **Synchronous Layer-by-Layer Router Stalls**:
+   - Standard MoE routers compute gate probabilities $g_l(x_l)$ at layer $l$ right before layer $l$'s FFN executes. The runtime has zero lookahead window to prefetch layer $l$'s shards from NVMe SSD, forcing all 600B parameters to remain pinned in DRAM/VRAM.
+3. **Unsharded Monolithic Trunk Layers**:
+   - Conventional 600B architectures keep full dense attention and shared experts across all 60–80 layers, meaning the "always-active" baseline floor is already 30B–40B parameters before a single routed expert is even selected.
+
+### 4.2 How `SafeTensors-NX` & `.nxm` v2 Break All Three Barriers (`600B <-> 1B Dynamic Execution`)
+
+```mermaid
+flowchart LR
+    subgraph Disk["SafeTensors-NX / .nxm v2 on NVMe (600B Total ~130 GB in 1.58-Bit Ternary)"]
+        Hot["SEG 3: Always-Hot 1B Core Trunk\n(Embeddings + O(1) SSM + Anchor Attn + Horizon-K Router)\n~220 MB in RAM/VRAM"]
+        Cells["SEG 5: 4KB Page-Aligned Cell-Major Micro-Cells\nCell(l,k) = [Gate_row(k) | Up_row(k) | Down_col^T(k) | Scales | Centroid]\n600+ Mountable Domain Capsules"]
+    end
+
+    subgraph Runtime["NEXUS Elastic Runtime (1B Working Memory Envelope)"]
+        Router["Horizon-K Lookahead Router\n(Predicts Active Cells K=4..8 Layers Ahead)"]
+        DMA["Async io_uring / DirectStorage DMA\nDouble-Buffered 1B Ring Arena"]
+        Draft["Mode A: Sparse Streaming (1B Active / Token)\nMode B: Sequential 1B Section Passes via O(1) SSM State\nMode C: Detached Standalone 1B Sub-Model"]
+    end
+
+    Hot --> Router
+    Router -->|"Prefetch Cell IDs (L+1..L+8)"| Cells
+    Cells -->|"Contiguous 4KB Page Reads (0 Strided Faults)"| DMA
+    DMA --> Draft
+```
+
+#### Breakthrough 1: Dual-Transposed `Cell-Major` Storage (Zero Strided Page Faults)
+In `SafeTensors-NX`, our compiler transposes $W_{\text{down}}$ columns into rows at compile time and bundles each co-activating group of $g$ neurons (e.g., $g = 64$ or $128$) across `gate_proj`, `up_proj`, and `down_proj^T` into a **single contiguous, 4096-byte page-aligned `Micro-Cell`**:
+
+$$\text{MicroCell}_{l, k} = \Bigl[\; \underbrace{W_{\text{gate}}[k\cdot g : (k+1)g, :]}_{\text{1.58-bit packed rows}} \;\Big\|\; \underbrace{W_{\text{up}}[k\cdot g : (k+1)g, :]}_{\text{1.58-bit packed rows}} \;\Big\|\; \underbrace{\bigl(W_{\text{down}}[:, k\cdot g : (k+1)g]\bigr)^T}_{\text{Transposed columns -> contiguous rows!}} \;\Big\|\; \underbrace{\alpha_{\text{gate}}, \alpha_{\text{up}}, \alpha_{\text{down}}}_{\text{FP16 group scales}} \;\Bigr]$$
+
+- **Why this changes everything**: Activating 1B parameters out of a 600B model ($0.167\%$ active ratio) now reads **strictly $0.167\%$ of the physical 4 KB pages on disk/RAM** in pure sequential bursts. There are zero strided column reads and zero wasted page faults.
+- In 1.58-bit grouped ternary (`2.25 bits/weight` effective with scales), a **1B active parameter slice is only ~280 MB of memory**, while the entire 600B model on disk shrinks from `~1.2 TB` (FP16) to **`~168 GB`** (fits on any standard consumer NVMe SSD).
+
+#### Breakthrough 2: Horizon-$K$ Lookahead Routing & Double-Buffered 1B Ring Arena
+- Instead of routing only at layer $l$, `SafeTensors-NX` stores lightweight **Horizon-$K$ Lookahead Projectors** and **64-D Activation Concept Centroids** inside the always-resident Hot Skeleton (`~20–30 MB`).
+- At layer $l$, the runtime predicts the top active `Micro-Cell` IDs for layers $l+1, l+2, \dots, l+8$ and queues asynchronous `io_uring` (Linux) / `IORing` & `DirectStorage` (Windows) DMA reads into a **Double-Buffered 1B Ring Arena** in RAM/VRAM.
+- While the CPU/GPU computes layer $l$, layers $l+1 \dots l+4$ are already streaming into the ring buffer, and completed pages from layer $l-1$ are immediately evicted or recycled.
+
+#### Breakthrough 3: Three Concrete Ways to Run a 600B Model as a 1B Model
+1. **Execution Mode 1 — Per-Token Sparse Micro-Cell Streaming (`600B Brain in a 1B Active Window`)**:
+   - The **Always-Hot Core Trunk** (`~0.5B` parameters = `~140 MB`) stays pinned in RAM/VRAM alongside a **0.5B Ring Buffer Arena** (`~140 MB`) for streamed `Micro-Cells`.
+   - Total active compute and memory per token pass is capped to a **1B budget (`~280 MB` active working set)**, dynamically pulling specialized micro-cells from the 600B pool on demand.
+2. **Execution Mode 2 — Sectioned 1B Pass-Scheduled Execution (`Sequential 1B Sub-Passes via O(1) SSM State Handoff`)**:
+   - The 600B model is partitioned into **vertical or functional 1B Sections** (e.g., `Section 0: Core + Parsing (1B)`, `Section 1: Deep Domain Synthesis (1B)`, `Section 2: Verification & Code Patching (1B)`).
+   - Because Mamba-2 / SSM recurrent state ($h_t$) plus our compressed latent residual checkpoint is $O(1)$ in sequence length (`< 16 MB` total!), a low-end device can:
+     1. Load **Section A (1B)** into RAM (`~280 MB`), run the full pass over the input to produce latent state $H_A$ (`16 MB`).
+     2. Unload Section A completely (`0 MB`) and load **Section B (1B)** (`~280 MB`).
+     3. Feed $H_A$ directly into Section B, and repeat across as many 1B sections of the 600B model as needed!
+   - **Result**: A machine that can physically hold only **one 1B model at a time** can execute a multi-stage 600B reasoning pipeline without ever holding more than 1B of weights in memory at once.
+3. **Execution Mode 3 — Detachable Standalone 1B Miniature Models (`600B -> Portable 1B Clones`)**:
+   - Because every `Micro-Cell` in `SafeTensors-NX` is aligned to the shared Core Trunk subspace, any user can run `nexus-cli model carve --source 600b.safetensors-nx --domain rust-systems --budget 1B --out rust-1b.safetensors-nx` to extract a **self-contained, standalone 1B miniature model** of the 600B parent for offline laptop/edge use—and later sync its newly learned `.nxdelta` micro-cells back into the 600B parent!
+
+---
+
+## 5. Companion Fork & Ecosystem Strategy: Removing Every Upstream Roadblock
+
+Since maintaining our own optimized fork of `.safetensors` (`SafeTensors-NX`) unlocks `Cell-Major` 600B $\to$ 1B execution, what other upstream ecosystem roadblocks should we fork or extend so nothing holds back our architecture?
+
+| Upstream Component | What Roadblock It Imposes Today | Our Maintained Fork / Extension Strategy |
+|---|---|---|
+| **1. `safetensors` $\to$ `SafeTensors-NX`** | Matrix-major layout causes strided column page faults on `down_proj`; 8B unaligned offsets; no native 1.58-bit ternary dtype; immutable header requires full-file rewrite to grow weights. | **`SafeTensors-NX` Fork**: 4096B page alignment; native `T2_GROUPED` dtype + companion `U8`/`F32` fallback; `Cell-Major` transposed micro-cells; per-tile SHA-256 Merkle tree; append-only `.nxdelta` Cell Allocation Table (`CAT`). |
+| **2. `tokenizers` $\to$ `Tokenizer-NX`** | Flat text-only vocabulary forces tool calls, byte copy pointers, compute traps, and latent thought packets through fragile string subwords; static vocab size blocks self-growing concepts. | **`Tokenizer-NX` Fork**: Partitioned 32-bit Token ID space: `0..255` raw byte fallback, `256..200_000` BPE text vocab, `0x4000_0000+` typed control/trap/pointer opcodes (`<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`), and `0x8000_0000+` **Dynamic Concept Slots** that bind to newly grown Engram/Micro-Cell embeddings without resizing the base embedding matrix. |
+| **3. `GGUF` / Ollama Loader $\to$ `Ollama-Blob-NX` Transcoder** | Ollama stores models as content-addressed `sha256-*` GGUF blobs designed for full-model sequential load; converting 70B–600B checkpoints via Python/FP32 exhausts RAM. | **`Ollama-Blob-NX` Streaming Transcoder** (extending [`crates/nexus-ollama`](../../crates/nexus-ollama/src/lib.rs)): Zero-copy block-by-block streaming transcoder that reads GGUF `Q4_0`/`Q4_K`/`Q8_0`/`F16` and HuggingFace shards directly from disk and emits 4KB-aligned `Cell-Major` `SafeTensors-NX` / `.nxm` v2 tiles within a bounded `< 512 MB` RAM ceiling. |
+| **4. `@modelcontextprotocol/sdk` $\to$ `MCP-NX` Binary & DB Transport** | Standard MCP serializes every tool input/output as verbose UTF-8 JSON strings over stdio/SSE, wasting CPU and context tokens on database rows, tensors, and images. | **`MCP-NX` Protocol Extension** (extending [`packages/mcp-gateway`](../../packages/mcp-gateway/src/index.ts)): Negotiates an optional `nexus-binary-v1` capability supporting direct SQLite Airlock `art_<hash12>` descriptors, shared-memory (`memfd` / named-pipe) Arrow/SQLite cursors, foveated vision ROI buffers, and Latent Thought Packets alongside standard JSON-RPC 2.0 fallback. |
+| **5. Compute Kernels $\to$ `Ternary-ISA` (`SIMD-NX` & `WGPU-NX`)** | Standard BLAS/CUDA/WebGPU libraries expect dense FP16/BF16 matrices and cannot execute sparse 2-bit ternary `Cell-Major` tiles without dequantizing to float first. | **`Ternary-ISA` Kernel Suite** (extending [`crates/nexus-ternary-kernels`](../../crates/nexus-ternary-kernels/src/lib.rs)): Direct register-resident 2-bit `{-1, 0, +1}` + int8 activation lookup/add/sub kernels for AVX2, AVX-512, ARM NEON, and WebGPU compute shaders operating directly on 4KB `Micro-Cell` pages with zero float dequantization buffer. |
+
+---
+
+## 6. Concrete Comparison: The Four Selectable Model Modes in One View
+
+| Dimension | Mode 1: `safetensors-source` (Preserved Dense / Native Quant) | Mode 2: `safetensors-ternary` (`SafeTensors-NX` Ternary) | Mode 3: `native-ternary` (`.nexus` v1/v2 Native Ternary) | Mode 4: `nexus-evidence` + `Nexus-Native` (Fourth Model Mode — Planned) |
 |---|---|---|---|---|
-| **Primary Goal** | 100% faithful source-weight execution with spatial context & chunked loading | Ecosystem-compatible `.safetensors` container holding 2-bit packed ternary codes + F32 scales | Zero-copy 64B-aligned native `.nexus` container with AVX2/NEON/WGPU ternary + MoE + Mamba SSM kernels | Full cognitive system: neural backbone + decoupled Engram memory + neuro-symbolic compute traps + typed action/epistemic heads |
-| **Container Format** | `.safetensors` / `SafeTensors-NX` | `SafeTensors-NX` (valid `.safetensors` outer file) | `.nexus` v1 (current) / `.nxm` v2 | `.nxm` v2 Cognitive Container (or `SafeTensors-NX` + `.nxdelta` sidecar) |
-| **Weight Math** | FP32 / FP16 / BF16 (or preserved GGUF quants) | 1.58-bit grouped ternary `{-1, 0, +1}` + FP32/FP16 sensitive layers | 1.58-bit grouped ternary `{-1, 0, +1}` + Q8_0/Q4_0/F16 hybrid | Hardware-elastic Matryoshka core + 1.58-bit routed micro-shards + reversible fast-weight adapters |
-| **Memory & Context** | Model KV cache + external Track 1 middleware | Model KV cache + spatial context graph snapshot | Attention KV cache + $O(1)$ Mamba/SSM recurrent state | Dual-timescale $O(1)$ task-state slots + non-parametric Spatial Engram Index + host-verified Task Ledger |
-| **Exactness & Tools** | Prompted tool calls | Prompted tool calls | Prompted tool calls + middleware Verifier/Airlock | Native `<COMPUTE_TRAP>` escape hatches, pointer-copy spans, epistemic abstention head, and pre-flight causal simulation |
-| **Implementation Status** | Prototype container (`prototype_unified_container.py`) + `.safetensors` reader in `nexus-ollama` | Prototype container + grouped ternary kernels in `nexus-ternary-kernels` | **Implemented in source** (`nexus-ollama` + `nexus-runtime` + `nexus-ternary-kernels`) | **Architecture & format planning phase only (no source code yet by design)** |
+| **Primary Goal** | 100% faithful source-weight execution with spatial context & chunked loading | Ecosystem-compatible `.safetensors` container holding 2-bit packed ternary codes + F32 scales + `Cell-Major` tiles | Zero-copy 64B/4096B-aligned native `.nexus` container with AVX2/NEON/WGPU ternary + MoE + Mamba SSM kernels | Full self-growing cognitive system: `600B <-> 1B` dynamic Cell-Major routing + decoupled Engram memory + neuro-symbolic compute traps + federated `.nxskill` sharing |
+| **Container Format** | `.safetensors` / `SafeTensors-NX` | `SafeTensors-NX` (valid `.safetensors` outer file) | `.nexus` v1 (current) / `.nxm` v2 | `.nxm` v2 Cognitive Container (or `SafeTensors-NX` + `.nxdelta` / `.nxdataset` sidecars) |
+| **Weight Math & Scaling** | FP32 / FP16 / BF16 (or preserved GGUF quants) | 1.58-bit grouped ternary `{-1, 0, +1}` + FP32/FP16 sensitive layers | 1.58-bit grouped ternary `{-1, 0, +1}` + Q8_0/Q4_0/F16 hybrid | Hardware-elastic 1B Core Trunk + 4KB `Cell-Major` 1.58-bit micro-cells + Mitosis-grown experts & reversible adapters |
+| **Memory & Context** | Model KV cache + external Track 1 middleware | Model KV cache + spatial context graph snapshot | Attention KV cache + $O(1)$ Mamba/SSM recurrent state | Dual-timescale $O(1)$ task-state slots + non-parametric Spatial Engram Index + `cognitive_fork()`/`revert()` + SQLite-NX cursors |
+| **Exactness, Tools & Learning** | Prompted tool calls | Prompted tool calls | Prompted tool calls + middleware Verifier/Airlock | Native `<COMPUTE_TRAP>` escape hatches, pointer-copy spans, latent inter-model bus, teacher dataset harvesting, and public/private `.nxskill` mesh sharing |
+| **Implementation Status** | Prototype container ([`prototype_unified_container.py`](../../research/weight-compiler/prototype_unified_container.py)) + `.safetensors` reader in `nexus-ollama` | Prototype container + grouped ternary kernels in `nexus-ternary-kernels` | **Implemented in source** (`nexus-ollama` + `nexus-runtime` + `nexus-ternary-kernels`) | **Architecture & format planning phase only (no source code yet by design)** |
 
 ---
 
-## 5. Pre-Coding Architecture Roadmap for the Fourth Model Mode
+## 7. Pre-Coding Architecture Roadmap for the Fourth Model Mode
 
 Per project direction, **no Fourth Model Mode source code is being written until the architecture specification is locked**. The planned pre-coding design milestones are:
 
-1. **Phase 4A — Lock the `SafeTensors-NX` & `.nxm` v2 Binary Specification**:
-   - Finalize the exact JSON/binary schema for `tile_offsets`, co-located FFN micro-shards, per-tile SHA-256 Merkle trees, and `.nxdelta` copy-on-write overlays.
-   - Define the formal capability negotiation handshake so any runtime immediately knows which modes (`safetensors-source`, `safetensors-ternary`, `native-ternary`, `nexus-evidence`) and which operator heads a package supports.
-2. **Phase 4B — Lock the Neuro-Symbolic Escape Hatch & Multi-Head ABI**:
-   - Specify the exact tensor interfaces for `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, and byte-span copy pointers so they can first be tested as lightweight heads/adapters on top of an open-weight 1B–3B base model before training a from-scratch foundation checkpoint.
-3. **Phase 4C — Lock the Spatial Engram & Quarantine Consolidation Protocol**:
-   - Specify how non-parametric Engram nodes (`SEG 4`) are embedded, content-addressed, ACL-scoped, and injected into model layers, and how idle/background consolidation promotes verified episodes without risking recursive hallucination or cross-tenant leakage.
+1. **Phase 4A — Lock the `SafeTensors-NX` Cell-Major & `.nxm` v2 Binary Specification**:
+   - Finalize the exact binary layout for 4096-byte page-aligned `Cell-Major` Dual-Transposed `Micro-Cells` (`[Gate_row || Up_row || Down_col^T || Scales || Centroid]`), the Horizon-$K$ Lookahead Router header, per-tile SHA-256 Merkle trees, and the append-only `.nxdelta` Cell Allocation Table (`CAT`).
+   - Specify the three 600B $\leftrightarrow$ 1B execution profiles (Mode A Per-Token Sparse Streaming, Mode B Pass-Scheduled Sectioned 1B Execution via $O(1)$ SSM state handoff, and Mode C Detachable Standalone 1B Sub-Models).
+2. **Phase 4B — Lock the Companion Fork Contracts (`Tokenizer-NX`, `MCP-NX`, `Ollama-Blob-NX`, `Ternary-ISA`)**:
+   - Specify the partitioned 32-bit `Tokenizer-NX` opcode space (`<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, Dynamic Concept Slots) and the tensor ABIs for `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, and the Latent Thought Bus.
+3. **Phase 4C — Lock the Self-Growing Dataset Ledger, Teacher Harvesting & Federated `.nxskill` Mesh Protocol**:
+   - Define the deterministic verification gate that governs when a teacher model response or multi-step execution trace is promoted into the model's `.nxdataset` ledger or compiled into a new Mitosis `Micro-Cell`.
+   - Specify the cryptographic envelope (`Ed25519` provenance signatures + `X25519`/`ChaCha20-Poly1305` private network encryption + mandatory Airlock secret scrubbing and quarantine regression gates) for sharing `.nxskill` capsules and datasets across public commons and private team networks.
+

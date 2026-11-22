@@ -361,3 +361,24 @@ Record: **problem**, **hypothesis**, **smallest safe experiment**, **baseline**,
 **quality and safety gates**, **resource metrics**, **known risks**, **status**,
 and a link to evidence. Keep ambitious ideas visible even when their feasibility
 is unknown; change their status only when the corresponding evidence exists.
+
+## 10. `SafeTensors-NX` Cell-Major `600B <-> 1B` Execution, Ecosystem Forks & 18 Fourth-Mode Capabilities
+
+Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-brainstorm.md`](docs/track2/fourth-mode-and-nextgen-format-brainstorm.md) (planning phase only — no Fourth Model Mode source code is being written until the specification is locked):
+
+- **Solving the `600B -> 1B` Physical Memory Barrier via Dual-Transposed `Cell-Major` Storage**:
+  - Vanilla `.safetensors` stores `gate_proj`, `up_proj`, and `down_proj` as separate matrices; sparse neuron selection reads contiguous rows in `gate_proj`/`up_proj` but strided columns across every row of `down_proj`, faulting nearly 100% of 4 KB OS pages even at <1% sparsity.
+  - `SafeTensors-NX` transposes `down_proj` columns into rows at compile time and co-locates each neuron group across `[Gate_row || Up_row || Down_col^T || Scales || Centroid]` inside a single 4096-byte page-aligned `Micro-Cell`.
+  - Combined with a **Horizon-$K$ Lookahead Router** (predicting active cells $K=4\dots 8$ layers ahead into an `io_uring` / `DirectStorage` double-buffered 1B Ring Arena), a 600B model (~168 GB on NVMe in 1.58-bit ternary) can execute in three dynamic 1B modes:
+    1. **Per-Token Sparse Micro-Cell Streaming** (~280 MB active 1B working set per token).
+    2. **Pass-Scheduled Sequential 1B Sections** via compact $O(1)$ Mamba/SSM latent state handoff (`< 16 MB` state checkpoint between unloaded/loaded 1B sections).
+    3. **Detachable Standalone 1B Miniature Models** carved from the 600B parent and re-synced via `.nxdelta` overlays.
+- **Five Companion Forks / Extensions Removing Upstream Roadblocks**:
+  1. `SafeTensors-NX` (4KB alignment, `T2_GROUPED` ternary dtype, `Cell-Major` tiles, per-tile SHA-256 Merkle tree, append-only Cell Allocation Table).
+  2. `Tokenizer-NX` (32-bit partitioned token space with `<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, and Dynamic Concept Slots for self-growing vocabulary).
+  3. `Ollama-Blob-NX` (streaming zero-copy transcoder from local Ollama `sha256-*` GGUF blobs, HF checkpoints, and Mamba models into `Cell-Major` tiles within `< 512 MB` RAM).
+  4. `MCP-NX` (zero-copy binary/SQLite Airlock `art_<hash12>` and Latent Thought Packet transport alongside JSON-RPC fallback).
+  5. `Ternary-ISA` (`SIMD-NX` & `WGPU-NX` kernels executing directly on 4KB `Cell-Major` ternary pages).
+- **Eighteen Fourth-Mode Capabilities Beyond Text Generation**:
+  - Includes decoupled Parametric Reasoning vs. Spatial Engram Memory, Multi-Head Typed Output Ports (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`), Dual-Timescale $O(1)$ SSM State + Quarantine Consolidation, Causal Pre-Flight Simulation, Matryoshka Sub-Networks, Exact Byte-Span Copy Pointers, Causal Multimodal `<OBSERVATION_GAP>` Streams, Epistemic Lineage, **Elastic Self-Growing Model Files & Mitosis Expert Splitting (`.nxdataset` Ledger)**, **Cross-Model Teacher Harvesting**, **Public & Encrypted Private Mesh `.nxskill` Knowledge Sharing**, **Database-Native (`SQLite-NX`) & Graphical MCP Co-Processing**, **Latent-to-Latent Inter-Model Telepathy (`Latent Bus`)**, **Reversible Cognitive `fork()` / `revert()`**, **Hardware-Telemetry Proprioception**, **Multi-Resolution Speculative Self-Drafting (1B Core drafts, 600B verifies in 1 batch pass)**, **Sleep-Cycle Counterfactual Dreaming**, and **Instant Surgical Unlearning**.
+
