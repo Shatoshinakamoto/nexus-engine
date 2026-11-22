@@ -295,6 +295,29 @@ pub struct StateSummary {
     pub tool_cards_count: usize,
 }
 
+/// Lightweight metadata view of an Airlock [`Artifact`] excluding heavy `raw_payload` BLOBs (`CWE-400`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArtifactSummary {
+    pub id: String,
+    pub tool_name: String,
+    pub args_hash: String,
+    pub byte_size: usize,
+    pub structure_map: String,
+    pub created_at: i64,
+    pub ttl: Option<i64>,
+}
+
+/// SQLite engine and WAL storage statistics returned by [`NexusStore::database_stats`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DatabaseStats {
+    pub page_count: u64,
+    pub page_size: u64,
+    pub freelist_count: u64,
+    pub journal_mode: String,
+    pub total_artifact_bytes: u64,
+    pub active_sessions_count: usize,
+}
+
 /// Encodes a slice of `f32` values into a little-endian `BLOB` byte vector.
 ///
 /// # Security
@@ -1648,6 +1671,114 @@ impl NexusStore {
             tool_cards_count: tool_cards_count.max(0) as usize,
         })
     }
+
+    /// Lists lightweight metadata rows for recent Airlock artifacts without reading `raw_payload` BLOBs (`CWE-400`).
+    ///
+    /// # Security
+    /// Bounded via parameterized `LIMIT ?1` (`CWE-89`, `CWE-400`).
+    pub fn list_artifacts_metadata(&self, limit: usize) -> Result<Vec<ArtifactSummary>, StoreError> {
+        let clamped_limit = limit.clamp(1, 200) as i64;
+        let conn = self.lock_conn();
+        let mut stmt = conn.prepare(
+            "SELECT id, tool_name, args_hash, byte_size, structure_map, created_at, ttl
+             FROM artifacts
+             ORDER BY created_at DESC, id ASC
+             LIMIT ?1",
+        )?;
+        let rows = stmt
+            .query_map(params![clamped_limit], |row| {
+                let byte_size_i64: i64 = row.get(3)?;
+                Ok(ArtifactSummary {
+                    id: row.get(0)?,
+                    tool_name: row.get(1)?,
+                    args_hash: row.get(2)?,
+                    byte_size: byte_size_i64.max(0) as usize,
+                    structure_map: row.get(4)?,
+                    created_at: row.get(5)?,
+                    ttl: row.get(6)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    /// Lists distinct active session identifiers across `task_nodes` and `episodic_memories`.
+    pub fn list_sessions(&self) -> Result<Vec<String>, StoreError> {
+        let conn = self.lock_conn();
+        let mut stmt = conn.prepare(
+            "SELECT session_id FROM task_nodes
+             UNION
+             SELECT session_id FROM episodic_memories
+             ORDER BY session_id ASC
+             LIMIT 256",
+        )?;
+        let sessions = stmt
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(sessions)
+    }
+
+    /// Collects SQLite engine page, WAL mode, and payload byte statistics without scanning BLOB bytes.
+    pub fn database_stats(&self) -> Result<DatabaseStats, StoreError> {
+        let conn = self.lock_conn();
+        let page_count: i64 = conn.query_row("PRAGMA page_count;", [], |r| r.get(0))?;
+        let page_size: i64 = conn.query_row("PRAGMA page_size;", [], |r| r.get(0))?;
+        let freelist_count: i64 = conn.query_row("PRAGMA freelist_count;", [], |r| r.get(0))?;
+        let journal_mode: String = conn.query_row("PRAGMA journal_mode;", [], |r| r.get(0))?;
+        let total_artifact_bytes: i64 = conn.query_row(
+            "SELECT COALESCE(SUM(byte_size), 0) FROM artifacts",
+            [],
+            |r| r.get(0),
+        )?;
+        let active_sessions_count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM (SELECT session_id FROM task_nodes UNION SELECT session_id FROM episodic_memories)",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok(DatabaseStats {
+            page_count: page_count.max(0) as u64,
+            page_size: page_size.max(0) as u64,
+            freelist_count: freelist_count.max(0) as u64,
+            journal_mode,
+            total_artifact_bytes: total_artifact_bytes.max(0) as u64,
+            active_sessions_count: active_sessions_count.max(0) as usize,
+        })
+    }
+
+    /// Prunes expired `artifacts` entries atomically at `now_ms`, clearing dependent `episodic_memories.source_artifact_id`
+    /// foreign keys cleanly before deletion and triggering a passive WAL checkpoint (`CWE-89`, `CWE-400`).
+    pub fn prune_expired_artifacts(&self, now_ms: i64) -> Result<usize, StoreError> {
+        if now_ms <= 0 {
+            return Ok(0);
+        }
+        let mut conn = self.lock_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute(
+            "UPDATE episodic_memories
+             SET source_artifact_id = NULL
+             WHERE source_artifact_id IN (
+                 SELECT id FROM artifacts
+                 WHERE ttl IS NOT NULL AND (
+                     ttl <= 0
+                     OR (created_at >= 1000000000000 AND ttl < 100000000000 AND ?1 >= created_at AND ?1 >= created_at + ttl)
+                     OR (NOT (created_at >= 1000000000000 AND ttl < 100000000000 AND ?1 >= created_at) AND ?1 >= ttl)
+                 )
+             )",
+            params![now_ms],
+        )?;
+        let deleted = tx.execute(
+            "DELETE FROM artifacts
+             WHERE ttl IS NOT NULL AND (
+                 ttl <= 0
+                 OR (created_at >= 1000000000000 AND ttl < 100000000000 AND ?1 >= created_at AND ?1 >= created_at + ttl)
+                 OR (NOT (created_at >= 1000000000000 AND ttl < 100000000000 AND ?1 >= created_at) AND ?1 >= ttl)
+             )",
+            params![now_ms],
+        )?;
+        tx.commit()?;
+        let _ = conn.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
+        Ok(deleted)
+    }
 }
 
 #[cfg(test)]
@@ -2207,5 +2338,109 @@ mod tests {
             store.upsert_tool_card(&bad_card),
             Err(StoreError::Validation(_))
         ));
+    }
+
+    #[test]
+    fn test_artifact_metadata_sessions_stats_and_prune() {
+        let store = NexusStore::open_in_memory().expect("open in-memory store");
+
+        let expired_art = Artifact {
+            id: "art-expired-1".to_string(),
+            tool_name: "fs.read_file".to_string(),
+            args_hash: "aaaa1111bbbb2222".to_string(),
+            raw_payload: vec![b'x'; 256],
+            byte_size: 256,
+            structure_map: r#"{"kind":"text","lines":10}"#.to_string(),
+            created_at: 100,
+            ttl: Some(500),
+        };
+        let relative_expired = Artifact {
+            id: "art-rel-expired".to_string(),
+            tool_name: "shell.exec".to_string(),
+            args_hash: "cccc3333dddd4444".to_string(),
+            raw_payload: vec![b'y'; 128],
+            byte_size: 128,
+            structure_map: r#"{"kind":"json"}"#.to_string(),
+            created_at: 1_700_000_000_000,
+            ttl: Some(60_000),
+        };
+        let persistent_art = Artifact {
+            id: "art-keep".to_string(),
+            tool_name: "git.status".to_string(),
+            args_hash: "eeee5555ffff6666".to_string(),
+            raw_payload: vec![b'z'; 64],
+            byte_size: 64,
+            structure_map: r#"{"kind":"status"}"#.to_string(),
+            created_at: 200,
+            ttl: None,
+        };
+        store.insert_artifact(&expired_art).expect("insert expired");
+        store
+            .insert_artifact(&relative_expired)
+            .expect("insert rel expired");
+        store
+            .insert_artifact(&persistent_art)
+            .expect("insert persistent");
+
+        // Tie episodic memory FK to an expired artifact and verify prune clears FK safely.
+        store
+            .insert_memory(&EpisodicMemory {
+                id: "mem-fk-1".to_string(),
+                session_id: "sess-alpha".to_string(),
+                entry_type: "fact".to_string(),
+                content: "Observed build log".to_string(),
+                source_artifact_id: Some("art-expired-1".to_string()),
+                confidence: 0.9,
+                embedding: None,
+                created_at: 150,
+            })
+            .expect("insert memory with FK");
+        store
+            .upsert_task_node(&TaskNode {
+                id: "node-1".to_string(),
+                session_id: "sess-beta".to_string(),
+                node_type: "Goal".to_string(),
+                status: "active".to_string(),
+                summary: "Verify store diagnostics".to_string(),
+                provenance_id: None,
+            })
+            .expect("insert task node");
+
+        let meta = store.list_artifacts_metadata(10).expect("list metadata");
+        assert_eq!(meta.len(), 3);
+        assert_eq!(meta[0].id, "art-rel-expired");
+        assert_eq!(meta[0].byte_size, 128);
+
+        let sessions = store.list_sessions().expect("list sessions");
+        assert_eq!(sessions, vec!["sess-alpha".to_string(), "sess-beta".to_string()]);
+
+        let stats_before = store.database_stats().expect("stats before");
+        assert!(stats_before.page_count > 0);
+        assert!(stats_before.page_size > 0);
+        assert_eq!(stats_before.total_artifact_bytes, 448);
+        assert_eq!(stats_before.active_sessions_count, 2);
+
+        // Guard against non-positive timestamps.
+        assert_eq!(store.prune_expired_artifacts(0).expect("prune 0"), 0);
+
+        // Prune expired artifacts (both absolute 500 <= now and relative 1_700_000_060_000 <= now).
+        let pruned = store
+            .prune_expired_artifacts(1_700_000_100_000)
+            .expect("prune expired");
+        assert_eq!(pruned, 2);
+
+        let meta_after = store.list_artifacts_metadata(10).expect("list after prune");
+        assert_eq!(meta_after.len(), 1);
+        assert_eq!(meta_after[0].id, "art-keep");
+
+        let stats_after = store.database_stats().expect("stats after");
+        assert_eq!(stats_after.total_artifact_bytes, 64);
+        assert_eq!(
+            store
+                .state_summary()
+                .expect("summary after prune")
+                .episodic_memories_count,
+            1
+        );
     }
 }

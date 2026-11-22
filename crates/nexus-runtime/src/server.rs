@@ -359,6 +359,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_slices_configure),
         )
         .route("/v1/nexus/sweeps/start", post(handle_v1_nexus_sweeps_start))
+        .route("/v1/nexus/sweeps/step", post(handle_v1_nexus_sweeps_step))
+        .route(
+            "/v1/nexus/sweeps/certificates",
+            get(handle_v1_nexus_sweeps_certificates),
+        )
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
@@ -1230,6 +1235,135 @@ async fn handle_v1_nexus_sweeps_start(
     })))
 }
 
+fn default_sweep_steps() -> usize {
+    1
+}
+
+#[derive(Debug, Deserialize)]
+struct SweepStepRequest {
+    sweep_id: String,
+    #[serde(default = "default_sweep_steps")]
+    steps: usize,
+    #[serde(default)]
+    exhaust: bool,
+    #[serde(default)]
+    prompt_signal: Option<f32>,
+    #[serde(default)]
+    finding: Option<crate::fourth_mode::SweepFinding>,
+    #[serde(default)]
+    codebase_merkle_root: Option<String>,
+}
+
+async fn handle_v1_nexus_sweeps_step(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SweepStepRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if req.steps == 0 || req.steps > 4096 {
+        return Err(RuntimeError::InvalidInput(
+            "Sweep step count must be between 1 and 4096".into(),
+        )
+        .into());
+    }
+    if let Some(sig) = req.prompt_signal {
+        if !sig.is_finite() {
+            return Err(RuntimeError::InvalidInput("prompt_signal must be finite".into()).into());
+        }
+    }
+
+    let root = req
+        .codebase_merkle_root
+        .unwrap_or_else(|| "merkle_root_default".to_string());
+
+    let mut sweeps = state.active_sweeps.write().await;
+    let cycler = sweeps.get_mut(&req.sweep_id).ok_or_else(|| {
+        RuntimeError::InvalidInput(format!("Active sweep '{}' not found", req.sweep_id))
+    })?;
+
+    let mut mounted_slices = Vec::new();
+    let mut stepped_batches = Vec::new();
+    let mut pending_finding = req.finding;
+    let mut cert = None;
+
+    if req.exhaust {
+        cert = Some(cycler.run_exhaustive_full_sweep(&root));
+    } else {
+        for idx in 0..req.steps {
+            let signal = req
+                .prompt_signal
+                .unwrap_or_else(|| 1.0 + (idx as f32) * 0.01);
+            let batch = cycler.step_turn(signal, pending_finding.take());
+            stepped_batches.push(batch.clone());
+            mounted_slices = batch;
+        }
+    }
+
+    let coverage = cycler.coverage_ratio();
+    let cert_details = cycler.build_proof_of_coverage_certificate(&root);
+    if cert.is_none() && (coverage - 1.0).abs() < 1e-9 {
+        cert = Some(cert_details.certificate_id.clone());
+    }
+    let ckpt = cycler.export_checkpoint();
+
+    Ok(Json(serde_json::json!({
+        "sweep_id": req.sweep_id,
+        "policy": ckpt.policy,
+        "steps_executed": if req.exhaust { cert_details.steps_for_full_cycle } else { req.steps },
+        "mounted_slices": mounted_slices,
+        "stepped_batches": stepped_batches,
+        "coverage_ratio": coverage,
+        "proof_of_coverage_certificate": cert,
+        "certificate_details": cert_details,
+        "checkpoint": ckpt,
+    })))
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct SweepCertificatesQuery {
+    #[serde(default)]
+    sweep_id: Option<String>,
+    #[serde(default)]
+    codebase_merkle_root: Option<String>,
+}
+
+async fn handle_v1_nexus_sweeps_certificates(
+    State(state): State<Arc<RuntimeAppState>>,
+    axum::extract::Query(query): axum::extract::Query<SweepCertificatesQuery>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let root = query
+        .codebase_merkle_root
+        .unwrap_or_else(|| "merkle_root_default".to_string());
+    let sweeps = state.active_sweeps.read().await;
+    let mut keys: Vec<String> = sweeps.keys().cloned().collect();
+    keys.sort();
+
+    let mut entries = Vec::new();
+    for key in keys {
+        if let Some(filter) = query.sweep_id.as_deref() {
+            if key != filter {
+                continue;
+            }
+        }
+        if let Some(cycler) = sweeps.get(&key) {
+            let cert_details = cycler.build_proof_of_coverage_certificate(&root);
+            let ckpt = cycler.export_checkpoint();
+            entries.push(serde_json::json!({
+                "sweep_id": ckpt.sweep_id,
+                "workspace_id": ckpt.workspace_id,
+                "policy": ckpt.policy,
+                "coverage_ratio": cert_details.coverage_ratio,
+                "proof_of_coverage_certificate": cert_details.certificate_id,
+                "certificate_details": cert_details,
+                "checkpoint": ckpt,
+            }));
+        }
+    }
+
+    Ok(Json(serde_json::json!({
+        "count": entries.len(),
+        "sweeps": entries,
+    })))
+}
+
 #[derive(Debug, Deserialize)]
 struct StateForkRequest {
     branch_name: String,
@@ -1841,6 +1975,85 @@ mod tests {
             "5.50T (5500.0B)"
         );
         assert_eq!(grown_sched.total_extra_device_runs_across_network, 125);
+
+        // 7. Test incremental POST /v1/nexus/sweeps/step and GET /v1/nexus/sweeps/certificates
+        let inc_cfg = crate::fourth_mode::SliceSwarmConfig {
+            total_model_b: 12.0,
+            core_trunk_b: 0.5,
+            slice_size_b: 1.0,
+            concurrency_m: 3,
+            quorum_mode: crate::fourth_mode::QuorumMode::ParallelSweep,
+        };
+        let Json(inc_start) = handle_v1_nexus_sweeps_start(
+            State(Arc::clone(&state)),
+            Json(StartSweepRequest {
+                sweep_id: "sweep_inc_1".to_string(),
+                workspace_id: "ws_inc".to_string(),
+                config: inc_cfg,
+                policy: crate::fourth_mode::CyclePolicy::IncrementalTurns,
+                codebase_merkle_root: Some("merkle_inc_root".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(inc_start["mounted_slices"], serde_json::json!([0, 1, 2]));
+        assert_eq!(inc_start["coverage_ratio"], serde_json::json!(0.25));
+
+        let Json(stepped) = handle_v1_nexus_sweeps_step(
+            State(Arc::clone(&state)),
+            Json(SweepStepRequest {
+                sweep_id: "sweep_inc_1".to_string(),
+                steps: 2,
+                exhaust: false,
+                prompt_signal: Some(0.5),
+                finding: None,
+                codebase_merkle_root: Some("merkle_inc_root".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(stepped["steps_executed"], serde_json::json!(2));
+        assert_eq!(stepped["mounted_slices"], serde_json::json!([6, 7, 8]));
+        assert_eq!(stepped["coverage_ratio"], serde_json::json!(0.75));
+        assert!(stepped["proof_of_coverage_certificate"].is_null());
+
+        let Json(certs) = handle_v1_nexus_sweeps_certificates(
+            State(Arc::clone(&state)),
+            axum::extract::Query(SweepCertificatesQuery {
+                sweep_id: Some("sweep_inc_1".to_string()),
+                codebase_merkle_root: Some("merkle_inc_root".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(certs["count"], serde_json::json!(1));
+        assert!(certs["sweeps"][0]["proof_of_coverage_certificate"]
+            .as_str()
+            .unwrap()
+            .starts_with("nxcert_"));
+
+        let Json(exhausted) = handle_v1_nexus_sweeps_step(
+            State(Arc::clone(&state)),
+            Json(SweepStepRequest {
+                sweep_id: "sweep_inc_1".to_string(),
+                steps: 1,
+                exhaust: true,
+                prompt_signal: None,
+                finding: None,
+                codebase_merkle_root: Some("merkle_inc_root".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(exhausted["coverage_ratio"], serde_json::json!(1.0));
+        assert!(exhausted["proof_of_coverage_certificate"]
+            .as_str()
+            .unwrap()
+            .starts_with("nxcert_"));
     }
 }
 

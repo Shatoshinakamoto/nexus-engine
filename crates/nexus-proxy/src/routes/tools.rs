@@ -253,3 +253,63 @@ pub(crate) fn is_virtual_tool(name: &str) -> bool {
         "capability.find" | "artifact.query" | "memory.recall" | "task.update"
     )
 }
+
+#[derive(Debug, Default, Deserialize)]
+pub struct ToolsRouteQuery {
+    pub q: Option<String>,
+    pub top_k: Option<usize>,
+}
+
+/// `GET /nexus/tools` handler listing all registered ToolCards cleanly.
+pub async fn tools_list_handler(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let tools = state.store.list_tool_cards()?;
+    Ok(Json(json!({
+        "count": tools.len(),
+        "tools": tools,
+    })))
+}
+
+/// `GET /nexus/tools/route` handler running hybrid BM25 + semantic ToolCard routing.
+pub async fn tools_route_handler(
+    State(state): State<AppState>,
+    axum::extract::Query(params): axum::extract::Query<ToolsRouteQuery>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let q = params.q.unwrap_or_default();
+    let trimmed = q.trim();
+    if trimmed.len() > 1024 {
+        return Err(ProxyError::BadRequest(
+            "Routing query exceeds 1024 characters".to_string(),
+        ));
+    }
+    let top_k = params.top_k.unwrap_or(5).clamp(1, 25);
+    if trimmed.is_empty() {
+        let mut tools = state.store.list_tool_cards()?;
+        tools.truncate(top_k);
+        let results: Vec<Value> = tools
+            .into_iter()
+            .map(|card| {
+                json!({
+                    "card": card,
+                    "score": 1.0,
+                    "bm25_score": 0.0,
+                    "vector_score": 0.0,
+                    "low_confidence": false,
+                })
+            })
+            .collect();
+        return Ok(Json(json!({
+            "query": trimmed,
+            "top_k": top_k,
+            "results": results,
+        })));
+    }
+    let q_emb = nexus_store::compute_deterministic_embedding(trimmed, 64);
+    let results = state.store.route_tools(trimmed, Some(&q_emb), top_k)?;
+    Ok(Json(json!({
+        "query": trimmed,
+        "top_k": top_k,
+        "results": results,
+    })))
+}

@@ -41,6 +41,12 @@ const state = {
     determinedB: 600,
     activeRamMb: 734.56,
   },
+  activeSweepStarted: false,
+  settings: null,
+  hardware: null,
+  lastDiagnostics: null,
+  cmdkOpen: false,
+  cmdkIndex: 0,
 };
 
 /** Helper to safely clear child nodes of an element without touching `innerHTML`. */
@@ -149,9 +155,11 @@ async function refreshHealth() {
     const resp = await fetch('/api/desktop/health');
     if (!resp.ok) return;
     const data = await resp.json();
+    state.healthSnapshot = data;
     updateServicePill('svc-proxy', data.services?.nexusProxy);
     updateServicePill('svc-runtime', data.services?.nexusRuntime);
     updateServicePill('svc-ollama', data.services?.ollama);
+    updateOnboardingChecklist();
   } catch {
     // Keep last known pill state on transient error
   }
@@ -1038,6 +1046,7 @@ async function refreshHardware() {
     const resp = await fetch('/api/desktop/hardware');
     if (!resp.ok) return;
     const hw = await resp.json();
+    state.hardware = hw;
     document.getElementById('hw-cpu').textContent = hw.cpuModel;
     document.getElementById('hw-cpu-meta').textContent = `${hw.cpuCores} logical cores · ${hw.platform}/${hw.arch}`;
     document.getElementById('hw-ram').textContent = `${hw.freeMemoryGb} GiB free / ${hw.totalMemoryGb} GiB total`;
@@ -1047,6 +1056,7 @@ async function refreshHardware() {
     const tier = hw.tierRecommendation;
     document.getElementById('hw-tier').textContent = tier.profile;
     document.getElementById('hw-tier-meta').textContent = `Policy: ${tier.recommendedPolicy} · Active Cap: ${tier.recommendedActiveParamCapPct}% · Ctx: ${tier.recommendedContextTokens}`;
+    computeHardwarePreflight();
     document.getElementById('hw-budget').textContent = `${tier.maxPinnedRamMb} MiB max pinned`;
     document.getElementById('hw-envelope').textContent = tier.suggestedMaxModelBillions;
   } catch {
@@ -1409,6 +1419,7 @@ function bootstrap() {
   document.getElementById('btn-api-copy-curl').addEventListener('click', copySelectedCurlCommand);
 
   // Initial compute & parallel data load
+  initDayOneControls();
   renderFourthModeHeatmap();
   computeDistributedSchedulePreview();
   void Promise.all([
@@ -1418,6 +1429,9 @@ function bootstrap() {
     refreshMcpState(),
     loadStudioWikiData(),
     loadDeveloperApiCatalog(),
+    loadSettingsPanel(),
+    refreshManagedServices(),
+    refreshStorageStateDetails(),
   ]);
 }
 
@@ -1592,6 +1606,66 @@ function renderFourthModeHeatmap() {
 
 async function stepFourthModeSweepTurn() {
   const m = Math.max(1, Math.floor(Number(document.getElementById('fm-concurrency-m').value) || 4));
+  const sliceB = Number(document.getElementById('fm-slice-b').value) || 1.0;
+  const coreB = Number(document.getElementById('fm-core-b').value) || 0.5;
+  const totalB = state.fourthModeSweep.determinedB;
+  const quorum = document.getElementById('fm-quorum').value;
+
+  try {
+    const endpoint = state.activeSweepStarted
+      ? '/api/runtime/v1/nexus/sweeps/step'
+      : '/api/runtime/v1/nexus/sweeps/start';
+    const payload = state.activeSweepStarted
+      ? {
+          sweep_id: 'sweep_studio_inc',
+          steps: 1,
+          exhaust: false,
+          codebase_merkle_root: 'studio_merkle_root',
+        }
+      : {
+          sweep_id: 'sweep_studio_inc',
+          workspace_id: 'nexus-engine',
+          config: {
+            total_model_b: totalB,
+            core_trunk_b: coreB,
+            slice_size_b: sliceB,
+            concurrency_m: m,
+            quorum_mode: quorum,
+          },
+          policy: 'incremental_turns',
+          codebase_merkle_root: 'studio_merkle_root',
+        };
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      state.activeSweepStarted = true;
+      const bitmap = data.checkpoint?.visited_bitmap;
+      if (Array.isArray(bitmap)) {
+        state.fourthModeSweep.totalSlices = bitmap.length;
+        state.fourthModeSweep.visited = new Set();
+        bitmap.forEach((v, idx) => {
+          if (v) state.fourthModeSweep.visited.add(idx);
+        });
+      }
+      if (typeof data.checkpoint?.cursor_position === 'number') {
+        state.fourthModeSweep.cursor = data.checkpoint.cursor_position;
+      }
+      renderFourthModeHeatmap();
+      document.getElementById('fm-sweep-cert-badge').textContent =
+        data.proof_of_coverage_certificate
+          ? '100% Certified (Live)'
+          : `Live Step ${(Number(data.coverage_ratio || 0) * 100).toFixed(1)}%`;
+      document.getElementById('fm-sweep-out').textContent = JSON.stringify(data, null, 2);
+      return;
+    }
+  } catch {
+    // Fallback cleanly to local deterministic mirror when runtime is offline
+  }
+
   const total = state.fourthModeSweep.totalSlices;
   const mounted = [];
   for (let i = 0; i < m; i += 1) {
@@ -1601,7 +1675,7 @@ async function stepFourthModeSweepTurn() {
   }
   state.fourthModeSweep.cursor = (state.fourthModeSweep.cursor + m) % total;
   renderFourthModeHeatmap();
-  document.getElementById('fm-sweep-cert-badge').textContent = 'Incremental Turn Active';
+  document.getElementById('fm-sweep-cert-badge').textContent = 'Incremental Turn (Local Preview)';
   document.getElementById('fm-sweep-out').textContent = JSON.stringify(
     {
       policy: 'incremental_turns',
@@ -1670,6 +1744,7 @@ async function runFourthModeFullSweep() {
 function resetFourthModeSweep() {
   state.fourthModeSweep.visited.clear();
   state.fourthModeSweep.cursor = 0;
+  state.activeSweepStarted = false;
   document.getElementById('fm-sweep-cert-badge').textContent = 'Reset';
   document.getElementById('fm-sweep-out').textContent = 'Cycler reset to cursor #0.';
   renderFourthModeHeatmap();
@@ -2132,6 +2207,516 @@ async function executeSelectedApiEndpoint() {
 function copySelectedCurlCommand() {
   const cmd = document.getElementById('api-curl-preview').textContent;
   void navigator.clipboard?.writeText(cmd);
+  showToast('Copied curl command to clipboard', 'ok');
+}
+
+// =============================================================================
+// Day-One Control Plane: Toasts, Themes, Onboarding, X-Ray, Tab 08 & Ctrl+K
+// =============================================================================
+
+function showToast(message, kind = 'ok') {
+  const region = document.getElementById('toast-region');
+  if (!region) return;
+  const item = el('div', `toast-item toast-${kind}`, message);
+  region.appendChild(item);
+  setTimeout(() => {
+    item.remove();
+  }, 3600);
+}
+
+function applyStudioThemeAndDensity(theme, compactMode) {
+  const safeTheme = theme === 'contrast' || theme === 'light' ? theme : 'dark';
+  document.documentElement.setAttribute('data-theme', safeTheme);
+  document.body.classList.toggle('compact-mode', Boolean(compactMode));
+}
+
+function updateOnboardingChecklist() {
+  const svc = state.healthSnapshot?.services;
+  const anyServiceOnline = Boolean(svc?.nexusProxy?.online || svc?.nexusRuntime?.online || svc?.ollama?.online);
+  const modelSelect = document.getElementById('chat-model-select');
+  const hasModels = Boolean(modelSelect && modelSelect.options.length > 0);
+  const hasActivity = state.messages.length > 0 || state.activeSweepStarted;
+
+  document.getElementById('onb-step-backends')?.classList.toggle('done', anyServiceOnline);
+  document.getElementById('onb-step-models')?.classList.toggle('done', hasModels);
+  document.getElementById('onb-step-chat')?.classList.toggle('done', hasActivity);
+}
+
+async function toggleChatXray() {
+  const panel = document.getElementById('chat-xray-panel');
+  if (!panel) return;
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) {
+    await refreshChatXrayPreview();
+  }
+}
+
+async function refreshChatXrayPreview() {
+  const metaEl = document.getElementById('xray-meta-label');
+  const sessionId = document.getElementById('chat-session-id').value.trim() || 'studio-session-1';
+  const composerText = document.getElementById('chat-input').value.trim();
+
+  const previewMessages = state.messages
+    .filter((m) => m.role === 'user' || m.role === 'assistant')
+    .map((m) => ({ role: m.role, content: m.text || '' }));
+  if (composerText) {
+    previewMessages.push({ role: 'user', content: composerText });
+  }
+  if (previewMessages.length === 0) {
+    previewMessages.push({
+      role: 'user',
+      content: 'Explain how NEXUS Context Packer preserves prefix_hash stability.',
+    });
+  }
+
+  metaEl.textContent = 'Running read-only Context Packer dry-run...';
+  try {
+    const resp = await fetch('/api/proxy/nexus/packer/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, messages: previewMessages }),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      const s = data.sections || {};
+      document.getElementById('xray-sec-1').textContent = s.system_instructions || '--';
+      document.getElementById('xray-sec-2').textContent = s.goal_and_constraints || '--';
+      document.getElementById('xray-sec-3').textContent = s.stable_task_graph_slice || '--';
+      document.getElementById('xray-sec-4').textContent = s.episodic_concepts || '--';
+      document.getElementById('xray-sec-5').textContent = s.available_tool_engrams || '--';
+      document.getElementById('xray-sec-6').textContent = s.dynamic_working_memory || '--';
+      metaEl.textContent = `prefix_hash: ${String(data.prefix_hash || '').slice(0, 14)} · ${data.original_tokens} → ${data.packed_tokens} tok (saved ${data.tokens_saved})`;
+      return;
+    }
+  } catch {
+    // Offline fallback preview
+  }
+
+  document.getElementById('xray-sec-1').textContent = '[SYSTEM_INSTRUCTIONS]\nNEXUS-CT deterministic instruction anchor (cached once).';
+  document.getElementById('xray-sec-2').textContent = '[GOAL_AND_CONSTRAINTS]\nConnect nexus-proxy (:11435) for live SQLite task graph slices.';
+  document.getElementById('xray-sec-3').textContent = '[STABLE_TASK_GRAPH_SLICE]\n(offline local preview)';
+  document.getElementById('xray-sec-4').textContent = '[EPISODIC_CONCEPTS]\n(0 episodic memories fetched)';
+  document.getElementById('xray-sec-5').textContent = '[AVAILABLE_TOOL_ENGRAMS]\n4 built-in virtual tools + top-K hybrid ToolCards';
+  document.getElementById('xray-sec-6').textContent = `[DYNAMIC_WORKING_MEMORY]\n${previewMessages.map((m) => `${m.role}: ${m.content}`).join('\n')}`;
+  metaEl.textContent = 'Offline Local Preview (start nexus-proxy :11435 for live SHA-256 X-Ray)';
+}
+
+function populateSettingsForm(settings, settingsFile) {
+  if (!settings) return;
+  state.settings = settings;
+  document.getElementById('settings-file-path').textContent = settingsFile || '--';
+  document.getElementById('set-proxy-url').value = settings.proxyUrl || 'http://127.0.0.1:11435';
+  document.getElementById('set-runtime-url').value = settings.runtimeUrl || 'http://127.0.0.1:11436';
+  document.getElementById('set-ollama-url').value = settings.ollamaUrl || 'http://127.0.0.1:11434';
+  document.getElementById('set-models-dir').value = settings.modelsDir || './models';
+  document.getElementById('set-db-path').value = settings.dbPath || './nexus_state.db';
+  document.getElementById('set-ram-budget').value = settings.ramBudgetMb ?? '';
+  document.getElementById('set-token-budget').value = String(settings.tokenBudget ?? 2048);
+  document.getElementById('set-airlock-threshold').value = String(settings.airlockThreshold ?? 250);
+  document.getElementById('set-topk-tools').value = String(settings.topKTools ?? 5);
+  document.getElementById('set-mock-ollama').checked = Boolean(settings.mockOllama);
+  document.getElementById('settings-theme').value = settings.theme || 'dark';
+  document.getElementById('settings-compact-mode').checked = Boolean(settings.compactMode);
+  document.getElementById('settings-active-preset-badge').textContent = settings.activePreset || 'custom';
+  applyStudioThemeAndDensity(settings.theme, settings.compactMode);
+}
+
+async function loadSettingsPanel() {
+  try {
+    const resp = await fetch('/api/desktop/settings');
+    if (!resp.ok) return;
+    const data = await resp.json();
+    populateSettingsForm(data.settings, data.settingsFile);
+  } catch {
+    // Ignore transient failure during startup
+  }
+}
+
+async function saveSettingsForm(event, extraOverrides = {}) {
+  if (event) event.preventDefault();
+  const ramRaw = document.getElementById('set-ram-budget').value.trim();
+  const payload = {
+    proxyUrl: document.getElementById('set-proxy-url').value.trim(),
+    runtimeUrl: document.getElementById('set-runtime-url').value.trim(),
+    ollamaUrl: document.getElementById('set-ollama-url').value.trim(),
+    modelsDir: document.getElementById('set-models-dir').value.trim(),
+    dbPath: document.getElementById('set-db-path').value.trim(),
+    ramBudgetMb: ramRaw ? Number(ramRaw) : null,
+    tokenBudget: Number(document.getElementById('set-token-budget').value) || 2048,
+    airlockThreshold: Number(document.getElementById('set-airlock-threshold').value) || 250,
+    topKTools: Number(document.getElementById('set-topk-tools').value) || 5,
+    mockOllama: document.getElementById('set-mock-ollama').checked,
+    theme: document.getElementById('settings-theme').value,
+    compactMode: document.getElementById('settings-compact-mode').checked,
+    ...extraOverrides,
+  };
+
+  try {
+    const resp = await fetch('/api/desktop/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(`Settings rejected: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    populateSettingsForm(data.settings, data.settingsFile);
+    showToast('Loopback settings saved & applied', 'ok');
+    void refreshHealth();
+    void refreshModels();
+  } catch (err) {
+    showToast(`Failed to save settings: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function resetSettingsForm() {
+  try {
+    const resp = await fetch('/api/desktop/settings/reset', { method: 'POST' });
+    const data = await resp.json();
+    if (resp.ok && data.ok) {
+      populateSettingsForm(data.settings, data.settingsFile);
+      showToast('Settings reset to safe loopback defaults', 'ok');
+      void refreshHealth();
+    }
+  } catch (err) {
+    showToast(`Reset failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+function applyHardwarePreset(presetName) {
+  if (presetName === 'fast-8gb') {
+    document.getElementById('set-ram-budget').value = '4096';
+    document.getElementById('set-token-budget').value = '1024';
+    document.getElementById('set-airlock-threshold').value = '200';
+    document.getElementById('preflight-model-b').value = '7';
+    document.getElementById('preflight-slice-b').value = '0.5';
+    document.getElementById('preflight-m').value = '2';
+  } else if (presetName === 'workstation-32gb') {
+    document.getElementById('set-ram-budget').value = '16384';
+    document.getElementById('set-token-budget').value = '2048';
+    document.getElementById('set-airlock-threshold').value = '250';
+    document.getElementById('preflight-model-b').value = '70';
+    document.getElementById('preflight-slice-b').value = '1.0';
+    document.getElementById('preflight-m').value = '4';
+  } else if (presetName === 'swarm-coordinator') {
+    document.getElementById('set-ram-budget').value = '';
+    document.getElementById('set-token-budget').value = '4096';
+    document.getElementById('set-airlock-threshold').value = '250';
+    document.getElementById('preflight-model-b').value = '5000';
+    document.getElementById('preflight-slice-b').value = '1.0';
+    document.getElementById('preflight-m').value = '4';
+  }
+  computeHardwarePreflight();
+  void saveSettingsForm(null, { activePreset: presetName });
+}
+
+function computeHardwarePreflight() {
+  const outEl = document.getElementById('preflight-result');
+  const badgeEl = document.getElementById('preflight-host-ram-badge');
+  if (!outEl || !badgeEl) return;
+
+  const modelB = Math.max(0.1, Number(document.getElementById('preflight-model-b')?.value) || 600);
+  const sliceB = Math.max(0.05, Number(document.getElementById('preflight-slice-b')?.value) || 1.0);
+  const m = Math.max(1, Math.floor(Number(document.getElementById('preflight-m')?.value) || 4));
+  const coreB = Math.min(0.5, sliceB * 0.5);
+  const bytesPerB = (2.25 / 8) * 1e9;
+  const activeMb = Number(
+    ((coreB * bytesPerB + m * sliceB * bytesPerB) / (1024 * 1024) + m * 16.0).toFixed(1)
+  );
+  const totalSlices = Math.ceil(modelB / sliceB);
+
+  const freeMb = state.hardware ? Math.round(state.hardware.freeMemoryBytes / (1024 * 1024)) : null;
+  const totalGb = state.hardware?.totalMemoryGb ?? null;
+  if (totalGb !== null) {
+    badgeEl.textContent = `${totalGb} GiB host · ${freeMb} MiB free`;
+  }
+
+  outEl.classList.remove('fit-ok', 'fit-warn');
+  if (freeMb === null) {
+    outEl.textContent = `Plan ${m} × ${sliceB}B on ${modelB}B (${totalSlices} slices): requires ~${activeMb} MiB active RAM.`;
+    return;
+  }
+  const fits = activeMb <= freeMb * 0.85;
+  outEl.classList.add(fits ? 'fit-ok' : 'fit-warn');
+  outEl.textContent = fits
+    ? `PASS: ${m} × ${sliceB}B slices from ${modelB}B (${totalSlices} total slices) need ~${activeMb} MiB active RAM — fits safely inside ${freeMb} MiB free host RAM.`
+    : `TIGHT MEMORY: ${activeMb} MiB active RAM approaches ${freeMb} MiB free host RAM. Lower Slice #B or Concurrency M to stay comfortably below 85% headroom.`;
+}
+
+function renderManagedServiceState(shortName, status) {
+  const badge = document.getElementById(`sup-status-${shortName}`);
+  const logBox = document.getElementById(`sup-logs-${shortName}`);
+  if (!badge || !logBox || !status) return;
+  if (!status.binaryFound) {
+    badge.textContent = 'binary missing';
+    badge.className = 'badge badge-amber mono';
+  } else if (status.running) {
+    badge.textContent = `running (pid ${status.pid ?? '?'})`;
+    badge.className = 'badge badge-emerald mono';
+  } else if (status.managed) {
+    badge.textContent = `stopped (exit ${status.exitCode ?? 0})`;
+    badge.className = 'badge badge-cyan mono';
+  } else {
+    badge.textContent = 'ready (not started)';
+    badge.className = 'badge badge-cyan mono';
+  }
+  const lines = Array.isArray(status.logs) && status.logs.length > 0
+    ? status.logs.join('\n')
+    : status.lastError || `Binary path: ${status.binaryPath || 'not compiled yet'}`;
+  logBox.textContent = lines;
+}
+
+async function refreshManagedServices() {
+  try {
+    const resp = await fetch('/api/desktop/services');
+    if (!resp.ok) return;
+    const data = await resp.json();
+    renderManagedServiceState('proxy', data.services?.['nexus-proxy']);
+    renderManagedServiceState('runtime', data.services?.['nexus-runtime']);
+  } catch {
+    // Ignore transient error
+  }
+}
+
+async function controlManagedService(service, action) {
+  const mockOllama = document.getElementById('set-mock-ollama')?.checked ?? false;
+  try {
+    const resp = await fetch('/api/desktop/services/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service, action, mockOllama }),
+    });
+    const data = await resp.json();
+    renderManagedServiceState('proxy', data.services?.['nexus-proxy']);
+    renderManagedServiceState('runtime', data.services?.['nexus-runtime']);
+    if (!resp.ok || !data.ok) {
+      showToast(`${service} ${action}: ${data.error || resp.status}`, 'err');
+    } else {
+      showToast(`${service} ${action} succeeded`, 'ok');
+    }
+    void refreshHealth();
+  } catch (err) {
+    showToast(`${service} ${action} failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function refreshStorageStateDetails() {
+  const out = document.getElementById('settings-state-details-out');
+  if (!out) return;
+  try {
+    const resp = await fetch('/api/proxy/nexus/state/details');
+    if (!resp.ok) {
+      out.textContent = `Proxy offline or returned HTTP ${resp.status}. Start nexus-proxy (:11435) to inspect SQLite stats.`;
+      return;
+    }
+    const data = await resp.json();
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch {
+    out.textContent = 'Connect nexus-proxy (:11435) to inspect SQLite WAL journal, pages, and Airlock artifacts.';
+  }
+}
+
+async function pruneExpiredStorage() {
+  const out = document.getElementById('settings-state-details-out');
+  try {
+    const resp = await fetch('/api/proxy/nexus/state/prune', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      showToast(`Prune failed: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    out.textContent = JSON.stringify(data, null, 2);
+    showToast(`Pruned ${data.pruned_artifacts ?? 0} expired Airlock artifact(s) & checkpointed WAL`, 'ok');
+    void refreshMcpState();
+  } catch (err) {
+    showToast(`Prune error: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function captureDiagnosticsSnapshot(download = false) {
+  const out = document.getElementById('settings-diag-preview');
+  try {
+    const resp = await fetch('/api/desktop/diagnostics');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    state.lastDiagnostics = data;
+    if (out) {
+      out.textContent = JSON.stringify(data, null, 2);
+    }
+    if (download) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nexus-diagnostics-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported secret-scrubbed diagnostics JSON', 'ok');
+    } else {
+      showToast('Captured scrubbed diagnostic bundle', 'ok');
+    }
+  } catch (err) {
+    if (out) {
+      out.textContent = `Diagnostics capture failed: ${err instanceof Error ? err.message : String(err)}`;
+    }
+    showToast('Diagnostics capture failed', 'err');
+  }
+}
+
+function getCommandPaletteEntries() {
+  return [
+    { id: 'tab-chat', label: 'Go to 01 Chat Studio', kbd: 'Tab 1', run: () => activateStudioTab('chat') },
+    { id: 'tab-models', label: 'Go to 02 Models & Converter', kbd: 'Tab 2', run: () => activateStudioTab('models') },
+    { id: 'tab-mcp', label: 'Go to 03 MCP Toolkit & State', kbd: 'Tab 3', run: () => activateStudioTab('mcp') },
+    { id: 'tab-bench', label: 'Go to 04 Hardware & Benchmarks', kbd: 'Tab 4', run: () => activateStudioTab('benchmarks') },
+    { id: 'tab-fourth', label: 'Go to 05 Fourth Mode & 5T Swarm', kbd: 'Tab 5', run: () => activateStudioTab('fourth-mode') },
+    { id: 'tab-wiki', label: 'Go to 06 Wiki & Tutorials', kbd: 'Tab 6', run: () => activateStudioTab('wiki') },
+    { id: 'tab-api', label: 'Go to 07 Developer API Docs', kbd: 'Tab 7', run: () => activateStudioTab('api-docs') },
+    { id: 'tab-settings', label: 'Go to 08 Settings & Control', kbd: 'Tab 8', run: () => activateStudioTab('settings') },
+    { id: 'act-xray', label: 'Toggle Context Packer X-Ray Drawer', kbd: 'X-Ray', run: () => { activateStudioTab('chat'); void toggleChatXray(); } },
+    { id: 'act-refresh', label: 'Refresh Health, Models & Daemons', kbd: 'Sync', run: () => { void refreshHealth(); void refreshModels(); void refreshManagedServices(); showToast('Refreshed local services', 'ok'); } },
+    { id: 'act-prune', label: 'Prune Expired Airlock Artifacts & Checkpoint WAL', kbd: 'SQLite', run: () => { activateStudioTab('settings'); void pruneExpiredStorage(); } },
+    { id: 'act-diag', label: 'Export Secret-Scrubbed Diagnostics JSON', kbd: 'Export', run: () => void captureDiagnosticsSnapshot(true) },
+    { id: 'act-preset-5t', label: 'Load 600B → 5.00T Growth Preset', kbd: '5.00T', run: () => { activateStudioTab('fourth-mode'); applyFourthModePreset('preset-grow-5t'); } },
+    { id: 'act-theme-light', label: 'Switch Studio Theme: Daylight Light', kbd: 'Theme', run: () => { document.getElementById('settings-theme').value = 'light'; applyStudioThemeAndDensity('light', document.getElementById('settings-compact-mode').checked); void saveSettingsForm(null); } },
+    { id: 'act-theme-dark', label: 'Switch Studio Theme: Nexus Dark', kbd: 'Theme', run: () => { document.getElementById('settings-theme').value = 'dark'; applyStudioThemeAndDensity('dark', document.getElementById('settings-compact-mode').checked); void saveSettingsForm(null); } },
+  ];
+}
+
+function renderCommandPaletteList() {
+  const input = document.getElementById('cmdk-input');
+  const listEl = document.getElementById('cmdk-list');
+  if (!input || !listEl) return;
+  const q = input.value.trim().toLowerCase();
+  const entries = getCommandPaletteEntries().filter((item) => !q || item.label.toLowerCase().includes(q) || item.kbd.toLowerCase().includes(q));
+  clearChildren(listEl);
+  if (entries.length === 0) {
+    listEl.appendChild(el('div', 'muted small', 'No matching commands.'));
+    return;
+  }
+  state.cmdkIndex = Math.max(0, Math.min(state.cmdkIndex, entries.length - 1));
+  entries.forEach((entry, idx) => {
+    const btn = el('button', `cmdk-item${idx === state.cmdkIndex ? ' active' : ''}`);
+    btn.type = 'button';
+    btn.appendChild(el('span', '', entry.label));
+    btn.appendChild(el('span', 'kbd-pill', entry.kbd));
+    btn.addEventListener('click', () => {
+      closeCommandPalette();
+      entry.run();
+    });
+    listEl.appendChild(btn);
+  });
+}
+
+function openCommandPalette() {
+  const overlay = document.getElementById('cmdk-overlay');
+  const input = document.getElementById('cmdk-input');
+  if (!overlay || !input) return;
+  state.cmdkOpen = true;
+  state.cmdkIndex = 0;
+  overlay.classList.remove('hidden');
+  input.value = '';
+  renderCommandPaletteList();
+  input.focus();
+}
+
+function closeCommandPalette() {
+  const overlay = document.getElementById('cmdk-overlay');
+  if (!overlay) return;
+  state.cmdkOpen = false;
+  overlay.classList.add('hidden');
+}
+
+function initDayOneControls() {
+  document.getElementById('btn-dismiss-onboarding')?.addEventListener('click', () => {
+    document.getElementById('onboarding-banner')?.classList.add('hidden');
+  });
+  document.getElementById('btn-onb-open-settings')?.addEventListener('click', () => {
+    activateStudioTab('settings');
+  });
+
+  document.getElementById('btn-chat-xray')?.addEventListener('click', () => void toggleChatXray());
+  document.getElementById('btn-refresh-xray')?.addEventListener('click', () => void refreshChatXrayPreview());
+
+  document.getElementById('btn-open-cmdk')?.addEventListener('click', openCommandPalette);
+  document.getElementById('btn-close-cmdk')?.addEventListener('click', closeCommandPalette);
+  document.getElementById('cmdk-overlay')?.addEventListener('click', (e) => {
+    if (e.target === document.getElementById('cmdk-overlay')) {
+      closeCommandPalette();
+    }
+  });
+  document.getElementById('cmdk-input')?.addEventListener('input', () => {
+    state.cmdkIndex = 0;
+    renderCommandPaletteList();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (state.cmdkOpen) closeCommandPalette();
+      else openCommandPalette();
+    } else if (e.key === 'Escape' && state.cmdkOpen) {
+      closeCommandPalette();
+    } else if (state.cmdkOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter')) {
+      const items = document.querySelectorAll('#cmdk-list .cmdk-item');
+      if (items.length === 0) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.cmdkIndex = (state.cmdkIndex + 1) % items.length;
+        renderCommandPaletteList();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.cmdkIndex = (state.cmdkIndex - 1 + items.length) % items.length;
+        renderCommandPaletteList();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        items[state.cmdkIndex]?.click();
+      }
+    }
+  });
+
+  // Tab 8 Settings & Supervision listeners
+  document.getElementById('settings-form')?.addEventListener('submit', (e) => void saveSettingsForm(e));
+  document.getElementById('btn-settings-reset')?.addEventListener('click', () => void resetSettingsForm());
+  document.getElementById('btn-settings-reload')?.addEventListener('click', () => {
+    void loadSettingsPanel();
+    void refreshManagedServices();
+    void refreshStorageStateDetails();
+    showToast('Reloaded Studio control plane', 'ok');
+  });
+  document.getElementById('btn-preset-fast-8gb')?.addEventListener('click', () => applyHardwarePreset('fast-8gb'));
+  document.getElementById('btn-preset-workstation-32gb')?.addEventListener('click', () => applyHardwarePreset('workstation-32gb'));
+  document.getElementById('btn-preset-swarm')?.addEventListener('click', () => applyHardwarePreset('swarm-coordinator'));
+
+  document.getElementById('settings-theme')?.addEventListener('change', (e) => {
+    applyStudioThemeAndDensity(e.target.value, document.getElementById('settings-compact-mode').checked);
+  });
+  document.getElementById('settings-compact-mode')?.addEventListener('change', (e) => {
+    applyStudioThemeAndDensity(document.getElementById('settings-theme').value, e.target.checked);
+  });
+
+  document.getElementById('preflight-model-b')?.addEventListener('input', computeHardwarePreflight);
+  document.getElementById('preflight-slice-b')?.addEventListener('input', computeHardwarePreflight);
+  document.getElementById('preflight-m')?.addEventListener('input', computeHardwarePreflight);
+
+  document.getElementById('btn-services-refresh')?.addEventListener('click', () => void refreshManagedServices());
+  document.getElementById('btn-start-proxy')?.addEventListener('click', () => void controlManagedService('nexus-proxy', 'start'));
+  document.getElementById('btn-restart-proxy')?.addEventListener('click', () => void controlManagedService('nexus-proxy', 'restart'));
+  document.getElementById('btn-stop-proxy')?.addEventListener('click', () => void controlManagedService('nexus-proxy', 'stop'));
+  document.getElementById('btn-start-runtime')?.addEventListener('click', () => void controlManagedService('nexus-runtime', 'start'));
+  document.getElementById('btn-restart-runtime')?.addEventListener('click', () => void controlManagedService('nexus-runtime', 'restart'));
+  document.getElementById('btn-stop-runtime')?.addEventListener('click', () => void controlManagedService('nexus-runtime', 'stop'));
+
+  document.getElementById('btn-state-details-refresh')?.addEventListener('click', () => void refreshStorageStateDetails());
+  document.getElementById('btn-state-prune')?.addEventListener('click', () => void pruneExpiredStorage());
+  document.getElementById('btn-settings-diag-refresh')?.addEventListener('click', () => void captureDiagnosticsSnapshot(false));
+  document.getElementById('btn-settings-diag-dl')?.addEventListener('click', () => void captureDiagnosticsSnapshot(true));
 }
 
 document.addEventListener('DOMContentLoaded', bootstrap);

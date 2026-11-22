@@ -9,27 +9,34 @@
 //   - OWASP ASVS L2 V14.1 (Resource Limits).
 // =============================================================================
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::net::SocketAddr;
 use std::sync::Arc;
 
 use futures_util::StreamExt;
 use nexus_store::ToolCard;
 
-use axum::http::StatusCode;
-use axum::response::IntoResponse;
+use axum::extract::Request;
+use axum::http::header::{self, HeaderValue};
+use axum::http::{HeaderMap, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use nexus_airlock::Airlock;
 use nexus_store::NexusStore;
 use serde::Deserialize;
 use serde_json::json;
+use tokio::sync::RwLock;
 
 use crate::cache::ToolCache;
 use crate::failure_memory::FailureMemory;
 use crate::routes::*;
 use crate::verifier::Verifier;
 use crate::ProxyConfig;
+
+/// Bounded per-session SHA-256 registry of previously deduplicated multimodal images (`CWE-400`).
+pub type VisionSessionCache = Arc<RwLock<HashMap<String, VecDeque<String>>>>;
 
 /// Authenticated connection to the separately hosted MCP Gateway.
 #[derive(Clone)]
@@ -49,6 +56,7 @@ pub struct AppState {
     pub verifier: Arc<Verifier>,
     pub http_client: reqwest::Client,
     pub mcp_gateway: Option<McpGatewayConfig>,
+    pub vision_cache: VisionSessionCache,
 }
 
 /// The qualified ID profile matches the standalone Gateway's static allow-list.
@@ -161,6 +169,7 @@ impl AppState {
             verifier,
             http_client,
             mcp_gateway,
+            vision_cache: Arc::new(RwLock::new(HashMap::new())),
         })
     }
 
@@ -223,26 +232,96 @@ async fn not_found_handler() -> impl IntoResponse {
     )
 }
 
+/// Checks whether an HTTP `Origin` header belongs to a safe local UI origin (`NIST SC-7`).
+pub fn is_allowed_localhost_origin(origin: &str) -> bool {
+    if origin == "tauri://localhost" || origin == "http://localhost" || origin == "http://127.0.0.1"
+    {
+        return true;
+    }
+    for prefix in ["http://localhost:", "http://127.0.0.1:"] {
+        if let Some(port_str) = origin.strip_prefix(prefix) {
+            if !port_str.is_empty() && port_str.bytes().all(|b| b.is_ascii_digit()) {
+                return port_str.parse::<u16>().is_ok();
+            }
+        }
+    }
+    false
+}
+
+fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&HeaderValue>) {
+    if let Some(orig) = origin {
+        headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, orig.clone());
+        headers.insert(header::VARY, HeaderValue::from_static("Origin"));
+    }
+    headers.insert(
+        header::ACCESS_CONTROL_ALLOW_METHODS,
+        HeaderValue::from_static("GET, POST, OPTIONS"),
+    );
+    headers.insert(
+        header::ACCESS_CONTROL_ALLOW_HEADERS,
+        HeaderValue::from_static("Content-Type, Authorization"),
+    );
+    headers.insert(
+        header::ACCESS_CONTROL_EXPOSE_HEADERS,
+        HeaderValue::from_static(
+            "x-nexus-prefix-hash, x-nexus-original-tokens, x-nexus-packed-tokens, x-nexus-tokens-saved, x-nexus-vision-images-deduped, x-nexus-execution-mode",
+        ),
+    );
+}
+
+/// Axum middleware enforcing localhost-restricted CORS headers and exposing `x-nexus-*` headers (`NIST SC-7`).
+async fn localhost_cors_middleware(req: Request, next: Next) -> Response {
+    let allowed_origin = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+        .filter(|o| is_allowed_localhost_origin(o))
+        .and_then(|o| HeaderValue::from_str(o).ok());
+
+    if req.method() == Method::OPTIONS {
+        let mut resp = StatusCode::NO_CONTENT.into_response();
+        apply_cors_headers(resp.headers_mut(), allowed_origin.as_ref());
+        return resp;
+    }
+
+    let mut resp = next.run(req).await;
+    apply_cors_headers(resp.headers_mut(), allowed_origin.as_ref());
+    resp
+}
+
 /// Builds the configured Axum router with all middleware and routes.
 pub fn build_router(state: AppState) -> Router {
     Router::new()
         // Core diagnostic & state endpoints
         .route("/health", get(health_handler))
         .route("/nexus/state/summary", get(state_summary_handler))
-        // Airlock, tool execution & declarative workflows
+        .route("/nexus/state/details", get(state_details_handler))
+        .route("/nexus/state/prune", post(state_prune_handler))
+        .route("/nexus/graph", get(state_graph_handler))
+        .route("/nexus/packer/preview", post(packer_preview_handler))
+        // Airlock, tool catalog/routing/execution & declarative workflows
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
+        .route("/nexus/airlock/query", post(airlock_query_handler))
+        .route("/nexus/artifacts", get(artifacts_list_handler))
+        .route("/nexus/tools", get(tools_list_handler))
+        .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))
         .route("/nexus/workflows/execute", post(workflows_execute_handler))
         // Ollama & OpenAI compatibility endpoints
         .route("/api/chat", post(api_chat_handler))
+        .route("/api/generate", post(api_generate_handler))
         .route(
             "/v1/chat/completions",
             post(openai_chat_completions_handler),
         )
+        .route("/v1/models", get(openai_models_handler))
         .route("/api/embed", post(embed_handler))
         .route("/api/tags", get(tags_handler))
+        .route("/api/show", post(api_show_handler))
+        .route("/api/ps", get(api_ps_handler))
         .fallback(not_found_handler)
         .with_state(state)
+        .layer(middleware::from_fn(localhost_cors_middleware))
 }
 
 /// Starts the reverse proxy HTTP server on the configured host and port.
@@ -304,5 +383,217 @@ mod gateway_registry_tests {
         assert!(validate_gateway_policies(&p).is_err());
         assert!(!valid_gateway_tool_id("server:bad/name"));
         assert!(valid_gateway_tool_id("server:tool:part.name-1"));
+    }
+}
+
+#[cfg(test)]
+mod router_inspector_tests {
+    use super::*;
+    use crate::{FailureMemory, ProxyConfig, ToolCache, Verifier};
+
+    #[tokio::test]
+    async fn inspector_maintenance_cors_and_compat_routes_work_end_to_end() {
+        assert!(is_allowed_localhost_origin("http://127.0.0.1:11438"));
+        assert!(is_allowed_localhost_origin("tauri://localhost"));
+        assert!(!is_allowed_localhost_origin("https://evil.example.com"));
+
+        let store = Arc::new(NexusStore::open_in_memory().unwrap());
+        store
+            .upsert_tool_cards(&[ToolCard {
+                id: "repo:search".to_string(),
+                server_name: "repo".to_string(),
+                tool_name: "search".to_string(),
+                capability_tags: "code,grep,search".to_string(),
+                one_line_purpose: "Search source files by symbol".to_string(),
+                compact_signature: "search(query)".to_string(),
+                full_schema_json: "{}".to_string(),
+                side_effect_level: "readonly".to_string(),
+                embedding: None,
+            }])
+            .unwrap();
+        store
+            .upsert_task_node(&nexus_store::TaskNode {
+                id: "goal_1".to_string(),
+                session_id: "sess_insp".to_string(),
+                node_type: "Goal".to_string(),
+                status: "active".to_string(),
+                summary: "Verify inspector routes".to_string(),
+                provenance_id: None,
+            })
+            .unwrap();
+
+        let state = AppState {
+            config: ProxyConfig {
+                mock_ollama: true,
+                ..ProxyConfig::default()
+            },
+            store: Arc::clone(&store),
+            airlock: Arc::new(Airlock::with_threshold(10)),
+            cache: Arc::new(ToolCache::new()),
+            failure_memory: Arc::new(FailureMemory::new()),
+            verifier: Arc::new(Verifier::new()),
+            http_client: reqwest::Client::new(),
+            mcp_gateway: None,
+            vision_cache: Arc::new(RwLock::new(HashMap::new())),
+        };
+
+        let app = build_router(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+
+        let client = reqwest::Client::new();
+
+        // 1. CORS allow-list header check
+        let cors_resp = client
+            .get(format!("{base}/nexus/tools"))
+            .header("Origin", "http://127.0.0.1:11438")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(cors_resp.status(), StatusCode::OK);
+        assert_eq!(
+            cors_resp.headers().get("access-control-allow-origin").unwrap(),
+            "http://127.0.0.1:11438"
+        );
+        let tools_json: serde_json::Value = cors_resp.json().await.unwrap();
+        assert_eq!(tools_json["count"], 1);
+
+        // 2. GET /nexus/tools/route
+        let route_json: serde_json::Value = client
+            .get(format!("{base}/nexus/tools/route?q=search&top_k=3"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(route_json["results"][0]["card"]["id"], "repo:search");
+
+        // 3. POST /nexus/airlock/ingest -> GET /nexus/artifacts -> POST /nexus/airlock/query
+        let long_payload = (1..=40)
+            .map(|i| format!("line_{i}: diagnostic payload entry {i}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let ingest_json: serde_json::Value = client
+            .post(format!("{base}/nexus/airlock/ingest"))
+            .json(&json!({
+                "tool_name": "test:log",
+                "payload": long_payload,
+                "ttl": 100
+            }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let art_id = ingest_json["artifact_id"].as_str().unwrap().to_string();
+
+        let arts_json: serde_json::Value = client
+            .get(format!("{base}/nexus/artifacts?limit=10"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert!(arts_json["count"].as_u64().unwrap() >= 1);
+
+        let query_json: serde_json::Value = client
+            .post(format!("{base}/nexus/airlock/query"))
+            .json(&json!({
+                "artifact_id": art_id,
+                "query": "lines:1-2"
+            }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert!(query_json["matched_content"].as_str().unwrap().contains("line_1"));
+
+        // 4. GET /nexus/graph + GET /nexus/state/details + POST /nexus/state/prune
+        let graph_json: serde_json::Value = client
+            .get(format!("{base}/nexus/graph?session_id=sess_insp"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(graph_json["nodes"][0]["id"], "goal_1");
+
+        let details_json: serde_json::Value = client
+            .get(format!("{base}/nexus/state/details"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert!(details_json["database"]["page_count"].as_u64().unwrap() > 0);
+        assert!(details_json["sessions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s == "sess_insp"));
+
+        let prune_json: serde_json::Value = client
+            .post(format!("{base}/nexus/state/prune"))
+            .json(&json!({ "now_ms": 999999 }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(prune_json["pruned_artifacts"], 1);
+
+        // 5. OpenAI / Ollama compatibility routes
+        let models_json: serde_json::Value = client
+            .get(format!("{base}/v1/models"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(models_json["object"], "list");
+
+        let gen_resp = client
+            .post(format!("{base}/api/generate"))
+            .json(&json!({ "model": "llama3.2", "prompt": "Hello generate", "stream": false }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(gen_resp.status(), StatusCode::OK);
+        assert!(gen_resp.headers().contains_key("x-nexus-prefix-hash"));
+
+        let show_json: serde_json::Value = client
+            .post(format!("{base}/api/show"))
+            .json(&json!({ "model": "llama3.2" }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(show_json["nexus_execution_mode"], "mock");
+
+        let ps_json: serde_json::Value = client
+            .get(format!("{base}/api/ps"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(ps_json["models"], json!([]));
+
+        server_task.abort();
     }
 }

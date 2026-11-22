@@ -28,6 +28,7 @@ Options:
   --runtime-url <url>    Loopback nexus-runtime URL (default: http://127.0.0.1:11436)
   --ollama-url <url>     Loopback Ollama URL (default: http://127.0.0.1:11434)
   --models-dir <path>    Local directory for .nexus models (env: NEXUS_MODELS_DIR)
+  --data-dir <path>      Settings persistence directory (env: NEXUS_DESKTOP_DATA_DIR)
   -h, --help             Show this help message
 `;
 
@@ -69,6 +70,9 @@ export function parseCliArgs(
   if (env['NEXUS_MODELS_DIR']) {
     options.modelsDir = env['NEXUS_MODELS_DIR'];
   }
+  if (env['NEXUS_DESKTOP_DATA_DIR']) {
+    options.dataDir = env['NEXUS_DESKTOP_DATA_DIR'];
+  }
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -109,6 +113,9 @@ export function parseCliArgs(
         break;
       case '--models-dir':
         options.modelsDir = requireValue('--models-dir');
+        break;
+      case '--data-dir':
+        options.dataDir = requireValue('--data-dir');
         break;
       default:
         throw new Error(`Unknown CLI argument: '${String(arg)}'`);

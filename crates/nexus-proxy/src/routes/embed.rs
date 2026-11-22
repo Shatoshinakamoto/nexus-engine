@@ -150,6 +150,7 @@ mod tests {
             verifier: Arc::new(Verifier::new()),
             http_client: reqwest::Client::new(),
             mcp_gateway: None,
+            vision_cache: Default::default(),
         }
     }
 

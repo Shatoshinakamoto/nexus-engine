@@ -32,20 +32,32 @@ It serves as the active execution gateway for Track 1, embedding:
 | Endpoint | Method | Purpose |
 |---|---|---|
 | `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy"}`) |
-| `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint |
-| `/v1/chat/completions` | `POST` | Mock-only fixed OpenAI-shaped response; live mode returns HTTP 501 |
+| `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup, and `x-nexus-*` telemetry headers |
+| `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with NEXUS Context Packer and `x-nexus-*` telemetry headers |
+| `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
+| `/v1/models` | `GET` | OpenAI model catalog compatibility (live `/v1/models` or `/api/tags` bridge, or labeled mock fixtures) |
 | `/api/embed` | `POST` | Live embedding proxy; labeled deterministic vectors in mock mode only |
 | `/api/tags` | `GET` | Live upstream model catalogue; labeled fixture in mock mode only |
+| `/api/show` | `POST` | Ollama model metadata inspection proxy (live forwarding or labeled mock fixture) |
+| `/api/ps` | `GET` | Ollama active loaded-model process listing proxy (live forwarding or labeled mock fixture) |
 | `/nexus/airlock/ingest` | `POST` | Ingests raw tool outputs into Data Airlock |
+| `/nexus/airlock/query` | `POST` | Executes bounded structural extraction (`lines:`, `jsonpath:`, `section:`, `regex:`) against archived Airlock artifacts |
+| `/nexus/artifacts` | `GET` | Lists lightweight Airlock artifact metadata rows without loading heavy BLOBs |
+| `/nexus/tools` | `GET` | Lists all registered `ToolCard` entries from SQLite |
+| `/nexus/tools/route` | `GET` | Runs hybrid BM25 + semantic `ToolCard` routing (`?q=...&top_k=...`) |
 | `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline; local archival failures return `success: false`, Gateway archival failures return HTTP 500 |
 | `/nexus/workflows/execute`| `POST` | Declarative multi-step workflow execution |
 | `/nexus/state/summary` | `GET` | SQLite table counts summary |
+| `/nexus/state/details` | `GET` | SQLite table counts, page/WAL statistics, active sessions, and recent artifacts |
+| `/nexus/state/prune` | `POST` | Atomically prunes expired Airlock artifacts (clearing dependent foreign keys safely) and runs a passive WAL checkpoint |
+| `/nexus/graph` | `GET` | Returns the Task State Graph nodes and edges for a session (`?session_id=...`) |
+| `/nexus/packer/preview` | `POST` | Read-only Context Packer X-Ray dry-run returning all 6 prompt sections, SHA-256 `prefix_hash`, and token savings |
 
 ---
 
 ## 3. How It Is Secure
 
-- **Loopback Binding**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`).
+- **Loopback Binding & Local CORS**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`), and `localhost_cors_middleware` allows only local UI origins while exposing `x-nexus-*` telemetry headers.
 - **Side-Effect Gating**: Trusted operator policy controls write/destructive tool grants. Side-effecting calls carrying an idempotency key are rejected before execution in both local and Gateway paths: no durable idempotency is implemented. Calls without a key can still execute and retries can repeat side effects. Readonly keys do not provide idempotency. Unsafe active-subgoal deduplication has been removed.
 - **Provenance Verification**: Some fact-update paths check provenance; this is not an ownership or authenticity guarantee.
 - **Security status**: The presence of policy and schema checks does not establish NIST or OWASP compliance. See the [tool-path audit](../reports/20261120-tool-path-evidence-addendum.md) for cache, persistence and error-handling limitations.
@@ -74,12 +86,13 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 
 ## 6. Limitations & Known Risks
 
-- Explicit mock `/api/chat` JSON and NDJSON events carry `nexus_execution_mode: "mock"` and an `x-nexus-execution-mode: mock` header. Older proxy versions and unrelated mock services may not label their outputs.
-- `/api/chat` can forward to live Ollama, but `/v1/chat/completions` has no live forwarding and returns 501 when mock mode is disabled. Mock JSON and SSE chunks carry `nexus_execution_mode: "mock"` and the response has the `x-nexus-execution-mode: mock` header.
-- Live `/api/tags` returns HTTP 502 for upstream errors, invalid JSON or a missing/non-array `models` field. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
+- Explicit mock `/api/chat`, `/api/generate`, and `/v1/chat/completions` JSON and streaming events carry `nexus_execution_mode: "mock"` and an `x-nexus-execution-mode: mock` header (live mode emits `x-nexus-execution-mode: live`). Older proxy versions and unrelated mock services may not label their outputs.
+- Live `/v1/chat/completions` forwarding requires the configured `ollama_url` upstream to expose an OpenAI-compatible `/v1/chat/completions` route (supported by Ollama and `nexus-runtime`); unreachable upstreams, non-2xx upstream statuses, or malformed non-JSON / `choices`-less responses fail closed with HTTP `502 Bad Gateway`.
+- Multimodal Vision Airlock deduplication computes SHA-256 over image payloads per session (`256` sessions x `64` hashes bounded FIFO) and replaces duplicate inline images in follow-up turns with compact token-saving markers; header metrics (`x-nexus-original-tokens`, `x-nexus-packed-tokens`, `x-nexus-tokens-saved`) use deterministic whitespace/char estimation rather than model-specific BPE counts.
+- Live `/api/tags`, `/api/ps`, `/api/show`, and `/v1/models` return HTTP 502 for upstream errors or invalid JSON/shapes. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
 - Mock embedding vectors are 64-dimensional feature hashes, not model embeddings. Mock responses include `nexus_execution_mode: "mock"` and `nexus_embedding_kind: "deterministic-feature-hash-64"`; never mix them with live indexes. Live upstream errors, invalid JSON and invalid embedding shapes return HTTP 502; shape validation does not prove model identity or vector quality. An empty input array returns 400.
 - Loopback is not authentication. Session IDs are not tenant isolation; use separate trusted stores until authenticated workspace scoping exists.
-- Prompt packing and `memory.recall` no longer fall back to other sessions when the selected session has no matching memory. This changes prior implicit cross-session behavior; use the same session for continuity. Authorized shared-memory policy is not yet implemented. The Rust changes require build and runtime validation.
+- Prompt packing and `memory.recall` no longer fall back to other sessions when the selected session has no matching memory. This changes prior implicit cross-session behavior; use the same session for continuity. Authorized shared-memory policy is not yet implemented.
 - Virtual recall and artifact queries bypass the cache, but artifact IDs do not enforce ownership. Local readonly outputs can be stale for up to 60 seconds (or a shorter TTL); omitted session IDs share `default-session`, and any caller can impersonate a session. Gateway side effects have no built-in idempotency. An archival failure after dispatch does not roll back an effect, create a durable unknown-outcome record, or prevent the client from retrying.
 - The built-in mock calculator is not a reliable general calculator; malformed or unsupported expressions can produce successful incorrect results. The Rust proxy checks only a subset of JSON Schema; the live Gateway independently enforces its documented limited profile. Task-node upserts now reject session/type collisions, but session IDs are caller-controlled and are not authentication or tenant authorization; provenance and authenticated cache scoping remain incomplete. See the [remediation plan](../reports/20261120-comprehensive-remediation-plan.md).
 

@@ -227,6 +227,31 @@
           <pre id="envOut" class="out">—</pre>
           <p class="meta">These come from the environment of the supervised proxy; restart the app to change them.</p>
         </section>
+
+        <section class="card wide">
+          <h2>Fourth Mode $M \times #B$ Memory &amp; Fit Calculator</h2>
+          <div class="row">
+            <label for="fitModelB" class="meta">Model #B</label>
+            <input id="fitModelB" type="number" step="0.5" min="0.5" value="600" />
+            <label for="fitSliceB" class="meta">Slice #B</label>
+            <input id="fitSliceB" type="number" step="0.25" min="0.25" value="1.0" />
+            <label for="fitConcurrencyM" class="meta">Concurrency M</label>
+            <input id="fitConcurrencyM" type="number" min="1" max="32" value="4" />
+            <label for="fitHostRamGb" class="meta">Host RAM (GiB)</label>
+            <input id="fitHostRamGb" type="number" min="2" max="2048" value="16" />
+            <button id="fitCalcBtn" class="btn primary small" type="button">Calculate Fit</button>
+          </div>
+          <pre id="fitCalcOut" class="out">—</pre>
+        </section>
+
+        <section class="card wide">
+          <h2>Safe Diagnostic Summary</h2>
+          <div class="row">
+            <button id="copyDiagBtn" class="btn small" type="button">Copy Safe Diagnostic Summary</button>
+            <span class="meta">Excludes environment variables and secrets; summarizes loopback state, graph size, and catalog counts cleanly.</span>
+          </div>
+          <pre id="diagOut" class="out">—</pre>
+        </section>
       </div>
     </section>
 

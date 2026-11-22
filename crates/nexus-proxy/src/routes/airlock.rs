@@ -6,16 +6,28 @@
 //   - FIPS 180-4: SHA-256 deterministic artifact hashing.
 // =============================================================================
 
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::response::IntoResponse;
 use axum::Json;
-use nexus_airlock::AirlockOutcome;
+use nexus_airlock::{AirlockError, AirlockOutcome};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::cache::canonicalize_json_str;
+use crate::cache::{canonicalize_json_str, now_epoch_ms};
 use crate::error::ProxyError;
 use crate::server::AppState;
+
+#[derive(Debug, Default, Deserialize)]
+pub struct ArtifactsListQuery {
+    pub limit: Option<usize>,
+}
+
+/// Request payload for `POST /nexus/airlock/query`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AirlockQueryRequest {
+    pub artifact_id: String,
+    pub query: String,
+}
 
 /// Request payload for `POST /nexus/airlock/ingest`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -86,4 +98,36 @@ pub async fn airlock_ingest_handler(
     };
 
     Ok(Json(resp))
+}
+
+/// `GET /nexus/artifacts` handler returning lightweight metadata rows without raw BLOBs (`CWE-400`).
+pub async fn artifacts_list_handler(
+    State(state): State<AppState>,
+    Query(query): Query<ArtifactsListQuery>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let limit = query.limit.unwrap_or(50).clamp(1, 200);
+    let artifacts = state.store.list_artifacts_metadata(limit)?;
+    Ok(Json(json!({
+        "count": artifacts.len(),
+        "artifacts": artifacts,
+    })))
+}
+
+/// `POST /nexus/airlock/query` handler executing bounded structural slices (`lines:`, `jsonpath:`, `section:`, `regex:`).
+pub async fn airlock_query_handler(
+    State(state): State<AppState>,
+    Json(req): Json<AirlockQueryRequest>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let now_ms = now_epoch_ms();
+    let res = state
+        .airlock
+        .query(&state.store, &req.artifact_id, &req.query, now_ms)
+        .map_err(|err| match err {
+            AirlockError::NotFound(msg) => ProxyError::NotFound(msg),
+            AirlockError::Expired(msg) | AirlockError::InvalidQuery(msg) => {
+                ProxyError::BadRequest(msg)
+            }
+            AirlockError::Store(e) => ProxyError::Store(e),
+        })?;
+    Ok(Json(res))
 }

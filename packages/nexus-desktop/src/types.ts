@@ -40,6 +40,8 @@ export interface DesktopServerOptions {
   probeTimeoutMs?: number;
   /** Maximum accepted request payload size in bytes (default: `16 MiB` for vision images). */
   maxBodyBytes?: number;
+  /** Directory where Studio persists validated loopback configuration settings (default: `~/.nexus-studio`). */
+  dataDir?: string;
 }
 
 /** Fully resolved and validated desktop server configuration. */
@@ -54,6 +56,8 @@ export interface ResolvedDesktopConfig {
   repoRoot: string;
   probeTimeoutMs: number;
   maxBodyBytes: number;
+  dataDir: string;
+  settingsFile: string;
 }
 
 /** NEXUS hardware-adaptive tier profile classification. */
@@ -210,4 +214,87 @@ export interface BenchmarkRunResponse {
   stdout: string;
   stderr: string;
   error: string | null;
+}
+
+/** Allowed UI color themes for Desktop Studio (`CWE-20`). */
+export type StudioTheme = 'dark' | 'contrast' | 'light';
+
+/** Allowed hardware configuration preset identifiers (`CWE-20`). */
+export type ProfilePresetName =
+  | 'custom'
+  | 'fast-8gb'
+  | 'workstation-32gb'
+  | 'swarm-coordinator';
+
+/** Persistent loopback backend and Studio preferences configuration. */
+export interface DesktopSettings {
+  proxyUrl: string;
+  runtimeUrl: string;
+  ollamaUrl: string;
+  modelsDir: string;
+  dbPath: string;
+  ramBudgetMb: number | null;
+  tokenBudget: number;
+  airlockThreshold: number;
+  topKTools: number;
+  mockOllama: boolean;
+  theme: StudioTheme;
+  compactMode: boolean;
+  activePreset: ProfilePresetName;
+  updatedAt: string | null;
+}
+
+/** Allow-listed local NEXUS daemon names eligible for process supervision (`CWE-78`). */
+export type ManagedServiceName = 'nexus-proxy' | 'nexus-runtime';
+
+/** Allow-listed lifecycle control actions (`CWE-20`). */
+export type ServiceControlAction = 'start' | 'stop' | 'restart';
+
+/** Request payload for `POST /api/desktop/services/control`. */
+export interface ServiceControlRequest {
+  service: ManagedServiceName;
+  action: ServiceControlAction;
+  mockOllama?: boolean;
+}
+
+/** Runtime status & bounded scrubbed log tail for a supervised local daemon. */
+export interface ManagedServiceStatus {
+  service: ManagedServiceName;
+  managed: boolean;
+  running: boolean;
+  pid: number | null;
+  binaryFound: boolean;
+  binaryPath: string | null;
+  mockOllama: boolean;
+  startedAt: string | null;
+  exitCode: number | null;
+  lastError: string | null;
+  logs: string[];
+}
+
+/** Response payload for `GET /api/desktop/services`. */
+export interface ServicesStatusResponse {
+  ok: boolean;
+  timestamp: string;
+  services: Record<ManagedServiceName, ManagedServiceStatus>;
+}
+
+/** Secret-scrubbed telemetry & diagnostic snapshot exported by `GET /api/desktop/diagnostics`. */
+export interface DiagnosticsExportResponse {
+  ok: boolean;
+  generatedAt: string;
+  service: 'nexus-desktop';
+  version: string;
+  bind: { host: string; port: number };
+  settings: DesktopSettings;
+  hardware: HardwareProfile;
+  probes: {
+    nexusProxy: ServiceProbeResult;
+    nexusRuntime: ServiceProbeResult;
+    ollama: ServiceProbeResult;
+  };
+  managedServices: Record<ManagedServiceName, ManagedServiceStatus>;
+  localModelsCount: number;
+  proxyStateDetails: Record<string, unknown> | null;
+  runtimeSweeps: Record<string, unknown> | null;
 }

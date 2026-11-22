@@ -47,7 +47,16 @@
           <span class="tab-index">07</span>
           <span>Developer API Docs</span>
         </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="settings" id="tab-btn-settings">
+          <span class="tab-index">08</span>
+          <span>Settings &amp; Control</span>
+        </button>
       </nav>
+
+      <button class="cmdk-trigger" id="btn-open-cmdk" type="button" title="Open Command Palette">
+        <span>Quick Actions…</span>
+        <span class="kbd-pill">Ctrl+K</span>
+      </button>
 
       <section class="sidebar-health" aria-label="Local Backend Connectivity">
         <div class="sidebar-section-header">
@@ -84,6 +93,21 @@
 
     <!-- Main Workspace -->
     <main class="workspace">
+      <section class="onboarding-banner" id="onboarding-banner" aria-label="First-Run Studio Checklist">
+        <div>
+          <strong>Getting Started with NexusEngineLLM Studio</strong>
+          <div class="onboarding-steps" id="onboarding-steps">
+            <span class="step-chip" id="onb-step-backends">1. Connect or Start Daemons</span>
+            <span class="step-chip" id="onb-step-models">2. Select / Convert Model</span>
+            <span class="step-chip" id="onb-step-chat">3. Run Chat or 5T Swarm</span>
+          </div>
+        </div>
+        <div class="bench-controls">
+          <button class="btn btn-ghost btn-xs" id="btn-onb-open-settings" type="button">Open Settings &amp; Control</button>
+          <button class="btn btn-ghost btn-xs" id="btn-dismiss-onboarding" type="button">Dismiss</button>
+        </div>
+      </section>
+
       <!-- TAB 1: CHAT STUDIO -->
       <section class="tab-panel active" id="panel-chat" role="tabpanel" aria-labelledby="tab-btn-chat">
         <header class="panel-header">
@@ -113,6 +137,7 @@
               <input id="chat-stream-toggle" type="checkbox" checked>
               <span>SSE Stream</span>
             </label>
+            <button class="btn btn-ghost" id="btn-chat-xray" type="button">Context X-Ray</button>
             <button class="btn btn-ghost" id="btn-chat-clear" type="button">Clear</button>
           </div>
         </header>
@@ -142,6 +167,25 @@
           <div class="telemetry-card accent-violet">
             <span class="telemetry-label">Vision Airlock</span>
             <strong class="mono" id="tel-vision">0 deduped</strong>
+          </div>
+        </div>
+
+        <!-- Collapsible Context Packer X-Ray Drawer -->
+        <div class="xray-drawer hidden" id="chat-xray-panel" aria-label="Context Packer 6-Section X-Ray">
+          <div class="card-header">
+            <h3>Context Packer X-Ray (6 Deterministic Prompt Sections)</h3>
+            <div class="bench-controls">
+              <span class="mono small muted" id="xray-meta-label">Click Refresh X-Ray to inspect live packing.</span>
+              <button class="btn btn-ghost btn-xs" id="btn-refresh-xray" type="button">Refresh X-Ray</button>
+            </div>
+          </div>
+          <div class="xray-grid">
+            <div class="xray-section-card"><strong class="small mono">1. [SYSTEM_INSTRUCTIONS]</strong><pre id="xray-sec-1">--</pre></div>
+            <div class="xray-section-card"><strong class="small mono">2. [GOAL_AND_CONSTRAINTS]</strong><pre id="xray-sec-2">--</pre></div>
+            <div class="xray-section-card"><strong class="small mono">3. [STABLE_TASK_GRAPH_SLICE]</strong><pre id="xray-sec-3">--</pre></div>
+            <div class="xray-section-card"><strong class="small mono">4. [EPISODIC_CONCEPTS]</strong><pre id="xray-sec-4">--</pre></div>
+            <div class="xray-section-card"><strong class="small mono">5. [AVAILABLE_TOOL_ENGRAMS]</strong><pre id="xray-sec-5">--</pre></div>
+            <div class="xray-section-card"><strong class="small mono">6. [DYNAMIC_WORKING_MEMORY]</strong><pre id="xray-sec-6">--</pre></div>
           </div>
         </div>
 
@@ -758,8 +802,206 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 8: SETTINGS, DAEMON CONTROL & DIAGNOSTICS -->
+      <section class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-btn-settings">
+        <header class="panel-header">
+          <div>
+            <h2>Settings, Process Supervision &amp; Day-One Control</h2>
+            <p class="muted">Configure validated loopback backends, apply hardware presets, start/stop binaries safely, prune SQLite WAL state, and export scrubbed diagnostics</p>
+          </div>
+          <div class="bench-controls">
+            <button class="btn btn-ghost" id="btn-settings-reload" type="button">Reload Control Plane</button>
+            <button class="btn btn-primary" id="btn-settings-diag-dl" type="button">Download Diagnostics JSON</button>
+          </div>
+        </header>
+
+        <!-- Presets & Preflight Advisor -->
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>Profile Presets &amp; Studio Theme</h3>
+              <span class="badge badge-cyan mono" id="settings-active-preset-badge">custom</span>
+            </div>
+            <div class="preset-strip">
+              <button class="btn btn-ghost btn-sm" id="btn-preset-fast-8gb" type="button">Fast Edge (8 GB · 0.5B×2)</button>
+              <button class="btn btn-ghost btn-sm" id="btn-preset-workstation-32gb" type="button">Workstation (32 GB · 1.0B×4)</button>
+              <button class="btn btn-ghost btn-sm" id="btn-preset-swarm" type="button">5.00T Swarm Coordinator</button>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Theme</span>
+                <select id="settings-theme">
+                  <option value="dark">Nexus Dark (Default)</option>
+                  <option value="contrast">High Contrast</option>
+                  <option value="light">Daylight Light</option>
+                </select>
+              </label>
+              <label class="checkbox-inline">
+                <input id="settings-compact-mode" type="checkbox">
+                <span>Compact Density UI</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Hardware Capacity Preflight Advisor</h3>
+              <span class="badge badge-emerald mono" id="preflight-host-ram-badge">--</span>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Model Size (#B)</span>
+                <input id="preflight-model-b" type="number" step="0.5" min="0.5" value="600">
+              </label>
+              <label>
+                <span>Slice Size (#B)</span>
+                <input id="preflight-slice-b" type="number" step="0.25" min="0.25" value="1.0">
+              </label>
+              <label>
+                <span>Concurrency (M)</span>
+                <input id="preflight-m" type="number" min="1" max="32" value="4">
+              </label>
+            </div>
+            <div class="preflight-status" id="preflight-result">Probing host hardware capacity…</div>
+          </div>
+        </div>
+
+        <!-- Loopback Settings & Process Supervision -->
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>Loopback Backend &amp; Middleware Settings</h3>
+              <span class="muted small mono" id="settings-file-path">--</span>
+            </div>
+            <form id="settings-form" class="stack-form">
+              <div class="form-row">
+                <label>
+                  <span>NEXUS Proxy URL (loopback)</span>
+                  <input id="set-proxy-url" class="mono" type="text" value="http://127.0.0.1:11435">
+                </label>
+                <label>
+                  <span>NEXUS Runtime URL (loopback)</span>
+                  <input id="set-runtime-url" class="mono" type="text" value="http://127.0.0.1:11436">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Ollama Upstream URL (loopback)</span>
+                  <input id="set-ollama-url" class="mono" type="text" value="http://127.0.0.1:11434">
+                </label>
+                <label>
+                  <span>Models Directory</span>
+                  <input id="set-models-dir" class="mono" type="text" value="./models">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>SQLite State DB Path</span>
+                  <input id="set-db-path" class="mono" type="text" value="./nexus_state.db">
+                </label>
+                <label>
+                  <span>RAM Budget Override (MiB, blank=auto)</span>
+                  <input id="set-ram-budget" type="number" min="256" max="2097152" placeholder="auto">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Token Budget</span>
+                  <input id="set-token-budget" type="number" min="64" max="8192" value="2048">
+                </label>
+                <label>
+                  <span>Airlock Threshold</span>
+                  <input id="set-airlock-threshold" type="number" min="50" max="4096" value="250">
+                </label>
+                <label>
+                  <span>Top-K Tools</span>
+                  <input id="set-topk-tools" type="number" min="1" max="25" value="5">
+                </label>
+              </div>
+              <label class="checkbox-inline">
+                <input id="set-mock-ollama" type="checkbox">
+                <span>Launch managed `nexus-proxy` in `--mock-ollama` mode (for offline testing)</span>
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="btn-settings-save" type="submit">Save &amp; Apply Settings</button>
+                <button class="btn btn-ghost" id="btn-settings-reset" type="button">Reset Defaults</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Supervised Daemons &amp; Log Console</h3>
+              <button class="btn btn-ghost btn-xs" id="btn-services-refresh" type="button">Poll Status</button>
+            </div>
+            <div class="service-control-card">
+              <div class="card-header">
+                <strong class="mono">nexus-proxy</strong>
+                <span class="badge badge-cyan mono" id="sup-status-proxy">unmanaged</span>
+              </div>
+              <div class="bench-controls">
+                <button class="btn btn-primary btn-xs" id="btn-start-proxy" type="button">Start</button>
+                <button class="btn btn-ghost btn-xs" id="btn-restart-proxy" type="button">Restart</button>
+                <button class="btn btn-danger btn-xs" id="btn-stop-proxy" type="button">Stop</button>
+              </div>
+              <pre class="log-console mono" id="sup-logs-proxy">No managed logs recorded.</pre>
+            </div>
+
+            <div class="service-control-card">
+              <div class="card-header">
+                <strong class="mono">nexus-runtime</strong>
+                <span class="badge badge-cyan mono" id="sup-status-runtime">unmanaged</span>
+              </div>
+              <div class="bench-controls">
+                <button class="btn btn-primary btn-xs" id="btn-start-runtime" type="button">Start</button>
+                <button class="btn btn-ghost btn-xs" id="btn-restart-runtime" type="button">Restart</button>
+                <button class="btn btn-danger btn-xs" id="btn-stop-runtime" type="button">Stop</button>
+              </div>
+              <pre class="log-console mono" id="sup-logs-runtime">No managed logs recorded.</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- SQLite Storage & Secret-Scrubbed Diagnostics -->
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>SQLite Storage &amp; WAL Pruner</h3>
+              <div class="bench-controls">
+                <button class="btn btn-ghost btn-xs" id="btn-state-details-refresh" type="button">Refresh Stats</button>
+                <button class="btn btn-primary btn-xs" id="btn-state-prune" type="button">Prune Expired &amp; Checkpoint WAL</button>
+              </div>
+            </div>
+            <pre class="output-box mono" id="settings-state-details-out">Connect nexus-proxy (:11435) to inspect SQLite page count, WAL journal mode, and artifact storage.</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Secret-Scrubbed Diagnostics Preview</h3>
+              <button class="btn btn-ghost btn-xs" id="btn-settings-diag-refresh" type="button">Capture Snapshot</button>
+            </div>
+            <pre class="output-box mono" id="settings-diag-preview">Click "Capture Snapshot" or "Download Diagnostics JSON" to inspect scrubbed bundle.</pre>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
+
+  <!-- Global Ctrl+K Command Palette Modal -->
+  <div class="cmdk-overlay hidden" id="cmdk-overlay" role="dialog" aria-modal="true" aria-label="Studio Command Palette">
+    <div class="cmdk-dialog">
+      <div class="cmdk-header">
+        <span class="kbd-pill">Ctrl+K</span>
+        <input id="cmdk-input" type="text" placeholder="Type a tab, preset, daemon command, or action…" autocomplete="off">
+        <button class="btn btn-ghost btn-xs" id="btn-close-cmdk" type="button">Esc</button>
+      </div>
+      <div class="cmdk-list" id="cmdk-list"></div>
+    </div>
+  </div>
+
+  <!-- Accessible Live Toast Region -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
 
   <script type="module" src="/app.js"></script>
 </body>

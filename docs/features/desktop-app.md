@@ -8,12 +8,12 @@ sections and speak the same `nexus-proxy` contract.
 
 | Item | Value |
 | --- | --- |
-| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`) |
-| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `7` views incl. `Fourth Mode & 5T Swarm`, `Dual-Mode Wiki & Tutorials`, `Developer API Docs`) · `26/26` tests |
+| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
+| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. `Fourth Mode & 5T Swarm`, `Dual-Mode Wiki & Tutorials`, `Developer API Docs`, `Settings & Control`) · `28/28` tests (`src-tauri` headless `1/1`) |
 | Port target | `desktop/rust` — Tauri 2, Rust backend, React 18 + TS frontend |
-| Electron tests | `npm --prefix desktop/electron test` → **73** `node:test` cases, no display |
+| Electron tests | `npm --prefix desktop/electron test` → **74** `node:test` cases, no display |
 | Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
-| Milestones | Electron shell + model catalog + graph + offline Wiki/API Docs + Studio 7-tab UI implemented and tested; packaged installers & real-display GTK/macOS launch remain environment-dependent |
+| Milestones | Electron shell + model catalog + graph + offline Wiki/API Docs + Studio 8-tab Day-One Control Plane implemented and tested; packaged installers, `--features native-webview` Tauri GUI build, & real-display GTK/macOS launch remain environment-dependent |
 
 ---
 
@@ -120,7 +120,7 @@ Guarantees enforced in code and covered by tests:
 | Egress | main process only, allow-listed hosts, `redirect: 'error'`, 8 s abort |
 | Shell | `shell:false`, argument arrays only |
 
-## 6. Tests (68 cases, `desktop/electron/test/`)
+## 6. Tests (74 total cases verified via `npm --prefix desktop/electron test`, `desktop/electron/test/`)
 
 | File | Cases | Covers |
 | --- | --- | --- |
@@ -132,14 +132,21 @@ Guarantees enforced in code and covered by tests:
 | `catalog.test.js` | 8 | source statuses, URL building, host allow-list, normalisation, plans |
 | `graph.test.js` | 12 | defaults, clamping, edge rules, cycles, validation, round-trip |
 | `graph-session.test.js` | 5 | op dispatch, error non-destructiveness, persistence, corrupt file |
-| `renderer.test.js` | 15 | id/HTML contract, tabs, scan, filter, search, plan, board, ops, payloads, settings |
+| `renderer.test.js` (+ Wiki/Fit/Diag additions) | 15+ (74 total suite) | id/HTML contract, tabs, scan, filter, search, plan, board, ops, payloads, settings, offline Wiki/API Docs, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostics Copy, `Ctrl+K` tab cycler |
 
 ## 7. F-27 — Parallel Studio/Tauri desktop surface
 
 `packages/nexus-desktop` is the parallel loopback Studio implementation in the
-integrated tree. It provides Chat/Vision/Telemetry, Model Library/Converter,
-Graphical MCP Toolkit/Airlock/Task Graph, and Hardware/Benchmark views through a
-local web server; the `src-tauri/` folder is a standalone Tauri v2 scaffold.
+integrated tree (`8` interactive views). It provides Chat/Vision + Context Packer X-Ray,
+Model Library/Converter (incl. `.nxm` v2 discovery), Graphical MCP Toolkit/Airlock/Task Graph,
+Hardware/Benchmarks, live Fourth Mode & 5.00T Swarm sweeps (`/v1/nexus/sweeps/step`),
+Dual-Mode Wiki & Tutorials, Developer API Docs, and Day-One `Settings & Control`
+(hardware presets, Preflight Advisor, persistent loopback settings, Daemon Supervisor,
+SQLite WAL Pruner, Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette, Onboarding,
+themes/compact density) through a local web server (`28/28` unit/HTTP tests).
+Its `src-tauri/` crate uses an optional `native-webview` Cargo feature (`--features native-webview`)
+so headless builds pass `cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` (`1/1`)
+without WebKitGTK while real GUI packaging targets can enable the native webview feature.
 Its HTTP/SSE test suite is in `packages/nexus-desktop/tests/`. This is separate
 from the Electron shell documented above, not a port already completed or a
 shared implementation contract proven across both clients. Local packaging and
@@ -206,13 +213,14 @@ resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadm
 
 | Check | Status |
 | --- | --- |
-| Electron logic + renderer tests | ✅ 73/73 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`) |
-| Studio Web UI + HTTP integration tests | ✅ 26/26 pass locally (`npm --prefix packages/nexus-desktop test`, incl. `/api/desktop/wiki` & `/api/desktop/api-catalog`) |
+| Electron logic + renderer tests | ✅ 74/74 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, Fit Calculator, Safe Diagnostics Copy, `Ctrl+K`) |
+| Studio Web UI + HTTP integration tests | ✅ 28/28 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Tab `08 Settings & Control`, Daemons, WAL Prune, Diagnostics, X-Ray, `Ctrl+K`, `/api/desktop/wiki` & `/api/desktop/api-catalog`) |
 | Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with a mock bridge |
+| `src-tauri` headless crate check | ✅ 1/1 passes locally (`cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` for `is_loopback_endpoint` / `sidecar_launch_args`; `--features native-webview` requires `libsoup-3.0`/WebKitGTK and was not compiled here) |
 | Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
 | Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co |
-| Rust/Tauri shell | ⚠️ scaffold only, never compiled — see `desktop/rust/README.md` |
+| Rust/Tauri React port (`desktop/rust`) | ⚠️ scaffold only, never compiled — see `desktop/rust/README.md` |
 
 
 ## How it works

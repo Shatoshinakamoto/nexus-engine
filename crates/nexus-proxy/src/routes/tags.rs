@@ -75,6 +75,175 @@ pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResp
     })))
 }
 
+/// `GET /v1/models` handler providing OpenAI model listing parity over live Ollama/OpenAI upstreams or labeled mock fixtures.
+pub async fn openai_models_handler(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ProxyError> {
+    if state.config.mock_ollama {
+        return Ok(Json(json!({
+            "object": "list",
+            "nexus_execution_mode": "mock",
+            "data": [
+                {
+                    "id": "llama3.2:latest",
+                    "object": "model",
+                    "created": 1763424000u64,
+                    "owned_by": "nexus-mock"
+                },
+                {
+                    "id": "nomic-embed-text:latest",
+                    "object": "model",
+                    "created": 1763424000u64,
+                    "owned_by": "nexus-mock"
+                }
+            ]
+        })));
+    }
+
+    let base = state.config.ollama_url.trim_end_matches('/');
+    let openai_url = format!("{base}/v1/models");
+    if let Ok(resp) = state.http_client.get(&openai_url).send().await {
+        if resp.status().is_success() {
+            if let Ok(val) = resp.json::<Value>().await {
+                if val.get("data").and_then(Value::as_array).is_some() {
+                    return Ok(Json(val));
+                }
+            }
+        }
+    }
+
+    // Fallback cleanly to Ollama `/api/tags` when targeting an Ollama server without `/v1/models`.
+    let tags_url = format!("{base}/api/tags");
+    let resp = state
+        .http_client
+        .get(&tags_url)
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream model catalog service unavailable".to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ProxyError::Upstream(format!(
+            "Upstream model catalog service returned HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let val = resp
+        .json::<Value>()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream model catalog returned invalid JSON".to_string()))?;
+    let models = val.get("models").and_then(Value::as_array).ok_or_else(|| {
+        ProxyError::Upstream("Upstream model catalog returned invalid models".to_string())
+    })?;
+    let data: Vec<Value> = models
+        .iter()
+        .filter_map(|m| {
+            m.get("name")
+                .or_else(|| m.get("model"))
+                .and_then(Value::as_str)
+                .map(|id| {
+                    json!({
+                        "id": id,
+                        "object": "model",
+                        "created": 1763424000u64,
+                        "owned_by": "ollama-upstream"
+                    })
+                })
+        })
+        .collect();
+    Ok(Json(json!({
+        "object": "list",
+        "data": data,
+    })))
+}
+
+/// `POST /api/show` handler returning model details from live Ollama or labeled mock fixture.
+pub async fn api_show_handler(
+    State(state): State<AppState>,
+    Json(raw_body): Json<Value>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let model = raw_body
+        .get("model")
+        .or_else(|| raw_body.get("name"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| ProxyError::BadRequest("Missing or empty 'model' or 'name'".to_string()))?
+        .to_string();
+
+    if state.config.mock_ollama {
+        return Ok(Json(json!({
+            "nexus_execution_mode": "mock",
+            "modelfile": format!("# Mock NEXUS Modelfile for {model}"),
+            "parameters": "temperature 0.2\nnum_ctx 8192",
+            "template": "{{ .Prompt }}",
+            "details": {
+                "format": "gguf",
+                "family": "llama",
+                "parameter_size": "3.2B",
+                "quantization_level": "Q4_K_M"
+            },
+            "model_info": {
+                "general.architecture": "llama",
+                "general.basename": model
+            }
+        })));
+    }
+
+    let upstream_url = format!("{}/api/show", state.config.ollama_url.trim_end_matches('/'));
+    let resp = state
+        .http_client
+        .post(&upstream_url)
+        .json(&raw_body)
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/show unavailable".to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ProxyError::Upstream(format!(
+            "Upstream Ollama /api/show returned HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let val = resp
+        .json::<Value>()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/show returned invalid JSON".to_string()))?;
+    Ok(Json(val))
+}
+
+/// `GET /api/ps` handler listing currently resident models on live Ollama or labeled mock fixture.
+pub async fn api_ps_handler(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ProxyError> {
+    if state.config.mock_ollama {
+        return Ok(Json(json!({
+            "nexus_execution_mode": "mock",
+            "models": []
+        })));
+    }
+    let upstream_url = format!("{}/api/ps", state.config.ollama_url.trim_end_matches('/'));
+    let resp = state
+        .http_client
+        .get(&upstream_url)
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/ps unavailable".to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ProxyError::Upstream(format!(
+            "Upstream Ollama /api/ps returned HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let val = resp
+        .json::<Value>()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/ps returned invalid JSON".to_string()))?;
+    if val.get("models").and_then(Value::as_array).is_none() {
+        return Err(ProxyError::Upstream(
+            "Upstream Ollama /api/ps returned invalid models list".to_string(),
+        ));
+    }
+    Ok(Json(val))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -94,6 +263,7 @@ mod tests {
             verifier: Arc::new(Verifier::new()),
             http_client: reqwest::Client::new(),
             mcp_gateway: None,
+            vision_cache: Default::default(),
         }
     }
 

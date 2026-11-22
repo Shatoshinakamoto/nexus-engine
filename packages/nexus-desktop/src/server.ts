@@ -29,7 +29,7 @@ import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { execFile, type ExecFileException } from 'node:child_process';
+import { execFile, spawn, type ChildProcess, type ExecFileException } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { detectHardwareProfile } from './hardware.js';
@@ -42,12 +42,21 @@ import type {
   ConvertResponse,
   DesktopHealthResponse,
   DesktopServerOptions,
+  DesktopSettings,
+  DiagnosticsExportResponse,
   DiscoveredModel,
+  ManagedServiceName,
+  ManagedServiceStatus,
   ModelSourceKind,
   ModelsResponse,
+  ProfilePresetName,
   QuantPolicy,
   ResolvedDesktopConfig,
+  ServiceControlAction,
+  ServiceControlRequest,
   ServiceProbeResult,
+  ServicesStatusResponse,
+  StudioTheme,
 } from './types.js';
 
 const execFileAsync = promisify(execFile);
@@ -180,13 +189,53 @@ export function resolveDesktopConfig(options: DesktopServerOptions = {}): Resolv
     throw new Error(`Invalid desktop server port: ${String(port)} (expected 0..65535)`);
   }
 
-  const proxyUrl = validateLoopbackUrl(options.proxyUrl ?? DEFAULT_PROXY_URL, 'proxyUrl');
-  const runtimeUrl = validateLoopbackUrl(options.runtimeUrl ?? DEFAULT_RUNTIME_URL, 'runtimeUrl');
-  const ollamaUrl = validateLoopbackUrl(options.ollamaUrl ?? DEFAULT_OLLAMA_URL, 'ollamaUrl');
-
   const repoRoot = path.resolve(options.repoRoot ?? DEFAULT_REPO_ROOT);
   const publicDir = path.resolve(options.publicDir ?? path.join(DEFAULT_PACKAGE_ROOT, 'public'));
-  const modelsDir = path.resolve(options.modelsDir ?? path.join(repoRoot, 'models'));
+  const homeDir = os.homedir();
+  const defaultDataDir = homeDir ? path.join(homeDir, '.nexus-studio') : path.join(repoRoot, '.nexus-studio');
+  const dataDir = path.resolve(options.dataDir ?? defaultDataDir);
+  const settingsFile = path.join(dataDir, 'studio-settings.json');
+
+  let persisted: Partial<DesktopSettings> = {};
+  try {
+    if (fs.existsSync(settingsFile)) {
+      const raw = JSON.parse(fs.readFileSync(settingsFile, 'utf8')) as Record<string, unknown>;
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        persisted = raw as Partial<DesktopSettings>;
+      }
+    }
+  } catch {
+    persisted = {};
+  }
+
+  const resolvePersistedLoopback = (optVal: string | undefined, savedVal: unknown, fallback: string, label: string): URL => {
+    if (optVal !== undefined) {
+      return validateLoopbackUrl(optVal, label);
+    }
+    if (typeof savedVal === 'string' && savedVal.trim().length > 0) {
+      try {
+        return validateLoopbackUrl(savedVal.trim(), label);
+      } catch {
+        // Ignore corrupted/non-loopback persisted value safely and fall back to default.
+      }
+    }
+    return validateLoopbackUrl(fallback, label);
+  };
+
+  const proxyUrl = resolvePersistedLoopback(options.proxyUrl, persisted.proxyUrl, DEFAULT_PROXY_URL, 'proxyUrl');
+  const runtimeUrl = resolvePersistedLoopback(options.runtimeUrl, persisted.runtimeUrl, DEFAULT_RUNTIME_URL, 'runtimeUrl');
+  const ollamaUrl = resolvePersistedLoopback(options.ollamaUrl, persisted.ollamaUrl, DEFAULT_OLLAMA_URL, 'ollamaUrl');
+
+  let modelsDir = path.resolve(options.modelsDir ?? path.join(repoRoot, 'models'));
+  if (
+    options.modelsDir === undefined &&
+    typeof persisted.modelsDir === 'string' &&
+    persisted.modelsDir.trim().length > 0 &&
+    !persisted.modelsDir.includes('..') &&
+    !/[\0\r\n]/.test(persisted.modelsDir)
+  ) {
+    modelsDir = path.resolve(persisted.modelsDir.trim());
+  }
 
   const probeTimeoutMs = options.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS;
   if (!Number.isFinite(probeTimeoutMs) || probeTimeoutMs < 100 || probeTimeoutMs > 30_000) {
@@ -209,6 +258,8 @@ export function resolveDesktopConfig(options: DesktopServerOptions = {}): Resolv
     repoRoot,
     probeTimeoutMs,
     maxBodyBytes,
+    dataDir,
+    settingsFile,
   };
 }
 
@@ -478,7 +529,7 @@ async function probeLoopbackService(
   });
 }
 
-/** Scans the configured local models directory safely for `.nexus` artifacts (`CWE-22`). */
+/** Scans the configured local models directory safely for `.nexus` and `.nxm` artifacts (`CWE-22`). */
 function scanLocalNexusModels(modelsDir: string): { models: DiscoveredModel[]; scannedCount: number } {
   if (!fs.existsSync(modelsDir)) {
     return { models: [], scannedCount: 0 };
@@ -503,7 +554,10 @@ function scanLocalNexusModels(modelsDir: string): { models: DiscoveredModel[]; s
   }
 
   for (const entry of entries) {
-    if (!entry.name.toLowerCase().endsWith('.nexus')) {
+    const lower = entry.name.toLowerCase();
+    const isNxm = lower.endsWith('.nxm');
+    const isNexus = lower.endsWith('.nexus');
+    if (!isNxm && !isNexus) {
       continue;
     }
     const candidate = path.join(realModelsDir, entry.name);
@@ -529,15 +583,17 @@ function scanLocalNexusModels(modelsDir: string): { models: DiscoveredModel[]; s
     scannedCount += 1;
     models.push({
       id: `local:${entry.name}`,
-      name: entry.name.replace(/\.nexus$/i, ''),
+      name: entry.name.replace(/\.(nexus|nxm)$/i, ''),
       source: 'local-file',
-      format: 'nexus-v1',
+      format: isNxm ? 'nxm-v2' : 'nexus-v1',
       sizeBytes: stat.size,
       modifiedAt: stat.mtime.toISOString(),
       path: realPath,
-      architecture: 'unified-nexus',
+      architecture: isNxm ? 'fourth-mode-cell-major' : 'unified-nexus',
       quantization: 'ternary-hybrid',
-      capabilities: ['text', 'mmap-streaming'],
+      capabilities: isNxm
+        ? ['text', 'mmap-streaming', 'self-growing', 'cell-major']
+        : ['text', 'mmap-streaming'],
     });
   }
 
@@ -1237,12 +1293,348 @@ async function handleBenchmarkRequest(
   }
 }
 
+const ALLOWED_THEMES = new Set<StudioTheme>(['dark', 'contrast', 'light']);
+const ALLOWED_PRESETS = new Set<ProfilePresetName>([
+  'custom',
+  'fast-8gb',
+  'workstation-32gb',
+  'swarm-coordinator',
+]);
+const ALLOWED_MANAGED_SERVICES = new Set<ManagedServiceName>(['nexus-proxy', 'nexus-runtime']);
+const ALLOWED_SERVICE_ACTIONS = new Set<ServiceControlAction>(['start', 'stop', 'restart']);
+const MAX_SUPERVISOR_LOG_LINES = 200;
+
+/** Scrubs bearer tokens, API keys, and query secrets from strings exported by logs/diagnostics (`CWE-532`). */
+export function scrubSensitiveText(raw: string): string {
+  return raw
+    .replace(/(Bearer\s+)[A-Za-z0-9._\-+/=]+/gi, '$1[REDACTED]')
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|xox[baprs]-[A-Za-z0-9-]+)\b/g, '[REDACTED]')
+    .replace(/((?:api[_-]?key|token|secret|password|auth(?:orization)?)\s*[=:]\s*)([^\s,;'"&]+)/gi, '$1[REDACTED]')
+    .replace(/([?&](?:token|key|api_key|secret|password)=)([^&\s]+)/gi, '$1[REDACTED]');
+}
+
+function validateSafePathInput(rawPath: string, label: string): string {
+  const trimmed = rawPath.trim();
+  if (!trimmed || trimmed.length > 512 || /[\0\r\n]/.test(trimmed) || trimmed.includes('..') || trimmed.startsWith('-')) {
+    throw new Error(
+      `Invalid ${label}: must be a non-empty path (<=512 chars) without "..", NUL/newlines, or leading "-".`
+    );
+  }
+  return path.resolve(trimmed);
+}
+
+function buildDefaultSettings(config: ResolvedDesktopConfig): DesktopSettings {
+  return {
+    proxyUrl: config.proxyUrl.origin,
+    runtimeUrl: config.runtimeUrl.origin,
+    ollamaUrl: config.ollamaUrl.origin,
+    modelsDir: config.modelsDir,
+    dbPath: path.join(config.dataDir, 'nexus_state.db'),
+    ramBudgetMb: null,
+    tokenBudget: 2048,
+    airlockThreshold: 250,
+    topKTools: 5,
+    mockOllama: false,
+    theme: 'dark',
+    compactMode: false,
+    activePreset: 'custom',
+    updatedAt: null,
+  };
+}
+
+function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopSettings): DesktopSettings {
+  const settings: DesktopSettings = { ...defaults };
+  try {
+    if (!fs.existsSync(config.settingsFile)) {
+      return settings;
+    }
+    const parsed = JSON.parse(fs.readFileSync(config.settingsFile, 'utf8')) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return settings;
+    }
+    if (typeof parsed['dbPath'] === 'string') {
+      try {
+        settings.dbPath = validateSafePathInput(parsed['dbPath'], 'dbPath');
+      } catch {
+        // Keep safe default
+      }
+    }
+    if (typeof parsed['ramBudgetMb'] === 'number' && Number.isFinite(parsed['ramBudgetMb']) && parsed['ramBudgetMb'] >= 256 && parsed['ramBudgetMb'] <= 2097152) {
+      settings.ramBudgetMb = Math.round(parsed['ramBudgetMb']);
+    }
+    if (typeof parsed['tokenBudget'] === 'number' && Number.isFinite(parsed['tokenBudget']) && parsed['tokenBudget'] >= 64 && parsed['tokenBudget'] <= 8192) {
+      settings.tokenBudget = Math.round(parsed['tokenBudget']);
+    }
+    if (typeof parsed['airlockThreshold'] === 'number' && Number.isFinite(parsed['airlockThreshold']) && parsed['airlockThreshold'] >= 50 && parsed['airlockThreshold'] <= 4096) {
+      settings.airlockThreshold = Math.round(parsed['airlockThreshold']);
+    }
+    if (typeof parsed['topKTools'] === 'number' && Number.isFinite(parsed['topKTools']) && parsed['topKTools'] >= 1 && parsed['topKTools'] <= 25) {
+      settings.topKTools = Math.round(parsed['topKTools']);
+    }
+    if (typeof parsed['mockOllama'] === 'boolean') {
+      settings.mockOllama = parsed['mockOllama'];
+    }
+    if (typeof parsed['theme'] === 'string' && ALLOWED_THEMES.has(parsed['theme'] as StudioTheme)) {
+      settings.theme = parsed['theme'] as StudioTheme;
+    }
+    if (typeof parsed['compactMode'] === 'boolean') {
+      settings.compactMode = parsed['compactMode'];
+    }
+    if (typeof parsed['activePreset'] === 'string' && ALLOWED_PRESETS.has(parsed['activePreset'] as ProfilePresetName)) {
+      settings.activePreset = parsed['activePreset'] as ProfilePresetName;
+    }
+    if (typeof parsed['updatedAt'] === 'string') {
+      settings.updatedAt = parsed['updatedAt'];
+    }
+  } catch {
+    return settings;
+  }
+  return settings;
+}
+
+function persistSettingsAtomic(config: ResolvedDesktopConfig, settings: DesktopSettings): void {
+  fs.mkdirSync(config.dataDir, { recursive: true });
+  const tmpFile = `${config.settingsFile}.tmp-${process.pid}-${Date.now()}`;
+  fs.writeFileSync(tmpFile, JSON.stringify(settings, null, 2), 'utf8');
+  fs.renameSync(tmpFile, config.settingsFile);
+}
+
+interface InternalManagedProcess {
+  service: ManagedServiceName;
+  child: ChildProcess | null;
+  startedAt: string | null;
+  exitCode: number | null;
+  lastError: string | null;
+  mockOllama: boolean;
+  logs: string[];
+}
+
+class ServiceSupervisor {
+  private readonly states: Record<ManagedServiceName, InternalManagedProcess> = {
+    'nexus-proxy': {
+      service: 'nexus-proxy',
+      child: null,
+      startedAt: null,
+      exitCode: null,
+      lastError: null,
+      mockOllama: false,
+      logs: [],
+    },
+    'nexus-runtime': {
+      service: 'nexus-runtime',
+      child: null,
+      startedAt: null,
+      exitCode: null,
+      lastError: null,
+      mockOllama: false,
+      logs: [],
+    },
+  };
+
+  constructor(private readonly config: ResolvedDesktopConfig) {}
+
+  private appendLog(entry: InternalManagedProcess, streamName: 'stdout' | 'stderr', chunk: string): void {
+    const lines = chunk.split(/\r?\n/);
+    for (const line of lines) {
+      const cleaned = scrubSensitiveText(line.trimEnd());
+      if (!cleaned) {
+        continue;
+      }
+      entry.logs.push(`[${streamName}] ${cleaned}`);
+      if (entry.logs.length > MAX_SUPERVISOR_LOG_LINES) {
+        entry.logs.shift();
+      }
+    }
+  }
+
+  getStatus(service: ManagedServiceName): ManagedServiceStatus {
+    const entry = this.states[service];
+    const binaryPath = findCompiledBinary(this.config.repoRoot, service);
+    const running = entry.child !== null && entry.child.exitCode === null && !entry.child.killed;
+    return {
+      service,
+      managed: entry.child !== null || entry.startedAt !== null,
+      running,
+      pid: running ? (entry.child?.pid ?? null) : null,
+      binaryFound: binaryPath !== null,
+      binaryPath,
+      mockOllama: entry.mockOllama,
+      startedAt: entry.startedAt,
+      exitCode: entry.exitCode,
+      lastError: entry.lastError ? scrubSensitiveText(entry.lastError) : null,
+      logs: [...entry.logs],
+    };
+  }
+
+  getAllStatuses(): Record<ManagedServiceName, ManagedServiceStatus> {
+    return {
+      'nexus-proxy': this.getStatus('nexus-proxy'),
+      'nexus-runtime': this.getStatus('nexus-runtime'),
+    };
+  }
+
+  async stopService(service: ManagedServiceName): Promise<ManagedServiceStatus> {
+    const entry = this.states[service];
+    const child = entry.child;
+    if (!child || child.exitCode !== null) {
+      entry.child = null;
+      return this.getStatus(service);
+    }
+
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const done = (): void => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(forceTimer);
+          resolve();
+        }
+      };
+      child.once('exit', () => done());
+      const forceTimer = setTimeout(() => {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // Process already gone
+        }
+        done();
+      }, 600);
+      try {
+        child.kill('SIGTERM');
+      } catch {
+        done();
+      }
+    });
+
+    entry.child = null;
+    this.appendLog(entry, 'stderr', `Stopped ${service} cleanly.`);
+    return this.getStatus(service);
+  }
+
+  async control(
+    service: ManagedServiceName,
+    action: ServiceControlAction,
+    settings: DesktopSettings,
+    overrideMock?: boolean
+  ): Promise<{ ok: boolean; status: ManagedServiceStatus; error: string | null }> {
+    if (action === 'stop') {
+      const status = await this.stopService(service);
+      return { ok: true, status, error: null };
+    }
+
+    const entry = this.states[service];
+    if (action === 'restart') {
+      await this.stopService(service);
+    } else if (entry.child && entry.child.exitCode === null) {
+      return { ok: true, status: this.getStatus(service), error: null };
+    }
+
+    const binaryPath = findCompiledBinary(this.config.repoRoot, service);
+    if (!binaryPath) {
+      const msg = `Compiled binary '${service}' not found under target/{release,debug}. Run 'cargo build --release -p ${service}'.`;
+      entry.lastError = msg;
+      this.appendLog(entry, 'stderr', msg);
+      return { ok: false, status: this.getStatus(service), error: msg };
+    }
+
+    const useMock = overrideMock !== undefined ? overrideMock : settings.mockOllama;
+    const args: string[] = [];
+
+    if (service === 'nexus-proxy') {
+      const targetUrl = validateLoopbackUrl(this.config.proxyUrl.origin, 'proxyUrl');
+      const ollamaUrl = validateLoopbackUrl(this.config.ollamaUrl.origin, 'ollamaUrl');
+      const host = targetUrl.hostname === '::1' || targetUrl.hostname === '[::1]' ? '::1' : targetUrl.hostname;
+      const port = targetUrl.port || '11435';
+      const dbPath = validateSafePathInput(settings.dbPath, 'dbPath');
+      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+      args.push(
+        '--host',
+        host,
+        '--port',
+        port,
+        '--ollama-url',
+        ollamaUrl.origin,
+        '--db-path',
+        dbPath,
+        '--token-budget',
+        String(settings.tokenBudget),
+        '--airlock-threshold',
+        String(settings.airlockThreshold),
+        '--top-k-tools',
+        String(settings.topKTools)
+      );
+      if (useMock) {
+        args.push('--mock-ollama');
+      }
+    } else {
+      const targetUrl = validateLoopbackUrl(this.config.runtimeUrl.origin, 'runtimeUrl');
+      const host = targetUrl.hostname === '::1' || targetUrl.hostname === '[::1]' ? '::1' : targetUrl.hostname;
+      const port = targetUrl.port || '11436';
+      const modelsDir = validateSafePathInput(settings.modelsDir, 'modelsDir');
+      fs.mkdirSync(modelsDir, { recursive: true });
+      args.push('serve', '--host', host, '--port', port, '--models-dir', modelsDir);
+      if (settings.ramBudgetMb !== null && Number.isFinite(settings.ramBudgetMb)) {
+        args.push('--ram-budget-mb', String(settings.ramBudgetMb));
+      }
+    }
+
+    entry.logs = [];
+    entry.lastError = null;
+    entry.exitCode = null;
+    entry.mockOllama = useMock;
+    entry.startedAt = new Date().toISOString();
+    this.appendLog(entry, 'stdout', `Launching ${path.basename(binaryPath)} ${args.join(' ')}`);
+
+    // SECURITY: Always execute with `shell: false` and allow-listed static flags (CWE-78).
+    const child = spawn(binaryPath, args, {
+      cwd: this.config.repoRoot,
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    entry.child = child;
+
+    child.stdout?.on('data', (buf: Buffer) => {
+      this.appendLog(entry, 'stdout', buf.toString('utf8'));
+    });
+    child.stderr?.on('data', (buf: Buffer) => {
+      this.appendLog(entry, 'stderr', buf.toString('utf8'));
+    });
+    child.on('error', (err) => {
+      entry.lastError = err.message;
+      this.appendLog(entry, 'stderr', `Process error: ${err.message}`);
+      entry.child = null;
+    });
+    child.on('exit', (code) => {
+      entry.exitCode = code;
+      if (code !== null && code !== 0) {
+        entry.lastError = `Exited cleanly with status ${code}`;
+      }
+      entry.child = null;
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const status = this.getStatus(service);
+    if (!status.running && status.exitCode !== null && status.exitCode !== 0) {
+      return {
+        ok: false,
+        status,
+        error: status.lastError ?? `${service} exited with code ${status.exitCode}`,
+      };
+    }
+    return { ok: true, status, error: null };
+  }
+
+  async stopAll(): Promise<void> {
+    await Promise.all([this.stopService('nexus-proxy'), this.stopService('nexus-runtime')]);
+  }
+}
+
 /**
  * Creates the configured NexusEngineLLM Desktop Studio HTTP server without
  * yet calling `.listen()`.
  *
  * @param options Optional server configuration overrides.
- * @returns Object containing the `http.Server` and validated `ResolvedDesktopConfig`.
+ * @returns Object containing the `http.Server`, validated `ResolvedDesktopConfig`, and `stopManagedServices`.
  * @throws Error if any security validation fails (e.g., non-loopback URL/host).
  *
  * Security: Enforces loopback-only configuration, strict CSP, path traversal
@@ -1251,8 +1643,12 @@ async function handleBenchmarkRequest(
 export function createDesktopServer(options: DesktopServerOptions = {}): {
   server: http.Server;
   config: ResolvedDesktopConfig;
+  stopManagedServices: () => Promise<void>;
 } {
   const config = resolveDesktopConfig(options);
+  const defaultSettings = buildDefaultSettings(config);
+  let activeSettings = loadOrDefaultSettings(config, defaultSettings);
+  const supervisor = new ServiceSupervisor(config);
   const liveBenchmarkLock = { active: false };
 
   const server = http.createServer((req, res) => {
@@ -1336,6 +1732,226 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
         return;
       }
 
+      if (pathname === '/api/desktop/settings' && method === 'GET') {
+        sendJson(res, 200, {
+          ok: true,
+          settingsFile: config.settingsFile,
+          settings: activeSettings,
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/settings' && method === 'POST') {
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          const nextSettings: DesktopSettings = { ...activeSettings };
+          if (typeof body['proxyUrl'] === 'string') {
+            nextSettings.proxyUrl = validateLoopbackUrl(body['proxyUrl'], 'proxyUrl').origin;
+          }
+          if (typeof body['runtimeUrl'] === 'string') {
+            nextSettings.runtimeUrl = validateLoopbackUrl(body['runtimeUrl'], 'runtimeUrl').origin;
+          }
+          if (typeof body['ollamaUrl'] === 'string') {
+            nextSettings.ollamaUrl = validateLoopbackUrl(body['ollamaUrl'], 'ollamaUrl').origin;
+          }
+          if (typeof body['modelsDir'] === 'string') {
+            nextSettings.modelsDir = validateSafePathInput(body['modelsDir'], 'modelsDir');
+          }
+          if (typeof body['dbPath'] === 'string') {
+            nextSettings.dbPath = validateSafePathInput(body['dbPath'], 'dbPath');
+          }
+          if (body['ramBudgetMb'] === null) {
+            nextSettings.ramBudgetMb = null;
+          } else if (body['ramBudgetMb'] !== undefined) {
+            const val = Number(body['ramBudgetMb']);
+            if (!Number.isFinite(val) || val < 256 || val > 2_097_152) {
+              throw new Error('ramBudgetMb must be null or between 256 and 2097152 MiB');
+            }
+            nextSettings.ramBudgetMb = Math.round(val);
+          }
+          if (body['tokenBudget'] !== undefined) {
+            const val = Number(body['tokenBudget']);
+            if (!Number.isFinite(val) || val < 64 || val > 8192) {
+              throw new Error('tokenBudget must be between 64 and 8192');
+            }
+            nextSettings.tokenBudget = Math.round(val);
+          }
+          if (body['airlockThreshold'] !== undefined) {
+            const val = Number(body['airlockThreshold']);
+            if (!Number.isFinite(val) || val < 50 || val > 4096) {
+              throw new Error('airlockThreshold must be between 50 and 4096');
+            }
+            nextSettings.airlockThreshold = Math.round(val);
+          }
+          if (body['topKTools'] !== undefined) {
+            const val = Number(body['topKTools']);
+            if (!Number.isFinite(val) || val < 1 || val > 25) {
+              throw new Error('topKTools must be between 1 and 25');
+            }
+            nextSettings.topKTools = Math.round(val);
+          }
+          if (typeof body['mockOllama'] === 'boolean') {
+            nextSettings.mockOllama = body['mockOllama'];
+          }
+          if (typeof body['compactMode'] === 'boolean') {
+            nextSettings.compactMode = body['compactMode'];
+          }
+          if (typeof body['theme'] === 'string') {
+            if (!ALLOWED_THEMES.has(body['theme'] as StudioTheme)) {
+              throw new Error(`Invalid theme '${body['theme']}'. Allowed: dark, contrast, light`);
+            }
+            nextSettings.theme = body['theme'] as StudioTheme;
+          }
+          if (typeof body['activePreset'] === 'string') {
+            if (!ALLOWED_PRESETS.has(body['activePreset'] as ProfilePresetName)) {
+              throw new Error(`Invalid preset '${body['activePreset']}'`);
+            }
+            nextSettings.activePreset = body['activePreset'] as ProfilePresetName;
+          }
+
+          nextSettings.updatedAt = new Date().toISOString();
+          persistSettingsAtomic(config, nextSettings);
+
+          // Hot-reload active loopback endpoints and paths immediately in config.
+          config.proxyUrl = validateLoopbackUrl(nextSettings.proxyUrl, 'proxyUrl');
+          config.runtimeUrl = validateLoopbackUrl(nextSettings.runtimeUrl, 'runtimeUrl');
+          config.ollamaUrl = validateLoopbackUrl(nextSettings.ollamaUrl, 'ollamaUrl');
+          config.modelsDir = nextSettings.modelsDir;
+          activeSettings = nextSettings;
+
+          sendJson(res, 200, {
+            ok: true,
+            settingsFile: config.settingsFile,
+            settings: activeSettings,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid settings' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/settings/reset' && method === 'POST') {
+        const freshConfig = resolveDesktopConfig({
+          ...options,
+          proxyUrl: options.proxyUrl ?? DEFAULT_PROXY_URL,
+          runtimeUrl: options.runtimeUrl ?? DEFAULT_RUNTIME_URL,
+          ollamaUrl: options.ollamaUrl ?? DEFAULT_OLLAMA_URL,
+        });
+        const resetSettings = {
+          ...buildDefaultSettings(freshConfig),
+          updatedAt: new Date().toISOString(),
+        };
+        persistSettingsAtomic(config, resetSettings);
+        config.proxyUrl = freshConfig.proxyUrl;
+        config.runtimeUrl = freshConfig.runtimeUrl;
+        config.ollamaUrl = freshConfig.ollamaUrl;
+        config.modelsDir = freshConfig.modelsDir;
+        activeSettings = resetSettings;
+        sendJson(res, 200, {
+          ok: true,
+          settingsFile: config.settingsFile,
+          settings: activeSettings,
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/services' && method === 'GET') {
+        const payload: ServicesStatusResponse = {
+          ok: true,
+          timestamp: new Date().toISOString(),
+          services: supervisor.getAllStatuses(),
+        };
+        sendJson(res, 200, payload);
+        return;
+      }
+
+      if (pathname === '/api/desktop/services/control' && method === 'POST') {
+        let body: ServiceControlRequest;
+        try {
+          body = await readJsonBody<ServiceControlRequest>(req, 64 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        if (!ALLOWED_MANAGED_SERVICES.has(body.service)) {
+          sendJson(res, 400, {
+            ok: false,
+            error: `Invalid service '${String(body.service)}'. Allowed: nexus-proxy, nexus-runtime.`,
+          });
+          return;
+        }
+        if (!ALLOWED_SERVICE_ACTIONS.has(body.action)) {
+          sendJson(res, 400, {
+            ok: false,
+            error: `Invalid action '${String(body.action)}'. Allowed: start, stop, restart.`,
+          });
+          return;
+        }
+        try {
+          const outcome = await supervisor.control(
+            body.service,
+            body.action,
+            activeSettings,
+            typeof body.mockOllama === 'boolean' ? body.mockOllama : undefined
+          );
+          sendJson(res, outcome.ok ? 200 : 422, {
+            ok: outcome.ok,
+            error: outcome.error,
+            status: outcome.status,
+            services: supervisor.getAllStatuses(),
+          });
+        } catch (err) {
+          sendJson(res, 400, {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Service control failed',
+          });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/diagnostics' && method === 'GET') {
+        const [nexusProxy, nexusRuntime, ollama, proxyDetailsProbe, runtimeSweepsProbe] = await Promise.all([
+          probeLoopbackService('nexus-proxy', config.proxyUrl, '/health', config.probeTimeoutMs),
+          probeLoopbackService('nexus-runtime', config.runtimeUrl, '/health', config.probeTimeoutMs),
+          probeLoopbackService('ollama', config.ollamaUrl, '/api/tags', config.probeTimeoutMs),
+          probeLoopbackService('nexus-proxy', config.proxyUrl, '/nexus/state/details', config.probeTimeoutMs),
+          probeLoopbackService('nexus-runtime', config.runtimeUrl, '/v1/nexus/sweeps/certificates', config.probeTimeoutMs),
+        ]);
+        const addr = server.address();
+        const activePort = typeof addr === 'object' && addr !== null ? addr.port : config.port;
+        const localScan = scanLocalNexusModels(config.modelsDir);
+        const scrubbedSettings: DesktopSettings = {
+          ...activeSettings,
+          proxyUrl: scrubSensitiveText(activeSettings.proxyUrl),
+          runtimeUrl: scrubSensitiveText(activeSettings.runtimeUrl),
+          ollamaUrl: scrubSensitiveText(activeSettings.ollamaUrl),
+          modelsDir: scrubSensitiveText(activeSettings.modelsDir),
+          dbPath: scrubSensitiveText(activeSettings.dbPath),
+        };
+        const bundle: DiagnosticsExportResponse = {
+          ok: true,
+          generatedAt: new Date().toISOString(),
+          service: 'nexus-desktop',
+          version: PACKAGE_VERSION,
+          bind: { host: config.host, port: activePort },
+          settings: scrubbedSettings,
+          hardware: detectHardwareProfile(),
+          probes: { nexusProxy, nexusRuntime, ollama },
+          managedServices: supervisor.getAllStatuses(),
+          localModelsCount: localScan.scannedCount,
+          proxyStateDetails: proxyDetailsProbe.online ? proxyDetailsProbe.details : null,
+          runtimeSweeps: runtimeSweepsProbe.online ? runtimeSweepsProbe.details : null,
+        };
+        sendJson(res, 200, bundle);
+        return;
+      }
+
       // 2. Same-Origin SSRF-Guarded Loopback Proxy Endpoints
       if (pathname.startsWith('/api/proxy/')) {
         const suffix = `${pathname.slice('/api/proxy'.length)}${search}`;
@@ -1405,7 +2021,15 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
     });
   });
 
-  return { server, config };
+  server.on('close', () => {
+    void supervisor.stopAll();
+  });
+
+  return {
+    server,
+    config,
+    stopManagedServices: () => supervisor.stopAll(),
+  };
 }
 
 /**
@@ -1423,7 +2047,7 @@ export async function startDesktopServer(options: DesktopServerOptions = {}): Pr
   url: string;
   close: () => Promise<void>;
 }> {
-  const { server, config } = createDesktopServer(options);
+  const { server, config, stopManagedServices } = createDesktopServer(options);
 
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
@@ -1438,8 +2062,9 @@ export async function startDesktopServer(options: DesktopServerOptions = {}): Pr
   const hostFormatted = config.host.includes(':') ? `[${config.host}]` : config.host;
   const url = `http://${hostFormatted}:${actualPort}`;
 
-  const close = async (): Promise<void> =>
-    new Promise<void>((resolve, reject) => {
+  const close = async (): Promise<void> => {
+    await stopManagedServices();
+    await new Promise<void>((resolve, reject) => {
       server.close((err) => {
         if (err) {
           reject(err);
@@ -1448,6 +2073,7 @@ export async function startDesktopServer(options: DesktopServerOptions = {}): Pr
         }
       });
     });
+  };
 
   return { server, config, url, close };
 }

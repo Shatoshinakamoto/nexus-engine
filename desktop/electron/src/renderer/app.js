@@ -1170,7 +1170,70 @@
 
     renderIssues();
     renderModels();
+    initDayOneSettingsExtras();
     activate('viewOverview');
+  }
+
+  function initDayOneSettingsExtras() {
+    const computeFit = () => {
+      const modelB = Math.max(0.1, Number($('fitModelB')?.value) || 600);
+      const sliceB = Math.max(0.05, Number($('fitSliceB')?.value) || 1.0);
+      const m = Math.max(1, Math.floor(Number($('fitConcurrencyM')?.value) || 4));
+      const hostGb = Math.max(1, Number($('fitHostRamGb')?.value) || 16);
+      const coreB = Math.min(0.5, sliceB * 0.5);
+      const bytesPerB = (2.25 / 8) * 1e9;
+      const activeMb = Number(((coreB * bytesPerB + m * sliceB * bytesPerB) / (1024 * 1024) + m * 16.0).toFixed(1));
+      const totalSlices = Math.ceil(modelB / sliceB);
+      const stepsPerCycle = Math.ceil(totalSlices / m);
+      const hostSafeMb = hostGb * 1024 * 0.85;
+      const fit = activeMb <= hostSafeMb;
+      render($('fitCalcOut'), {
+        model_b: modelB,
+        slice_size_b: sliceB,
+        concurrency_m: m,
+        shared_core_trunk_b: coreB,
+        active_ram_mb: activeMb,
+        total_slices: totalSlices,
+        steps_per_full_cycle: stepsPerCycle,
+        host_ram_gb: hostGb,
+        verdict: fit ? 'FITS_COMFORTABLY' : 'REDUCE_M_OR_SLICE_B',
+      });
+    };
+
+    if ($('fitCalcBtn')) {
+      $('fitCalcBtn').addEventListener('click', computeFit);
+      computeFit();
+    }
+
+    if ($('copyDiagBtn')) {
+      $('copyDiagBtn').addEventListener('click', () => {
+        const diagSummary = {
+          generated_at: new Date().toISOString(),
+          endpoint: $('baseUrl')?.textContent || '127.0.0.1:11435',
+          proxy_state: $('stateLabel')?.textContent || 'stopped',
+          discovered_models: state.models.length,
+          swarm_nodes: state.graph.nodes.length,
+          swarm_edges: state.graph.edges.length,
+          preferences: state.settings,
+        };
+        const text = JSON.stringify(diagSummary, null, 2);
+        render($('diagOut'), diagSummary);
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          void navigator.clipboard.writeText(text);
+        }
+      });
+    }
+
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && String(event.key || '').toLowerCase() === 'k') {
+          event.preventDefault?.();
+          const idx = TABS.findIndex(([, target]) => target === state.tab);
+          const next = TABS[(idx + 1) % TABS.length];
+          if (next) activate(next[1]);
+        }
+      });
+    }
   }
 
   boot();

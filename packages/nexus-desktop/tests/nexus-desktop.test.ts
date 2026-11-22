@@ -27,6 +27,7 @@ import {
   STRICT_CSP_HEADER,
   createDesktopServer,
   resolveSafeStaticPath,
+  scrubSensitiveText,
   startDesktopServer,
   validateLoopbackHost,
   validateLoopbackUrl,
@@ -864,6 +865,137 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     assert.ok(html.includes('id="panel-fourth-mode"'));
     assert.ok(html.includes('id="panel-wiki"'));
     assert.ok(html.includes('id="panel-api-docs"'));
+    assert.ok(html.includes('id="panel-settings"'));
+    assert.ok(html.includes('id="chat-xray-panel"'));
+    assert.ok(html.includes('id="cmdk-overlay"'));
+    assert.ok(html.includes('id="toast-region"'));
+    assert.ok(html.includes('id="onboarding-banner"'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/nexus/packer/preview'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/nexus/state/prune'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/v1/nexus/sweeps/step'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/api/desktop/settings'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/api/desktop/diagnostics'));
+  });
+
+  it('discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably', () => {
+    const scrubbed = scrubSensitiveText(
+      'Authorization: Bearer secret_tok_abc123 api_key=sk-1234567890abcdef http://127.0.0.1:11435?token=mysecret'
+    );
+    assert.ok(!scrubbed.includes('secret_tok_abc123'));
+    assert.ok(!scrubbed.includes('sk-1234567890abcdef'));
+    assert.ok(!scrubbed.includes('mysecret'));
+    assert.ok(scrubbed.includes('[REDACTED]'));
+  });
+
+  it('persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics', async () => {
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-studio-ctrl-'));
+    const modelsDir = path.join(isolatedDir, 'models');
+    fs.mkdirSync(modelsDir, { recursive: true });
+    fs.writeFileSync(path.join(modelsDir, 'demo-selfgrow.nxm'), 'NXM2DEMO');
+    fs.writeFileSync(path.join(modelsDir, 'demo-base.nexus'), 'NEXUSDEMO');
+
+    // Empty fake repoRoot with no compiled target binaries to test fail-closed binary check
+    const fakeRepoRoot = path.join(isolatedDir, 'repo');
+    fs.mkdirSync(fakeRepoRoot, { recursive: true });
+
+    let srv = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      dataDir: isolatedDir,
+      modelsDir,
+      repoRoot: fakeRepoRoot,
+      probeTimeoutMs: 300,
+    });
+
+    try {
+      // 1. Check .nxm discovery
+      const modelsRes = await fetch(`${srv.url}/api/desktop/models`);
+      assert.equal(modelsRes.status, 200);
+      const modelsJson = (await modelsRes.json()) as {
+        models: Array<{ name: string; format: string; capabilities: string[] }>;
+        sources: { localFilesScanned: number };
+      };
+      assert.equal(modelsJson.sources.localFilesScanned, 2);
+      const nxm = modelsJson.models.find((m) => m.format === 'nxm-v2');
+      assert.ok(nxm);
+      assert.ok(nxm.capabilities.includes('self-growing'));
+
+      // 2. Reject non-loopback URL & path traversal on POST /api/desktop/settings
+      const ssrfRes = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ proxyUrl: 'https://evil.example.com:11435' }),
+      });
+      assert.equal(ssrfRes.status, 400);
+
+      const travRes = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dbPath: '../../etc/passwd' }),
+      });
+      assert.equal(travRes.status, 400);
+
+      // 3. Persist valid settings
+      const saveRes = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          proxyUrl: 'http://127.0.0.1:21435',
+          tokenBudget: 4096,
+          theme: 'contrast',
+          compactMode: true,
+          activePreset: 'workstation-32gb',
+        }),
+      });
+      assert.equal(saveRes.status, 200);
+      const saved = (await saveRes.json()) as { ok: boolean; settings: { proxyUrl: string; theme: string } };
+      assert.equal(saved.ok, true);
+      assert.equal(saved.settings.proxyUrl, 'http://127.0.0.1:21435');
+      assert.equal(saved.settings.theme, 'contrast');
+
+      // 4. Supervised daemon validation (invalid service rejected, missing binary -> 422 fail-closed)
+      const badSvcRes = await fetch(`${srv.url}/api/desktop/services/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: 'bash', action: 'start' }),
+      });
+      assert.equal(badSvcRes.status, 400);
+
+      const missingBinRes = await fetch(`${srv.url}/api/desktop/services/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: 'nexus-proxy', action: 'start', mockOllama: true }),
+      });
+      assert.equal(missingBinRes.status, 422);
+
+      // 5. Diagnostics export
+      const diagRes = await fetch(`${srv.url}/api/desktop/diagnostics`);
+      assert.equal(diagRes.status, 200);
+      const diag = (await diagRes.json()) as {
+        ok: boolean;
+        localModelsCount: number;
+        settings: { tokenBudget: number };
+      };
+      assert.equal(diag.ok, true);
+      assert.equal(diag.localModelsCount, 2);
+      assert.equal(diag.settings.tokenBudget, 4096);
+    } finally {
+      await srv.close();
+    }
+
+    // 6. Verify settings reloaded on server restart when dataDir is reused
+    const restarted = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      dataDir: isolatedDir,
+      probeTimeoutMs: 300,
+    });
+    try {
+      assert.equal(restarted.config.proxyUrl.origin, 'http://127.0.0.1:21435');
+    } finally {
+      await restarted.close();
+      fs.rmSync(isolatedDir, { recursive: true, force: true });
+    }
   });
 });
 

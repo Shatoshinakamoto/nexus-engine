@@ -14,11 +14,16 @@ pub mod tags;
 pub mod tools;
 pub mod workflows;
 
-pub use airlock::airlock_ingest_handler;
-pub use chat::{api_chat_handler, openai_chat_completions_handler};
+pub use airlock::{airlock_ingest_handler, airlock_query_handler, artifacts_list_handler};
+pub use chat::{
+    api_chat_handler, api_generate_handler, openai_chat_completions_handler,
+    packer_preview_handler,
+};
 pub use embed::embed_handler;
 pub use health::health_handler;
-pub use state::state_summary_handler;
-pub use tags::tags_handler;
-pub use tools::tools_execute_handler;
+pub use state::{
+    state_details_handler, state_graph_handler, state_prune_handler, state_summary_handler,
+};
+pub use tags::{api_ps_handler, api_show_handler, openai_models_handler, tags_handler};
+pub use tools::{tools_execute_handler, tools_list_handler, tools_route_handler};
 pub use workflows::workflows_execute_handler;

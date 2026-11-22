@@ -480,3 +480,23 @@ test('offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog
   assert.equal(calls.length, baseCallCount, 'docs tab stays strictly offline without proxy calls');
 });
 
+test('Settings tab Fourth Mode M x #B Fit Calculator and Safe Diagnostic Summary work offline cleanly', async () => {
+  const { nodes } = await boot();
+  nodes.get('fitModelB').value = '5000';
+  nodes.get('fitSliceB').value = '1.0';
+  nodes.get('fitConcurrencyM').value = '4';
+  nodes.get('fitHostRamGb').value = '16';
+  await nodes.get('fitCalcBtn').click();
+
+  const fitJson = JSON.parse(nodes.get('fitCalcOut').textContent);
+  assert.equal(fitJson.total_slices, 5000);
+  assert.equal(fitJson.steps_per_full_cycle, 1250);
+  assert.equal(fitJson.verdict, 'FITS_COMFORTABLY');
+
+  await nodes.get('scanModelsBtn').click();
+  await nodes.get('copyDiagBtn').click();
+  const diagJson = JSON.parse(nodes.get('diagOut').textContent);
+  assert.equal(diagJson.endpoint, '127.0.0.1:11435');
+  assert.equal(diagJson.discovered_models, 2);
+});
+

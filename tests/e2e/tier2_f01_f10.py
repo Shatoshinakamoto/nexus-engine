@@ -439,15 +439,15 @@ def test_t2_f04_02_unreachable_upstream_fail_closed(ctx: E2ETestContext) -> None
     assert tags_code == 502, f"Expected live catalog failure, got {tags_code}: {tags_body}"
     assert "models" not in tags_body
 
-    # The separate OpenAI proxy route must not manufacture a live response,
-    # whether or not the caller asks for streaming.
+    # With live forwarding enabled on /v1/chat/completions, unreachable upstream must
+    # fail closed with HTTP 502 Bad Gateway (never returning synthetic choices).
     for streaming in (False, True):
         code, _, body = proxy.post_json(
             "/v1/chat/completions",
             {"model": "llama3.2", "messages": [{"role": "user", "content": "Hello"}], "stream": streaming},
         )
-        assert code == 501, f"Expected unsupported live OpenAI route, got {code}: {body}"
-        assert "not implemented" in body.get("error", "").lower()
+        assert code == 502, f"Expected live OpenAI 502 fail-closed on dead upstream, got {code}: {body}"
+        assert "unreachable" in body.get("error", "").lower() or "upstream" in body.get("error", "").lower()
         assert "choices" not in body
 
     h_status, _, h_body = proxy.get_json("/health")

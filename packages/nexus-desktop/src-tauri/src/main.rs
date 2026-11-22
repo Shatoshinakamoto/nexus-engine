@@ -45,9 +45,46 @@ impl Default for SidecarEndpoints {
 /// Validates that an endpoint URL strictly references a loopback host (`CWE-918`).
 pub fn is_loopback_endpoint(url: &str) -> bool {
     // SECURITY: Enforce loopback-only target scheme and host (NIST SC-7, CWE-918).
-    url.starts_with("http://127.0.0.1:")
-        || url.starts_with("http://localhost:")
-        || url.starts_with("http://[::1]:")
+    let rest = if let Some(r) = url.strip_prefix("http://127.0.0.1:") {
+        r
+    } else if let Some(r) = url.strip_prefix("http://localhost:") {
+        r
+    } else if let Some(r) = url.strip_prefix("http://[::1]:") {
+        r
+    } else {
+        return false;
+    };
+    !rest.is_empty()
+        && rest.bytes().all(|b| b.is_ascii_digit())
+        && rest.parse::<u16>().is_ok()
+}
+
+/// Returns compile-time static CLI arguments for allow-listed local sidecars (`CWE-78`).
+pub fn sidecar_launch_args(service_name: &str) -> Option<&'static [&'static str]> {
+    match service_name {
+        "nexus-proxy" => Some(&[
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "11435",
+            "--ollama-url",
+            "http://127.0.0.1:11434",
+        ]),
+        "nexus-runtime" => Some(&["serve", "--host", "127.0.0.1", "--port", "11436"]),
+        "nexus-desktop" => Some(&[
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "11438",
+            "--proxy-url",
+            "http://127.0.0.1:11435",
+            "--runtime-url",
+            "http://127.0.0.1:11436",
+            "--ollama-url",
+            "http://127.0.0.1:11434",
+        ]),
+        _ => None,
+    }
 }
 
 /// Tauri IPC command returning verified loopback sidecar endpoints.
@@ -55,6 +92,13 @@ pub fn is_loopback_endpoint(url: &str) -> bool {
 #[tauri::command]
 fn get_sidecar_endpoints() -> SidecarEndpoints {
     SidecarEndpoints::default()
+}
+
+/// Tauri IPC command returning allow-listed static sidecar arguments.
+#[cfg(feature = "native-webview")]
+#[tauri::command]
+fn get_sidecar_launch_args(service_name: String) -> Option<Vec<&'static str>> {
+    sidecar_launch_args(&service_name).map(|args| args.to_vec())
 }
 
 fn main() {
@@ -70,7 +114,10 @@ fn main() {
     #[cfg(feature = "native-webview")]
     {
         tauri::Builder::default()
-            .invoke_handler(tauri::generate_handler![get_sidecar_endpoints])
+            .invoke_handler(tauri::generate_handler![
+                get_sidecar_endpoints,
+                get_sidecar_launch_args
+            ])
             .run(tauri::generate_context!())
             .expect("error while running NexusEngineLLM Tauri desktop application");
     }
@@ -81,5 +128,23 @@ fn main() {
             "NexusEngineLLM Desktop Tauri scaffold ready. Build with native WebView enabled via `cargo tauri build` or launch local Studio server with `npm start --workspace @nexus-engine/nexus-desktop` ({}).",
             endpoints.studio_url
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enforces_strict_loopback_endpoints_and_static_sidecar_allowlist() {
+        assert!(is_loopback_endpoint("http://127.0.0.1:11438"));
+        assert!(is_loopback_endpoint("http://localhost:11435"));
+        assert!(is_loopback_endpoint("http://[::1]:11436"));
+        assert!(!is_loopback_endpoint("http://127.0.0.1.evil.com:11438"));
+        assert!(!is_loopback_endpoint("https://example.com:443"));
+        assert!(sidecar_launch_args("nexus-proxy").is_some());
+        assert!(sidecar_launch_args("nexus-runtime").is_some());
+        assert!(sidecar_launch_args("nexus-desktop").is_some());
+        assert!(sidecar_launch_args("bash -c id").is_none());
     }
 }
