@@ -1,5 +1,6 @@
 // CLI entry points for real local HTTP measurements and an opt-in synthetic demo.
 // Child processes use argument arrays, never a shell; Python validates endpoints.
+// @security NIST SP 800-53 SI-10, OWASP ASVS L2 V5.3.8, CWE-78.
 
 import { spawn } from 'node:child_process';
 import path from 'node:path';

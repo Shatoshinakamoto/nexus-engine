@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Converts a reviewed /v1/tools registry supplied on stdin to candidate hashes.
 // Generating hashes is not approval; never call a tool from this utility.
+// @security FIPS 140-3 (SHA-256), NIST SP 800-53 SI-7 / SI-10, OWASP ASVS L2 V5.1, CWE-345.
 import { candidateSchemaPins } from '../security/schema-fingerprint.js';
 
 async function main(): Promise<void> {

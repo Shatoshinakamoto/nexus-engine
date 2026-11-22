@@ -1,5 +1,6 @@
 // Bound raw SSE event bytes before the EventSource parser buffers event fields.
 // This is not a network-layer or total-process-memory limit.
+// @security NIST SP 800-53 SC-5 / SI-10, OWASP ASVS L2 V5.1, CWE-400 / CWE-770.
 
 export const MAX_SSE_EVENT_BYTES = 2 * 1024 * 1024;
 

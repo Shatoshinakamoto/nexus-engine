@@ -618,5 +618,27 @@ fn test_security_path_traversal_and_manifest_tamper_rejected() {
         Err(Error::Digest { .. })
     ));
 
+    // 5. B3: Input/Output alias must be rejected without truncating the input file
+    let orig_len = fs::metadata(&gguf_path).unwrap().len();
+    assert!(matches!(
+        compile_gguf(&gguf_path, &gguf_path, &CompileOptions::default()),
+        Err(Error::Security(_))
+    ));
+    assert_eq!(fs::metadata(&gguf_path).unwrap().len(), orig_len);
+
+    // 6. B7: Overlapping safetensors data_offsets must be rejected
+    let overlap_path = dir.join("overlap.safetensors");
+    let overlap_hdr = serde_json::json!({
+        "a": { "dtype": "F32", "shape": [4], "data_offsets": [0, 16] },
+        "b": { "dtype": "F32", "shape": [4], "data_offsets": [8, 24] }
+    })
+    .to_string();
+    let mut overlap_bytes = Vec::new();
+    overlap_bytes.extend_from_slice(&(overlap_hdr.len() as u64).to_le_bytes());
+    overlap_bytes.extend_from_slice(overlap_hdr.as_bytes());
+    overlap_bytes.resize(8 + overlap_hdr.len() + 24, 0u8);
+    fs::write(&overlap_path, overlap_bytes).unwrap();
+    assert!(SafetensorsModel::open(&overlap_path).is_err());
+
     let _ = fs::remove_dir_all(&dir);
 }

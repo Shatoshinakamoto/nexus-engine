@@ -1,3 +1,4 @@
+// @security NIST SP 800-53 SI-7 / SI-10, OWASP ASVS L2 V5.1, CWE-345 / CWE-362.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';

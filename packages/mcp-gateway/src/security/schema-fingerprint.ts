@@ -1,5 +1,9 @@
-// Version 1 operator-review fingerprints for ToolCard input schemas.
-// This is deliberately not a generic JSON Canonicalization Scheme implementation.
+/**
+ * @file schema-fingerprint.ts
+ * @description Version 1 operator-review SHA-256 fingerprints for ToolCard input schemas.
+ * This is deliberately not a generic JSON Canonicalization Scheme implementation.
+ * @security FIPS 140-3 (SHA-256), NIST SP 800-53 SI-7 / SI-10, OWASP ASVS L2 V5.1, CWE-345 / CWE-400.
+ */
 import { createHash } from 'node:crypto';
 import type { ToolCard } from '../types.js';
 

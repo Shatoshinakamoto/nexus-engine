@@ -838,6 +838,48 @@ impl NexusStore {
         Ok(Some(artifact))
     }
 
+    /// Checks whether an artifact with `id` exists and has not expired at `now_ms`
+    /// without reading `raw_payload` or `structure_map` BLOBs (`F-25`).
+    ///
+    /// # Security
+    /// Parameterized query (`?1`) prevents SQL injection (`CWE-89`) and avoids
+    /// large BLOB allocations during provenance and cache-validity checks (`CWE-400`).
+    pub fn artifact_exists(&self, id: &str, now_ms: i64) -> Result<bool, StoreError> {
+        let conn = self.lock_conn();
+        let row: Option<(i64, Option<i64>)> = conn
+            .query_row(
+                "SELECT created_at, ttl FROM artifacts WHERE id = ?1",
+                params![id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+
+        let Some((created_at, ttl)) = row else {
+            return Ok(false);
+        };
+
+        if now_ms > 0 {
+            if let Some(ttl_val) = ttl {
+                if ttl_val <= 0 {
+                    return Ok(false);
+                }
+                let expired = if created_at >= 1_000_000_000_000
+                    && ttl_val < 100_000_000_000
+                    && now_ms >= created_at
+                {
+                    now_ms >= created_at.saturating_add(ttl_val)
+                } else {
+                    now_ms >= ttl_val
+                };
+                if expired {
+                    return Ok(false);
+                }
+            }
+        }
+
+        Ok(true)
+    }
+
     /// Inserts or updates an [`EpisodicMemory`] row and synchronizes the
     /// `episodic_memories_fts` FTS5 index via database triggers.
     ///

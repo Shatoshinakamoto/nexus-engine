@@ -122,6 +122,7 @@ impl SafetensorsModel {
                 .ok_or_else(|| Error::Format("safetensors header root must be an object".into()))?;
 
             let payload_len = data.len().saturating_sub(header_end);
+            let mut shard_intervals: Vec<(usize, usize, String)> = Vec::new();
 
             for (name, val) in header_obj {
                 if name == "__metadata__" {
@@ -210,6 +211,9 @@ impl SafetensorsModel {
                 if tensor_index.insert(name.clone(), idx).is_some() {
                     return fmt_err(format!("duplicate safetensors name '{name}' across shards"));
                 }
+                if byte_len > 0 {
+                    shard_intervals.push((start_rel, end_rel, name.clone()));
+                }
                 tensors.push(SafetensorsTensorInfo {
                     name: name.clone(),
                     dtype,
@@ -219,6 +223,17 @@ impl SafetensorsModel {
                     byte_len,
                     num_elements,
                 });
+            }
+
+            // SECURITY: Reject overlapping tensor byte slices within the same safetensors shard (B7, CWE-125).
+            shard_intervals.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+            for pair in shard_intervals.windows(2) {
+                if pair[1].0 < pair[0].1 {
+                    return fmt_err(format!(
+                        "overlapping safetensors data_offsets between '{}' and '{}'",
+                        pair[0].2, pair[1].2
+                    ));
+                }
             }
 
             shards.push(mmap);
@@ -335,12 +350,20 @@ impl SafetensorsModel {
             .unwrap_or("BPE")
             .to_lowercase();
 
+        // SECURITY: Bound maximum vocabulary token ID to prevent sparse-ID OOM allocation (B6, CWE-400).
+        const MAX_TOKENIZER_VOCAB_ID: u32 = 1_048_576;
         let vocab_obj = model.get("vocab")?.as_object()?;
+        if vocab_obj.len() > (MAX_TOKENIZER_VOCAB_ID as usize) + 1 {
+            return None;
+        }
         let mut pairs: Vec<(u32, String)> = Vec::with_capacity(vocab_obj.len());
         let mut max_id = 0u32;
         for (tok, id_val) in vocab_obj {
             if let Some(id) = id_val.as_u64() {
                 if let Ok(id32) = u32::try_from(id) {
+                    if id32 > MAX_TOKENIZER_VOCAB_ID {
+                        return None;
+                    }
                     max_id = max_id.max(id32);
                     pairs.push((id32, tok.clone()));
                 }

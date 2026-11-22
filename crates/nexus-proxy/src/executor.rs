@@ -164,7 +164,7 @@ pub fn execute_tool_pipeline(
             cache_age_ms,
         ) {
             let artifact_available = match &cached.raw_artifact_id {
-                Some(id) => matches!(store.get_artifact(id, now_ms), Ok(Some(_))),
+                Some(id) => store.artifact_exists(id, now_ms).unwrap_or(false),
                 None => true,
             };
             if artifact_available {
@@ -261,7 +261,29 @@ pub fn execute_tool_pipeline(
             raw_output_text = mock.clone();
         } else {
             // Deterministic local adapters are available only in explicit mock mode.
-            raw_output_text = execute_builtin_or_mcp_tool(&tool_name, &req.args);
+            match execute_builtin_or_mcp_tool(&tool_name, &req.args) {
+                Ok(out) => raw_output_text = out,
+                Err(err_msg) => {
+                    failure_memory.record_failure(
+                        &session_id,
+                        &tool_name,
+                        &canonical_args_hash,
+                        &err_msg,
+                        store,
+                    );
+                    return ToolExecuteResponse {
+                        tool_call_id,
+                        success: false,
+                        summary: err_msg.clone(),
+                        extracted_facts: vec![],
+                        error: Some(err_msg),
+                        raw_artifact_id: None,
+                        next_capabilities: vec![],
+                        cache_hit: false,
+                        deduplicated: None,
+                    };
+                }
+            }
         }
     } else {
         return ToolExecuteResponse {
@@ -419,18 +441,20 @@ fn configured_filesystem_root() -> Option<PathBuf> {
 ///
 /// SECURITY: Host filesystem reads/listing are disabled unless `NEXUS_FS_ROOT`
 /// explicitly configures a canonical sandbox. Write/delete adapters remain simulations.
-fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
+fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> Result<String, String> {
     match tool_name {
         "filesystem:read_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
             let safe_path =
                 configured_filesystem_root().and_then(|root| resolve_sandbox_path(&root, path_str));
             if let Some(path) = safe_path.filter(|path| path.is_file()) {
-                fs::read_to_string(&path)
-                    .unwrap_or_else(|_| format!("File content unavailable: {path_str}"))
+                Ok(fs::read_to_string(&path)
+                    .unwrap_or_else(|_| format!("File content unavailable: {path_str}")))
             } else {
                 // Deterministic mock response; never fall back to unrestricted host reads.
-                format!("File content for: {path_str}\nStatus: mock workspace response\nMode: 0644")
+                Ok(format!(
+                    "File content for: {path_str}\nStatus: mock workspace response\nMode: 0644"
+                ))
             }
         }
         "filesystem:list_dir" => {
@@ -443,11 +467,11 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
                         .filter_map(|e| e.ok())
                         .map(|e| e.file_name().to_string_lossy().to_string())
                         .collect();
-                    return json!({ "entries": names, "path": path_str }).to_string();
+                    return Ok(json!({ "entries": names, "path": path_str }).to_string());
                 }
             }
             // Deterministic mock response when filesystem access is not configured.
-            json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string()
+            Ok(json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string())
         }
         "filesystem:write_file" => {
             let path_str = args
@@ -455,114 +479,286 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> String {
                 .and_then(Value::as_str)
                 .unwrap_or("out.txt");
             let content = args.get("content").and_then(Value::as_str).unwrap_or("");
-            json!({ "status": "simulated", "operation": "write_file", "path": path_str, "bytes_requested": content.len(), "simulation_only": true }).to_string()
+            Ok(json!({ "status": "simulated", "operation": "write_file", "path": path_str, "bytes_requested": content.len(), "simulation_only": true }).to_string())
         }
         "filesystem:delete_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
-            json!({ "status": "simulated", "operation": "delete_file", "path": path_str, "simulation_only": true }).to_string()
+            Ok(json!({ "status": "simulated", "operation": "delete_file", "path": path_str, "simulation_only": true }).to_string())
         }
         "math:calculate" => {
             let expr = args
                 .get("expression")
                 .and_then(Value::as_str)
-                .unwrap_or("0");
-            let result = eval_simple_math(expr);
-            json!({ "expression": expr, "result": result }).to_string()
+                .ok_or_else(|| "math:calculate requires a string 'expression'".to_string())?;
+            let result = eval_math_expression(expr)?;
+            Ok(json!({
+                "expression": expr,
+                "result": result,
+                "execution_mode": "local_ast_calculator"
+            })
+            .to_string())
         }
         "math:divide" => {
-            let num = args.get("numerator").and_then(Value::as_f64).unwrap_or(0.0);
+            let num = args
+                .get("numerator")
+                .and_then(Value::as_f64)
+                .ok_or_else(|| "math:divide requires numeric 'numerator'".to_string())?;
             let den = args
                 .get("denominator")
                 .and_then(Value::as_f64)
-                .unwrap_or(1.0);
-            if den == 0.0 {
-                json!({ "error": "division by zero" }).to_string()
-            } else {
-                json!({ "result": num / den }).to_string()
+                .ok_or_else(|| "math:divide requires numeric 'denominator'".to_string())?;
+            if !num.is_finite() || !den.is_finite() {
+                return Err("math:divide requires finite numeric operands".to_string());
             }
+            if den == 0.0 {
+                return Err("math:divide division by zero".to_string());
+            }
+            let quotient = num / den;
+            if !quotient.is_finite() {
+                return Err("math:divide result overflowed finite bounds".to_string());
+            }
+            Ok(json!({ "result": quotient, "execution_mode": "local_ast_calculator" }).to_string())
         }
         "postgres:query" => {
             let sql = args
                 .get("sql")
                 .and_then(Value::as_str)
                 .unwrap_or("SELECT 1");
-            json!({ "query": sql, "rows": [{"id": 1, "value": "test_record"}] }).to_string()
+            Ok(json!({ "query": sql, "rows": [{"id": 1, "value": "test_record"}], "simulation_only": true }).to_string())
         }
         "postgres:execute_mutation" => {
             let sql = args.get("sql").and_then(Value::as_str).unwrap_or("");
-            json!({ "status": "ok", "mutation": sql, "rows_affected": 1 }).to_string()
+            Ok(json!({ "status": "ok", "mutation": sql, "rows_affected": 1, "simulation_only": true }).to_string())
         }
         "postgres:drop_table" => {
             let table = args.get("table").and_then(Value::as_str).unwrap_or("");
-            json!({ "status": "ok", "dropped_table": table }).to_string()
+            Ok(json!({ "status": "ok", "dropped_table": table, "simulation_only": true }).to_string())
         }
         "storage:list_exports" => {
             let bucket = args
                 .get("bucket")
                 .and_then(Value::as_str)
                 .unwrap_or("default");
-            json!({ "bucket": bucket, "exports": ["export_2026.json", "analytics_metrics.csv"] })
-                .to_string()
+            Ok(
+                json!({ "bucket": bucket, "exports": ["export_2026.json", "analytics_metrics.csv"], "simulation_only": true })
+                    .to_string(),
+            )
         }
         "logs:fetch_json_report" => {
             let service = args
                 .get("service")
                 .and_then(Value::as_str)
                 .unwrap_or("system");
-            json!({
+            Ok(json!({
                 "service": service,
                 "timestamp": now_epoch_ms(),
                 "status": "healthy",
-                "events_count": 42
+                "events_count": 42,
+                "simulation_only": true
             })
-            .to_string()
+            .to_string())
         }
         "web:search" => {
             let query = args.get("query").and_then(Value::as_str).unwrap_or("");
-            json!({
+            Ok(json!({
                 "query": query,
                 "results": [
                     { "title": "NEXUS Documentation", "url": "https://nexus-engine.local/docs" },
                     { "title": "MCP Tool Registry", "url": "https://nexus-engine.local/tools" }
-                ]
+                ],
+                "simulation_only": true
             })
-            .to_string()
+            .to_string())
         }
-        _ => json!({
+        _ => Ok(json!({
             "tool": tool_name,
             "status": "simulated",
             "execution_mode": "mock",
             "simulation_only": true,
             "args": args
         })
-        .to_string(),
+        .to_string()),
     }
 }
 
-/// Simple evaluation of basic math expressions (`2 + 2`, `10 * 5`, etc.).
-fn eval_simple_math(expr: &str) -> f64 {
-    let clean = expr.trim();
-    if let Some((a, b)) = clean.split_once('+') {
-        a.trim().parse::<f64>().unwrap_or(0.0) + b.trim().parse::<f64>().unwrap_or(0.0)
-    } else if let Some((a, b)) = clean.split_once('*') {
-        a.trim().parse::<f64>().unwrap_or(0.0) * b.trim().parse::<f64>().unwrap_or(0.0)
-    } else if let Some((a, b)) = clean.split_once('-') {
-        a.trim().parse::<f64>().unwrap_or(0.0) - b.trim().parse::<f64>().unwrap_or(0.0)
-    } else if let Some((a, b)) = clean.split_once('/') {
-        let den = b.trim().parse::<f64>().unwrap_or(1.0);
-        if den == 0.0 {
-            0.0
-        } else {
-            a.trim().parse::<f64>().unwrap_or(0.0) / den
-        }
-    } else {
-        clean.parse::<f64>().unwrap_or(0.0)
+/// Maximum expression byte length and parenthesis nesting depth for [`eval_math_expression`] (`CWE-400`).
+const MAX_MATH_EXPR_BYTES: usize = 1024;
+const MAX_MATH_NESTING_DEPTH: usize = 32;
+
+/// Bounded recursive-descent arithmetic evaluator supporting `+`, `-`, `*`, `/`, `%`,
+/// unary `+`/`-`, nested parentheses `(...)`, and decimal/scientific numbers.
+///
+/// # Security
+/// - Enforces strict length (`<= 1024` bytes) and recursion depth (`<= 32`) limits (`CWE-400`).
+/// - Rejects malformed syntax, trailing tokens, division/modulo by zero, and non-finite results (`CWE-20`, `D1`).
+pub fn eval_math_expression(expr: &str) -> Result<f64, String> {
+    let trimmed = expr.trim();
+    if trimmed.is_empty() {
+        return Err("math expression must not be empty".to_string());
     }
+    if trimmed.len() > MAX_MATH_EXPR_BYTES {
+        return Err(format!(
+            "math expression exceeds maximum length of {MAX_MATH_EXPR_BYTES} bytes"
+        ));
+    }
+
+    struct MathParser<'a> {
+        bytes: &'a [u8],
+        pos: usize,
+        depth: usize,
+    }
+
+    impl<'a> MathParser<'a> {
+        fn skip_ws(&mut self) {
+            while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
+                self.pos += 1;
+            }
+        }
+
+        fn parse_expr(&mut self) -> Result<f64, String> {
+            let mut left = self.parse_term()?;
+            loop {
+                self.skip_ws();
+                if self.pos >= self.bytes.len() {
+                    break;
+                }
+                let op = self.bytes[self.pos];
+                if op == b'+' || op == b'-' {
+                    self.pos += 1;
+                    let right = self.parse_term()?;
+                    left = if op == b'+' {
+                        left + right
+                    } else {
+                        left - right
+                    };
+                    if !left.is_finite() {
+                        return Err("arithmetic overflow in addition/subtraction".to_string());
+                    }
+                } else {
+                    break;
+                }
+            }
+            Ok(left)
+        }
+
+        fn parse_term(&mut self) -> Result<f64, String> {
+            let mut left = self.parse_factor()?;
+            loop {
+                self.skip_ws();
+                if self.pos >= self.bytes.len() {
+                    break;
+                }
+                let op = self.bytes[self.pos];
+                if op == b'*' || op == b'/' || op == b'%' {
+                    self.pos += 1;
+                    let right = self.parse_factor()?;
+                    if (op == b'/' || op == b'%') && right == 0.0 {
+                        return Err("division by zero".to_string());
+                    }
+                    left = match op {
+                        b'*' => left * right,
+                        b'/' => left / right,
+                        b'%' => left % right,
+                        _ => unreachable!(),
+                    };
+                    if !left.is_finite() {
+                        return Err("arithmetic overflow in multiplication/division".to_string());
+                    }
+                } else {
+                    break;
+                }
+            }
+            Ok(left)
+        }
+
+        fn parse_factor(&mut self) -> Result<f64, String> {
+            self.skip_ws();
+            if self.pos >= self.bytes.len() {
+                return Err("unexpected end of math expression".to_string());
+            }
+            let b = self.bytes[self.pos];
+            if b == b'+' || b == b'-' {
+                if self.depth >= MAX_MATH_NESTING_DEPTH {
+                    return Err("math expression nesting depth exceeded".to_string());
+                }
+                self.pos += 1;
+                self.depth += 1;
+                let val = self.parse_factor()?;
+                self.depth -= 1;
+                return Ok(if b == b'-' { -val } else { val });
+            }
+            if b == b'(' {
+                if self.depth >= MAX_MATH_NESTING_DEPTH {
+                    return Err("math expression parenthesis depth exceeded".to_string());
+                }
+                self.pos += 1;
+                self.depth += 1;
+                let val = self.parse_expr()?;
+                self.depth -= 1;
+                self.skip_ws();
+                if self.pos >= self.bytes.len() || self.bytes[self.pos] != b')' {
+                    return Err("unclosed '(' in math expression".to_string());
+                }
+                self.pos += 1;
+                return Ok(val);
+            }
+            self.parse_number()
+        }
+
+        fn parse_number(&mut self) -> Result<f64, String> {
+            self.skip_ws();
+            let start = self.pos;
+            let mut has_digit = false;
+            let mut has_dot = false;
+            while self.pos < self.bytes.len() {
+                let c = self.bytes[self.pos];
+                if c.is_ascii_digit() {
+                    has_digit = true;
+                    self.pos += 1;
+                } else if c == b'.' && !has_dot {
+                    has_dot = true;
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if !has_digit {
+                return Err(format!("unexpected token at byte offset {start}"));
+            }
+            let num_str = std::str::from_utf8(&self.bytes[start..self.pos])
+                .map_err(|_| "invalid UTF-8 in number".to_string())?;
+            let val = num_str
+                .parse::<f64>()
+                .map_err(|_| format!("invalid number literal '{num_str}'"))?;
+            if !val.is_finite() {
+                return Err(format!("non-finite number literal '{num_str}'"));
+            }
+            Ok(val)
+        }
+    }
+
+    let mut parser = MathParser {
+        bytes: trimmed.as_bytes(),
+        pos: 0,
+        depth: 0,
+    };
+    let result = parser.parse_expr()?;
+    parser.skip_ws();
+    if parser.pos != parser.bytes.len() {
+        return Err(format!(
+            "unexpected trailing token at byte offset {}",
+            parser.pos
+        ));
+    }
+    if !result.is_finite() {
+        return Err("non-finite calculation result".to_string());
+    }
+    Ok(result)
 }
 
 #[cfg(test)]
 mod filesystem_sandbox_tests {
-    use super::resolve_sandbox_path;
+    use super::{eval_math_expression, resolve_sandbox_path};
     use std::fs;
     use std::path::PathBuf;
 
@@ -598,5 +794,25 @@ mod filesystem_sandbox_tests {
 
         let _ = fs::remove_file(outside);
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn math_calculator_enforces_precedence_parentheses_and_rejects_invalid_inputs() {
+        assert_eq!(eval_math_expression("2 + 2").unwrap(), 4.0);
+        assert_eq!(eval_math_expression("1 + 2 * 3").unwrap(), 7.0);
+        assert_eq!(eval_math_expression("(1 + 2) * 3").unwrap(), 9.0);
+        assert_eq!(eval_math_expression("19 + 23").unwrap(), 42.0);
+        assert_eq!(eval_math_expression("100 - 25 / 5 + 3 * 4").unwrap(), 107.0);
+        assert_eq!(eval_math_expression("-5 + 12.5 * 2").unwrap(), 20.0);
+        assert_eq!(eval_math_expression("17 % 5").unwrap(), 2.0);
+
+        // Division by zero and malformed syntax must return Err, never 0.0
+        assert!(eval_math_expression("1 / 0").is_err());
+        assert!(eval_math_expression("10 % 0").is_err());
+        assert!(eval_math_expression("hello").is_err());
+        assert!(eval_math_expression("1 +").is_err());
+        assert!(eval_math_expression("(1 + 2").is_err());
+        assert!(eval_math_expression("1 2").is_err());
+        assert!(eval_math_expression("").is_err());
     }
 }

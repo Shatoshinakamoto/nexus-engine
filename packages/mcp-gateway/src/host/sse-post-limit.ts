@@ -1,6 +1,7 @@
 // Bound pending SSE message POSTs awaiting HTTP response headers. The MCP SDK's
 // JSON-RPC request timeout does not abort its original transport POST.
 // These limits do not prove that the upstream stopped processing a request.
+// @security NIST SP 800-53 SC-5 / SI-10, OWASP ASVS L2 V5.1, CWE-400 / CWE-770.
 
 export const MAX_PENDING_SSE_POSTS = 64;
 export const MAX_SSE_POST_HEADER_TIMEOUT_MS = 25_000;

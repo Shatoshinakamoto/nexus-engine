@@ -1,3 +1,4 @@
+// @security NIST SP 800-53 SI-10, OWASP ASVS L2 V5.1, CWE-20 / CWE-1333.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { compileToolArgumentValidator, ToolArgumentValidationError, UnsupportedToolSchemaError } from '../src/security/tool-argument-validator.js';

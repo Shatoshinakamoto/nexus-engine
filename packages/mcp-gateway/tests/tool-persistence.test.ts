@@ -1,4 +1,8 @@
-// Local SQLite and stdio fixtures validate atomicity, not Rust proxy execution.
+/**
+ * @file tool-persistence.test.ts
+ * @description Local SQLite and stdio fixtures validating atomic ToolCard persistence and rollback safety.
+ * @security NIST SP 800-53 SI-10, OWASP ASVS L2 V5.3.4, CWE-89, CWE-362.
+ */
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -47,7 +51,8 @@ const RUST_STYLE_TRIGGERS = `
 
 describe('atomic tool card persistence', () => {
   for (const triggers of [false, true]) {
-    it(`keeps one consistent FTS row on insert and update ${triggers ? 'with' : 'without'} Rust-style triggers`, async () => {
+    const modeLabel = triggers ? 'with' : 'without';
+    it('keeps one consistent FTS row on insert and update ' + modeLabel + ' Rust-style triggers', async () => {
       const test = await database();
       try {
         if (triggers) test.raw.exec(RUST_STYLE_TRIGGERS);

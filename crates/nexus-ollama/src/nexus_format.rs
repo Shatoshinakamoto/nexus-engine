@@ -368,6 +368,23 @@ pub struct NexusManifest {
 /// models never need to hold the entire binary payload in RAM, then writes the
 /// 64-byte header + JSON manifest + aligned payload to the output path. Final
 /// output publication is not atomic; callers must use a new path and handle failures.
+/// Atomic counter ensuring concurrent staging files in the same process never collide (`B3`).
+static STAGING_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn unique_staging_path(final_output: &Path, tag: &str) -> PathBuf {
+    let seq = STAGING_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let pid = std::process::id();
+    let stem = final_output
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("model.nexus");
+    let file_name = format!(".{stem}.{tag}.{pid}.{seq}.tmp");
+    match final_output.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.join(file_name),
+        _ => PathBuf::from(file_name),
+    }
+}
+
 pub struct NexusPayloadStaging {
     temp_path: PathBuf,
     writer: Option<BufWriter<File>>,
@@ -377,15 +394,18 @@ pub struct NexusPayloadStaging {
 }
 
 impl NexusPayloadStaging {
-    /// Creates a new staging file alongside `final_output`.
+    /// Creates a new uniquely-named exclusive staging file alongside `final_output` (`B3`).
     pub fn create(final_output: &Path) -> Result<Self> {
         if let Some(parent) = final_output.parent() {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent)?;
             }
         }
-        let temp_path = final_output.with_extension("nexus.payload.tmp");
-        let file = File::create(&temp_path)?;
+        let temp_path = unique_staging_path(final_output, "payload");
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp_path)?;
         Ok(Self {
             temp_path,
             writer: Some(BufWriter::new(file)),
@@ -449,8 +469,9 @@ impl NexusPayloadStaging {
     }
 
     /// Finalizes the `.nexus` v1 binary file by writing the 64-byte header,
-    /// JSON manifest, 64-byte padding, and streaming the staged payload bytes,
-    /// then removes the temporary staging file.
+    /// JSON manifest, 64-byte padding, and streaming the staged payload bytes
+    /// into a sibling staging file, flushing/syncing it, and atomically renaming
+    /// it to `final_output` (`B3`).
     pub fn finalize(
         mut self,
         final_output: &Path,
@@ -508,27 +529,48 @@ impl NexusPayloadStaging {
             manifest_sha256: digest,
         };
 
-        let out_file = File::create(final_output)?;
-        let mut out = BufWriter::new(out_file);
-        out.write_all(&header.to_bytes())?;
-        out.write_all(&manifest_bytes)?;
-        if pad > 0 {
-            let zeros = [0u8; NEXUS_ALIGNMENT];
-            out.write_all(&zeros[..pad as usize])?;
+        // Write complete container to an exclusive sibling staging file first (B3).
+        let final_temp = unique_staging_path(final_output, "final");
+        let write_result = (|| -> Result<()> {
+            let out_file = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&final_temp)?;
+            let mut out = BufWriter::new(out_file);
+            out.write_all(&header.to_bytes())?;
+            out.write_all(&manifest_bytes)?;
+            if pad > 0 {
+                let zeros = [0u8; NEXUS_ALIGNMENT];
+                out.write_all(&zeros[..pad as usize])?;
+            }
+
+            let mut staged = File::open(&self.temp_path)?;
+            let mut copy_buf = vec![0u8; 256 * 1024];
+            loop {
+                let n = staged.read(&mut copy_buf)?;
+                if n == 0 {
+                    break;
+                }
+                out.write_all(&copy_buf[..n])?;
+            }
+            out.flush()?;
+            let inner_file = out
+                .into_inner()
+                .map_err(|e| Error::Io(e.into_error()))?;
+            inner_file.sync_all()?;
+            Ok(())
+        })();
+
+        let _ = fs::remove_file(&self.temp_path);
+        if let Err(err) = write_result {
+            let _ = fs::remove_file(&final_temp);
+            return Err(err);
         }
 
-        let mut staged = File::open(&self.temp_path)?;
-        let mut copy_buf = vec![0u8; 256 * 1024];
-        loop {
-            let n = staged.read(&mut copy_buf)?;
-            if n == 0 {
-                break;
-            }
-            out.write_all(&copy_buf[..n])?;
+        if let Err(err) = fs::rename(&final_temp, final_output) {
+            let _ = fs::remove_file(&final_temp);
+            return Err(Error::Io(err));
         }
-        out.flush()?;
-        drop(staged);
-        let _ = fs::remove_file(&self.temp_path);
 
         Ok(header)
     }
@@ -564,7 +606,7 @@ impl NexusFile {
     /// # Security
     /// - FIPS 180-4 / NIST SC-13: Verifies SHA-256 digest of the JSON manifest against header.
     /// - CWE-125 / CWE-190 / CWE-400: Validates header bounds, manifest length,
-    ///   payload range, and every tensor's `[byte_offset..byte_offset+byte_len]`.
+    ///   payload range, non-overlapping tensor slices (`B7`), and every tensor's `[byte_offset..byte_offset+byte_len]`.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path_buf = path.as_ref().to_path_buf();
         let file = File::open(&path_buf)?;
@@ -616,8 +658,9 @@ impl NexusFile {
             )));
         }
 
-        // SECURITY: Validate every tensor entry fits within payload bounds (CWE-125, CWE-190).
+        // SECURITY: Validate every tensor entry fits within payload bounds and intervals do not overlap (CWE-125, CWE-190, B7).
         let mut tensor_index = HashMap::with_capacity(manifest.tensors.len());
+        let mut intervals: Vec<(u64, u64, &str)> = Vec::with_capacity(manifest.tensors.len());
         for (i, t) in manifest.tensors.iter().enumerate() {
             let t_end = t
                 .byte_offset
@@ -640,6 +683,19 @@ impl NexusFile {
             }
             if tensor_index.insert(t.name.clone(), i).is_some() {
                 return fmt_err(format!("duplicate .nexus tensor name '{}'", t.name));
+            }
+            if t.byte_len > 0 {
+                intervals.push((t.byte_offset, t_end, t.name.as_str()));
+            }
+        }
+        intervals.sort_unstable_by_key(|&(start, end, _)| (start, end));
+        for pair in intervals.windows(2) {
+            let (_, prev_end, prev_name) = pair[0];
+            let (next_start, _, next_name) = pair[1];
+            if next_start < prev_end {
+                return fmt_err(format!(
+                    "overlapping .nexus tensor payload ranges between '{prev_name}' and '{next_name}'"
+                ));
             }
         }
 

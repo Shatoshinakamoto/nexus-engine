@@ -20,7 +20,10 @@ memory, controlled repair and model-retention research. The [relational
 reasoning frontier](./nexus-relational-reasoning-frontier.md) explores a
 model-native working state and compares it to simpler host-ledger baselines.
 The [intent-to-outcome frontier](./nexus-intent-to-outcome-frontier.md) explores
-trainable requirement tracking and verifiable task outcomes.
+trainable requirement tracking and verifiable task outcomes, and the
+[Fourth Model Mode & Next-Gen Container Format brainstorm](./fourth-mode-and-nextgen-format-brainstorm.md)
+compares a maintained `SafeTensors-NX` fork against a purpose-built `.nxm` v2
+cognitive container alongside model-level capabilities beyond text generation.
 
 ---
 

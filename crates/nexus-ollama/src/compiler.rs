@@ -163,12 +163,33 @@ fn ollama_stop_sequences(parameters: Option<&serde_json::Value>) -> Result<Vec<S
     Ok(stops)
 }
 
+/// Rejects compilation when `output` resolves to the same existing file as `input` (`B3`, `CWE-73`).
+fn reject_input_output_alias(input: &Path, output: &Path) -> Result<()> {
+    if input == output {
+        return Err(Error::Security(format!(
+            "output path '{}' must not alias input path",
+            output.display()
+        )));
+    }
+    if let (Ok(canon_in), Ok(canon_out)) = (input.canonicalize(), output.canonicalize()) {
+        if canon_in == canon_out {
+            return Err(Error::Security(format!(
+                "output path '{}' resolves to the same file as input '{}'",
+                output.display(),
+                input.display()
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Compiles a standalone `.gguf` file into `.nexus` v1.
 pub fn compile_gguf(
     gguf_path: &Path,
     output: &Path,
     opts: &CompileOptions,
 ) -> Result<NexusManifest> {
+    reject_input_output_alias(gguf_path, output)?;
     let gguf = GgufFile::open(gguf_path)?;
     let origin = gguf_path
         .file_name()
@@ -190,6 +211,7 @@ pub fn compile_safetensors(
     output: &Path,
     opts: &CompileOptions,
 ) -> Result<NexusManifest> {
+    reject_input_output_alias(st_path, output)?;
     let st = SafetensorsModel::open(st_path)?;
     let (architecture, layers) = classify_safetensors(&st)?;
     let tokenizer = st

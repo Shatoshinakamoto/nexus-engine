@@ -213,12 +213,19 @@ impl Verifier {
         Ok(())
     }
 
-    /// Validates arguments against an MCP tool's JSON Schema string.
+    /// Validates arguments against an MCP tool's JSON Schema string (`D2`, `CWE-20`, `CWE-400`).
+    ///
+    /// Supports recursive object/array validation, `required`, `type` (including type arrays),
+    /// `additionalProperties`, `enum`, `const`, numeric bounds (`minimum`, `maximum`,
+    /// `exclusiveMinimum`, `exclusiveMaximum`), string length bounds (`minLength`, `maxLength`),
+    /// and array bounds (`items`, `minItems`, `maxItems`) up to [`MAX_SCHEMA_VALIDATION_DEPTH`].
     pub fn validate_args_against_schema(
         &self,
         args: &Value,
         schema_json: &str,
     ) -> Result<(), ProxyError> {
+        const MAX_SCHEMA_VALIDATION_DEPTH: usize = 16;
+
         let schema: Value = serde_json::from_str(schema_json)
             .map_err(|e| ProxyError::Validation(format!("Invalid tool card JSON Schema: {e}")))?;
 
@@ -229,52 +236,222 @@ impl Verifier {
             &schema
         };
 
-        // 1. Check required parameters
-        if let Some(required) = root.get("required").and_then(Value::as_array) {
-            let args_obj = args.as_object().ok_or_else(|| {
-                ProxyError::Validation("Tool arguments must be a JSON object".to_string())
-            })?;
+        // Tool invocation arguments at root must always be a JSON object when properties/required
+        // are defined or when root type is not explicitly declared otherwise.
+        if !args.is_object()
+            && (root.get("type").and_then(Value::as_str) == Some("object")
+                || root.get("properties").is_some()
+                || root.get("required").is_some())
+        {
+            return Err(ProxyError::Validation(
+                "Tool arguments must be a JSON object".to_string(),
+            ));
+        }
 
-            for req in required {
-                if let Some(req_field) = req.as_str() {
-                    if !args_obj.contains_key(req_field) || args_obj[req_field].is_null() {
+        fn value_matches_type(val: &Value, expected_type: &str) -> Result<bool, ProxyError> {
+            match expected_type {
+                "string" => Ok(val.is_string()),
+                "number" => Ok(val.is_number()),
+                "integer" => Ok(val.is_i64() || val.is_u64()),
+                "boolean" => Ok(val.is_boolean()),
+                "array" => Ok(val.is_array()),
+                "object" => Ok(val.is_object()),
+                "null" => Ok(val.is_null()),
+                other => Err(ProxyError::Validation(format!(
+                    "Unsupported JSON Schema type '{other}'"
+                ))),
+            }
+        }
+
+        fn validate_node(
+            val: &Value,
+            spec: &Value,
+            path: &str,
+            depth: usize,
+        ) -> Result<(), ProxyError> {
+            if depth > MAX_SCHEMA_VALIDATION_DEPTH {
+                return Err(ProxyError::Validation(format!(
+                    "JSON Schema validation recursion limit ({MAX_SCHEMA_VALIDATION_DEPTH}) exceeded at '{path}'"
+                )));
+            }
+            let Some(spec_obj) = spec.as_object() else {
+                return Ok(());
+            };
+
+            // Reject external/remote $ref (CWE-918 / D2)
+            if let Some(ref_val) = spec_obj.get("$ref") {
+                return Err(ProxyError::Validation(format!(
+                    "Unsupported JSON Schema $ref ({ref_val}) at '{path}'"
+                )));
+            }
+
+            // 1. Check `type` (single string or union array of strings)
+            if let Some(type_val) = spec_obj.get("type") {
+                if let Some(expected_type) = type_val.as_str() {
+                    if !value_matches_type(val, expected_type)? {
                         return Err(ProxyError::Validation(format!(
-                            "Missing required argument: '{req_field}'"
+                            "Argument '{path}' type mismatch: expected '{expected_type}', got {}",
+                            json_type_name(val)
+                        )));
+                    }
+                } else if let Some(type_arr) = type_val.as_array() {
+                    let mut any_match = false;
+                    for t in type_arr {
+                        let Some(ts) = t.as_str() else {
+                            return Err(ProxyError::Validation(format!(
+                                "Invalid type union entry at '{path}'"
+                            )));
+                        };
+                        if value_matches_type(val, ts)? {
+                            any_match = true;
+                            break;
+                        }
+                    }
+                    if !any_match {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' type mismatch: got {}",
+                            json_type_name(val)
                         )));
                     }
                 }
             }
-        }
 
-        // 2. Check property types if properties object is declared
-        if let (Some(props), Some(args_obj)) = (
-            root.get("properties").and_then(Value::as_object),
-            args.as_object(),
-        ) {
-            for (prop_name, prop_val) in args_obj {
-                if let Some(expected_spec) = props.get(prop_name).and_then(Value::as_object) {
-                    if let Some(expected_type) = expected_spec.get("type").and_then(Value::as_str) {
-                        let matches = match expected_type {
-                            "string" => prop_val.is_string(),
-                            "number" => prop_val.is_number(),
-                            "integer" => prop_val.is_i64() || prop_val.is_u64(),
-                            "boolean" => prop_val.is_boolean(),
-                            "array" => prop_val.is_array(),
-                            "object" => prop_val.is_object(),
-                            _ => true,
-                        };
-                        if !matches {
-                            return Err(ProxyError::Validation(format!(
-                                "Argument '{prop_name}' type mismatch: expected '{expected_type}', got {}",
-                                json_type_name(prop_val)
-                            )));
-                        }
+            // 2. Check `const` and `enum`
+            if let Some(const_val) = spec_obj.get("const") {
+                if val != const_val {
+                    return Err(ProxyError::Validation(format!(
+                        "Argument '{path}' must equal const {const_val}"
+                    )));
+                }
+            }
+            if let Some(enum_arr) = spec_obj.get("enum").and_then(Value::as_array) {
+                if !enum_arr.contains(val) {
+                    return Err(ProxyError::Validation(format!(
+                        "Argument '{path}' value is not in allowed enum list"
+                    )));
+                }
+            }
+
+            // 3. String constraints (`minLength`, `maxLength`)
+            if let Some(s) = val.as_str() {
+                let char_len = s.chars().count();
+                if let Some(min_len) = spec_obj.get("minLength").and_then(Value::as_u64) {
+                    if (char_len as u64) < min_len {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' length {char_len} is less than minLength {min_len}"
+                        )));
+                    }
+                }
+                if let Some(max_len) = spec_obj.get("maxLength").and_then(Value::as_u64) {
+                    if (char_len as u64) > max_len {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' length {char_len} exceeds maxLength {max_len}"
+                        )));
                     }
                 }
             }
+
+            // 4. Numeric constraints (`minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`)
+            if let Some(num) = val.as_f64() {
+                if let Some(min_v) = spec_obj.get("minimum").and_then(Value::as_f64) {
+                    if num < min_v {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' value {num} is less than minimum {min_v}"
+                        )));
+                    }
+                }
+                if let Some(max_v) = spec_obj.get("maximum").and_then(Value::as_f64) {
+                    if num > max_v {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' value {num} exceeds maximum {max_v}"
+                        )));
+                    }
+                }
+                if let Some(ex_min) = spec_obj.get("exclusiveMinimum").and_then(Value::as_f64) {
+                    if num <= ex_min {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' value {num} must be > exclusiveMinimum {ex_min}"
+                        )));
+                    }
+                }
+                if let Some(ex_max) = spec_obj.get("exclusiveMaximum").and_then(Value::as_f64) {
+                    if num >= ex_max {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' value {num} must be < exclusiveMaximum {ex_max}"
+                        )));
+                    }
+                }
+            }
+
+            // 5. Array constraints (`minItems`, `maxItems`, `items`)
+            if let Some(arr) = val.as_array() {
+                if let Some(min_items) = spec_obj.get("minItems").and_then(Value::as_u64) {
+                    if (arr.len() as u64) < min_items {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' has {} items, minimum is {min_items}",
+                            arr.len()
+                        )));
+                    }
+                }
+                if let Some(max_items) = spec_obj.get("maxItems").and_then(Value::as_u64) {
+                    if (arr.len() as u64) > max_items {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' has {} items, maximum is {max_items}",
+                            arr.len()
+                        )));
+                    }
+                }
+                if let Some(items_spec) = spec_obj.get("items") {
+                    for (idx, item) in arr.iter().enumerate() {
+                        let item_path = format!("{path}[{idx}]");
+                        validate_node(item, items_spec, &item_path, depth + 1)?;
+                    }
+                }
+            }
+
+            // 6. Object constraints (`required`, `properties`, `additionalProperties`)
+            if let Some(obj) = val.as_object() {
+                if let Some(required) = spec_obj.get("required").and_then(Value::as_array) {
+                    for req in required {
+                        if let Some(req_field) = req.as_str() {
+                            if !obj.contains_key(req_field) || obj[req_field].is_null() {
+                                return Err(ProxyError::Validation(format!(
+                                    "Missing required argument: '{req_field}'"
+                                )));
+                            }
+                        }
+                    }
+                }
+
+                let props = spec_obj.get("properties").and_then(Value::as_object);
+                let disallow_additional =
+                    spec_obj.get("additionalProperties").and_then(Value::as_bool) == Some(false);
+                let additional_schema = spec_obj
+                    .get("additionalProperties")
+                    .filter(|v| v.is_object());
+
+                for (prop_name, prop_val) in obj {
+                    let child_path = if path == "$" {
+                        prop_name.clone()
+                    } else {
+                        format!("{path}.{prop_name}")
+                    };
+                    if let Some(expected_spec) = props.and_then(|p| p.get(prop_name)) {
+                        validate_node(prop_val, expected_spec, &child_path, depth + 1)?;
+                    } else if disallow_additional {
+                        return Err(ProxyError::Validation(format!(
+                            "Unexpected additional argument: '{child_path}'"
+                        )));
+                    } else if let Some(add_spec) = additional_schema {
+                        validate_node(prop_val, add_spec, &child_path, depth + 1)?;
+                    }
+                }
+            }
+
+            Ok(())
         }
 
-        Ok(())
+        validate_node(args, root, "$", 0)
     }
 
     /// Validates `task.update` arguments and provenance existence in SQLite.
@@ -326,10 +503,7 @@ impl Verifier {
                 .map(|d| d.as_millis() as i64)
                 .unwrap_or(0);
 
-            let artifact_exists = store
-                .get_artifact(prov_id, now_ms)
-                .map(|a| a.is_some())
-                .unwrap_or(false);
+            let artifact_exists = store.artifact_exists(prov_id, now_ms).unwrap_or(false);
             let node_exists = store
                 .get_task_node(prov_id)
                 .map(|n| n.is_some())

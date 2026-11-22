@@ -24,7 +24,10 @@ truth or automatic improvement. The [relational reasoning frontier](docs/track2/
 explores model-native entity binding, time, uncertainty and compositional skills
 against simpler structured-ledger baselines. The [intent-to-outcome frontier](docs/track2/nexus-intent-to-outcome-frontier.md)
 adds trainable requirement tracking, evidence checks and honest task-completion
-reporting, with a controlled comparison against an ordinary checklist.
+reporting, with a controlled comparison against an ordinary checklist. The
+[Fourth Model Mode & Next-Gen Container Format brainstorm](docs/track2/fourth-mode-and-nextgen-format-brainstorm.md)
+evaluates a maintained `SafeTensors-NX` fork versus a purpose-built `.nxm` v2
+cognitive container and outlines model-native capabilities beyond text generation.
 
 ## North star
 

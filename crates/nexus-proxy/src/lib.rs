@@ -242,6 +242,87 @@ mod tests {
         assert!(verifier
             .validate_args_against_schema(&bad_type, &schema.to_string())
             .is_err());
+
+        // Deep nested schema, additionalProperties: false, enum, numeric & array bounds, and non-object root
+        let rich_schema = json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "filter"],
+            "properties": {
+                "mode": { "type": "string", "enum": ["fast", "accurate"] },
+                "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "tags": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "items": { "type": "string", "minLength": 2 }
+                },
+                "filter": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["prefix"],
+                    "properties": {
+                        "prefix": { "type": "string", "minLength": 1, "maxLength": 16 }
+                    }
+                }
+            }
+        });
+        let rich_schema_str = rich_schema.to_string();
+
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({
+                    "mode": "fast",
+                    "limit": 25,
+                    "tags": ["db", "sql"],
+                    "filter": { "prefix": "prod_" }
+                }),
+                &rich_schema_str
+            )
+            .is_ok());
+
+        // Non-object root rejected even if schema has no top-level required
+        assert!(verifier
+            .validate_args_against_schema(&json!(["not-an-object"]), & json!({"type": "object"}).to_string())
+            .is_err());
+
+        // Disallowed additional property rejected
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "mode": "fast", "filter": { "prefix": "a" }, "extra": true }),
+                &rich_schema_str
+            )
+            .is_err());
+
+        // Enum violation rejected
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "mode": "invalid_mode", "filter": { "prefix": "a" } }),
+                &rich_schema_str
+            )
+            .is_err());
+
+        // Numeric bound violation rejected
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "mode": "fast", "limit": 0, "filter": { "prefix": "a" } }),
+                &rich_schema_str
+            )
+            .is_err());
+
+        // Nested required or item constraint violation rejected
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "mode": "fast", "filter": {} }),
+                &rich_schema_str
+            )
+            .is_err());
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "mode": "fast", "tags": ["x"], "filter": { "prefix": "a" } }),
+                &rich_schema_str
+            )
+            .is_err());
     }
 
     #[test]

@@ -1,4 +1,5 @@
 // Studio browser-controller tests use a minimal DOM and fixture responses, not real models.
+// @security NIST SP 800-53 SI-10, OWASP ASVS L2 V5.1, CWE-20.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

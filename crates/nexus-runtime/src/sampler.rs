@@ -175,36 +175,39 @@ impl Sampler {
             }
         }
 
+        // Verify at least one candidate logit is finite after penalty application (B13).
+        let mut max_logit = f32::NEG_INFINITY;
+        let mut max_idx = 0usize;
+        let mut any_finite = false;
+        for (i, &v) in adjusted.iter().enumerate() {
+            if v.is_finite() {
+                any_finite = true;
+                if v > max_logit {
+                    max_logit = v;
+                    max_idx = i;
+                }
+            }
+        }
+        if !any_finite {
+            return Err(RuntimeError::InvalidInput(
+                "cannot sample when all logits are non-finite".into(),
+            ));
+        }
+
         // 2. Greedy argmax when temperature == 0.0 (deterministic tie-break by lowest index).
         if params.temperature <= 0.0 {
-            let mut best_idx = 0usize;
-            let mut best_val = f32::NEG_INFINITY;
-            for (i, &v) in adjusted.iter().enumerate() {
-                if v > best_val {
-                    best_val = v;
-                    best_idx = i;
-                }
-            }
-            return Ok(best_idx as u32);
+            return Ok(max_idx as u32);
         }
 
-        // 3. Temperature scaling + numerically stable softmax.
-        let inv_temp = 1.0 / params.temperature;
-        let mut max_logit = f32::NEG_INFINITY;
-        for v in &mut adjusted {
-            if v.is_finite() {
-                *v *= inv_temp;
-                if *v > max_logit {
-                    max_logit = *v;
-                }
-            }
-        }
-
+        // 3. Numerically stable temperature-scaled softmax in f64 (subtract max_logit BEFORE
+        // dividing by temperature so small positive temperatures never overflow f32 to +Inf).
+        let temp_f64 = params.temperature as f64;
+        let max_f64 = max_logit as f64;
         let mut candidates: Vec<(u32, f64)> = Vec::with_capacity(adjusted.len());
         let mut sum_exp = 0.0f64;
         for (i, &v) in adjusted.iter().enumerate() {
-            let p = if v.is_finite() && max_logit.is_finite() {
-                ((v - max_logit) as f64).exp()
+            let p = if v.is_finite() {
+                (((v as f64) - max_f64) / temp_f64).exp()
             } else {
                 0.0
             };
@@ -213,7 +216,9 @@ impl Sampler {
         }
 
         if sum_exp <= 0.0 || !sum_exp.is_finite() {
-            return Ok(0);
+            return Err(RuntimeError::InvalidInput(
+                "softmax probability mass collapsed to non-positive or non-finite sum".into(),
+            ));
         }
         let inv_sum = 1.0 / sum_exp;
         for (_, p) in &mut candidates {
@@ -368,5 +373,33 @@ mod tests {
             ..GenParams::default()
         };
         assert!(params.validate().is_err());
+    }
+
+    #[test]
+    fn test_sampler_rejects_all_non_finite_and_handles_tiny_temperature() {
+        let mut s = Sampler::new(42);
+        let bad_logits = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY];
+
+        let greedy = GenParams {
+            temperature: 0.0,
+            ..GenParams::default()
+        };
+        assert!(s.sample(&bad_logits, &[], &greedy).is_err());
+
+        let stochastic = GenParams {
+            temperature: 0.7,
+            ..GenParams::default()
+        };
+        assert!(s.sample(&bad_logits, &[], &stochastic).is_err());
+
+        // Extreme tiny positive temperature (1e-35) must not overflow f32 logits to +Inf
+        let tiny_temp = GenParams {
+            temperature: 1e-35,
+            top_k: 4,
+            top_p: 1.0,
+            ..GenParams::default()
+        };
+        let valid_logits = [1.0f32, 5.0, 12.0, 3.0];
+        assert_eq!(s.sample(&valid_logits, &[], &tiny_temp).unwrap(), 2);
     }
 }

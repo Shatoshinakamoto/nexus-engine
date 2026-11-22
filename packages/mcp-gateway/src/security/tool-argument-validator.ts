@@ -1,6 +1,7 @@
 // Bounded, fail-closed MCP input-schema compilation and argument validation.
 // The accepted profile is intentionally narrower than the JSON Schema standard.
 // No remote schemas are fetched; regexes use RE2 rather than Node's backtracking engine.
+// @security NIST SP 800-53 SI-10, OWASP ASVS L2 V5.1, CWE-20 / CWE-400 / CWE-1333.
 
 import { Ajv as AjvDraft7 } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';

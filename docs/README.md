@@ -31,6 +31,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/nexus-anti-degradation-and-repair.md`](./track2/nexus-anti-degradation-and-repair.md) | Proposed duplicate/feedback-loop defenses, failure memory, controlled repair and model-retention experiments. |
 | [`docs/track2/nexus-relational-reasoning-frontier.md`](./track2/nexus-relational-reasoning-frontier.md) | Model-native entity, relation and temporal reasoning research with a controlled baseline comparison. |
 | [`docs/track2/nexus-intent-to-outcome-frontier.md`](./track2/nexus-intent-to-outcome-frontier.md) | Proposed task contracts, model-native requirement tracking and honest outcome verification. |
+| [`docs/track2/fourth-mode-and-nextgen-format-brainstorm.md`](./track2/fourth-mode-and-nextgen-format-brainstorm.md) | Fourth Model Mode & Next-Gen Container architecture brainstorm: `SafeTensors-NX` maintained fork vs. `.nxm` v2 8-segment cognitive container and model capabilities beyond text generation. |
 | [`Brainstormed.md`](../Brainstormed.md) | Living research notebook for model efficiency, memory, specialist agents, tools, vision and continual improvement. |
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered release runbook: validation → build → tiers → CI → container → close-out; includes the Windows 11 log bundle. |
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |

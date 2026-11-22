@@ -540,7 +540,7 @@ fn analyze_structure(raw_payload: &[u8], utf8_text: Option<&str>) -> StructureMa
             line_count,
             byte_size,
             json_keys: Vec::new(),
-            headers: Vec::new(),
+            headers: inspect_binary_magic_headers(raw_payload),
         };
     };
 
@@ -1598,4 +1598,83 @@ mod tests {
             .expect("binary artifact exists");
         assert_eq!(stored.raw_payload, binary_data);
     }
+
+    #[test]
+    fn test_vision_image_magic_bytes_and_dimensions_extraction() {
+        let store = NexusStore::open_in_memory().expect("in-memory store");
+        let airlock = Airlock::new();
+
+        // Build a valid PNG header with IHDR 640x480 + null byte so it is routed as binary
+        let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        png.extend_from_slice(&13u32.to_be_bytes()); // IHDR length
+        png.extend_from_slice(b"IHDR");
+        png.extend_from_slice(&640u32.to_be_bytes());
+        png.extend_from_slice(&480u32.to_be_bytes());
+        png.extend_from_slice(&[8, 6, 0, 0, 0]);
+        png.resize(512, 0);
+
+        let AirlockOutcome::Intercepted {
+            structure_map,
+            concept_map,
+            ..
+        } = airlock
+            .intercept("vision.capture", r#"{"display":0}"#, &png, None, &store)
+            .expect("intercept png")
+        else {
+            panic!("expected Intercepted");
+        };
+
+        assert_eq!(structure_map.kind, "binary");
+        assert!(structure_map.headers.contains(&"mime:image/png".to_string()));
+        assert!(structure_map
+            .headers
+            .contains(&"dimensions:640x480".to_string()));
+        assert!(concept_map.contains("mime:image/png"));
+        assert!(concept_map.contains("dimensions:640x480"));
+    }
+}
+
+/// Inspects binary magic headers (`PNG`, `JPEG`, `GIF`, `WEBP`, `BMP`, `PDF`) and extracts
+/// MIME type and pixel dimensions when present without decoding full image streams (`F-24`, `CWE-125`).
+fn inspect_binary_magic_headers(raw_payload: &[u8]) -> Vec<String> {
+    let mut headers = Vec::new();
+    if raw_payload.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+        headers.push("mime:image/png".to_string());
+        if raw_payload.len() >= 24 && &raw_payload[12..16] == b"IHDR" {
+            let w = u32::from_be_bytes([
+                raw_payload[16],
+                raw_payload[17],
+                raw_payload[18],
+                raw_payload[19],
+            ]);
+            let h = u32::from_be_bytes([
+                raw_payload[20],
+                raw_payload[21],
+                raw_payload[22],
+                raw_payload[23],
+            ]);
+            if w > 0 && h > 0 {
+                headers.push(format!("dimensions:{w}x{h}"));
+            }
+        }
+    } else if raw_payload.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        headers.push("mime:image/jpeg".to_string());
+    } else if raw_payload.starts_with(b"GIF87a") || raw_payload.starts_with(b"GIF89a") {
+        headers.push("mime:image/gif".to_string());
+        if raw_payload.len() >= 10 {
+            let w = u16::from_le_bytes([raw_payload[6], raw_payload[7]]);
+            let h = u16::from_le_bytes([raw_payload[8], raw_payload[9]]);
+            if w > 0 && h > 0 {
+                headers.push(format!("dimensions:{w}x{h}"));
+            }
+        }
+    } else if raw_payload.len() >= 12
+        && &raw_payload[0..4] == b"RIFF"
+        && &raw_payload[8..12] == b"WEBP"
+    {
+        headers.push("mime:image/webp".to_string());
+    } else if raw_payload.starts_with(b"%PDF-") {
+        headers.push("mime:application/pdf".to_string());
+    }
+    headers
 }

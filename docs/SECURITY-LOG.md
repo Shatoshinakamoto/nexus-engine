@@ -4,6 +4,21 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-21 — Recursive Schema Verification, Bounded Math AST, Atomic `.nexus` Publication & Tensor Overlap Hardening
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (Improper Input Validation), CWE-125 (Out-of-bounds Read), CWE-362 (Concurrent Execution using Shared Resource / TOCTOU), CWE-400 (Uncontrolled Resource Consumption), CWE-674 (Uncontrolled Recursion), CWE-682 (Incorrect Calculation).
+- **Severity:** Medium/High-Risk Prevention
+- **Affected:** `crates/nexus-proxy/src/{executor.rs,verifier.rs,lib.rs}`, `crates/nexus-store/src/lib.rs`, `crates/nexus-airlock/src/lib.rs`, `crates/nexus-runtime/src/sampler.rs`, `crates/nexus-ollama/src/{nexus_format.rs,safetensors.rs,compiler.rs}`.
+- **What changed:**
+  1. Replaced the flat top-level schema check in `Verifier::validate_args_against_schema` with a depth-bounded (`MAX_SCHEMA_VALIDATION_DEPTH = 16`) recursive validator enforcing root object type, nested objects, arrays (`items`, `minItems`, `maxItems`), `additionalProperties`, `enum`/`const`, string length bounds, numeric bounds, and fail-closed `$ref` rejection.
+  2. Replaced `eval_simple_math` with a depth-bounded (`MAX_MATH_AST_DEPTH = 32`, `MAX_MATH_EXPR_LEN = 1024`) recursive-descent arithmetic evaluator (`eval_math_expression`) that enforces operator precedence, parentheses, finite-number checks, and division-by-zero rejection.
+  3. Added `NexusStore::artifact_exists` so provenance and readonly cache checks validate artifact presence and TTL without allocating multi-megabyte `raw_payload` BLOBs.
+  4. Hardened `.nexus` and `.safetensors` compilers/loaders with input-output path alias checks (`reject_input_output_alias`), exclusive PID+counter temporary staging (`create_new(true)`), atomic sibling temp file + `sync_all()` + `fs::rename` finalization, sorted tensor interval overlap detection, `MAX_TOKENIZER_VOCAB_ID` (`1_048_576`) allocation cap, and finite/shifted-logit sampler validation.
+- **Why it is secure now:** Prevents nested schema bypasses, silent miscalculations, BLOB memory amplification during verification, concurrent staging collisions, partial output corruption on crash, crafted overlapping tensor spans, and unbounded vocabulary vector allocations.
+- **Verification:** `cargo test --workspace` and `python3 scripts/coverage-audit.py --check`.
+
+---
+
 ## 2026-11-19 — JavaScript Dependency Audit Remediation (MCP Gateway)
 - **Type:** dependency hardening
 - **CVE / CWE / advisory:** GHSA-mrhx-c7xc-m3w5 (Zod unbounded issue accumulation / resource exhaustion); vulnerable, unused Vitest development dependency tree (including `tinypool` RCE advisories).
