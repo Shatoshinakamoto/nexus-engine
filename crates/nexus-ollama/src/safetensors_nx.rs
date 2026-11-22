@@ -751,6 +751,387 @@ impl CellAllocationTable {
     }
 }
 
+// =============================================================================
+// .nxm (.nexus v2) 8-Segment Page-Aligned Cognitive Container (CAP-007, CAP-028)
+// =============================================================================
+
+/// Magic bytes for the `.nxm` (`.nexus` v2) 8-Segment Cognitive Container (`CAP-007`).
+pub const NXM_V2_MAGIC: [u8; 8] = *b"NXM\x00\x02\x00\x00\x00";
+
+/// 8-Segment Cognitive Container descriptor (`SEG 0` through `SEG 7`, `CAP-007`, `CAP-028`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NxmV2Container {
+    pub seg0_superblock_json: String,
+    pub seg1_execution_dag_json: String,
+    pub seg2_tiled_weights: Vec<u8>,
+    pub seg3_ssm_state_templates: Vec<u8>,
+    pub seg4_spatial_engram_index: Vec<u8>,
+    pub seg5_verifier_grammar_contracts: Vec<u8>,
+    pub seg6_multimodal_codecs: Vec<u8>,
+    pub seg7_cow_episodic_adapter_ring: Vec<u8>,
+    pub encrypted_segments_mask: u8,
+    pub global_merkle_root: [u8; 32],
+}
+
+impl NxmV2Container {
+    /// Serializes all 8 segments into a 4096-byte page-aligned `.nxm` v2 binary image (`CAP-007`).
+    pub fn to_page_aligned_bytes(&self) -> Result<Vec<u8>> {
+        let segments: [&[u8]; 8] = [
+            self.seg0_superblock_json.as_bytes(),
+            self.seg1_execution_dag_json.as_bytes(),
+            &self.seg2_tiled_weights,
+            &self.seg3_ssm_state_templates,
+            &self.seg4_spatial_engram_index,
+            &self.seg5_verifier_grammar_contracts,
+            &self.seg6_multimodal_codecs,
+            &self.seg7_cow_episodic_adapter_ring,
+        ];
+
+        // Page-0 Superblock directory: 8B magic + 1B enc_mask + 7B pad + 32B merkle_root + 8 * (8B offset + 8B len) = 176 bytes, padded to 4096B
+        let mut dir = Vec::with_capacity(SAFETENSORS_NX_PAGE_ALIGNMENT);
+        dir.extend_from_slice(&NXM_V2_MAGIC);
+        dir.push(self.encrypted_segments_mask);
+        dir.extend_from_slice(&[0u8; 7]);
+        dir.extend_from_slice(&self.global_merkle_root);
+
+        let mut running_offset = SAFETENSORS_NX_PAGE_ALIGNMENT;
+        let mut aligned_offsets = [(0usize, 0usize); 8];
+        for (i, seg) in segments.iter().enumerate() {
+            let len = seg.len();
+            aligned_offsets[i] = (running_offset, len);
+            dir.extend_from_slice(&(running_offset as u64).to_le_bytes());
+            dir.extend_from_slice(&(len as u64).to_le_bytes());
+            let padded_len =
+                len.div_ceil(SAFETENSORS_NX_PAGE_ALIGNMENT) * SAFETENSORS_NX_PAGE_ALIGNMENT;
+            running_offset = running_offset
+                .checked_add(padded_len.max(SAFETENSORS_NX_PAGE_ALIGNMENT))
+                .ok_or_else(|| Error::Format("NXM v2 segment offset overflow".into()))?;
+        }
+        dir.resize(SAFETENSORS_NX_PAGE_ALIGNMENT, 0u8);
+
+        let mut out = Vec::with_capacity(running_offset);
+        out.extend_from_slice(&dir);
+        for (i, seg) in segments.iter().enumerate() {
+            let (off, len) = aligned_offsets[i];
+            debug_assert_eq!(out.len(), off);
+            out.extend_from_slice(seg);
+            let next_off = if i + 1 < 8 {
+                aligned_offsets[i + 1].0
+            } else {
+                running_offset
+            };
+            out.resize(next_off, 0u8);
+            let _ = len;
+        }
+        Ok(out)
+    }
+
+    /// Parses and verifies a 4096-byte page-aligned `.nxm` v2 binary image (`CAP-007`).
+    pub fn from_page_aligned_bytes(bytes: &[u8]) -> Result<Self> {
+        if bytes.len() < SAFETENSORS_NX_PAGE_ALIGNMENT || bytes[0..8] != NXM_V2_MAGIC {
+            return Err(Error::Format("Invalid .nxm v2 magic or truncated superblock".into()));
+        }
+        let encrypted_segments_mask = bytes[8];
+        let mut global_merkle_root = [0u8; 32];
+        global_merkle_root.copy_from_slice(&bytes[16..48]);
+
+        let mut slices: Vec<Vec<u8>> = Vec::with_capacity(8);
+        for i in 0..8 {
+            let base = 48 + i * 16;
+            let mut ob = [0u8; 8];
+            let mut lb = [0u8; 8];
+            ob.copy_from_slice(&bytes[base..base + 8]);
+            lb.copy_from_slice(&bytes[base + 8..base + 16]);
+            let off = u64::from_le_bytes(ob) as usize;
+            let len = u64::from_le_bytes(lb) as usize;
+            if off % SAFETENSORS_NX_PAGE_ALIGNMENT != 0
+                || off.checked_add(len).map_or(true, |end| end > bytes.len())
+            {
+                return Err(Error::Format(format!(
+                    "Invalid or unaligned .nxm v2 segment #{i} bounds"
+                )));
+            }
+            slices.push(bytes[off..off + len].to_vec());
+        }
+
+        Ok(Self {
+            seg0_superblock_json: String::from_utf8(slices[0].clone())
+                .map_err(|_| Error::Format("SEG 0 invalid UTF-8".into()))?,
+            seg1_execution_dag_json: String::from_utf8(slices[1].clone())
+                .map_err(|_| Error::Format("SEG 1 invalid UTF-8".into()))?,
+            seg2_tiled_weights: slices[2].clone(),
+            seg3_ssm_state_templates: slices[3].clone(),
+            seg4_spatial_engram_index: slices[4].clone(),
+            seg5_verifier_grammar_contracts: slices[5].clone(),
+            seg6_multimodal_codecs: slices[6].clone(),
+            seg7_cow_episodic_adapter_ring: slices[7].clone(),
+            encrypted_segments_mask,
+            global_merkle_root,
+        })
+    }
+}
+
+// =============================================================================
+// Matryoshka Progressive Prefix Fractional Cell Execution (CAP-016)
+// =============================================================================
+
+/// Executes only the top `fraction` (`0.25`, `0.50`, `0.75`, `1.00`) nested channels of a
+/// `CellMajorMicroCell` so partial page reads yield valid progressive sub-projections (`CAP-016`).
+pub fn execute_matryoshka_fractional_cell(
+    input: &[f32],
+    cell: &CellMajorMicroCell,
+    fraction: f32,
+) -> Result<Vec<f32>> {
+    let d_model = cell.d_model as usize;
+    if input.len() != d_model {
+        return Err(Error::Format("Matryoshka input length mismatch".into()));
+    }
+    let clamped = fraction.clamp(0.1, 1.0);
+    let active_neurons = ((cell.neuron_count as f32 * clamped).ceil() as usize)
+        .clamp(1, cell.neuron_count as usize);
+
+    let groups_per_row = d_model.div_ceil(CELL_MAJOR_GROUP_SIZE);
+    let packed_row_bytes = d_model.div_ceil(4);
+
+    let mut gate_act = vec![0.0f32; active_neurons];
+    let mut up_act = vec![0.0f32; active_neurons];
+
+    matmul_packed_slice(
+        active_neurons,
+        d_model,
+        CELL_MAJOR_GROUP_SIZE,
+        &cell.gate_scales[..active_neurons * groups_per_row],
+        &cell.gate_packed[..active_neurons * packed_row_bytes],
+        input,
+        &mut gate_act,
+    )?;
+    matmul_packed_slice(
+        active_neurons,
+        d_model,
+        CELL_MAJOR_GROUP_SIZE,
+        &cell.up_scales[..active_neurons * groups_per_row],
+        &cell.up_packed[..active_neurons * packed_row_bytes],
+        input,
+        &mut up_act,
+    )?;
+
+    let mut output = vec![0.0f32; d_model];
+    for r in 0..active_neurons {
+        let g = gate_act[r];
+        let h_val = (g / (1.0 + (-g).exp())) * up_act[r];
+        if h_val.abs() <= 1e-9 {
+            continue;
+        }
+        let row_packed = &cell.down_transposed_packed[r * packed_row_bytes..(r + 1) * packed_row_bytes];
+        let row_scales = &cell.down_scales[r * groups_per_row..(r + 1) * groups_per_row];
+        for col in 0..d_model {
+            let code = (row_packed[col >> 2] >> ((col & 3) * 2)) & 0b11;
+            let w = TernaryValue::from_two_bit_code(code) as i8 as f32;
+            if w != 0.0 {
+                output[col] += h_val * (w * row_scales[col / CELL_MAJOR_GROUP_SIZE]);
+            }
+        }
+    }
+    Ok(output)
+}
+
+// =============================================================================
+// Zero-Bitmask + 1-Bit Sign (ZBS ~1.35-Bit) Sparse-Ternary Codec (CAP-102)
+// =============================================================================
+
+/// Compressed Zero-Bitmask + 1-Bit Sign (`ZBS`) sparse-ternary block (`CAP-102`).
+/// Stores a 64-bit occupancy bitmap per 64 weights plus 1 sign bit (`1 => +1, 0 => -1`)
+/// strictly for non-zero weights, compressing 60%-sparse ternary cells to ~1.35 bits/weight.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZbsSparseTernaryBlock {
+    pub num_weights: usize,
+    pub occupancy_bitmasks: Vec<u64>,
+    pub packed_sign_bits: Vec<u8>,
+}
+
+/// Compresses ternary values `{-1, 0, +1}` into `ZBS` (Zero-Bitmask + Sign-Bit) format (`CAP-102`).
+pub fn pack_zbs_sparse_ternary(ternary_weights: &[i8]) -> ZbsSparseTernaryBlock {
+    let chunks = ternary_weights.len().div_ceil(64);
+    let mut occupancy_bitmasks = Vec::with_capacity(chunks);
+    let mut sign_bits: Vec<bool> = Vec::new();
+
+    for chunk in ternary_weights.chunks(64) {
+        let mut mask = 0u64;
+        for (bit_idx, &w) in chunk.iter().enumerate() {
+            if w != 0 {
+                mask |= 1u64 << bit_idx;
+                sign_bits.push(w > 0);
+            }
+        }
+        occupancy_bitmasks.push(mask);
+    }
+
+    let mut packed_sign_bits = vec![0u8; sign_bits.len().div_ceil(8)];
+    for (idx, &is_pos) in sign_bits.iter().enumerate() {
+        if is_pos {
+            packed_sign_bits[idx >> 3] |= 1u8 << (idx & 7);
+        }
+    }
+
+    ZbsSparseTernaryBlock {
+        num_weights: ternary_weights.len(),
+        occupancy_bitmasks,
+        packed_sign_bits,
+    }
+}
+
+/// Decompresses `ZBS` sparse-ternary blocks using hardware trailing-zero bit scanning (`CAP-102`).
+pub fn unpack_zbs_sparse_ternary(block: &ZbsSparseTernaryBlock) -> Vec<i8> {
+    let mut out = vec![0i8; block.num_weights];
+    let mut sign_cursor = 0usize;
+
+    for (chunk_idx, &mask_orig) in block.occupancy_bitmasks.iter().enumerate() {
+        let mut mask = mask_orig;
+        let base = chunk_idx * 64;
+        while mask != 0 {
+            let bit = mask.trailing_zeros() as usize;
+            let idx = base + bit;
+            if idx < block.num_weights {
+                let is_pos = (block.packed_sign_bits[sign_cursor >> 3] >> (sign_cursor & 7)) & 1 == 1;
+                out[idx] = if is_pos { 1 } else { -1 };
+            }
+            sign_cursor += 1;
+            mask &= mask - 1; // clear lowest set bit
+        }
+    }
+    out
+}
+
+// =============================================================================
+// Fast Orthogonal Walsh-Hadamard Outlier Rotation (RHT, CAP-100, CAP-101)
+// =============================================================================
+
+/// Applies an in-place normalized Fast Walsh-Hadamard Transform (`FWHT`, $O(d \log d)$)
+/// to spread activation outliers evenly across all channels before 1.58-bit ternary
+/// quantization (`CAP-100`, `CAP-101`). Self-inverse (`FWHT(FWHT(x)) == x`).
+pub fn fwht_in_place_normalized(vec: &mut [f32]) -> Result<()> {
+    let n = vec.len();
+    if n == 0 || !n.is_power_of_two() {
+        return Err(Error::Format(
+            "FWHT length must be a non-zero power of two".into(),
+        ));
+    }
+    let mut h = 1;
+    while h < n {
+        for i in (0..n).step_by(h * 2) {
+            for j in i..(i + h) {
+                let x = vec[j];
+                let y = vec[j + h];
+                vec[j] = x + y;
+                vec[j + h] = x - y;
+            }
+        }
+        h *= 2;
+    }
+    let scale = 1.0 / (n as f32).sqrt();
+    for v in vec.iter_mut() {
+        *v *= scale;
+    }
+    Ok(())
+}
+
+// =============================================================================
+// Corrupt-Page Neural RAID XOR Parity Recovery (CAP-027)
+// =============================================================================
+
+/// Computes an XOR parity buffer across a stripe of `CellMajorMicroCell` packed weight vectors
+/// so any single damaged 4KB cell page failing `verify_integrity()` can be reconstructed
+/// losslessly on the fly without crashing inference (`CAP-027`).
+pub fn compute_neural_raid_xor_parity(cells: &[CellMajorMicroCell]) -> Vec<u8> {
+    let max_len = cells.iter().map(|c| c.gate_packed.len()).max().unwrap_or(0);
+    let mut parity = vec![0u8; max_len];
+    for cell in cells {
+        for (i, &b) in cell.gate_packed.iter().enumerate() {
+            parity[i] ^= b;
+        }
+    }
+    parity
+}
+
+/// Reconstructs a corrupted cell's `gate_packed` bytes from the remaining intact cells in the
+/// stripe and the `xor_parity` buffer (`CAP-027`).
+pub fn recover_corrupted_cell_from_raid_parity(
+    cells: &[CellMajorMicroCell],
+    corrupted_idx: usize,
+    xor_parity: &[u8],
+) -> Vec<u8> {
+    let mut recovered = xor_parity.to_vec();
+    for (idx, cell) in cells.iter().enumerate() {
+        if idx != corrupted_idx {
+            for (i, &b) in cell.gate_packed.iter().enumerate() {
+                if i < recovered.len() {
+                    recovered[i] ^= b;
+                }
+            }
+        }
+    }
+    recovered
+}
+
+// =============================================================================
+// 3-Tier Storage Waterfall Cache (VRAM-L1 <-> DRAM-L2 <-> NVMe-L3, CAP-017, CAP-038)
+// =============================================================================
+
+/// Residency tier in the 3-Tier Storage Waterfall Cache (`CAP-017`, `CAP-038`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WaterfallTier {
+    VramL1PinnedPowerLaw,
+    DramL2WarmRing,
+    NvmeL3ColdStream,
+}
+
+/// Power-Law + Lookahead 3-Tier Waterfall Cache manager (`CAP-017`, `CAP-038`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ThreeTierWaterfallCache {
+    pub vram_l1_capacity_cells: usize,
+    pub dram_l2_capacity_cells: usize,
+    pub cell_tiers: BTreeMap<u32, WaterfallTier>,
+    pub activation_counts: BTreeMap<u32, u64>,
+}
+
+impl ThreeTierWaterfallCache {
+    pub fn new(vram_l1_capacity_cells: usize, dram_l2_capacity_cells: usize) -> Self {
+        Self {
+            vram_l1_capacity_cells,
+            dram_l2_capacity_cells,
+            cell_tiers: BTreeMap::new(),
+            activation_counts: BTreeMap::new(),
+        }
+    }
+
+    /// Records an activation hit on `cell_id` and re-balances power-law hot cells into `VramL1`
+    /// and warm cells into `DramL2` (`CAP-017`, `CAP-038`).
+    pub fn record_activation_and_rebalance(&mut self, cell_id: u32) -> WaterfallTier {
+        *self.activation_counts.entry(cell_id).or_insert(0) += 1;
+        let mut sorted: Vec<(u32, u64)> = self
+            .activation_counts
+            .iter()
+            .map(|(&k, &v)| (k, v))
+            .collect();
+        sorted.sort_by(|a, b| b.1.cmp(&a.1));
+
+        for (rank, (cid, _)) in sorted.into_iter().enumerate() {
+            let tier = if rank < self.vram_l1_capacity_cells {
+                WaterfallTier::VramL1PinnedPowerLaw
+            } else if rank < self.vram_l1_capacity_cells + self.dram_l2_capacity_cells {
+                WaterfallTier::DramL2WarmRing
+            } else {
+                WaterfallTier::NvmeL3ColdStream
+            };
+            self.cell_tiers.insert(cid, tier);
+        }
+        self.cell_tiers
+            .get(&cell_id)
+            .copied()
+            .unwrap_or(WaterfallTier::NvmeL3ColdStream)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -780,6 +1161,58 @@ mod tests {
             .iter()
             .any(|t| t.name == "layers.0.mlp.gate_proj.weight"));
         let _ = fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn test_nxm_v2_8_segment_container_zbs_fwht_raid_and_waterfall() {
+        // 1. Test .nxm v2 8-Segment 4096B Page-Aligned Container (CAP-007)
+        let container = NxmV2Container {
+            seg0_superblock_json: r#"{"mode":"nexus-evidence","version":2}"#.to_string(),
+            seg1_execution_dag_json: r#"{"nodes":["ssa","nsa","moe"]}"#.to_string(),
+            seg2_tiled_weights: vec![0xAA; 5000],
+            seg3_ssm_state_templates: vec![0xBB; 128],
+            seg4_spatial_engram_index: vec![0xCC; 256],
+            seg5_verifier_grammar_contracts: vec![0xDD; 64],
+            seg6_multimodal_codecs: vec![0xEE; 32],
+            seg7_cow_episodic_adapter_ring: vec![0xFF; 512],
+            encrypted_segments_mask: 0b1001_0000,
+            global_merkle_root: [7u8; 32],
+        };
+        let bytes = container.to_page_aligned_bytes().unwrap();
+        assert_eq!(bytes.len() % SAFETENSORS_NX_PAGE_ALIGNMENT, 0);
+        let decoded = NxmV2Container::from_page_aligned_bytes(&bytes).unwrap();
+        assert_eq!(decoded, container);
+
+        // 2. Test ZBS 1.35-bit Sparse-Ternary Codec roundtrip (CAP-102)
+        let sparse_w: Vec<i8> = (0..128)
+            .map(|i| if i % 3 == 0 { 1 } else if i % 5 == 0 { -1 } else { 0 })
+            .collect();
+        let packed_zbs = pack_zbs_sparse_ternary(&sparse_w);
+        let unpacked_zbs = unpack_zbs_sparse_ternary(&packed_zbs);
+        assert_eq!(unpacked_zbs, sparse_w);
+
+        // 3. Test Fast Walsh-Hadamard Transform self-inverse (CAP-100)
+        let orig = vec![10.0f32, 0.1, -0.2, 0.0, 0.5, -0.1, 0.2, 0.0];
+        let mut rotated = orig.clone();
+        fwht_in_place_normalized(&mut rotated).unwrap();
+        // Outlier 10.0 is now spread evenly across all 8 channels!
+        assert!(rotated.iter().all(|v| v.abs() < 5.0));
+        fwht_in_place_normalized(&mut rotated).unwrap();
+        for (a, b) in orig.iter().zip(rotated.iter()) {
+            assert!((a - b).abs() < 1e-5);
+        }
+
+        // 4. Test 3-Tier Waterfall Cache power-law promotion (CAP-017, CAP-038)
+        let mut cache = ThreeTierWaterfallCache::new(1, 1);
+        cache.record_activation_and_rebalance(10);
+        cache.record_activation_and_rebalance(10);
+        cache.record_activation_and_rebalance(20);
+        let t30 = cache.record_activation_and_rebalance(30);
+        assert_eq!(
+            cache.cell_tiers.get(&10),
+            Some(&WaterfallTier::VramL1PinnedPowerLaw)
+        );
+        assert_eq!(t30, WaterfallTier::NvmeL3ColdStream);
     }
 
     #[test]
@@ -819,11 +1252,20 @@ mod tests {
         let root1 = compute_cells_merkle_root(&cells);
         assert_ne!(root1, [0u8; 32]);
 
+        // Test Corrupt-Page Neural RAID XOR parity recovery (CAP-027)
+        let parity = compute_neural_raid_xor_parity(&cells);
+        let recovered_c2 = recover_corrupted_cell_from_raid_parity(&cells, 2, &parity);
+        assert_eq!(recovered_c2, cells[2].gate_packed);
+
         // Route top-2 cells (50% active budget)
         let input = vec![0.25f32; d_model];
         let plan = route_cell_major_cells(&input, &cells, 2, 0.01);
         assert_eq!(plan.active_cell_indices.len(), 2);
         assert!((plan.active_ratio - 0.5).abs() < 1e-5);
+
+        // Test Matryoshka 50% fractional cell execution (CAP-016)
+        let mat_out = execute_matryoshka_fractional_cell(&input, &cells[0], 0.50).unwrap();
+        assert_eq!(mat_out.len(), d_model);
 
         // Execute zero-strided-fault Cell-Major SwiGLU on the 2 active cells
         let out_before =
@@ -855,3 +1297,4 @@ mod tests {
         assert_eq!(cat.cells.len(), 4);
     }
 }
+

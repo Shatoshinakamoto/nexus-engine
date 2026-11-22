@@ -57,10 +57,13 @@ pub use quant::{dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0
 pub use safetensors::{SafetensorsModel, SafetensorsTensorInfo};
 pub use safetensors_nx::{
     carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root,
-    compute_concept_centroid, execute_cell_major_swiglu, is_safetensors_nx_page_aligned,
-    route_cell_major_cells, write_safetensors_nx_page_aligned, CellAllocationTable,
-    CellMajorMicroCell, CellRoutingPlan, ModelGrowthEvent, SafetensorsNxEntry, SuperWeightEntry,
-    CONCEPT_CENTROID_DIM, SAFETENSORS_NX_PAGE_ALIGNMENT,
+    compute_concept_centroid, compute_neural_raid_xor_parity, execute_cell_major_swiglu,
+    execute_matryoshka_fractional_cell, fwht_in_place_normalized, is_safetensors_nx_page_aligned,
+    pack_zbs_sparse_ternary, recover_corrupted_cell_from_raid_parity, route_cell_major_cells,
+    unpack_zbs_sparse_ternary, write_safetensors_nx_page_aligned, CellAllocationTable,
+    CellMajorMicroCell, CellRoutingPlan, ModelGrowthEvent, NxmV2Container, SafetensorsNxEntry,
+    SuperWeightEntry, ThreeTierWaterfallCache, WaterfallTier, ZbsSparseTernaryBlock,
+    CONCEPT_CENTROID_DIM, NXM_V2_MAGIC, SAFETENSORS_NX_PAGE_ALIGNMENT,
 };
 pub use synth::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,

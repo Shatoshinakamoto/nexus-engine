@@ -25,6 +25,7 @@
 pub mod engine;
 pub mod error;
 pub mod fourth_mode;
+pub mod fourth_mode_domains;
 pub mod gpu_diagnostic;
 mod gpu_inference;
 pub mod gpu_model_check;
@@ -50,6 +51,23 @@ pub use fourth_mode::{
     Progressive600BCycler, QuorumMode, SlaContract, SliceSwarmAllocation, SliceSwarmConfig,
     SweepCheckpoint, SweepFinding, TitansMirasMemory, TypedOutputPorts, LATENT_SCRATCHPAD_SLOTS,
     SSM_STATE_MB_PER_SLICE, TERNARY_EFFECTIVE_BITS_PER_WEIGHT, UNIVERSAL_ANCHOR_DIM,
+};
+pub use fourth_mode_domains::{
+    apply_observation_gap_decay, bitnet_lut4_dot, classify_tokenizer_nx_id,
+    coalesce_batch_prompts_across_slices, compute_block_influence,
+    compute_jensen_shannon_divergence, compute_repr_c_layout, delta_debug_shrink_input,
+    detect_lock_order_deadlock, differential_attention_step, dissect_binary_executable_headers,
+    dispatch_v1_nexus_api, fatsilu_rectify_sparsity, fisher_merge_cells,
+    linearize_attention_to_ssm_weights, lion_4bit_single_cell_step,
+    opendiloco_outer_momentum_step, plan_deadline_sweep, sanitize_trojan_unicode,
+    segment_blt_entropy_patches, select_alpha_blended_cells, sinkhorn_vocab_align, solve_sat_cnf,
+    step_coconut_latent_bfs, verify_and_execute_capability, verify_dependency_not_slopsquatted,
+    verify_security_comments_preserved, verify_speculative_self_draft, BigRat64, BitemporalClaim,
+    ByteLatentPatch, CapabilityExecutionReceipt, ClaimRelation, CoconutLatentNode,
+    CsrPropertyGraph, DifferentialGitDiffReSweeper, DimensionalUnitVector, GatedDeltaNet2State,
+    McpNxPipeBroker, NexusMeshConfig, NxSkillCapsule, TokenizerNxClass, TttFastWeightCell,
+    VirtualAnsiPtyGrid, OPCODE_COMPUTE_TRAP, OPCODE_COPY_SPAN, OPCODE_OBSERVATION_GAP,
+    OPCODE_STATE_PATCH, TOTAL_FOURTH_MODE_CAPABILITIES, V1_NEXUS_API_ENDPOINTS,
 };
 pub use gpu_inference::{GpuQ8Device, GpuQ8Options};
 pub use hardware::{HardwareProfile, LayerResidency, LayerTierAssignment, TierPlan, TierPlanner};
