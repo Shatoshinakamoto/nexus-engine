@@ -362,9 +362,9 @@ Record: **problem**, **hypothesis**, **smallest safe experiment**, **baseline**,
 and a link to evidence. Keep ambitious ideas visible even when their feasibility
 is unknown; change their status only when the corresponding evidence exists.
 
-## 10. `SafeTensors-NX` Cell-Major `600B <-> M × #B` Slicing, Private Mesh Networking, Developer APIs & 34 Fourth-Mode Capabilities
+## 10. `SafeTensors-NX` Cell-Major `600B <-> M × #B` Slicing, Private Mesh Networking, Developer APIs & 560 Fourth-Mode Capabilities
 
-Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-brainstorm.md`](docs/track2/fourth-mode-and-nextgen-format-brainstorm.md) (planning phase only — no Fourth Model Mode source code is being written until the specification is locked):
+Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-brainstorm.md`](docs/track2/fourth-mode-and-nextgen-format-brainstorm.md) and the companion [**560-Capability Master Architecture Encyclopedia (`CAP-001`–`CAP-560`)**](docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md) (planning phase only — no Fourth Model Mode source code is being written until the specification is locked):
 
 - **Solving the `600B -> 1B` Physical Memory Barrier via Dual-Transposed `Cell-Major` Storage**:
   - Vanilla `.safetensors` stores `gate_proj`, `up_proj`, and `down_proj` as separate matrices; sparse neuron selection reads contiguous rows in `gate_proj`/`up_proj` but strided columns across every row of `down_proj`, faulting nearly 100% of 4 KB OS pages even at <1% sparsity.

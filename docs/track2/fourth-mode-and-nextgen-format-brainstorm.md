@@ -5,7 +5,7 @@
 This document expands the [Universal Model Package Design](./universal-model-design.md), the [Fourth Package Mode (`nexus-evidence`)](./nexus-evidence-mode.md), the [Nexus-Native Model Research Plan](./nexus-native-model-research.md), and the [Nexus Pulse Frontier](./nexus-native-frontier-architecture.md). It answers two core architectural questions:
 
 1. **Container Format Strategy**: Should we maintain an optimized, backward-compatible fork/extension of HuggingFace `.safetensors` (`SafeTensors-NX`), design a purpose-built next-generation container format (`.nxm` / `.nexus` v2 Cognitive Container), or unify both via a dual-envelope design?
-2. **Capabilities Beyond Text Generation**: What concrete model-level and format-level capabilities can we build into the Fourth Model Mode that today's autoregressive text-only Transformer LLMs and flat weight containers simply do not have?
+2. **Capabilities Beyond Text Generation**: What concrete model-level and format-level capabilities can we build into the Fourth Model Mode that today's autoregressive text-only Transformer LLMs and flat weight containers simply do not have? (See also the companion [**560-Capability Master Architecture Encyclopedia (`CAP-001` to `CAP-560`)**](./fourth-mode-500-plus-capabilities-encyclopedia.md) for the complete 14-domain catalog of 560 capabilities and built-in Developer API services.)
 
 ---
 
