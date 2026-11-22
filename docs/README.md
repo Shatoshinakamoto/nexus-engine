@@ -88,6 +88,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
+| [`docs/commands/benchmark-native.md`](./commands/benchmark-native.md) | Repeated native CPU measurements, rotated variant order and evidence limits. |
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |

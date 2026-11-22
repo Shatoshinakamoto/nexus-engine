@@ -41,7 +41,7 @@
 //   - `thiserror`: Structured error reporting without leaking internal state.
 // =============================================================================
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -1326,57 +1326,75 @@ impl NexusStore {
     /// Enforces allow-list validation on `side_effect_level` (`CWE-20`) and
     /// parameterized SQL (`CWE-89`).
     pub fn upsert_tool_card(&self, card: &ToolCard) -> Result<(), StoreError> {
-        // SECURITY: Validate side_effect_level against allow-list (CWE-20).
-        if !ALLOWED_SIDE_EFFECT_LEVELS.contains(&card.side_effect_level.as_str()) {
-            return Err(StoreError::Validation(format!(
-                "invalid tool_cards.side_effect_level '{}'; expected one of {:?}",
-                card.side_effect_level, ALLOWED_SIDE_EFFECT_LEVELS
-            )));
-        }
-        if card.id.trim().is_empty() || card.tool_name.trim().is_empty() {
-            return Err(StoreError::Validation(
-                "tool_cards.id and tool_name must not be empty".to_string(),
-            ));
-        }
+        self.upsert_tool_cards(std::slice::from_ref(card))
+    }
 
-        let emb_vec = match &card.embedding {
-            Some(v) if !v.is_empty() => v.clone(),
-            _ => {
-                let combined = format!(
-                    "{} {} {} {}",
-                    card.server_name, card.tool_name, card.capability_tags, card.one_line_purpose
-                );
-                compute_deterministic_embedding(&combined, DEFAULT_EMBEDDING_DIMS)
+    /// Atomically upsert all cards and their trigger-maintained FTS entries.
+    /// Existing cards not in this batch are retained; this is not ownership or
+    /// stale-card reconciliation. Duplicate IDs and invalid cards are rejected.
+    pub fn upsert_tool_cards(&self, cards: &[ToolCard]) -> Result<(), StoreError> {
+        let mut ids = HashSet::new();
+        for card in cards {
+            if !ALLOWED_SIDE_EFFECT_LEVELS.contains(&card.side_effect_level.as_str()) {
+                return Err(StoreError::Validation(format!(
+                    "invalid tool_cards.side_effect_level '{}'; expected one of {:?}",
+                    card.side_effect_level, ALLOWED_SIDE_EFFECT_LEVELS
+                )));
             }
-        };
-        let emb_blob = encode_embedding_blob(&emb_vec);
+            if card.id.trim().is_empty() || card.tool_name.trim().is_empty() {
+                return Err(StoreError::Validation(
+                    "tool_cards.id and tool_name must not be empty".to_string(),
+                ));
+            }
+            if !ids.insert(card.id.as_str()) {
+                return Err(StoreError::Validation("duplicate tool_cards.id in batch".to_string()));
+            }
+        }
+        if cards.is_empty() {
+            return Ok(());
+        }
 
-        let conn = self.lock_conn();
-        // SECURITY: Parameterized UPSERT prevents SQL injection (CWE-89).
-        conn.execute(
-            "INSERT INTO tool_cards (id, server_name, tool_name, capability_tags, one_line_purpose, compact_signature, full_schema_json, side_effect_level, embedding)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
-             ON CONFLICT(id) DO UPDATE SET
-                 server_name = excluded.server_name,
-                 tool_name = excluded.tool_name,
-                 capability_tags = excluded.capability_tags,
-                 one_line_purpose = excluded.one_line_purpose,
-                 compact_signature = excluded.compact_signature,
-                 full_schema_json = excluded.full_schema_json,
-                 side_effect_level = excluded.side_effect_level,
-                 embedding = excluded.embedding",
-            params![
-                card.id,
-                card.server_name,
-                card.tool_name,
-                card.capability_tags,
-                card.one_line_purpose,
-                card.compact_signature,
-                card.full_schema_json,
-                card.side_effect_level,
-                emb_blob,
-            ],
-        )?;
+        let mut conn = self.lock_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for card in cards {
+            let emb_vec = match &card.embedding {
+                Some(v) if !v.is_empty() => v.clone(),
+                _ => {
+                    let combined = format!(
+                        "{} {} {} {}",
+                        card.server_name, card.tool_name, card.capability_tags, card.one_line_purpose
+                    );
+                    compute_deterministic_embedding(&combined, DEFAULT_EMBEDDING_DIMS)
+                }
+            };
+            let emb_blob = encode_embedding_blob(&emb_vec);
+            // SECURITY: Parameterized UPSERT prevents SQL injection (CWE-89).
+            tx.execute(
+                "INSERT INTO tool_cards (id, server_name, tool_name, capability_tags, one_line_purpose, compact_signature, full_schema_json, side_effect_level, embedding)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                 ON CONFLICT(id) DO UPDATE SET
+                     server_name = excluded.server_name,
+                     tool_name = excluded.tool_name,
+                     capability_tags = excluded.capability_tags,
+                     one_line_purpose = excluded.one_line_purpose,
+                     compact_signature = excluded.compact_signature,
+                     full_schema_json = excluded.full_schema_json,
+                     side_effect_level = excluded.side_effect_level,
+                     embedding = excluded.embedding",
+                params![
+                    card.id,
+                    card.server_name,
+                    card.tool_name,
+                    card.capability_tags,
+                    card.one_line_purpose,
+                    card.compact_signature,
+                    card.full_schema_json,
+                    card.side_effect_level,
+                    emb_blob,
+                ],
+            )?;
+        }
+        tx.commit()?;
         Ok(())
     }
 
@@ -1593,6 +1611,53 @@ impl NexusStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn batch_card(id: &str, purpose: &str) -> ToolCard {
+        ToolCard {
+            id: id.to_string(), server_name: "server".into(), tool_name: id.into(),
+            capability_tags: "batch".into(), one_line_purpose: purpose.into(),
+            compact_signature: "()".into(), full_schema_json: "{}".into(),
+            side_effect_level: "readonly".into(), embedding: None,
+        }
+    }
+
+    #[test]
+    fn tool_card_batch_is_atomic_and_preserves_fts_on_failure() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.upsert_tool_card(&batch_card("first", "oldword")).unwrap();
+        {
+            let conn = store.lock_conn();
+            conn.execute_batch("CREATE TRIGGER fail_batch BEFORE INSERT ON tool_cards WHEN new.id = 'second' BEGIN SELECT RAISE(ABORT, 'fixture'); END;").unwrap();
+        }
+        let cards = vec![batch_card("first", "newword"), batch_card("second", "otherword")];
+        assert!(store.upsert_tool_cards(&cards).is_err());
+        assert_eq!(store.get_tool_card("first").unwrap().unwrap().one_line_purpose, "oldword");
+        assert!(store.get_tool_card("second").unwrap().is_none());
+        {
+            let conn = store.lock_conn();
+            let old: i64 = conn.query_row("SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'oldword'", [], |r| r.get(0)).unwrap();
+            let new: i64 = conn.query_row("SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'newword'", [], |r| r.get(0)).unwrap();
+            assert_eq!((old, new), (1, 0));
+            conn.execute_batch("DROP TRIGGER fail_batch;").unwrap();
+        }
+        store.upsert_tool_cards(&cards).unwrap();
+        assert_eq!(store.get_tool_card("first").unwrap().unwrap().one_line_purpose, "newword");
+        assert!(store.get_tool_card("second").unwrap().is_some());
+        let conn = store.lock_conn();
+        let new: i64 = conn.query_row("SELECT count(*) FROM tool_cards_fts WHERE tool_cards_fts MATCH 'newword'", [], |r| r.get(0)).unwrap();
+        assert_eq!(new, 1);
+    }
+
+    #[test]
+    fn tool_card_batch_rejects_invalid_or_duplicate_before_writes() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let good = batch_card("first", "firstword");
+        let mut bad = batch_card("second", "secondword");
+        bad.side_effect_level = "unknown".into();
+        assert!(store.upsert_tool_cards(&[good.clone(), bad]).is_err());
+        assert!(store.upsert_tool_cards(&[good.clone(), good]).is_err());
+        assert_eq!(store.state_summary().unwrap().tool_cards_count, 0);
+    }
 
     #[test]
     fn test_open_and_schema_initialization() {

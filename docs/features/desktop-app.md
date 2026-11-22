@@ -150,9 +150,17 @@ services. Enter model identifiers, a prompt and trial limits, then explicitly
 run; results can be downloaded as JSON. Python 3 (`python3` on Unix, `python`
 on Windows) and the repository benchmark script must be present. Calls are
 sequential, capped to one live run per Studio server, and bounded by a 30-minute
-process timeout. Stop terminates the client benchmark process; the backend may
-continue the active inference request, and canceled partial reports are not
-retained in the UI. Failed runs may return partial reports. Prompt text is sent
+process timeout. Optional controls request a 0.1–3600 second per-request worker
+deadline, a before/after consistency check of server-reported catalog fields,
+and exact matching of reported response model names. All are off by default.
+Neither model-name nor catalog matching verifies model identity; the deadline
+is not a whole-run limit and cannot ensure the backend stops. The UI labels
+failed or incomplete checks and retains failed-run measurements only for diagnosis.
+`POST /api/desktop/benchmark` accepts `requestDeadlineSeconds` (number),
+`requireStableCatalog` and `requireResponseModel` (booleans) in live mode. Stop terminates the client benchmark process; on Unix normal
+SIGTERM cleanup also stops an active deadline worker, but abrupt or platform
+termination may not. The backend may continue the active inference request, and
+canceled partial reports are not retained in the UI. Failed runs may return partial reports. Prompt text is sent
 through stdin rather than the subprocess argument list and is omitted from the
 report by default, but it is still sent to the selected services. The route uses
 same-origin checks for browser requests and configured loopback targets only;

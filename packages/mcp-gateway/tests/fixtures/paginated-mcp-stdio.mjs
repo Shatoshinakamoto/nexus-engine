@@ -1,11 +1,11 @@
 // Local MCP fixture; pagination and writes are test data, not model inference.
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 
 const server = new Server({ name: 'paged-fixture', version: '1' }, { capabilities: { tools: { listChanged: true } } });
-const mode = process.env.NEXUS_PAGED_MODE ?? 'valid';
+const configuredMode = process.env.NEXUS_PAGED_MODE ?? 'valid';
 const marker = process.env.NEXUS_PAGED_MARKER;
 const pageLog = process.env.NEXUS_PAGED_PAGES;
 if (process.env.NEXUS_PAGED_STDERR_MARKER) process.stderr.write(`${process.env.NEXUS_PAGED_STDERR_MARKER}\n`);
@@ -13,6 +13,7 @@ const first = { name: 'echo_read', inputSchema: { type: 'object', properties: { 
 const second = { name: 'write_large', inputSchema: { type: 'object', properties: { id: { type: 'string', pattern: '^[a-z-]+$' } }, required: ['id'], additionalProperties: false } };
 
 server.setRequestHandler(ListToolsRequestSchema, async request => {
+  const mode = process.env.NEXUS_PAGED_CONTROL ? readFileSync(process.env.NEXUS_PAGED_CONTROL, 'utf8') : configuredMode;
   const cursor = request.params?.cursor;
   if (pageLog) appendFileSync(pageLog, `${cursor ?? 'start'}\n`);
   if (mode === 'limit') {

@@ -192,6 +192,12 @@ export interface BenchmarkRequest {
   tokens?: number;
   warmups?: number;
   repetitions?: number;
+  /** Optional per-request worker deadline; not a whole-run deadline. */
+  requestDeadlineSeconds?: number;
+  /** Compare server-reported catalog fields; not identity verification. */
+  requireStableCatalog?: boolean;
+  /** Require matching reported response model names; not identity verification. */
+  requireResponseModel?: boolean;
 }
 
 /** Response payload for `POST /api/desktop/benchmark`. */

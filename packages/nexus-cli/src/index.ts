@@ -96,7 +96,10 @@ program
   .option('--warmups <n>', 'warmups per endpoint, 0–5')
   .option('--repetitions <n>', 'measured requests per endpoint, 1–10')
   .option('--timeout <seconds>', 'socket operation timeout, not overall deadline')
+  .option('--request-deadline <seconds>', 'optional wall-clock deadline per HTTP request')
   .option('--include-text', 'include prompt and generated outputs in report')
+  .option('--require-stable-catalog', 'require matching server-reported catalog before/after; not identity proof')
+  .option('--require-response-model', 'require response model names to match the request; not identity proof')
   .option('--overwrite', 'allow replacing an existing live report')
   .action(async (options) => {
     await executeBenchmark(options);

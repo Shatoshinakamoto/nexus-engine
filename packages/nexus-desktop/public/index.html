@@ -394,7 +394,7 @@
         <header class="panel-header">
           <div>
             <h2>Hardware Profiler &amp; Comparative Benchmarks</h2>
-            <p class="muted">Real host CPU/RAM hardware-adaptive tiering &amp; reproducible Vanilla Ollama vs. NEXUS-CT vs. Track 2 benchmarks</p>
+            <p class="muted">Host CPU/RAM profile and local HTTP measurements; equivalent models, workloads and performance gains are not verified.</p>
           </div>
           <button class="btn btn-ghost" id="btn-refresh-hardware" type="button">Refresh Hardware</button>
         </header>
@@ -453,7 +453,12 @@
               <label>Warmups <input id="bench-warmups" type="number" min="0" max="2" value="1"></label>
               <label>Trials <input id="bench-repetitions" type="number" min="1" max="5" value="3"></label>
             </div>
-            <p class="muted small">Runs sequentially; selecting several endpoints can take many minutes. Stop cancels the client and benchmark process, but the backend may continue a request.</p>
+            <div class="bench-controls">
+              <label>Per-request deadline (seconds, optional) <input id="bench-deadline" type="number" min="0.1" max="3600" step="0.1" placeholder="No deadline"></label>
+              <label><input id="bench-catalog-check" type="checkbox"> Require unchanged reported model catalog</label>
+              <label><input id="bench-response-model-check" type="checkbox"> Require matching reported response model</label>
+            </div>
+            <p class="muted small">Catalog and response-model checks compare server-reported fields, not model identity or equivalence. Runs are sequential; the deadline is per request, not per run. Stop or timeout may not stop backend inference.</p>
           </div>
 
           <div id="bench-status" class="muted small" aria-live="polite">Select local services and models, then run the benchmark. No model downloads are performed.</div>

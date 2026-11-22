@@ -20,8 +20,8 @@ async function close(server: HttpServer) {
   server.closeAllConnections();
   await new Promise<void>((ok, fail) => server.close(error => error ? fail(error) : ok()));
 }
-function poolFor(url: string) {
-  const pool = new McpHostPool(undefined, { allowedServers: ['fixture'], allowedTools: ['fixture:echo'], rateLimitPerMinute: 100 });
+function poolFor(url: string, verifyRegistryBeforeCall = false) {
+  const pool = new McpHostPool(undefined, { allowedServers: ['fixture'], allowedTools: ['fixture:echo'], rateLimitPerMinute: 100, verifyRegistryBeforeCall });
   pool.registerServer('fixture', { type: 'sse', url: `${url}/sse` });
   return pool;
 }
@@ -29,6 +29,7 @@ function poolFor(url: string) {
 function makeUpstream(hugeDiscovery = false) {
   const mcp = new McpServer({ name: 'bounded-sse-fixture', version: '1' }, { capabilities: { tools: {} } });
   let effects = 0;
+  let schemaMaxLength = 40;
   let opens = 0;
   let rejectPosts = false;
   let notifyRejectedClosed!: () => void;
@@ -38,7 +39,7 @@ function makeUpstream(hugeDiscovery = false) {
   const hangStarted = new Promise<void>(resolve => { notifyHang = resolve; });
   mcp.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [{
     name: 'echo', description: hugeDiscovery ? 'x'.repeat(2 * 1024 * 1024) : 'echo',
-    inputSchema: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'] },
+    inputSchema: { type: 'object', properties: { value: { type: 'string', maxLength: schemaMaxLength } }, required: ['value'] },
   }] }));
   mcp.setRequestHandler(CallToolRequestSchema, async request => {
     const value = String(request.params.arguments?.value);
@@ -69,7 +70,8 @@ function makeUpstream(hugeDiscovery = false) {
     } else res.writeHead(404).end();
   });
   return { mcp, server, effects: () => effects, opens: () => opens, hangStarted, disconnect: () => endStream?.(),
-    rejectPosts: (enabled: boolean) => { rejectPosts = enabled; }, rejectedClosed };
+    rejectPosts: (enabled: boolean) => { rejectPosts = enabled; }, rejectedClosed,
+    setSchemaMaxLength: (value: number) => { schemaMaxLength = value; } };
 }
 
 describe('SSE event byte limit', () => {
@@ -163,6 +165,25 @@ describe('SSE event byte limit', () => {
       assert.equal(upstream.effects(), 1);
     } finally {
       if (api.listening) await close(api);
+      await pool.close();
+      await upstream.mcp.close();
+      await close(upstream.server);
+    }
+  });
+
+  it('blocks an SSE tool when its schema changes silently before dispatch', { timeout: 10000 }, async () => {
+    const upstream = makeUpstream();
+    const url = await listen(upstream.server);
+    const pool = poolFor(url, true);
+    try {
+      await pool.connectServer('fixture');
+      const initial = await pool.callTool('fixture', 'echo', { value: 'ok' }) as { content: Array<{ text: string }> };
+      assert.equal(initial.content[0]?.text, 'echo:ok');
+      upstream.setSchemaMaxLength(41); // no list_changed notification
+      await assert.rejects(pool.callTool('fixture', 'echo', { value: 'large' }), /not connected/);
+      assert.equal(upstream.effects(), 0);
+      assert.deepEqual(pool.serverStatuses(), [{ name: 'fixture', state: 'schema_drift' }]);
+    } finally {
       await pool.close();
       await upstream.mcp.close();
       await close(upstream.server);

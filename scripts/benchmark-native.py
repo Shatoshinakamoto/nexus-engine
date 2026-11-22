@@ -13,9 +13,11 @@ import math
 import os
 import platform
 import re
+import stat as stat_module
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,6 +30,33 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def file_snapshot(path: Path) -> tuple[str, int, int, int, int, int]:
+    """Observe a resolved regular file's identity; not an immutable handle."""
+    resolved = path.resolve(strict=True)
+    stat = resolved.stat()
+    if not stat_module.S_ISREG(stat.st_mode):
+        raise ValueError("benchmark input is not a regular file")
+    return (str(resolved), stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+def file_unchanged(path: Path, initial: tuple[str, int, int, int, int, int]) -> bool:
+    try:
+        return file_snapshot(path) == initial
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
+def hash_unchanged(path: Path, initial: tuple[str, int, int, int, int, int], expected: str) -> bool:
+    """Hash only after metadata agrees, and reject changes during the read."""
+    if not file_unchanged(path, initial):
+        return False
+    try:
+        actual = sha256_file(path)
+    except OSError:
+        return False
+    return actual == expected and file_unchanged(path, initial)
 
 
 def positive_float(value: str) -> float:
@@ -101,7 +130,8 @@ def recommend_variant(models: list[dict[str, Any]], repetitions: int, target: fl
     evidence, not a general quality or model-equivalence guarantee.
     """
     def signature(item: dict[str, Any]) -> tuple[Any, ...] | None:
-        if item.get("summary", {}).get("successful_full_length_trials") != repetitions:
+        if (item.get("integrity_status") not in ("metadata_unchanged", "metadata_and_sha256_unchanged")
+                or item.get("summary", {}).get("successful_full_length_trials") != repetitions):
             return None
         signatures = []
         for trial in item.get("trials", []):
@@ -138,16 +168,27 @@ def recommend_variant(models: list[dict[str, Any]], repetitions: int, target: fl
             "note": "Selection is among tested files only, based on one prompt's identical token IDs and declared source digest; it is not a general quality or optimality guarantee and is not applied."}
 
 
-def write_report(output: Path, report: dict[str, Any]) -> None:
+def write_report(output: Path, report: dict[str, Any], no_clobber: bool = False) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
-    # Same-directory replacement preserves the last complete report on interruption.
-    tmp = output.with_name(output.name + ".tmp")
+    # Unique same-directory temporary files avoid collisions and fixed-name symlinks.
+    name: str | None = None
     try:
-        tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
-        os.replace(tmp, output)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
+                                         prefix=".nexus-native-bench-", delete=False) as stream:
+            name = stream.name
+            json.dump(report, stream, indent=2, ensure_ascii=False, allow_nan=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        if no_clobber:
+            # Atomic claim, including refusal of existing symlinks. Do not fall
+            # back to an unsafe overwrite if hard links are unsupported.
+            os.link(name, output)
+        else:
+            os.replace(name, output)
     finally:
-        if tmp.exists():
-            tmp.unlink()
+        if name and os.path.exists(name):
+            os.unlink(name)
 
 
 def main() -> int:
@@ -155,6 +196,7 @@ def main() -> int:
     parser.add_argument("--runtime", type=Path, required=True, help="Built nexus-runtime executable")
     parser.add_argument("--model", type=Path, action="append", required=True, help="Existing .nexus file; repeat to measure other files independently")
     parser.add_argument("--output", type=Path, required=True, help="Local JSON report path")
+    parser.add_argument("--no-clobber", action="store_true", help="Atomically refuse an existing report path before running trials")
     parser.add_argument("--prompt", required=True, help="Fixed raw prompt; included in report")
     parser.add_argument("--tokens", type=int, default=64, help="Fixed generated-token workload (1-4096)")
     parser.add_argument("--seed", type=int, default=42)
@@ -162,7 +204,7 @@ def main() -> int:
     parser.add_argument("--repetitions", type=int, default=3, help="Measured subprocesses per model (2-10)")
     parser.add_argument("--timeout", type=int, default=3600, help="Timeout per subprocess in seconds")
     parser.add_argument("--target-tps", type=positive_float, help="Desired end-to-end generated tokens per second")
-    parser.add_argument("--hash-models", action="store_true", help="Calculate full SHA-256 model hashes (reads entire model files)")
+    parser.add_argument("--hash-models", action="store_true", help="Hash model files before and after trials (reads each full file twice)")
     parser.add_argument("--recommend-variant", action="store_true", help="Compare existing variants against the first model's declared source and tokens for this prompt only")
     args = parser.parse_args()
     if not 1 <= args.tokens <= 4096 or not 0 <= args.warmups <= 5 or not 2 <= args.repetitions <= 10 or args.timeout <= 0 or not 0 <= args.seed <= 2**64 - 1:
@@ -172,51 +214,129 @@ def main() -> int:
     if args.recommend_variant and len(args.model) < 2:
         parser.error("--recommend-variant requires at least two existing model files")
     protected = [args.runtime.resolve(), *(path.resolve() for path in args.model)]
-    if args.output.resolve() in protected or args.output.with_name(args.output.name + ".tmp").resolve() in protected:
-        parser.error("output and its temporary file must differ from runtime and model files")
+    if args.output.resolve() in protected:
+        parser.error("output must differ from runtime and model files")
+    runtime_snapshot = file_snapshot(args.runtime)
+    runtime_hash = sha256_file(args.runtime)
+    if not file_unchanged(args.runtime, runtime_snapshot):
+        raise ValueError("runtime changed or became unavailable during initial hashing")
     report: dict[str, Any] = {
         "schema_version": 1, "generated_at_utc": datetime.now(timezone.utc).isoformat(), "status": "running",
         "objective": {"target_tokens_per_second": args.target_tps, "prompt": args.prompt, "tokens": args.tokens,
                       "seed": args.seed, "warmups": args.warmups, "repetitions": args.repetitions, "timeout_seconds": args.timeout,
                       "recommend_variant": args.recommend_variant},
         "host": {"platform": platform.platform(), "logical_cpus": os.cpu_count()},
-        "runtime": {"path": str(args.runtime.resolve()), "sha256": sha256_file(args.runtime)},
+        "runtime": {"path": runtime_snapshot[0], "sha256": runtime_hash, "integrity_status": "pending"},
         "limitations": ["CPU execution only; planned GPU layers are not GPU inference.",
                         "Only explicitly supplied model files are compared; runtime settings are not tuned or applied.",
                         "Rate includes prefill but excludes model loading; subprocess wall time includes loading.",
                         "No quality, memory-peak, power, thermal or context-length validation; models may not be equivalent.",
-                        "Each run starts a process; warmups may warm OS caches but not a persistent engine."],
+                        "Each run starts a process; warmups may warm OS caches but not a persistent engine.",
+                        "Metadata and optional before/after hashes are observations, not immutable file handles or proof of the bytes used by a subprocess.",
+                        "Variant order rotates within each warmup/trial round; this reduces ordering bias but does not eliminate cache, thermal or other carryover effects."],
         "models": [],
     }
-    write_report(args.output, report)
+    # Claim the report before starting any trial; subsequent writes update it.
+    write_report(args.output, report, no_clobber=args.no_clobber)
     try:
+        model_snapshots = []
         for model in args.model:
-            stat = model.stat()
-            item: dict[str, Any] = {"path": str(model.resolve()), "size_bytes": stat.st_size, "mtime_ns": stat.st_mtime_ns,
-                                    "sha256": sha256_file(model) if args.hash_models else None, "warmups": [], "trials": []}
+            snapshot = file_snapshot(model)
+            digest = sha256_file(model) if args.hash_models else None
+            if not file_unchanged(model, snapshot):
+                raise ValueError("model changed or became unavailable during initial inspection")
+            model_snapshots.append(snapshot)
+            item: dict[str, Any] = {"path": snapshot[0], "size_bytes": snapshot[3], "mtime_ns": snapshot[4],
+                                    "sha256": digest, "integrity_status": "pending", "warmups": [], "trials": [],
+                                    "summary": summarize([], args.target_tps, args.tokens, args.repetitions)}
             report["models"].append(item)
             write_report(args.output, report)
-            for index in range(args.warmups + args.repetitions):
-                phase = "warmup" if index < args.warmups else "trial"
-                print(f"{model.name}: {phase} {index + 1 if phase == 'warmup' else index + 1 - args.warmups}", flush=True)
-                trial = run_trial(args.runtime.resolve(), model.resolve(), args.prompt, args.tokens, args.seed, args.timeout)
-                item["warmups" if phase == "warmup" else "trials"].append(trial)
-                item["summary"] = summarize(item["trials"], args.target_tps, args.tokens, args.repetitions)
-                write_report(args.output, report)
-                if trial["status"] != "ok":
-                    break
-        report["status"] = "completed" if all(m.get("summary", {}).get("successful_full_length_trials") == args.repetitions for m in report["models"]) else "incomplete"
+        # Balance start/end positions over rounds. A failed model receives no more
+        # samples, but other models continue so their evidence remains available.
+        stopped: set[int] = set()
+        changed_models: set[int] = set()
+        runtime_changed = False
+        sequence = 0
+        for phase, count in (("warmups", args.warmups), ("trials", args.repetitions)):
+            for round_index in range(count):
+                for position in range(len(args.model)):
+                    model_index = (round_index + position) % len(args.model)
+                    if model_index in stopped:
+                        continue
+                    model = args.model[model_index]
+                    item = report["models"][model_index]
+                    if not file_unchanged(args.runtime, runtime_snapshot):
+                        runtime_changed = True
+                        stopped.update(range(len(args.model)))
+                        break
+                    if not file_unchanged(model, model_snapshots[model_index]):
+                        changed_models.add(model_index)
+                        stopped.add(model_index)
+                        continue
+                    print(f"{model.name}: {phase} {round_index + 1}/{count}", flush=True)
+                    trial = run_trial(args.runtime.resolve(), model.resolve(), args.prompt, args.tokens, args.seed, args.timeout)
+                    if not file_unchanged(args.runtime, runtime_snapshot):
+                        runtime_changed = True
+                        stopped.update(range(len(args.model)))
+                    if not file_unchanged(model, model_snapshots[model_index]):
+                        changed_models.add(model_index)
+                        stopped.add(model_index)
+                    sequence += 1
+                    trial.update({"round": round_index + 1, "sequence": sequence})
+                    item[phase].append(trial)
+                    item["summary"] = summarize(item["trials"], args.target_tps, args.tokens, args.repetitions)
+                    if item["summary"]["successful_full_length_trials"] == args.repetitions:
+                        item["summary"]["target_status"] = "pending_integrity_check"
+                    write_report(args.output, report)
+                    if trial["status"] != "ok":
+                        stopped.add(model_index)
+        # Reinspect inputs after all trials. With --hash-models this rereads each
+        # model once, after timings, and catches same-metadata content changes too.
+        if not runtime_changed and not hash_unchanged(args.runtime, runtime_snapshot, runtime_hash):
+            runtime_changed = True
+        for index, model in enumerate(args.model):
+            if index in changed_models or not file_unchanged(model, model_snapshots[index]):
+                changed_models.add(index)
+            elif args.hash_models and not hash_unchanged(model, model_snapshots[index], report["models"][index]["sha256"]):
+                changed_models.add(index)
+        # Hashing large later models can take time; recheck all metadata once more.
+        runtime_changed |= not file_unchanged(args.runtime, runtime_snapshot)
+        for index, model in enumerate(args.model):
+            if not file_unchanged(model, model_snapshots[index]):
+                changed_models.add(index)
+        report["runtime"]["integrity_status"] = "changed_or_unavailable" if runtime_changed else "metadata_and_sha256_unchanged"
+        for index, item in enumerate(report["models"]):
+            item["summary"] = summarize(item["trials"], args.target_tps, args.tokens, args.repetitions)
+            item["integrity_status"] = ("changed_or_unavailable" if index in changed_models else
+                                        "metadata_and_sha256_unchanged" if args.hash_models else "metadata_unchanged")
+            if runtime_changed or index in changed_models:
+                item["summary"]["target_status"] = "insufficient_evidence"
+                item["summary"]["evidence_invalid_reason"] = "runtime_changed_or_unavailable" if runtime_changed else "model_changed_or_unavailable"
+        report["status"] = "completed" if not runtime_changed and not changed_models and all(
+            m.get("summary", {}).get("successful_full_length_trials") == args.repetitions for m in report["models"]
+        ) else "incomplete"
         if args.recommend_variant:
-            report["variant_recommendation"] = recommend_variant(report["models"], args.repetitions, args.target_tps)
+            report["variant_recommendation"] = ({"status": "insufficient_evidence", "reason": "Runtime changed or became unavailable."}
+                                                if runtime_changed else recommend_variant(report["models"], args.repetitions, args.target_tps))
     except KeyboardInterrupt:
         report["status"] = "interrupted"
         write_report(args.output, report)
         print(f"Interrupted; partial report saved to {args.output}", file=sys.stderr)
         return 130
+    except (OSError, ValueError) as exc:
+        report["status"] = "incomplete"
+        report["error"] = f"Input inspection or report update failed: {type(exc).__name__}"
+        write_report(args.output, report)
+        print(f"Benchmark incomplete: {type(exc).__name__}", file=sys.stderr)
+        return 1
     write_report(args.output, report)
     print(f"{report['status']}: {args.output}")
     return 0 if report["status"] == "completed" else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError) as exc:
+        print(f"Benchmark error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc

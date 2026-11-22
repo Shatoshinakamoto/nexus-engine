@@ -52,7 +52,8 @@ The Gateway includes tool-definition validation, bounded input-schema validation
 5. **`AllowListEnforcer` (`src/security/allow-list.ts`)**:
    - Principle of least privilege gating verifying server and tool authorizations.
 6. **`SqliteStore` (`src/store/sqlite-store.ts`)**:
-   - High-speed Node.js SQLite integration using `node:sqlite` `DatabaseSync` with WAL journaling and parameterized queries.
+   - Node.js SQLite integration using `node:sqlite` `DatabaseSync` with WAL journaling and parameterized queries.
+   - Atomic ToolCard/FTS updates, including each embedded host's discovered batch. This does not remove stale rows or provide a transaction across the proxy's separate store.
 
 ---
 
