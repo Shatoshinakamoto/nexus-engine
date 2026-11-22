@@ -103,7 +103,10 @@ program
 
     if (options.output) {
       const outPath = path.resolve(process.cwd(), options.output);
-      fs.writeFileSync(outPath, JSON.stringify(report, null, 2), 'utf8');
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      const tmpPath = `${outPath}.${process.pid}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(report, null, 2), 'utf8');
+      fs.renameSync(tmpPath, outPath);
       console.log(`\nStructured report saved to: ${outPath}`);
     }
 

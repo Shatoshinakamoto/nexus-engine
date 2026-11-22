@@ -13,9 +13,9 @@
 It serves as the active execution gateway for Track 1, embedding:
 1. **Deterministic Mock Ollama Mode (`--mock-ollama`)** for headless CI/CD and VM testing.
 2. **Lazy Schema Expansion**: Mounts full MCP JSON schemas only when `NEED_CAPABILITY: <tag>` is detected.
-3. **Tool Call Cache**: The local/mock pipeline caches eligible readonly domain calls by session ID, tool, canonical arguments and caller-provided version. The cache is process-local, limited to 1,024 entries and at most 60 seconds; shorter requested TTLs are respected and TTL ≤ 0 bypasses it. Virtual tools, explicit mock outputs and simulated failures bypass it. Live Gateway calls bypass this cache. Session IDs and versions are caller-controlled, not authenticated isolation or authoritative freshness.
-4. **Failure Memory**: Blocks some repeated broken calls; not all live Gateway error paths record failures.
-5. **Verifier**: The Rust verifier checks a subset of argument constraints, trusted operator side-effect policy and certain provenance requirements before dispatch. Live Gateway calls additionally undergo bounded input-schema validation in the Gateway; local/virtual tools do not. Neither is client authentication or tenant authorization; see the [Gateway validation profile](../MCP-GATEWAY.md#gateway-input-schema-validation).
+3. **Tool Call Cache**: Caches eligible readonly domain and live Gateway calls (excluding virtual tools, explicit mock outputs, simulated failures, and `ttl <= 0`) by session ID, tool, canonical arguments, and caller-provided version. Bounded to 1,024 entries and at most 60 seconds; session IDs and versions are caller-controlled, not authenticated isolation or authoritative freshness.
+4. **Failure Memory**: Blocks repeated broken calls with identical arguments and records `Error` nodes in SQLite; inspectable and resettable via `/nexus/failures` and `/nexus/failures/clear`.
+5. **Verifier**: The Rust verifier checks JSON Schema constraints (including local `#/...` `$ref`, `allOf`/`anyOf`/`oneOf`/`not`, `pattern`, `uniqueItems`), trusted operator side-effect policy, and session-scoped `task.update` provenance before dispatch. Live Gateway calls additionally undergo bounded RE2/input-schema validation in the Gateway; local/virtual tools do not. Neither is client authentication or tenant authorization; see the [Gateway validation profile](../MCP-GATEWAY.md#gateway-input-schema-validation).
 
 ---
 
@@ -24,16 +24,16 @@ It serves as the active execution gateway for Track 1, embedding:
 ### Execution Pipeline
 
 1. **Context Packing**: Intercepts chat completions, compiles Task Graph, recalls episodic memories, routes top-k ToolCards, and packs deterministic prompts.
-2. **Side-Effect Safety**: Verifies calls against trusted server-side risk/grants and a limited subset of JSON Schema constraints; request approval fields are not trusted as operator grants.
-3. **Caching & Airlock**: The local/mock pipeline caches eligible readonly domain responses; virtual tools and live Gateway calls do not use that cache. Before returning a cached artifact reference, its availability and TTL are rechecked. Airlock archives outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.
+2. **Side-Effect Safety**: Verifies calls against trusted server-side risk/grants and JSON Schema constraints; request approval fields are not trusted as operator grants.
+3. **Caching & Airlock**: Caches eligible readonly domain and Gateway responses up to 60 seconds (rechecking cached artifact availability and TTL). Airlock archives oversized tool and `role="tool"` chat outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.
 
 ### HTTP Endpoints
 
 | Endpoint | Method | Purpose |
 |---|---|---|
 | `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy"}`) |
-| `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup, and `x-nexus-*` telemetry headers |
-| `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with NEXUS Context Packer and `x-nexus-*` telemetry headers |
+| `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup (1-hour default TTL, deferred on live streams until stream completion), and `x-nexus-*` telemetry headers |
+| `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and `x-nexus-*` telemetry headers |
 | `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
 | `/v1/models` | `GET` | OpenAI model catalog compatibility (live `/v1/models` or `/api/tags` bridge, or labeled mock fixtures) |
 | `/api/embed` | `POST` | Live embedding proxy; labeled deterministic vectors in mock mode only |
@@ -47,9 +47,13 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/nexus/tools/route` | `GET` | Runs hybrid BM25 + semantic `ToolCard` routing (`?q=...&top_k=...`) |
 | `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline; local archival failures return `success: false`, Gateway archival failures return HTTP 500 |
 | `/nexus/workflows/execute`| `POST` | Declarative multi-step workflow execution |
+| `/nexus/memories` | `GET` / `POST` | Lists session/global episodic memories (`GET`) or inserts/updates an episodic memory record (`POST`) |
+| `/nexus/memories/delete` | `POST` | Deletes an episodic memory record by `id` (and optional `session_id` scope) |
+| `/nexus/failures` | `GET` | Lists active Failure Memory loop blocks (optionally filtered by `session_id`) |
+| `/nexus/failures/clear` | `POST` | Clears Failure Memory loop blocks (all or scoped by `session_id`) |
 | `/nexus/state/summary` | `GET` | SQLite table counts summary |
 | `/nexus/state/details` | `GET` | SQLite table counts, page/WAL statistics, active sessions, and recent artifacts |
-| `/nexus/state/prune` | `POST` | Atomically prunes expired Airlock artifacts (clearing dependent foreign keys safely) and runs a passive WAL checkpoint |
+| `/nexus/state/prune` | `POST` | Atomically prunes expired Airlock artifacts (bounded `now_ms <= now + 60s`, clearing dependent foreign keys safely) and runs a passive WAL checkpoint |
 | `/nexus/graph` | `GET` | Returns the Task State Graph nodes and edges for a session (`?session_id=...`) |
 | `/nexus/packer/preview` | `POST` | Read-only Context Packer X-Ray dry-run returning all 6 prompt sections, SHA-256 `prefix_hash`, and token savings |
 

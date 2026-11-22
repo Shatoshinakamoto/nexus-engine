@@ -29,7 +29,7 @@ This roadmap tracks both **Track 1 (NEXUS-CT / NEXUS-MCP Middleware for Ollama)*
 
 - [x] Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.  
 - [x] **Task 0.1**: Initialize local Git monorepo (`nexus-engine`) with Cargo workspace (`crates/`) and Node/TypeScript workspace (`packages/`). *(Verified: Cargo workspace builds & tests green; all 4 TS workspaces build & pass `npm test`.)*  
-- [x] **Task 0.2**: Build `benchmarks/baseline-runner` to measure vanilla Ollama `/api/chat` with 20 MCP tool schemas loaded (recording prompt tokens, TTFT, tokens/sec, RAM/VRAM usage, and redundant tool calls). *(Verified: `baseline-runner` 5/5 tests, `T3-20`, `T4-09`, and `scripts/benchmark-http.py` / `test_benchmark_http.py`.)*
+- [x] **Task 0.2**: Build `benchmarks/baseline-runner` to measure vanilla Ollama `/api/chat` with 20 MCP tool schemas loaded (recording prompt tokens, TTFT, tokens/sec, RAM/VRAM usage, and redundant tool calls). *(Verified: `baseline-runner` 6/6 tests, `T3-20`, `T4-09`, and `scripts/benchmark-http.py` / `test_benchmark_http.py`.)*  
 
 ---
 
@@ -48,7 +48,7 @@ This roadmap tracks both **Track 1 (NEXUS-CT / NEXUS-MCP Middleware for Ollama)*
 
 **Goal:** Eliminate the 10,000-token MCP "Prompt Tax" by indexing MCP servers into Tool Engrams and exposing only the top-k tools per turn.
 
-- [x] **Task 2.1 (`packages/mcp-gateway`)**: Build the TypeScript MCP host manager that connects to configured MCP servers, extracts their JSON schemas, and compiles them into compact `ToolCard` records. *(Verified: `93/93` Tier 5 Gateway tests and live stdio bridge integration.)*  
+- [x] **Task 2.1 (`packages/mcp-gateway`)**: Build the TypeScript MCP host manager that connects to configured MCP servers, extracts their JSON schemas, and compiles them into compact `ToolCard` records. *(Verified: `96/96` MCP Gateway tests + Tier 5 `93/93` and live stdio bridge integration.)*  
 - [x] **Task 2.2 (`crates/nexus-store`)**: Implement hybrid Tool Routing (FTS5 BM25 \+ lightweight local embedding cosine similarity via `/api/embed` and feature hashing) to rank top 3–5 tool cards per user prompt. *(Verified across Cargo, `nexus-cli`, and E2E Tiers 1–4.)*  
 - [x] **Task 2.3 (`crates/nexus-proxy`)**: Implement lazy schema expansion and session-scoped exact caching for read-only MCP tool calls (with TTL and failure-memory loop prevention; write idempotency fails closed cleanly). *(Verified via Cargo, `T2-F13-04`, `T3-09`, `T3-10`, and `T4-04`.)*
 
@@ -80,7 +80,7 @@ This roadmap tracks both **Track 1 (NEXUS-CT / NEXUS-MCP Middleware for Ollama)*
 
 - [x] **Task 5.1 (`research/weight-compiler` & `crates/nexus-ollama`)**: Record activation sparsity profiles (`--calibrate --profile-sparsity`) to cluster FFN neurons into functional domain blocks and 64-D Concept Centroid dual-transposed `Micro-Cells`. *(Verified via `T3-17`, `T4-06`, and Fourth Mode Rust tests.)*  
 - [x] **Task 5.2 (`crates/nexus-ir`, `crates/nexus-ollama`, `crates/nexus-runtime`)**: Restructure compiled model files into paged concept blocks with CPU Lookahead Router, native `nexus-runtime` inference server, Elastic `M x #B` Slicer, scale-agnostic Progressive Dataset/Weight Cycler (`3B`–`5.00T+`), live determined size growth beyond `600B`, and Distributed `5.00T` Swarm Coordinator. *(Verified via Cargo workspace tests, `T4-06`, `T4-07`, and `verify-fourth-mode-checklist.py` `16860/16860`.)*  
-- [x] **Task 5.3a (`benchmarks/` & `packages/nexus-desktop`)**: Comparative mock & HTTP fixture benchmark harness (`baseline-runner`, `scripts/benchmark-http.py`, `packages/nexus-cli` `7/7`, Studio Desktop UI tabs 01–08 + `src-tauri` headless check + Electron Wiki/API Docs & Fit Calculator) implemented and passing all fixture suites (`T3-20`, `T4-09`, `nexus-desktop` `29/29`, `src-tauri` `1/1`, `desktop/electron` `76/76`, `desktop/rust` model registry `4/4` via `rustc --test`).  
+- [x] **Task 5.3a (`benchmarks/` & `packages/nexus-desktop`)**: Comparative mock & HTTP fixture benchmark harness (`baseline-runner` `6/6`, `scripts/benchmark-http.py`, `packages/nexus-cli` `8/8`, Studio Desktop UI tabs 01–08 `30/30` + `src-tauri` `2/2` + Electron `80/80` + `desktop/rust` headless `12/12`) implemented and passing all fixture/headless suites (`T3-20`, `T4-09`).  
 - [ ] **Task 5.3b (`benchmarks/`, `N9/M9`)**: Run and publish independently verified real-hardware throughput/quality comparisons across external local Ollama/llama.cpp checkpoints on target devices. *(Remains open pending dedicated target-hardware LLM daemon runs under `N9/M9`.)*
 
 

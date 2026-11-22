@@ -787,7 +787,14 @@ impl NexusFile {
     /// Decodes `entry` to `Vec<f32>`.
     pub fn read_tensor_f32_entry(&self, entry: &NexusTensorEntry) -> Result<Vec<f32>> {
         let raw = self.tensor_bytes(entry)?;
-        let num_elems: usize = entry.shape.iter().product();
+        let num_elems: usize = entry.shape.iter().try_fold(1usize, |acc, &dim| {
+            acc.checked_mul(dim)
+        }).ok_or_else(|| {
+            Error::Format(format!(
+                "tensor '{}' shape {:?} element count overflows usize",
+                entry.name, entry.shape
+            ))
+        })?;
         match entry.dtype {
             NexusTensorDtype::F32 => dequantize(GgmlType::F32, raw, num_elems),
             NexusTensorDtype::F16 => dequantize(GgmlType::F16, raw, num_elems),

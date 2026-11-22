@@ -68,13 +68,24 @@ pub struct ModelFile {
     pub convertible: bool,
 }
 
+fn is_moe_active_tag(n: &str) -> bool {
+    n.split(['-', '_', '.', ' ']).any(|tok| {
+        if let Some(rest) = tok.strip_prefix('a') {
+            let trimmed = rest.strip_suffix('b').unwrap_or(rest);
+            !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+        } else {
+            false
+        }
+    })
+}
+
 /// Advisory architecture hint from the file name (authoritative answer comes
 /// from the IR inspector once the container is opened).
 pub fn arch_hint(name: &str) -> &'static str {
     let n = name.to_ascii_lowercase();
     if n.contains("mamba") || n.contains("ssm") {
         "mamba"
-    } else if n.contains("moe") || n.contains("mixtral") {
+    } else if n.contains("moe") || n.contains("mixtral") || is_moe_active_tag(&n) {
         "moe"
     } else if n.contains("qwen") {
         "qwen"
@@ -183,6 +194,9 @@ mod tests {
     fn architecture_hints_are_advisory() {
         assert_eq!(arch_hint("mamba-2.8b.safetensors"), "mamba");
         assert_eq!(arch_hint("mixtral-8x7b.gguf"), "moe");
+        assert_eq!(arch_hint("Qwen3-30B-A3B.gguf"), "moe");
+        assert_eq!(arch_hint("Qwen2.5-7B-Instruct-AWQ.safetensors"), "qwen");
+        assert_eq!(arch_hint("llama-3.2-3b-alpha.gguf"), "llama");
         assert_eq!(arch_hint("weights.gguf"), "unknown");
     }
 

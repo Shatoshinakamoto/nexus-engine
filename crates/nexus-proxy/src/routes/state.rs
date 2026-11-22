@@ -91,10 +91,19 @@ pub async fn state_prune_handler(
     State(state): State<AppState>,
     body: Option<Json<PruneRequest>>,
 ) -> Result<impl IntoResponse, ProxyError> {
-    let now_ms = body
-        .and_then(|Json(req)| req.now_ms)
-        .filter(|ts| *ts > 0)
-        .unwrap_or_else(now_epoch_ms);
+    let actual_now = now_epoch_ms();
+    let max_allowed = actual_now.saturating_add(60_000);
+    let now_ms = match body.and_then(|Json(req)| req.now_ms) {
+        Some(ts) => {
+            if ts <= 0 || ts > max_allowed {
+                return Err(ProxyError::BadRequest(
+                    "Invalid prune now_ms: must be positive and not exceed current server time + 60s".to_string(),
+                ));
+            }
+            ts
+        }
+        None => actual_now,
+    };
     let pruned_artifacts = state.store.prune_expired_artifacts(now_ms)?;
     let database = state.store.database_stats()?;
     let summary = state.store.state_summary()?;
@@ -109,5 +118,170 @@ pub async fn state_prune_handler(
             "task_edges": summary.task_edges_count,
             "tool_cards": summary.tool_cards_count,
         },
+    })))
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct MemoryQuery {
+    pub session_id: Option<String>,
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpsertMemoryRequest {
+    pub id: Option<String>,
+    pub session_id: Option<String>,
+    pub entry_type: Option<String>,
+    pub content: String,
+    pub source_artifact_id: Option<String>,
+    pub confidence: Option<f64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DeleteMemoryRequest {
+    pub id: String,
+    pub session_id: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct FailuresClearRequest {
+    pub session_id: Option<String>,
+}
+
+/// `GET /nexus/memories` handler listing episodic memories (newest first).
+pub async fn memories_list_handler(
+    State(state): State<AppState>,
+    Query(query): Query<MemoryQuery>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let sid = query
+        .session_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let limit = query.limit.unwrap_or(100).clamp(1, 500);
+    let memories = state.store.list_memories(sid, limit)?;
+    Ok(Json(json!({
+        "count": memories.len(),
+        "memories": memories,
+    })))
+}
+
+/// `POST /nexus/memories` handler inserting or updating an episodic memory entry.
+pub async fn memories_upsert_handler(
+    State(state): State<AppState>,
+    Json(req): Json<UpsertMemoryRequest>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let session_id = req
+        .session_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("default-session")
+        .to_string();
+    let content = req.content.trim().to_string();
+    if content.is_empty() {
+        return Err(ProxyError::BadRequest("Memory content must not be empty".to_string()));
+    }
+    let now_ms = now_epoch_ms();
+    let id = req
+        .id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .unwrap_or_else(|| format!("mem_{now_ms}"));
+    let entry_type = req
+        .entry_type
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("fact")
+        .to_string();
+    let confidence = req.confidence.unwrap_or(0.9);
+    let mem = nexus_store::EpisodicMemory {
+        id: id.clone(),
+        session_id: session_id.clone(),
+        entry_type,
+        content,
+        source_artifact_id: req.source_artifact_id,
+        confidence,
+        embedding: None,
+        created_at: now_ms,
+    };
+    state
+        .store
+        .insert_memory(&mem)
+        .map_err(|e| ProxyError::Validation(e.to_string()))?;
+    Ok(Json(json!({
+        "ok": true,
+        "id": id,
+        "session_id": session_id,
+    })))
+}
+
+/// `POST /nexus/memories/delete` handler deleting an episodic memory by ID (and optional session scope).
+pub async fn memories_delete_handler(
+    State(state): State<AppState>,
+    Json(req): Json<DeleteMemoryRequest>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let id = req.id.trim();
+    if id.is_empty() {
+        return Err(ProxyError::BadRequest("Missing memory 'id'".to_string()));
+    }
+    let sid = req
+        .session_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let deleted = state.store.delete_memory(id, sid)?;
+    Ok(Json(json!({
+        "deleted": deleted,
+        "id": id,
+    })))
+}
+
+/// `GET /nexus/failures` handler returning Failure Memory records.
+pub async fn failures_list_handler(
+    State(state): State<AppState>,
+    Query(query): Query<MemoryQuery>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let sid = query
+        .session_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let records = state.failure_memory.list_failures(sid);
+    let entries: Vec<_> = records
+        .into_iter()
+        .map(|r| {
+            json!({
+                "session_id": r.session_id,
+                "tool_name": r.tool_name,
+                "args_hash": r.args_hash,
+                "failure_count": r.failure_count,
+                "last_error": r.last_error,
+                "failed_at_ms": r.failed_at_ms,
+            })
+        })
+        .collect();
+    Ok(Json(json!({
+        "count": entries.len(),
+        "failures": entries,
+    })))
+}
+
+/// `POST /nexus/failures/clear` handler resetting Failure Memory blocks (all or session-scoped).
+pub async fn failures_clear_handler(
+    State(state): State<AppState>,
+    body: Option<Json<FailuresClearRequest>>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let sid = body
+        .as_ref()
+        .and_then(|Json(r)| r.session_id.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let cleared = state.failure_memory.clear_failures(sid);
+    Ok(Json(json!({
+        "cleared": cleared,
     })))
 }

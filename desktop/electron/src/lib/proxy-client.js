@@ -48,7 +48,7 @@ function createProxyClient(options = {}) {
     throw new ProxyError(`Refusing non-loopback proxy host: ${parsed.hostname}`);
   }
 
-  async function request(path, { method = 'GET', body, headers } = {}) {
+  async function requestWithMeta(path, { method = 'GET', body, headers } = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -88,7 +88,7 @@ function createProxyClient(options = {}) {
           `nexus-proxy responded ${response.status}`;
         throw new ProxyError(String(message), { status: response.status, body: payload });
       }
-      return payload;
+      return { data: payload, headers: capturedHeaders };
     } catch (error) {
       if (error instanceof ProxyError) throw error;
       if (error && error.name === 'AbortError') {
@@ -100,37 +100,76 @@ function createProxyClient(options = {}) {
     }
   }
 
-  return {
-    baseUrl,
-    getLastHeaders: () => ({ ...lastHeaders }),
-    health: () => request('/health'),
-    stateSummary: () => request('/nexus/state/summary'),
-    stateDetails: () => request('/nexus/state/details'),
-    statePrune: (payload = {}) => request('/nexus/state/prune', { method: 'POST', body: payload }),
-    toolsList: () => request('/nexus/tools'),
+  async function request(path, options) {
+    const { data } = await requestWithMeta(path, options);
+    return data;
+  }
+
+  const endpointSpec = {
+    health: () => ['/health'],
+    stateSummary: () => ['/nexus/state/summary'],
+    stateDetails: () => ['/nexus/state/details'],
+    statePrune: (payload = {}) => ['/nexus/state/prune', { method: 'POST', body: payload }],
+    memoriesList: (payload = {}) => {
+      const params = new URLSearchParams();
+      if (payload?.session_id) params.set('session_id', String(payload.session_id));
+      params.set('limit', String(payload?.limit ?? 50));
+      return [`/nexus/memories?${params.toString()}`];
+    },
+    memoriesUpsert: (payload) => ['/nexus/memories', { method: 'POST', body: payload }],
+    memoriesDelete: (payload) => ['/nexus/memories/delete', { method: 'POST', body: payload }],
+    failuresList: (payload = {}) => {
+      const qs = payload?.session_id ? `?session_id=${encodeURIComponent(String(payload.session_id))}` : '';
+      return [`/nexus/failures${qs}`];
+    },
+    failuresClear: (payload = {}) => ['/nexus/failures/clear', { method: 'POST', body: payload }],
+    toolsList: () => ['/nexus/tools'],
     toolsRoute: (payload = {}) => {
       const q = encodeURIComponent(String(payload?.q ?? ''));
       const topK = encodeURIComponent(String(payload?.top_k ?? 5));
-      return request(`/nexus/tools/route?q=${q}&top_k=${topK}`);
+      return [`/nexus/tools/route?q=${q}&top_k=${topK}`];
     },
-    artifactsList: () => request('/nexus/artifacts'),
-    airlockQuery: (payload) => request('/nexus/airlock/query', { method: 'POST', body: payload }),
+    artifactsList: () => ['/nexus/artifacts'],
+    airlockQuery: (payload) => ['/nexus/airlock/query', { method: 'POST', body: payload }],
     graphGet: (payload = {}) => {
       const sid = encodeURIComponent(String(payload?.session_id ?? 'default-session'));
-      return request(`/nexus/graph?session_id=${sid}`);
+      return [`/nexus/graph?session_id=${sid}`];
     },
-    packerPreview: (payload) => request('/nexus/packer/preview', { method: 'POST', body: payload }),
-    tags: () => request('/api/tags'),
-    airlockIngest: (payload) => request('/nexus/airlock/ingest', { method: 'POST', body: payload }),
-    executeTool: (payload) => request('/nexus/tools/execute', { method: 'POST', body: payload }),
-    executeWorkflow: (payload) =>
-      request('/nexus/workflows/execute', { method: 'POST', body: payload }),
-    chat: (payload) => request('/api/chat', { method: 'POST', body: payload }),
-    openaiChat: (payload) =>
-      request('/v1/chat/completions', { method: 'POST', body: payload }),
-    embed: (payload) => request('/api/embed', { method: 'POST', body: payload }),
-    request,
+    packerPreview: (payload) => ['/nexus/packer/preview', { method: 'POST', body: payload }],
+    tags: () => ['/api/tags'],
+    ps: () => ['/api/ps'],
+    openaiModels: () => ['/v1/models'],
+    airlockIngest: (payload) => ['/nexus/airlock/ingest', { method: 'POST', body: payload }],
+    executeTool: (payload) => ['/nexus/tools/execute', { method: 'POST', body: payload }],
+    executeWorkflow: (payload) => ['/nexus/workflows/execute', { method: 'POST', body: payload }],
+    chat: (payload) => ['/api/chat', { method: 'POST', body: payload }],
+    generate: (payload) => ['/api/generate', { method: 'POST', body: payload }],
+    openaiChat: (payload) => ['/v1/chat/completions', { method: 'POST', body: payload }],
+    embed: (payload) => ['/api/embed', { method: 'POST', body: payload }],
   };
+
+  const api = {
+    baseUrl,
+    getLastHeaders: () => ({ ...lastHeaders }),
+    request,
+    requestWithMeta,
+    async invokeWithHeaders(methodName, payload) {
+      if (!Object.hasOwn(endpointSpec, methodName)) {
+        throw new ProxyError(`Unknown proxy method: ${String(methodName)}`);
+      }
+      const [path, opts] = endpointSpec[methodName](payload);
+      return requestWithMeta(path, opts);
+    },
+  };
+
+  for (const [name, build] of Object.entries(endpointSpec)) {
+    api[name] = (payload) => {
+      const [path, opts] = build(payload);
+      return request(path, opts);
+    };
+  }
+
+  return api;
 }
 
 module.exports = { createProxyClient, ProxyError, LOOPBACK_HOSTS };

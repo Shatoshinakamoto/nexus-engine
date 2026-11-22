@@ -169,3 +169,30 @@ test('preserves x-nexus-* headers and supports inspect/route/prune actions', asy
   assert.ok(seen.some((c) => c.url.endsWith('/nexus/state/prune') && c.method === 'POST'));
 });
 
+test('invokeWithHeaders isolates per-request x-nexus-* headers across concurrent calls and hits new proxy endpoints', async () => {
+  const client = createProxyClient({
+    fetchImpl: async (url) => {
+      const tag = url.includes('/nexus/memories') ? 'mem_hdr' : 'fail_hdr';
+      return {
+        ok: true,
+        status: 200,
+        headers: new Map([['x-nexus-prefix-hash', tag]]),
+        text: async () => JSON.stringify({ url }),
+      };
+    },
+  });
+
+  const [memRes, failRes] = await Promise.all([
+    client.invokeWithHeaders('memoriesList', { session_id: 's1', limit: 10 }),
+    client.invokeWithHeaders('failuresList', { session_id: 's1' }),
+  ]);
+  assert.equal(memRes.headers['x-nexus-prefix-hash'], 'mem_hdr');
+  assert.equal(failRes.headers['x-nexus-prefix-hash'], 'fail_hdr');
+  await client.memoriesUpsert({ content: 'ok' });
+  await client.memoriesDelete({ id: 'mem_1' });
+  await client.failuresClear({});
+  await client.generate({ model: 'm', prompt: 'hi' });
+  await client.ps();
+  await client.openaiModels();
+});
+

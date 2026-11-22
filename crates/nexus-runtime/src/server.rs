@@ -91,6 +91,16 @@ impl Default for ServerConfig {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct FourthModeSnapshot {
+    cognitive_git: crate::fourth_mode::CognitiveGitRepo,
+    dataset_ledger: crate::fourth_mode::NxDatasetLedger,
+    active_sweeps: HashMap<String, crate::fourth_mode::Progressive600BCycler>,
+    distributed_clusters: HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>,
+    #[serde(default)]
+    safeguards: crate::fourth_mode_safeguards::SafeguardPolicyRegistry,
+}
+
 /// Shared runtime state held by the Axum router.
 pub struct RuntimeAppState {
     pub models_dir: PathBuf,
@@ -102,21 +112,89 @@ pub struct RuntimeAppState {
     pub active_sweeps: RwLock<HashMap<String, crate::fourth_mode::Progressive600BCycler>>,
     pub distributed_clusters:
         RwLock<HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>>,
+    pub safeguards: RwLock<crate::fourth_mode_safeguards::SafeguardPolicyRegistry>,
+    pub state_file: Option<PathBuf>,
+    persist_lock: tokio::sync::Mutex<()>,
 }
 
 impl RuntimeAppState {
     /// Initializes [`RuntimeAppState`] for `models_dir`, probing host hardware once.
+    ///
+    /// If `NEXUS_RUNTIME_STATE_PATH` is set in the environment, loads/saves Fourth Mode snapshots there.
     pub fn new(models_dir: impl Into<PathBuf>, ram_budget_mb: Option<u64>) -> Self {
+        let env_state = std::env::var_os("NEXUS_RUNTIME_STATE_PATH")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from);
+        Self::with_persistence(models_dir, ram_budget_mb, env_state)
+    }
+
+    /// Initializes [`RuntimeAppState`] with an explicit JSON persistence path for Fourth Mode state.
+    pub fn with_persistence(
+        models_dir: impl Into<PathBuf>,
+        ram_budget_mb: Option<u64>,
+        state_file: Option<PathBuf>,
+    ) -> Self {
+        let loaded = state_file.as_ref().and_then(|path| {
+            let raw = fs::read_to_string(path).ok()?;
+            serde_json::from_str::<FourthModeSnapshot>(&raw).ok()
+        });
+        let (cognitive_git, dataset_ledger, active_sweeps, distributed_clusters, safeguards) =
+            match loaded {
+                Some(snap) => (
+                    snap.cognitive_git,
+                    snap.dataset_ledger,
+                    snap.active_sweeps,
+                    snap.distributed_clusters,
+                    snap.safeguards,
+                ),
+                None => (
+                    crate::fourth_mode::CognitiveGitRepo::new(),
+                    crate::fourth_mode::NxDatasetLedger::new(),
+                    HashMap::new(),
+                    HashMap::new(),
+                    crate::fourth_mode_safeguards::SafeguardPolicyRegistry::new(),
+                ),
+            };
         Self {
             models_dir: models_dir.into(),
             ram_budget_mb,
             hardware: HardwareProfile::probe_cached(),
             engines: RwLock::new(HashMap::new()),
-            cognitive_git: RwLock::new(crate::fourth_mode::CognitiveGitRepo::new()),
-            dataset_ledger: RwLock::new(crate::fourth_mode::NxDatasetLedger::new()),
-            active_sweeps: RwLock::new(HashMap::new()),
-            distributed_clusters: RwLock::new(HashMap::new()),
+            cognitive_git: RwLock::new(cognitive_git),
+            dataset_ledger: RwLock::new(dataset_ledger),
+            active_sweeps: RwLock::new(active_sweeps),
+            distributed_clusters: RwLock::new(distributed_clusters),
+            safeguards: RwLock::new(safeguards),
+            state_file,
+            persist_lock: tokio::sync::Mutex::new(()),
         }
+    }
+
+    /// Atomically persists Fourth Mode Cognitive Git, `.nxdataset`, sweeps, clusters, and safeguard policies if configured.
+    pub async fn persist_fourth_mode_state(&self) -> Result<Option<PathBuf>> {
+        let Some(ref target) = self.state_file else {
+            return Ok(None);
+        };
+        let _guard = self.persist_lock.lock().await;
+        let snap = FourthModeSnapshot {
+            cognitive_git: self.cognitive_git.read().await.clone(),
+            dataset_ledger: self.dataset_ledger.read().await.clone(),
+            active_sweeps: self.active_sweeps.read().await.clone(),
+            distributed_clusters: self.distributed_clusters.read().await.clone(),
+            safeguards: self.safeguards.read().await.clone(),
+        };
+        let json_bytes = serde_json::to_vec_pretty(&snap).map_err(|e| {
+            RuntimeError::InvalidInput(format!("failed to serialize Fourth Mode state: {e}"))
+        })?;
+        if let Some(parent) = target.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)?;
+            }
+        }
+        let tmp_path = target.with_extension("json.tmp");
+        fs::write(&tmp_path, json_bytes)?;
+        fs::rename(&tmp_path, target)?;
+        Ok(Some(target.clone()))
     }
 
     /// Loads (or retrieves from cache) a validated `.nexus` model by name.
@@ -404,6 +482,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
         .route("/v1/nexus/state/commits", get(handle_v1_nexus_state_commits))
+        .route("/v1/nexus/state/persist", post(handle_v1_nexus_state_persist))
         .route(
             "/v1/nexus/datasets/append",
             post(handle_v1_nexus_datasets_append),
@@ -449,6 +528,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/distributed/grow",
             post(handle_v1_nexus_distributed_grow),
         )
+        .route("/v1/nexus/safeguards", get(handle_v1_nexus_safeguards_get))
+        .route(
+            "/v1/nexus/safeguards/toggle",
+            post(handle_v1_nexus_safeguards_toggle),
+        )
+        .route(
+            "/v1/nexus/safeguards/profile",
+            post(handle_v1_nexus_safeguards_profile),
+        )
+        .route(
+            "/v1/nexus/safeguards/evaluate",
+            post(handle_v1_nexus_safeguards_evaluate),
+        )
         .route(
             "/v1/nexus/capabilities/execute",
             post(handle_v1_nexus_capabilities_execute),
@@ -471,9 +563,14 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     if !config.models_dir.exists() {
         fs::create_dir_all(&config.models_dir)?;
     }
-    let state = Arc::new(RuntimeAppState::new(
+    let state_path = std::env::var_os("NEXUS_RUNTIME_STATE_PATH")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| config.models_dir.join(".nexus-fourth-mode-state.json"));
+    let state = Arc::new(RuntimeAppState::with_persistence(
         config.models_dir.clone(),
         config.ram_budget_mb,
+        Some(state_path),
     ));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
@@ -1362,6 +1459,8 @@ async fn handle_v1_nexus_sweeps_start(
         .into());
     }
     sweeps.insert(req.sweep_id.clone(), cycler);
+    drop(sweeps);
+    let _ = state.persist_fourth_mode_state().await;
 
     Ok(Json(serde_json::json!({
         "sweep_id": req.sweep_id,
@@ -1442,6 +1541,8 @@ async fn handle_v1_nexus_sweeps_step(
         cert = Some(cert_details.certificate_id.clone());
     }
     let ckpt = cycler.export_checkpoint();
+    drop(sweeps);
+    let _ = state.persist_fourth_mode_state().await;
 
     Ok(Json(serde_json::json!({
         "sweep_id": req.sweep_id,
@@ -1518,6 +1619,8 @@ async fn handle_v1_nexus_state_fork(
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let mut git = state.cognitive_git.write().await;
     let commit_id = git.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
+    drop(git);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({
         "commit_id": commit_id,
         "branch_name": req.branch_name,
@@ -1536,6 +1639,8 @@ async fn handle_v1_nexus_state_revert(
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
     let mut git = state.cognitive_git.write().await;
     let commit = git.revert(&req.target_commit_id, req.failure_lesson)?;
+    drop(git);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(commit))
 }
 
@@ -1572,6 +1677,8 @@ async fn handle_v1_nexus_state_merge(
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let mut git = state.cognitive_git.write().await;
     let merged_id = git.merge(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
+    drop(git);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({ "merged_commit_id": merged_id })))
 }
 
@@ -1608,6 +1715,16 @@ async fn handle_v1_nexus_state_commits(
     }))
 }
 
+async fn handle_v1_nexus_state_persist(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let saved = state.persist_fourth_mode_state().await?;
+    Ok(Json(serde_json::json!({
+        "persisted": saved.is_some(),
+        "path": saved.as_ref().map(|p| p.display().to_string()),
+    })))
+}
+
 #[derive(Debug, Deserialize)]
 struct DatasetAppendRequest {
     row: crate::fourth_mode::NxDatasetRow,
@@ -1627,10 +1744,13 @@ async fn handle_v1_nexus_datasets_append(
     }
     let row_id = ledger.append_verified_row(req.row, req.verifier_passed)?;
     let merkle_root = ledger.compute_merkle_root();
+    let total_rows = ledger.rows.len();
+    drop(ledger);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({
         "row_id": row_id,
         "merkle_root": merkle_root,
-        "total_rows": ledger.rows.len(),
+        "total_rows": total_rows,
     })))
 }
 
@@ -1656,9 +1776,14 @@ async fn handle_v1_nexus_growth_unlearn(
 ) -> impl IntoResponse {
     let mut ledger = state.dataset_ledger.write().await;
     let removed = ledger.surgical_unlearn(&req.lineage_or_peer);
+    let merkle_root = ledger.compute_merkle_root();
+    drop(ledger);
+    if removed > 0 {
+        let _ = state.persist_fourth_mode_state().await;
+    }
     Json(serde_json::json!({
         "removed_rows": removed,
-        "merkle_root": ledger.compute_merkle_root(),
+        "merkle_root": merkle_root,
     }))
 }
 
@@ -1691,6 +1816,8 @@ async fn handle_v1_nexus_grow_determined_size(
             req.dynamic_concept_vocab_b,
             verified_rows,
         )?;
+        drop(sweeps);
+        let _ = state.persist_fourth_mode_state().await;
         return Ok(Json(cap));
     }
     let cap = crate::fourth_mode::calculate_determined_model_capacity(
@@ -1832,6 +1959,8 @@ async fn handle_v1_nexus_distributed_cluster_configure(
         .into());
     }
     clusters.insert(req.cluster_id.clone(), coord);
+    drop(clusters);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({
         "cluster_id": req.cluster_id,
         "determined_model_capacity": cap,
@@ -1899,6 +2028,8 @@ async fn handle_v1_nexus_distributed_nodes_register(
         coord.register_or_update_client(c)?;
     }
     let schedule = coord.compute_cycle_schedule()?;
+    drop(clusters);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(schedule))
 }
 
@@ -1939,6 +2070,8 @@ async fn handle_v1_nexus_distributed_prompt_execute(
         .codebase_merkle_root
         .unwrap_or_else(|| "merkle_root_distributed".to_string());
     let report = coord.execute_distributed_prompt(&req.prompt, &root)?;
+    drop(clusters);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(report))
 }
 
@@ -1970,7 +2103,149 @@ async fn handle_v1_nexus_distributed_grow(
         req.added_verified_nxdataset_rows,
     )?;
     let schedule = coord.compute_cycle_schedule()?;
+    drop(clusters);
+    let _ = state.persist_fourth_mode_state().await;
     Ok(Json(schedule))
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct SafeguardsQuery {
+    category: Option<String>,
+    compact: Option<bool>,
+}
+
+async fn handle_v1_nexus_safeguards_get(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<SafeguardsQuery>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let reg = state.safeguards.read().await;
+    let total_safeguards = reg.safeguards.len();
+    let enabled_count = reg.safeguards.iter().filter(|s| s.enabled).count();
+    let configurable_count = reg.safeguards.iter().filter(|s| s.configurable).count();
+    let locked_core_count = total_safeguards.saturating_sub(configurable_count);
+    let cat_filter = q
+        .category
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("all"));
+    let filtered_safeguards: Vec<_> = reg
+        .safeguards
+        .iter()
+        .filter(|s| cat_filter.map_or(true, |c| s.category.as_str() == c))
+        .cloned()
+        .collect();
+    let compact_summaries: Vec<_> = reg
+        .compact_summaries()
+        .into_iter()
+        .filter(|s| cat_filter.map_or(true, |c| s.category.as_str() == c))
+        .collect();
+    let compact_only = q.compact.unwrap_or(false);
+    Ok(Json(serde_json::json!({
+        "active_profile": reg.active_profile,
+        "total_safeguards": total_safeguards,
+        "enabled_count": enabled_count,
+        "configurable_count": configurable_count,
+        "locked_core_count": locked_core_count,
+        "profiles": crate::fourth_mode_safeguards::SafeguardPolicyRegistry::available_profiles(),
+        "compact_summaries": compact_summaries,
+        "safeguards": if compact_only { serde_json::Value::Array(Vec::new()) } else { serde_json::json!(filtered_safeguards) },
+        "audit_log": reg.audit_log,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct SafeguardToggleRequest {
+    id: String,
+    enabled: bool,
+    #[serde(default)]
+    require_confirmation: Option<bool>,
+    #[serde(default)]
+    scope_allowlist: Option<Vec<String>>,
+    #[serde(default)]
+    operator_note: Option<String>,
+}
+
+async fn handle_v1_nexus_safeguards_toggle(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SafeguardToggleRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut reg = state.safeguards.write().await;
+    let updated = reg.toggle_safeguard(
+        &req.id,
+        req.enabled,
+        req.require_confirmation,
+        req.scope_allowlist,
+        req.operator_note,
+    )?;
+    let active_profile = reg.active_profile.clone();
+    let enabled_count = reg.safeguards.iter().filter(|s| s.enabled).count();
+    let total_safeguards = reg.safeguards.len();
+    let latest_audit = reg.audit_log.last().cloned();
+    drop(reg);
+    let _ = state.persist_fourth_mode_state().await;
+    Ok(Json(serde_json::json!({
+        "status": "updated",
+        "active_profile": active_profile,
+        "enabled_count": enabled_count,
+        "total_safeguards": total_safeguards,
+        "updated": updated,
+        "latest_audit": latest_audit,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct SafeguardProfileRequest {
+    profile_id: crate::fourth_mode_safeguards::SafeguardProfileId,
+}
+
+async fn handle_v1_nexus_safeguards_profile(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SafeguardProfileRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut reg = state.safeguards.write().await;
+    let applied = reg.apply_profile(req.profile_id);
+    let total_safeguards = reg.safeguards.len();
+    let enabled_count = reg.safeguards.iter().filter(|s| s.enabled).count();
+    let payload = serde_json::json!({
+        "status": "profile_applied",
+        "active_profile": applied.as_str(),
+        "total_safeguards": total_safeguards,
+        "enabled_count": enabled_count,
+        "profiles": crate::fourth_mode_safeguards::SafeguardPolicyRegistry::available_profiles(),
+        "compact_summaries": reg.compact_summaries(),
+        "safeguards": reg.safeguards,
+        "audit_log": reg.audit_log,
+    });
+    drop(reg);
+    let _ = state.persist_fourth_mode_state().await;
+    Ok(Json(payload))
+}
+
+#[derive(Debug, Deserialize)]
+struct SafeguardEvaluateRequest {
+    safeguard_id: String,
+    action_summary: String,
+    #[serde(default)]
+    target_scope: Option<String>,
+    #[serde(default)]
+    confirmed: bool,
+}
+
+async fn handle_v1_nexus_safeguards_evaluate(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SafeguardEvaluateRequest>,
+) -> std::result::Result<Json<crate::fourth_mode_safeguards::SafeguardEvaluationDecision>, ApiError>
+{
+    let mut reg = state.safeguards.write().await;
+    let decision = reg.evaluate_action(
+        &req.safeguard_id,
+        &req.action_summary,
+        req.target_scope.as_deref(),
+        req.confirmed,
+    )?;
+    drop(reg);
+    let _ = state.persist_fourth_mode_state().await;
+    Ok(Json(decision))
 }
 
 #[cfg(test)]
@@ -2383,6 +2658,156 @@ mod tests {
         assert_eq!(inspected["format"], serde_json::json!("nxm-v2"));
         assert_eq!(inspected["superblock"]["num_layers"], serde_json::json!(4));
         let _ = fs::remove_dir_all(&nxm_dir);
+
+        // 12. Verify Fourth Mode Configurable Safeguards HTTP handlers
+        let Json(sg_list) = handle_v1_nexus_safeguards_get(
+            State(Arc::clone(&state)),
+            Query(SafeguardsQuery::default()),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(sg_list["active_profile"], serde_json::json!("standard_safe"));
+        assert_eq!(sg_list["total_safeguards"], serde_json::json!(13));
+
+        let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
+            State(Arc::clone(&state)),
+            Json(SafeguardProfileRequest {
+                profile_id: crate::fourth_mode_safeguards::SafeguardProfileId::AuthorizedPentestLab,
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(
+            sg_profile["active_profile"],
+            serde_json::json!("authorized_pentest_lab")
+        );
+
+        let Json(eval_in) = handle_v1_nexus_safeguards_evaluate(
+            State(Arc::clone(&state)),
+            Json(SafeguardEvaluateRequest {
+                safeguard_id: "pentesting_offensive_security".to_string(),
+                action_summary: "Inspect local CTF binary service headers".to_string(),
+                target_scope: Some("127.0.0.1".to_string()),
+                confirmed: false,
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert!(eval_in.permitted);
+        assert_eq!(
+            eval_in.status,
+            crate::fourth_mode_safeguards::SafeguardEvaluationStatus::AllowedWithAudit
+        );
+
+        let locked_err = handle_v1_nexus_safeguards_toggle(
+            State(Arc::clone(&state)),
+            Json(SafeguardToggleRequest {
+                id: "core_runtime_memory_and_sandbox_integrity".to_string(),
+                enabled: false,
+                require_confirmation: None,
+                scope_allowlist: None,
+                operator_note: None,
+            }),
+        )
+        .await;
+        assert!(locked_err.is_err());
+
+        let Json(toggled_custom) = handle_v1_nexus_safeguards_toggle(
+            State(Arc::clone(&state)),
+            Json(SafeguardToggleRequest {
+                id: "offline_airgap_lockdown".to_string(),
+                enabled: true,
+                require_confirmation: None,
+                scope_allowlist: Some(vec!["127.0.0.1/8".to_string()]),
+                operator_note: Some("HTTP test lock".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(toggled_custom["active_profile"], serde_json::json!("custom"));
+        assert_eq!(toggled_custom["updated"]["enabled"], serde_json::json!(true));
+    }
+
+    #[tokio::test]
+    async fn test_fourth_mode_snapshot_persistence_roundtrip() {
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_runtime_persist_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&base_dir).unwrap();
+        let snap_path = base_dir.join("fourth-mode-state.json");
+
+        {
+            let state = Arc::new(RuntimeAppState::with_persistence(
+                &base_dir,
+                Some(2048),
+                Some(snap_path.clone()),
+            ));
+            let _ = handle_v1_nexus_state_fork(
+                State(Arc::clone(&state)),
+                Json(StateForkRequest {
+                    branch_name: "persisted_branch".to_string(),
+                    ssm_delta: vec![0.1, 0.2],
+                    new_bindings: std::collections::BTreeMap::from([(
+                        "key".to_string(),
+                        "persisted_val".to_string(),
+                    )]),
+                }),
+            )
+            .await
+            .ok()
+            .unwrap();
+            let _ = handle_v1_nexus_safeguards_profile(
+                State(Arc::clone(&state)),
+                Json(SafeguardProfileRequest {
+                    profile_id: crate::fourth_mode_safeguards::SafeguardProfileId::AuthorizedPentestLab,
+                }),
+            )
+            .await
+            .ok()
+            .unwrap();
+            let Json(persist_res) = handle_v1_nexus_state_persist(State(Arc::clone(&state)))
+                .await
+                .ok()
+                .unwrap();
+            assert_eq!(persist_res["persisted"], serde_json::json!(true));
+        }
+
+        // Reload fresh state from persisted JSON snapshot
+        let restored = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(2048),
+            Some(snap_path.clone()),
+        ));
+        let commits_resp = handle_v1_nexus_state_commits(State(Arc::clone(&restored)))
+            .await
+            .into_response();
+        let bytes = axum::body::to_bytes(commits_resp.into_body(), 65536)
+            .await
+            .unwrap();
+        let parsed: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(parsed["commit_count"], serde_json::json!(2));
+        assert!(parsed["branches"]["persisted_branch"].is_array());
+
+        let Json(restored_sg) = handle_v1_nexus_safeguards_get(
+            State(Arc::clone(&restored)),
+            Query(SafeguardsQuery::default()),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(
+            restored_sg["active_profile"],
+            serde_json::json!("authorized_pentest_lab")
+        );
+        let _ = fs::remove_dir_all(&base_dir);
     }
 }
 

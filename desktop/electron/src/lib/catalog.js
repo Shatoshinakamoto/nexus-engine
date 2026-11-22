@@ -14,7 +14,7 @@
 'use strict';
 
 /** Canonical model formats the engine understands. */
-const FORMATS = ['gguf', 'safetensors', 'pytorch', 'onnx', 'numpy', 'nexus-ternary'];
+const FORMATS = ['gguf', 'safetensors', 'pytorch', 'onnx', 'numpy', 'nexus-ternary', 'nexus-gguf', 'nxm-v2'];
 
 const HF_API = 'https://huggingface.co/api/models';
 const HF_HOSTS = ['huggingface.co', 'cdn-lfs.huggingface.co', 'cdn-lfs.hf.co'];

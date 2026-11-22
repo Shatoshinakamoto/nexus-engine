@@ -396,15 +396,22 @@ fn parse_safetensors(data: &[u8], file_size: u64) -> Result<NexusIrManifest, Nex
             .unwrap_or("F32")
             .to_string();
 
-        let shape = t_obj
+        let shape_arr = t_obj
             .get("shape")
             .and_then(|v| v.as_array())
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(|d| d.as_u64().map(|n| n as usize))
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+            .ok_or_else(|| {
+                NexusIrError::CorruptModel(format!("Tensor '{}' missing shape array", name))
+            })?;
+        let mut shape = Vec::with_capacity(shape_arr.len());
+        for d in shape_arr {
+            let n = d.as_u64().ok_or_else(|| {
+                NexusIrError::CorruptModel(format!("Tensor '{}' has non-integer dimension", name))
+            })?;
+            let dim = usize::try_from(n).map_err(|_| {
+                NexusIrError::CorruptModel(format!("Tensor '{}' dimension overflows usize", name))
+            })?;
+            shape.push(dim);
+        }
 
         let offsets = t_obj
             .get("data_offsets")
@@ -820,10 +827,13 @@ fn parse_gguf(data: &[u8], file_size: u64) -> Result<NexusIrManifest, NexusIrErr
             .ok_or_else(|| NexusIrError::CorruptModel("GGUF tensor offset overflow".into()))?;
         let byte_length = ggml_tensor_byte_length(&dims, ggml_type)?;
 
-        if byte_offset > file_size {
+        let byte_end = byte_offset
+            .checked_add(byte_length)
+            .ok_or_else(|| NexusIrError::CorruptModel("GGUF tensor end offset overflow".into()))?;
+        if byte_end > file_size {
             return Err(NexusIrError::TensorOutOfBounds {
                 tensor: name,
-                offset: byte_offset,
+                offset: byte_end,
                 file_size,
             });
         }
@@ -1266,5 +1276,25 @@ mod tests {
             assert_ne!(name, "UNKNOWN", "GGML id {id} should be known");
             assert!(be >= 1 && bb >= 1);
         }
+    }
+
+    #[test]
+    fn test_gguf_rejects_eof_overflow_and_safetensors_rejects_bad_shape() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(b"GGUF");
+        buf.extend_from_slice(&3u32.to_le_bytes());
+        buf.extend_from_slice(&1u64.to_le_bytes()); // 1 tensor
+        buf.extend_from_slice(&0u64.to_le_bytes()); // 0 KV pairs
+        push_tensor_info(&mut buf, "blk.0.oob", &[16, 16], 0, 0);
+        // Only pad 4 bytes after header — way too short for 16*16 F32 (1024 bytes)
+        buf.extend_from_slice(&[0u8; 4]);
+        assert!(parse_gguf(&buf, buf.len() as u64).is_err());
+
+        let header = r#"{"bad":{"dtype":"F32","shape":["bad"],"data_offsets":[0,16]}}"#;
+        let mut st = Vec::new();
+        st.extend_from_slice(&(header.len() as u64).to_le_bytes());
+        st.extend_from_slice(header.as_bytes());
+        st.extend_from_slice(&[0u8; 16]);
+        assert!(parse_safetensors(&st, st.len() as u64).is_err());
     }
 }

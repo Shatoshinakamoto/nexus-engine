@@ -1,12 +1,13 @@
 # `desktop/electron` — NEXUS Command Center (Electron)
 
 The shipping desktop client: an Electron shell that supervises `nexus-proxy`
-and renders five sections — Overview, Models, Swarm graph, Chat, Settings.
+and renders six sections — Overview, Models, Swarm graph, Chat, Settings, and
+Wiki & API Docs.
 
 ```bash
 npm install          # Electron + electron-builder
 npm start            # launch (spawns nexus-proxy on 127.0.0.1:11435, mock mode)
-npm test             # 68 node:test cases, no Electron and no display required
+npm test             # 80 node:test cases, no Electron and no display required
 npm run pack         # unpacked app directory
 npm run dist         # AppImage / dmg / nsis installers
 ```
@@ -24,12 +25,12 @@ python3 -m http.server 8090 --directory src/renderer
 src/main.js          window, tray, menu, IPC handlers, supervisor wiring
 src/preload.js       allow-listed contextBridge (no Node in the renderer)
 src/lib/
-  supervisor.js      spawn/serve/stop nexus-proxy with backoff + log buffer
-  proxy-client.js    loopback-only client for the 9 proxy endpoints
+  supervisor.js      spawn/serve/stop nexus-proxy with loopback health URL check, backoff + scrubbed log buffer
+  proxy-client.js    loopback-only client for proxy endpoints + race-free per-request x-nexus-* headers
   ipc-guard.js       channel + action allow-lists, 1 MiB payload ceiling
   model-registry.js  read-only model scan, format classification, inventory
-  catalog.js         Ollama / Hugging Face / Mamba / ternary sources + plans
-  graph.js           swarm node graph: catalogue, edges, cycles, validation
+  catalog.js         Ollama / Hugging Face / Mamba / ternary (nexus-gguf, nxm-v2) sources + plans
+  graph.js           swarm node graph: catalogue, edges, cycles, unlinkNode, validation
   graph-session.js   authoritative editor state, op dispatch, JSON persistence
 src/renderer/        index.html, app.js, styles.css (+ preview.html, mock-bridge.js)
 ```
@@ -46,16 +47,15 @@ src/renderer/        index.html, app.js, styles.css (+ preview.html, mock-bridge
 
 ## Sections
 
-- **Overview** — supervisor state, `/health`, `/nexus/state/summary`, live logs.
-- **Models** — scan the configured roots, filter by format/convertibility, add a
-  file to the swarm graph, search and browse the catalog, and render the
-  pull → inspect → convert → register → serve plan.
+- **Overview** — supervisor state, `/health`, `/nexus/state/summary`, `/nexus/memories`, `/nexus/failures`, `/api/ps`, `/v1/models`, safe diagnostic summary copy, live logs.
+- **Models** — scan the configured roots (or override roots in UI), filter by format/convertibility (incl. `nexus-gguf` / `nxm-v2`), add a file to the swarm graph, search catalog, render pull plans, and calculate Fourth Mode $M \times \#B$ fit.
 - **Swarm graph** — node board with MoE router, cluster shard, convert, runtime
   and OpenAI-compatible sink nodes; sliders/selects/toggles in the inspector;
-  cycle-safe linking; validation; persisted to `swarm-graph.json` in userData.
-- **Chat** — `/api/chat`, `/nexus/tools/execute`, `/nexus/airlock/ingest`.
+  cycle-safe linking & `unlinkNode` disconnect; validation; persisted to `swarm-graph.json`.
+- **Chat** — multi-turn `/api/chat`, single-prompt `/api/generate`, `/nexus/tools/execute`, `/nexus/airlock/ingest`.
 - **Settings** — preferences (autostart, log following, refresh, log depth) and
   the effective supervisor configuration.
+- **Wiki & API Docs** — strictly offline Dual-Mode (`Simplified` / `In-Depth`) Wiki, interactive walkthroughs, and filterable `/v1/nexus/*` + `/nexus/*` API reference (`Ctrl+K` quick tab cycler).
 
 Security posture (unchanged): `contextIsolation`, `sandbox`, no
 `nodeIntegration`, CSP `default-src 'none'`, no renderer network access, egress

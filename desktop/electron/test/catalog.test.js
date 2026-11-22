@@ -121,5 +121,7 @@ test('pull plans describe pull → inspect → convert → register → serve', 
 
   assert.throws(() => pullPlan('huggingface', '  '), /reference is required/);
   assert.throws(() => pullPlan('huggingface', 'x', { targetFormat: 'zip' }), /Unknown target format/);
+  assert.equal(pullPlan('huggingface', 'Qwen/Qwen2.5-7B-Instruct-GGUF', { targetFormat: 'nexus-gguf' }).targetFormat, 'nexus-gguf');
+  assert.equal(pullPlan('huggingface', 'Qwen/Qwen2.5-7B-Instruct-GGUF', { targetFormat: 'nxm-v2' }).targetFormat, 'nxm-v2');
   assert.deepEqual(Object.keys(SOURCES).sort(), ['huggingface', 'mamba', 'ollama', 'ternary']);
 });

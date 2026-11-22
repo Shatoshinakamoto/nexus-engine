@@ -827,8 +827,10 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       }>;
       tutorials: Array<{ id: string; title: string; steps: string[]; target_tab: string }>;
     };
-    assert.ok(wiki.articles.length >= 8);
-    assert.ok(wiki.tutorials.length >= 5);
+    assert.ok(wiki.articles.length >= 9);
+    assert.ok(wiki.tutorials.length >= 6);
+    assert.ok(wiki.articles.some((a) => a.id === 'configurable-safeguards'));
+    assert.ok(wiki.tutorials.some((t) => t.id === 'tut-6-safeguards'));
     for (const article of wiki.articles) {
       assert.ok(article.simplified.eli_summary.length > 20, `simplified summary missing on ${article.id}`);
       assert.ok(article.simplified.analogy.length > 10, `analogy missing on ${article.id}`);
@@ -853,16 +855,22 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
         capabilities_covered: string;
       }>;
     };
-    assert.ok(catalog.families.length >= 9);
-    assert.ok(catalog.endpoints.length >= 18);
+    assert.ok(catalog.families.length >= 10);
+    assert.ok(catalog.endpoints.length >= 22);
     assert.ok(catalog.endpoints.some((e) => e.path.startsWith('/v1/nexus/distributed/')));
     assert.ok(catalog.endpoints.some((e) => e.path.startsWith('/v1/nexus/sweeps/')));
     assert.ok(catalog.endpoints.some((e) => e.path === '/v1/nexus/slices/configure'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/v1/nexus/safeguards'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/v1/nexus/safeguards/profile'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/v1/nexus/safeguards/toggle'));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/v1/nexus/safeguards/evaluate'));
 
     const htmlRes = await fetch(`${desktop.url}/`);
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
     assert.ok(html.includes('id="panel-fourth-mode"'));
+    assert.ok(html.includes('id="fm-sg-card"'));
+    assert.ok(html.includes('id="fm-sg-list"'));
     assert.ok(html.includes('id="panel-wiki"'));
     assert.ok(html.includes('id="panel-api-docs"'));
     assert.ok(html.includes('id="panel-settings"'));
@@ -998,7 +1006,7 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     }
   });
 
-  it('builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.2.0 API catalog + Studio DOM controls', async () => {
+  it('builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls', async () => {
     const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-studio-v2-'));
     const modelsDir = path.join(isolatedDir, 'models');
     fs.mkdirSync(modelsDir, { recursive: true });
@@ -1047,30 +1055,167 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       assert.equal(catRes.status, 200);
       const cat = (await catRes.json()) as {
         version: string;
-        endpoints: Array<{ path: string }>;
+        endpoints: Array<{ id: string; path: string }>;
       };
-      assert.equal(cat.version, '2.2.0');
+      assert.equal(cat.version, '2.3.0');
+      assert.equal(new Set(cat.endpoints.map((e) => e.id)).size, cat.endpoints.length);
       const paths = new Set(cat.endpoints.map((e) => e.path));
       assert.ok(paths.has('/nexus/state/details'));
       assert.ok(paths.has('/nexus/workflows/execute'));
+      assert.ok(paths.has('/nexus/memories'));
+      assert.ok(paths.has('/nexus/memories/delete'));
+      assert.ok(paths.has('/nexus/failures'));
+      assert.ok(paths.has('/nexus/failures/clear'));
       assert.ok(paths.has('/v1/nexus/state/commits'));
+      assert.ok(paths.has('/v1/nexus/state/persist'));
       assert.ok(paths.has('/v1/nexus/distributed/clusters'));
+      assert.ok(paths.has('/v1/nexus/safeguards'));
+      assert.ok(paths.has('/v1/nexus/safeguards/profile'));
+      assert.ok(paths.has('/v1/nexus/safeguards/toggle'));
+      assert.ok(paths.has('/v1/nexus/safeguards/evaluate'));
+      assert.ok(paths.has('/api/desktop/services/logs/clear'));
 
       const htmlText = fs.readFileSync(path.join(srv.config.publicDir, 'index.html'), 'utf8');
       assert.match(htmlText, /id="chat-temp"/);
       assert.match(htmlText, /id="btn-chat-export-md"/);
       assert.match(htmlText, /id="workflow-form"/);
       assert.match(htmlText, /id="task-update-form"/);
+      assert.match(htmlText, /id="memory-form"/);
+      assert.match(htmlText, /id="btn-failures-clear"/);
+      assert.match(htmlText, /id="btn-airlock-file-ingest"/);
+      assert.match(htmlText, /id="btn-fm-state-persist"/);
       assert.match(htmlText, /id="btn-fm-ds-append"/);
       assert.match(htmlText, /id="btn-fm-sla-tune"/);
+      assert.match(htmlText, /id="fm-sg-card"/);
+      assert.match(htmlText, /id="fm-sg-list"/);
+      assert.match(htmlText, /id="btn-fm-sg-apply-profile"/);
+      assert.match(htmlText, /id="btn-fm-sg-eval"/);
       assert.match(htmlText, /id="settings-poll-interval"/);
+      assert.match(htmlText, /id="set-fs-root"/);
+      assert.match(htmlText, /id="set-mock-tools"/);
+      assert.match(htmlText, /id="set-allow-write-tools"/);
+      assert.match(htmlText, /id="sup-log-filter"/);
+      assert.match(htmlText, /id="btn-clear-logs-proxy"/);
+      assert.match(htmlText, /id="btn-clear-logs-runtime"/);
       assert.doesNotMatch(htmlText, /\$M \\times #B\$/);
 
       const appJsText = fs.readFileSync(path.join(srv.config.publicDir, 'app.js'), 'utf8');
       assert.match(appJsText, /coreB \* bytesPerB \+ m \* deltaB \* bytesPerB/);
       assert.doesNotMatch(appJsText, /\.innerHTML\s*=/);
+      assert.match(appJsText, /EXTERNAL_SOURCE/);
+      assert.doesNotMatch(appJsText, /HumanAuthored/);
+      assert.match(appJsText, /syncSidebarPortLabels/);
+      assert.match(appJsText, /loadChatSessionsFromStorage/);
+      assert.match(appJsText, /DEFAULT_SAFEGUARD_CATALOG/);
+      assert.match(appJsText, /pentesting_offensive_security/);
     } finally {
       await srv.close();
+      fs.rmSync(isolatedDir, { recursive: true, force: true });
+    }
+  });
+
+  it('enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs', async () => {
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-studio-v23-'));
+    const customModelsDir = path.join(isolatedDir, 'custom-models');
+    fs.mkdirSync(customModelsDir, { recursive: true });
+    const receivedPaths: string[] = [];
+    const upstream = http.createServer((req, res) => {
+      receivedPaths.push(req.url ?? '');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, url: req.url }));
+    });
+    await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve));
+    const upstreamPort = (upstream.address() as { port: number }).port;
+
+    const srv = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      dataDir: isolatedDir,
+      proxyUrl: `http://127.0.0.1:${upstreamPort}`,
+      probeTimeoutMs: 400,
+    });
+
+    try {
+      // 1. CSRF cross-origin POST blocked across mutating /api/desktop/* endpoints
+      const csrfSettings = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://evil.example',
+        },
+        body: JSON.stringify({ tokenBudget: 1024 }),
+      });
+      assert.equal(csrfSettings.status, 403);
+
+      const csrfLogs = await fetch(`${srv.url}/api/desktop/services/logs/clear`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://evil.example',
+        },
+        body: JSON.stringify({ service: 'nexus-proxy' }),
+      });
+      assert.equal(csrfLogs.status, 403);
+
+      // 2. Protocol-relative //evil.example.com suffix stays pinned strictly to loopback upstream origin
+      const ssrfPivotRes = await fetch(`${srv.url}/api/proxy//evil.example.com/health`);
+      assert.equal(ssrfPivotRes.status, 200);
+      assert.deepEqual(receivedPaths, ['/evil.example.com/health']);
+
+      // 3. Sandbox settings persistence & reset of modelsDir back to factory default
+      const saveSandbox = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          modelsDir: customModelsDir,
+          mockTools: true,
+          allowWriteTools: true,
+          telemetryPollMs: 5000,
+        }),
+      });
+      assert.equal(saveSandbox.status, 200);
+      const savedBody = (await saveSandbox.json()) as {
+        ok: boolean;
+        settings: { modelsDir: string; mockTools: boolean; allowWriteTools: boolean; telemetryPollMs: number };
+      };
+      assert.equal(savedBody.settings.mockTools, true);
+      assert.equal(savedBody.settings.allowWriteTools, true);
+      assert.equal(savedBody.settings.telemetryPollMs, 5000);
+      assert.equal(srv.config.modelsDir, customModelsDir);
+
+      const resetRes = await fetch(`${srv.url}/api/desktop/settings/reset`, { method: 'POST' });
+      assert.equal(resetRes.status, 200);
+      const resetBody = (await resetRes.json()) as {
+        ok: boolean;
+        settings: { modelsDir: string; mockTools: boolean; allowWriteTools: boolean };
+      };
+      assert.notEqual(srv.config.modelsDir, customModelsDir);
+      assert.equal(resetBody.settings.mockTools, false);
+      assert.equal(resetBody.settings.allowWriteTools, false);
+
+      // 4. Supervised daemon log clear endpoint & input validation
+      const badClear = await fetch(`${srv.url}/api/desktop/services/logs/clear`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: 'invalid-svc' }),
+      });
+      assert.equal(badClear.status, 400);
+
+      const okClear = await fetch(`${srv.url}/api/desktop/services/logs/clear`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: 'nexus-proxy' }),
+      });
+      assert.equal(okClear.status, 200);
+      const clearBody = (await okClear.json()) as {
+        ok: boolean;
+        services: Record<string, { logs: string[] }>;
+      };
+      assert.equal(clearBody.ok, true);
+      assert.equal(clearBody.services['nexus-proxy']?.logs.length, 0);
+    } finally {
+      await srv.close();
+      await new Promise<void>((resolve) => upstream.close(() => resolve()));
       fs.rmSync(isolatedDir, { recursive: true, force: true });
     }
   });

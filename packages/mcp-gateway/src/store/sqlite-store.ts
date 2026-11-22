@@ -370,7 +370,7 @@ export class SqliteStore {
       }
     }
 
-    const qTokens = query.toLowerCase().split(/[^a-zA-Z0-9_]+/);
+    const qTokens = query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     const scored: ScoredToolCard[] = [];
 
     for (const card of allCards) {
@@ -381,7 +381,7 @@ export class SqliteStore {
       const bm25Score = bm25Scores.get(card.id) ?? 0.0;
 
       let tagBoost = 0.0;
-      const cardTags = card.capability_tags.toLowerCase().split(/[, ]+/);
+      const cardTags = card.capability_tags.toLowerCase().split(/[,\s]+/).filter(Boolean);
       for (const t of qTokens) {
         if (t.length > 2 && cardTags.includes(t)) {
           tagBoost = 1.0;
@@ -501,14 +501,23 @@ export class SqliteStore {
   }
 
   /**
-   * Inserts an artifact record into `artifacts` table.
+   * Inserts an artifact record into `artifacts` table using ON CONFLICT DO UPDATE
+   * so existing foreign-key references remain intact (crates/nexus-store parity).
    */
   public insertArtifact(artifact: ArtifactRow): void {
-    // SECURITY: Parameterized query (CWE-89)
+    // SECURITY: Parameterized upsert prevents SQL injection & preserves FK integrity (CWE-89)
     const stmt = this.db.prepare(`
-      INSERT OR REPLACE INTO artifacts (
+      INSERT INTO artifacts (
         id, tool_name, args_hash, raw_payload, byte_size, structure_map, created_at, ttl
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        tool_name = excluded.tool_name,
+        args_hash = excluded.args_hash,
+        raw_payload = excluded.raw_payload,
+        byte_size = excluded.byte_size,
+        structure_map = excluded.structure_map,
+        created_at = excluded.created_at,
+        ttl = excluded.ttl;
     `);
     stmt.run(
       artifact.id,

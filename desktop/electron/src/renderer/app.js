@@ -45,6 +45,7 @@
     validation: { ok: true, issues: [] },
     nodeTypes: {},
     selected: null,
+    chatHistory: [],
     settings: { autoStart: false, followLogs: true, refresh: 5, logLines: 400 },
   };
 
@@ -75,10 +76,29 @@
     }
   }
 
-  for (const [tabId, target] of TABS) {
+  TABS.forEach(([tabId, target], idx) => {
     const tab = $(tabId);
-    if (tab) tab.addEventListener('click', () => activate(target));
-  }
+    if (!tab) return;
+    tab.addEventListener('click', () => activate(target));
+    tab.addEventListener('keydown', (event) => {
+      let nextIdx = -1;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        nextIdx = (idx + 1) % TABS.length;
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        nextIdx = (idx - 1 + TABS.length) % TABS.length;
+      } else if (event.key === 'Home') {
+        nextIdx = 0;
+      } else if (event.key === 'End') {
+        nextIdx = TABS.length - 1;
+      }
+      if (nextIdx >= 0) {
+        event.preventDefault?.();
+        const [nextTabId, nextTarget] = TABS[nextIdx];
+        activate(nextTarget);
+        $(nextTabId)?.focus?.();
+      }
+    });
+  });
 
   // -------------------------------------------------------------- output
   function render(out, value, isError = false) {
@@ -152,6 +172,11 @@
   if ($('stateBtn')) $('stateBtn').addEventListener('click', () => call('stateSummary', undefined, $('stateOut')));
   if ($('stateDetailsBtn')) $('stateDetailsBtn').addEventListener('click', () => call('stateDetails', undefined, $('stateOut')));
   if ($('toolsBtn')) $('toolsBtn').addEventListener('click', () => call('toolsList', undefined, $('stateOut')));
+  if ($('memoriesBtn')) $('memoriesBtn').addEventListener('click', () => call('memoriesList', { limit: 50 }, $('stateOut')));
+  if ($('failuresBtn')) $('failuresBtn').addEventListener('click', () => call('failuresList', {}, $('stateOut')));
+  if ($('failuresClearBtn')) $('failuresClearBtn').addEventListener('click', () => call('failuresClear', {}, $('stateOut')));
+  if ($('psBtn')) $('psBtn').addEventListener('click', () => call('ps', undefined, $('stateOut')));
+  if ($('v1ModelsBtn')) $('v1ModelsBtn').addEventListener('click', () => call('openaiModels', undefined, $('stateOut')));
   if ($('pruneBtn')) $('pruneBtn').addEventListener('click', () => call('statePrune', {}, $('stateOut')));
 
   if ($('logsBtn')) {
@@ -177,16 +202,61 @@
       }
       const meta = $('chatMeta');
       meta.textContent = 'sending...';
-      await call(
+      const userTurn = { role: 'user', content: prompt };
+      const turnMessages = [...state.chatHistory, userTurn];
+      const reply = await call(
         'chat',
         {
           model: String($('chatModel').value || '').trim() || 'llama3.2',
-          messages: [{ role: 'user', content: prompt }],
+          messages: turnMessages,
           stream: false,
         },
         $('chatOut'),
         meta,
       );
+      if (reply) {
+        state.chatHistory.push(userTurn);
+        const assistantContent =
+          (reply.message && reply.message.content) ||
+          (reply.choices && reply.choices[0] && reply.choices[0].message && reply.choices[0].message.content) ||
+          reply.response;
+        if (typeof assistantContent === 'string' && assistantContent) {
+          state.chatHistory.push({ role: 'assistant', content: assistantContent });
+        }
+        if (state.chatHistory.length > 40) {
+          state.chatHistory = state.chatHistory.slice(-40);
+        }
+      }
+    });
+  }
+
+  if ($('generateBtn')) {
+    $('generateBtn').addEventListener('click', async () => {
+      const prompt = String($('chatInput').value || '').trim();
+      if (!prompt) {
+        render($('chatOut'), 'Enter a message first', true);
+        return;
+      }
+      const meta = $('chatMeta');
+      meta.textContent = 'generating...';
+      await call(
+        'generate',
+        {
+          model: String($('chatModel').value || '').trim() || 'llama3.2',
+          prompt,
+          stream: false,
+        },
+        $('chatOut'),
+        meta,
+      );
+    });
+  }
+
+  if ($('chatClearBtn')) {
+    $('chatClearBtn').addEventListener('click', () => {
+      state.chatHistory = [];
+      render($('chatOut'), '—');
+      if ($('chatMeta')) $('chatMeta').textContent = 'thread cleared';
     });
   }
 
@@ -300,7 +370,11 @@
       const button = $('scanModelsBtn');
       button.disabled = true;
       try {
-        const result = await window.nexus.models();
+        const rawRoots = String($('modelRoots')?.value || '').trim();
+        const roots = rawRoots
+          ? rawRoots.split(/[,;]+/).map((r) => r.trim()).filter(Boolean)
+          : [];
+        const result = roots.length ? await window.nexus.models({ roots }) : await window.nexus.models();
         state.models = (result && result.models) || [];
         renderModelSummary();
         renderModels();
@@ -385,13 +459,15 @@
                 if ($('pullRef')) $('pullRef').value = item.id;
               },
             }),
-            el('button', {
-              class: 'btn small',
-              type: 'button',
-              text: 'Open',
-              onclick: () => window.nexus.openExternal(item.url),
-            }),
-          ]),
+            item.url
+              ? el('button', {
+                  class: 'btn small',
+                  type: 'button',
+                  text: 'Open',
+                  onclick: () => window.nexus.openExternal(item.url),
+                })
+              : null,
+          ].filter(Boolean)),
         ]),
       );
     }
@@ -686,7 +762,7 @@
         render($('graphIssues'), 'Select a node first to unlink its edges.', true);
         return;
       }
-      applySnapshot(await window.nexus.graphApply({ kind: 'disconnect', id: state.selected }));
+      applySnapshot(await window.nexus.graphApply({ kind: 'unlinkNode', id: state.selected }));
       render($('graphIssues'), `Removed edges connected to ${state.selected}.`);
     });
   }
@@ -716,7 +792,7 @@
   }
 
   if ($('loadGraphBtn')) {
-    $('loadGraphBtn').addEventListener('click', async () => applySnapshot(await window.nexus.graphGet()));
+    $('loadGraphBtn').addEventListener('click', async () => applySnapshot(await window.nexus.graphGet({ reload: true })));
   }
 
   if ($('resetGraphBtn')) {
@@ -886,6 +962,27 @@
       ],
       commandExample: 'POST /v1/nexus/ports/evaluate  &  POST /v1/nexus/state/fork',
     },
+    {
+      id: 'configurable-safeguards',
+      title: 'Configurable Domain Safeguards & Authorized Pentest Lab Mode',
+      simplifiedSummary:
+        'Splits Fourth Mode safety into 12 clear toggleable domain switches (such as Authorized Pentesting, Destructive OS Commands, Secrets Egress, SSRF, Air-Gap Lockdown, and Self-Growth Quarantine) plus 1 locked runtime core. Every safeguard includes a plain-English summary, deep description, and When-ON / When-OFF examples.',
+      simplifiedAnalogy:
+        'Like circuit breakers in a workshop: unlock the pentest testbench for 127.0.0.1 or ./lab while fire sprinklers and grounded outlets stay armed.',
+      simplifiedBullets: [
+        '12 configurable domain switches + 1 immutable core sandbox invariant (configurable: false).',
+        '4 built-in open-source profiles: standard_safe, authorized_pentest_lab, strict_airgap, and autonomous_research_sandbox.',
+        'Scoped allow-lists (127.0.0.1/8, ::1/128, ./lab) keep off-target hosts blocked while recording deterministic nxguard_* audit receipts.',
+      ],
+      depthSummary:
+        'SafeguardPolicyRegistry stores structured metadata and policy overrides atomically inside RuntimeAppState snapshots, failing closed on core_runtime_memory_and_sandbox_integrity toggle-off attempts and emitting truncated SHA-256 nxguard_<24hex> audit records.',
+      depthInvariants: [
+        'core_runtime_memory_and_sandbox_integrity cannot be toggled OFF (RuntimeError::Security).',
+        'Scoped overrides require target_scope CIDR/prefix match for AllowedWithAudit.',
+        'Bounded 256-entry audit ring records profile swaps, toggles, rejections, and policy evaluations.',
+      ],
+      commandExample: 'POST /v1/nexus/safeguards/profile {"profile_id":"authorized_pentest_lab"}',
+    },
   ];
 
   const OFFLINE_TUTORIALS = [
@@ -908,6 +1005,11 @@
       id: 'tut-airlock-proxy',
       title: '4. Inspect Middleware Airlock & Tool Firewall (3 min)',
       detail: 'Steps:\n1) Open the Chat tab above in NEXUS Command Center.\n2) Submit Airlock ingest payload via POST /nexus/airlock/ingest or Tool execution via POST /nexus/tools/execute.\n3) Verify PII scrubbing, loop breaking, and Cognitive Git receipts.',
+    },
+    {
+      id: 'tut-safeguards-pentest',
+      title: '5. Configure Domain Safeguards & Authorized Pentest Lab Mode (3 min)',
+      detail: 'Steps:\n1) Call GET /v1/nexus/safeguards to inspect all 13 self-describing safeguards with summaries and When-ON/When-OFF examples.\n2) Apply Authorized Pentest / CTF Lab Mode via POST /v1/nexus/safeguards/profile {"profile_id":"authorized_pentest_lab"} or toggle individual rules in Studio Tab 05.\n3) Verify POST /v1/nexus/safeguards/evaluate permits 127.0.0.1 with an nxguard_* receipt while blocking unapproved internet IPs and preserving locked core protections.',
     },
   ];
 
@@ -941,7 +1043,21 @@
       method: 'POST',
       path: '/v1/nexus/datasets/append',
       summary: 'Fail-closed append of Verifier-proven DPO trace to .nxdataset ledger (rejects unverified traces).',
-      payload: { verifier_passed: true, row: { domain_tags: ['rust'], spdx_license: 'MIT', merkle_lineage_hash: 'lineage_1' } },
+      payload: {
+        verifier_passed: true,
+        row: {
+          row_id: '',
+          domain_tags: ['rust'],
+          problem_ast_hash: 'ast_1',
+          verified_solution_dpo_positive: 'fn ok() {}',
+          verifier_proof_hash: 'nxproof_1',
+          origin_trust: 'EXTERNAL_SOURCE',
+          surprise_score: 1.5,
+          spdx_license: 'MIT',
+          merkle_lineage_hash: 'lineage_1',
+          origin_peer_pubkey: 'peer_local',
+        },
+      },
       response: { row_id: 'nxds_...', total_rows: 1 },
     },
     {
@@ -1007,6 +1123,38 @@
       summary: 'Track 1 Middleware Context Airlock & AST summarizer with PII redaction.',
       payload: { tool_name: 'fs.read', payload: '{"lines":["alpha","beta"]}' },
       response: { scrubbed: true, provenance_tag: 'sandbox_verified' },
+    },
+    {
+      family: 'safeguards',
+      method: 'GET',
+      path: '/v1/nexus/safeguards',
+      summary: 'List all 13 safeguards with summaries, detailed descriptions, ON/OFF examples, preset profiles, and audit receipts.',
+      payload: null,
+      response: { active_profile: 'standard_safe', total_safeguards: 13, enabled_count: 12 },
+    },
+    {
+      family: 'safeguards',
+      method: 'POST',
+      path: '/v1/nexus/safeguards/profile',
+      summary: 'Switch active policy profile (standard_safe, authorized_pentest_lab, strict_airgap, autonomous_research_sandbox).',
+      payload: { profile_id: 'authorized_pentest_lab' },
+      response: { status: 'profile_applied', active_profile: 'authorized_pentest_lab', enabled_count: 11 },
+    },
+    {
+      family: 'safeguards',
+      method: 'POST',
+      path: '/v1/nexus/safeguards/toggle',
+      summary: 'Toggle any configurable domain safeguard ON/OFF with optional scope allow-list while keeping locked runtime core active.',
+      payload: { id: 'pentesting_offensive_security', enabled: false, scope_allowlist: ['127.0.0.1/8', './lab'] },
+      response: { status: 'updated', active_profile: 'custom', enabled_count: 11 },
+    },
+    {
+      family: 'safeguards',
+      method: 'POST',
+      path: '/v1/nexus/safeguards/evaluate',
+      summary: 'Evaluate an action and optional target_scope against the active policy and emit an nxguard_<sha256> audit receipt.',
+      payload: { safeguard_id: 'pentesting_offensive_security', action_summary: 'Local CTF check', target_scope: '127.0.0.1', confirmed: false },
+      response: { status: 'allowed_with_audit', permitted: true, audit_receipt: 'nxguard_...' },
     },
   ];
 
@@ -1233,6 +1381,17 @@
       setState('stopped');
     }
 
+    try {
+      const initialLogs = (await window.nexus.logs()) || [];
+      if (initialLogs.length > 0 && $('logsOut')) {
+        const bounded = trimLogLines(initialLogs.map((entry) => `[${entry.stream}] ${entry.line}`));
+        render($('logsOut'), bounded.join('\n'));
+        if ($('logCount')) $('logCount').textContent = `${bounded.length} lines`;
+      }
+    } catch {
+      // Initial logs optional if supervisor idle
+    }
+
     if (state.settings.autoStart && (initialState === 'stopped' || initialState === 'failed')) {
       setState('starting');
       window.nexus.start().catch(() => setState('failed'));
@@ -1269,7 +1428,7 @@
       const sliceB = Math.max(0.05, Number($('fitSliceB')?.value) || 1.0);
       const m = Math.max(1, Math.floor(Number($('fitConcurrencyM')?.value) || 4));
       const hostGb = Math.max(1, Number($('fitHostRamGb')?.value) || 16);
-      const coreB = Math.min(0.5, sliceB * 0.5);
+      const coreB = Math.min(modelB, Math.min(0.5, sliceB * 0.5));
       const deltaB = Math.max(sliceB - coreB, 0.025);
       const bytesPerB = (2.25 / 8) * 1e9;
       // Shared-Trunk model loads coreB once and M non-core delta slices concurrently.

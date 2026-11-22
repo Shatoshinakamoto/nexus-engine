@@ -68,6 +68,7 @@ const DEFAULT_PROXY_URL = 'http://127.0.0.1:11435';
 const DEFAULT_RUNTIME_URL = 'http://127.0.0.1:11436';
 const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
 const DEFAULT_PROBE_TIMEOUT_MS = 2500;
+const DEFAULT_CONVERT_TIMEOUT_MS = 10 * 60 * 1000;
 const DEFAULT_MAX_BODY_BYTES = 16 * 1024 * 1024; // 16 MiB (supports vision uploads)
 
 const ALLOWED_LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
@@ -232,7 +233,7 @@ export function resolveDesktopConfig(options: DesktopServerOptions = {}): Resolv
   const runtimeUrl = resolvePersistedLoopback(options.runtimeUrl, persisted.runtimeUrl, DEFAULT_RUNTIME_URL, 'runtimeUrl');
   const ollamaUrl = resolvePersistedLoopback(options.ollamaUrl, persisted.ollamaUrl, DEFAULT_OLLAMA_URL, 'ollamaUrl');
 
-  let modelsDir = path.resolve(options.modelsDir ?? path.join(repoRoot, 'models'));
+  let modelsDir = path.resolve(repoRoot, options.modelsDir ?? path.join(repoRoot, 'models'));
   if (
     options.modelsDir === undefined &&
     typeof persisted.modelsDir === 'string' &&
@@ -240,12 +241,20 @@ export function resolveDesktopConfig(options: DesktopServerOptions = {}): Resolv
     !persisted.modelsDir.includes('..') &&
     !/[\0\r\n]/.test(persisted.modelsDir)
   ) {
-    modelsDir = path.resolve(persisted.modelsDir.trim());
+    modelsDir = path.resolve(repoRoot, persisted.modelsDir.trim());
   }
 
   const probeTimeoutMs = options.probeTimeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS;
   if (!Number.isFinite(probeTimeoutMs) || probeTimeoutMs < 100 || probeTimeoutMs > 30_000) {
     throw new Error(`Invalid probeTimeoutMs: ${String(probeTimeoutMs)}`);
+  }
+
+  const envConvertMs = Number(process.env['NEXUS_CONVERT_TIMEOUT_MS'] ?? '');
+  const convertTimeoutMs =
+    options.convertTimeoutMs ??
+    (Number.isFinite(envConvertMs) && envConvertMs >= 1000 ? envConvertMs : DEFAULT_CONVERT_TIMEOUT_MS);
+  if (!Number.isFinite(convertTimeoutMs) || convertTimeoutMs < 1000 || convertTimeoutMs > 3_600_000) {
+    throw new Error(`Invalid convertTimeoutMs: ${String(convertTimeoutMs)}`);
   }
 
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
@@ -263,6 +272,7 @@ export function resolveDesktopConfig(options: DesktopServerOptions = {}): Resolv
     publicDir,
     repoRoot,
     probeTimeoutMs,
+    convertTimeoutMs,
     maxBodyBytes,
     dataDir,
     settingsFile,
@@ -691,7 +701,44 @@ async function aggregateModels(config: ResolvedDesktopConfig): Promise<ModelsRes
       continue;
     }
     const id = `runtime:${name}`;
-    if (seenIds.has(id)) {
+    const format =
+      typeof item['format'] === 'string'
+        ? item['format']
+        : name.toLowerCase().endsWith('.nxm')
+          ? 'nxm-v2'
+          : 'nexus-v1';
+    const sizeBytes =
+      typeof item['file_size_bytes'] === 'number'
+        ? item['file_size_bytes']
+        : typeof item['size_bytes'] === 'number'
+          ? item['size_bytes']
+          : null;
+    const architecture =
+      typeof item['architecture_kind'] === 'string'
+        ? item['architecture_kind']
+        : typeof item['architecture'] === 'string'
+          ? item['architecture']
+          : typeof item['family'] === 'string'
+            ? item['family']
+            : 'nexus-unified';
+    const quantization =
+      typeof item['quant_policy'] === 'string'
+        ? item['quant_policy']
+        : typeof item['quantization'] === 'string'
+          ? item['quantization']
+          : format === 'nxm-v2'
+            ? 'ternary-cell-major'
+            : '1.58-bit ternary';
+    const capabilities =
+      format === 'nxm-v2'
+        ? ['text', 'native-nexus', 'self-growing', 'cell-major']
+        : ['text', 'native-nexus', 'streaming'];
+
+    const existing = discovered.find((m) => m.id === id);
+    if (existing) {
+      if (existing.sizeBytes === null && sizeBytes !== null) existing.sizeBytes = sizeBytes;
+      if (existing.architecture === 'nexus-unified' && architecture !== 'nexus-unified') existing.architecture = architecture;
+      if (existing.quantization === '1.58-bit ternary' && quantization !== '1.58-bit ternary') existing.quantization = quantization;
       continue;
     }
     seenIds.add(id);
@@ -699,13 +746,13 @@ async function aggregateModels(config: ResolvedDesktopConfig): Promise<ModelsRes
       id,
       name,
       source: 'nexus-runtime',
-      format: 'nexus-v1',
-      sizeBytes: typeof item['size_bytes'] === 'number' ? item['size_bytes'] : null,
+      format,
+      sizeBytes,
       modifiedAt: null,
       path: typeof item['path'] === 'string' ? item['path'] : null,
-      architecture: typeof item['architecture'] === 'string' ? item['architecture'] : 'nexus-unified',
-      quantization: typeof item['quantization'] === 'string' ? item['quantization'] : '1.58-bit ternary',
-      capabilities: ['text', 'native-nexus', 'streaming'],
+      architecture,
+      quantization,
+      capabilities,
     });
   }
 
@@ -736,7 +783,7 @@ async function aggregateModels(config: ResolvedDesktopConfig): Promise<ModelsRes
  *
  * Security:
  * - Only forwards to pre-validated loopback `targetBase` (`CWE-918`).
- * - Rejects path traversal in the forwarded suffix (`CWE-22`).
+ * - Rejects path traversal and `//` protocol-relative pivots in the forwarded suffix (`CWE-22`, `CWE-918`).
  * - Enforces request body ceiling (`CWE-400`).
  * - Does not follow upstream HTTP redirects (`CWE-918`).
  */
@@ -753,11 +800,23 @@ function proxyToLoopbackBackend(
     return;
   }
 
-  const normalizedSuffix = rawSuffixPath.startsWith('/') ? rawSuffixPath : `/${rawSuffixPath}`;
-  const targetUrl = new URL(normalizedSuffix, targetBase);
+  // SECURITY: Strip multiple leading slashes (`//evil.example`) to block protocol-relative URL pivots (CWE-918).
+  const collapsedSuffix = `/${rawSuffixPath.replace(/^\/+/, '')}`;
+  let targetUrl: URL;
+  try {
+    targetUrl = new URL(collapsedSuffix, targetBase.origin);
+  } catch {
+    sendJson(res, 400, { error: 'Invalid proxy target path' });
+    return;
+  }
 
-  // SECURITY: Re-verify target hostname remains strictly loopback (CWE-918).
-  if (!ALLOWED_LOOPBACK_HOSTS.has(targetUrl.hostname.toLowerCase())) {
+  // SECURITY: Enforce exact loopback origin match and reject embedded credentials (CWE-918).
+  if (
+    targetUrl.origin !== targetBase.origin ||
+    targetUrl.username ||
+    targetUrl.password ||
+    !ALLOWED_LOOPBACK_HOSTS.has(targetUrl.hostname.toLowerCase())
+  ) {
     sendJson(res, 403, { error: 'Forbidden: non-loopback upstream rejected (CWE-918)' });
     return;
   }
@@ -780,6 +839,11 @@ function proxyToLoopbackBackend(
   }
   forwardHeaders['host'] = targetUrl.host;
 
+  let activeUpstreamRes: http.IncomingMessage | null = null;
+  const upstreamTimeoutMs = /^\/(?:api\/(?:chat|generate|embed)|v1\/chat\/completions)/.test(targetUrl.pathname)
+    ? 300_000
+    : 30_000;
+
   const upstreamReq = client.request(
     {
       protocol: targetUrl.protocol,
@@ -787,9 +851,11 @@ function proxyToLoopbackBackend(
       port: targetUrl.port || (targetUrl.protocol === 'https:' ? 443 : 80),
       path: `${targetUrl.pathname}${targetUrl.search}`,
       method: req.method ?? 'GET',
+      timeout: upstreamTimeoutMs,
       headers: forwardHeaders,
     },
     (upstreamRes) => {
+      activeUpstreamRes = upstreamRes;
       applySecurityHeaders(res);
       res.statusCode = upstreamRes.statusCode ?? 502;
 
@@ -812,10 +878,16 @@ function proxyToLoopbackBackend(
 
       // Forward NEXUS telemetry headers (e.g., X-Nexus-Prefix-Hash, X-Nexus-Tokens-Saved).
       for (const [headerName, headerVal] of Object.entries(upstreamRes.headers)) {
-        if (headerName.toLowerCase().startsWith('x-nexus-') && typeof headerVal === 'string') {
+        if (headerName.toLowerCase().startsWith('x-nexus-') && headerVal !== undefined) {
           res.setHeader(headerName, headerVal);
         }
       }
+
+      upstreamRes.on('error', () => {
+        if (!res.writableEnded) {
+          res.end();
+        }
+      });
 
       // Flush headers immediately so SSE events stream incrementally without buffering.
       res.flushHeaders();
@@ -823,22 +895,27 @@ function proxyToLoopbackBackend(
     }
   );
 
+  upstreamReq.on('timeout', () => {
+    upstreamReq.destroy(new Error(`Upstream '${upstreamLabel}' timed out after ${upstreamTimeoutMs}ms`));
+  });
+
   upstreamReq.on('error', (err) => {
     if (!res.headersSent) {
       sendJson(res, 502, {
         error: `Local backend '${upstreamLabel}' is unavailable`,
         upstream: targetBase.origin,
-        detail: err.message,
+        detail: scrubSensitiveText(err.message),
         hint: `Start '${upstreamLabel}' on ${targetBase.origin} and retry.`,
       });
-    } else {
+    } else if (!res.writableEnded) {
       res.end();
     }
   });
 
   res.on('close', () => {
-    if (!res.writableEnded && !upstreamReq.destroyed) {
-      upstreamReq.destroy();
+    if (!res.writableEnded) {
+      if (!upstreamReq.destroyed) upstreamReq.destroy();
+      if (activeUpstreamRes && !activeUpstreamRes.destroyed) activeUpstreamRes.destroy();
     }
   });
 
@@ -889,6 +966,11 @@ async function handleConvertRequest(
   res: http.ServerResponse,
   config: ResolvedDesktopConfig
 ): Promise<void> {
+  if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+    sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+    return;
+  }
+
   let payload: ConvertRequest;
   try {
     payload = await readJsonBody<ConvertRequest>(req, 1024 * 1024);
@@ -960,7 +1042,7 @@ async function handleConvertRequest(
     return;
   }
 
-  const safeOutputFilename = rawOutputName.endsWith('.nexus')
+  const safeOutputFilename = /\.(?:nexus|nxm)$/i.test(rawOutputName)
     ? rawOutputName
     : `${rawOutputName}.nexus`;
   const outputPath = path.resolve(config.modelsDir, safeOutputFilename);
@@ -973,11 +1055,20 @@ async function handleConvertRequest(
     return;
   }
 
+  // Resolve relative local file/directory source against repoRoot when present (keep Ollama tags verbatim).
+  let resolvedSource = source;
+  if (sourceKind !== 'ollama' && !path.isAbsolute(source) && !source.includes(':')) {
+    const repoCandidate = path.resolve(config.repoRoot, source);
+    if (fs.existsSync(repoCandidate)) {
+      resolvedSource = repoCandidate;
+    }
+  }
+
   const dryRun = Boolean(payload.dryRun);
   const binaryPath = findCompiledBinary(config.repoRoot, 'nexus-ollama');
   const cliArgs = [
     'compile',
-    source,
+    resolvedSource,
     '--output',
     outputPath,
     '--policy',
@@ -1021,7 +1112,7 @@ async function handleConvertRequest(
     const { stdout, stderr } = await execFileAsync(binaryPath, cliArgs, {
       cwd: config.repoRoot,
       shell: false,
-      timeout: 120_000,
+      timeout: config.convertTimeoutMs,
       maxBuffer: 10 * 1024 * 1024,
     });
 
@@ -1043,8 +1134,8 @@ async function handleConvertRequest(
       command: commandDisplay,
       outputPath,
       exitCode: 0,
-      stdout,
-      stderr,
+      stdout: scrubSensitiveText(stdout),
+      stderr: scrubSensitiveText(stderr),
       parsedMetrics,
       error: null,
       hint: null,
@@ -1060,10 +1151,10 @@ async function handleConvertRequest(
       command: commandDisplay,
       outputPath,
       exitCode: typeof execErr.code === 'number' ? execErr.code : 1,
-      stdout: typeof execErr.stdout === 'string' ? execErr.stdout : '',
-      stderr: typeof execErr.stderr === 'string' ? execErr.stderr : '',
+      stdout: typeof execErr.stdout === 'string' ? scrubSensitiveText(execErr.stdout) : '',
+      stderr: typeof execErr.stderr === 'string' ? scrubSensitiveText(execErr.stderr) : '',
       parsedMetrics: null,
-      error: execErr.message ?? 'Conversion process failed',
+      error: scrubSensitiveText(execErr.message ?? 'Conversion process failed'),
       hint: 'Verify the input path/tag exists and inspect stderr output.',
     };
     sendJson(res, 500, response);
@@ -1267,6 +1358,9 @@ async function handleBenchmarkRequest(
     let report: Record<string, unknown> | null = null;
     if (fs.existsSync(reportFile)) {
       report = JSON.parse(fs.readFileSync(reportFile, 'utf8')) as Record<string, unknown>;
+      if (report && model) {
+        report['requested_model'] = model;
+      }
     }
 
     const response: BenchmarkRunResponse = {
@@ -1275,8 +1369,8 @@ async function handleBenchmarkRequest(
       runnerPath,
       durationMs: Number((performance.now() - start).toFixed(1)),
       report,
-      stdout,
-      stderr,
+      stdout: scrubSensitiveText(stdout),
+      stderr: scrubSensitiveText(stderr),
       error: report ? null : 'Benchmark completed without generating JSON report file',
     };
     sendJson(res, 200, response);
@@ -1288,9 +1382,9 @@ async function handleBenchmarkRequest(
       runnerPath,
       durationMs: Number((performance.now() - start).toFixed(1)),
       report: null,
-      stdout: typeof execErr.stdout === 'string' ? execErr.stdout : '',
-      stderr: typeof execErr.stderr === 'string' ? execErr.stderr : '',
-      error: execErr.message ?? 'Benchmark execution failed',
+      stdout: typeof execErr.stdout === 'string' ? scrubSensitiveText(execErr.stdout) : '',
+      stderr: typeof execErr.stderr === 'string' ? scrubSensitiveText(execErr.stderr) : '',
+      error: scrubSensitiveText(execErr.message ?? 'Benchmark execution failed'),
     };
     sendJson(res, 500, response);
   } finally {
@@ -1309,23 +1403,43 @@ const ALLOWED_MANAGED_SERVICES = new Set<ManagedServiceName>(['nexus-proxy', 'ne
 const ALLOWED_SERVICE_ACTIONS = new Set<ServiceControlAction>(['start', 'stop', 'restart']);
 const MAX_SUPERVISOR_LOG_LINES = 200;
 
-/** Scrubs bearer tokens, API keys, and query secrets from strings exported by logs/diagnostics (`CWE-532`). */
+/** Scrubs bearer tokens, Basic auth, PEM private keys, API keys, URL userinfo, and query secrets (`CWE-532`). */
 export function scrubSensitiveText(raw: string): string {
   return raw
-    .replace(/(Bearer\s+)[A-Za-z0-9._\-+/=]+/gi, '$1[REDACTED]')
-    .replace(/\b(?:sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|xox[baprs]-[A-Za-z0-9-]+)\b/g, '[REDACTED]')
+    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/gi, '[REDACTED_PRIVATE_KEY]')
+    .replace(/(Bearer\s+|Basic\s+)[A-Za-z0-9._\-+/=]+/gi, '$1[REDACTED]')
+    .replace(/(https?:\/\/)([^\s/@:]+):([^\s/@]+)@/gi, '$1[REDACTED]:[REDACTED]@')
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|hf_[A-Za-z0-9_]{8,}|AIza[A-Za-z0-9_-]{12,}|xox[baprs]-[A-Za-z0-9-]+)\b/g, '[REDACTED]')
     .replace(/((?:api[_-]?key|token|secret|password|auth(?:orization)?)\s*[=:]\s*)([^\s,;'"&]+)/gi, '$1[REDACTED]')
     .replace(/([?&](?:token|key|api_key|secret|password)=)([^&\s]+)/gi, '$1[REDACTED]');
 }
 
-function validateSafePathInput(rawPath: string, label: string): string {
+/** Recursively scrubs sensitive tokens across nested diagnostic JSON values (`CWE-532`). */
+function scrubSensitiveJson<T>(value: T): T {
+  if (typeof value === 'string') {
+    return scrubSensitiveText(value) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => scrubSensitiveJson(item)) as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = scrubSensitiveJson(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
+function validateSafePathInput(rawPath: string, label: string, baseDir?: string): string {
   const trimmed = rawPath.trim();
   if (!trimmed || trimmed.length > 512 || /[\0\r\n]/.test(trimmed) || trimmed.includes('..') || trimmed.startsWith('-')) {
     throw new Error(
       `Invalid ${label}: must be a non-empty path (<=512 chars) without "..", NUL/newlines, or leading "-".`
     );
   }
-  return path.resolve(trimmed);
+  return baseDir ? path.resolve(baseDir, trimmed) : path.resolve(trimmed);
 }
 
 function buildDefaultSettings(config: ResolvedDesktopConfig): DesktopSettings {
@@ -1340,6 +1454,10 @@ function buildDefaultSettings(config: ResolvedDesktopConfig): DesktopSettings {
     airlockThreshold: 250,
     topKTools: 5,
     mockOllama: false,
+    mockTools: false,
+    fsRoot: null,
+    allowWriteTools: false,
+    telemetryPollMs: 15_000,
     theme: 'dark',
     compactMode: false,
     activePreset: 'custom',
@@ -1359,7 +1477,7 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
     }
     if (typeof parsed['dbPath'] === 'string') {
       try {
-        settings.dbPath = validateSafePathInput(parsed['dbPath'], 'dbPath');
+        settings.dbPath = validateSafePathInput(parsed['dbPath'], 'dbPath', config.repoRoot);
       } catch {
         // Keep safe default
       }
@@ -1378,6 +1496,22 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
     }
     if (typeof parsed['mockOllama'] === 'boolean') {
       settings.mockOllama = parsed['mockOllama'];
+    }
+    if (typeof parsed['mockTools'] === 'boolean') {
+      settings.mockTools = parsed['mockTools'];
+    }
+    if (typeof parsed['fsRoot'] === 'string' && parsed['fsRoot'].trim().length > 0) {
+      try {
+        settings.fsRoot = validateSafePathInput(parsed['fsRoot'], 'fsRoot', config.repoRoot);
+      } catch {
+        settings.fsRoot = null;
+      }
+    }
+    if (typeof parsed['allowWriteTools'] === 'boolean') {
+      settings.allowWriteTools = parsed['allowWriteTools'];
+    }
+    if (typeof parsed['telemetryPollMs'] === 'number' && Number.isFinite(parsed['telemetryPollMs']) && parsed['telemetryPollMs'] >= 1000 && parsed['telemetryPollMs'] <= 300_000) {
+      settings.telemetryPollMs = Math.round(parsed['telemetryPollMs']);
     }
     if (typeof parsed['theme'] === 'string' && ALLOWED_THEMES.has(parsed['theme'] as StudioTheme)) {
       settings.theme = parsed['theme'] as StudioTheme;
@@ -1413,6 +1547,8 @@ interface InternalManagedProcess {
   mockOllama: boolean;
   settingsChangedSinceLaunch: boolean;
   logs: string[];
+  stdoutBuf: string;
+  stderrBuf: string;
 }
 
 class ServiceSupervisor {
@@ -1426,6 +1562,8 @@ class ServiceSupervisor {
       mockOllama: false,
       settingsChangedSinceLaunch: false,
       logs: [],
+      stdoutBuf: '',
+      stderrBuf: '',
     },
     'nexus-runtime': {
       service: 'nexus-runtime',
@@ -1436,6 +1574,8 @@ class ServiceSupervisor {
       mockOllama: false,
       settingsChangedSinceLaunch: false,
       logs: [],
+      stdoutBuf: '',
+      stderrBuf: '',
     },
   };
 
@@ -1449,17 +1589,51 @@ class ServiceSupervisor {
     }
   }
 
-  private appendLog(entry: InternalManagedProcess, streamName: 'stdout' | 'stderr', chunk: string): void {
-    const lines = chunk.split(/\r?\n/);
-    for (const line of lines) {
-      const cleaned = scrubSensitiveText(line.trimEnd());
-      if (!cleaned) {
-        continue;
+  clearLogs(service?: ManagedServiceName): void {
+    const targets: ManagedServiceName[] = service ? [service] : ['nexus-proxy', 'nexus-runtime'];
+    for (const svc of targets) {
+      const entry = this.states[svc];
+      if (entry) {
+        entry.logs = [];
+        entry.stdoutBuf = '';
+        entry.stderrBuf = '';
       }
-      entry.logs.push(`[${streamName}] ${cleaned}`);
-      if (entry.logs.length > MAX_SUPERVISOR_LOG_LINES) {
-        entry.logs.shift();
-      }
+    }
+  }
+
+  private pushLogLine(entry: InternalManagedProcess, streamName: 'stdout' | 'stderr', rawLine: string): void {
+    const cleaned = scrubSensitiveText(rawLine.trimEnd());
+    if (!cleaned) {
+      return;
+    }
+    entry.logs.push(`[${streamName}] ${cleaned}`);
+    if (entry.logs.length > MAX_SUPERVISOR_LOG_LINES) {
+      entry.logs.shift();
+    }
+  }
+
+  private appendChunk(entry: InternalManagedProcess, streamName: 'stdout' | 'stderr', chunk: string): void {
+    const combined = (streamName === 'stdout' ? entry.stdoutBuf : entry.stderrBuf) + chunk;
+    const parts = combined.split(/\r?\n/);
+    const remainder = parts.pop() ?? '';
+    if (streamName === 'stdout') {
+      entry.stdoutBuf = remainder;
+    } else {
+      entry.stderrBuf = remainder;
+    }
+    for (const line of parts) {
+      this.pushLogLine(entry, streamName, line);
+    }
+  }
+
+  private flushLogBuffers(entry: InternalManagedProcess): void {
+    if (entry.stdoutBuf) {
+      this.pushLogLine(entry, 'stdout', entry.stdoutBuf);
+      entry.stdoutBuf = '';
+    }
+    if (entry.stderrBuf) {
+      this.pushLogLine(entry, 'stderr', entry.stderrBuf);
+      entry.stderrBuf = '';
     }
   }
 
@@ -1520,6 +1694,7 @@ class ServiceSupervisor {
     const entry = this.states[service];
     const child = entry.child;
     if (!child || child.exitCode !== null) {
+      this.flushLogBuffers(entry);
       entry.child = null;
       return this.getStatus(service);
     }
@@ -1549,9 +1724,10 @@ class ServiceSupervisor {
       }
     });
 
+    this.flushLogBuffers(entry);
     entry.child = null;
     entry.settingsChangedSinceLaunch = false;
-    this.appendLog(entry, 'stderr', `Stopped ${service} cleanly.`);
+    this.pushLogLine(entry, 'stderr', `Stopped ${service} cleanly.`);
     return this.getStatus(service);
   }
 
@@ -1577,7 +1753,7 @@ class ServiceSupervisor {
     if (!binaryPath) {
       const msg = `Compiled binary '${service}' not found under target/{release,debug}. Run 'cargo build --release -p ${service}'.`;
       entry.lastError = msg;
-      this.appendLog(entry, 'stderr', msg);
+      this.pushLogLine(entry, 'stderr', msg);
       return { ok: false, status: this.getStatus(service), error: msg };
     }
 
@@ -1589,7 +1765,7 @@ class ServiceSupervisor {
       const ollamaUrl = validateLoopbackUrl(this.config.ollamaUrl.origin, 'ollamaUrl');
       const host = targetUrl.hostname === '::1' || targetUrl.hostname === '[::1]' ? '::1' : targetUrl.hostname;
       const port = targetUrl.port || '11435';
-      const dbPath = validateSafePathInput(settings.dbPath, 'dbPath');
+      const dbPath = validateSafePathInput(settings.dbPath, 'dbPath', this.config.repoRoot);
       fs.mkdirSync(path.dirname(dbPath), { recursive: true });
       args.push(
         '--host',
@@ -1614,7 +1790,7 @@ class ServiceSupervisor {
       const targetUrl = validateLoopbackUrl(this.config.runtimeUrl.origin, 'runtimeUrl');
       const host = targetUrl.hostname === '::1' || targetUrl.hostname === '[::1]' ? '::1' : targetUrl.hostname;
       const port = targetUrl.port || '11436';
-      const modelsDir = validateSafePathInput(settings.modelsDir, 'modelsDir');
+      const modelsDir = validateSafePathInput(settings.modelsDir, 'modelsDir', this.config.repoRoot);
       fs.mkdirSync(modelsDir, { recursive: true });
       args.push('serve', '--host', host, '--port', port, '--models-dir', modelsDir);
       if (settings.ramBudgetMb !== null && Number.isFinite(settings.ramBudgetMb)) {
@@ -1623,37 +1799,52 @@ class ServiceSupervisor {
     }
 
     entry.logs = [];
+    entry.stdoutBuf = '';
+    entry.stderrBuf = '';
     entry.lastError = null;
     entry.exitCode = null;
     entry.mockOllama = useMock;
     entry.settingsChangedSinceLaunch = false;
     entry.startedAt = new Date().toISOString();
-    this.appendLog(entry, 'stdout', `Launching ${path.basename(binaryPath)} ${args.join(' ')}`);
+    this.pushLogLine(entry, 'stdout', `Launching ${path.basename(binaryPath)} ${args.join(' ')}`);
+
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      NEXUS_MOCK_OLLAMA: useMock ? '1' : '0',
+    };
+    if (service === 'nexus-proxy') {
+      childEnv['NEXUS_MOCK_TOOLS'] = settings.mockTools ? '1' : '0';
+      childEnv['NEXUS_ALLOW_WRITE_TOOLS'] = settings.allowWriteTools ? '1' : '0';
+      if (settings.fsRoot) {
+        childEnv['NEXUS_FS_ROOT'] = validateSafePathInput(settings.fsRoot, 'fsRoot', this.config.repoRoot);
+      } else {
+        delete childEnv['NEXUS_FS_ROOT'];
+      }
+    }
 
     // SECURITY: Always execute with `shell: false` and allow-listed static flags (CWE-78).
     const child = spawn(binaryPath, args, {
       cwd: this.config.repoRoot,
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: {
-        ...process.env,
-        NEXUS_MOCK_OLLAMA: useMock ? '1' : '0',
-      },
+      env: childEnv,
     });
     entry.child = child;
 
     child.stdout?.on('data', (buf: Buffer) => {
-      this.appendLog(entry, 'stdout', buf.toString('utf8'));
+      this.appendChunk(entry, 'stdout', buf.toString('utf8'));
     });
     child.stderr?.on('data', (buf: Buffer) => {
-      this.appendLog(entry, 'stderr', buf.toString('utf8'));
+      this.appendChunk(entry, 'stderr', buf.toString('utf8'));
     });
     child.on('error', (err) => {
+      this.flushLogBuffers(entry);
       entry.lastError = err.message;
-      this.appendLog(entry, 'stderr', `Process error: ${err.message}`);
+      this.pushLogLine(entry, 'stderr', `Process error: ${err.message}`);
       entry.child = null;
     });
     child.on('exit', (code) => {
+      this.flushLogBuffers(entry);
       entry.exitCode = code;
       if (code !== null && code !== 0) {
         entry.lastError = `Process exited with non-zero status ${code}`;
@@ -1661,7 +1852,18 @@ class ServiceSupervisor {
       entry.child = null;
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    const probeTarget = service === 'nexus-proxy' ? this.config.proxyUrl : this.config.runtimeUrl;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      if (!entry.child || entry.exitCode !== null) {
+        break;
+      }
+      const ready = await probeLoopbackService(service, probeTarget, '/health', Math.min(250, this.config.probeTimeoutMs));
+      if (ready.online) {
+        break;
+      }
+    }
+
     const status = this.getStatus(service);
     if (!status.running && status.exitCode !== null && status.exitCode !== 0) {
       return {
@@ -1714,7 +1916,9 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
       let pathname: string;
       let search: string;
       try {
-        const parsed = new URL(rawUrl, `http://${config.host}`);
+        const hostForBase =
+          config.host.includes(':') && !config.host.startsWith('[') ? `[${config.host}]` : config.host;
+        const parsed = new URL(rawUrl, `http://${hostForBase}`);
         pathname = parsed.pathname;
         search = parsed.search;
       } catch {
@@ -1791,6 +1995,10 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
       }
 
       if (pathname === '/api/desktop/settings' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
         let body: Record<string, unknown>;
         try {
           body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
@@ -1810,10 +2018,10 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
             nextSettings.ollamaUrl = validateLoopbackUrl(body['ollamaUrl'], 'ollamaUrl').origin;
           }
           if (typeof body['modelsDir'] === 'string') {
-            nextSettings.modelsDir = validateSafePathInput(body['modelsDir'], 'modelsDir');
+            nextSettings.modelsDir = validateSafePathInput(body['modelsDir'], 'modelsDir', config.repoRoot);
           }
           if (typeof body['dbPath'] === 'string') {
-            nextSettings.dbPath = validateSafePathInput(body['dbPath'], 'dbPath');
+            nextSettings.dbPath = validateSafePathInput(body['dbPath'], 'dbPath', config.repoRoot);
           }
           if (body['ramBudgetMb'] === null) {
             nextSettings.ramBudgetMb = null;
@@ -1848,6 +2056,28 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           if (typeof body['mockOllama'] === 'boolean') {
             nextSettings.mockOllama = body['mockOllama'];
           }
+          if (typeof body['mockTools'] === 'boolean') {
+            nextSettings.mockTools = body['mockTools'];
+          }
+          if (body['fsRoot'] === null || body['fsRoot'] === '') {
+            nextSettings.fsRoot = null;
+          } else if (typeof body['fsRoot'] === 'string') {
+            const candidateRoot = validateSafePathInput(body['fsRoot'], 'fsRoot', config.repoRoot);
+            if (!fs.existsSync(candidateRoot) || !fs.statSync(candidateRoot).isDirectory()) {
+              throw new Error(`Invalid fsRoot: directory does not exist '${candidateRoot}'`);
+            }
+            nextSettings.fsRoot = candidateRoot;
+          }
+          if (typeof body['allowWriteTools'] === 'boolean') {
+            nextSettings.allowWriteTools = body['allowWriteTools'];
+          }
+          if (body['telemetryPollMs'] !== undefined) {
+            const val = Number(body['telemetryPollMs']);
+            if (!Number.isFinite(val) || val < 1000 || val > 300_000) {
+              throw new Error('telemetryPollMs must be between 1000 and 300000 ms');
+            }
+            nextSettings.telemetryPollMs = Math.round(val);
+          }
           if (typeof body['compactMode'] === 'boolean') {
             nextSettings.compactMode = body['compactMode'];
           }
@@ -1875,7 +2105,10 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
             nextSettings.tokenBudget !== activeSettings.tokenBudget ||
             nextSettings.airlockThreshold !== activeSettings.airlockThreshold ||
             nextSettings.topKTools !== activeSettings.topKTools ||
-            nextSettings.mockOllama !== activeSettings.mockOllama;
+            nextSettings.mockOllama !== activeSettings.mockOllama ||
+            nextSettings.mockTools !== activeSettings.mockTools ||
+            nextSettings.fsRoot !== activeSettings.fsRoot ||
+            nextSettings.allowWriteTools !== activeSettings.allowWriteTools;
           const runtimeSettingsChanged =
             nextSettings.runtimeUrl !== activeSettings.runtimeUrl ||
             nextSettings.modelsDir !== activeSettings.modelsDir ||
@@ -1906,11 +2139,17 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
       }
 
       if (pathname === '/api/desktop/settings/reset' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin request required (NIST SC-7).' });
+          return;
+        }
+        const defaultModelsDir = options.modelsDir ?? path.join(config.repoRoot, 'models');
         const freshConfig = resolveDesktopConfig({
           ...options,
           proxyUrl: options.proxyUrl ?? DEFAULT_PROXY_URL,
           runtimeUrl: options.runtimeUrl ?? DEFAULT_RUNTIME_URL,
           ollamaUrl: options.ollamaUrl ?? DEFAULT_OLLAMA_URL,
+          modelsDir: defaultModelsDir,
         });
         const resetSettings = {
           ...buildDefaultSettings(freshConfig),
@@ -1923,7 +2162,10 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           resetSettings.tokenBudget !== activeSettings.tokenBudget ||
           resetSettings.airlockThreshold !== activeSettings.airlockThreshold ||
           resetSettings.topKTools !== activeSettings.topKTools ||
-          resetSettings.mockOllama !== activeSettings.mockOllama;
+          resetSettings.mockOllama !== activeSettings.mockOllama ||
+          resetSettings.mockTools !== activeSettings.mockTools ||
+          resetSettings.fsRoot !== activeSettings.fsRoot ||
+          resetSettings.allowWriteTools !== activeSettings.allowWriteTools;
         const runtimeSettingsChanged =
           resetSettings.runtimeUrl !== activeSettings.runtimeUrl ||
           resetSettings.modelsDir !== activeSettings.modelsDir ||
@@ -1959,7 +2201,35 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
         return;
       }
 
+      if (pathname === '/api/desktop/services/logs/clear' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin request required (NIST SC-7).' });
+          return;
+        }
+        let body: { service?: string } = {};
+        try {
+          body = await readJsonBody<{ service?: string }>(req, 16 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        if (body.service !== undefined && !ALLOWED_MANAGED_SERVICES.has(body.service as ManagedServiceName)) {
+          sendJson(res, 400, { ok: false, error: `Invalid service '${String(body.service)}'.` });
+          return;
+        }
+        supervisor.clearLogs(body.service as ManagedServiceName | undefined);
+        sendJson(res, 200, {
+          ok: true,
+          services: await supervisor.getAllStatusesProbed(),
+        });
+        return;
+      }
+
       if (pathname === '/api/desktop/services/control' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
         let body: ServiceControlRequest;
         try {
           body = await readJsonBody<ServiceControlRequest>(req, 64 * 1024);
@@ -2024,6 +2294,7 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           ollamaUrl: scrubSensitiveText(activeSettings.ollamaUrl),
           modelsDir: scrubSensitiveText(activeSettings.modelsDir),
           dbPath: scrubSensitiveText(activeSettings.dbPath),
+          fsRoot: activeSettings.fsRoot ? scrubSensitiveText(activeSettings.fsRoot) : null,
         };
         const bundle: DiagnosticsExportResponse = {
           ok: true,
@@ -2033,11 +2304,11 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           bind: { host: config.host, port: activePort },
           settings: scrubbedSettings,
           hardware: detectHardwareProfile(),
-          probes: { nexusProxy, nexusRuntime, ollama },
+          probes: scrubSensitiveJson({ nexusProxy, nexusRuntime, ollama }),
           managedServices,
           localModelsCount: localScan.scannedCount,
-          proxyStateDetails: proxyDetailsProbe.online ? proxyDetailsProbe.details : null,
-          runtimeSweeps: runtimeSweepsProbe.online ? runtimeSweepsProbe.details : null,
+          proxyStateDetails: proxyDetailsProbe.online ? scrubSensitiveJson(proxyDetailsProbe.details) : null,
+          runtimeSweeps: runtimeSweepsProbe.online ? scrubSensitiveJson(runtimeSweepsProbe.details) : null,
         };
         sendJson(res, 200, bundle);
         return;

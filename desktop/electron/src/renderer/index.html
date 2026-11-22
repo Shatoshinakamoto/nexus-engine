@@ -53,6 +53,11 @@
             <button id="stateBtn" class="btn small" type="button">Summary</button>
             <button id="stateDetailsBtn" class="btn small" type="button">SQLite Details</button>
             <button id="toolsBtn" class="btn small" type="button">ToolCards</button>
+            <button id="memoriesBtn" class="btn small" type="button">Memories</button>
+            <button id="failuresBtn" class="btn small" type="button">Failures</button>
+            <button id="failuresClearBtn" class="btn small" type="button">Clear Failures</button>
+            <button id="psBtn" class="btn small" type="button">Running /api/ps</button>
+            <button id="v1ModelsBtn" class="btn small" type="button">Models /v1/models</button>
             <button id="pruneBtn" class="btn small" type="button">Prune WAL</button>
           </div>
           <pre id="stateOut" class="out">—</pre>
@@ -173,6 +178,8 @@
             <label for="chatModel" class="meta">model</label>
             <input id="chatModel" type="text" value="llama3.2" />
             <button id="chatBtn" class="btn primary small" type="button">POST /api/chat</button>
+            <button id="generateBtn" class="btn small" type="button">POST /api/generate</button>
+            <button id="chatClearBtn" class="btn small" type="button">Clear thread</button>
             <span id="chatMeta" class="meta"></span>
           </div>
           <pre id="chatOut" class="out">—</pre>
@@ -291,6 +298,7 @@
               <option value="growth">Self-Growth, Determined Size &amp; .nxdataset</option>
               <option value="swarm">Distributed 5.00T Parallel Swarm</option>
               <option value="cognitive">Cognitive Git, Typed Ports &amp; Track 1</option>
+              <option value="safeguards">Configurable Domain Safeguards</option>
             </select>
           </div>
           <ul id="docsApiList" class="docs-list"></ul>

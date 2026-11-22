@@ -7,7 +7,7 @@ To meet the requirements of extreme speed, minimal RAM footprint, full cross-OS 
 | Layer | Primary Language | Key Libraries / Crates | Why It Is Optimal |
 | :---- | :---- | :---- | :---- |
 | **Core Proxy, Context Packer & Airlock** | **Rust** | `tokio`, `axum`, `reqwest`, `serde_json` | Microsecond routing overhead, native async SSE streaming for Ollama `/api/chat` and `/v1/chat/completions`, tiny memory footprint, compiles to a single cross-OS binary. |
-| **Episodic Store, Artifact DB & Task Graph** | **Rust \+ SQLite** | `rusqlite` (bundled), `sqlite-vec`, `Tantivy` / FTS5 | Embedded single-file database with zero external server setup on Windows/Linux/macOS; combines relational task graphs, FTS5 BM25 keyword search, and vector embeddings. |
+| **Episodic Store, Artifact DB & Task Graph** | **Rust \+ SQLite** | `rusqlite` (bundled + FTS5) \+ float32 L2 cosine rank fusion | Embedded single-file database with zero external server setup on Windows/Linux/macOS; combines relational task graphs, FTS5 BM25 keyword search, and embedded float32 vector cosine similarity (no external `sqlite-vec` or `Tantivy` runtime dependency required). |
 | **MCP Host & Ecosystem Bridge** | **TypeScript (Node.js)** | `@modelcontextprotocol/sdk`, `zod` | Official first-class MCP protocol support, effortless spawning/pooling of community stdio and SSE MCP servers, and direct compatibility with existing Node/TS IDE projects. |
 | **Track 2: Universal IR & Weight Parser** | **Rust** | `memmap2`, `gguf-rs`, `safetensors`, `wgpu` | Zero-copy `mmap` inspection of multi-gigabyte model files directly from NVMe/RAM without loading full weights into memory; portable GPU compute via WebGPU/Vulkan/DirectX12/Metal. |
 | **Track 2: Ternary Distillation & Calibration** | **Python** | `torch`, `safetensors`, `numpy`, `scipy` | Direct access to SVD, activation profiling hooks, and quantization calibration pipelines before exporting compiled `.nexus` weight graphs to the Rust runtime. |
@@ -113,7 +113,7 @@ To keep system prompt overhead low, standard MCP tool definitions are withheld f
 2. `artifact.query(artifact_id: string, query: string)`  
    Executes structural extraction operations (such as line slicing, JSONPath queries, or regex filtering) on raw execution output buffered in `nexus-airlock` without loading full raw payloads into the model context window.  
 3. `memory.recall(query: string, budget_tokens?: number)`  
-   Searches the `episodic_memories` table using hybrid search (FTS5 BM25 \+ `sqlite-vec`), dynamic rank fusion, and token budgeting to retrieve previous context decisions and facts.  
+   Searches the `episodic_memories` table using hybrid search (FTS5 BM25 \+ embedded float32 cosine similarity), dynamic rank fusion, and token budgeting to retrieve previous context decisions and facts.  
 4. `task.update(subgoal_id: string, status: string, distilled_summary: string)`  
    Updates node status in `task_nodes`, flushes expired intermediate tool logs from the context buffer via `nexus-packer`, and logs key progress outputs to stabilize KV-caches.
 

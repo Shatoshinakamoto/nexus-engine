@@ -86,8 +86,13 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
       }
       let url: URL;
       try { url = new URL(options.url); } catch { throw new Error(`MCP SSE server '${value.name}' URL is invalid`); }
+      const sseHost = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      const sseLoopback = sseHost === 'localhost' || sseHost === '::1' || (isIP(sseHost) === 4 && sseHost.startsWith('127.'));
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
         throw new Error(`MCP SSE server '${value.name}' must use HTTP(S) without URL credentials`);
+      }
+      if (env.NEXUS_MCP_ALLOW_REMOTE_SSE !== 'true' && !sseLoopback) {
+        throw new Error(`MCP SSE server '${value.name}' must target a loopback host unless NEXUS_MCP_ALLOW_REMOTE_SSE=true`);
       }
       return { name: value.name, options: options as unknown as ServerConnectionOptions };
     }
@@ -143,7 +148,8 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
   }
 
   const host = env.NEXUS_MCP_GATEWAY_HOST ?? '127.0.0.1';
-  if (host !== 'localhost' && !(isIP(host) === 4 && host.startsWith('127.')) && host !== '::1') {
+  const cleanHost = host.toLowerCase().replace(/^\[|\]$/g, '');
+  if (cleanHost !== 'localhost' && !(isIP(cleanHost) === 4 && cleanHost.startsWith('127.')) && cleanHost !== '::1') {
     throw new Error('MCP Gateway must bind to loopback; remote access is not supported');
   }
   const port = Number(env.NEXUS_MCP_GATEWAY_PORT ?? '11436');
@@ -274,16 +280,34 @@ export function createGatewayHttpHandler(
   let inFlightCalls = 0;
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const pathname = (req.url ?? '/').split('?')[0] ?? '/';
-    if (req.method === 'GET' && pathname === '/health') {
+    if (pathname === '/health') {
+      if (req.method !== 'GET') {
+        res.setHeader('allow', 'GET');
+        res.setHeader('connection', 'close');
+        sendJson(res, 405, { error: 'Method not allowed' });
+        return;
+      }
       sendJson(res, 200, { status: 'ok', service: 'nexus-mcp-gateway' });
       return;
     }
-    if (req.method === 'GET' && pathname === '/ready') {
+    if (pathname === '/ready') {
+      if (req.method !== 'GET') {
+        res.setHeader('allow', 'GET');
+        res.setHeader('connection', 'close');
+        sendJson(res, 405, { error: 'Method not allowed' });
+        return;
+      }
       const ready = pool.isReady();
       sendJson(res, ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready', service: 'nexus-mcp-gateway' });
       return;
     }
-    if (req.method === 'GET' && pathname === '/v1/status') {
+    if (pathname === '/v1/status') {
+      if (req.method !== 'GET') {
+        res.setHeader('allow', 'GET');
+        res.setHeader('connection', 'close');
+        sendJson(res, 405, { error: 'Method not allowed' });
+        return;
+      }
       if (!authorized(req, token)) {
         sendJson(res, 401, { error: 'Unauthorized' });
         return;
@@ -291,7 +315,13 @@ export function createGatewayHttpHandler(
       sendJson(res, 200, { ready: pool.isReady(), servers: pool.serverStatuses() });
       return;
     }
-    if (req.method === 'GET' && pathname === '/v1/tools') {
+    if (pathname === '/v1/tools') {
+      if (req.method !== 'GET') {
+        res.setHeader('allow', 'GET');
+        res.setHeader('connection', 'close');
+        sendJson(res, 405, { error: 'Method not allowed' });
+        return;
+      }
       if (!authorized(req, token)) {
         sendJson(res, 401, { error: 'Unauthorized' });
         return;

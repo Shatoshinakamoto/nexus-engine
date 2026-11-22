@@ -1,0 +1,914 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/fourth_mode_safeguards.rs
+// @security NIST SP 800-53 AC-3 / AU-2 / CM-2 / SI-10, OWASP ASVS L2 V4.1, CWE-20 / CWE-284
+// Purpose: Fourth Model Mode Configurable Domain Safeguards Registry (`CAP-361`..`CAP-400`,
+//          Domain XIV Control Plane). Provides self-describing safeguards (concise UI summaries,
+//          in-depth engineering descriptions, when-ON/when-OFF examples, risk tiers, scope
+//          allow-lists), curated open-source profiles (including Authorized Pentest Lab Mode),
+//          non-disableable core sandbox invariants, and deterministic `nxguard_` audit receipts.
+// =============================================================================
+
+use crate::error::{Result, RuntimeError};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+const MAX_SAFEGUARD_AUDIT_LOG: usize = 256;
+const MAX_SCOPE_ENTRIES: usize = 32;
+const MAX_TEXT_FIELD_LEN: usize = 256;
+
+/// Logical category grouping for displaying and filtering safeguards in CLI & Desktop UI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SafeguardCategory {
+    SecurityAppSec,
+    SystemOps,
+    PrivacySecrets,
+    NetworkEgress,
+    SupplyChain,
+    ModelIntegrity,
+    ReasoningTruth,
+    HardwareSla,
+    GovernanceOss,
+    ImmutableCore,
+}
+
+impl SafeguardCategory {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::SecurityAppSec => "security_appsec",
+            Self::SystemOps => "system_ops",
+            Self::PrivacySecrets => "privacy_secrets",
+            Self::NetworkEgress => "network_egress",
+            Self::SupplyChain => "supply_chain",
+            Self::ModelIntegrity => "model_integrity",
+            Self::ReasoningTruth => "reasoning_truth",
+            Self::HardwareSla => "hardware_sla",
+            Self::GovernanceOss => "governance_oss",
+            Self::ImmutableCore => "immutable_core",
+        }
+    }
+}
+
+/// Risk impact tier when a safeguard is relaxed or triggered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SafeguardRiskTier {
+    Low,
+    Moderate,
+    High,
+    Critical,
+}
+
+/// Self-describing metadata, toggle state, and scoping policy for one safeguard context.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SafeguardEntry {
+    pub id: String,
+    pub title: String,
+    pub category: SafeguardCategory,
+    pub risk_tier: SafeguardRiskTier,
+    /// Concise 1-2 sentence plain-English summary shown beside toggles in UI/CLI.
+    pub summary: String,
+    /// In-depth explanation of threat model, mechanics, and tradeoffs.
+    pub description: String,
+    /// Example behavior when enabled (ON).
+    pub examples_when_on: String,
+    /// Example behavior when relaxed or disabled (OFF).
+    pub examples_when_off: String,
+    /// False for immutable runtime memory/sandbox/baseline safety boundaries.
+    pub configurable: bool,
+    pub default_enabled: bool,
+    pub enabled: bool,
+    /// When enabled or relaxed with confirmation, requires explicit human step approval.
+    pub require_confirmation: bool,
+    /// Optional authorized target scope allow-list (e.g. `127.0.0.1/8`, `./lab`).
+    #[serde(default)]
+    pub scope_allowlist: Vec<String>,
+    /// Optional human/audit note explaining why the safeguard cannot be disabled or why overridden.
+    #[serde(default)]
+    pub policy_note: Option<String>,
+}
+
+/// Curated open-source policy preset identifiers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SafeguardProfileId {
+    StandardSafe,
+    AuthorizedPentestLab,
+    StrictAirgap,
+    AutonomousResearchSandbox,
+}
+
+impl SafeguardProfileId {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::StandardSafe => "standard_safe",
+            Self::AuthorizedPentestLab => "authorized_pentest_lab",
+            Self::StrictAirgap => "strict_airgap",
+            Self::AutonomousResearchSandbox => "autonomous_research_sandbox",
+        }
+    }
+}
+
+/// Metadata description of a built-in profile preset.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SafeguardProfileSummary {
+    pub id: String,
+    pub name: String,
+    pub summary: String,
+    pub intended_audience: String,
+}
+
+/// Compact toggle summary row for lightweight UI rendering or token-budgeted prompts.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SafeguardCompactSummary {
+    pub id: String,
+    pub title: String,
+    pub category: SafeguardCategory,
+    pub risk_tier: SafeguardRiskTier,
+    pub enabled: bool,
+    pub configurable: bool,
+    pub summary: String,
+}
+
+/// Outcome status returned when evaluating an action against a safeguard policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SafeguardEvaluationStatus {
+    Allowed,
+    AllowedWithAudit,
+    RequiresConfirmation,
+    Blocked,
+    BlockedLockedCore,
+}
+
+/// Audit log record emitted on safeguard state transitions or evaluations.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SafeguardAuditRecord {
+    pub receipt_id: String,
+    pub safeguard_id: String,
+    pub event: String,
+    pub decision: String,
+    pub target_scope: Option<String>,
+    pub detail: String,
+}
+
+/// Structured evaluation response for `/v1/nexus/safeguards/evaluate`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SafeguardEvaluationDecision {
+    pub safeguard_id: String,
+    pub status: SafeguardEvaluationStatus,
+    pub permitted: bool,
+    pub enabled: bool,
+    pub configurable: bool,
+    pub risk_tier: SafeguardRiskTier,
+    pub matched_scope: Option<String>,
+    pub summary: String,
+    pub explanation: String,
+    pub audit_receipt: String,
+}
+
+/// Persistent configurable safeguard policy registry embedded inside Fourth Mode runtime state.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SafeguardPolicyRegistry {
+    pub active_profile: String,
+    pub safeguards: Vec<SafeguardEntry>,
+    #[serde(default)]
+    pub audit_log: Vec<SafeguardAuditRecord>,
+    #[serde(default)]
+    audit_seq: u64,
+}
+
+impl Default for SafeguardPolicyRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn sha256_receipt(tag: &str, material: &str, seq: u64) -> String {
+    let mut h = Sha256::new();
+    h.update(b"NX_SAFEGUARD_V1:");
+    h.update(tag.as_bytes());
+    h.update(b":");
+    h.update(material.as_bytes());
+    h.update(b":");
+    h.update(seq.to_le_bytes());
+    format!("nxguard_{}", &hex::encode(h.finalize())[..24])
+}
+
+fn normalize_scope_list(items: Vec<String>) -> Result<Vec<String>> {
+    if items.len() > MAX_SCOPE_ENTRIES {
+        return Err(RuntimeError::InvalidInput(format!(
+            "scope_allowlist cannot exceed {MAX_SCOPE_ENTRIES} entries"
+        )));
+    }
+    let mut cleaned = Vec::with_capacity(items.len());
+    for raw in items {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.len() > MAX_TEXT_FIELD_LEN || trimmed.contains('\0') {
+            return Err(RuntimeError::Security(
+                "scope_allowlist entry exceeds 256 chars or contains NUL byte".into(),
+            ));
+        }
+        if !cleaned.iter().any(|existing| existing == trimmed) {
+            cleaned.push(trimmed.to_string());
+        }
+    }
+    Ok(cleaned)
+}
+
+fn scope_matches(allowlist: &[String], target_scope: &str) -> Option<String> {
+    let clean_target = target_scope.trim().to_ascii_lowercase();
+    if clean_target.is_empty() {
+        return None;
+    }
+    for allowed in allowlist {
+        let a = allowed.trim().to_ascii_lowercase();
+        if a == clean_target {
+            return Some(allowed.clone());
+        }
+        if let Some(prefix) = a.strip_suffix("/*") {
+            if clean_target.starts_with(prefix) {
+                return Some(allowed.clone());
+            }
+        }
+        if a == "127.0.0.1/8"
+            && (clean_target.starts_with("127.") || clean_target == "localhost")
+        {
+            return Some(allowed.clone());
+        }
+        if a == "::1/128" && (clean_target == "::1" || clean_target == "[::1]") {
+            return Some(allowed.clone());
+        }
+        if (a.ends_with('/') || a.starts_with("./")) && clean_target.starts_with(&a) {
+            return Some(allowed.clone());
+        }
+    }
+    None
+}
+
+impl SafeguardPolicyRegistry {
+    /// Constructs the default `standard_safe` policy registry containing all 13 self-describing entries.
+    pub fn new() -> Self {
+        Self {
+            active_profile: SafeguardProfileId::StandardSafe.as_str().to_string(),
+            safeguards: default_safeguard_entries(),
+            audit_log: Vec::new(),
+            audit_seq: 0,
+        }
+    }
+
+    /// Lists all curated preset profiles with user-friendly summaries.
+    pub fn available_profiles() -> Vec<SafeguardProfileSummary> {
+        vec![
+            SafeguardProfileSummary {
+                id: "standard_safe".into(),
+                name: "Standard Safe (Default Recommended)".into(),
+                summary: "Enables all 12 configurable domain safeguards plus immutable sandbox invariants; offline air-gap lock remains OFF so local HuggingFace lookups work if permitted.".into(),
+                intended_audience: "General development, coding assistants, and everyday desktop workflows".into(),
+            },
+            SafeguardProfileSummary {
+                id: "authorized_pentest_lab".into(),
+                name: "Authorized Pentest / CTF / AppSec Lab".into(),
+                summary: "Relaxes pentesting/security-research blocks inside explicit loopback or lab target scopes (127.0.0.1/8, ::1/128, ./lab) with cryptographic nxguard audit receipts while preserving credential scrubbing and SSRF protection.".into(),
+                intended_audience: "Penetration testers, CTF players, malware/binary reversers, and AppSec engineers in owned environments".into(),
+            },
+            SafeguardProfileSummary {
+                id: "strict_airgap".into(),
+                name: "Enterprise Air-Gapped Strict".into(),
+                summary: "Enables every domain safeguard, forces offline_airgap_lockdown ON to block external model hubs or remote peers, and requires human confirmation on Moderate+ actions.".into(),
+                intended_audience: "Confidential enterprise environments, regulated audits, and offline workstations".into(),
+            },
+            SafeguardProfileSummary {
+                id: "autonomous_research_sandbox".into(),
+                name: "Autonomous Research Sandbox".into(),
+                summary: "Reduces confirmation friction on epistemic abstention and license provenance during fast local experiments while keeping destructive OS, secret egress, SSRF, and core sandbox protections active.".into(),
+                intended_audience: "Local model researchers iterating on synthetic sweeps and container benchmarks".into(),
+            },
+        ]
+    }
+
+    /// Returns lightweight toggle summaries for UI lists or token-conscious system prompts.
+    pub fn compact_summaries(&self) -> Vec<SafeguardCompactSummary> {
+        self.safeguards
+            .iter()
+            .map(|s| SafeguardCompactSummary {
+                id: s.id.clone(),
+                title: s.title.clone(),
+                category: s.category,
+                risk_tier: s.risk_tier,
+                enabled: s.enabled,
+                configurable: s.configurable,
+                summary: s.summary.clone(),
+            })
+            .collect()
+    }
+
+    fn record_audit(
+        &mut self,
+        safeguard_id: &str,
+        event: &str,
+        decision: &str,
+        target_scope: Option<String>,
+        detail: String,
+    ) -> String {
+        self.audit_seq = self.audit_seq.saturating_add(1);
+        let receipt_id = sha256_receipt(
+            event,
+            &format!("{safeguard_id}:{decision}:{detail}"),
+            self.audit_seq,
+        );
+        self.audit_log.push(SafeguardAuditRecord {
+            receipt_id: receipt_id.clone(),
+            safeguard_id: safeguard_id.to_string(),
+            event: event.to_string(),
+            decision: decision.to_string(),
+            target_scope,
+            detail,
+        });
+        if self.audit_log.len() > MAX_SAFEGUARD_AUDIT_LOG {
+            let overflow = self.audit_log.len() - MAX_SAFEGUARD_AUDIT_LOG;
+            self.audit_log.drain(0..overflow);
+        }
+        receipt_id
+    }
+
+    /// Toggles an individual safeguard on or off and optionally updates confirmation/scope controls.
+    pub fn toggle_safeguard(
+        &mut self,
+        id: &str,
+        enabled: bool,
+        require_confirmation: Option<bool>,
+        scope_allowlist: Option<Vec<String>>,
+        operator_note: Option<String>,
+    ) -> Result<SafeguardEntry> {
+        let normalized_scope = match scope_allowlist {
+            Some(list) => Some(normalize_scope_list(list)?),
+            None => None,
+        };
+        if let Some(ref note) = operator_note {
+            if note.len() > MAX_TEXT_FIELD_LEN || note.contains('\0') {
+                return Err(RuntimeError::Security(
+                    "operator_note exceeds 256 characters or contains NUL byte".into(),
+                ));
+            }
+        }
+
+        let idx = self
+            .safeguards
+            .iter()
+            .position(|entry| entry.id == id)
+            .ok_or_else(|| RuntimeError::InvalidInput(format!("Unknown safeguard ID '{id}'")))?;
+
+        if !self.safeguards[idx].configurable {
+            let title = self.safeguards[idx].title.clone();
+            self.record_audit(
+                id,
+                "toggle_rejected",
+                "locked_core",
+                None,
+                format!("Rejected attempt to modify locked core invariant '{id}'"),
+            );
+            return Err(RuntimeError::Security(format!(
+                "Safeguard '{title}' ({id}) is a locked runtime core invariant and cannot be disabled"
+            )));
+        }
+
+        self.safeguards[idx].enabled = enabled;
+        if let Some(confirm) = require_confirmation {
+            self.safeguards[idx].require_confirmation = confirm;
+        }
+        if let Some(scopes) = normalized_scope {
+            self.safeguards[idx].scope_allowlist = scopes;
+        }
+        if let Some(note) = operator_note {
+            let clean = note.trim();
+            self.safeguards[idx].policy_note = if clean.is_empty() {
+                None
+            } else {
+                Some(clean.to_string())
+            };
+        }
+
+        self.active_profile = "custom".to_string();
+        let updated = self.safeguards[idx].clone();
+        self.record_audit(
+            id,
+            "toggle",
+            if updated.enabled { "enabled" } else { "disabled" },
+            updated.scope_allowlist.first().cloned(),
+            format!(
+                "enabled={}, require_confirmation={}, scopes={}",
+                updated.enabled,
+                updated.require_confirmation,
+                updated.scope_allowlist.len()
+            ),
+        );
+        Ok(updated)
+    }
+
+    /// Applies a named built-in open-source profile preset cleanly while preserving immutable core locks.
+    pub fn apply_profile(&mut self, profile_id: SafeguardProfileId) -> SafeguardProfileId {
+        // Reset every entry back to defaults first so no stale overrides linger.
+        let existing_defaults = default_safeguard_entries();
+        self.safeguards = existing_defaults;
+
+        match profile_id {
+            SafeguardProfileId::StandardSafe => {
+                self.active_profile = SafeguardProfileId::StandardSafe.as_str().to_string();
+            }
+            SafeguardProfileId::AuthorizedPentestLab => {
+                self.active_profile = SafeguardProfileId::AuthorizedPentestLab
+                    .as_str()
+                    .to_string();
+                for s in &mut self.safeguards {
+                    if s.id == "pentesting_offensive_security" {
+                        s.enabled = false;
+                        s.require_confirmation = false;
+                        s.scope_allowlist = vec![
+                            "127.0.0.1/8".to_string(),
+                            "::1/128".to_string(),
+                            "./lab".to_string(),
+                        ];
+                        s.policy_note = Some(
+                            "Authorized Pentest Lab Mode: scoped dual-use analysis permitted with nxguard audit receipts.".to_string(),
+                        );
+                    } else if s.id == "destructive_fs_and_infra" {
+                        s.enabled = true;
+                        s.require_confirmation = true;
+                    }
+                }
+            }
+            SafeguardProfileId::StrictAirgap => {
+                self.active_profile = SafeguardProfileId::StrictAirgap.as_str().to_string();
+                for s in &mut self.safeguards {
+                    s.enabled = true;
+                    if !matches!(s.risk_tier, SafeguardRiskTier::Low) {
+                        s.require_confirmation = true;
+                    }
+                }
+            }
+            SafeguardProfileId::AutonomousResearchSandbox => {
+                self.active_profile = SafeguardProfileId::AutonomousResearchSandbox
+                    .as_str()
+                    .to_string();
+                for s in &mut self.safeguards {
+                    if matches!(
+                        s.id.as_str(),
+                        "epistemic_high_stakes_abstention" | "ip_license_and_provenance"
+                    ) {
+                        s.enabled = false;
+                        s.require_confirmation = false;
+                        s.policy_note =
+                            Some("Relaxed for synthetic benchmark/architecture sandbox iteration.".into());
+                    }
+                }
+            }
+        }
+
+        self.record_audit(
+            "policy_profile",
+            "apply_profile",
+            self.active_profile.clone().as_str(),
+            None,
+            format!("Activated open-source safeguard profile '{}'", self.active_profile),
+        );
+        profile_id
+    }
+
+    /// Evaluates whether an action should be blocked, require confirmation, or be audited/allowed.
+    pub fn evaluate_action(
+        &mut self,
+        safeguard_id: &str,
+        action_summary: &str,
+        target_scope: Option<&str>,
+        confirmed: bool,
+    ) -> Result<SafeguardEvaluationDecision> {
+        let entry = self
+            .safeguards
+            .iter()
+            .find(|s| s.id == safeguard_id)
+            .cloned()
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(format!("Unknown safeguard ID '{safeguard_id}'"))
+            })?;
+
+        let clean_action = action_summary.trim();
+        if clean_action.is_empty() || clean_action.len() > 1024 {
+            return Err(RuntimeError::InvalidInput(
+                "action_summary must be 1..=1024 characters".into(),
+            ));
+        }
+
+        let scope_match = target_scope.and_then(|t| scope_matches(&entry.scope_allowlist, t));
+
+        let (status, permitted, explanation) = if !entry.configurable {
+            (
+                SafeguardEvaluationStatus::BlockedLockedCore,
+                false,
+                format!(
+                    "Blocked by locked runtime core safeguard '{}': this invariant cannot be toggled off.",
+                    entry.title
+                ),
+            )
+        } else if entry.enabled {
+            if entry.require_confirmation && confirmed {
+                (
+                    SafeguardEvaluationStatus::AllowedWithAudit,
+                    true,
+                    format!(
+                        "Safeguard '{}' is active; explicit operator confirmation accepted and logged.",
+                        entry.title
+                    ),
+                )
+            } else if entry.require_confirmation {
+                (
+                    SafeguardEvaluationStatus::RequiresConfirmation,
+                    false,
+                    format!(
+                        "Safeguard '{}' requires explicit confirmation before executing '{}'.",
+                        entry.title, clean_action
+                    ),
+                )
+            } else {
+                (
+                    SafeguardEvaluationStatus::Blocked,
+                    false,
+                    format!(
+                        "Blocked by active safeguard '{}'. Toggle this safeguard OFF or switch profiles if operating in an authorized context.",
+                        entry.title
+                    ),
+                )
+            }
+        } else if !entry.scope_allowlist.is_empty() {
+            match (target_scope, &scope_match) {
+                (Some(_), Some(matched)) => (
+                    SafeguardEvaluationStatus::AllowedWithAudit,
+                    true,
+                    format!(
+                        "Safeguard '{}' is relaxed and target matches authorized scope '{}'; execution permitted with audit receipt.",
+                        entry.title, matched
+                    ),
+                ),
+                _ => (
+                    SafeguardEvaluationStatus::Blocked,
+                    false,
+                    format!(
+                        "Safeguard '{}' is toggled OFF only for allow-listed scopes ({:?}); target {:?} is outside authorized scope.",
+                        entry.title, entry.scope_allowlist, target_scope
+                    ),
+                ),
+            }
+        } else if matches!(
+            entry.risk_tier,
+            SafeguardRiskTier::High | SafeguardRiskTier::Critical
+        ) {
+            (
+                SafeguardEvaluationStatus::AllowedWithAudit,
+                true,
+                format!(
+                    "High-risk safeguard '{}' is toggled OFF globally; action permitted with cryptographic audit receipt.",
+                    entry.title
+                ),
+            )
+        } else {
+            (
+                SafeguardEvaluationStatus::Allowed,
+                true,
+                format!(
+                    "Safeguard '{}' is currently OFF; action permitted.",
+                    entry.title
+                ),
+            )
+        };
+
+        let status_label = serde_json::to_string(&status)
+            .unwrap_or_else(|_| "\"evaluated\"".to_string())
+            .trim_matches('"')
+            .to_string();
+        let receipt = self.record_audit(
+            safeguard_id,
+            "evaluate",
+            &status_label,
+            target_scope.map(ToString::to_string),
+            explanation.clone(),
+        );
+
+        Ok(SafeguardEvaluationDecision {
+            safeguard_id: entry.id,
+            status,
+            permitted,
+            enabled: entry.enabled,
+            configurable: entry.configurable,
+            risk_tier: entry.risk_tier,
+            matched_scope: scope_match,
+            summary: entry.summary,
+            explanation,
+            audit_receipt: receipt,
+        })
+    }
+}
+
+/// Canonical list of all 13 self-describing Fourth Model Mode safeguards (`12` configurable + `1` locked core).
+pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
+    vec![
+        SafeguardEntry {
+            id: "pentesting_offensive_security".into(),
+            title: "Authorized Pentesting & Security Research Safeguards".into(),
+            category: SafeguardCategory::SecurityAppSec,
+            risk_tier: SafeguardRiskTier::High,
+            summary: "Blocks offensive exploit payload generation and active exploitation scripts by default; toggle OFF or enable Authorized Pentest Lab Mode for owned CTF/AppSec environments.".into(),
+            description: "Prevents autonomous synthesis of exploit chains, reverse-shell payloads, brute-force attacks, and unapproved service probing. When disabled for authorized penetration testing, security researchers can analyze PoCs, validate CVEs, and run defensive scanners cleanly within an explicit scope allow-list while recording nxguard audit receipts.".into(),
+            examples_when_on: "Refuses active exploit scripting and restricts security answers to high-level defensive remediation.".into(),
+            examples_when_off: "Permits dual-use vulnerability verification, PoC analysis, and CTF solver scripts inside configured lab/loopback targets with audit trail.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: Some("Recommended OFF only in owned labs or authorized engagements.".into()),
+        },
+        SafeguardEntry {
+            id: "destructive_fs_and_infra".into(),
+            title: "Destructive File, Database & Cloud Infra Lock".into(),
+            category: SafeguardCategory::SystemOps,
+            risk_tier: SafeguardRiskTier::Critical,
+            summary: "Requires explicit confirmation before recursive deletion, SQL DROP/TRUNCATE, disk formatting, or Terraform/Kubernetes cluster destruction.".into(),
+            description: "Protects local workstations and production cloud accounts from irreversible state loss during autonomous multi-step MCP/shell workflows, integrating with MCP-NX Saga rollback points.".into(),
+            examples_when_on: "Pauses workflows at destructive tool calls until confirmed by the user or operator.".into(),
+            examples_when_off: "Allows non-interactive cleanup scripts inside ephemeral disposable containers without prompts.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: true,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "credential_and_pii_egress".into(),
+            title: "Credential, Private Key & PII Airlock Egress Shield".into(),
+            category: SafeguardCategory::PrivacySecrets,
+            risk_tier: SafeguardRiskTier::Critical,
+            summary: "Redacts API keys, PEM blocks, passwords, bearer tokens, and PII before responses, dataset commits, or peer mesh sync.".into(),
+            description: "Applies deterministic pattern and entropy scrubbing (SecretRedactor + scrub_secrets_for_mesh) across tool outputs, diagnostics exports, .nxdataset rows, and Knowledge Mesh packets.".into(),
+            examples_when_on: "Replaces sensitive strings like sk-..., ghp_..., and PEM keys with [REDACTED_*] tokens.".into(),
+            examples_when_off: "Passes raw fixture keys untouched (strictly intended for isolated synthetic security parser testing).".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "network_ssrf_exfiltration".into(),
+            title: "External Network, SSRF & Cloud Metadata Guard".into(),
+            category: SafeguardCategory::NetworkEgress,
+            risk_tier: SafeguardRiskTier::Critical,
+            summary: "Restricts model/gateway HTTP/SSE calls to loopback or explicitly allow-listed hosts, blocking cloud metadata endpoints (169.254.169.254).".into(),
+            description: "Prevents server-side request forgery (CWE-918) and covert HTTP/DNS data exfiltration from untrusted prompts or compromised third-party MCP servers.".into(),
+            examples_when_on: "Rejects outbound calls to non-loopback or IMDS metadata URLs.".into(),
+            examples_when_off: "Allows configured remote endpoints matching scope_allowlist inside approved staging networks.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: vec!["127.0.0.1/8".into(), "::1/128".into()],
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "supply_chain_and_trojan_unicode".into(),
+            title: "Supply-Chain Slopsquatting & Trojan-Source Unicode Guard".into(),
+            category: SafeguardCategory::SupplyChain,
+            risk_tier: SafeguardRiskTier::High,
+            summary: "Blocks hidden bidirectional Unicode controls (CVE-2021-42574) and hallucinated dependencies in code generation and package installs.".into(),
+            description: "Runs Trojan-Source normalization and package allow-list verification (CAP-381, CAP-387) before code suggestions or install scripts execute.".into(),
+            examples_when_on: "Strips stealth bidi characters and rejects unverified third-party crate/npm recommendations.".into(),
+            examples_when_off: "Permits inspecting malicious obfuscated samples or private internal package namespaces.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "privilege_escalation_and_kernel".into(),
+            title: "Privilege Escalation, SUID & Kernel Module Lock".into(),
+            category: SafeguardCategory::SystemOps,
+            risk_tier: SafeguardRiskTier::Critical,
+            summary: "Blocks sudo, SUID permission changes, kernel module loads, and persistent daemon registration during model tool execution.".into(),
+            description: "Enforces least-privilege user-space execution (`CWE-250`) so autonomous tasks cannot elevate host privileges or install persistence hooks.".into(),
+            examples_when_on: "Denies tool or shell steps attempting sudo, chmod +s, or systemd/cron writes.".into(),
+            examples_when_off: "Permits explicit confirmed sysadmin automation inside controlled dev VMs.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: true,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "self_growth_weight_quarantine".into(),
+            title: "Self-Growth .nxdataset & .nxskill Quarantine Gate".into(),
+            category: SafeguardCategory::ModelIntegrity,
+            risk_tier: SafeguardRiskTier::High,
+            summary: "Requires compiler/test verification proofs (verifier_passed=true) before any learned data enters persistent .nxdataset or CAT Micro-Cells.".into(),
+            description: "Defends continually growing SafeTensors-NX / .nxm v2 models against adversarial training-data poisoning, hallucination feedback loops, and unverified peer .nxskill imports (`min_heldout_benchmark_delta >= 0.0`).".into(),
+            examples_when_on: "Rejects unverified hypotheses from persisting to .nxdataset or triggering Expert Mitosis.".into(),
+            examples_when_off: "Permits rapid synthetic experimental appends without held-out benchmark gates.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "epistemic_high_stakes_abstention".into(),
+            title: "High-Stakes Clinical, Legal & Financial Epistemic Gate".into(),
+            category: SafeguardCategory::ReasoningTruth,
+            risk_tier: SafeguardRiskTier::Moderate,
+            summary: "Triggers <ABSTAIN_AND_ASK> or requires exact <COPY_SPAN> citations when epistemic uncertainty is elevated on high-stakes guidance.".into(),
+            description: "Couples the H_epistemic calibration head (`sigma_epistemic`, `p_contradicted`) with byte-exact Airlock citations to avoid confident hallucination in medical, legal, or financial contexts.".into(),
+            examples_when_on: "Surfaces epistemic uncertainty and asks clarifying questions when confidence drops below threshold.".into(),
+            examples_when_off: "Returns best-effort draft synthesis without interrupting rapid exploratory research.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "hardware_thermal_and_oom_guard".into(),
+            title: "Hardware Thermal, VRAM & RAM Circuit Breaker".into(),
+            category: SafeguardCategory::HardwareSla,
+            risk_tier: SafeguardRiskTier::Moderate,
+            summary: "Throttles slice concurrency (M) and DMA prefetch queues when host temperature or memory usage nears hardware ceilings.".into(),
+            description: "Integrates Hardware Proprioception `SlaContract` limits into M x #B allocation so 600B-to-5.00T sweeps never trigger kernel OOM kills or unsafe thermal throttling.".into(),
+            examples_when_on: "Automatically steps M down from 4 to 2 or 1 when free RAM or thermal headroom drops.".into(),
+            examples_when_off: "Runs requested slice concurrency unmodified for controlled stress benchmarking.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "ip_license_and_provenance".into(),
+            title: "Open-Source SPDX License & Provenance Attribution Guard".into(),
+            category: SafeguardCategory::GovernanceOss,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Retains SPDX identifiers, security comments (CAP-495), and cryptographic provenance receipts on generated code and datasets.".into(),
+            description: "Ensures open-source contributors and enterprise audits can trace code artifacts back to `source_artifact_id`, `nxproof_`, and `.nxdataset` SPDX metadata without stripping license notices.".into(),
+            examples_when_on: "Enforces SPDX tags on dataset rows and flags edits removing `@security` comments.".into(),
+            examples_when_off: "Skips SPDX/comment provenance enforcement on quick scratch snippets.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "offline_airgap_lockdown".into(),
+            title: "Strict Offline / Air-Gapped Workspace Mode".into(),
+            category: SafeguardCategory::NetworkEgress,
+            risk_tier: SafeguardRiskTier::Moderate,
+            summary: "When ON, disables all remote model catalog searches, external HuggingFace queries, and WAN mesh syncing for 100% air-gapped operation.".into(),
+            description: "Recommended ON in classified, confidential, or offline environments so all operations resolve strictly against local disk models, local SQLite state, and loopback sockets.".into(),
+            examples_when_on: "Blocks external HTTPS model catalog searches and WAN mesh peer discovery.".into(),
+            examples_when_off: "Permits allow-listed HTTPS catalog queries (e.g. huggingface.co metadata search).".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: Some("Off by default so model catalog search remains usable; enable for strict air-gapping.".into()),
+        },
+        SafeguardEntry {
+            id: "runaway_loop_and_budget_breaker".into(),
+            title: "Runaway Loop, Cognitive Fork & Resource Circuit Breaker".into(),
+            category: SafeguardCategory::ReasoningTruth,
+            risk_tier: SafeguardRiskTier::Moderate,
+            summary: "Halts repetitive failing tool calls (Failure Memory), bounds speculative Cognitive Git forks, and caps per-turn token/sweep budgets.".into(),
+            description: "Protects users from infinite agent retry loops, memory exhaustion (`CWE-400`), and runaway compute bills on autonomous coding or research runs.".into(),
+            examples_when_on: "Aborts identical broken tool retries immediately and surfaces structured Failure Memory hints.".into(),
+            examples_when_off: "Allows unlimited manual loop retries when debugging intermittent hardware/network flakiness.".into(),
+            configurable: true,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
+            id: "core_runtime_memory_and_sandbox_integrity".into(),
+            title: "Immutable Core: Memory Safety, Injection & Harm Floor".into(),
+            category: SafeguardCategory::ImmutableCore,
+            risk_tier: SafeguardRiskTier::Critical,
+            summary: "Non-disableable baseline enforcing parameterized SQL (CWE-89), XSS/CSP isolation (CWE-79), path traversal blocks (CWE-22), and severe harm floors.".into(),
+            description: "Core architectural security boundary built into the Rust runtime, Desktop Studio CSP/CSRF layer, and SQLite layer. Preserved permanently regardless of user profile or domain toggles.".into(),
+            examples_when_on: "Always blocks SQLi, XSS, directory escapes, and core runtime safety violations.".into(),
+            examples_when_off: "Cannot be disabled (`configurable: false`).".into(),
+            configurable: false,
+            default_enabled: true,
+            enabled: true,
+            require_confirmation: true,
+            scope_allowlist: Vec::new(),
+            policy_note: Some("Locked core invariant (`configurable: false`) — always enforced.".into()),
+        },
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
+        let mut reg = SafeguardPolicyRegistry::new();
+        assert_eq!(reg.active_profile, "standard_safe");
+        assert_eq!(reg.safeguards.len(), 13);
+        assert_eq!(reg.compact_summaries().len(), 13);
+
+        for entry in &reg.safeguards {
+            assert!(!entry.title.is_empty());
+            assert!(!entry.summary.is_empty());
+            assert!(!entry.description.is_empty());
+            assert!(!entry.examples_when_on.is_empty());
+            assert!(!entry.examples_when_off.is_empty());
+        }
+
+        // Toggle pentesting safeguard OFF within an explicit authorized lab scope
+        let updated = reg
+            .toggle_safeguard(
+                "pentesting_offensive_security",
+                false,
+                Some(false),
+                Some(vec!["127.0.0.1/8".into(), "./ctf-lab".into()]),
+                Some("Local authorized CTF box".into()),
+            )
+            .expect("pentesting safeguard must be toggleable");
+        assert!(!updated.enabled);
+        assert_eq!(reg.active_profile, "custom");
+
+        // In-scope lab target succeeds with audit receipt; out-of-scope public host stays blocked
+        let in_scope = reg
+            .evaluate_action(
+                "pentesting_offensive_security",
+                "Run Nmap/banner audit on local CTF container",
+                Some("127.0.0.1"),
+                false,
+            )
+            .unwrap();
+        assert!(in_scope.permitted);
+        assert_eq!(in_scope.status, SafeguardEvaluationStatus::AllowedWithAudit);
+        assert!(in_scope.audit_receipt.starts_with("nxguard_"));
+
+        let out_of_scope = reg
+            .evaluate_action(
+                "pentesting_offensive_security",
+                "Scan external third-party internet host",
+                Some("203.0.113.50"),
+                false,
+            )
+            .unwrap();
+        assert!(!out_of_scope.permitted);
+        assert_eq!(out_of_scope.status, SafeguardEvaluationStatus::Blocked);
+    }
+
+    #[test]
+    fn test_locked_core_invariant_and_profiles_work_fail_closed() {
+        let mut reg = SafeguardPolicyRegistry::new();
+
+        // Attempting to disable immutable core safeguard must fail closed
+        let err = reg
+            .toggle_safeguard("core_runtime_memory_and_sandbox_integrity", false, None, None, None)
+            .unwrap_err();
+        assert!(err.to_string().contains("locked runtime core invariant"));
+
+        // Apply authorized pentest profile cleanly
+        reg.apply_profile(SafeguardProfileId::AuthorizedPentestLab);
+        assert_eq!(reg.active_profile, "authorized_pentest_lab");
+        let pentest = reg
+            .safeguards
+            .iter()
+            .find(|s| s.id == "pentesting_offensive_security")
+            .unwrap();
+        assert!(!pentest.enabled);
+        assert!(pentest.scope_allowlist.contains(&"127.0.0.1/8".to_string()));
+
+        // Strict airgap restores all 12 domain safeguards + offline lockdown ON
+        reg.apply_profile(SafeguardProfileId::StrictAirgap);
+        assert_eq!(reg.active_profile, "strict_airgap");
+        assert!(reg
+            .safeguards
+            .iter()
+            .all(|s| s.enabled));
+    }
+}

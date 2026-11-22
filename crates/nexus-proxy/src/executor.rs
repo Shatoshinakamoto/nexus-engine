@@ -92,7 +92,8 @@ pub fn execute_tool_pipeline(
     let server_version = req.server_version.as_deref().unwrap_or("1.0.0");
 
     // 1. Verifier Check: Side-effect safety, permissions, JSON Schema, and provenance
-    if let Err(err) = verifier.verify_tool_call(
+    if let Err(err) = verifier.verify_tool_call_for_session(
+        Some(&session_id),
         &tool_name,
         &req.args,
         &side_effect_level,

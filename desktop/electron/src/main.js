@@ -27,12 +27,18 @@ const PROXY_HOST = process.env.NEXUS_DESKTOP_PROXY_HOST || '127.0.0.1';
 const PROXY_PORT = Number(process.env.NEXUS_PROXY_PORT || 11435);
 const PROXY_BIN = process.env.NEXUS_PROXY_BIN || 'nexus-proxy';
 const MOCK = process.env.NEXUS_MOCK_OLLAMA ?? '1';
+const supervisorEnv = { NEXUS_MOCK_OLLAMA: MOCK };
+for (const key of ['NEXUS_MOCK_TOOLS', 'NEXUS_ALLOW_WRITE_TOOLS', 'NEXUS_FS_ROOT']) {
+  if (typeof process.env[key] === 'string' && process.env[key].length > 0) {
+    supervisorEnv[key] = process.env[key];
+  }
+}
 
 const proxy = createProxyClient({ baseUrl: `http://${PROXY_HOST}:${PROXY_PORT}` });
 const supervisor = createSupervisor({
   binaryPath: PROXY_BIN,
   args: ['--host', PROXY_HOST, '--port', String(PROXY_PORT)],
-  env: { NEXUS_MOCK_OLLAMA: MOCK },
+  env: supervisorEnv,
   healthUrl: `http://${PROXY_HOST}:${PROXY_PORT}/health`,
 });
 
@@ -169,10 +175,15 @@ function registerIpc() {
   graphSession = createGraphSession({
     filePath: userData ? path.join(userData, 'swarm-graph.json') : null,
   });
+  graphSession.reload();
 
-  ipcMain.handle('models:scan', () => {
+  ipcMain.handle('models:scan', (_event, payload) => {
     assertChannel('models:scan');
-    return scanModels({ roots: modelRoots() });
+    const customRoots =
+      payload && Array.isArray(payload.roots)
+        ? payload.roots.map((r) => String(r).trim()).filter(Boolean).slice(0, 16)
+        : [];
+    return scanModels({ roots: customRoots.length > 0 ? customRoots : modelRoots() });
   });
   ipcMain.handle('catalog:sources', () => {
     assertChannel('catalog:sources');
@@ -195,9 +206,9 @@ function registerIpc() {
       return { ok: false, error: error.message };
     }
   });
-  ipcMain.handle('graph:get', () => {
+  ipcMain.handle('graph:get', (_event, opts) => {
     assertChannel('graph:get');
-    return graphSession.snapshot();
+    return opts && opts.reload ? graphSession.reload() : graphSession.snapshot();
   });
   ipcMain.handle('graph:apply', (_event, op) => {
     assertChannel('graph:apply');
@@ -243,6 +254,10 @@ function registerIpc() {
       }
       const method = resolveProxyMethod(request.action);
       const body = clampPayload(request.body);
+      if (typeof proxy.invokeWithHeaders === 'function') {
+        const result = await proxy.invokeWithHeaders(method, body === null ? undefined : body);
+        return { ok: true, data: result.data, headers: result.headers };
+      }
       const data = body === null ? await proxy[method]() : await proxy[method](body);
       const headers = typeof proxy.getLastHeaders === 'function' ? proxy.getLastHeaders() : {};
       return { ok: true, data, headers };

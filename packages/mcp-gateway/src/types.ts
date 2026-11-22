@@ -75,6 +75,8 @@ export interface GatewaySecurityOptions {
   sseMaxPendingPosts?: number;
   /** Per-SSE-POST response-header deadline, from 1 to 25000 ms; defaults to 25000. */
   ssePostHeaderTimeoutMs?: number;
+  /** Allow non-loopback SSE transport URLs when explicitly permitted by operator policy (defaults to false). */
+  allowRemoteSse?: boolean;
 }
 
 /**

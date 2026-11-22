@@ -123,3 +123,12 @@ test('formatBytes is human readable', () => {
   assert.equal(formatBytes(1024), '1.0 KB');
   assert.equal(formatBytes(1024 ** 3 * 6), '6.0 GB');
 });
+
+test('archHint avoids -awq and -alpha false positives while matching -a3b, -a2.7b, and mixtral MoE tags', () => {
+  const { archHint } = require('../src/lib/model-registry.js');
+  assert.equal(archHint('Qwen2.5-7B-Instruct-AWQ.safetensors'), 'qwen');
+  assert.equal(archHint('llama-3.2-3b-alpha.gguf'), 'llama');
+  assert.equal(archHint('Qwen1.5-A2.7B-Chat.gguf'), 'moe');
+  assert.equal(archHint('Qwen3-30B-A3B.gguf'), 'moe');
+  assert.equal(archHint('mixtral-8x7b.gguf'), 'moe');
+});

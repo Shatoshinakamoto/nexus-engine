@@ -210,25 +210,40 @@ def quantize_absmean(
 
 def perform_svd_analysis(arr: np.ndarray) -> Dict[str, Any]:
     """Performs SVD low-rank analysis on 2D weight matrix representation."""
-    if arr.ndim == 1:
+    if arr.size == 0:
+        return {
+            "singular_values": [],
+            "singular_values_top10": [],
+            "effective_rank": 0,
+            "energy_ratio_top4": 1.0,
+            "svd_status": "empty_tensor",
+        }
+    if arr.ndim == 0:
+        mat = arr.reshape(1, 1)
+    elif arr.ndim == 1:
         mat = arr.reshape(1, -1)
     elif arr.ndim > 2:
         mat = arr.reshape(arr.shape[0], -1)
     else:
         mat = arr
 
+    mat64 = np.asarray(mat, dtype=np.float64)
     try:
-        s = scipy.linalg.svdvals(mat)
+        s = scipy.linalg.svdvals(mat64)
     except Exception:
-        s = np.linalg.svd(mat, compute_uv=False)
+        s = np.linalg.svd(mat64, compute_uv=False)
 
-    s_list = [float(x) for x in s[:10]]
-    total_energy = float(np.sum(s**2))
-    top_energy = float(np.sum(s[: min(4, len(s))] ** 2))
-    energy_ratio = (top_energy / total_energy) if total_energy > 0 else 1.0
+    s_list = [float(x) if np.isfinite(x) else 0.0 for x in s[:10]]
+    s_sq = np.square(np.asarray(s, dtype=np.float64))
+    total_energy = float(np.sum(s_sq))
+    top_energy = float(np.sum(s_sq[: min(4, len(s_sq))]))
+    if not np.isfinite(total_energy) or total_energy <= 0.0:
+        energy_ratio = 1.0
+    else:
+        energy_ratio = float(min(1.0, top_energy / total_energy))
 
     # Effective rank: singular values > 1e-3 * max(s)
-    threshold = (s[0] * 1e-3) if len(s) > 0 else 0.0
+    threshold = (s[0] * 1e-3) if len(s) > 0 and np.isfinite(s[0]) else 0.0
     effective_rank = int(np.sum(s > threshold))
 
     return {
@@ -256,18 +271,20 @@ def generate_3d_concept_graph(
     for d_idx, domain in enumerate(domains):
         domain_clusters = []
         for name, arr in tensors.items():
-            num_features = arr.shape[-1] if arr.ndim > 0 else 1
-            # Deterministic domain seed pattern
+            num_features = int(arr.shape[-1]) if arr.ndim > 0 else 1
             active_ratio = 0.05 + 0.02 * (d_idx % 4)
-            active_dim_count = max(1, int(num_features * active_ratio))
-            active_indices = [int((i * 7 + d_idx * 13) % num_features) for i in range(active_dim_count)]
+            if num_features <= 0:
+                active_indices = []
+            else:
+                active_dim_count = max(1, int(num_features * active_ratio))
+                active_indices = [int((i * 7 + d_idx * 13) % num_features) for i in range(active_dim_count)]
 
             domain_clusters.append({
                 "tensor_name": name,
                 "domain": domain,
                 "active_ratio": active_ratio,
                 "active_dimensions": active_indices[:16],
-                "cluster_centroid_norm": float(np.linalg.norm(arr)) / float(max(1, arr.size)),
+                "cluster_centroid_norm": float(np.linalg.norm(arr.astype(np.float64))) / float(max(1, arr.size)),
             })
 
         domain_profiles[domain] = {

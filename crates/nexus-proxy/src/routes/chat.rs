@@ -213,15 +213,51 @@ async fn vision_record_digest(state: &AppState, session_id: &str, digest: String
 async fn commit_vision_airlock(state: &AppState, session_id: &str, pending: &[PendingVisionCommit]) {
     for item in pending {
         let args_json = format!(r#"{{"sha256":"{}"}}"#, item.sha256);
-        let _ = state.airlock.intercept(
+        if let Err(err) = state.airlock.intercept(
             "vision.image",
             &args_json,
             item.payload.as_bytes(),
-            Some(3600),
+            Some(3_600_000),
             &state.store,
-        );
+        ) {
+            eprintln!("nexus-proxy vision airlock commit failed for session {session_id}: {err}");
+        }
         vision_record_digest(state, session_id, item.sha256.clone()).await;
     }
+}
+
+fn stream_with_deferred_vision_commit(
+    upstream: reqwest::Response,
+    state: AppState,
+    session_id: String,
+    pending: Vec<PendingVisionCommit>,
+) -> Body {
+    use futures_util::StreamExt;
+    let byte_stream = upstream.bytes_stream();
+    let wrapped = stream::unfold(
+        (byte_stream, Some((state, session_id, pending)), false),
+        |(mut s, mut deferred, mut errored)| async move {
+            match s.next().await {
+                Some(Ok(chunk)) => Some((Ok::<_, std::io::Error>(chunk), (s, deferred, errored))),
+                Some(Err(err)) => {
+                    errored = true;
+                    Some((
+                        Err(std::io::Error::new(std::io::ErrorKind::Other, err.to_string())),
+                        (s, deferred, errored),
+                    ))
+                }
+                None => {
+                    if !errored {
+                        if let Some((st, sid, pend)) = deferred.take() {
+                            commit_vision_airlock(&st, &sid, &pend).await;
+                        }
+                    }
+                    None
+                }
+            }
+        },
+    );
+    Body::from_stream(wrapped)
 }
 
 fn strip_proxy_only_fields(forward_obj: &mut serde_json::Map<String, Value>) {
@@ -266,8 +302,26 @@ async fn normalize_messages_with_vision_airlock(
             .and_then(Value::as_str)
             .map(ToString::to_string);
 
-        let (text, raw_images) = extract_raw_images_and_text(msg_obj)?;
+        let (mut text, raw_images) = extract_raw_images_and_text(msg_obj)?;
         let mut msg_tokens = estimate_tokens(&text);
+        if !read_only
+            && role == "tool"
+            && raw_images.is_empty()
+            && msg_tokens > state.airlock.threshold()
+        {
+            let tool_label = name.as_deref().unwrap_or("chat.tool_message");
+            let args_json = serde_json::json!({
+                "session_id": session_id,
+                "tool_call_id": tool_call_id.as_deref().unwrap_or(""),
+            })
+            .to_string();
+            if let Ok(nexus_airlock::AirlockOutcome::Intercepted { concept_map, .. }) = state
+                .airlock
+                .intercept(tool_label, &args_json, text.as_bytes(), Some(3_600_000), &state.store)
+            {
+                text = concept_map;
+            }
+        }
         let mut processed: Vec<ExtractedImage> = Vec::with_capacity(raw_images.len());
 
         for payload in raw_images {
@@ -433,7 +487,15 @@ fn upstream_messages_multimodal(
                     }
 
                     surviving_bytes_total = surviving_bytes_total.saturating_add(norm.surviving_image_bytes);
-                    let mut effective_text = norm.text.clone();
+                    let mut effective_text = if norm.surviving_images.is_empty()
+                        && norm.dedup_markers.is_empty()
+                        && norm.tool_calls.is_none()
+                        && !turn.content.is_empty()
+                    {
+                        turn.content.clone()
+                    } else {
+                        norm.text.clone()
+                    };
                     if !norm.dedup_markers.is_empty() {
                         if !effective_text.is_empty() {
                             effective_text.push('\n');
@@ -646,9 +708,12 @@ pub async fn api_chat_handler(
         }
 
         if is_streaming {
-            commit_vision_airlock(&state, session_id, &pending_vision).await;
-            let bytes_stream = client_resp.bytes_stream();
-            let body = Body::from_stream(bytes_stream);
+            let body = stream_with_deferred_vision_commit(
+                client_resp,
+                state.clone(),
+                session_id.to_string(),
+                pending_vision,
+            );
             let mut response = Response::new(body);
             *response.status_mut() = StatusCode::OK;
             response.headers_mut().insert(
@@ -849,9 +914,12 @@ pub async fn openai_chat_completions_handler(
         }
 
         if is_streaming {
-            commit_vision_airlock(&state, session_id, &pending_vision).await;
-            let bytes_stream = client_resp.bytes_stream();
-            let body = Body::from_stream(bytes_stream);
+            let body = stream_with_deferred_vision_commit(
+                client_resp,
+                state.clone(),
+                session_id.to_string(),
+                pending_vision,
+            );
             let mut response = Response::new(body);
             *response.status_mut() = StatusCode::OK;
             response.headers_mut().insert(
@@ -1040,8 +1108,12 @@ pub async fn api_generate_handler(
         forward_obj.insert(
             "prompt".to_string(),
             Value::String(format!(
-                "{}\n\n{}\n\nUser request:\n{}",
-                packed.goal_and_constraints, packed.episodic_concepts, prompt
+                "{}\n\n{}\n\n{}\n\n{}\n\nUser request:\n{}",
+                packed.goal_and_constraints,
+                packed.stable_task_graph_slice,
+                packed.episodic_concepts,
+                packed.available_tool_engrams,
+                prompt
             )),
         );
         let client_resp = state

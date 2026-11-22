@@ -96,5 +96,26 @@ describe('Comparative Baseline Verification (F-02)', () => {
 
     // Final assert
     assert.equal(report.verifications.all_passed, true);
+    assert.ok(
+      report.metrics.avg_schema_tokens_per_turn_nexus > 0 &&
+        report.metrics.avg_schema_tokens_per_turn_nexus < report.metrics.avg_schema_tokens_per_turn_vanilla * 0.1,
+    );
+  });
+
+  it('CLI mock mode creates nested parent directories and writes output atomically', () => {
+    const temp = mkdtempSync(path.join(os.tmpdir(), 'nexus-benchmark-out-'));
+    try {
+      const output = path.join(temp, 'nested', 'dir', 'mock-report.json');
+      const entry = fileURLToPath(new URL('../src/index.ts', import.meta.url));
+      const result = spawnSync(process.execPath, ['--import', 'tsx', entry, '--mode', 'mock', '--output', output], {
+        cwd: process.cwd(), encoding: 'utf8', timeout: 15000,
+      });
+      assert.equal(result.error, undefined);
+      assert.equal(result.status, 0, result.stderr);
+      const parsed = JSON.parse(readFileSync(output, 'utf8'));
+      assert.equal(parsed.verifications.all_passed, true);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
   });
 });

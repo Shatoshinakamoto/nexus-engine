@@ -77,6 +77,36 @@ impl FailureMemory {
         map.get(&key).cloned()
     }
 
+    /// Lists recorded failure blocks, optionally filtered by `session_id`.
+    pub fn list_failures(&self, session_id: Option<&str>) -> Vec<FailureRecord> {
+        let Ok(map) = self.records.read() else {
+            return Vec::new();
+        };
+        let mut rows: Vec<FailureRecord> = map
+            .values()
+            .filter(|rec| session_id.map_or(true, |sid| rec.session_id == sid))
+            .cloned()
+            .collect();
+        rows.sort_by(|a, b| b.failed_at_ms.cmp(&a.failed_at_ms));
+        rows
+    }
+
+    /// Clears recorded failure blocks (all or scoped by `session_id`), returning removed count.
+    pub fn clear_failures(&self, session_id: Option<&str>) -> usize {
+        let Ok(mut map) = self.records.write() else {
+            return 0;
+        };
+        if let Some(sid) = session_id {
+            let before = map.len();
+            map.retain(|k, _| k.0 != sid);
+            before.saturating_sub(map.len())
+        } else {
+            let count = map.len();
+            map.clear();
+            count
+        }
+    }
+
     /// Records a failure event in Failure Memory and persists an `Error` node
     /// into SQLite `task_nodes` via [`NexusStore`].
     pub fn record_failure(

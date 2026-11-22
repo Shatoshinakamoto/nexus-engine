@@ -8,6 +8,7 @@
 //   - Parameterized queries via SqliteStore (CWE-89).
 // =============================================================================
 
+import fs from 'node:fs';
 import { SqliteStore, SecretRedactor } from '@nexus-engine/mcp-gateway';
 
 export interface GraphInspectOptions {
@@ -20,6 +21,9 @@ export interface GraphInspectOptions {
  */
 export async function executeGraphInspect(options: GraphInspectOptions): Promise<void> {
   const dbPath = options.db || process.env.NEXUS_DB_PATH || './nexus_state.db';
+  if (!fs.existsSync(dbPath)) {
+    throw new Error(`Database not found at ${dbPath}`);
+  }
   const store = new SqliteStore(dbPath);
 
   try {

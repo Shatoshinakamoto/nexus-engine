@@ -67,7 +67,7 @@
           <span class="status-dot offline"></span>
           <div class="service-meta">
             <strong>nexus-proxy</strong>
-            <small class="mono">:11435</small>
+            <small class="mono" id="svc-port-proxy">:11435</small>
           </div>
           <span class="service-latency mono">--</span>
         </div>
@@ -75,7 +75,7 @@
           <span class="status-dot offline"></span>
           <div class="service-meta">
             <strong>nexus-runtime</strong>
-            <small class="mono">:11436</small>
+            <small class="mono" id="svc-port-runtime">:11436</small>
           </div>
           <span class="service-latency mono">--</span>
         </div>
@@ -83,7 +83,7 @@
           <span class="status-dot offline"></span>
           <div class="service-meta">
             <strong>ollama</strong>
-            <small class="mono">:11434</small>
+            <small class="mono" id="svc-port-ollama">:11434</small>
           </div>
           <span class="service-latency mono">--</span>
         </div>
@@ -126,12 +126,12 @@
             <label class="field-inline">
               <span>Model</span>
               <select id="chat-model-select">
-                <option value="llama3.2:latest">llama3.2:latest</option>
+                <option value="" disabled selected>-- Discover or enter override --</option>
               </select>
             </label>
             <label class="field-inline">
               <span>Override</span>
-              <input id="chat-model-override" type="text" placeholder="custom model tag" autocomplete="off">
+              <input id="chat-model-override" type="text" placeholder="custom model tag (e.g. llama3.2:latest)" autocomplete="off">
             </label>
             <label class="field-inline">
               <span>Session</span>
@@ -161,7 +161,7 @@
             <span class="telemetry-label">Original → Packed</span>
             <strong class="mono" id="tel-tokens">--</strong>
           </div>
-          <div class="telemetry-card accent-emerald">
+          <div class="telemetry-card accent-emerald" id="tel-card-saved">
             <span class="telemetry-label">Tokens Saved</span>
             <strong class="mono" id="tel-saved">--</strong>
           </div>
@@ -310,7 +310,7 @@
               </label>
               <label>
                 <span>Output Filename (saved in models dir)</span>
-                <input id="conv-output" type="text" placeholder="e.g. llama3.2-ternary.nexus">
+                <input id="conv-output" type="text" placeholder="e.g. llama3.2-ternary.nexus or model.nxm">
               </label>
               <div class="form-row">
                 <label>
@@ -477,6 +477,8 @@
               <div class="form-actions">
                 <button class="btn btn-primary" type="submit">Run Airlock Query</button>
                 <button class="btn btn-ghost" id="btn-airlock-sample-ingest" type="button">Ingest Sample Artifact</button>
+                <input id="airlock-file-input" type="file" hidden accept=".txt,.md,.json,.csv,.log,.rs,.ts,.js,.py">
+                <button class="btn btn-ghost" id="btn-airlock-file-ingest" type="button">Upload File to Airlock</button>
                 <button class="btn btn-ghost" id="btn-mcp-prune" type="button">Prune Expired</button>
               </div>
             </form>
@@ -558,6 +560,55 @@
               <button class="btn btn-primary btn-sm" id="btn-workflow-run" type="submit">Run Multi-Step Workflow</button>
             </form>
             <pre class="output-box mono" id="workflow-out">Executes sequential steps with fail-fast failure capture and SQLite task graph linking.</pre>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <!-- Episodic Memory CRUD Inspector -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Episodic Memory CRUD &amp; Provenance</h3>
+              <button class="btn btn-ghost btn-xs" id="btn-memories-refresh" type="button">Refresh</button>
+            </div>
+            <form id="memory-form" class="stack-form">
+              <div class="form-row-3">
+                <label>
+                  <span>Session Scope</span>
+                  <input id="mem-session-id" class="mono" type="text" value="studio-session-1">
+                </label>
+                <label>
+                  <span>Entry Type</span>
+                  <select id="mem-entry-type">
+                    <option value="fact" selected>fact</option>
+                    <option value="observation">observation</option>
+                    <option value="decision">decision</option>
+                    <option value="summary">summary</option>
+                    <option value="artifact">artifact</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Confidence</span>
+                  <input id="mem-confidence" type="number" step="0.05" min="0" max="1" value="0.95">
+                </label>
+              </div>
+              <div class="inline-form">
+                <input id="mem-content" type="text" placeholder="Store verified fact, decision, or observation for this session..." required>
+                <button class="btn btn-primary btn-sm" id="btn-mem-insert" type="submit">Store Memory</button>
+              </div>
+            </form>
+            <div id="memory-list" class="list-container compact"></div>
+          </div>
+
+          <!-- Failure Memory Block Inspector -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Failure Memory Loop Blocker</h3>
+              <div class="bench-controls">
+                <button class="btn btn-ghost btn-xs" id="btn-failures-refresh" type="button">Refresh</button>
+                <button class="btn btn-danger btn-xs" id="btn-failures-clear" type="button">Clear Session Blocks</button>
+              </div>
+            </div>
+            <div id="failure-list" class="list-container compact"></div>
           </div>
         </div>
       </section>
@@ -839,6 +890,7 @@
               <button class="btn btn-ghost btn-sm" id="btn-fm-git-merge" type="button">Merge</button>
               <button class="btn btn-ghost btn-sm" id="btn-fm-git-revert" type="button">Revert</button>
               <button class="btn btn-ghost btn-sm" id="btn-fm-git-commits" type="button">List Commits</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-state-persist" type="button">Save Snapshot</button>
               <button class="btn btn-ghost btn-sm" id="btn-fm-git-checklist" type="button">GET 16,860-Cap Status</button>
             </div>
             <pre class="output-box mono" id="fm-git-out">Fork speculative reasoning snapshots or verify all 16,860 capabilities live.</pre>
@@ -860,9 +912,10 @@
               <label>
                 <span>Origin Trust</span>
                 <select id="fm-ds-origin">
-                  <option value="HumanAuthored" selected>HumanAuthored</option>
-                  <option value="ToolVerifiedOutput">ToolVerifiedOutput</option>
-                  <option value="UnverifiedModelHypothesis">UnverifiedModelHypothesis (Blocked)</option>
+                  <option value="EXTERNAL_SOURCE" selected>EXTERNAL_SOURCE (Verified Source)</option>
+                  <option value="DETERMINISTIC_TOOL">DETERMINISTIC_TOOL (Verified Tool)</option>
+                  <option value="VERIFIED_SANDBOX_TEST">VERIFIED_SANDBOX_TEST (Sandbox Proof)</option>
+                  <option value="UNVERIFIED_MODEL_HYPOTHESIS">UNVERIFIED_MODEL_HYPOTHESIS (Blocked)</option>
                 </select>
               </label>
             </div>
@@ -889,18 +942,22 @@
               <h3>SLA Hardware Tuner &amp; Single-Capability Verifier</h3>
               <span class="badge badge-cyan">CAP-001 .. CAP-16860</span>
             </div>
-            <div class="form-row">
+            <div class="form-row-4">
               <label>
                 <span>Max RAM (MiB)</span>
                 <input id="fm-sla-ram" type="number" min="128" max="2097152" value="2048">
               </label>
               <label>
-                <span>Max VRAM (MiB)</span>
-                <input id="fm-sla-vram" type="number" min="0" max="1048576" value="1024">
+                <span>Target tok/s</span>
+                <input id="fm-sla-tps" type="number" min="1" max="10000" value="50">
               </label>
               <label>
-                <span>Max Latency (ms)</span>
-                <input id="fm-sla-latency" type="number" min="10" max="60000" value="250">
+                <span>Min Epistemic Conf.</span>
+                <input id="fm-sla-confidence" type="number" step="0.05" min="0.1" max="1" value="0.85">
+              </label>
+              <label>
+                <span>Thermal Cap (°C)</span>
+                <input id="fm-sla-thermal" type="number" min="30" max="105" value="65">
               </label>
             </div>
             <div class="form-row">
@@ -913,7 +970,81 @@
                 <button class="btn btn-ghost btn-sm" id="btn-fm-cap-exec" type="button">Verify Capability</button>
               </div>
             </div>
-            <pre class="output-box mono" id="fm-sla-out">Tune Shared-Trunk allocation under RAM/VRAM/latency budgets or verify any CAP ID live.</pre>
+            <pre class="output-box mono" id="fm-sla-out">Tune Shared-Trunk allocation under RAM, confidence &amp; thermal budgets or verify any CAP ID live.</pre>
+          </div>
+        </div>
+
+        <!-- Card G: Configurable Domain Safeguards & Policy Controls -->
+        <div class="card" id="fm-sg-card">
+          <div class="card-header">
+            <div>
+              <h3>Configurable Domain Safeguards &amp; Policy Controls</h3>
+              <p class="muted small">Inspect plain-English safeguard summaries, descriptions &amp; ON/OFF examples, scope allow-lists (e.g. Authorized Pentest Lab Mode), and dry-run evaluations while keeping locked sandbox cores intact.</p>
+            </div>
+            <span class="badge badge-cyan" id="fm-sg-status-badge">Standard Safe · 12 / 13 Active</span>
+          </div>
+          <div class="form-row-4">
+            <label>
+              <span>Preset Policy Profile</span>
+              <select id="fm-sg-profile">
+                <option value="standard_safe">standard_safe (Recommended)</option>
+                <option value="authorized_pentest_lab">authorized_pentest_lab (CTF / AppSec)</option>
+                <option value="strict_airgap">strict_airgap (Enterprise Offline)</option>
+                <option value="autonomous_research_sandbox">autonomous_research_sandbox</option>
+              </select>
+            </label>
+            <label>
+              <span>Category Filter</span>
+              <select id="fm-sg-cat-filter">
+                <option value="all">All Categories (13)</option>
+                <option value="security_appsec">Security / Pentest / AppSec</option>
+                <option value="system_ops">System / Destructive OS</option>
+                <option value="privacy_secrets">Secrets / PII Egress</option>
+                <option value="network_egress">Network / SSRF / Airgap</option>
+                <option value="supply_chain">Supply Chain &amp; Unicode</option>
+                <option value="model_integrity">Self-Growth Quarantine</option>
+                <option value="reasoning_truth">Epistemic &amp; Loop Breakers</option>
+                <option value="hardware_sla">Hardware &amp; OOM Guards</option>
+                <option value="governance_oss">SPDX &amp; Provenance</option>
+                <option value="immutable_core">Immutable Runtime Core</option>
+              </select>
+            </label>
+            <div class="form-actions" style="align-items:flex-end;">
+              <button class="btn btn-primary btn-sm" id="btn-fm-sg-apply-profile" type="button">Apply Preset Profile</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-sg-toggle-detail" type="button">Full Details</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-sg-refresh" type="button">Refresh Live</button>
+            </div>
+          </div>
+
+          <div class="sg-grid" id="fm-sg-list"></div>
+
+          <div class="benchmark-live-controls">
+            <div class="form-row-4">
+              <label>
+                <span>Safeguard Policy to Evaluate</span>
+                <select id="fm-sg-eval-safeguard">
+                  <option value="pentesting_offensive_security">pentesting_offensive_security</option>
+                  <option value="destructive_fs_and_infra">destructive_fs_and_infra</option>
+                  <option value="credential_and_pii_egress">credential_and_pii_egress</option>
+                  <option value="network_ssrf_exfiltration">network_ssrf_exfiltration</option>
+                  <option value="offline_airgap_lockdown">offline_airgap_lockdown</option>
+                  <option value="core_runtime_memory_and_sandbox_integrity">core_runtime_memory_and_sandbox_integrity (Locked Core)</option>
+                </select>
+              </label>
+              <label>
+                <span>Target Scope / Host (optional)</span>
+                <input id="fm-sg-eval-scope" class="mono" type="text" value="127.0.0.1" placeholder="e.g. 127.0.0.1, ./lab, or 203.0.113.50">
+              </label>
+              <label>
+                <span>Action Summary</span>
+                <input id="fm-sg-eval-action" type="text" value="Verify local CTF service banner headers" placeholder="Action to test">
+              </label>
+              <div class="form-actions" style="align-items:flex-end;">
+                <label class="checkbox-inline"><input id="fm-sg-eval-confirm" type="checkbox"><span>Confirmed</span></label>
+                <button class="btn btn-primary btn-sm" id="btn-fm-sg-eval" type="button">Evaluate Policy</button>
+              </div>
+            </div>
+            <pre class="output-box mono" id="fm-sg-out">Select a profile, toggle domain rules above, or run a dry-run action check to inspect nxguard audit receipts.</pre>
           </div>
         </div>
       </section>
@@ -933,8 +1064,8 @@
 
         <div class="card">
           <div class="inline-form">
-            <input id="wiki-search-input" type="text" placeholder="Search wiki concepts (e.g., Cell-Major, 5.00T swarm, Airlock, Cognitive Git, Mitosis)...">
-            <span class="badge badge-cyan" id="wiki-count-badge">8 Topics · 5 Tutorials</span>
+            <input id="wiki-search-input" type="text" placeholder="Search wiki concepts (e.g., Cell-Major, 5.00T swarm, Airlock, Cognitive Git, Safeguards)...">
+            <span class="badge badge-cyan" id="wiki-count-badge">9 Topics · 6 Tutorials</span>
           </div>
         </div>
 
@@ -950,7 +1081,7 @@
           <div class="card">
             <div class="card-header">
               <h3>Interactive Step-by-Step Tutorials</h3>
-              <span class="badge badge-emerald" id="tutorials-progress-badge">0 / 5 Completed</span>
+              <span class="badge badge-emerald" id="tutorials-progress-badge">0 / 6 Completed</span>
             </div>
             <div class="wiki-article-list" id="wiki-tutorials-container"></div>
           </div>
@@ -986,7 +1117,7 @@
           <div class="card">
             <div class="card-header">
               <h3>Endpoints</h3>
-              <span class="muted small mono" id="api-count-label">18 documented</span>
+              <span class="muted small mono" id="api-count-label">-- documented</span>
             </div>
             <div class="list-container" style="max-height: 520px;" id="api-endpoints-list"></div>
           </div>
@@ -1139,10 +1270,24 @@
                   <input id="set-topk-tools" type="number" min="1" max="25" value="5">
                 </label>
               </div>
+              <label>
+                <span>Sandbox Filesystem Root (`NEXUS_FS_ROOT`, optional directory)</span>
+                <input id="set-fs-root" class="mono" type="text" placeholder="leave empty to keep host FS disabled">
+              </label>
               <label class="checkbox-inline">
                 <input id="set-mock-ollama" type="checkbox">
                 <span>Launch managed `nexus-proxy` in `--mock-ollama` mode (for offline testing)</span>
               </label>
+              <div class="form-row">
+                <label class="checkbox-inline">
+                  <input id="set-mock-tools" type="checkbox">
+                  <span>Enable deterministic mock tools (`NEXUS_MOCK_TOOLS=1`)</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input id="set-allow-write-tools" type="checkbox">
+                  <span>Allow approved write/destructive tools (`NEXUS_ALLOW_WRITE_TOOLS=1`)</span>
+                </label>
+              </div>
               <div class="form-actions">
                 <button class="btn btn-primary" id="btn-settings-save" type="submit">Save &amp; Apply Settings</button>
                 <button class="btn btn-ghost" id="btn-settings-reset" type="button">Reset Defaults</button>
@@ -1153,7 +1298,10 @@
           <div class="card">
             <div class="card-header">
               <h3>Supervised Daemons &amp; Log Console</h3>
-              <button class="btn btn-ghost btn-xs" id="btn-services-refresh" type="button">Poll Status</button>
+              <div class="bench-controls">
+                <input id="sup-log-filter" type="search" placeholder="Filter logs…" aria-label="Filter daemon logs" style="width:140px">
+                <button class="btn btn-ghost btn-xs" id="btn-services-refresh" type="button">Poll Status</button>
+              </div>
             </div>
             <div class="service-control-card">
               <div class="card-header">
@@ -1164,6 +1312,7 @@
                 <button class="btn btn-primary btn-xs" id="btn-start-proxy" type="button">Start</button>
                 <button class="btn btn-ghost btn-xs" id="btn-restart-proxy" type="button">Restart</button>
                 <button class="btn btn-danger btn-xs" id="btn-stop-proxy" type="button">Stop</button>
+                <button class="btn btn-ghost btn-xs" id="btn-clear-logs-proxy" type="button">Clear Logs</button>
               </div>
               <pre class="log-console mono" id="sup-logs-proxy">No managed logs recorded.</pre>
             </div>
@@ -1177,6 +1326,7 @@
                 <button class="btn btn-primary btn-xs" id="btn-start-runtime" type="button">Start</button>
                 <button class="btn btn-ghost btn-xs" id="btn-restart-runtime" type="button">Restart</button>
                 <button class="btn btn-danger btn-xs" id="btn-stop-runtime" type="button">Stop</button>
+                <button class="btn btn-ghost btn-xs" id="btn-clear-logs-runtime" type="button">Clear Logs</button>
               </div>
               <pre class="log-console mono" id="sup-logs-runtime">No managed logs recorded.</pre>
             </div>

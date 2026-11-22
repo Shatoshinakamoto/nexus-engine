@@ -260,18 +260,18 @@ The `234`-test suite (`234/234` passed on 2026-11-22) covers Tiers 1–4. Tier 5
 
 Required adversarial cases:
 
-- [x] MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `93/93` + `run_gateway_proxy_integration.mjs`).
+- [x] MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `96/96` + `run_gateway_proxy_integration.mjs`).
 - [x] Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy (`tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution` + live bridge).
 - [x] stdio child-process environment leakage (platform essentials only; no cloud/API secrets or `NODE_OPTIONS`).
 - [x] Filesystem sandbox traversal, absolute paths, symlink escapes (`nexus-desktop` & proxy tests), and path normalization.
 - [x] Mock-mode environment parsing and invalid configuration fail-closed behavior (`T2-F20-05`, `nexus-desktop` env/CLI validation).
-- [x] Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/SSRF guards (`CWE-918`).
-- [x] Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `93/93`).
-- [x] SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`31/31` `nexus-proxy` + `16/16` `nexus-store` + `13/13` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
+- [x] Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/CSRF/SSRF guards (`CWE-918`).
+- [x] Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `96/96`).
+- [x] SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`32/32` `nexus-proxy` + `17/17` `nexus-store` + `14/14` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
 - [x] GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
 - [ ] Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release.
 
-Verified local execution: `cargo test --workspace` (`212` passed, `4` WGPU hardware ignored) + `src-tauri` (`1/1`), root `npm test` (`mcp-gateway` `93/93`, `nexus-cli` `7/7`, `nexus-desktop` `29/29`, `baseline-runner` `5/5`), `desktop/electron` (`76/76`), Python (`114` total: `111` passed, `3` skipped), `234/234` E2E tests, `python3 tests/security/run_tier5.py` (`mcp_gateway_http` `93/93` + `rust_proxy_policy` `1/1`), and `node tests/security/run_gateway_proxy_integration.mjs` (`11/11`) all passed on 2026-11-22 (`desktop/rust/src/models.rs` passed `4/4` via `rustc --test`; full `desktop/rust` Tauri link blocked on missing `javascriptcoregtk-4.1`).
+Verified local execution: `cargo test --workspace` (`218` passed, `4` WGPU hardware ignored) + `src-tauri` (`2/2`) + `desktop/rust` (`12/12`), root `npm test` (`mcp-gateway` `96/96`, `nexus-cli` `8/8`, `nexus-desktop` `30/30`, `baseline-runner` `6/6`), `desktop/electron` (`80/80`), Python (`114` total: `111` passed, `3` skipped), `234/234` E2E tests, `python3 tests/security/run_tier5.py` (`mcp_gateway_http` `96/96` + `rust_proxy_policy` `1/1`), and `node tests/security/run_gateway_proxy_integration.mjs` (`11/11`) all passed on 2026-11-22 (`--features native-webview` Tauri GUI link requires WebKitGTK and `desktop/rust/frontend` Vite bundling requires `npm install`).
 
 Write/destructive actions are default-denied unless the proxy operator explicitly
 sets comma-separated exact tool names in `NEXUS_ALLOW_WRITE_TOOLS` or

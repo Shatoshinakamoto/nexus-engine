@@ -10,7 +10,6 @@
 // =============================================================================
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::net::SocketAddr;
 use std::sync::Arc;
 
 use futures_util::StreamExt;
@@ -147,9 +146,35 @@ fn load_mcp_gateway_config(
     }
 }
 
+fn validate_upstream_ollama_url(raw_url: &str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let parsed = reqwest::Url::parse(raw_url)?;
+    if !["http", "https"].contains(&parsed.scheme())
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.query().is_some()
+        || parsed.fragment().is_some()
+    {
+        return Err("Upstream ollama_url must be HTTP(S) without credentials, query, or fragment".into());
+    }
+    let allow_remote = std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+        .unwrap_or(false);
+    if !allow_remote {
+        let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+        let is_loopback = matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1" | "[::1]");
+        if !is_loopback {
+            return Err("Upstream ollama_url must target loopback (set NEXUS_ALLOW_REMOTE_OLLAMA=1 for remote HTTPS hosts)".into());
+        }
+    }
+    Ok(())
+}
+
 impl AppState {
     /// Creates a new [`AppState`] from configuration.
     pub fn new(config: ProxyConfig) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+        if !config.mock_ollama {
+            validate_upstream_ollama_url(&config.ollama_url)?;
+        }
         let store = Arc::new(NexusStore::open(&config.db_path)?);
         let airlock = Arc::new(Airlock::with_threshold(config.airlock_threshold));
         let cache = Arc::new(ToolCache::new());
@@ -240,14 +265,25 @@ pub fn is_allowed_localhost_origin(origin: &str) -> bool {
             | "http://tauri.localhost"
             | "https://tauri.localhost"
             | "http://localhost"
+            | "https://localhost"
             | "http://127.0.0.1"
+            | "https://127.0.0.1"
+            | "http://[::1]"
+            | "https://[::1]"
     ) {
         return true;
     }
-    for prefix in ["http://localhost:", "http://127.0.0.1:"] {
+    for prefix in [
+        "http://localhost:",
+        "https://localhost:",
+        "http://127.0.0.1:",
+        "https://127.0.0.1:",
+        "http://[::1]:",
+        "https://[::1]:",
+    ] {
         if let Some(port_str) = origin.strip_prefix(prefix) {
             if !port_str.is_empty() && port_str.bytes().all(|b| b.is_ascii_digit()) {
-                return port_str.parse::<u16>().is_ok();
+                return port_str.parse::<u16>().is_ok_and(|p| p > 0);
             }
         }
     }
@@ -261,7 +297,7 @@ fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&HeaderValue>) {
     }
     headers.insert(
         header::ACCESS_CONTROL_ALLOW_METHODS,
-        HeaderValue::from_static("GET, POST, OPTIONS"),
+        HeaderValue::from_static("GET, POST, PUT, DELETE, OPTIONS"),
     );
     headers.insert(
         header::ACCESS_CONTROL_ALLOW_HEADERS,
@@ -303,6 +339,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/state/summary", get(state_summary_handler))
         .route("/nexus/state/details", get(state_details_handler))
         .route("/nexus/state/prune", post(state_prune_handler))
+        .route("/nexus/memories", get(memories_list_handler).post(memories_upsert_handler))
+        .route("/nexus/memories/delete", post(memories_delete_handler))
+        .route("/nexus/failures", get(failures_list_handler))
+        .route("/nexus/failures/clear", post(failures_clear_handler))
         .route("/nexus/graph", get(state_graph_handler))
         .route("/nexus/packer/preview", post(packer_preview_handler))
         // Airlock, tool catalog/routing/execution & declarative workflows
@@ -338,8 +378,7 @@ pub async fn run_server(
     state.sync_mcp_gateway_tools().await?;
     let app = build_router(state);
 
-    let addr: SocketAddr = format!("{}:{}", config.host, config.port).parse()?;
-    let listener = tokio::net::TcpListener::bind(addr).await?;
+    let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
 
     axum::serve(listener, app).await?;
     Ok(())

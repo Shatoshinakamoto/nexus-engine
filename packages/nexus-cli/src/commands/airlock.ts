@@ -10,6 +10,7 @@
 //   - CWE-20 (Improper Input Validation): Format validation on query arguments.
 // =============================================================================
 
+import fs from 'node:fs';
 import { SqliteStore } from '@nexus-engine/mcp-gateway';
 
 export interface AirlockQueryOptions {
@@ -83,10 +84,11 @@ export function extractSection(text: string, headerQuery: string): string {
 
   for (const line of lines) {
     const mdMatch = line.match(/^(#{1,6})\s+(.*)$/);
-    const bracketMatch = !mdMatch ? line.match(/^\[([^\]]+)\]\s*$/) : null;
-    if (mdMatch || bracketMatch) {
+    const setextMatch = !mdMatch ? line.match(/^===\s*(.+?)\s*===\s*$/) : null;
+    const bracketMatch = !mdMatch && !setextMatch ? line.match(/^\[([^\]]+)\]\s*$/) : null;
+    if (mdMatch || setextMatch || bracketMatch) {
       const level = mdMatch ? mdMatch[1]!.length : 2;
-      const title = (mdMatch ? mdMatch[2]! : bracketMatch![1]!).toLowerCase();
+      const title = (mdMatch ? mdMatch[2]! : setextMatch ? setextMatch[1]! : bracketMatch![1]!).toLowerCase();
 
       if (inSection) {
         if (level <= sectionLevel) {
@@ -111,6 +113,19 @@ export function extractSection(text: string, headerQuery: string): string {
   return sectionLines.join('\n');
 }
 
+function hasUnsafeRegexQuantifiers(pattern: string): boolean {
+  if (/(\([^)]*(?:\*|\+|\{\d+,?\})[^)]*\)(?:\*|\+|\{\d+,?\}))/.test(pattern)) {
+    return true;
+  }
+  if (/(\+\+|\*\*|\?\+|\*\?|\{\d+,\}\+|\{\d+,\}\*)/.test(pattern)) {
+    return true;
+  }
+  if (/\\[1-9][^\s]*(?:\*|\+|\{\d+,?\})/.test(pattern)) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Executes a structural query against an archived artifact.
  */
@@ -120,35 +135,38 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
   const rawQuery = options.query;
 
   if (!artifactId) {
-    console.error(`Error: --artifact-id is required`);
-    process.exit(1);
+    throw new Error('--artifact-id is required');
   }
   if (!rawQuery) {
-    console.error(`Error: --query is required`);
-    process.exit(1);
+    throw new Error('--query is required');
+  }
+  if (!fs.existsSync(dbPath)) {
+    throw new Error(`Database not found at ${dbPath}`);
   }
 
   const store = new SqliteStore(dbPath);
-  let exitCode = 0;
   try {
     const artifact = store.getArtifact(artifactId);
     if (!artifact) {
-      console.error(`Error: Artifact '${artifactId}' not found in database.`);
-      exitCode = 1;
-      return;
+      throw new Error(`Artifact '${artifactId}' not found in database.`);
     }
 
-    // Check TTL expiration: treat values >= 1_000_000_000_000 as epoch ms, otherwise relative seconds from created_at.
+    // Check TTL expiration matching crates/nexus-store:
+    // - ttl <= 0 expires immediately
+    // - created_at >= 1_000_000_000_000 && ttl < 100_000_000_000 && now >= created_at -> relative ms from created_at
+    // - otherwise absolute epoch ms timestamp
     const now = Date.now();
-    if (artifact.ttl) {
+    if (artifact.ttl !== null && artifact.ttl !== undefined) {
+      if (artifact.ttl <= 0) {
+        throw new Error(`Artifact '${artifactId}' has expired (TTL exceeded).`);
+      }
+      const createdAt = Number(artifact.created_at || 0);
       const expiresAtMs =
-        artifact.ttl >= 1_000_000_000_000
-          ? artifact.ttl
-          : Number(artifact.created_at || 0) + artifact.ttl * 1000;
-      if (expiresAtMs < now) {
-        console.error(`Error: Artifact '${artifactId}' has expired (TTL exceeded).`);
-        exitCode = 1;
-        return;
+        createdAt >= 1_000_000_000_000 && artifact.ttl < 100_000_000_000 && now >= createdAt
+          ? createdAt + artifact.ttl
+          : artifact.ttl;
+      if (now >= expiresAtMs) {
+        throw new Error(`Artifact '${artifactId}' has expired (TTL exceeded).`);
       }
     }
 
@@ -168,9 +186,7 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
       const start = parseInt(startStr || '1', 10);
       const end = parseInt(endStr || String(start), 10);
       if (isNaN(start) || isNaN(end) || start < 1 || start > end) {
-        console.error(`Error: Invalid line range '${range}'. Range must be 1-indexed with start <= end.`);
-        exitCode = 1;
-        return;
+        throw new Error(`Invalid line range '${range}'. Range must be 1-indexed with start <= end.`);
       }
       matchedContent = extractLines(payloadText, start, end);
     } else if (rawQuery.startsWith('jsonpath:') || rawQuery.startsWith('$.') || rawQuery === '$') {
@@ -187,15 +203,11 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
       const pattern = rawQuery.slice('regex:'.length);
       // SECURITY: Cap regex pattern length to prevent catastrophic backtracking (CWE-1333)
       if (pattern.length > 256) {
-        console.error(`Security error: Regex pattern exceeds maximum allowed length of 256 characters`);
-        exitCode = 1;
-        return;
+        throw new Error('Security error: Regex pattern exceeds maximum allowed length of 256 characters');
       }
       // SECURITY: Reject nested repetition quantifiers vulnerable to catastrophic backtracking (CWE-1333)
-      if (/(\([^\)]*[*+]\)[*+]|\+\+|\*\*|\{\d+,\}\+)/.test(pattern)) {
-        console.error(`Security error: Potentially catastrophic ReDoS regex pattern detected (CWE-1333): '${pattern}'`);
-        exitCode = 1;
-        return;
+      if (hasUnsafeRegexQuantifiers(pattern)) {
+        throw new Error(`Security error: Potentially catastrophic ReDoS regex pattern detected (CWE-1333): '${pattern}'`);
       }
       try {
         const re = new RegExp(pattern, 'gm');
@@ -214,9 +226,7 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
         matchedContent = `[Regex error: ${err instanceof Error ? err.message : String(err)}]`;
       }
     } else {
-      console.error(`Error: Unrecognized query format '${rawQuery}'. Supported formats: lines:A-B, jsonpath:$.path, section:header, regex:pattern`);
-      exitCode = 1;
-      return;
+      throw new Error(`Unrecognized query format '${rawQuery}'. Supported formats: lines:A-B, jsonpath:$.path, section:header, regex:pattern`);
     }
 
     console.log(`--- Matched Slice ---`);
@@ -224,8 +234,5 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
     console.log(`\nProvenance: artifact://${artifact.id} (tool: ${artifact.tool_name})`);
   } finally {
     store.close();
-  }
-  if (exitCode !== 0) {
-    process.exit(exitCode);
   }
 }

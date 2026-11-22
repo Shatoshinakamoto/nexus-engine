@@ -44,12 +44,24 @@ function createSupervisor(options = {}) {
   const env = { ...process.env, ...(options.env || {}) };
   const cwd = options.cwd || process.cwd();
   const healthUrl = options.healthUrl || 'http://127.0.0.1:11435/health';
+  const allowRemote = options.allowRemote === true;
+  let parsedHealthUrl;
+  try {
+    parsedHealthUrl = new URL(healthUrl);
+  } catch {
+    throw new Error(`Invalid supervisor healthUrl: ${healthUrl}`);
+  }
+  const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+  if (!allowRemote && (!['http:', 'https:'].includes(parsedHealthUrl.protocol) || !loopbackHosts.has(parsedHealthUrl.hostname.toLowerCase()))) {
+    throw new Error(`Refusing non-loopback supervisor healthUrl: ${healthUrl}`);
+  }
+
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const spawnImpl = options.spawnImpl || defaultSpawn;
   const maxRestarts = options.maxRestarts ?? 3;
   const readinessTimeoutMs = options.readinessTimeoutMs ?? 10000;
   const pollIntervalMs = options.pollIntervalMs ?? 250;
-  const logLimit = options.logLimit ?? 400;
+  const logLimit = Math.max(1, Number(options.logLimit ?? 400) || 400);
 
   const emitter = new EventEmitter();
   const logs = [];
@@ -57,11 +69,15 @@ function createSupervisor(options = {}) {
   let state = 'stopped';
   let restarts = 0;
   let stopping = false;
+  let abortedStartup = false;
+  let restartTimer = null;
 
   function scrubSensitiveLine(text) {
     return String(text)
+      .replace(/-----BEGIN [A-Z0-9 ]+-----[\s\S]*?-----END [A-Z0-9 ]+-----/g, '[REDACTED_PEM]')
+      .replace(/(https?:\/\/)[^@\s/]+:[^@\s/]+@/gi, '$1[REDACTED]:[REDACTED]@')
       .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
-      .replace(/\b(sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{16,})/g, '[REDACTED_TOKEN]')
+      .replace(/\b(sk-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{16,})/g, '[REDACTED_TOKEN]')
       .replace(/([A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD)=)[^\s"']+/gi, '$1[REDACTED]');
   }
 
@@ -69,7 +85,7 @@ function createSupervisor(options = {}) {
     const entry = { at: Date.now(), stream, line: scrubSensitiveLine(String(line).replace(/\s+$/, '')) };
     if (!entry.line) return;
     logs.push(entry);
-    if (logs.length > logLimit) logs.shift();
+    while (logs.length > logLimit) logs.shift();
     emitter.emit('log', entry);
   }
 
@@ -85,6 +101,7 @@ function createSupervisor(options = {}) {
       restarts,
       pid: child ? child.pid ?? null : null,
       logs: logs.slice(-logLimit),
+      logLimit,
       binaryPath,
       args: args.slice(),
       healthUrl,
@@ -94,6 +111,9 @@ function createSupervisor(options = {}) {
   async function waitForHealth() {
     const deadline = Date.now() + readinessTimeoutMs;
     while (Date.now() < deadline) {
+      if (stopping) {
+        throw new Error('Supervisor stopped while waiting for health');
+      }
       try {
         const response = await fetchImpl(healthUrl, { method: 'GET' });
         if (response && response.ok) {
@@ -110,11 +130,18 @@ function createSupervisor(options = {}) {
 
   function start() {
     if (child) return Promise.resolve(snapshot());
+    if (restartTimer) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+    }
     stopping = false;
+    abortedStartup = false;
     setState('starting');
 
     return new Promise((resolve, reject) => {
       let settled = false;
+      let stdoutBuf = '';
+      let stderrBuf = '';
 
       try {
         child = spawnImpl(binaryPath, args, {
@@ -130,26 +157,46 @@ function createSupervisor(options = {}) {
         return;
       }
 
-      const onData = (stream) => (chunk) => {
-        for (const line of String(chunk).split('\n')) log(line, stream);
+      const activeChild = child;
+      const flushBuf = (stream, isFinal = false) => {
+        const buf = stream === 'stdout' ? stdoutBuf : stderrBuf;
+        const parts = buf.split(/\r?\n/);
+        const rem = isFinal ? '' : (parts.pop() ?? '');
+        if (stream === 'stdout') stdoutBuf = rem;
+        else stderrBuf = rem;
+        for (const line of parts) log(line, stream);
+        if (isFinal && rem) log(rem, stream);
       };
-      if (child.stdout) child.stdout.on('data', onData('stdout'));
-      if (child.stderr) child.stderr.on('data', onData('stderr'));
+      const onData = (stream) => (chunk) => {
+        if (stream === 'stdout') stdoutBuf += String(chunk);
+        else stderrBuf += String(chunk);
+        flushBuf(stream, false);
+      };
+      if (activeChild.stdout) activeChild.stdout.on('data', onData('stdout'));
+      if (activeChild.stderr) activeChild.stderr.on('data', onData('stderr'));
 
-      child.on('error', (error) => {
+      activeChild.on('error', (error) => {
         log(`spawn error: ${error.message}`, 'stderr');
         if (!settled) {
           settled = true;
-          child = null;
+          if (child === activeChild) child = null;
           setState('stopped');
           reject(error);
         }
       });
 
-      child.on('exit', (code, signal) => {
+      activeChild.on('exit', (code, signal) => {
+        flushBuf('stdout', true);
+        flushBuf('stderr', true);
         const wasStopping = stopping;
-        child = null;
+        const wasAborted = abortedStartup;
+        if (child === activeChild) child = null;
         log(`nexus-proxy exited (code=${code ?? 'null'} signal=${signal ?? 'none'})`, 'stderr');
+        if (wasAborted) {
+          setState('failed');
+          emitter.emit('exit', { code, signal });
+          return;
+        }
         if (wasStopping) {
           setState('stopped');
           emitter.emit('exit', { code, signal });
@@ -164,13 +211,15 @@ function createSupervisor(options = {}) {
         const delay = backoffDelay(restarts);
         setState('restarting');
         log(`restarting in ${delay}ms (attempt ${restarts}/${maxRestarts})`, 'info');
-        setTimeout(() => {
+        restartTimer = setTimeout(() => {
+          restartTimer = null;
           if (!stopping) start().catch((error) => log(`restart failed: ${error.message}`, 'stderr'));
         }, delay);
       });
 
       waitForHealth()
         .then((health) => {
+          if (abortedStartup || stopping || child !== activeChild) return;
           settled = true;
           setState('running');
           emitter.emit('health', health);
@@ -178,7 +227,20 @@ function createSupervisor(options = {}) {
         })
         .catch((error) => {
           settled = true;
+          abortedStartup = true;
+          if (restartTimer) {
+            clearTimeout(restartTimer);
+            restartTimer = null;
+          }
           log(error.message, 'stderr');
+          if (child === activeChild) {
+            child = null;
+            try {
+              activeChild.kill('SIGKILL');
+            } catch {
+              /* ignore */
+            }
+          }
           setState('failed');
           reject(error);
         });
@@ -187,13 +249,26 @@ function createSupervisor(options = {}) {
 
   function stop() {
     stopping = true;
+    abortedStartup = false;
+    if (restartTimer) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+    }
     const active = child;
     if (!active) {
       setState('stopped');
       return Promise.resolve(snapshot());
     }
     return new Promise((resolve) => {
-      const finish = () => resolve(snapshot());
+      let resolved = false;
+      const finish = () => {
+        if (!resolved) {
+          resolved = true;
+          if (child === active) child = null;
+          setState('stopped');
+          resolve(snapshot());
+        }
+      };
       active.once('exit', finish);
       try {
         active.kill('SIGTERM');
@@ -209,6 +284,7 @@ function createSupervisor(options = {}) {
             /* already gone */
           }
         }
+        finish();
       }, 3000).unref?.();
     });
   }

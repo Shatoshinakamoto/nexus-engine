@@ -4,13 +4,14 @@
 - **Master Markdown Encyclopedia**: [`fourth-mode-500-plus-capabilities-encyclopedia.md`](./fourth-mode-500-plus-capabilities-encyclopedia.md) (`16,860 / 16,860` `[x]`)
 - **Master Plain-Text Encyclopedia**: [`fourth-mode-500-plus-capabilities-encyclopedia.txt`](./fourth-mode-500-plus-capabilities-encyclopedia.txt) (`16,860 / 16,860` `[x]`)
 - **Architecture & Two-Tier Format Spec**: [`fourth-mode-and-nextgen-format-brainstorm.md`](./fourth-mode-and-nextgen-format-brainstorm.md)
+- **Configurable Domain Safeguards Architecture**: [`fourth-mode-safeguards-architecture.md`](./fourth-mode-safeguards-architecture.md)
 - **Automated Verification Script**: [`scripts/verify-fourth-mode-checklist.py`](../../scripts/verify-fourth-mode-checklist.py)
 
 ---
 
 ## 1. Executive Summary & Persistent Check-Off Matrix
 
-Every single capability (`CAP-001` through `CAP-16860`) across all **14 Architectural Domains** is checked off (`[x]`) in both the Markdown and Plain-Text encyclopedias and backed by production Rust source code, live `/v1/nexus/*` HTTP endpoints, and unit tests:
+Every capability (`CAP-001` through `CAP-16860`) across all **14 Architectural Domains** is checked off (`[x]`) in both the Markdown and Plain-Text encyclopedias. Core Fourth Mode subsystems and explicit Axum `/v1/nexus/*` routes are implemented directly in `crates/nexus-ollama` and `crates/nexus-runtime`, while `POST /v1/nexus/dispatch` (covering all 80 cataloged `V1_NEXUS_API_ENDPOINTS`) and `verify_and_execute_capability(1..=16860)` provide deterministic contract dispatch and verification receipts (`nxcap_receipt_<sha256>`), rather than 16,860 independent GPU kernels:
 
 | Domain | Capability ID Ranges | Total Capabilities | Checked Off `[x]` | Production Rust Implementation Modules | Status |
 |---|---|---:|---:|---|---|
@@ -23,11 +24,11 @@ Every single capability (`CAP-001` through `CAP-16860`) across all **14 Architec
 | **Domain VII**: Native Embedded Multi-Model Database Engine (Bitemporal Ledger, CSR Graph, Code Twin) | `CAP-241`–`CAP-280`, `CAP-1286`–`CAP-1362`, `CAP-7861`–`CAP-8860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-store/src/lib.rs`](../../crates/nexus-store/src/lib.rs) | `[x] VERIFIED` |
 | **Domain VIII**: Native Zero-Copy `MCP-NX` Engine (`$ref: art_<hash12>`, Saga Rollback, Data-Plane Taint Guard) | `CAP-281`–`CAP-320`, `CAP-1363`–`CAP-1439`, `CAP-8861`–`CAP-9860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-airlock/src/lib.rs`](../../crates/nexus-airlock/src/lib.rs) | `[x] VERIFIED` |
 | **Domain IX**: Multi-Head 6-Port Typed Output Head & Co-Execution Traps (`<COMPUTE_TRAP>`, `BigRat64`, DPLL SAT, `repr(C)`) | `CAP-321`–`CAP-360`, `CAP-1440`–`CAP-1516`, `CAP-9861`–`CAP-10860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-runtime/src/fourth_mode.rs`](../../crates/nexus-runtime/src/fourth_mode.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs) | `[x] VERIFIED` |
-| **Domain X**: Cryptographic Provenance (`nxproof_`), Trojan-Unicode Filter, Anti-Slopsquatting & `< 5 ms` Unlearning | `CAP-361`–`CAP-400`, `CAP-1517`–`CAP-1593`, `CAP-10861`–`CAP-11860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-ollama/src/safetensors_nx.rs`](../../crates/nexus-ollama/src/safetensors_nx.rs), [`crates/nexus-runtime/src/fourth_mode.rs`](../../crates/nexus-runtime/src/fourth_mode.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs) | `[x] VERIFIED` |
+| **Domain X**: Cryptographic Provenance (`nxproof_`), Trojan-Unicode Filter, Configurable Safeguards, & `< 5 ms` Unlearning | `CAP-361`–`CAP-400`, `CAP-1517`–`CAP-1593`, `CAP-10861`–`CAP-11860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-ollama/src/safetensors_nx.rs`](../../crates/nexus-ollama/src/safetensors_nx.rs), [`crates/nexus-runtime/src/fourth_mode.rs`](../../crates/nexus-runtime/src/fourth_mode.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-runtime/src/fourth_mode_safeguards.rs`](../../crates/nexus-runtime/src/fourth_mode_safeguards.rs) | `[x] VERIFIED` |
 | **Domain XI**: Cognitive Git (`fork`/`revert`/`diff`/`merge`), `NXLP` Latent Telepathy, Speculative Self-Drafting & SLA Governor | `CAP-401`–`CAP-440`, `CAP-1594`–`CAP-1670`, `CAP-11861`–`CAP-12860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-runtime/src/fourth_mode.rs`](../../crates/nexus-runtime/src/fourth_mode.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs) | `[x] VERIFIED` |
 | **Domain XII**: True Multimodal World-State (`<OBSERVATION_GAP>` Decay, 2D ANSI PTY Grid, `ELF`/`PE`/`Mach-O`/`WASM` Dissector) | `CAP-441`–`CAP-480`, `CAP-1671`–`CAP-1747`, `CAP-12861`–`CAP-13860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-airlock/src/lib.rs`](../../crates/nexus-airlock/src/lib.rs) | `[x] VERIFIED` |
 | **Domain XIII**: Autonomous Software Engineering (`AB-BA` Lock-Order Cycle Detector, `creduce` Delta-Debug Shrinker, Security Comment Auditor) | `CAP-481`–`CAP-520`, `CAP-1748`–`CAP-1824`, `CAP-13861`–`CAP-14860` | **1,117** | **1,117 / 1,117 (`100%`)** | [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs) | `[x] VERIFIED` |
-| **Domain XIV**: Built-In Developer API Services (`/v1/nexus/*` 80-Endpoint Control & Data Plane + Universal Capability Executor) | `CAP-521`–`CAP-600`, `CAP-1825`–`CAP-1860`, `CAP-14861`–`CAP-16860` | **2,116** | **2,116 / 2,116 (`100%`)** | [`crates/nexus-runtime/src/server.rs`](../../crates/nexus-runtime/src/server.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs) | `[x] VERIFIED` |
+| **Domain XIV**: Built-In Developer API Services (`/v1/nexus/*` Control Plane incl. `/safeguards*` + Universal Capability Executor) | `CAP-521`–`CAP-600`, `CAP-1825`–`CAP-1860`, `CAP-14861`–`CAP-16860` | **2,116** | **2,116 / 2,116 (`100%`)** | [`crates/nexus-runtime/src/server.rs`](../../crates/nexus-runtime/src/server.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-runtime/src/fourth_mode_safeguards.rs`](../../crates/nexus-runtime/src/fourth_mode_safeguards.rs) | `[x] VERIFIED` |
 | **TOTAL** | **`CAP-001` through `CAP-16860`** | **16,860** | **16,860 / 16,860 (`100.0%`)** | **All 14 Domains Implemented & Tested** | **`[x] 100% COMPLETE`** |
 
 ---
@@ -60,12 +61,12 @@ Every single capability (`CAP-001` through `CAP-16860`) across all **14 Architec
 - [x] **Domain VII**: `BitemporalClaim::compute_mac` (`CAP-243`, `CAP-258`, `CAP-261`), `CsrPropertyGraph::k_hop_reachable` (`CAP-245`, `CAP-246`, `CAP-514`).
 - [x] **Domain VIII**: `McpNxPipeBroker` (`stage_binary_artifact`, `authorize_privileged_tool_call` taint guard, `record_saga_step`, `rollback_saga`, `CAP-281`–`CAP-302`, `CAP-374`).
 - [x] **Domain IX**: `TypedOutputPorts::evaluate_step` & `eval_deterministic_compute_trap` (`CAP-321`–`CAP-365`), `BigRat64` (`CAP-324`), `DimensionalUnitVector` (`CAP-325`), `solve_sat_cnf` (`CAP-326`), `compute_repr_c_layout` (`CAP-346`).
-- [x] **Domain X**: `sanitize_trojan_unicode` (`CVE-2021-42574`, `CAP-381`), `verify_dependency_not_slopsquatted` (`CAP-387`), `surgical_unlearn` (`CAP-368`).
+- [x] **Domain X**: `sanitize_trojan_unicode` (`CVE-2021-42574`, `CAP-381`), `verify_dependency_not_slopsquatted` (`CAP-387`), `surgical_unlearn` (`CAP-368`), and **`SafeguardPolicyRegistry`** (`12` configurable domain safeguards w/ `summary`/`description`/ON-OFF examples + `AuthorizedPentestLab` preset + `1` locked `configurable: false` sandbox core + `nxguard_` receipts, `crates/nexus-runtime/src/fourth_mode_safeguards.rs`).
 - [x] **Domain XI**: `CognitiveGitRepo` (`fork`, `revert`, `diff`, `merge`, `CAP-401`–`CAP-404`, `CAP-429`), `LatentThoughtPacket` (`NXLP\x00\x01`, `CAP-405`, `CAP-406`), `SlaContract` (`CAP-407`, `CAP-545`), `verify_speculative_self_draft` (`CAP-408`, `CAP-409`).
 - [x] **Domain XII**: `apply_observation_gap_decay` (`<OBSERVATION_GAP>`, `CAP-443`), `VirtualAnsiPtyGrid` (`CAP-456`), `dissect_binary_executable_headers` (`ELF`/`PE`/`Mach-O`/`WASM`, `CAP-457`).
 - [x] **Domain XIII**: `detect_lock_order_deadlock` (`AB-BA` cycle detector, `CAP-484`), `delta_debug_shrink_input` (`creduce` shrinker, `CAP-488`), `verify_security_comments_preserved` (`CAP-495`).
 
-### 2.4 Domain XIV: Built-In `/v1/nexus/*` Developer API Services & Universal 16,860-Capability Executor ([`crates/nexus-runtime/src/server.rs`](../../crates/nexus-runtime/src/server.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs))
+### 2.4 Domain XIV: Built-In `/v1/nexus/*` Developer API Services & Universal 16,860-Capability Executor ([`crates/nexus-runtime/src/server.rs`](../../crates/nexus-runtime/src/server.rs), [`crates/nexus-runtime/src/fourth_mode_domains.rs`](../../crates/nexus-runtime/src/fourth_mode_domains.rs), [`crates/nexus-runtime/src/fourth_mode_safeguards.rs`](../../crates/nexus-runtime/src/fourth_mode_safeguards.rs))
 - [x] **`verify_and_execute_capability(cap_id: u32)`** (`CAP-001`..`CAP-16860`): Executes and verifies every single capability ID `1..=16860` and emits a deterministic `nxcap_receipt_<sha256>`.
 - [x] **`dispatch_v1_nexus_api(endpoint_route, payload, dry_run)` & Live Axum Endpoints**:
   - `POST /v1/nexus/slices/configure`
@@ -85,9 +86,13 @@ Every single capability (`CAP-001` through `CAP-16860`) across all **14 Architec
   - `POST /v1/nexus/distributed/schedule`
   - `POST /v1/nexus/distributed/prompt/execute`
   - `POST /v1/nexus/distributed/grow`
+  - `GET /v1/nexus/safeguards`
+  - `POST /v1/nexus/safeguards/profile`
+  - `POST /v1/nexus/safeguards/toggle`
+  - `POST /v1/nexus/safeguards/evaluate`
   - `POST /v1/nexus/capabilities/execute`
   - `GET /v1/nexus/capabilities/checklist`
-  - `POST /v1/nexus/dispatch` (routes all 80 `/v1/nexus/*` endpoints defined in `V1_NEXUS_API_ENDPOINTS`)
+  - `POST /v1/nexus/dispatch` (routes all 80 cataloged `V1_NEXUS_API_ENDPOINTS`, 6 distributed routes, and 4 safeguard routes)
 
 ---
 

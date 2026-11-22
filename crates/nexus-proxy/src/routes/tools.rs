@@ -88,11 +88,16 @@ pub(crate) async fn execute_gateway_tool(
         .as_ref()
         .ok_or_else(|| ProxyError::Internal("MCP Gateway is not configured".to_string()))?;
     let tool_name = req.tool_name.trim().to_string();
+    let session_id = req
+        .session_id
+        .clone()
+        .unwrap_or_else(|| "default-session".to_string());
     let policy_tool_id = card.id.clone();
     let level = trusted_side_effect_level(&policy_tool_id, &state.store);
     let trusted_grant = trusted_tool_grant(&policy_tool_id, &level);
 
-    state.verifier.verify_tool_call(
+    state.verifier.verify_tool_call_for_session(
+        Some(&session_id),
         &tool_name,
         &req.args,
         &level,
@@ -120,9 +125,6 @@ pub(crate) async fn execute_gateway_tool(
         .tool_call_id
         .unwrap_or_else(|| format!("mcp_{}", now_epoch_ms()));
     let args_hash = compute_canonical_args_hash(&req.args);
-    let session_id = req
-        .session_id
-        .unwrap_or_else(|| "default-session".to_string());
     if state
         .failure_memory
         .is_blocked(&session_id, &tool_name, &args_hash)
@@ -138,6 +140,41 @@ pub(crate) async fn execute_gateway_tool(
             cache_hit: false,
             deduplicated: None,
         });
+    }
+
+    let now_ms = now_epoch_ms();
+    let cache_age_ms = req.ttl.unwrap_or(60_000).min(60_000);
+    let cache_allowed = level == "readonly"
+        && req.mock_output.is_none()
+        && req.simulate_failure != Some(true)
+        && cache_age_ms > 0;
+    if cache_allowed {
+        if let Some(cached) = state.cache.get_readonly(
+            &session_id,
+            &tool_name,
+            &args_hash,
+            "gateway-v1",
+            now_ms,
+            cache_age_ms,
+        ) {
+            let artifact_available = match &cached.raw_artifact_id {
+                Some(id) => state.store.artifact_exists(id, now_ms).unwrap_or(false),
+                None => true,
+            };
+            if artifact_available {
+                return Ok(ToolExecuteResponse {
+                    tool_call_id: call_id,
+                    success: cached.success,
+                    summary: cached.summary,
+                    extracted_facts: cached.extracted_facts,
+                    error: cached.error,
+                    raw_artifact_id: cached.raw_artifact_id,
+                    next_capabilities: cached.next_capabilities,
+                    cache_hit: true,
+                    deduplicated: None,
+                });
+            }
+        }
     }
 
     let url = gateway
@@ -233,6 +270,26 @@ pub(crate) async fn execute_gateway_tool(
         // that a failed archive means the side effect did not occur.
         Err(_) => return Err(ProxyError::Internal(TOOL_OUTPUT_ARCHIVAL_FAILED.to_string())),
     };
+
+    if cache_allowed {
+        state.cache.put_readonly(
+            &session_id,
+            &tool_name,
+            &args_hash,
+            "gateway-v1",
+            crate::cache::CachedToolResult {
+                tool_call_id: call_id.clone(),
+                success: true,
+                summary: summary.clone(),
+                extracted_facts: vec![],
+                error: None,
+                raw_artifact_id: artifact_id.clone(),
+                next_capabilities: vec![],
+                created_at_ms: now_epoch_ms(),
+                ttl_ms: Some(cache_age_ms),
+            },
+        );
+    }
 
     Ok(ToolExecuteResponse {
         tool_call_id: call_id,

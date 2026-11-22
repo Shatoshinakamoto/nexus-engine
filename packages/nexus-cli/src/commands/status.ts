@@ -9,6 +9,7 @@
 //   - Safe URL parsing and loopback validation for proxy health check (CWE-918).
 // =============================================================================
 
+import fs from 'node:fs';
 import { SqliteStore } from '@nexus-engine/mcp-gateway';
 
 export interface StatusOptions {
@@ -28,17 +29,22 @@ export async function executeStatus(options: StatusOptions): Promise<void> {
 
   let store: SqliteStore | null = null;
   try {
-    store = new SqliteStore(dbPath);
-    const summary = store.getStateSummary();
+    if (!fs.existsSync(dbPath)) {
+      console.log(`\n--- Persistent Store Summary (SQLite) ---`);
+      console.log(`Database file does not exist yet (not created by read-only status check).`);
+    } else {
+      store = new SqliteStore(dbPath);
+      const summary = store.getStateSummary();
 
-    console.log(`\n--- Persistent Store Summary (SQLite) ---`);
-    console.table([
-      { Table: 'artifacts (Data Airlock)', Count: summary.artifacts },
-      { Table: 'episodic_memories', Count: summary.episodicMemories },
-      { Table: 'task_nodes', Count: summary.taskNodes },
-      { Table: 'task_edges', Count: summary.taskEdges },
-      { Table: 'tool_cards (MCP Engrams)', Count: summary.toolCards },
-    ]);
+      console.log(`\n--- Persistent Store Summary (SQLite) ---`);
+      console.table([
+        { Table: 'artifacts (Data Airlock)', Count: summary.artifacts },
+        { Table: 'episodic_memories', Count: summary.episodicMemories },
+        { Table: 'task_nodes', Count: summary.taskNodes },
+        { Table: 'task_edges', Count: summary.taskEdges },
+        { Table: 'tool_cards (MCP Engrams)', Count: summary.toolCards },
+      ]);
+    }
   } catch (err) {
     console.error(`Error opening database at ${dbPath}:`, err instanceof Error ? err.message : String(err));
   } finally {

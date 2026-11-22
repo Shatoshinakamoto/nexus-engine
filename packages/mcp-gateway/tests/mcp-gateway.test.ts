@@ -254,4 +254,76 @@ describe('SqliteStore & Hybrid Router (F-03, F-12, CWE-89)', () => {
 
     store.close();
   });
+
+  it('preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-fk-test-'));
+    const dbPath = path.join(dir, 'state.db');
+    const store = new SqliteStore(dbPath);
+    try {
+      store.insertArtifact({
+        id: 'art-fk-1',
+        tool_name: 'fs_read',
+        args_hash: 'h1',
+        raw_payload: Buffer.from('v1'),
+        byte_size: 2,
+        structure_map: '{"kind":"text"}',
+        created_at: 1_700_000_000_000,
+        ttl: null,
+      });
+      // Attach episodic memory pointing at art-fk-1 via FK constraint
+      const rawDb = new DatabaseSync(dbPath);
+      rawDb.exec(`
+        INSERT INTO episodic_memories (id, session_id, entry_type, content, source_artifact_id, confidence, created_at)
+        VALUES ('mem-1', 'sess-1', 'artifact', 'summary note', 'art-fk-1', 0.9, 1700000000000);
+      `);
+      rawDb.close();
+
+      // Re-inserting art-fk-1 must use ON CONFLICT DO UPDATE (must not fail FK constraint)
+      store.insertArtifact({
+        id: 'art-fk-1',
+        tool_name: 'fs_read',
+        args_hash: 'h1',
+        raw_payload: Buffer.from('v2-updated'),
+        byte_size: 10,
+        structure_map: '{"kind":"text"}',
+        created_at: 1_700_000_000_100,
+        ttl: 5000,
+      });
+      assert.equal(store.getArtifact('art-fk-1')?.raw_payload.toString('utf8'), 'v2-updated');
+
+      // Tokenization split parity with crates/nexus-store (underscores separate tokens)
+      const splitVec = computeDeterministicEmbedding('read_file');
+      const spacedVec = computeDeterministicEmbedding('read file');
+      assert.deepEqual(Array.from(splitVec), Array.from(spacedVec));
+    } finally {
+      store.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Security Hardening Regressions (CWE-400, CWE-532, CWE-918)', () => {
+  it('redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters', () => {
+    const raw = 'https://alice:secretpass@api.example.com/hook?token=tok123&next=/ok xoxb-' + '1234567890-abcdef github_pat_1234567890abcdef';
+    const redacted = SecretRedactor.redactString(raw);
+    assert.doesNotMatch(redacted, /secretpass|tok123|1234567890-abcdef|github_pat_1234567890abcdef/);
+    assert.match(redacted, /https:\/\/\[REDACTED\]:\[REDACTED\]@api\.example\.com\/hook\?token=\[REDACTED_SECRET\]&next=\/ok/);
+  });
+
+  it('bounds RateLimiter key buckets and enforces SSE loopback SSRF checks', () => {
+    const limiter = new RateLimiter(5, 1000, 3);
+    assert.equal(limiter.checkLimit('k1', 100).allowed, true);
+    assert.equal(limiter.checkLimit('k2', 100).allowed, true);
+    assert.equal(limiter.checkLimit('k3', 100).allowed, true);
+    assert.equal(limiter.checkLimit('k4', 100).allowed, true);
+    // Bucket k1 was evicted after maxKeys=3 cap; internal key set remains bounded.
+    assert.equal((limiter as unknown as { timestamps: Map<string, number[]> }).timestamps.size <= 3, true);
+
+    const pool = new McpHostPool(undefined, { allowedServers: ['remote_sse'] });
+    assert.throws(
+      () => pool.registerServer('remote_sse', { type: 'sse', url: 'http://169.254.169.254/latest/meta-data' }),
+      /loopback host/i,
+    );
+    pool.registerServer('remote_sse', { type: 'sse', url: 'http://127.0.0.1:9000/sse' });
+  });
 });

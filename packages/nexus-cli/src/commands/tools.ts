@@ -72,8 +72,7 @@ export async function executeToolsRegister(options: ToolsRegisterOptions): Promi
     for (const tool of rawTools) {
       const toolServer = (tool as Record<string, unknown>).server_name as string || serverName;
       if (allowedServers && !allowedServers.includes(toolServer.toLowerCase())) {
-        console.error(`Security violation: MCP server '${toolServer}' is not authorized by allow-list`);
-        process.exit(1);
+        throw new Error(`Security violation: MCP server '${toolServer}' is not authorized by allow-list`);
       }
       const card = compileToolCard(toolServer, tool);
       registered.push(card);
@@ -105,15 +104,17 @@ export async function executeToolsRoute(options: ToolsRouteOptions): Promise<voi
   const dbPath = options.db || process.env.NEXUS_DB_PATH || './nexus_state.db';
 
   if (!query || query.trim().length === 0) {
-    console.error(`Error: --query must not be empty`);
-    process.exit(1);
+    throw new Error('--query must not be empty');
   }
 
   if (isNaN(parsedTopK) || parsedTopK <= 0) {
-    console.error(`Error: --top-k must be a positive integer, got '${options.topK}'`);
-    process.exit(1);
+    throw new Error(`--top-k must be a positive integer, got '${options.topK}'`);
   }
   const topK = parsedTopK;
+
+  if (!fs.existsSync(dbPath)) {
+    throw new Error(`Database not found at ${dbPath}`);
+  }
 
   const store = new SqliteStore(dbPath);
   try {

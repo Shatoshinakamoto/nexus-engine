@@ -176,10 +176,14 @@ fn main() -> ExitCode {
                 }
             };
 
-            if weights.len() != rows * cols {
+            let Some(expected_elems) = rows.checked_mul(cols) else {
+                eprintln!("Error: Matrix dimensions {rows}x{cols} overflow usize");
+                return ExitCode::FAILURE;
+            };
+            if weights.len() != expected_elems {
                 eprintln!(
                     "Error: Matrix dimension mismatch: expected {} elements ({}x{}), found {}",
-                    rows * cols,
+                    expected_elems,
                     rows,
                     cols,
                     weights.len()
@@ -274,6 +278,11 @@ fn main() -> ExitCode {
                 }
             };
 
+            let Some(num_elems) = rows.checked_mul(cols) else {
+                eprintln!("Error: Matrix dimensions {rows}x{cols} overflow usize");
+                return ExitCode::FAILURE;
+            };
+
             // Check if weights_json is already quantized or raw floats
             let matrix = if let Value::Object(ref map) = weights_json {
                 if let Some(packed_val) = map.get("packed_bytes").or_else(|| map.get("packed")) {
@@ -285,17 +294,24 @@ fn main() -> ExitCode {
                         .unwrap_or(0.0);
 
                     let packed_bytes: Vec<u8> = match packed_val.as_array() {
-                        Some(arr) => arr
-                            .iter()
-                            .filter_map(|v| v.as_u64().map(|n| n as u8))
-                            .collect(),
+                        Some(arr) => {
+                            let mut bytes = Vec::with_capacity(arr.len());
+                            for v in arr {
+                                let Some(n) = v.as_u64().and_then(|n| u8::try_from(n).ok()) else {
+                                    eprintln!("Error: 'packed_bytes' entries must be integers in 0..=255");
+                                    return ExitCode::FAILURE;
+                                };
+                                bytes.push(n);
+                            }
+                            bytes
+                        }
                         None => {
                             eprintln!("Error: 'packed_bytes' must be an array of integers");
                             return ExitCode::FAILURE;
                         }
                     };
 
-                    let expected_bytes = (rows * cols).div_ceil(4);
+                    let expected_bytes = num_elems.div_ceil(4);
                     if packed_bytes.len() != expected_bytes {
                         eprintln!(
                             "Error: Packed bytes length mismatch: expected {} bytes for {}x{} matrix, found {}",
@@ -311,10 +327,10 @@ fn main() -> ExitCode {
                         packed_bytes,
                     }
                 } else if let Some(floats) = parse_float_array(&weights_json) {
-                    if floats.len() != rows * cols {
+                    if floats.len() != num_elems {
                         eprintln!(
                             "Error: Weight array length mismatch: expected {} elements ({}x{}), found {}",
-                            rows * cols, rows, cols, floats.len()
+                            num_elems, rows, cols, floats.len()
                         );
                         return ExitCode::FAILURE;
                     }
@@ -330,10 +346,10 @@ fn main() -> ExitCode {
                     return ExitCode::FAILURE;
                 }
             } else if let Some(floats) = parse_float_array(&weights_json) {
-                if floats.len() != rows * cols {
+                if floats.len() != num_elems {
                     eprintln!(
                         "Error: Weight array length mismatch: expected {} elements ({}x{}), found {}",
-                        rows * cols, rows, cols, floats.len()
+                        num_elems, rows, cols, floats.len()
                     );
                     return ExitCode::FAILURE;
                 }

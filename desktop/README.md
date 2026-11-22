@@ -19,25 +19,25 @@ desktop/
 │   ├── src/lib/               supervisor, proxy-client, ipc-guard,
 │   │                          model-registry, catalog, graph, graph-session
 │   ├── src/renderer/          index.html, app.js, styles.css, preview.html
-│   └── test/                  68 node:test cases (no Electron, no display)
-└── rust/            # port target — Tauri 2 + Rust backend + React/TypeScript
-    ├── src/                   main.rs (commands), models.rs (scan + formats)
-    └── frontend/              React + TS + Vite, typed command wrapper
+│   └── test/                  80 node:test cases (no Electron, no display)
+└── rust/            # headless-tested Tauri 2 port — Rust backend + React/TypeScript
+    ├── src/                   main.rs, lib.rs, models.rs, catalog.rs, graph.rs, proxy_client.rs
+    └── frontend/              React + TS + Vite, interactive 5-tab UI + typed command wrapper
 ```
 
 ## Which shell is which
 
 | | `desktop/electron` | `desktop/rust` |
 | --- | --- | --- |
-| Status | **Shipped / logic-tested** — 68 automated tests green | **Scaffold** — code written, not yet compiled here |
+| Status | **Shipped / logic-tested** — 80 automated tests green (`6` tabs incl. offline Wiki/API Docs & Fit Calculator) | **Headless Rust tested (`12/12`)** — pure-Rust modules pass Cargo tests + React/TS UI written; Vite bundle requires `npm install` & `--features native-webview` needs OS WebKitGTK |
 | Runtime | Electron 33 (Chromium + Node) | Tauri 2 (system WebView + Rust) |
 | Frontend | Vanilla ES2022, no build step | React 18 + TypeScript + Vite |
-| Process control | `child_process` supervisor in `src/lib/supervisor.js` | `std::process::Command` commands in `src/main.rs` |
+| Process control | `child_process` supervisor in `src/lib/supervisor.js` | `ProxyProcess` launch/reap in `src/lib.rs` & Tauri commands in `src/main.rs` |
 | Bundle size | ~90 MB baseline | ~10 MB baseline (system WebView) |
 | Distribution | AppImage / dmg / nsis via `electron-builder` | AppImage / dmg / nsis via `tauri-bundler` |
 
-`packages/nexus-desktop` is a separate loopback Studio implementation with its
-own server/API and Tauri scaffold. It is not yet wired into this two-shell
+`packages/nexus-desktop` is a parallel loopback Studio implementation (`30/30` tests + `2/2` headless `src-tauri` tests) with its
+own server/API and Tauri scaffold. It complements this two-shell
 contract; see [`docs/features/desktop-app.md`](../docs/features/desktop-app.md)
 (F-27) for its status and boundaries.
 
@@ -47,33 +47,30 @@ target for a smaller footprint and a Rust-native backend that can call
 
 ## Shared contract (do not fork it)
 
-Both shells must expose exactly these capabilities:
+Both shells expose the shared capabilities (while Electron adds the offline Wiki & API Docs view):
 
 1. **Supervise** `nexus-proxy` on `127.0.0.1:11435` (health polling, bounded
-   restarts, log ring buffer, `SIGTERM` → `SIGKILL`).
-2. **Proxy calls** through `/health`, `/nexus/state/summary`, `/api/chat`,
-   `/v1/chat/completions`, `/api/embed`, `/api/tags`,
-   `/nexus/airlock/ingest`, `/nexus/tools/execute`,
-   `/nexus/workflows/execute`.
+   restarts, log ring buffer, `SIGTERM` → `SIGKILL` / `Drop` cleanup).
+2. **Proxy calls** through `/health`, `/nexus/state/summary`, `/nexus/memories*`,
+   `/nexus/failures*`, `/api/chat`, `/api/generate`, `/v1/chat/completions`,
+   `/v1/models`, `/api/embed`, `/api/tags`, `/api/ps`, `/nexus/airlock/ingest`,
+   `/nexus/tools/execute`, `/nexus/workflows/execute`.
 3. **Model discovery** — read-only scan of `~/.ollama/models`, `~/models`,
    `~/.cache/huggingface/hub`, `~/.lmstudio/models`, `~/.cache/nexus/models`
-   (override with `NEXUS_MODEL_DIRS`), classifying `gguf`, `safetensors`,
-   `nexus-ternary`, `onnx`, `pytorch`, `numpy`, `raw`.
-4. **Catalog** — Ollama, Hugging Face, Mamba/SSM, NEXUS ternary registry, with
+   (override with `NEXUS_MODEL_DIRS` or UI roots), classifying `gguf`, `safetensors`,
+   `nexus-ternary`, `onnx`, `pytorch`, `numpy`, `raw` (with `.nxm` v2 hints).
+4. **Catalog** — Ollama, Hugging Face, Mamba/SSM, NEXUS ternary registry (`nexus-gguf`, `nxm-v2`), with
    allow-listed egress hosts and an explicit pull → inspect → convert →
    register → serve plan.
 5. **Swarm graph** — `source`, `router` (MoE), `cluster`, `convert`, `runtime`,
-   `sink` nodes; immutable edits, cycle rejection, validation, JSON persistence.
-
-The JavaScript implementation of (3)–(5) is the reference; `desktop/rust` is
-being ported to match it, not the other way around.
+   `sink` nodes; immutable edits, cycle rejection, `unlinkNode`, validation, JSON persistence.
 
 ## Running the Electron shell
 
 ```bash
 npm --prefix desktop/electron install     # Electron dev dependency
 npm --prefix desktop/electron start
-npm --prefix desktop/electron test        # 68 tests, no display needed
+npm --prefix desktop/electron test        # 80 tests, no display needed
 ```
 
 Browser preview of the same UI with demo data (no Electron required):
@@ -83,14 +80,14 @@ python3 -m http.server 8090 --directory desktop/electron/src/renderer
 # open http://127.0.0.1:8090/preview.html
 ```
 
-## Running the Tauri shell (once the toolchain is available)
+## Running the Tauri shell
 
 ```bash
+cargo test --manifest-path desktop/rust/Cargo.toml   # 12 headless Rust unit tests (no WebKitGTK needed)
+npm --prefix desktop/rust/frontend install && npm --prefix desktop/rust/frontend run build
 cargo install tauri-cli --version "^2"
-cd desktop/rust
-cargo tauri dev            # or: cargo test  (models::scan_root unit tests)
+# On desktop hosts with system WebKitGTK / WebView2 / WebKit:
+cargo tauri dev -- --features native-webview
 ```
 
-Neither `cargo` nor a system WebKit is available in the current build
-environment, so the Rust shell is **unverified** — see `rust/README.md` for the
-exact status of every file.
+Because a system WebKitGTK runtime/display is unavailable in headless Linux containers, full `--features native-webview` GUI launch remains **unverified** here — see [`rust/README.md`](rust/README.md) for the exact checklist.

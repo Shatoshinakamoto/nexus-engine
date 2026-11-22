@@ -162,3 +162,39 @@ test('a spawn error rejects start() and leaves the supervisor stopped', async ()
   await assert.rejects(supervisor.start(), /ENOENT/);
   assert.equal(supervisor.state, 'stopped');
 });
+
+test('refuses non-loopback healthUrl, kills child on readiness timeout, buffers split chunks, and scrubs PEM/userinfo credentials', async () => {
+  assert.throws(
+    () => createSupervisor({ healthUrl: 'http://evil.example:11435/health' }),
+    /Refusing non-loopback supervisor healthUrl/,
+  );
+
+  let timedOutChild;
+  const timeoutSup = createSupervisor({
+    spawnImpl: () => (timedOutChild = fakeChild(909)),
+    fetchImpl: async () => {
+      throw new Error('ECONNREFUSED');
+    },
+    pollIntervalMs: 1,
+    readinessTimeoutMs: 25,
+  });
+  await assert.rejects(timeoutSup.start(), /did not become healthy/);
+  assert.equal(timeoutSup.state, 'failed');
+  assert.ok(timedOutChild.killed && timedOutChild.signals.includes('SIGKILL'));
+
+  let chunkChild;
+  const sup = createSupervisor({
+    spawnImpl: () => (chunkChild = fakeChild()),
+    fetchImpl: healthyFetch(),
+    pollIntervalMs: 1,
+    readinessTimeoutMs: 500,
+  });
+  await sup.start();
+  chunkChild.stdout.emit('data', 'partial ');
+  chunkChild.stdout.emit('data', 'https://alice:secret@host/repo\n');
+  chunkChild.stderr.emit('data', '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n');
+  const joined = sup.logs.map((l) => l.line).join('\n');
+  assert.match(joined, /https:\/\/\[REDACTED\]:\[REDACTED\]@host\/repo/);
+  assert.doesNotMatch(joined, /alice:secret/);
+  await sup.stop();
+});

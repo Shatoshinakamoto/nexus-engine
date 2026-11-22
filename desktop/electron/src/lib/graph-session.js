@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const graph = require('./graph.js');
 
-const OPS = new Set(['add', 'update', 'remove', 'connect', 'disconnect', 'rename', 'load', 'reset']);
+const OPS = new Set(['add', 'update', 'remove', 'connect', 'disconnect', 'unlinkNode', 'rename', 'load', 'reset']);
 
 function reduce(current, op) {
   if (!op || typeof op !== 'object' || !OPS.has(op.kind)) {
@@ -30,6 +30,8 @@ function reduce(current, op) {
       return graph.connect(current, op.from, op.to);
     case 'disconnect':
       return graph.disconnect(current, op.id);
+    case 'unlinkNode':
+      return graph.unlinkNode(current, op.id);
     case 'rename': {
       const name = String(op.name || '').trim();
       if (!name) throw new Error('A graph needs a name');

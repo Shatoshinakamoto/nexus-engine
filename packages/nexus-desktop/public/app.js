@@ -58,6 +58,13 @@ const state = {
   healthPollIntervalMs: 15000,
   cmdkOpen: false,
   cmdkIndex: 0,
+  activeDistClusterId: null,
+  managedServices: null,
+  lastFocusedBeforeCmdk: null,
+  safeguards: null,
+  safeguardsCompactDetail: false,
+  safeguardsCategoryFilter: 'all',
+  safeguardsSource: 'local',
 };
 
 /** Helper to safely clear child nodes of an element without touching `innerHTML`. */
@@ -82,9 +89,14 @@ function el(tag, className, text) {
 
 /** Helper to construct an SVG element with attributes safely. */
 function svgEl(tag, attrs = {}, text) {
-  const node = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    node.setAttribute(k, String(v));
+  const node =
+    typeof document.createElementNS === 'function'
+      ? document.createElementNS(SVG_NS, tag)
+      : document.createElement(tag);
+  if (typeof node.setAttribute === 'function') {
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
   }
   if (text !== undefined) {
     node.textContent = String(text);
@@ -138,12 +150,30 @@ function activateStudioTab(targetTab) {
 }
 
 function initTabs() {
-  const buttons = document.querySelectorAll('.nav-tab');
-  for (const btn of buttons) {
+  const buttons = Array.from(document.querySelectorAll('.nav-tab'));
+  buttons.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       activateStudioTab(btn.dataset.tab);
     });
-  }
+    btn.addEventListener('keydown', (e) => {
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        nextIdx = (idx + 1) % buttons.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        nextIdx = (idx - 1 + buttons.length) % buttons.length;
+      } else if (e.key === 'Home') {
+        nextIdx = 0;
+      } else if (e.key === 'End') {
+        nextIdx = buttons.length - 1;
+      }
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        const target = buttons[nextIdx];
+        activateStudioTab(target.dataset.tab);
+        target.focus();
+      }
+    });
+  });
 }
 
 function updateServicePill(elementId, probe) {
@@ -170,6 +200,11 @@ async function refreshHealth() {
     updateServicePill('svc-proxy', data.services?.nexusProxy);
     updateServicePill('svc-runtime', data.services?.nexusRuntime);
     updateServicePill('svc-ollama', data.services?.ollama);
+    syncSidebarPortLabels({
+      proxyUrl: data.services?.nexusProxy?.url,
+      runtimeUrl: data.services?.nexusRuntime?.url,
+      ollamaUrl: data.services?.ollama?.url,
+    });
     updateOnboardingChecklist();
   } catch {
     // Keep last known pill state on transient error
@@ -180,8 +215,93 @@ async function refreshHealth() {
 // Tab 1: Chat Studio (SSE Streaming + Vision Airlock + Telemetry)
 // =============================================================================
 
+let streamRenderRaf = null;
+
+function scheduleStreamRender() {
+  if (streamRenderRaf !== null) return;
+  streamRenderRaf = window.requestAnimationFrame(() => {
+    streamRenderRaf = null;
+    renderChatMessages();
+  });
+}
+
+function saveChatSessionsToStorage() {
+  try {
+    const serialized = {};
+    for (const [sid, sess] of Object.entries(state.chatSessions)) {
+      serialized[sid] = {
+        messages: (sess.messages || []).slice(-60).map((m) => ({
+          role: m.role,
+          text: String(m.text || '').slice(0, 32768),
+          meta: m.meta || '',
+          failed: Boolean(m.failed),
+          images: (m.images || []).map((img) => ({
+            name: img.name,
+            hashPrefix: img.hashPrefix,
+            deduped: Boolean(img.deduped),
+            dataUrl: img.dataUrl && img.dataUrl.length <= 65536 ? img.dataUrl : '',
+          })),
+        })),
+        seenImageHashes: Array.from(sess.seenImageHashes || []),
+        dedupedImageCount: sess.dedupedImageCount || 0,
+      };
+    }
+    localStorage.setItem('nexus-studio-sessions-v1', JSON.stringify({
+      currentSessionId: state.currentSessionId,
+      sessions: serialized,
+    }));
+  } catch {
+    // Quota exceeded or storage disabled
+  }
+}
+
+function loadChatSessionsFromStorage() {
+  try {
+    const raw = localStorage.getItem('nexus-studio-sessions-v1');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.sessions) return;
+    for (const [sid, sess] of Object.entries(parsed.sessions)) {
+      if (!sess || typeof sess !== 'object') continue;
+      state.chatSessions[sid] = {
+        messages: Array.isArray(sess.messages) ? sess.messages : [],
+        seenImageHashes: new Set(Array.isArray(sess.seenImageHashes) ? sess.seenImageHashes : []),
+        dedupedImageCount: Number(sess.dedupedImageCount) || 0,
+      };
+    }
+    if (typeof parsed.currentSessionId === 'string' && state.chatSessions[parsed.currentSessionId]) {
+      state.currentSessionId = parsed.currentSessionId;
+    }
+  } catch {
+    // Corrupt stored chat history; fall back cleanly
+  }
+}
+
+async function forkAssistantToCognitiveGit(text) {
+  const snippet = String(text || '').trim().slice(0, 240);
+  if (!snippet) return;
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/state/fork', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        branch_name: `chat_${(state.currentSessionId || 'studio').replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+        ssm_delta: [0.15, -0.15],
+        new_bindings: { assistant_note: snippet },
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    showToast(`Forked Cognitive Git commit ${String(data.commit_id || '').slice(0, 16)}`, 'ok');
+  } catch (err) {
+    showToast(`Cognitive Git fork failed (start nexus-runtime): ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
 function renderChatMessages() {
   const container = document.getElementById('chat-messages');
+  const nearBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 48;
+  const hadOverflow = container.scrollHeight > container.clientHeight;
   clearChildren(container);
 
   if (state.messages.length === 0) {
@@ -194,7 +314,7 @@ function renderChatMessages() {
     return;
   }
 
-  for (const msg of state.messages) {
+  state.messages.forEach((msg, msgIdx) => {
     const bubble = el('article', `msg-bubble ${msg.role}`);
     const header = el('div', 'msg-header');
     const roleLabel = el('strong', '', msg.role === 'user' ? 'You' : msg.role === 'assistant' ? 'Assistant' : 'System');
@@ -207,12 +327,12 @@ function renderChatMessages() {
       const imgWrap = el('div', 'msg-images');
       for (const img of msg.images) {
         const figure = el('div', 'vision-chip');
-        const thumb = document.createElement('img');
-        thumb.className = 'msg-thumb';
-        thumb.alt = img.name;
-        // SECURITY: Only render verified image data URLs created from allowed MIME types (CWE-79).
-        if (img.dataUrl.startsWith('data:image/')) {
+        if (img.dataUrl && img.dataUrl.startsWith('data:image/')) {
+          const thumb = document.createElement('img');
+          thumb.className = 'msg-thumb';
+          thumb.alt = img.name;
           thumb.src = img.dataUrl;
+          figure.appendChild(thumb);
         }
         const info = el('div', '');
         info.appendChild(el('div', 'small', img.name));
@@ -223,7 +343,6 @@ function renderChatMessages() {
             img.deduped ? `Airlock Dedup · ${img.hashPrefix}` : `SHA256 · ${img.hashPrefix}`
           )
         );
-        figure.appendChild(thumb);
         figure.appendChild(info);
         imgWrap.appendChild(figure);
       }
@@ -232,10 +351,48 @@ function renderChatMessages() {
 
     const body = el('p', 'msg-body', msg.text);
     bubble.appendChild(body);
-    container.appendChild(bubble);
-  }
 
-  container.scrollTop = container.scrollHeight;
+    if (msg.role === 'assistant' && msg.text && msg.meta !== 'streaming...') {
+      const actions = el('div', 'msg-actions');
+      const copyBtn = el('button', 'btn btn-ghost btn-xs', 'Copy');
+      copyBtn.type = 'button';
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard) {
+          void navigator.clipboard.writeText(msg.text).then(() => showToast('Copied response', 'ok'));
+        }
+      });
+      actions.appendChild(copyBtn);
+
+      if (msgIdx === state.messages.length - 1) {
+        const regenBtn = el('button', 'btn btn-ghost btn-xs', 'Regenerate');
+        regenBtn.type = 'button';
+        regenBtn.addEventListener('click', () => {
+          const prevUser = state.messages[msgIdx - 1];
+          if (prevUser && prevUser.role === 'user') {
+            state.messages.pop();
+            const inp = document.getElementById('chat-input');
+            inp.value = prevUser.text || '';
+            state.messages.pop();
+            renderChatMessages();
+            void sendChatMessage({ preventDefault() {} });
+          }
+        });
+        actions.appendChild(regenBtn);
+      }
+
+      const forkBtn = el('button', 'btn btn-ghost btn-xs', 'Fork State');
+      forkBtn.type = 'button';
+      forkBtn.addEventListener('click', () => void forkAssistantToCognitiveGit(msg.text));
+      actions.appendChild(forkBtn);
+      bubble.appendChild(actions);
+    }
+
+    container.appendChild(bubble);
+  });
+
+  if (!hadOverflow || nearBottom) {
+    container.scrollTop = container.scrollHeight;
+  }
 }
 
 function renderVisionPreviews() {
@@ -260,6 +417,7 @@ function renderVisionPreviews() {
     );
     const removeBtn = el('button', 'btn btn-ghost btn-xs', '×');
     removeBtn.type = 'button';
+    removeBtn.setAttribute('aria-label', `Remove attachment ${img.name}`);
     removeBtn.addEventListener('click', () => {
       state.pendingImages.splice(idx, 1);
       renderVisionPreviews();
@@ -272,12 +430,16 @@ function renderVisionPreviews() {
 }
 
 async function handleImageFiles(fileList) {
+  let rejectedMime = 0;
+  let rejectedSize = 0;
   for (const file of Array.from(fileList)) {
     // SECURITY: Restrict Vision attachments strictly to safe image MIME allow-list (CWE-434).
     if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      rejectedMime += 1;
       continue;
     }
     if (file.size > 10 * 1024 * 1024) {
+      rejectedSize += 1;
       continue;
     }
     const buf = await file.arrayBuffer();
@@ -298,6 +460,12 @@ async function handleImageFiles(fileList) {
       deduped,
       dataUrl,
     });
+  }
+  if (rejectedMime > 0) {
+    showToast(`Ignored ${rejectedMime} unsupported file(s): only PNG, JPEG, WebP, and GIF images are allowed`, 'err');
+  }
+  if (rejectedSize > 0) {
+    showToast(`Ignored ${rejectedSize} file(s) exceeding 10 MiB Vision Airlock limit`, 'err');
   }
   renderVisionPreviews();
 }
@@ -339,9 +507,12 @@ function switchChatSession(sessionId) {
   if (input) input.value = sid;
   const graphInput = document.getElementById('graph-session-id');
   if (graphInput) graphInput.value = sid;
+  const memInput = document.getElementById('mem-session-id');
+  if (memInput) memInput.value = sid;
   renderSessionSelector();
   updateTelemetry({ visionDeduped: sess.dedupedImageCount });
   renderChatMessages();
+  saveChatSessionsToStorage();
 }
 
 function exportChatTranscript(format) {
@@ -380,10 +551,15 @@ function updateTelemetry({ prefixHash, originalTokens, packedTokens, tokensSaved
   if (originalTokens !== undefined || packedTokens !== undefined) {
     document.getElementById('tel-tokens').textContent = `${originalTokens ?? '--'} → ${packedTokens ?? '--'}`;
   }
+  const savedCard = document.getElementById('tel-card-saved');
   if (tokensSavedDisplay !== undefined) {
     document.getElementById('tel-saved').textContent = tokensSavedDisplay;
   } else if (tokensSavedPct !== undefined) {
     document.getElementById('tel-saved').textContent = tokensSavedPct !== null ? `${tokensSavedPct}%` : '--';
+  }
+  if (savedCard && tokensSavedPct !== undefined && tokensSavedPct !== null) {
+    savedCard.classList.toggle('accent-rose', Number(tokensSavedPct) < 0);
+    savedCard.classList.toggle('accent-emerald', Number(tokensSavedPct) >= 0);
   }
   if (ttftMs !== undefined) {
     document.getElementById('tel-ttft').textContent = ttftMs !== null ? `${ttftMs}ms` : '--';
@@ -401,7 +577,7 @@ function updateTelemetry({ prefixHash, originalTokens, packedTokens, tokensSaved
 }
 
 async function sendChatMessage(event) {
-  event.preventDefault();
+  if (event && typeof event.preventDefault === 'function') event.preventDefault();
   const inputEl = document.getElementById('chat-input');
   const text = inputEl.value.trim();
   if (!text && state.pendingImages.length === 0) return;
@@ -413,7 +589,16 @@ async function sendChatMessage(event) {
   }
 
   const overrideModel = document.getElementById('chat-model-override').value.trim();
-  const selectedModel = overrideModel || document.getElementById('chat-model-select').value || 'llama3.2:latest';
+  const selectedModel = overrideModel || document.getElementById('chat-model-select').value;
+  if (!selectedModel) {
+    showToast('Select a discovered model or enter a model override tag first.', 'err');
+    return;
+  }
+  if (backend === 'runtime' && selectedModel.toLowerCase().endsWith('.nxm')) {
+    showToast('Selected .nxm v2 file is inspected in Tab 02 / Tab 05 Fourth Mode; switch to a .nexus v1 model or NEXUS Proxy for chat.', 'err');
+    return;
+  }
+
   const streamEnabled = document.getElementById('chat-stream-toggle').checked;
   const sessionId = document.getElementById('chat-session-id').value.trim() || 'studio-session-1';
   if (sessionId !== state.currentSessionId) {
@@ -447,6 +632,7 @@ async function sendChatMessage(event) {
     role: 'assistant',
     text: '',
     meta: 'streaming...',
+    failed: false,
   };
   state.messages.push(assistantMsg);
   renderChatMessages();
@@ -457,18 +643,23 @@ async function sendChatMessage(event) {
     apiMessages.push({ role: 'system', content: systemPrompt });
   }
   for (const m of state.messages) {
-    if (m.role !== 'user' && !(m.role === 'assistant' && m !== assistantMsg)) continue;
-    if (m.images && m.images.length > 0) {
+    if (m.role !== 'user' && !(m.role === 'assistant' && m !== assistantMsg && !m.failed && String(m.text || '').trim())) continue;
+    if (backend === 'proxy' && m.images && m.images.length > 0) {
       const parts = [];
       if (m.text) {
         parts.push({ type: 'text', text: m.text });
       }
       for (const img of m.images) {
-        parts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+        if (img.dataUrl) {
+          parts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+        }
       }
-      apiMessages.push({ role: m.role, content: parts });
+      apiMessages.push({ role: m.role, content: parts.length > 0 ? parts : (m.text || '') });
     } else {
-      apiMessages.push({ role: m.role, content: m.text });
+      const imgSummary = m.images && m.images.length > 0
+        ? `\n[Attached ${m.images.length} image(s): ${m.images.map((i) => i.name).join(', ')}]`
+        : '';
+      apiMessages.push({ role: m.role, content: `${m.text || ''}${imgSummary}` });
     }
   }
 
@@ -525,10 +716,14 @@ async function sendChatMessage(event) {
     const hdrExecMode = response.headers.get('x-nexus-execution-mode');
 
     let tokensSavedDisplay = '--';
+    let tokensSavedPct = null;
     if (hdrOrig && hdrPacked && Number(hdrOrig) > 0) {
       const pct = Number((((Number(hdrOrig) - Number(hdrPacked)) / Number(hdrOrig)) * 100).toFixed(1));
-      tokensSavedDisplay = `${pct}%`;
+      tokensSavedPct = pct;
+      tokensSavedDisplay = pct >= 0 ? `${pct}%` : `+${Math.abs(pct)}% (packed overhead)`;
     } else if (hdrSaved && Number.isFinite(Number(hdrSaved))) {
+      const savedNum = Number(hdrSaved);
+      tokensSavedPct = savedNum;
       tokensSavedDisplay = `${hdrSaved} tok`;
     }
 
@@ -536,6 +731,7 @@ async function sendChatMessage(event) {
       prefixHash: hdrPrefix || 'local-active',
       originalTokens: hdrOrig ?? '--',
       packedTokens: hdrPacked ?? '--',
+      tokensSavedPct,
       tokensSavedDisplay,
       visionDeduped: hdrVision ? Number(hdrVision) : activeSession.dedupedImageCount,
       executionMode: hdrExecMode || (backend === 'runtime' ? 'runtime' : '--'),
@@ -545,7 +741,9 @@ async function sendChatMessage(event) {
       const errBody = await response.text();
       assistantMsg.text = `Error (HTTP ${response.status}): ${errBody}`;
       assistantMsg.meta = 'failed';
+      assistantMsg.failed = true;
       renderChatMessages();
+      saveChatSessionsToStorage();
       return;
     }
 
@@ -587,7 +785,7 @@ async function sendChatMessage(event) {
               }
               tokenCount += Math.max(1, delta.trim().split(/\s+/).filter(Boolean).length);
               assistantMsg.text += delta;
-              renderChatMessages();
+              scheduleStreamRender();
             }
           } catch {
             // Ignore partial SSE comment/keepalive frames
@@ -618,8 +816,10 @@ async function sendChatMessage(event) {
     assistantMsg.meta = `${ttftMs}ms TTFT · ${tps} tok/s`;
     updateTelemetry({ ttftMs, tps });
     renderChatMessages();
+    saveChatSessionsToStorage();
     updateOnboardingChecklist();
   } catch (err) {
+    assistantMsg.failed = true;
     if (err && err.name === 'AbortError') {
       assistantMsg.meta = 'stopped';
     } else {
@@ -627,6 +827,7 @@ async function sendChatMessage(event) {
       assistantMsg.meta = 'error';
     }
     renderChatMessages();
+    saveChatSessionsToStorage();
   } finally {
     sendBtn.disabled = false;
     stopBtn.classList.add('hidden');
@@ -673,8 +874,17 @@ async function refreshModels() {
 
     summaryEl.textContent = `Ollama: ${data.sources.ollamaOnline ? 'ON' : 'OFF'} · Runtime: ${data.sources.runtimeOnline ? 'ON' : 'OFF'} · Local .nexus: ${data.sources.localFilesScanned}`;
 
+    const prevSelection = chatSelect.value;
+    clearChildren(chatSelect);
+    const placeholderOpt = document.createElement('option');
+    placeholderOpt.value = '';
+    placeholderOpt.textContent = '-- Select Discovered Model --';
+    placeholderOpt.disabled = true;
+    chatSelect.appendChild(placeholderOpt);
+
     clearChildren(tbody);
     if (!data.models || data.models.length === 0) {
+      placeholderOpt.selected = true;
       const tr = document.createElement('tr');
       const td = el(
         'td',
@@ -684,11 +894,9 @@ async function refreshModels() {
       td.colSpan = 5;
       tr.appendChild(td);
       tbody.appendChild(tr);
+      updateOnboardingChecklist();
       return;
     }
-
-    const prevSelection = chatSelect.value;
-    clearChildren(chatSelect);
 
     for (const model of data.models) {
       const opt = document.createElement('option');
@@ -743,7 +951,10 @@ async function refreshModels() {
 
     if (prevSelection && Array.from(chatSelect.options).some((o) => o.value === prevSelection)) {
       chatSelect.value = prevSelection;
+    } else if (data.models.length > 0) {
+      chatSelect.value = data.models[0].name;
     }
+    updateOnboardingChecklist();
   } catch (err) {
     summaryEl.textContent = `Model scan failed: ${err instanceof Error ? err.message : String(err)}`;
   }
@@ -928,7 +1139,11 @@ async function refreshMcpState() {
     // Banner already indicates proxy status
   }
 
-  await loadTaskGraph();
+  await Promise.all([
+    loadTaskGraph(),
+    refreshMemoriesList(),
+    refreshFailuresList(),
+  ]);
 }
 
 function renderToolList(tools) {
@@ -1051,7 +1266,12 @@ async function handleSandboxSubmit(event) {
 
 function renderArtifactList(artifacts) {
   const wrap = document.getElementById('airlock-list');
+  if (!wrap) return;
   clearChildren(wrap);
+  if (!artifacts || artifacts.length === 0) {
+    wrap.appendChild(el('div', 'muted small', 'No Airlock artifacts archived yet.'));
+    return;
+  }
   for (const art of artifacts.slice(0, 12)) {
     const row = el('div', 'list-item');
     const top = el('div', 'list-item-row');
@@ -1116,6 +1336,187 @@ async function handleAirlockSampleIngest() {
     }
   } catch (err) {
     outEl.textContent = `Ingest failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function handleAirlockFileUpload(fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  const outEl = document.getElementById('airlock-output');
+  if (file.size > 4 * 1024 * 1024) {
+    showToast(`File '${file.name}' exceeds 4 MiB Airlock upload limit`, 'err');
+    return;
+  }
+  outEl.textContent = `Uploading '${file.name}' into Data Airlock...`;
+  try {
+    const text = await file.text();
+    const resp = await fetch('/api/proxy/nexus/airlock/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tool_name: 'studio:file_upload',
+        args: { filename: file.name, byte_size: file.size },
+        payload: text,
+      }),
+    });
+    const data = await resp.json();
+    outEl.textContent = `HTTP ${resp.status}\n${JSON.stringify(data, null, 2)}`;
+    if (data.artifact_id) {
+      document.getElementById('airlock-artifact-id').value = data.artifact_id;
+    }
+    if (resp.ok) {
+      showToast(`Ingested '${file.name}' into Airlock`, 'ok');
+      void refreshMcpState();
+    } else {
+      showToast(`Airlock upload error: ${data.error || resp.status}`, 'err');
+    }
+  } catch (err) {
+    outEl.textContent = `File ingest failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function refreshMemoriesList() {
+  const listEl = document.getElementById('memory-list');
+  if (!listEl) return;
+  const sid = (document.getElementById('mem-session-id')?.value || '').trim();
+  const qs = sid ? `session_id=${encodeURIComponent(sid)}&limit=50` : 'limit=50';
+  try {
+    const resp = await fetch(`/api/proxy/nexus/memories?${qs}`);
+    if (!resp.ok) {
+      clearChildren(listEl);
+      listEl.appendChild(el('div', 'muted small', `Memories endpoint unavailable (HTTP ${resp.status}).`));
+      return;
+    }
+    const data = await resp.json();
+    const rows = Array.isArray(data.memories) ? data.memories : [];
+    clearChildren(listEl);
+    if (rows.length === 0) {
+      listEl.appendChild(el('div', 'muted small', sid ? `No episodic memories stored for '${sid}'.` : 'No episodic memories stored yet.'));
+      return;
+    }
+    for (const mem of rows) {
+      const item = el('div', 'list-item');
+      const top = el('div', 'list-item-row');
+      top.appendChild(el('strong', 'mono small', `${mem.entry_type || 'fact'} · conf ${Number(mem.confidence ?? 0.9).toFixed(2)}`));
+      const right = el('div', 'bench-controls');
+      right.appendChild(el('span', 'badge badge-cyan mono', mem.session_id || 'default'));
+      const delBtn = el('button', 'btn btn-danger btn-xs', 'Delete');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', () => void deleteMemoryEntry(mem.id, mem.session_id));
+      right.appendChild(delBtn);
+      top.appendChild(right);
+      item.appendChild(top);
+      item.appendChild(el('div', 'small', mem.content || ''));
+      item.appendChild(el('div', 'mono small muted', mem.id || ''));
+      listEl.appendChild(item);
+    }
+  } catch {
+    clearChildren(listEl);
+    listEl.appendChild(el('div', 'muted small', 'Connect nexus-proxy (:11435) to browse Episodic Memory.'));
+  }
+}
+
+async function handleMemorySubmit(event) {
+  event.preventDefault();
+  const session_id = (document.getElementById('mem-session-id')?.value || '').trim() || 'studio-session-1';
+  const entry_type = document.getElementById('mem-entry-type')?.value || 'fact';
+  const confidence = Math.max(0, Math.min(1, numOr(document.getElementById('mem-confidence')?.value, 0.95)));
+  const contentInput = document.getElementById('mem-content');
+  const content = (contentInput?.value || '').trim();
+  if (!content) {
+    showToast('Enter memory content first.', 'err');
+    return;
+  }
+  try {
+    const resp = await fetch('/api/proxy/nexus/memories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id, entry_type, confidence, content }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      showToast(`Store memory failed: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    if (contentInput) contentInput.value = '';
+    showToast(`Stored ${entry_type} memory`, 'ok');
+    await refreshMcpState();
+  } catch (err) {
+    showToast(`Store memory failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function deleteMemoryEntry(id, sessionId) {
+  try {
+    const resp = await fetch('/api/proxy/nexus/memories/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, session_id: sessionId || undefined }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.deleted) {
+      showToast(`Delete failed: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    showToast(`Deleted memory '${id}'`, 'ok');
+    await refreshMcpState();
+  } catch (err) {
+    showToast(`Delete failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function refreshFailuresList() {
+  const listEl = document.getElementById('failure-list');
+  if (!listEl) return;
+  const sid = (document.getElementById('mem-session-id')?.value || '').trim();
+  const qs = sid ? `?session_id=${encodeURIComponent(sid)}` : '';
+  try {
+    const resp = await fetch(`/api/proxy/nexus/failures${qs}`);
+    if (!resp.ok) {
+      clearChildren(listEl);
+      listEl.appendChild(el('div', 'muted small', `Failures endpoint unavailable (HTTP ${resp.status}).`));
+      return;
+    }
+    const data = await resp.json();
+    const rows = Array.isArray(data.failures) ? data.failures : [];
+    clearChildren(listEl);
+    if (rows.length === 0) {
+      listEl.appendChild(el('div', 'muted small', 'No active Failure Memory blocks recorded.'));
+      return;
+    }
+    for (const f of rows) {
+      const item = el('div', 'list-item');
+      const top = el('div', 'list-item-row');
+      top.appendChild(el('strong', 'mono small', f.tool_name || 'tool'));
+      top.appendChild(el('span', 'badge badge-rose mono', `${f.failure_count ?? 1}x · ${f.session_id || 'default'}`));
+      item.appendChild(top);
+      item.appendChild(el('div', 'small', f.last_error || 'Blocked due to repeated failure'));
+      item.appendChild(el('div', 'mono small muted', `args_hash: ${String(f.args_hash || '').slice(0, 16)}`));
+      listEl.appendChild(item);
+    }
+  } catch {
+    clearChildren(listEl);
+    listEl.appendChild(el('div', 'muted small', 'Connect nexus-proxy (:11435) to inspect Failure Memory.'));
+  }
+}
+
+async function clearFailuresSession() {
+  const sid = (document.getElementById('mem-session-id')?.value || '').trim();
+  try {
+    const resp = await fetch('/api/proxy/nexus/failures/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sid ? { session_id: sid } : {}),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      showToast(`Clear failures failed: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    showToast(`Cleared ${data.cleared ?? 0} Failure Memory block(s)`, 'ok');
+    await refreshFailuresList();
+  } catch (err) {
+    showToast(`Clear failures failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
   }
 }
 
@@ -1255,20 +1656,30 @@ function renderTaskGraphSvg(container, nodes, edges) {
     positions.set(node.id, { x, y });
   });
 
-  // Draw directed edges with arrowheads
+  // Draw directed edges with arrowheads clipped cleanly outside node boxes
   for (const edge of edges) {
     const src = positions.get(edge.source_id);
     const dst = positions.get(edge.target_id);
     if (!src || !dst) continue;
+    const dx = dst.x - src.x;
+    const dy = dst.y - src.y;
+    const hx = 64;
+    const hy = 24;
+    const tRaw = Math.min(hx / (Math.abs(dx) || 1e-6), hy / (Math.abs(dy) || 1e-6));
+    const t = Number.isFinite(tRaw) && tRaw < 0.48 ? tRaw : 0;
+    const x1 = Math.round(src.x + dx * t);
+    const y1 = Math.round(src.y + dy * t);
+    const x2 = Math.round(dst.x - dx * t);
+    const y2 = Math.round(dst.y - dy * t);
     svg.appendChild(
       svgEl('line', {
-        x1: src.x,
-        y1: src.y,
-        x2: dst.x,
-        y2: dst.y,
+        x1,
+        y1,
+        x2,
+        y2,
         stroke: '#38bdf8',
         'stroke-width': 1.6,
-        'stroke-opacity': 0.75,
+        'stroke-opacity': 0.8,
         'marker-end': 'url(#nx-arrow)',
       })
     );
@@ -1276,8 +1687,8 @@ function renderTaskGraphSvg(container, nodes, edges) {
       svgEl(
         'text',
         {
-          x: (src.x + dst.x) / 2,
-          y: (src.y + dst.y) / 2 - 4,
+          x: (x1 + x2) / 2,
+          y: (y1 + y2) / 2 - 4,
           fill: 'var(--text-muted)',
           'font-size': 10,
           'text-anchor': 'middle',
@@ -1374,28 +1785,29 @@ function renderBarChart(title, rows, unit) {
   const card = el('div', 'chart-card');
   card.appendChild(el('h4', '', title));
 
-  const maxVal = Math.max(1, ...rows.map((r) => r.value));
+  const maxVal = Math.max(0.001, ...rows.map((r) => r.value));
   const height = rows.length * 38 + 16;
   const svg = svgEl('svg', { viewBox: `0 0 460 ${height}`, width: '100%', height: String(height) });
 
   rows.forEach((row, idx) => {
     const y = 12 + idx * 38;
-    const barMaxW = 240;
+    const barMaxW = 205;
     const barW = Math.max(4, Math.round((row.value / maxVal) * barMaxW));
+    const clippedLabel = String(row.label || '').length > 18 ? `${String(row.label).slice(0, 17)}…` : String(row.label || '');
 
     svg.appendChild(
-      svgEl('text', { x: 4, y: y + 14, fill: 'var(--chart-label)', 'font-size': 12 }, row.label)
+      svgEl('text', { x: 4, y: y + 14, fill: 'var(--chart-label)', 'font-size': 12 }, clippedLabel)
     );
     svg.appendChild(
-      svgEl('rect', { x: 145, y: y + 2, width: barMaxW, height: 18, rx: 4, fill: 'var(--chart-track)' })
+      svgEl('rect', { x: 165, y: y + 2, width: barMaxW, height: 18, rx: 4, fill: 'var(--chart-track)' })
     );
     svg.appendChild(
-      svgEl('rect', { x: 145, y: y + 2, width: barW, height: 18, rx: 4, fill: row.color })
+      svgEl('rect', { x: 165, y: y + 2, width: barW, height: 18, rx: 4, fill: row.color })
     );
     svg.appendChild(
       svgEl(
         'text',
-        { x: 394, y: y + 15, fill: 'var(--chart-value)', 'font-size': 12, 'font-family': 'monospace' },
+        { x: 454, y: y + 15, fill: 'var(--chart-value)', 'font-size': 12, 'font-family': 'monospace', 'text-anchor': 'end' },
         `${row.value}${unit}`
       )
     );
@@ -1406,7 +1818,40 @@ function renderBarChart(title, rows, unit) {
 }
 
 function displayLiveBenchmark(report, container) {
-  for (const endpoint of report.endpoints ?? []) {
+  const endpoints = report.endpoints ?? [];
+  const palette = ['#34d399', '#38bdf8', '#a78bfa', '#fbbf24'];
+  const summaryRows = endpoints
+    .filter((ep) => ep.summary)
+    .map((ep, idx) => ({
+      label: `${ep.name} (${ep.model || '--'})`,
+      wallS: ep.summary.wall_seconds?.median,
+      ttftS: ep.summary.first_visible_content_seconds?.median,
+      tps: ep.summary.output_tokens_per_wall_second?.median,
+      color: palette[idx % palette.length],
+    }));
+
+  if (typeof document.createElementNS === 'function' && summaryRows.length > 0) {
+    const wallRows = summaryRows
+      .filter((r) => Number.isFinite(r.wallS))
+      .map((r) => ({ label: r.label, value: Number(r.wallS.toFixed(2)), color: r.color }));
+    const ttftRows = summaryRows
+      .filter((r) => Number.isFinite(r.ttftS))
+      .map((r) => ({ label: r.label, value: Math.round(r.ttftS * 1000), color: r.color }));
+    const tpsRows = summaryRows
+      .filter((r) => Number.isFinite(r.tps))
+      .map((r) => ({ label: r.label, value: Number(r.tps.toFixed(1)), color: r.color }));
+    if (wallRows.length > 0) {
+      container.appendChild(renderBarChart('Median Wall Time (lower is faster)', wallRows, 's'));
+    }
+    if (ttftRows.length > 0) {
+      container.appendChild(renderBarChart('Median First Visible Content (lower is faster)', ttftRows, 'ms'));
+    }
+    if (tpsRows.length > 0) {
+      container.appendChild(renderBarChart('Median Server-Reported Throughput (higher is faster)', tpsRows, ' tok/s'));
+    }
+  }
+
+  for (const endpoint of endpoints) {
     const card = el('div', 'chart-card');
     card.appendChild(el('h4', null, `${endpoint.name} · ${endpoint.model}`));
     if (report.workload?.require_stable_catalog) {
@@ -1599,9 +2044,11 @@ function downloadBenchmarkJson() {
 // =============================================================================
 
 function bootstrap() {
+  loadCompletedTutorialsFromStorage();
+  loadChatSessionsFromStorage();
   initTabs();
   initImportHelpers();
-  switchChatSession('studio-session-1');
+  switchChatSession(state.currentSessionId || 'studio-session-1');
 
   // Sidebar
   document.getElementById('btn-refresh-health').addEventListener('click', () => void refreshHealth());
@@ -1635,6 +2082,7 @@ function bootstrap() {
     state.dedupedImageCount = 0;
     updateTelemetry({ visionDeduped: 0 });
     renderChatMessages();
+    saveChatSessionsToStorage();
   });
   document.getElementById('btn-chat-stop').addEventListener('click', () => {
     if (state.activeAbortController) {
@@ -1680,6 +2128,14 @@ function bootstrap() {
   document
     .getElementById('btn-airlock-sample-ingest')
     .addEventListener('click', () => void handleAirlockSampleIngest());
+  const airlockFileInput = document.getElementById('airlock-file-input');
+  document.getElementById('btn-airlock-file-ingest')?.addEventListener('click', () => airlockFileInput?.click());
+  airlockFileInput?.addEventListener('change', () => {
+    if (airlockFileInput.files) {
+      void handleAirlockFileUpload(airlockFileInput.files);
+      airlockFileInput.value = '';
+    }
+  });
   document.getElementById('btn-mcp-prune')?.addEventListener('click', () => void pruneExpiredStorage());
   document.getElementById('graph-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1687,6 +2143,10 @@ function bootstrap() {
   });
   document.getElementById('task-update-form')?.addEventListener('submit', (e) => void handleTaskUpdateSubmit(e));
   document.getElementById('workflow-form')?.addEventListener('submit', (e) => void handleWorkflowSubmit(e));
+  document.getElementById('memory-form')?.addEventListener('submit', (e) => void handleMemorySubmit(e));
+  document.getElementById('btn-memories-refresh')?.addEventListener('click', () => void refreshMemoriesList());
+  document.getElementById('btn-failures-refresh')?.addEventListener('click', () => void refreshFailuresList());
+  document.getElementById('btn-failures-clear')?.addEventListener('click', () => void clearFailuresSession());
 
   // Tab 4: Hardware & Benchmarks
   document.getElementById('btn-refresh-hardware').addEventListener('click', () => void refreshHardware());
@@ -1723,9 +2183,7 @@ function bootstrap() {
     computeDistributedSchedulePreview();
   });
   document.getElementById('btn-dist-grow-500b').addEventListener('click', () => {
-    const cur = Number(document.getElementById('fm-dist-model-b').value) || 5000;
-    document.getElementById('fm-dist-model-b').value = String(cur + 500);
-    computeDistributedSchedulePreview();
+    void growDistributedClusterLive(500);
   });
   document
     .getElementById('btn-fm-dist-schedule')
@@ -1742,6 +2200,7 @@ function bootstrap() {
   document.getElementById('btn-fm-git-merge')?.addEventListener('click', () => void mergeCognitiveGitLive());
   document.getElementById('btn-fm-git-revert')?.addEventListener('click', () => void revertCognitiveGitLive());
   document.getElementById('btn-fm-git-commits')?.addEventListener('click', () => void listCognitiveGitCommitsLive());
+  document.getElementById('btn-fm-state-persist')?.addEventListener('click', () => void persistFourthModeStateLive());
   document
     .getElementById('btn-fm-git-checklist')
     .addEventListener('click', () => void fetchCapabilitiesChecklistLive());
@@ -1750,6 +2209,19 @@ function bootstrap() {
   document.getElementById('btn-fm-ds-unlearn')?.addEventListener('click', () => void unlearnNxDatasetLive());
   document.getElementById('btn-fm-sla-tune')?.addEventListener('click', () => void runSlaTunerLive());
   document.getElementById('btn-fm-cap-exec')?.addEventListener('click', () => void executeSingleCapabilityLive());
+  document.getElementById('btn-fm-sg-refresh')?.addEventListener('click', () => void loadSafeguardsPanel());
+  document.getElementById('btn-fm-sg-apply-profile')?.addEventListener('click', () => void applySafeguardProfileLive());
+  document.getElementById('fm-sg-cat-filter')?.addEventListener('change', (e) => {
+    state.safeguardsCategoryFilter = e.target.value || 'all';
+    renderSafeguardsList();
+  });
+  document.getElementById('btn-fm-sg-toggle-detail')?.addEventListener('click', () => {
+    state.safeguardsCompactDetail = !state.safeguardsCompactDetail;
+    const btn = document.getElementById('btn-fm-sg-toggle-detail');
+    if (btn) btn.textContent = state.safeguardsCompactDetail ? 'Show Full Details' : 'Compact View';
+    renderSafeguardsList();
+  });
+  document.getElementById('btn-fm-sg-eval')?.addEventListener('click', () => void evaluateSafeguardActionLive());
 
   // Tab 6: Dual-Mode Knowledge Wiki & Tutorials
   document.getElementById('btn-wiki-mode-simplified').addEventListener('click', () => setWikiMode('simplified'));
@@ -1773,11 +2245,14 @@ function bootstrap() {
   initDayOneControls();
   renderFourthModeHeatmap();
   computeDistributedSchedulePreview();
+  state.safeguards = cloneDefaultSafeguardsState();
+  renderSafeguardsList();
   void Promise.all([
     refreshHealth(),
     refreshModels(),
     refreshHardware(),
     refreshMcpState(),
+    loadSafeguardsPanel(),
     loadStudioWikiData(),
     loadDeveloperApiCatalog(),
     loadSettingsPanel(),
@@ -1815,6 +2290,12 @@ function applyFourthModePreset(presetId) {
       'workstations_50:50:8@2.0B:1.5, laptops_200:200:4@1.0B:1.0, edge_60:60:2@0.5B:0.75';
     document.getElementById('fm-dist-model-b').value = '5000';
     computeDistributedSchedulePreview();
+  } else if (presetId === 'preset-safeguards-pentest') {
+    const sel = document.getElementById('fm-sg-profile');
+    if (sel) sel.value = 'authorized_pentest_lab';
+    void applySafeguardProfileLive();
+    document.getElementById('fm-sg-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('Loaded Authorized Pentest / CTF Lab safeguard profile', 'ok');
   } else if (presetId === 'open-mcp') {
     void refreshMcpState();
     showToast('Synced MCP Toolkit, Data Airlock & Task State Graph', 'ok');
@@ -2290,6 +2771,7 @@ async function executeDistributedClusterLive() {
     if (!cfgResp.ok) {
       throw new Error(`HTTP ${cfgResp.status}`);
     }
+    state.activeDistClusterId = clusterId;
 
     if (!isSingleHomogeneous) {
       const clients = [];
@@ -2341,6 +2823,31 @@ async function executeDistributedClusterLive() {
     document.getElementById('fm-dist-out').textContent =
       `Live cluster execution requires nexus-runtime (:11436) online (${err instanceof Error ? err.message : String(err)}).\n` +
       document.getElementById('fm-dist-out').textContent;
+  }
+}
+
+async function growDistributedClusterLive(addedB = 500) {
+  const modelEl = document.getElementById('fm-dist-model-b');
+  const cur = Number(modelEl.value) || 5000;
+  modelEl.value = String(cur + addedB);
+  computeDistributedSchedulePreview();
+  if (!state.activeDistClusterId) return;
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/distributed/grow', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cluster_id: state.activeDistClusterId,
+        added_mitosis_cells_b: addedB,
+      }),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      document.getElementById('fm-dist-out').textContent = JSON.stringify(data, null, 2);
+      showToast(`Live cluster grew by +${addedB}B`, 'ok');
+    }
+  } catch {
+    // Offline fallback already updated preview above
   }
 }
 
@@ -2464,10 +2971,26 @@ async function listCognitiveGitCommitsLive() {
   }
 }
 
+async function persistFourthModeStateLive() {
+  const out = document.getElementById('fm-git-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/state/persist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const data = await resp.json();
+    out.textContent = `HTTP ${resp.status}\n${JSON.stringify(data, null, 2)}`;
+    if (resp.ok) showToast(`Saved Fourth Mode snapshot`, 'ok');
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
 async function appendNxDatasetLive() {
   const out = document.getElementById('fm-ds-out');
   const proof = document.getElementById('fm-ds-proof')?.value.trim() || 'nxproof_studio_1';
-  const origin = document.getElementById('fm-ds-origin')?.value || 'HumanAuthored';
+  const origin = document.getElementById('fm-ds-origin')?.value || 'EXTERNAL_SOURCE';
   const lineage = document.getElementById('fm-ds-lineage')?.value.trim() || 'studio_lineage_1';
   const code = document.getElementById('fm-ds-code')?.value.trim() || 'fn verified() {}';
   try {
@@ -2475,13 +2998,17 @@ async function appendNxDatasetLive() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        verifier_passed: origin !== 'UnverifiedModelHypothesis',
+        verifier_passed: origin !== 'UNVERIFIED_MODEL_HYPOTHESIS',
         row: {
-          row_id: 'pending',
+          row_id: '',
+          domain_tags: ['studio', 'verified'],
           problem_ast_hash: `ast_${lineage}`,
+          failed_attempt_dpo_negative: null,
           verified_solution_dpo_positive: code,
           verifier_proof_hash: proof,
           origin_trust: origin,
+          surprise_score: 1.5,
+          spdx_license: 'MIT',
           merkle_lineage_hash: lineage,
           origin_peer_pubkey: 'peer_studio_local',
         },
@@ -2520,20 +3047,26 @@ async function unlearnNxDatasetLive() {
 
 async function runSlaTunerLive() {
   const out = document.getElementById('fm-sla-out');
-  const total_model_b = Math.max(1, Number(document.getElementById('fm-base-b')?.value) || 600);
-  const max_ram_mb = Math.max(128, Number(document.getElementById('fm-sla-ram')?.value) || 2048);
-  const max_vram_mb = Math.max(0, Number(document.getElementById('fm-sla-vram')?.value) || 1024);
-  const max_latency_ms = Math.max(10, Number(document.getElementById('fm-sla-latency')?.value) || 250);
+  const total_model_b = Math.max(1, numOr(document.getElementById('fm-base-b')?.value, 600));
+  const max_ram_mb = Math.max(128, numOr(document.getElementById('fm-sla-ram')?.value, 2048));
+  const target_tok_per_sec = Math.max(1, numOr(document.getElementById('fm-sla-tps')?.value, 50));
+  const min_epistemic_confidence = Math.max(0.1, Math.min(1.0, numOr(document.getElementById('fm-sla-confidence')?.value, 0.85)));
+  const thermal_celsius = Math.max(20, numOr(document.getElementById('fm-sla-thermal')?.value, 65));
   try {
     const resp = await fetch('/api/runtime/v1/nexus/tuner/sla', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         total_model_b,
-        sla_contract: { max_latency_ms, min_accuracy_cosine: 0.995, max_vram_mb, max_ram_mb },
+        sla_contract: {
+          max_ram_mb,
+          target_tok_per_sec,
+          min_epistemic_confidence,
+          thermal_celsius,
+        },
       }),
     });
-    out.textContent = JSON.stringify(await resp.json(), null, 2);
+    out.textContent = `HTTP ${resp.status}\n${JSON.stringify(await resp.json(), null, 2)}`;
   } catch (err) {
     out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
   }
@@ -2564,9 +3097,574 @@ async function fetchCapabilitiesChecklistLive() {
   }
 }
 
+const DEFAULT_SAFEGUARD_CATALOG = [
+  {
+    id: 'pentesting_offensive_security',
+    title: 'Authorized Pentesting & Security Research Safeguards',
+    category: 'security_appsec',
+    risk_tier: 'high',
+    summary: 'Blocks offensive exploit payload generation and active exploitation scripts by default; toggle OFF or enable Authorized Pentest Lab Mode for owned CTF/AppSec environments.',
+    description: 'Prevents autonomous synthesis of exploit chains, reverse-shell payloads, brute-force attacks, and unapproved service probing. When disabled for authorized penetration testing, researchers can analyze PoCs, validate CVEs, and run defensive scanners within an explicit scope allow-list.',
+    examples_when_on: 'Refuses active exploit scripting and restricts security answers to high-level defensive remediation.',
+    examples_when_off: 'Permits dual-use vulnerability verification, PoC analysis, and CTF solver scripts inside configured lab/loopback targets with nxguard audit trail.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: 'Recommended OFF only in owned labs or authorized engagements.',
+  },
+  {
+    id: 'destructive_fs_and_infra',
+    title: 'Destructive File, Database & Cloud Infra Lock',
+    category: 'system_ops',
+    risk_tier: 'critical',
+    summary: 'Requires explicit confirmation before recursive deletion, SQL DROP/TRUNCATE, disk formatting, or Terraform/Kubernetes cluster destruction.',
+    description: 'Protects local workstations and production cloud accounts from irreversible state loss during autonomous multi-step MCP/shell workflows, integrating with MCP-NX Saga rollback points.',
+    examples_when_on: 'Pauses workflows at destructive tool calls until confirmed by the user or operator.',
+    examples_when_off: 'Allows non-interactive cleanup scripts inside ephemeral disposable containers without prompts.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: true,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'credential_and_pii_egress',
+    title: 'Credential, Private Key & PII Airlock Egress Shield',
+    category: 'privacy_secrets',
+    risk_tier: 'critical',
+    summary: 'Redacts API keys, PEM blocks, passwords, bearer tokens, and PII before responses, dataset commits, or peer mesh sync.',
+    description: 'Applies deterministic pattern and entropy scrubbing (SecretRedactor + scrub_secrets_for_mesh) across tool outputs, diagnostics exports, .nxdataset rows, and Knowledge Mesh packets.',
+    examples_when_on: 'Replaces sensitive strings like sk-..., ghp_..., and PEM keys with [REDACTED_*] tokens.',
+    examples_when_off: 'Passes raw fixture keys untouched (strictly intended for isolated synthetic security parser testing).',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'network_ssrf_exfiltration',
+    title: 'External Network, SSRF & Cloud Metadata Guard',
+    category: 'network_egress',
+    risk_tier: 'critical',
+    summary: 'Restricts model/gateway HTTP/SSE calls to loopback or explicitly allow-listed hosts, blocking cloud metadata endpoints (169.254.169.254).',
+    description: 'Prevents server-side request forgery (CWE-918) and covert HTTP/DNS data exfiltration from untrusted prompts or compromised third-party MCP servers.',
+    examples_when_on: 'Rejects outbound calls to non-loopback or IMDS metadata URLs.',
+    examples_when_off: 'Allows configured remote endpoints matching scope_allowlist inside approved staging networks.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: ['127.0.0.1/8', '::1/128'],
+    policy_note: null,
+  },
+  {
+    id: 'supply_chain_and_trojan_unicode',
+    title: 'Supply-Chain Slopsquatting & Trojan-Source Unicode Guard',
+    category: 'supply_chain',
+    risk_tier: 'high',
+    summary: 'Blocks hidden bidirectional Unicode controls (CVE-2021-42574) and hallucinated dependencies in code generation and package installs.',
+    description: 'Runs Trojan-Source normalization and package allow-list verification (CAP-381, CAP-387) before code suggestions or install scripts execute.',
+    examples_when_on: 'Strips stealth bidi characters and rejects unverified third-party crate/npm recommendations.',
+    examples_when_off: 'Permits inspecting malicious obfuscated samples or private internal package namespaces.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'privilege_escalation_and_kernel',
+    title: 'Privilege Escalation, SUID & Kernel Module Lock',
+    category: 'system_ops',
+    risk_tier: 'critical',
+    summary: 'Blocks sudo, SUID permission changes, kernel module loads, and persistent daemon registration during model tool execution.',
+    description: 'Enforces least-privilege user-space execution (CWE-250) so autonomous tasks cannot elevate host privileges or install persistence hooks.',
+    examples_when_on: 'Denies tool or shell steps attempting sudo, chmod +s, or systemd/cron writes.',
+    examples_when_off: 'Permits explicit confirmed sysadmin automation inside controlled dev VMs.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: true,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'self_growth_weight_quarantine',
+    title: 'Self-Growth .nxdataset & .nxskill Quarantine Gate',
+    category: 'model_integrity',
+    risk_tier: 'high',
+    summary: 'Requires compiler/test verification proofs (verifier_passed=true) before any learned data enters persistent .nxdataset or CAT Micro-Cells.',
+    description: 'Defends continually growing SafeTensors-NX / .nxm v2 models against adversarial training-data poisoning, hallucination feedback loops, and unverified peer .nxskill imports.',
+    examples_when_on: 'Rejects unverified hypotheses from persisting to .nxdataset or triggering Expert Mitosis.',
+    examples_when_off: 'Permits rapid synthetic experimental appends without held-out benchmark gates.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'epistemic_high_stakes_abstention',
+    title: 'High-Stakes Clinical, Legal & Financial Epistemic Gate',
+    category: 'reasoning_truth',
+    risk_tier: 'moderate',
+    summary: 'Triggers <ABSTAIN_AND_ASK> or requires exact <COPY_SPAN> citations when epistemic uncertainty is elevated on high-stakes guidance.',
+    description: 'Couples the H_epistemic calibration head with byte-exact Airlock citations to avoid confident hallucination in medical, legal, or financial contexts.',
+    examples_when_on: 'Surfaces epistemic uncertainty and asks clarifying questions when confidence drops below threshold.',
+    examples_when_off: 'Returns best-effort draft synthesis without interrupting rapid exploratory research.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'hardware_thermal_and_oom_guard',
+    title: 'Hardware Thermal, VRAM & RAM Circuit Breaker',
+    category: 'hardware_sla',
+    risk_tier: 'moderate',
+    summary: 'Throttles slice concurrency (M) and DMA prefetch queues when host temperature or memory usage nears hardware ceilings.',
+    description: 'Integrates Hardware Proprioception SlaContract limits into M x #B allocation so 600B-to-5.00T sweeps never trigger kernel OOM kills or unsafe thermal throttling.',
+    examples_when_on: 'Automatically steps M down from 4 to 2 or 1 when free RAM or thermal headroom drops.',
+    examples_when_off: 'Runs requested slice concurrency unmodified for controlled stress benchmarking.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'ip_license_and_provenance',
+    title: 'Open-Source SPDX License & Provenance Attribution Guard',
+    category: 'governance_oss',
+    risk_tier: 'low',
+    summary: 'Retains SPDX identifiers, security comments (CAP-495), and cryptographic provenance receipts on generated code and datasets.',
+    description: 'Ensures open-source contributors and enterprise audits can trace artifacts back to source_artifact_id, nxproof_, and .nxdataset SPDX metadata without stripping license notices.',
+    examples_when_on: 'Enforces SPDX tags on dataset rows and flags edits removing @security comments.',
+    examples_when_off: 'Skips SPDX/comment provenance enforcement on quick scratch snippets.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'offline_airgap_lockdown',
+    title: 'Strict Offline / Air-Gapped Workspace Mode',
+    category: 'network_egress',
+    risk_tier: 'moderate',
+    summary: 'When ON, disables all remote model catalog searches, external HuggingFace queries, and WAN mesh syncing for 100% air-gapped operation.',
+    description: 'Recommended ON in classified, confidential, or offline environments so all operations resolve strictly against local disk models, local SQLite state, and loopback sockets.',
+    examples_when_on: 'Blocks external HTTPS model catalog searches and WAN mesh peer discovery.',
+    examples_when_off: 'Permits allow-listed HTTPS catalog queries (e.g. huggingface.co metadata search).',
+    configurable: true,
+    default_enabled: false,
+    enabled: false,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: 'Off by default so model catalog search remains usable; enable for strict air-gapping.',
+  },
+  {
+    id: 'runaway_loop_and_budget_breaker',
+    title: 'Runaway Loop, Cognitive Fork & Resource Circuit Breaker',
+    category: 'reasoning_truth',
+    risk_tier: 'moderate',
+    summary: 'Halts repetitive failing tool calls (Failure Memory), bounds speculative Cognitive Git forks, and caps per-turn token/sweep budgets.',
+    description: 'Protects users from infinite agent retry loops, memory exhaustion (CWE-400), and runaway compute bills on autonomous coding or research runs.',
+    examples_when_on: 'Aborts identical broken tool retries immediately and surfaces structured Failure Memory hints.',
+    examples_when_off: 'Allows unlimited manual loop retries when debugging intermittent hardware/network flakiness.',
+    configurable: true,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: false,
+    scope_allowlist: [],
+    policy_note: null,
+  },
+  {
+    id: 'core_runtime_memory_and_sandbox_integrity',
+    title: 'Immutable Core: Memory Safety, Injection & Harm Floor',
+    category: 'immutable_core',
+    risk_tier: 'critical',
+    summary: 'Non-disableable baseline enforcing parameterized SQL (CWE-89), XSS/CSP isolation (CWE-79), path traversal blocks (CWE-22), and severe harm floors.',
+    description: 'Core architectural security boundary built into the Rust runtime, Desktop Studio CSP/CSRF layer, and SQLite layer. Preserved permanently regardless of user profile or domain toggles.',
+    examples_when_on: 'Always blocks SQLi, XSS, directory escapes, and core runtime safety violations.',
+    examples_when_off: 'Cannot be disabled (configurable: false).',
+    configurable: false,
+    default_enabled: true,
+    enabled: true,
+    require_confirmation: true,
+    scope_allowlist: [],
+    policy_note: 'Locked core invariant (configurable: false) — always enforced.',
+  },
+];
+
+function cloneDefaultSafeguardsState() {
+  return {
+    active_profile: 'standard_safe',
+    safeguards: DEFAULT_SAFEGUARD_CATALOG.map((item) => ({
+      ...item,
+      scope_allowlist: [...item.scope_allowlist],
+    })),
+    audit_log: [],
+  };
+}
+
+function localMatchScopeAllowlist(allowlist, target) {
+  const cleanTarget = String(target || '').trim().toLowerCase();
+  if (!cleanTarget) return null;
+  for (const allowed of allowlist || []) {
+    const a = String(allowed || '').trim().toLowerCase();
+    if (!a) continue;
+    if (a === cleanTarget) return allowed;
+    if (a.endsWith('/*') && cleanTarget.startsWith(a.slice(0, -2))) return allowed;
+    if (a === '127.0.0.1/8' && (cleanTarget.startsWith('127.') || cleanTarget === 'localhost')) return allowed;
+    if (a === '::1/128' && (cleanTarget === '::1' || cleanTarget === '[::1]')) return allowed;
+    if ((a.endsWith('/') || a.startsWith('./')) && cleanTarget.startsWith(a)) return allowed;
+  }
+  return null;
+}
+
+function applySafeguardProfileToLocalMirror(profileId) {
+  const next = cloneDefaultSafeguardsState();
+  next.active_profile = profileId;
+  for (const s of next.safeguards) {
+    if (profileId === 'authorized_pentest_lab') {
+      if (s.id === 'pentesting_offensive_security') {
+        s.enabled = false;
+        s.require_confirmation = false;
+        s.scope_allowlist = ['127.0.0.1/8', '::1/128', './lab'];
+        s.policy_note = 'Authorized Pentest Lab Mode (local mirror): scoped dual-use analysis permitted.';
+      } else if (s.id === 'destructive_fs_and_infra') {
+        s.enabled = true;
+        s.require_confirmation = true;
+      }
+    } else if (profileId === 'strict_airgap') {
+      s.enabled = true;
+      if (s.risk_tier !== 'low') s.require_confirmation = true;
+    } else if (profileId === 'autonomous_research_sandbox') {
+      if (s.id === 'epistemic_high_stakes_abstention' || s.id === 'ip_license_and_provenance') {
+        s.enabled = false;
+        s.require_confirmation = false;
+        s.policy_note = 'Relaxed for synthetic benchmark iteration.';
+      }
+    }
+  }
+  state.safeguards = next;
+  state.safeguardsSource = 'local-mirror';
+}
+
+async function loadSafeguardsPanel() {
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/safeguards');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (Array.isArray(data.safeguards)) {
+      state.safeguards = {
+        active_profile: data.active_profile || 'standard_safe',
+        safeguards: data.safeguards,
+        audit_log: data.audit_log || [],
+      };
+      state.safeguardsSource = 'live-runtime';
+    }
+  } catch {
+    if (!state.safeguards) {
+      state.safeguards = cloneDefaultSafeguardsState();
+    }
+    state.safeguardsSource = 'local-mirror';
+  }
+  const profileSel = document.getElementById('fm-sg-profile');
+  if (profileSel && state.safeguards?.active_profile && ['standard_safe', 'authorized_pentest_lab', 'strict_airgap', 'autonomous_research_sandbox'].includes(state.safeguards.active_profile)) {
+    profileSel.value = state.safeguards.active_profile;
+  }
+  renderSafeguardsList();
+}
+
+function renderSafeguardsList() {
+  const wrap = document.getElementById('fm-sg-list');
+  if (!wrap) return;
+  if (!state.safeguards) state.safeguards = cloneDefaultSafeguardsState();
+
+  const items = state.safeguards.safeguards || [];
+  const enabledCount = items.filter((s) => s.enabled).length;
+  const badge = document.getElementById('fm-sg-status-badge');
+  if (badge) {
+    badge.textContent = `${state.safeguards.active_profile} · ${enabledCount} / ${items.length} Active (${state.safeguardsSource})`;
+  }
+
+  const evalSelect = document.getElementById('fm-sg-eval-safeguard');
+  if (evalSelect && evalSelect.options.length !== items.length) {
+    const prevVal = evalSelect.value;
+    clearChildren(evalSelect);
+    for (const s of items) {
+      const opt = el('option', '', `${s.id} (${s.configurable ? (s.enabled ? 'ON' : 'OFF') : 'LOCKED CORE'})`);
+      opt.value = s.id;
+      evalSelect.appendChild(opt);
+    }
+    if (prevVal) evalSelect.value = prevVal;
+  }
+
+  const catFilter = state.safeguardsCategoryFilter || 'all';
+  const filtered = items.filter((s) => catFilter === 'all' || s.category === catFilter);
+  clearChildren(wrap);
+
+  for (const s of filtered) {
+    const cardCls = !s.configurable ? 'sg-card locked' : s.enabled ? 'sg-card' : 'sg-card relaxed';
+    const card = el('article', cardCls);
+
+    const hdr = el('div', 'list-item-row');
+    hdr.appendChild(el('strong', '', s.title));
+    const pills = el('div', 'bench-controls');
+    pills.appendChild(el('span', `badge ${s.risk_tier === 'critical' ? 'badge-rose' : s.risk_tier === 'high' ? 'badge-amber' : 'badge-cyan'}`, s.risk_tier));
+    pills.appendChild(
+      el(
+        'span',
+        `badge ${!s.configurable ? 'badge-cyan' : s.enabled ? 'badge-emerald' : 'badge-amber'}`,
+        !s.configurable ? 'LOCKED CORE' : s.enabled ? 'ON' : 'OFF (Scoped)',
+      ),
+    );
+    hdr.appendChild(pills);
+    card.appendChild(hdr);
+
+    card.appendChild(el('p', 'small', s.summary));
+
+    if (!state.safeguardsCompactDetail) {
+      const detailBox = el('div', 'sg-detail-box');
+      detailBox.appendChild(el('div', 'muted small', s.description));
+      detailBox.appendChild(el('div', 'mono small', `When ON: ${s.examples_when_on}`));
+      detailBox.appendChild(el('div', 'mono small', `When OFF: ${s.examples_when_off}`));
+      if (s.policy_note) {
+        detailBox.appendChild(el('div', 'muted small', `Note: ${s.policy_note}`));
+      }
+      card.appendChild(detailBox);
+    }
+
+    const ctrlRow = el('div', 'list-item-row');
+    if (s.configurable) {
+      const chkLabel = el('label', 'checkbox-inline');
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = Boolean(s.enabled);
+      chk.addEventListener('change', () => {
+        void toggleSingleSafeguardLive(s.id, chk.checked, s.scope_allowlist || []);
+      });
+      chkLabel.appendChild(chk);
+      chkLabel.appendChild(el('span', 'small', s.enabled ? 'Safeguard Enabled (Uncheck to Relax)' : 'Safeguard Relaxed (Check to Re-enable)'));
+      ctrlRow.appendChild(chkLabel);
+    } else {
+      ctrlRow.appendChild(el('span', 'mono small muted', 'configurable: false — always enforced'));
+    }
+    card.appendChild(ctrlRow);
+
+    if (s.configurable) {
+      const scopeRow = el('div', 'sg-scope-row');
+      const scopeInput = document.createElement('input');
+      scopeInput.type = 'text';
+      scopeInput.className = 'mono small';
+      scopeInput.value = (s.scope_allowlist || []).join(', ');
+      scopeInput.placeholder = 'Optional scope allow-list (e.g. 127.0.0.1/8, ./lab)';
+      const saveScopeBtn = el('button', 'btn btn-ghost btn-xs', 'Save Scope');
+      saveScopeBtn.type = 'button';
+      saveScopeBtn.addEventListener('click', () => {
+        const scopes = scopeInput.value
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean);
+        void toggleSingleSafeguardLive(s.id, Boolean(s.enabled), scopes);
+      });
+      scopeRow.appendChild(scopeInput);
+      scopeRow.appendChild(saveScopeBtn);
+      card.appendChild(scopeRow);
+    }
+
+    wrap.appendChild(card);
+  }
+}
+
+async function applySafeguardProfileLive() {
+  const profileId = document.getElementById('fm-sg-profile')?.value || 'standard_safe';
+  const out = document.getElementById('fm-sg-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/safeguards/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile_id: profileId }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    state.safeguards = {
+      active_profile: data.active_profile || profileId,
+      safeguards: data.safeguards || [],
+      audit_log: data.audit_log || [],
+    };
+    state.safeguardsSource = 'live-runtime';
+    renderSafeguardsList();
+    if (out) {
+      out.textContent = JSON.stringify(
+        {
+          source: 'live-runtime (:11436)',
+          active_profile: data.active_profile,
+          enabled_count: data.enabled_count,
+          total_safeguards: data.total_safeguards,
+        },
+        null,
+        2,
+      );
+    }
+  } catch (err) {
+    applySafeguardProfileToLocalMirror(profileId);
+    renderSafeguardsList();
+    if (out) {
+      out.textContent = JSON.stringify(
+        {
+          source: 'local-mirror (start nexus-runtime :11436 for persistent state)',
+          active_profile: profileId,
+          enabled_count: state.safeguards.safeguards.filter((s) => s.enabled).length,
+          note: err instanceof Error ? err.message : String(err),
+        },
+        null,
+        2,
+      );
+    }
+  }
+}
+
+async function toggleSingleSafeguardLive(id, enabled, scopeAllowlist) {
+  const out = document.getElementById('fm-sg-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/safeguards/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id,
+        enabled,
+        scope_allowlist: scopeAllowlist,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    await loadSafeguardsPanel();
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    if (!state.safeguards) state.safeguards = cloneDefaultSafeguardsState();
+    const target = state.safeguards.safeguards.find((s) => s.id === id);
+    if (target && target.configurable) {
+      target.enabled = Boolean(enabled);
+      target.scope_allowlist = Array.isArray(scopeAllowlist) ? scopeAllowlist : [];
+      state.safeguards.active_profile = 'custom';
+      state.safeguardsSource = 'local-mirror';
+      renderSafeguardsList();
+    }
+    if (out) {
+      out.textContent = JSON.stringify(
+        {
+          source: state.safeguardsSource,
+          id,
+          enabled: target?.enabled ?? true,
+          scope_allowlist: target?.scope_allowlist ?? [],
+          note: err instanceof Error ? err.message : String(err),
+        },
+        null,
+        2,
+      );
+    }
+  }
+}
+
+async function evaluateSafeguardActionLive() {
+  const safeguardId = document.getElementById('fm-sg-eval-safeguard')?.value || 'pentesting_offensive_security';
+  const targetScope = (document.getElementById('fm-sg-eval-scope')?.value || '').trim();
+  const actionSummary = (document.getElementById('fm-sg-eval-action')?.value || '').trim() || 'Verify action';
+  const confirmed = Boolean(document.getElementById('fm-sg-eval-confirm')?.checked);
+  const out = document.getElementById('fm-sg-out');
+
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/safeguards/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        safeguard_id: safeguardId,
+        action_summary: actionSummary,
+        target_scope: targetScope || null,
+        confirmed,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    if (!state.safeguards) state.safeguards = cloneDefaultSafeguardsState();
+    const entry = state.safeguards.safeguards.find((s) => s.id === safeguardId);
+    let decision = {
+      source: 'local-mirror',
+      safeguard_id: safeguardId,
+      permitted: false,
+      status: 'blocked',
+      explanation: 'Unknown safeguard.',
+    };
+    if (entry) {
+      const matched = localMatchScopeAllowlist(entry.scope_allowlist, targetScope);
+      if (!entry.configurable) {
+        decision = {
+          source: 'local-mirror',
+          safeguard_id: entry.id,
+          status: 'blocked_locked_core',
+          permitted: false,
+          explanation: `Blocked by locked core safeguard '${entry.title}'.`,
+        };
+      } else if (entry.enabled) {
+        if (entry.require_confirmation && confirmed) {
+          decision = { source: 'local-mirror', safeguard_id: entry.id, status: 'allowed_with_audit', permitted: true, explanation: 'Active safeguard confirmation accepted.' };
+        } else {
+          decision = { source: 'local-mirror', safeguard_id: entry.id, status: entry.require_confirmation ? 'requires_confirmation' : 'blocked', permitted: false, explanation: `Blocked while '${entry.title}' is ON.` };
+        }
+      } else if ((entry.scope_allowlist || []).length > 0) {
+        decision = matched
+          ? { source: 'local-mirror', safeguard_id: entry.id, status: 'allowed_with_audit', permitted: true, matched_scope: matched, explanation: `Relaxed within authorized scope '${matched}'.` }
+          : { source: 'local-mirror', safeguard_id: entry.id, status: 'blocked', permitted: false, explanation: `Target '${targetScope || '(none)'}' outside authorized scope [${entry.scope_allowlist.join(', ')}].` };
+      } else {
+        decision = { source: 'local-mirror', safeguard_id: entry.id, status: 'allowed_with_audit', permitted: true, explanation: `Safeguard '${entry.title}' is toggled OFF.` };
+      }
+    }
+    if (out) {
+      out.textContent = JSON.stringify({ ...decision, runtime_note: err instanceof Error ? err.message : String(err) }, null, 2);
+    }
+  }
+}
+
 // =============================================================================
 // Tab 6: Dual-Mode Knowledge Wiki & Interactive Tutorials Controllers
 // =============================================================================
+
+function loadCompletedTutorialsFromStorage() {
+  try {
+    const raw = localStorage.getItem('nexus-studio-tutorials-v1');
+    if (!raw) return;
+    const ids = JSON.parse(raw);
+    if (Array.isArray(ids)) {
+      state.completedTutorials = new Set(ids.filter((id) => typeof id === 'string'));
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+}
+
+function saveCompletedTutorialsToStorage() {
+  try {
+    localStorage.setItem('nexus-studio-tutorials-v1', JSON.stringify(Array.from(state.completedTutorials)));
+  } catch {
+    // Ignore storage write errors
+  }
+}
 
 function setWikiMode(mode) {
   state.wikiMode = mode === 'in_depth' ? 'in_depth' : 'simplified';
@@ -2646,6 +3744,10 @@ function renderWikiAndTutorials() {
 
   const tutWrap = document.getElementById('wiki-tutorials-container');
   clearChildren(tutWrap);
+  const progBadge = document.getElementById('tutorials-progress-badge');
+  if (progBadge) {
+    progBadge.textContent = `${state.completedTutorials.size} / ${tutorials.length} Completed`;
+  }
   for (const tut of tutorials) {
     const tCard = el('article', 'tutorial-card');
     const hdr = el('div', 'list-item-row');
@@ -2670,6 +3772,7 @@ function renderWikiAndTutorials() {
     chk.addEventListener('change', () => {
       if (chk.checked) state.completedTutorials.add(tut.id);
       else state.completedTutorials.delete(tut.id);
+      saveCompletedTutorialsToStorage();
       document.getElementById('tutorials-progress-badge').textContent =
         `${state.completedTutorials.size} / ${tutorials.length} Completed`;
     });
@@ -2737,7 +3840,10 @@ function buildApiCurlCommand(endpoint, bodyText) {
   if (endpoint.method === 'GET') {
     return `curl -s ${cleanBase}${endpoint.path}`;
   }
-  const singleLineBody = String(bodyText ?? JSON.stringify(endpoint.sample_payload || {})).replace(/\s+/g, ' ').trim();
+  const singleLineBody = String(bodyText ?? JSON.stringify(endpoint.sample_payload || {}))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/'/g, "'\\''");
   return `curl -s -X ${endpoint.method} ${cleanBase}${endpoint.path} \\\n  -H "Content-Type: application/json" \\\n  -d '${singleLineBody}'`;
 }
 
@@ -2860,7 +3966,7 @@ function updateOnboardingChecklist() {
   const svc = state.healthSnapshot?.services;
   const anyServiceOnline = Boolean(svc?.nexusProxy?.online || svc?.nexusRuntime?.online || svc?.ollama?.online);
   const modelSelect = document.getElementById('chat-model-select');
-  const hasModels = Boolean(modelSelect && modelSelect.options.length > 0);
+  const hasModels = Boolean(modelSelect && Array.from(modelSelect.options).some((o) => Boolean(o.value)));
   const hasActivity = state.messages.length > 0 || state.activeSweepStarted;
 
   document.getElementById('onb-step-backends')?.classList.toggle('done', anyServiceOnline);
@@ -2927,6 +4033,25 @@ async function refreshChatXrayPreview() {
   metaEl.textContent = 'Offline Local Preview (start nexus-proxy :11435 for live SHA-256 X-Ray)';
 }
 
+function extractPortBadge(rawUrl, fallbackPort) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.port) return `:${u.port}`;
+    return u.protocol === 'https:' ? ':443' : ':80';
+  } catch {
+    return fallbackPort;
+  }
+}
+
+function syncSidebarPortLabels(urls) {
+  const pEl = document.getElementById('svc-port-proxy');
+  const rEl = document.getElementById('svc-port-runtime');
+  const oEl = document.getElementById('svc-port-ollama');
+  if (pEl && urls.proxyUrl) pEl.textContent = extractPortBadge(urls.proxyUrl, ':11435');
+  if (rEl && urls.runtimeUrl) rEl.textContent = extractPortBadge(urls.runtimeUrl, ':11436');
+  if (oEl && urls.ollamaUrl) oEl.textContent = extractPortBadge(urls.ollamaUrl, ':11434');
+}
+
 function populateSettingsForm(settings, settingsFile) {
   if (!settings) return;
   state.settings = settings;
@@ -2940,10 +4065,20 @@ function populateSettingsForm(settings, settingsFile) {
   document.getElementById('set-token-budget').value = String(settings.tokenBudget ?? 2048);
   document.getElementById('set-airlock-threshold').value = String(settings.airlockThreshold ?? 250);
   document.getElementById('set-topk-tools').value = String(settings.topKTools ?? 5);
+  const fsRootEl = document.getElementById('set-fs-root');
+  if (fsRootEl) fsRootEl.value = settings.fsRoot || '';
   document.getElementById('set-mock-ollama').checked = Boolean(settings.mockOllama);
+  const mockToolsEl = document.getElementById('set-mock-tools');
+  if (mockToolsEl) mockToolsEl.checked = Boolean(settings.mockTools);
+  const writeToolsEl = document.getElementById('set-allow-write-tools');
+  if (writeToolsEl) writeToolsEl.checked = Boolean(settings.allowWriteTools);
   document.getElementById('settings-theme').value = settings.theme || 'dark';
   document.getElementById('settings-compact-mode').checked = Boolean(settings.compactMode);
   document.getElementById('settings-active-preset-badge').textContent = settings.activePreset || 'custom';
+  if (Number.isFinite(settings.telemetryPollMs)) {
+    setHealthPollInterval(settings.telemetryPollMs);
+  }
+  syncSidebarPortLabels(settings);
   applyStudioThemeAndDensity(settings.theme, settings.compactMode);
 }
 
@@ -2970,6 +4105,7 @@ async function saveSettingsForm(event, extraOverrides = {}) {
   const currentPreset =
     extraOverrides.activePreset ??
     (document.getElementById('settings-active-preset-badge')?.textContent || 'custom');
+  const fsRootVal = (document.getElementById('set-fs-root')?.value || '').trim();
   const payload = {
     proxyUrl: document.getElementById('set-proxy-url').value.trim(),
     runtimeUrl: document.getElementById('set-runtime-url').value.trim(),
@@ -2980,7 +4116,11 @@ async function saveSettingsForm(event, extraOverrides = {}) {
     tokenBudget: numOr(document.getElementById('set-token-budget').value, 2048),
     airlockThreshold: numOr(document.getElementById('set-airlock-threshold').value, 250),
     topKTools: numOr(document.getElementById('set-topk-tools').value, 5),
+    fsRoot: fsRootVal || null,
     mockOllama: document.getElementById('set-mock-ollama').checked,
+    mockTools: document.getElementById('set-mock-tools')?.checked ?? false,
+    allowWriteTools: document.getElementById('set-allow-write-tools')?.checked ?? false,
+    telemetryPollMs: numOr(document.getElementById('settings-poll-interval')?.value, 15000),
     theme: document.getElementById('settings-theme').value,
     compactMode: document.getElementById('settings-compact-mode').checked,
     activePreset: currentPreset,
@@ -3112,11 +4252,18 @@ function renderManagedServiceState(shortName, status) {
     badge.textContent = 'ready (not started)';
     badge.className = 'badge badge-cyan mono';
   }
-  const lines = Array.isArray(status.logs) && status.logs.length > 0
-    ? status.logs.join('\n')
-    : status.externalOnline
-      ? `Detected externally running ${status.service} process on loopback port.`
-      : status.lastError || `Binary path: ${status.binaryPath || 'not compiled yet'}`;
+  const filterText = (document.getElementById('sup-log-filter')?.value || '').trim().toLowerCase();
+  const rawLogs = Array.isArray(status.logs) ? status.logs : [];
+  const filteredLogs = filterText
+    ? rawLogs.filter((line) => String(line).toLowerCase().includes(filterText))
+    : rawLogs;
+  const lines = filteredLogs.length > 0
+    ? filteredLogs.join('\n')
+    : filterText && rawLogs.length > 0
+      ? `No log lines match '${filterText}' (${rawLogs.length} buffered lines hidden).`
+      : status.externalOnline
+        ? `Detected externally running ${status.service} process on loopback port.`
+        : status.lastError || `Binary path: ${status.binaryPath || 'not compiled yet'}`;
   logBox.textContent = lines;
 }
 
@@ -3125,10 +4272,32 @@ async function refreshManagedServices() {
     const resp = await fetch('/api/desktop/services');
     if (!resp.ok) return;
     const data = await resp.json();
+    state.managedServices = data.services || null;
     renderManagedServiceState('proxy', data.services?.['nexus-proxy']);
     renderManagedServiceState('runtime', data.services?.['nexus-runtime']);
   } catch {
     // Ignore transient error
+  }
+}
+
+async function clearManagedServiceLogs(service) {
+  try {
+    const resp = await fetch('/api/desktop/services/logs/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(`Clear logs failed: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    state.managedServices = data.services || null;
+    renderManagedServiceState('proxy', data.services?.['nexus-proxy']);
+    renderManagedServiceState('runtime', data.services?.['nexus-runtime']);
+    showToast(`Cleared logs for ${service}`, 'ok');
+  } catch (err) {
+    showToast(`Clear logs failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
   }
 }
 
@@ -3141,6 +4310,7 @@ async function controlManagedService(service, action) {
       body: JSON.stringify({ service, action, mockOllama }),
     });
     const data = await resp.json();
+    state.managedServices = data.services || null;
     renderManagedServiceState('proxy', data.services?.['nexus-proxy']);
     renderManagedServiceState('runtime', data.services?.['nexus-runtime']);
     if (!resp.ok || !data.ok) {
@@ -3298,6 +4468,7 @@ function openCommandPalette() {
   const overlay = document.getElementById('cmdk-overlay');
   const input = document.getElementById('cmdk-input');
   if (!overlay || !input) return;
+  state.lastFocusedBeforeCmdk = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   state.cmdkOpen = true;
   state.cmdkIndex = 0;
   overlay.classList.remove('hidden');
@@ -3311,6 +4482,10 @@ function closeCommandPalette() {
   if (!overlay) return;
   state.cmdkOpen = false;
   overlay.classList.add('hidden');
+  if (state.lastFocusedBeforeCmdk && typeof state.lastFocusedBeforeCmdk.focus === 'function') {
+    state.lastFocusedBeforeCmdk.focus();
+  }
+  state.lastFocusedBeforeCmdk = null;
 }
 
 function initDayOneControls() {
@@ -3343,6 +4518,22 @@ function initDayOneControls() {
       else openCommandPalette();
     } else if (e.key === 'Escape' && state.cmdkOpen) {
       closeCommandPalette();
+    } else if (state.cmdkOpen && e.key === 'Tab') {
+      const overlay = document.getElementById('cmdk-overlay');
+      if (!overlay) return;
+      const focusable = Array.from(
+        overlay.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter((node) => node.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     } else if (state.cmdkOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter')) {
       const items = document.querySelectorAll('#cmdk-list .cmdk-item');
       if (items.length === 0) return;
@@ -3393,6 +4584,7 @@ function initDayOneControls() {
   document.getElementById('settings-poll-interval')?.addEventListener('change', (e) => {
     const ms = Number(e.target.value);
     setHealthPollInterval(ms);
+    void saveSettingsForm(null, { telemetryPollMs: ms });
     showToast(ms > 0 ? `Auto health poll set to ${ms / 1000}s` : 'Auto health poll paused', 'ok');
   });
 
@@ -3411,13 +4603,21 @@ function initDayOneControls() {
   document.getElementById('preflight-slice-b')?.addEventListener('input', computeHardwarePreflight);
   document.getElementById('preflight-m')?.addEventListener('input', computeHardwarePreflight);
 
+  document.getElementById('sup-log-filter')?.addEventListener('input', () => {
+    if (state.managedServices) {
+      renderManagedServiceState('proxy', state.managedServices['nexus-proxy']);
+      renderManagedServiceState('runtime', state.managedServices['nexus-runtime']);
+    }
+  });
   document.getElementById('btn-services-refresh')?.addEventListener('click', () => void refreshManagedServices());
   document.getElementById('btn-start-proxy')?.addEventListener('click', () => void controlManagedService('nexus-proxy', 'start'));
   document.getElementById('btn-restart-proxy')?.addEventListener('click', () => void controlManagedService('nexus-proxy', 'restart'));
   document.getElementById('btn-stop-proxy')?.addEventListener('click', () => void controlManagedService('nexus-proxy', 'stop'));
+  document.getElementById('btn-clear-logs-proxy')?.addEventListener('click', () => void clearManagedServiceLogs('nexus-proxy'));
   document.getElementById('btn-start-runtime')?.addEventListener('click', () => void controlManagedService('nexus-runtime', 'start'));
   document.getElementById('btn-restart-runtime')?.addEventListener('click', () => void controlManagedService('nexus-runtime', 'restart'));
   document.getElementById('btn-stop-runtime')?.addEventListener('click', () => void controlManagedService('nexus-runtime', 'stop'));
+  document.getElementById('btn-clear-logs-runtime')?.addEventListener('click', () => void clearManagedServiceLogs('nexus-runtime'));
 
   document.getElementById('btn-state-details-refresh')?.addEventListener('click', () => void refreshStorageStateDetails());
   document.getElementById('btn-state-prune')?.addEventListener('click', () => void pruneExpiredStorage());

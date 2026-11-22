@@ -512,19 +512,27 @@ pub fn execute_cell_major_swiglu(
         return Err(Error::Format("No Micro-Cells provided".into()));
     }
     let d_model = cells[0].d_model as usize;
-    if input.len() != d_model {
+    if d_model == 0 || input.len() != d_model {
         return Err(Error::Format(format!(
             "Input length {} does not match cell d_model {}",
             input.len(),
             d_model
         )));
     }
+    let groups_per_row = d_model.div_ceil(CELL_MAJOR_GROUP_SIZE);
+    let packed_row_bytes = d_model.div_ceil(4);
 
     let mut output = vec![0.0f32; d_model];
     for &cell_idx in active_cell_indices {
         let cell = cells
             .get(cell_idx)
             .ok_or_else(|| Error::Format(format!("Cell index {cell_idx} out of bounds")))?;
+        if cell.d_model as usize != d_model || cell.neuron_count == 0 {
+            return Err(Error::Format(format!(
+                "Micro-Cell {} invalid dimensions ({}x{})",
+                cell.cell_id, cell.d_model, cell.neuron_count
+            )));
+        }
         if !cell.verify_integrity() {
             // CAP-027: Corrupt-page fault tolerance — refuse tampered cell
             return Err(Error::Format(format!(
@@ -533,6 +541,24 @@ pub fn execute_cell_major_swiglu(
             )));
         }
         let n_count = cell.neuron_count as usize;
+        let req_scales = n_count
+            .checked_mul(groups_per_row)
+            .ok_or_else(|| Error::Format("Cell scale size overflow".into()))?;
+        let req_packed = n_count
+            .checked_mul(packed_row_bytes)
+            .ok_or_else(|| Error::Format("Cell packed size overflow".into()))?;
+        if cell.gate_scales.len() < req_scales
+            || cell.gate_packed.len() < req_packed
+            || cell.up_scales.len() < req_scales
+            || cell.up_packed.len() < req_packed
+            || cell.down_scales.len() < req_scales
+            || cell.down_transposed_packed.len() < req_packed
+        {
+            return Err(Error::Format(format!(
+                "Micro-Cell {} weight/scale buffers shorter than declared shape",
+                cell.cell_id
+            )));
+        }
         let mut gate_act = vec![0.0f32; n_count];
         let mut up_act = vec![0.0f32; n_count];
 
@@ -540,8 +566,8 @@ pub fn execute_cell_major_swiglu(
             n_count,
             d_model,
             CELL_MAJOR_GROUP_SIZE,
-            &cell.gate_scales,
-            &cell.gate_packed,
+            &cell.gate_scales[..req_scales],
+            &cell.gate_packed[..req_packed],
             input,
             &mut gate_act,
         )?;
@@ -549,8 +575,8 @@ pub fn execute_cell_major_swiglu(
             n_count,
             d_model,
             CELL_MAJOR_GROUP_SIZE,
-            &cell.up_scales,
-            &cell.up_packed,
+            &cell.up_scales[..req_scales],
+            &cell.up_packed[..req_packed],
             input,
             &mut up_act,
         )?;
@@ -931,6 +957,7 @@ impl NxmV2Container {
         let mut global_merkle_root = [0u8; 32];
         global_merkle_root.copy_from_slice(&bytes[16..48]);
 
+        let mut intervals: Vec<(usize, usize)> = Vec::with_capacity(8);
         let mut slices: Vec<Vec<u8>> = Vec::with_capacity(8);
         for i in 0..8 {
             let base = 48 + i * 16;
@@ -938,16 +965,31 @@ impl NxmV2Container {
             let mut lb = [0u8; 8];
             ob.copy_from_slice(&bytes[base..base + 8]);
             lb.copy_from_slice(&bytes[base + 8..base + 16]);
-            let off = u64::from_le_bytes(ob) as usize;
-            let len = u64::from_le_bytes(lb) as usize;
-            if off % SAFETENSORS_NX_PAGE_ALIGNMENT != 0
-                || off.checked_add(len).map_or(true, |end| end > bytes.len())
+            let off = usize::try_from(u64::from_le_bytes(ob))
+                .map_err(|_| Error::Format(format!(".nxm v2 segment #{i} offset overflow")))?;
+            let len = usize::try_from(u64::from_le_bytes(lb))
+                .map_err(|_| Error::Format(format!(".nxm v2 segment #{i} length overflow")))?;
+            let end = off
+                .checked_add(len)
+                .ok_or_else(|| Error::Format(format!(".nxm v2 segment #{i} end overflow")))?;
+            if off < SAFETENSORS_NX_PAGE_ALIGNMENT
+                || off % SAFETENSORS_NX_PAGE_ALIGNMENT != 0
+                || end > bytes.len()
             {
                 return Err(Error::Format(format!(
                     "Invalid or unaligned .nxm v2 segment #{i} bounds"
                 )));
             }
-            slices.push(bytes[off..off + len].to_vec());
+            if len > 0 {
+                intervals.push((off, end));
+            }
+            slices.push(bytes[off..end].to_vec());
+        }
+        intervals.sort_unstable();
+        for pair in intervals.windows(2) {
+            if pair[1].0 < pair[0].1 {
+                return Err(Error::Format("Overlapping .nxm v2 segment ranges".into()));
+            }
         }
 
         Ok(Self {
@@ -979,15 +1021,30 @@ pub fn execute_matryoshka_fractional_cell(
     fraction: f32,
 ) -> Result<Vec<f32>> {
     let d_model = cell.d_model as usize;
-    if input.len() != d_model {
-        return Err(Error::Format("Matryoshka input length mismatch".into()));
+    let n_count = cell.neuron_count as usize;
+    if d_model == 0 || n_count == 0 || input.len() != d_model {
+        return Err(Error::Format("Matryoshka invalid cell dimensions or input length mismatch".into()));
     }
-    let clamped = fraction.clamp(0.1, 1.0);
-    let active_neurons = ((cell.neuron_count as f32 * clamped).ceil() as usize)
-        .clamp(1, cell.neuron_count as usize);
+    let clamped = if fraction.is_finite() { fraction.clamp(0.1, 1.0) } else { 1.0 };
+    let active_neurons = ((n_count as f32 * clamped).ceil() as usize).clamp(1, n_count);
 
     let groups_per_row = d_model.div_ceil(CELL_MAJOR_GROUP_SIZE);
     let packed_row_bytes = d_model.div_ceil(4);
+    let req_scales = active_neurons
+        .checked_mul(groups_per_row)
+        .ok_or_else(|| Error::Format("Matryoshka scale size overflow".into()))?;
+    let req_packed = active_neurons
+        .checked_mul(packed_row_bytes)
+        .ok_or_else(|| Error::Format("Matryoshka packed size overflow".into()))?;
+    if cell.gate_scales.len() < req_scales
+        || cell.gate_packed.len() < req_packed
+        || cell.up_scales.len() < req_scales
+        || cell.up_packed.len() < req_packed
+        || cell.down_scales.len() < req_scales
+        || cell.down_transposed_packed.len() < req_packed
+    {
+        return Err(Error::Format("Matryoshka cell weight/scale buffer shorter than declared shape".into()));
+    }
 
     let mut gate_act = vec![0.0f32; active_neurons];
     let mut up_act = vec![0.0f32; active_neurons];
@@ -996,8 +1053,8 @@ pub fn execute_matryoshka_fractional_cell(
         active_neurons,
         d_model,
         CELL_MAJOR_GROUP_SIZE,
-        &cell.gate_scales[..active_neurons * groups_per_row],
-        &cell.gate_packed[..active_neurons * packed_row_bytes],
+        &cell.gate_scales[..req_scales],
+        &cell.gate_packed[..req_packed],
         input,
         &mut gate_act,
     )?;
@@ -1005,8 +1062,8 @@ pub fn execute_matryoshka_fractional_cell(
         active_neurons,
         d_model,
         CELL_MAJOR_GROUP_SIZE,
-        &cell.up_scales[..active_neurons * groups_per_row],
-        &cell.up_packed[..active_neurons * packed_row_bytes],
+        &cell.up_scales[..req_scales],
+        &cell.up_packed[..req_packed],
         input,
         &mut up_act,
     )?;
@@ -1078,17 +1135,23 @@ pub fn pack_zbs_sparse_ternary(ternary_weights: &[i8]) -> ZbsSparseTernaryBlock 
 
 /// Decompresses `ZBS` sparse-ternary blocks using hardware trailing-zero bit scanning (`CAP-102`).
 pub fn unpack_zbs_sparse_ternary(block: &ZbsSparseTernaryBlock) -> Vec<i8> {
-    let mut out = vec![0i8; block.num_weights];
+    let bounded_len = block
+        .num_weights
+        .min(block.occupancy_bitmasks.len().saturating_mul(64));
+    let mut out = vec![0i8; bounded_len];
     let mut sign_cursor = 0usize;
 
-    for (chunk_idx, &mask_orig) in block.occupancy_bitmasks.iter().enumerate() {
+    'outer: for (chunk_idx, &mask_orig) in block.occupancy_bitmasks.iter().enumerate() {
         let mut mask = mask_orig;
-        let base = chunk_idx * 64;
+        let base = chunk_idx.saturating_mul(64);
         while mask != 0 {
             let bit = mask.trailing_zeros() as usize;
-            let idx = base + bit;
-            if idx < block.num_weights {
-                let is_pos = (block.packed_sign_bits[sign_cursor >> 3] >> (sign_cursor & 7)) & 1 == 1;
+            let idx = base.saturating_add(bit);
+            if idx < out.len() {
+                let Some(&sign_byte) = block.packed_sign_bits.get(sign_cursor >> 3) else {
+                    break 'outer;
+                };
+                let is_pos = (sign_byte >> (sign_cursor & 7)) & 1 == 1;
                 out[idx] = if is_pos { 1 } else { -1 };
             }
             sign_cursor += 1;

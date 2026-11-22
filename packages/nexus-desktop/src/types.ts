@@ -38,6 +38,8 @@ export interface DesktopServerOptions {
   repoRoot?: string;
   /** Upstream request timeout in milliseconds for non-streaming probes (default: `3000`). */
   probeTimeoutMs?: number;
+  /** Maximum execution timeout in milliseconds for model compilation subprocesses (default: `600000`). */
+  convertTimeoutMs?: number;
   /** Maximum accepted request payload size in bytes (default: `16 MiB` for vision images). */
   maxBodyBytes?: number;
   /** Directory where Studio persists validated loopback configuration settings (default: `~/.nexus-studio`). */
@@ -55,6 +57,7 @@ export interface ResolvedDesktopConfig {
   publicDir: string;
   repoRoot: string;
   probeTimeoutMs: number;
+  convertTimeoutMs: number;
   maxBodyBytes: number;
   dataDir: string;
   settingsFile: string;
@@ -239,6 +242,10 @@ export interface DesktopSettings {
   airlockThreshold: number;
   topKTools: number;
   mockOllama: boolean;
+  mockTools: boolean;
+  fsRoot: string | null;
+  allowWriteTools: boolean;
+  telemetryPollMs: number;
   theme: StudioTheme;
   compactMode: boolean;
   activePreset: ProfilePresetName;

@@ -47,10 +47,22 @@ const REDACTION_RULES: RedactionRule[] = [
     pattern: /\b(?:sk-[a-zA-Z0-9_\-]{8,}|sk-ant-[a-zA-Z0-9_\-]{8,}|sk-live-[a-zA-Z0-9_\-]{8,})\b/gi,
     replacement: '[REDACTED_API_KEY]',
   },
-  // SECURITY: Redact GitHub tokens (ghp_..., gho_..., etc.)
+  // SECURITY: Redact URL userinfo credentials (https://user:pass@host) (CWE-532)
+  {
+    name: 'UrlUserinfoCredentials',
+    pattern: /(https?:\/\/)([^:@/\s]+):([^@/\s]+)@/gi,
+    replacement: '$1[REDACTED]:[REDACTED]@',
+  },
+  // SECURITY: Redact GitHub tokens (ghp_..., github_pat_..., etc.)
   {
     name: 'GitHubToken',
-    pattern: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{10,}\b/gi,
+    pattern: /\b(?:gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})\b/gi,
+    replacement: '[REDACTED_TOKEN]',
+  },
+  // SECURITY: Redact Slack tokens (xoxb-, xoxp-, xoxa-, xoxr-, xoxs-)
+  {
+    name: 'SlackToken',
+    pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g,
     replacement: '[REDACTED_TOKEN]',
   },
   // SECURITY: Redact AWS access keys (CWE-532)
@@ -59,10 +71,10 @@ const REDACTION_RULES: RedactionRule[] = [
     pattern: /\bAKIA[0-9A-Z]{16}\b/g,
     replacement: '[REDACTED_AWS_KEY]',
   },
-  // SECURITY: Redact password / secret / token in unquoted key=val pairs
+  // SECURITY: Redact password / secret / token in unquoted key=val pairs or query params
   {
     name: 'UnquotedKeyValueSecret',
-    pattern: /\b([a-zA-Z0-9_]*(?:password|passwd|secret|token|api[_-]?key))\s*=\s*([^\s,;]+)/gi,
+    pattern: /\b([a-zA-Z0-9_]*(?:password|passwd|secret|token|api[_-]?key))\s*=\s*([^\s,;&#]+)/gi,
     replacement: '$1=[REDACTED_SECRET]',
   },
   // SECURITY: Redact password fields in key-value pairs or JSON (CWE-532)

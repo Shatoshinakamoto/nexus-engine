@@ -129,6 +129,7 @@ export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): P
   let redundantNexusCalls = 0;
   let readonlyCallsCount = 0;
   let readonlyHitsCount = 0;
+  let avgSchemaNexus = 0;
 
   // ---------------------------------------------------------------------------
   // TASK 1: Large File Inspection & Airlock Extraction
@@ -138,6 +139,7 @@ export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): P
     const routed = store.routeTools('read file from disk filesystem', 2);
     const nexusToolEngrams = routed.map((s) => `[TOOL ${s.card.id}] ${s.card.compact_signature} - ${s.card.one_line_purpose}`).join('\n');
     const nexusSchemaTokens1 = estimateTokens(nexusToolEngrams);
+    avgSchemaNexus = nexusSchemaTokens1;
 
     stepDetails.push({
       step: '1.1: Route File Tool',
@@ -169,6 +171,7 @@ export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): P
     ).join('\n\n');
 
     const filePayloadBytes = Buffer.from(largeFileContent, 'utf8');
+    const actualLineCount = largeFileContent.split('\n').length;
     const rawFileTokens = estimateTokens(largeFileContent);
     airlockOriginalTokens += rawFileTokens;
 
@@ -183,12 +186,17 @@ export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): P
       args_hash: 'hash_read_file',
       raw_payload: filePayloadBytes,
       byte_size: filePayloadBytes.length,
-      structure_map: JSON.stringify({ kind: 'typescript', lines: 700, byte_size: filePayloadBytes.length }),
+      structure_map: JSON.stringify({ kind: 'typescript', lines: actualLineCount, byte_size: filePayloadBytes.length }),
       created_at: Date.now(),
       ttl: null,
     });
+    const storedArtifact = store.getArtifact(artifactId);
+    if (!storedArtifact) {
+      throw new Error(`Airlock roundtrip failed: missing persisted artifact ${artifactId}`);
+    }
+    const storedText = Buffer.from(storedArtifact.raw_payload).toString('utf8');
 
-    const conceptMap = `[AIRLOCK artifact_id=${artifactId} bytes=${filePayloadBytes.length} lines=700 functions=350] Use artifact.query(artifact_id, query) to inspect slices.`;
+    const conceptMap = `[AIRLOCK artifact_id=${artifactId} bytes=${filePayloadBytes.length} lines=${actualLineCount} functions=350] Use artifact.query(artifact_id, query) to inspect slices.`;
     const conceptMapTokens = estimateTokens(conceptMap);
     airlockCompressedTokens += conceptMapTokens;
 
@@ -216,9 +224,8 @@ export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): P
       },
     });
 
-    // Step 1.3: Slice Query via artifact.query
-    const sliceQuery = `artifact.query("${artifactId}", "lines:1-15")`;
-    const sliceOutput = largeFileContent.split('\n').slice(0, 15).join('\n');
+    // Step 1.3: Slice Query via artifact.query on persisted SQLite payload
+    const sliceOutput = storedText.split('\n').slice(0, 15).join('\n');
     const sliceTokens = estimateTokens(sliceOutput);
 
     stepDetails.push({
@@ -385,9 +392,8 @@ export async function runComparativeBenchmark(mode: 'mock' | 'live' = 'mock'): P
   const nexusTotalPrompt = stepDetails.reduce((acc, s) => acc + s.nexus_ct.prompt_tokens, 0);
   const totalPromptReduction = ((vanillaTotalPrompt - nexusTotalPrompt) / vanillaTotalPrompt) * 100;
 
-  // Average schema tokens per turn
+  // Average schema tokens per turn computed from routed ToolCard engrams above
   const avgSchemaVanilla = vanillaSchemaTokensPerTurn;
-  const avgSchemaNexus = 65; // ~2 top-k ToolCards per turn
   const schemaTokenReductionPct = ((avgSchemaVanilla - avgSchemaNexus) / avgSchemaVanilla) * 100;
 
   // Airlock payload reduction

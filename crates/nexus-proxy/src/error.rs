@@ -79,7 +79,7 @@ impl IntoResponse for ProxyError {
             ProxyError::PermissionDenied(msg) => (StatusCode::FORBIDDEN, msg.clone()),
             ProxyError::NotImplemented(msg) => (StatusCode::NOT_IMPLEMENTED, msg.clone()),
             ProxyError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
-            ProxyError::BlockedByFailureMemory(msg) => (StatusCode::OK, msg.clone()),
+            ProxyError::BlockedByFailureMemory(msg) => (StatusCode::CONFLICT, msg.clone()),
             ProxyError::Upstream(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
             ProxyError::Store(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
             ProxyError::Airlock(err) => (StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),

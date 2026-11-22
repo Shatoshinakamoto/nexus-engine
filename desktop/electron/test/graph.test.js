@@ -172,3 +172,24 @@ test('disconnect removes exactly one edge', () => {
   assert.equal(trimmed.edges.length, 2);
   assert.throws(() => disconnect(trimmed, edge.id), /Unknown edge/);
 });
+
+test('unlinkNode removes all edges incident to a node, nextEdgeId stays monotonic, ports round to integers, and nxm-v2/raw source formats work', () => {
+  let g = addNode(createGraph(), 'source', { model: '600b.nxm', format: 'nxm-v2' });
+  g = addNode(g, 'router', {});
+  g = addNode(g, 'runtime', {});
+  g = addNode(g, 'sink', { port: 11435.7 });
+  assert.equal(g.nodes[0].params.format, 'nxm-v2');
+  assert.equal(g.nodes[3].params.port, 11436);
+
+  g = connect(g, 'n1', 'n2');
+  g = connect(g, 'n2', 'n3');
+  g = connect(g, 'n3', 'n4');
+  g = disconnect(g, 'e1');
+  g = connect(g, 'n1', 'n2');
+  assert.equal(g.edges.at(-1).id, 'e4', 'edge IDs must remain strictly monotonic');
+
+  const unlinked = graphLib.unlinkNode(g, 'n2');
+  assert.equal(unlinked.edges.length, 1);
+  assert.equal(unlinked.edges[0].from, 'n3');
+  assert.throws(() => graphLib.unlinkNode(unlinked, 'missing'), /Unknown node/);
+});

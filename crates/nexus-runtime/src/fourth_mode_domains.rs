@@ -1321,6 +1321,14 @@ pub const V1_NEXUS_DISTRIBUTED_API_ENDPOINTS: [&str; 6] = [
     "POST /v1/nexus/distributed/grow",
 ];
 
+/// Configurable Fourth Mode Domain Safeguard policy routes.
+pub const V1_NEXUS_SAFEGUARD_ENDPOINTS: [&str; 4] = [
+    "GET /v1/nexus/safeguards",
+    "POST /v1/nexus/safeguards/toggle",
+    "POST /v1/nexus/safeguards/profile",
+    "POST /v1/nexus/safeguards/evaluate",
+];
+
 /// Universal dispatcher for all built-in `/v1/nexus/*` Developer API routes (`CAP-521`..`CAP-600`, `CAP-14861`..`CAP-16860`).
 pub fn dispatch_v1_nexus_api(
     endpoint_route: &str,
@@ -1330,6 +1338,7 @@ pub fn dispatch_v1_nexus_api(
     let matched = V1_NEXUS_API_ENDPOINTS
         .iter()
         .chain(V1_NEXUS_DISTRIBUTED_API_ENDPOINTS.iter())
+        .chain(V1_NEXUS_SAFEGUARD_ENDPOINTS.iter())
         .find(|&&ep| ep == endpoint_route || ep.ends_with(endpoint_route))
         .copied()
         .unwrap_or("POST /v1/nexus/dispatch");

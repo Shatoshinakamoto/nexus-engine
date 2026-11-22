@@ -16,6 +16,7 @@
 // Dependencies: `@modelcontextprotocol/sdk`, `zod`, `SqliteStore`.
 // =============================================================================
 
+import { isIP } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { DEFAULT_INHERITED_ENV_VARS, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
@@ -143,6 +144,28 @@ export interface ManagedMcpServer {
   fingerprints: Map<string, RegistryFingerprint>;
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  const clean = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (clean === 'localhost' || clean === '::1') return true;
+  return isIP(clean) === 4 && clean.startsWith('127.');
+}
+
+function validateSseUrl(rawUrl: string, allowRemoteSse: boolean): URL {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error('MCP SSE server URL is invalid');
+  }
+  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) {
+    throw new Error('MCP SSE server must use http(s) without embedded credentials');
+  }
+  if (!allowRemoteSse && !isLoopbackHost(url.hostname)) {
+    throw new Error('Security violation (CWE-918): MCP SSE server URL must use a loopback host unless allowRemoteSse is enabled');
+  }
+  return url;
+}
+
 /**
  * Manages a pool of active MCP servers and synchronizes their tool definitions.
  */
@@ -154,6 +177,7 @@ export class McpHostPool {
   private readonly redactSecrets: boolean;
   private readonly verifyRegistryBeforeCall: boolean;
   private readonly ssePostLimits: SsePostLimits;
+  private readonly allowRemoteSse: boolean;
 
   /**
    * Initializes host pool with security controls.
@@ -168,6 +192,7 @@ export class McpHostPool {
     this.rateLimiter = new RateLimiter(securityOpts.rateLimitPerMinute ?? 60);
     this.redactSecrets = securityOpts.redactSecrets ?? true;
     this.verifyRegistryBeforeCall = securityOpts.verifyRegistryBeforeCall ?? false;
+    this.allowRemoteSse = securityOpts.allowRemoteSse ?? false;
     this.ssePostLimits = {
       maxPending: securityOpts.sseMaxPendingPosts === undefined ? MAX_PENDING_SSE_POSTS : securityOpts.sseMaxPendingPosts,
       headerTimeoutMs: securityOpts.ssePostHeaderTimeoutMs === undefined ? MAX_SSE_POST_HEADER_TIMEOUT_MS : securityOpts.ssePostHeaderTimeoutMs,
@@ -191,6 +216,9 @@ export class McpHostPool {
     }
     if (!this.allowList.isServerAllowed(name)) {
       throw new Error(`Security violation: MCP server '${name}' is not authorized by allow-list (CWE-284)`);
+    }
+    if (options.type === 'sse') {
+      validateSseUrl(options.url, this.allowRemoteSse);
     }
 
     this.servers.set(name, {
@@ -281,9 +309,10 @@ export class McpHostPool {
         maxBufferSize: MAX_STDIO_READ_BUFFER_BYTES,
       });
     } else {
-      transport = new SSEClientTransport(new URL(entry.options.url), {
+      const sseUrl = validateSseUrl(entry.options.url, this.allowRemoteSse);
+      transport = new SSEClientTransport(sseUrl, {
         eventSourceInit: {
-          fetch: async (url, init) => limitSseResponse(await fetch(url, init), () => { void transport.close(); }),
+          fetch: async (url, init) => limitSseResponse(await fetch(url, { ...init, redirect: 'error' }), () => { void transport.close(); }),
         },
         // The SDK's JSON-RPC deadline does not abort the original POST. Bound
         // pending header waits independently and retain non-2xx body disposal.

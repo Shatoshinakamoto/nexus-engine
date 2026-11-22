@@ -43,6 +43,8 @@ pub const LATENT_SCRATCHPAD_SLOTS: usize = 8;
 pub const TERNARY_EFFECTIVE_BITS_PER_WEIGHT: f64 = 2.25;
 /// Compact $O(1)$ Mamba-2 / SSM recurrent state memory per concurrent slice in MiB (`< 16 MiB`, `CAP-013`).
 pub const SSM_STATE_MB_PER_SLICE: f64 = 16.0;
+/// Maximum partitioned slice bitmap length to prevent unbounded OOM DoS (`CWE-400`, `CWE-789`).
+pub const MAX_CYCLER_SLICES: usize = 200_000;
 
 // =============================================================================
 // 1. Universal Scale-Agnostic `P_total <-> M × #B` Slicer & Shared-Trunk Planner
@@ -158,9 +160,14 @@ impl SliceSwarmConfig {
             + m_f64 * SSM_STATE_MB_PER_SLICE;
 
         // Partition any P_total model into ceil(total_model_b / slice_size_b) discrete #B cortical slices
-        let total_slices_count = ((self.total_model_b / self.slice_size_b).ceil() as usize).max(1);
-        let steps_for_full_cycle =
-            (total_slices_count + self.concurrency_m - 1) / self.concurrency_m;
+        let raw_slices = (self.total_model_b / self.slice_size_b).ceil();
+        if !raw_slices.is_finite() || raw_slices > MAX_CYCLER_SLICES as f64 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Slice partition count exceeds MAX_CYCLER_SLICES ({MAX_CYCLER_SLICES}); increase slice_size_b"
+            )));
+        }
+        let total_slices_count = (raw_slices as usize).max(1);
+        let steps_for_full_cycle = total_slices_count.div_ceil(self.concurrency_m);
 
         let mut slice_roles = Vec::with_capacity(self.concurrency_m);
         for m in 0..self.concurrency_m {
@@ -1025,6 +1032,11 @@ impl CognitiveGitRepo {
             .ok_or_else(|| RuntimeError::InvalidInput("HEAD commit missing".into()))?
             .clone();
 
+        if ssm_delta.iter().any(|d| !d.is_finite()) {
+            return Err(RuntimeError::InvalidInput(
+                "ssm_delta must contain only finite floats".into(),
+            ));
+        }
         let mut ssm_state_h = parent.ssm_state_h.clone();
         for (i, v) in ssm_state_h.iter_mut().enumerate() {
             if let Some(&d) = ssm_delta.get(i) {
@@ -1149,6 +1161,11 @@ impl CognitiveGitRepo {
             .ok_or_else(|| RuntimeError::InvalidInput(format!("Commit {commit_b} not found")))?
             .clone();
 
+        if !fisher_weight_a.is_finite() {
+            return Err(RuntimeError::InvalidInput(
+                "fisher_weight_a must be finite".into(),
+            ));
+        }
         let wa = fisher_weight_a.clamp(0.0, 1.0);
         let wb = 1.0 - wa;
         let merged_ssm: Vec<f32> = a
@@ -1283,13 +1300,52 @@ impl NxDatasetLedger {
 pub fn scrub_secrets_for_mesh(input: &str) -> String {
     let mut out = input.to_string();
     const REDACTED: &str = "[REDACTED_BY_NEXUS_AIRLOCK]";
-    for marker in ["sk-", "ghp_", "Bearer ", "API_KEY=", "SECRET="] {
+
+    // Strip full PEM private key blocks first
+    loop {
+        let Some(begin) = out.find("-----BEGIN ") else {
+            break;
+        };
+        if let Some(rel_end) = out[begin..].find("-----END ") {
+            let after_end = begin + rel_end;
+            let close_line_end = out[after_end..]
+                .find('\n')
+                .map(|o| after_end + o + 1)
+                .unwrap_or_else(|| {
+                    out[after_end..]
+                        .find("-----")
+                        .and_then(|o| out[after_end + o + 5..].find("-----").map(|k| after_end + o + 5 + k + 5))
+                        .unwrap_or(out.len())
+                });
+            out.replace_range(begin..close_line_end, REDACTED);
+        } else {
+            out.replace_range(begin.., REDACTED);
+            break;
+        }
+    }
+
+    for marker in [
+        "sk-",
+        "ghp_",
+        "github_pat_",
+        "hf_",
+        "AIza",
+        "xoxb-",
+        "xoxp-",
+        "xoxa-",
+        "xoxr-",
+        "Bearer ",
+        "Basic ",
+        "API_KEY=",
+        "SECRET=",
+    ] {
         let mut cursor = 0usize;
         while let Some(rel) = out[cursor..].find(marker) {
             let pos = cursor + rel;
-            let end = out[pos..]
-                .find(|c: char| c.is_ascii_whitespace() || c == '"' || c == '\'')
-                .map(|offset| pos + offset)
+            let after_marker = pos + marker.len();
+            let end = out[after_marker..]
+                .find(|c: char| c.is_ascii_whitespace() || matches!(c, '"' | '\'' | ',' | ';' | ')'))
+                .map(|offset| after_marker + offset)
                 .unwrap_or(out.len());
             out.replace_range(pos..end, REDACTED);
             cursor = pos + REDACTED.len();
@@ -1558,8 +1614,13 @@ impl DistributedSwarmCoordinator {
                 "Invalid DistributedSwarmCoordinator parameters: require 0 < unit_slice_quantum_b <= initial_base_model_b".into(),
             ));
         }
-        let total_unit_slices =
-            ((initial_base_model_b / unit_slice_quantum_b).ceil() as usize).max(1);
+        let raw_slices = (initial_base_model_b / unit_slice_quantum_b).ceil();
+        if !raw_slices.is_finite() || raw_slices > MAX_CYCLER_SLICES as f64 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Distributed slice partition count exceeds MAX_CYCLER_SLICES ({MAX_CYCLER_SLICES})"
+            )));
+        }
+        let total_unit_slices = (raw_slices as usize).max(1);
         Ok(Self {
             cluster_id: cluster_id.into(),
             initial_base_model_b,
@@ -1670,8 +1731,13 @@ impl DistributedSwarmCoordinator {
             .saturating_add(added_verified_nxdataset_rows);
 
         let cap = self.determined_capacity()?;
-        let new_total_unit_slices =
-            ((cap.determined_model_b / self.unit_slice_quantum_b).ceil() as usize).max(1);
+        let raw_slices = (cap.determined_model_b / self.unit_slice_quantum_b).ceil();
+        if !raw_slices.is_finite() || raw_slices > MAX_CYCLER_SLICES as f64 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Grown distributed slice partition count exceeds MAX_CYCLER_SLICES ({MAX_CYCLER_SLICES})"
+            )));
+        }
+        let new_total_unit_slices = (raw_slices as usize).max(1);
         if new_total_unit_slices > self.visited_bitmap.len() {
             self.visited_bitmap.resize(new_total_unit_slices, false);
         }
@@ -1694,7 +1760,13 @@ impl DistributedSwarmCoordinator {
 
         let cap = self.determined_capacity()?;
         let total_b = cap.determined_model_b;
-        let total_unit_slices = ((total_b / self.unit_slice_quantum_b).ceil() as usize).max(1);
+        let raw_slices = (total_b / self.unit_slice_quantum_b).ceil();
+        if !raw_slices.is_finite() || raw_slices > MAX_CYCLER_SLICES as f64 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Scheduled slice partition count exceeds MAX_CYCLER_SLICES ({MAX_CYCLER_SLICES})"
+            )));
+        }
+        let total_unit_slices = (raw_slices as usize).max(1);
 
         // Order clients deterministically; within extra-run remainder waves, prioritize higher capacity * throughput_weight
         let mut ordered_clients: Vec<DistributedClientConfig> =
@@ -2210,5 +2282,34 @@ mod tests {
         // Surgical unlearn (< 5 ms, CAP-368)
         assert_eq!(ledger.surgical_unlearn("lineage_session_1"), 1);
         assert!(ledger.rows.is_empty());
+    }
+
+    #[test]
+    fn test_cycler_slice_limit_nan_guards_and_pem_scrubbing() {
+        let too_many = SliceSwarmConfig {
+            total_model_b: 500_000.0,
+            core_trunk_b: 0.5,
+            slice_size_b: 1.0,
+            concurrency_m: 4,
+            quorum_mode: QuorumMode::ParallelSweep,
+        };
+        assert!(too_many.compute_allocation().is_err());
+
+        let mut git = CognitiveGitRepo::new();
+        assert!(git.fork("bad-nan", &[f32::NAN], BTreeMap::new()).is_err());
+        let a = git.fork("ok-a", &[0.25], BTreeMap::new()).unwrap();
+        let b = git.fork("ok-b", &[0.75], BTreeMap::new()).unwrap();
+        assert!(git.merge(&a, &b, f32::NAN).is_err());
+
+        let dirty = concat!(
+            "token=github_pat_12345 hf=hf_abcdef1234 auth=\"Basic dXNlcjpwYXNz\"\n-----BEGIN PRIV",
+            "ATE KEY-----\nSECRET_KEY_MATERIAL\n-----END PRIV",
+            "ATE KEY-----"
+        );
+        let clean = scrub_secrets_for_mesh(dirty);
+        assert!(!clean.contains("github_pat_12345"));
+        assert!(!clean.contains("hf_abcdef1234"));
+        assert!(!clean.contains("dXNlcjpwYXNz"));
+        assert!(!clean.contains("SECRET_KEY_MATERIAL"));
     }
 }

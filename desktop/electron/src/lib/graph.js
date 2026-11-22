@@ -27,7 +27,7 @@ const NODE_TYPES = {
     outputs: 1,
     fields: {
       model: { type: 'text', label: 'Model', required: true, placeholder: 'llama3.2:3b' },
-      format: { type: 'select', label: 'Format', options: ['gguf', 'safetensors', 'pytorch', 'onnx', 'numpy', 'nexus-ternary'], default: 'gguf' },
+      format: { type: 'select', label: 'Format', options: ['gguf', 'safetensors', 'pytorch', 'onnx', 'numpy', 'raw', 'nexus-ternary', 'nxm-v2'], default: 'gguf' },
     },
   },
   router: {
@@ -84,7 +84,7 @@ const NODE_TYPES = {
     inputs: 1,
     outputs: 0,
     fields: {
-      port: { type: 'number', label: 'Port', min: 1, max: 65535, default: 11435 },  // low ports are allowed but flagged
+      port: { type: 'number', label: 'Port', min: 1, max: 65535, integer: true, default: 11435 },  // low ports are allowed but flagged
       stream: { type: 'checkbox', label: 'Stream SSE responses', default: true },
     },
   },
@@ -107,7 +107,7 @@ function defaultsFor(type) {
 }
 
 function createGraph(name = 'untitled-swarm') {
-  return { version: SCHEMA_VERSION, name, nodes: [], edges: [], nextId: 1 };
+  return { version: SCHEMA_VERSION, name, nodes: [], edges: [], nextId: 1, nextEdgeId: 1 };
 }
 
 function clone(graph) {
@@ -115,6 +115,7 @@ function clone(graph) {
     version: graph.version,
     name: graph.name,
     nextId: graph.nextId,
+    nextEdgeId: graph.nextEdgeId || (graph.edges.length + 1),
     nodes: graph.nodes.map((n) => ({ ...n, params: { ...n.params } })),
     edges: graph.edges.map((e) => ({ ...e })),
   };
@@ -128,6 +129,7 @@ function addNode(graph, type, params = {}, position) {
   const spec = NODE_TYPES[type];
   if (!spec) throw new Error(`Unknown node type: ${String(type)}`);
   const next = clone(graph);
+  const slot = Math.max(0, next.nextId - 1);
   const id = `n${next.nextId}`;
   next.nextId += 1;
   const merged = { ...defaultsFor(type), ...sanitizeParams(type, params) };
@@ -136,13 +138,14 @@ function addNode(graph, type, params = {}, position) {
     type,
     label: spec.label,
     params: merged,
-    position: position || { x: 40 + (next.nodes.length % 4) * 220, y: 40 + Math.floor(next.nodes.length / 4) * 150 },
+    position: position || { x: 40 + (slot % 4) * 220, y: 40 + Math.floor(slot / 4) * 150 },
   });
   return next;
 }
 
 function sanitizeParams(type, params) {
   const spec = NODE_TYPES[type];
+  if (!spec) return {};
   const out = {};
   for (const [key, value] of Object.entries(params || {})) {
     const field = spec.fields[key];
@@ -152,7 +155,8 @@ function sanitizeParams(type, params) {
       if (!Number.isFinite(num)) continue;
       const min = field.min ?? -Infinity;
       const max = field.max ?? Infinity;
-      out[key] = Math.min(Math.max(num, min), max);
+      const clamped = Math.min(Math.max(num, min), max);
+      out[key] = field.integer ? Math.round(clamped) : clamped;
     } else if (field.type === 'checkbox') {
       out[key] = Boolean(value);
     } else if (field.type === 'select') {
@@ -197,7 +201,9 @@ function connect(graph, from, to) {
     throw new Error('That edge already exists');
   }
   const next = clone(graph);
-  next.edges.push({ id: `e${next.edges.length + 1}`, from, to });
+  const edgeNum = next.nextEdgeId || 1;
+  next.nextEdgeId = edgeNum + 1;
+  next.edges.push({ id: `e${edgeNum}`, from, to });
   if (topologicalOrder(next).cyclic) {
     throw new Error('That edge would create a cycle');
   }
@@ -208,6 +214,13 @@ function disconnect(graph, edgeId) {
   if (!graph.edges.some((e) => e.id === edgeId)) throw new Error(`Unknown edge: ${edgeId}`);
   const next = clone(graph);
   next.edges = next.edges.filter((e) => e.id !== edgeId);
+  return next;
+}
+
+function unlinkNode(graph, nodeId) {
+  if (!getNode(graph, nodeId)) throw new Error(`Unknown node: ${nodeId}`);
+  const next = clone(graph);
+  next.edges = next.edges.filter((e) => e.from !== nodeId && e.to !== nodeId);
   return next;
 }
 
@@ -305,8 +318,10 @@ function deserialize(text) {
     nodes: [],
     edges: [],
     nextId: 1,
+    nextEdgeId: 1,
   };
   let maxId = 0;
+  let maxEdgeId = 0;
   for (const raw of parsed.nodes) {
     if (!raw || !Object.hasOwn(NODE_TYPES, raw.type)) throw new Error(`Invalid graph: unknown node type ${raw && raw.type}`);
     const id = typeof raw.id === 'string' && raw.id ? raw.id : `n${maxId + 1}`;
@@ -326,9 +341,13 @@ function deserialize(text) {
   const ids = new Set(graph.nodes.map((n) => n.id));
   for (const raw of parsed.edges) {
     if (!raw || !ids.has(raw.from) || !ids.has(raw.to)) continue;
-    graph.edges.push({ id: raw.id || `e${graph.edges.length + 1}`, from: raw.from, to: raw.to });
+    const eid = typeof raw.id === 'string' && raw.id ? raw.id : `e${maxEdgeId + 1}`;
+    const numericE = Number(String(eid).replace(/^e/, ''));
+    if (Number.isFinite(numericE)) maxEdgeId = Math.max(maxEdgeId, numericE);
+    graph.edges.push({ id: eid, from: raw.from, to: raw.to });
   }
   graph.nextId = maxId + 1;
+  graph.nextEdgeId = maxEdgeId + 1;
   return graph;
 }
 
@@ -344,6 +363,7 @@ module.exports = {
   removeNode,
   connect,
   disconnect,
+  unlinkNode,
   topologicalOrder,
   validate,
   serialize,

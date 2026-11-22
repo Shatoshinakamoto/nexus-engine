@@ -96,6 +96,49 @@ describe('CLI Commands Integration (F-16)', () => {
     await executeGraphInspect({ db: testDb });
     await executeAirlockQuery({ artifactId: 'art-12345', query: '$.message', db: testDb });
   });
+
+  it('supports === Header === sections, avoids creating DBs on read-only calls, and enforces ms/0 TTLs + ReDoS guards', async () => {
+    const doc = 'Intro\n=== Summary ===\nSummary line\n=== Details ===\nDetail line';
+    const summary = extractSection(doc, 'summary');
+    assert.match(summary, /Summary line/);
+    assert.doesNotMatch(summary, /Detail line/);
+
+    const nonExistent = path.resolve(process.cwd(), 'does_not_exist_cli_test.db');
+    if (fs.existsSync(nonExistent)) fs.unlinkSync(nonExistent);
+    await executeStatus({ db: nonExistent });
+    assert.equal(fs.existsSync(nonExistent), false, 'status must not create empty DB');
+    await assert.rejects(() => executeGraphInspect({ db: nonExistent }), /Database not found/);
+    assert.equal(fs.existsSync(nonExistent), false, 'graph inspect must not create empty DB');
+    await assert.rejects(() => executeToolsRoute({ query: 'test', db: nonExistent }), /Database not found/);
+    assert.equal(fs.existsSync(nonExistent), false, 'tools route must not create empty DB');
+
+    const store = new SqliteStore(testDb);
+    store.insertArtifact({
+      id: 'art-expired-zero',
+      tool_name: 't',
+      args_hash: 'h',
+      raw_payload: Buffer.from('body'),
+      byte_size: 4,
+      structure_map: '{}',
+      created_at: Date.now(),
+      ttl: 0,
+    });
+    store.insertArtifact({
+      id: 'art-expired-rel-ms',
+      tool_name: 't',
+      args_hash: 'h',
+      raw_payload: Buffer.from('body'),
+      byte_size: 4,
+      structure_map: '{}',
+      created_at: Date.now() - 5_000,
+      ttl: 1_000,
+    });
+    store.close();
+
+    await assert.rejects(() => executeAirlockQuery({ artifactId: 'art-expired-zero', query: 'lines:1-1', db: testDb }), /expired/i);
+    await assert.rejects(() => executeAirlockQuery({ artifactId: 'art-expired-rel-ms', query: 'lines:1-1', db: testDb }), /expired/i);
+    await assert.rejects(() => executeAirlockQuery({ artifactId: 'art-12345', query: 'regex:(a+)+', db: testDb }), /ReDoS/i);
+  });
 });
 
 // These are HTTP fixtures, not model inference or performance evidence.

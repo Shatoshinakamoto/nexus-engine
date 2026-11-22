@@ -6,16 +6,20 @@
 
 import { createServer } from 'node:http';
 import { McpHostPool } from './mcp-host-pool.js';
+import { SqliteStore } from '../store/sqlite-store.js';
 import { assertApprovedGatewaySchemas, assertCompleteGatewayRegistry, createGatewayHttpHandler, parseGatewayConfig } from './gateway-http.js';
 
 async function main(): Promise<void> {
   const config = parseGatewayConfig();
-  const pool = new McpHostPool(undefined, {
+  const dbPath = process.env.NEXUS_DB_PATH?.trim();
+  const store = dbPath ? new SqliteStore(dbPath) : undefined;
+  const pool = new McpHostPool(store, {
     allowedServers: config.servers.map((entry) => entry.name),
     allowedTools: config.allowedTools,
     rateLimitPerMinute: 120,
     redactSecrets: true,
     verifyRegistryBeforeCall: Boolean(config.schemaPins),
+    allowRemoteSse: process.env.NEXUS_MCP_ALLOW_REMOTE_SSE === 'true',
   });
   const handler = createGatewayHttpHandler(pool, config.token, config.toolPolicies);
   const server = createServer((req, res) => {
@@ -45,6 +49,7 @@ async function main(): Promise<void> {
     console.log(`NEXUS MCP Gateway listening on ${config.host}:${config.port}; ${config.servers.length} configured server(s)`);
   } catch (error) {
     await pool.close();
+    store?.close();
     throw error;
   }
 
@@ -52,7 +57,12 @@ async function main(): Promise<void> {
   const close = (): void => {
     if (closing) return;
     closing = true;
-    server.close(() => { void pool.close().finally(() => process.exit(0)); });
+    server.close(() => {
+      void pool.close().finally(() => {
+        try { store?.close(); } catch { /* ignore */ }
+        process.exit(0);
+      });
+    });
     setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on('SIGINT', close);

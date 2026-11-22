@@ -26,6 +26,7 @@ pub mod engine;
 pub mod error;
 pub mod fourth_mode;
 pub mod fourth_mode_domains;
+pub mod fourth_mode_safeguards;
 pub mod gpu_diagnostic;
 mod gpu_inference;
 pub mod gpu_model_check;
@@ -72,6 +73,12 @@ pub use fourth_mode_domains::{
     McpNxPipeBroker, NexusMeshConfig, NxSkillCapsule, TokenizerNxClass, TttFastWeightCell,
     VirtualAnsiPtyGrid, OPCODE_COMPUTE_TRAP, OPCODE_COPY_SPAN, OPCODE_OBSERVATION_GAP,
     OPCODE_STATE_PATCH, TOTAL_FOURTH_MODE_CAPABILITIES, V1_NEXUS_API_ENDPOINTS,
+    V1_NEXUS_SAFEGUARD_ENDPOINTS,
+};
+pub use fourth_mode_safeguards::{
+    default_safeguard_entries, SafeguardAuditRecord, SafeguardCategory, SafeguardCompactSummary,
+    SafeguardEntry, SafeguardEvaluationDecision, SafeguardEvaluationStatus,
+    SafeguardPolicyRegistry, SafeguardProfileId, SafeguardProfileSummary, SafeguardRiskTier,
 };
 pub use gpu_inference::{GpuQ8Device, GpuQ8Options};
 pub use hardware::{HardwareProfile, LayerResidency, LayerTierAssignment, TierPlan, TierPlanner};

@@ -80,9 +80,10 @@ export function fnv1a64(text: string): bigint {
 export function computeDeterministicEmbedding(text: string, dims: number = DEFAULT_EMBEDDING_DIMS): Float32Array {
   const vec = new Float32Array(dims);
   const words = text
-    .split(/[^a-zA-Z0-9_]+/)
-    .map((w) => w.replace(/^_+|_+$/g, '').toLowerCase())
-    .filter((w) => w.length > 0);
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 0)
+    .slice(0, 2048);
 
   if (words.length === 0) {
     vec[0] = 1.0;

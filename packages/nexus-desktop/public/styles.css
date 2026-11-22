@@ -450,7 +450,7 @@ textarea:focus {
 
 .telemetry-strip {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -488,6 +488,14 @@ textarea:focus {
 
 .accent-violet {
   border-color: rgba(167, 139, 250, 0.35);
+}
+
+.accent-amber {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.accent-rose {
+  border-color: rgba(251, 113, 133, 0.45);
 }
 
 .chat-messages {
@@ -1415,5 +1423,106 @@ body.compact-mode .card {
   color: var(--accent-amber);
   background: rgba(251, 191, 36, 0.12);
 }
+
+.benchmark-live-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.benchmark-live-controls .bench-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .form-row-3,
+  .form-row-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.graph-canvas {
+  overflow-x: auto;
+}
+
+.msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+.sg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.sg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.sg-card.relaxed {
+  border-color: var(--accent-amber);
+}
+
+.sg-card.locked {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.sg-detail-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+
+.sg-scope-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sg-scope-row input {
+  flex: 1;
+  min-width: 0;
+}
+
 
 

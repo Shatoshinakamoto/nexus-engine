@@ -24,6 +24,7 @@ export interface RateLimitStatus {
 export class RateLimiter {
   private readonly windowMs: number;
   private readonly maxRequests: number;
+  private readonly maxKeys: number;
   private readonly timestamps: Map<string, number[]>;
 
   /**
@@ -31,10 +32,12 @@ export class RateLimiter {
    *
    * @param maxRequests Maximum requests allowed within the window.
    * @param windowMs Window duration in milliseconds (default: 60,000ms = 1 minute).
+   * @param maxKeys Maximum tracked keys retained in memory (default: 4096, CWE-400).
    */
-  constructor(maxRequests: number = 60, windowMs: number = 60_000) {
+  constructor(maxRequests: number = 60, windowMs: number = 60_000, maxKeys: number = 4096) {
     this.maxRequests = maxRequests;
     this.windowMs = windowMs;
+    this.maxKeys = Math.max(1, maxKeys);
     this.timestamps = new Map<string, number[]>();
   }
 
@@ -57,13 +60,32 @@ export class RateLimiter {
     let list = this.timestamps.get(key);
 
     if (!list) {
+      if (this.timestamps.size >= this.maxKeys) {
+        // Prune buckets whose sliding-window timestamps have all expired first.
+        for (const [existingKey, existingList] of this.timestamps.entries()) {
+          while (existingList.length > 0 && existingList[0]! <= windowStart) {
+            existingList.shift();
+          }
+          if (existingList.length === 0) {
+            this.timestamps.delete(existingKey);
+          }
+        }
+        // Evict the oldest remaining bucket if still at capacity.
+        while (this.timestamps.size >= this.maxKeys) {
+          const oldestKey = this.timestamps.keys().next().value;
+          if (oldestKey === undefined) break;
+          this.timestamps.delete(oldestKey);
+        }
+      }
       list = [];
       this.timestamps.set(key, list);
-    }
-
-    // Prune entries outside the sliding window
-    while (list.length > 0 && list[0]! <= windowStart) {
-      list.shift();
+    } else {
+      // Prune entries outside the sliding window and refresh LRU position.
+      while (list.length > 0 && list[0]! <= windowStart) {
+        list.shift();
+      }
+      this.timestamps.delete(key);
+      this.timestamps.set(key, list);
     }
 
     if (list.length >= this.maxRequests) {

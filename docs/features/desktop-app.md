@@ -8,12 +8,12 @@ sections and speak the same `nexus-proxy` contract.
 
 | Item | Value |
 | --- | --- |
-| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
-| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. `Fourth Mode & 5T Swarm`, `Dual-Mode Wiki & Tutorials`, `Developer API Docs`, `Settings & Control`) · `29/29` tests (`src-tauri` headless `1/1`) |
-| Port target | `desktop/rust` — Tauri 2, Rust backend, React 18 + TS frontend |
-| Electron tests | `npm --prefix desktop/electron test` → **76** `node:test` cases, no display |
+| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs` w/ Configurable Safeguards guide & filter, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
+| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. `Fourth Mode & 5T Swarm` w/ Configurable Domain Safeguards Console, `Dual-Mode Wiki & Tutorials`, `Developer API Docs`, `Settings & Control`) · `30/30` tests (`src-tauri` headless `2/2`) |
+| Port target | `desktop/rust` — Tauri 2, pure-Rust backend (`12/12` headless tests) + React 18 / TS frontend (unbundled offline) |
+| Electron tests | `npm --prefix desktop/electron test` → **80** `node:test` cases, no display |
 | Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
-| Milestones | Electron shell + model catalog + graph + offline Wiki/API Docs + Studio 8-tab Day-One Control Plane implemented and tested; packaged installers, `--features native-webview` Tauri GUI build, & real-display GTK/macOS launch remain environment-dependent |
+| Milestones | Electron shell (`80/80`) + Studio 8-tab Control Plane (`30/30`, `src-tauri` `2/2`) + `desktop/rust` headless modules (`12/12`) implemented and tested; Vite frontend bundle install, `--features native-webview` Tauri GUI build, packaged installers, & real-display GTK/macOS launch remain environment-dependent |
 
 ---
 
@@ -120,32 +120,34 @@ Guarantees enforced in code and covered by tests:
 | Egress | main process only, allow-listed hosts, `redirect: 'error'`, 8 s abort |
 | Shell | `shell:false`, argument arrays only |
 
-## 6. Tests (74 total cases verified via `npm --prefix desktop/electron test`, `desktop/electron/test/`)
+## 6. Tests (80 total cases verified via `npm --prefix desktop/electron test`, `desktop/electron/test/`)
 
 | File | Cases | Covers |
 | --- | --- | --- |
-| `proxy-client.test.js` | 8 | defaults, loopback refusal, 9 endpoints, error mapping, timeout |
-| `supervisor.test.js` | 7 | backoff, spawn args, readiness, ring buffer, shutdown, restart-then-fail |
+| `proxy-client.test.js` | 8 | defaults, loopback refusal, endpoints & `invokeWithHeaders` isolation, error mapping, timeout |
+| `supervisor.test.js` | 8 | backoff, spawn args, loopback `healthUrl`, readiness timeouts, ring buffer, secret scrubbing, restart-then-fail |
 | `ipc-guard.test.js` | 4 | channel/action allow-lists, payload type and size limits |
 | `main-wiring.test.js` | 2 | window/CSP/IPC wiring against a stubbed `electron`, preload surface |
-| `model-registry.test.js` | 7 | classification, symlink skipping, missing roots, totals |
-| `catalog.test.js` | 8 | source statuses, URL building, host allow-list, normalisation, plans |
-| `graph.test.js` | 12 | defaults, clamping, edge rules, cycles, validation, round-trip |
+| `model-registry.test.js` | 8 | classification, `-A3B`/`-A2.7B` MoE tagging, symlink skipping, missing roots, totals |
+| `catalog.test.js` | 8 | source statuses, URL building, host allow-list, `.nxm`/`nexus-gguf` classification, plans |
+| `graph.test.js` | 14 | defaults, clamping, edge rules, cycles, `unlinkNode`, validation, round-trip |
 | `graph-session.test.js` | 5 | op dispatch, error non-destructiveness, persistence, corrupt file |
-| `renderer.test.js` (+ Wiki/Fit/Diag additions) | 15+ (74 total suite) | id/HTML contract, tabs, scan, filter, search, plan, board, ops, payloads, settings, offline Wiki/API Docs, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostics Copy, `Ctrl+K` tab cycler |
+| `renderer.test.js` (+ Wiki/Fit/Diag/Safeguards) | 23 (80 total suite) | id/HTML/preview parity, tabs, scan, filter, search, plan, board, ops, multi-turn Chat + `#generateBtn`, Overview `memories`/`failures`/`ps`/`v1/models`, offline Wiki/Tutorials/API Docs incl. Configurable Safeguards, Fit Calculator, Safe Diagnostics Copy, `Ctrl+K` tab cycler |
 
 ## 7. F-27 — Parallel Studio/Tauri desktop surface
 
 `packages/nexus-desktop` is the parallel loopback Studio implementation in the
 integrated tree (`8` interactive views). It provides Chat/Vision + Context Packer X-Ray,
 Model Library/Converter (incl. `.nxm` v2 discovery), Graphical MCP Toolkit/Airlock/Task Graph,
-Hardware/Benchmarks, live Fourth Mode & 5.00T Swarm sweeps (`/v1/nexus/sweeps/step`),
-Dual-Mode Wiki & Tutorials, Developer API Docs, and Day-One `Settings & Control`
-(hardware presets, Preflight Advisor, persistent loopback settings, Daemon Supervisor,
-SQLite WAL Pruner, Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette, Onboarding,
-themes/compact density) through a local web server (`29/29` unit/HTTP tests).
+Hardware/Benchmarks, live Fourth Mode & 5.00T Swarm sweeps (`/v1/nexus/sweeps/step`) plus
+Configurable Domain Safeguards Console (`/v1/nexus/safeguards*` with `summary`/`description`/ON-OFF
+examples, presets incl. Authorized Pentest Lab Mode, scope allow-lists & locked sandbox core),
+Dual-Mode Wiki & Tutorials (`9` topics, `6` tutorials), Developer API Docs (`10` families), and
+Day-One `Settings & Control` (hardware presets, Preflight Advisor, persistent loopback settings,
+Daemon Supervisor, SQLite WAL Pruner, Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette,
+Onboarding, themes/compact density) through a local web server (`30/30` unit/HTTP tests).
 Its `src-tauri/` crate uses an optional `native-webview` Cargo feature (`--features native-webview`)
-so headless builds pass `cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` (`1/1`)
+so headless builds pass `cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` (`2/2`)
 without WebKitGTK while real GUI packaging targets can enable the native webview feature.
 Its HTTP/SSE test suite is in `packages/nexus-desktop/tests/`. This is separate
 from the Electron shell documented above, not a port already completed or a
@@ -211,16 +213,15 @@ resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadm
 
 ## 9. Verification status (honest)
 
-| Check | Status |
+| Verify Check | Status |
 | --- | --- |
-| Electron logic + renderer tests | ✅ 76/76 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, Overview inspect/prune, Fit Calculator `coreB` fix, Safe Diagnostics Copy, `Ctrl+K`) |
-| Studio Web UI + HTTP integration tests | ✅ 29/29 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Tab `08 Settings & Control`, Daemons, `externalOnline`/`restartRequired`, WAL Prune, Diagnostics, X-Ray, `Ctrl+K`, `/api/desktop/wiki` & `/api/desktop/api-catalog` v2.2.0) |
-| Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with a mock bridge |
-| `src-tauri` headless crate check | ✅ 1/1 passes locally (`cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` for `is_loopback_endpoint` / `sidecar_launch_args`; `--features native-webview` requires `libsoup-3.0`/WebKitGTK and was not compiled here) |
+| Electron logic + renderer tests | ✅ 80/80 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, Overview `memories`/`failures`/`ps`/`v1/models`, Chat `#generateBtn` & `chatHistory`, `unlinkNode`, `invokeWithHeaders`, Fit Calculator `coreB`, Safe Diagnostics Copy, `Ctrl+K`) |
+| Studio Web UI + HTTP integration tests | ✅ 30/30 pass locally (`npm --prefix packages/nexus-desktop test`, incl. CSRF guards, `//` SSRF collapse, sandbox env flags, daemon `/logs/clear`, `modelsDir` reset, Tab `08`, WAL Prune, X-Ray, `Ctrl+K`, persisted chats/tutorials, API Catalog `v2.3.0`) |
+| Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with synced mock bridge |
+| `src-tauri` & `desktop/rust` headless crates | ✅ `12/12` `desktop/rust` unit tests (`models`, `catalog`, `graph`, `proxy_client`, `lib`) + `2/2` `src-tauri` headless tests pass locally without GTK (`desktop/rust/frontend` TS/React UI written; Vite bundle requires `npm install`; `--features native-webview` requires `webkit2gtk-4.1`) |
 | Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
 | Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co |
-| Rust/Tauri port (`desktop/rust`) | 🟡 model registry (`src/models.rs`) supports `.nxm` (`nxm-v2`) & passes `4/4` unit tests via `rustc --test`, and `src/main.rs` adds `try_wait()` dead-child detection + `USERPROFILE`/cache roots; full Tauri Cargo binary link fails here without `javascriptcoregtk-4.1` (`webkit2gtk-4.1`) dev libraries — see `desktop/rust/README.md` |
 
 
 ## How it works

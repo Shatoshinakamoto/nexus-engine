@@ -141,6 +141,30 @@ impl Verifier {
         allow_destructive: Option<bool>,
         store: &NexusStore,
     ) -> Result<(), ProxyError> {
+        self.verify_tool_call_for_session(
+            None,
+            tool_name,
+            args,
+            side_effect_level,
+            approved,
+            allow_write,
+            allow_destructive,
+            store,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn verify_tool_call_for_session(
+        &self,
+        session_id: Option<&str>,
+        tool_name: &str,
+        args: &Value,
+        side_effect_level: &str,
+        approved: Option<bool>,
+        allow_write: Option<bool>,
+        allow_destructive: Option<bool>,
+        store: &NexusStore,
+    ) -> Result<(), ProxyError> {
         // 1. Verify side-effect permission
         self.verify_side_effect_permissions(
             tool_name,
@@ -157,7 +181,7 @@ impl Verifier {
             .strip_prefix("virtual:")
             .unwrap_or(tool_name.trim());
         if normalized_tool == "task.update" {
-            self.verify_task_update(args, store)?;
+            self.verify_task_update_for_session(session_id, args, store)?;
             return Ok(());
         } else if normalized_tool == "artifact.query" {
             self.verify_artifact_query(args)?;
@@ -600,7 +624,12 @@ impl Verifier {
     }
 
     /// Validates `task.update` arguments and provenance existence in SQLite.
-    fn verify_task_update(&self, args: &Value, store: &NexusStore) -> Result<(), ProxyError> {
+    pub fn verify_task_update_for_session(
+        &self,
+        caller_session_id: Option<&str>,
+        args: &Value,
+        store: &NexusStore,
+    ) -> Result<(), ProxyError> {
         let obj = args.as_object().ok_or_else(|| {
             ProxyError::Validation("Arguments for task.update must be an object".to_string())
         })?;
@@ -629,6 +658,16 @@ impl Verifier {
             )));
         }
 
+        let effective_session = caller_session_id
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                obj.get("session_id")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+            });
+
         // If status is "completed", enforce strict provenance check (EC-05 / F-14)
         if status == "completed" {
             let prov_id = obj
@@ -642,21 +681,28 @@ impl Verifier {
                 ));
             }
 
-            // Check that provenance_id refers to an existing artifact or task node
+            // Check that provenance_id refers to an existing artifact, session-owned task node, or session-scoped memory
             let now_ms = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis() as i64)
                 .unwrap_or(0);
 
             let artifact_exists = store.artifact_exists(prov_id, now_ms).unwrap_or(false);
-            let node_exists = store
-                .get_task_node(prov_id)
-                .map(|n| n.is_some())
+            let node_valid = match store.get_task_node(prov_id).unwrap_or(None) {
+                Some(node) => match effective_session {
+                    Some(sid) => node.session_id == sid,
+                    None => true,
+                },
+                None => false,
+            };
+            let mem_valid = store
+                .get_memory(prov_id, effective_session)
+                .map(|m| m.is_some())
                 .unwrap_or(false);
 
-            if !artifact_exists && !node_exists {
+            if !artifact_exists && !node_valid && !mem_valid {
                 return Err(ProxyError::Validation(format!(
-                    "Invalid provenance_id '{prov_id}': record not found in artifacts or task_nodes"
+                    "Invalid provenance_id '{prov_id}': record not found in active artifacts or session scope"
                 )));
             }
         }
@@ -852,5 +898,66 @@ mod schema_upgrade_tests {
                 &schema
             )
             .is_err());
+    }
+}
+
+#[cfg(test)]
+mod provenance_tests {
+    use super::*;
+    use nexus_store::{EpisodicMemory, NexusStore, TaskNode};
+    use serde_json::json;
+
+    #[test]
+    fn test_verify_task_update_enforces_session_provenance_and_allows_memory() {
+        let store = NexusStore::open_in_memory().expect("in-memory store");
+        store
+            .upsert_task_node(&TaskNode {
+                id: "node-other".to_string(),
+                session_id: "sess-other".to_string(),
+                node_type: "Observation".to_string(),
+                status: "active".to_string(),
+                summary: "Other session observation".to_string(),
+                provenance_id: None,
+            })
+            .expect("insert task node");
+        store
+            .insert_memory(&EpisodicMemory {
+                id: "mem-own".to_string(),
+                session_id: "sess-own".to_string(),
+                entry_type: "observation".to_string(),
+                content: "Owned verified observation".to_string(),
+                source_artifact_id: None,
+                confidence: 0.95,
+                embedding: None,
+                created_at: 1_700_000_000_000,
+            })
+            .expect("insert episodic memory");
+
+        let verifier = Verifier::new();
+        // Cross-session task node provenance must be rejected
+        assert!(verifier
+            .verify_task_update_for_session(
+                Some("sess-own"),
+                &json!({
+                    "subgoal_id": "sg-1",
+                    "status": "completed",
+                    "provenance_id": "node-other"
+                }),
+                &store
+            )
+            .is_err());
+
+        // Same-session episodic memory provenance must succeed
+        assert!(verifier
+            .verify_task_update_for_session(
+                Some("sess-own"),
+                &json!({
+                    "subgoal_id": "sg-1",
+                    "status": "completed",
+                    "provenance_id": "mem-own"
+                }),
+                &store
+            )
+            .is_ok());
     }
 }

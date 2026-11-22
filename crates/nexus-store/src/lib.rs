@@ -975,6 +975,113 @@ impl NexusStore {
         Ok(())
     }
 
+    /// Retrieves a single [`EpisodicMemory`] by `id` (optionally scoped to `session_id`).
+    pub fn get_memory(
+        &self,
+        id: &str,
+        session_id: Option<&str>,
+    ) -> Result<Option<EpisodicMemory>, StoreError> {
+        let conn = self.lock_conn();
+        if let Some(sid) = session_id {
+            conn.query_row(
+                "SELECT id, session_id, entry_type, content, source_artifact_id, confidence, embedding, created_at
+                 FROM episodic_memories
+                 WHERE id = ?1 AND session_id = ?2",
+                params![id, sid],
+                Self::map_episodic_memory_row,
+            )
+            .optional()
+            .map_err(StoreError::from)
+        } else {
+            conn.query_row(
+                "SELECT id, session_id, entry_type, content, source_artifact_id, confidence, embedding, created_at
+                 FROM episodic_memories
+                 WHERE id = ?1",
+                params![id],
+                Self::map_episodic_memory_row,
+            )
+            .optional()
+            .map_err(StoreError::from)
+        }
+    }
+
+    /// Lists up to `limit` [`EpisodicMemory`] records ordered newest-first, optionally filtered by `session_id`.
+    pub fn list_memories(
+        &self,
+        session_id: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<EpisodicMemory>, StoreError> {
+        let bounded_limit = i64::try_from(limit.clamp(1, 500)).unwrap_or(500);
+        let conn = self.lock_conn();
+        if let Some(sid) = session_id {
+            let mut stmt = conn.prepare(
+                "SELECT id, session_id, entry_type, content, source_artifact_id, confidence, embedding, created_at
+                 FROM episodic_memories
+                 WHERE session_id = ?1
+                 ORDER BY created_at DESC, id ASC
+                 LIMIT ?2",
+            )?;
+            let mapped = stmt.query_map(params![sid, bounded_limit], Self::map_episodic_memory_row)?;
+            mapped.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+        } else {
+            let mut stmt = conn.prepare(
+                "SELECT id, session_id, entry_type, content, source_artifact_id, confidence, embedding, created_at
+                 FROM episodic_memories
+                 ORDER BY created_at DESC, id ASC
+                 LIMIT ?1",
+            )?;
+            let mapped = stmt.query_map(params![bounded_limit], Self::map_episodic_memory_row)?;
+            mapped.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+        }
+    }
+
+    /// Updates an existing [`EpisodicMemory`] scoped strictly by `(id, session_id)`.
+    pub fn update_memory(
+        &self,
+        id: &str,
+        session_id: &str,
+        entry_type: &str,
+        content: &str,
+        confidence: f64,
+    ) -> Result<bool, StoreError> {
+        if !ALLOWED_ENTRY_TYPES.contains(&entry_type) {
+            return Err(StoreError::Validation(format!(
+                "invalid episodic_memories.entry_type '{}'; expected one of {:?}",
+                entry_type, ALLOWED_ENTRY_TYPES
+            )));
+        }
+        if !confidence.is_finite() || !(0.0..=1.0).contains(&confidence) {
+            return Err(StoreError::Validation(format!(
+                "invalid episodic_memories.confidence '{}'; must be in [0.0, 1.0]",
+                confidence
+            )));
+        }
+        let emb_vec = compute_deterministic_embedding(content, DEFAULT_EMBEDDING_DIMS);
+        let emb_blob = encode_embedding_blob(&emb_vec);
+        let conn = self.lock_conn();
+        let updated = conn.execute(
+            "UPDATE episodic_memories
+             SET entry_type = ?1, content = ?2, confidence = ?3, embedding = ?4
+             WHERE id = ?5 AND session_id = ?6",
+            params![entry_type, content, confidence, emb_blob, id, session_id],
+        )?;
+        Ok(updated > 0)
+    }
+
+    /// Deletes an [`EpisodicMemory`] by `id` (optionally scoped to `session_id`).
+    pub fn delete_memory(&self, id: &str, session_id: Option<&str>) -> Result<bool, StoreError> {
+        let conn = self.lock_conn();
+        let deleted = if let Some(sid) = session_id {
+            conn.execute(
+                "DELETE FROM episodic_memories WHERE id = ?1 AND session_id = ?2",
+                params![id, sid],
+            )?
+        } else {
+            conn.execute("DELETE FROM episodic_memories WHERE id = ?1", params![id])?
+        };
+        Ok(deleted > 0)
+    }
+
     /// Searches `episodic_memories` using hybrid FTS5 `bm25()` keyword matching
     /// and float32 vector cosine similarity rank fusion, pruning results to fit
     /// strictly within `budget_tokens` (`F-09`, `EC-07`).
@@ -2571,5 +2678,49 @@ mod tests {
         let listed = store.list_tool_cards().expect("list cards");
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].id, "math:calculate");
+    }
+
+    #[test]
+    fn test_memory_crud_and_session_scoping() {
+        let store = NexusStore::open_in_memory().expect("in-memory store");
+        let mem = EpisodicMemory {
+            id: "mem-crud-1".to_string(),
+            session_id: "sess-a".to_string(),
+            entry_type: "fact".to_string(),
+            content: "Initial workspace finding".to_string(),
+            source_artifact_id: None,
+            confidence: 0.9,
+            embedding: None,
+            created_at: 1_700_000_000_000,
+        };
+        store.insert_memory(&mem).expect("insert memory");
+
+        assert!(store
+            .get_memory("mem-crud-1", Some("sess-a"))
+            .expect("get sess-a")
+            .is_some());
+        assert!(store
+            .get_memory("mem-crud-1", Some("sess-b"))
+            .expect("get sess-b")
+            .is_none());
+
+        assert!(store
+            .update_memory("mem-crud-1", "sess-a", "decision", "Updated verified decision", 0.98)
+            .expect("update memory"));
+        let listed = store.list_memories(Some("sess-a"), 10).expect("list sess-a");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].entry_type, "decision");
+        assert_eq!(listed[0].content, "Updated verified decision");
+
+        assert!(!store
+            .delete_memory("mem-crud-1", Some("sess-b"))
+            .expect("wrong session delete"));
+        assert!(store
+            .delete_memory("mem-crud-1", Some("sess-a"))
+            .expect("owner session delete"));
+        assert!(store
+            .list_memories(Some("sess-a"), 10)
+            .expect("list empty")
+            .is_empty());
     }
 }

@@ -12,7 +12,7 @@
   const listeners = new Map();
 
   const NODE_TYPES = {
-    source: { label: 'Model source', accent: 'teal', fields: { model: { type: 'text', label: 'Model' }, format: { type: 'select', label: 'Format', options: ['gguf', 'safetensors', 'nexus-ternary'], default: 'gguf' } } },
+    source: { label: 'Model source', accent: 'teal', fields: { model: { type: 'text', label: 'Model' }, format: { type: 'select', label: 'Format', options: ['gguf', 'safetensors', 'pytorch', 'onnx', 'numpy', 'raw', 'nexus-ternary', 'nxm-v2'], default: 'gguf' } } },
     router: { label: 'MoE router', accent: 'violet', fields: { experts: { type: 'range', label: 'Experts', min: 2, max: 64, step: 1, default: 8 }, topK: { type: 'range', label: 'Active experts (top-k)', min: 1, max: 16, step: 1, default: 2 }, temperature: { type: 'range', label: 'Routing temperature', min: 0, max: 2, step: 0.05, default: 1 }, balanceLoss: { type: 'checkbox', label: 'Load-balancing auxiliary loss', default: true } } },
     cluster: { label: 'Cluster shard', accent: 'blue', fields: { nodes: { type: 'range', label: 'Nodes', min: 1, max: 64, step: 1, default: 4 }, strategy: { type: 'select', label: 'Partition strategy', options: ['tensor', 'pipeline', 'data'], default: 'tensor' }, offload: { type: 'checkbox', label: 'Allow RAM offload', default: true } } },
     convert: { label: 'Convert to NEXUS', accent: 'violet', fields: { target: { type: 'select', label: 'Target', options: ['nexus-ternary', 'nexus-gguf'], default: 'nexus-ternary' }, calibration: { type: 'select', label: 'Calibration', options: ['none', 'svd', 'absmean', 'absmean+svd'], default: 'absmean+svd' } } },
@@ -45,6 +45,7 @@
     ],
   };
   let counter = 6;
+  let edgeCounter = 5;
 
   const validate = () => {
     const issues = [];
@@ -71,7 +72,7 @@
           type: op.type,
           label: NODE_TYPES[op.type].label,
           params: { ...defaults(op.type), ...(op.params || {}) },
-          position: { x: 40 + (id.slice(1) % 3) * 250, y: 340 },
+          position: { x: 40 + ((counter - 2) % 3) * 250, y: 340 },
         });
       } else if (op.kind === 'update') {
         const node = graph.nodes.find((n) => n.id === op.id);
@@ -80,12 +81,14 @@
       } else if (op.kind === 'remove') {
         graph.nodes = graph.nodes.filter((n) => n.id !== op.id);
         graph.edges = graph.edges.filter((e) => e.from !== op.id && e.to !== op.id);
-      } else if (op.kind === 'disconnect') {
+      } else if (op.kind === 'unlinkNode') {
         graph.edges = graph.edges.filter((e) => e.from !== op.id && e.to !== op.id);
+      } else if (op.kind === 'disconnect') {
+        graph.edges = graph.edges.filter((e) => e.id !== op.id && e.from !== op.id && e.to !== op.id);
       } else if (op.kind === 'reset') {
         graph = { name: String(op.name || 'untitled-swarm'), nodes: [], edges: [] };
       } else if (op.kind === 'connect') {
-        graph.edges.push({ id: `e${graph.edges.length + 1}`, from: op.from, to: op.to });
+        graph.edges.push({ id: `e${edgeCounter++}`, from: op.from, to: op.to });
       } else if (op.kind === 'rename') {
         graph.name = op.name;
       }
@@ -104,7 +107,7 @@
   ];
 
   window.nexus = {
-    call: async (action) => ({
+    call: async (action, body) => ({
       ok: true,
       headers: { 'x-nexus-preview': 'mock-bridge' },
       data: action === 'health'
@@ -115,9 +118,21 @@
             ? { database: { journal_mode: 'wal', page_count: 24 }, sessions: [] }
             : action === 'statePrune'
               ? { pruned_artifacts: 0, wal_checkpointed: true }
-              : action === 'toolsList'
-                ? { count: 2, tools: ['filesystem:read_file', 'math:calculate'] }
-                : { preview: true, action },
+              : action === 'memoriesList'
+                ? { count: 1, memories: [{ id: 'mem_demo_1', session_id: 'default-session', entry_type: 'fact', content: 'Verified loopback preview session', confidence: 0.95 }] }
+                : action === 'failuresList'
+                  ? { count: 0, failures: [] }
+                  : action === 'failuresClear'
+                    ? { cleared: 0 }
+                    : action === 'ps'
+                      ? { models: [{ name: 'llama3.2-3b.nexus', size: 1181116006 }] }
+                      : action === 'openaiModels'
+                        ? { object: 'list', data: [{ id: 'llama3.2-3b.nexus', object: 'model' }] }
+                        : action === 'toolsList'
+                          ? { count: 2, tools: ['filesystem:read_file', 'math:calculate'] }
+                          : action === 'generate'
+                            ? { model: body?.model || 'llama3.2', response: `Preview response for: ${body?.prompt || ''}`, done: true }
+                            : { preview: true, action },
     }),
     start: async () => ({ state: 'running' }),
     stop: async () => ({ state: 'stopped' }),

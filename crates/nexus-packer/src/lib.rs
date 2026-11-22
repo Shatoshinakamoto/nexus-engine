@@ -451,13 +451,25 @@ impl ContextPacker {
                 }
                 let signal_words = self.preserved_signals_word_count();
                 let allowed_turn_words = word_budget.saturating_sub(signal_words).max(10);
-                let truncated: String = self.working_memory[0]
-                    .content
-                    .split_whitespace()
-                    .take(allowed_turn_words)
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                self.working_memory[0].content = truncated;
+                let raw = self.working_memory[0].content.as_str();
+                let mut words_seen = 0usize;
+                let mut in_word = false;
+                let mut cut_idx = raw.len();
+                for (idx, ch) in raw.char_indices() {
+                    if ch.is_whitespace() {
+                        if in_word {
+                            in_word = false;
+                            if words_seen >= allowed_turn_words {
+                                cut_idx = idx;
+                                break;
+                            }
+                        }
+                    } else if !in_word {
+                        in_word = true;
+                        words_seen += 1;
+                    }
+                }
+                self.working_memory[0].content = raw[..cut_idx].trim_end().to_string();
             }
         }
 

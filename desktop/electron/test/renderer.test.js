@@ -466,9 +466,11 @@ test('offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog
   assert.match(heading.textContent, /Distributed 5\.00T\+ Parallel Swarm/);
 
   const tutButtons = nodes.get('docsTutorialList').find((n) => n.tag === 'button');
-  assert.ok(tutButtons.length >= 4);
+  assert.ok(tutButtons.length >= 5);
   await tutButtons[2].click();
   assert.match(nodes.get('docsTutorialDetail').textContent, /1,250 peers/);
+  await tutButtons[4].click();
+  assert.match(nodes.get('docsTutorialDetail').textContent, /Authorized Pentest/);
 
   nodes.get('docsApiFilter').value = 'swarm';
   nodes.get('docsApiFilter').handlers.change({ target: { value: 'swarm' } });
@@ -476,6 +478,13 @@ test('offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog
   assert.equal(apiButtons.length, 4);
   await apiButtons[3].click();
   assert.match(nodes.get('docsApiDetail').textContent, /\/v1\/nexus\/distributed\/prompt\/execute/);
+
+  nodes.get('docsApiFilter').value = 'safeguards';
+  nodes.get('docsApiFilter').handlers.change({ target: { value: 'safeguards' } });
+  const sgButtons = nodes.get('docsApiList').find((n) => n.tag === 'button');
+  assert.equal(sgButtons.length, 4);
+  await sgButtons[1].click();
+  assert.match(nodes.get('docsApiDetail').textContent, /\/v1\/nexus\/safeguards\/profile/);
 
   assert.equal(calls.length, baseCallCount, 'docs tab stays strictly offline without proxy calls');
 });
@@ -509,13 +518,58 @@ test('Settings tab Fourth Mode M x #B Fit Calculator and Safe Diagnostic Summary
 });
 
 test('Overview inspect/prune buttons and Graph disconnect/reset actions wire through bridge cleanly', async () => {
-  const { nodes, calls } = await boot();
+  const { nodes, calls } = await boot({
+    graphSnapshot: {
+      graph: { name: 'g', nodes: [{ id: 'n1', type: 'source', params: { model: 'm', format: 'gguf' }, position: { x: 0, y: 0 } }], edges: [{ id: 'e1', from: 'n1', to: 'n1' }] },
+      validation: { ok: true, issues: [], stats: { nodes: 1, edges: 1 } },
+      nodeTypes: { source: { label: 'Model source', fields: { model: { type: 'text' }, format: { type: 'select', options: ['gguf'] } } } },
+    },
+  });
   await nodes.get('stateDetailsBtn').click();
   await nodes.get('toolsBtn').click();
+  await nodes.get('memoriesBtn').click();
+  await nodes.get('failuresBtn').click();
+  await nodes.get('failuresClearBtn').click();
+  await nodes.get('psBtn').click();
+  await nodes.get('v1ModelsBtn').click();
   await nodes.get('pruneBtn').click();
   assert.ok(calls.some((c) => c.action === 'stateDetails'));
   assert.ok(calls.some((c) => c.action === 'toolsList'));
+  assert.ok(calls.some((c) => c.action === 'memoriesList'));
+  assert.ok(calls.some((c) => c.action === 'failuresList'));
+  assert.ok(calls.some((c) => c.action === 'failuresClear'));
+  assert.ok(calls.some((c) => c.action === 'ps'));
+  assert.ok(calls.some((c) => c.action === 'openaiModels'));
   assert.ok(calls.some((c) => c.action === 'statePrune'));
+
+  // Initial supervisor logs loaded automatically on boot
+  assert.match(nodes.get('logsOut').textContent, /ready/);
+
+  // Chat multi-turn, /api/generate, and clear thread
+  nodes.get('chatInput').value = 'turn 1';
+  await nodes.get('chatBtn').click();
+  nodes.get('chatInput').value = 'turn 2';
+  await nodes.get('chatBtn').click();
+  const chatCalls = calls.filter((c) => c.action === 'chat');
+  assert.equal(chatCalls.length, 2);
+  assert.equal(chatCalls[1].body.messages.length, 2);
+  await nodes.get('generateBtn').click();
+  assert.ok(calls.some((c) => c.action === 'generate'));
+  await nodes.get('chatClearBtn').click();
+  assert.equal(nodes.get('chatMeta').textContent, 'thread cleared');
+
+  // Graph unlinkNode sends unlinkNode when a node is selected
+  const firstCard = nodes.get('graphBoard').find((n) => n.classes.has('node-card'))[0];
+  await firstCard.click();
+  await nodes.get('disconnectBtn').click();
+  assert.ok(calls.some((c) => c.action === 'graphApply' && c.body.kind === 'unlinkNode' && c.body.id === 'n1'));
+
+  // Fit calculator clamps coreB <= modelB for sub-1B models
+  nodes.get('fitModelB').value = '0.25';
+  nodes.get('fitSliceB').value = '1.0';
+  await nodes.get('fitCalcBtn').click();
+  const tinyFit = JSON.parse(nodes.get('fitCalcOut').textContent);
+  assert.equal(tinyFit.shared_core_trunk_b, 0.25);
 });
 
 

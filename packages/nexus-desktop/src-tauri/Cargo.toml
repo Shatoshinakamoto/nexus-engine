@@ -19,7 +19,7 @@ description = "Native Tauri v2 desktop wrapper for NexusEngineLLM Desktop Studio
 [workspace]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2", optional = true, features = [] }
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -29,4 +29,4 @@ tauri = { version = "2", optional = true, features = [] }
 [features]
 # Enables compiling the full Tauri webview runtime on desktop hosts with
 # native WebView2 (Windows), WebKit (macOS), or WebKitGTK (Linux).
-native-webview = ["dep:tauri"]
+native-webview = ["dep:tauri", "dep:tauri-build"]

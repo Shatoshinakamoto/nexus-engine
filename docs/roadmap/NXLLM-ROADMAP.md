@@ -76,8 +76,8 @@ converted into a faithful MoE or Mamba model without training/distillation.
 | L3 | Grouped ternary, SIMD and Transformer/MoE/SSM kernels | ✅ implementation present; performance and quality on representative real models need reproducible measurements |
 | L3 | `nexus-runtime` generation/API + hardware tier planner | ✅ implementation present; actual tok/s, model coverage, long-context stability and resource scaling are not established as product guarantees |
 | L4 | Middleware proxy, vision/MCP additions and native runtime APIs | ✅ code paths built & pass `cargo test --workspace`, `234/234` E2E, Tier 5 (`93/93` + `1/1`), and `run_gateway_proxy_integration.mjs`; Docker smoke & external Ollama hardware trials remain environment-dependent |
-| L5 | Electron Command Center, model catalog, swarm-graph editor & offline Wiki (`F-29`–`F-31`) | ✅ `76/76` Electron logic tests (`tabDocs` offline Dual-Mode Wiki/API Docs, Overview inspect/prune, Fit Calculator `coreB` fix & Safe Diagnostics included); graph edits/validates configuration while `nexus-runtime` hosts the Distributed `5.00T` Swarm Coordinator |
-| L5 | `packages/nexus-desktop` Studio (8 views incl. `5T` Swarm, Wiki & API Docs) and Tauri scaffold (`F-27`) | 🟡 `29/29` Studio tests pass locally (`127.0.0.1:11438`) + `1/1` `src-tauri` headless test (`4/4` `desktop/rust` model registry unit tests via `rustc --test`); native GTK/WebKitGTK binary packaging & real-display GUI launch remain environment-dependent |
+| L5 | Electron Command Center, model catalog, swarm-graph editor & offline Wiki (`F-29`–`F-31`) | ✅ `80/80` Electron logic tests (`tabDocs` offline Dual-Mode Wiki/API Docs, Overview inspect/prune, multi-turn Chat + `/api/generate`, `unlinkNode`, Fit Calculator `coreB` fix, & race-free `x-nexus-*` headers); graph edits/validates configuration while `nexus-runtime` hosts the Distributed `5.00T` Swarm Coordinator |
+| L5 | `packages/nexus-desktop` Studio (`30/30`), `src-tauri` (`2/2`), and `desktop/rust` (`12/12` headless Rust) | 🟡 All headless logic & HTTP suites pass cleanly (`12/12` pure-Rust `desktop/rust` tests + React/TS `frontend/` UI written, `30/30` Studio tests on `127.0.0.1:11438`, `2/2` `src-tauri` headless tests); `desktop/rust/frontend` `npm install` + Vite build, `--features native-webview` WebKitGTK link, signed packaging, & real-display GUI launch remain environment-dependent |
 | L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | ⏳ planned (N9 / M9); no adaptive device tuner yet |
 | Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N10 / M10); no living feasibility notebook yet |
 | — | Fully validated vision quality/performance pipeline | ⚠️ code-level support exists; end-to-end quality, efficiency and compatibility remain to be measured |
@@ -228,8 +228,7 @@ Incremental tool-path work (not the N6 exit gate):
   Verified via `cargo test --workspace`, `run_gateway_proxy_integration.mjs`,
   and extracted-SQL tests: startup checks the complete unique policy ID set
   before an atomic ToolCard/FTS batch.
-- [ ] Define ownership and safely reconcile stale proxy ToolCards; batch sync
-  deliberately retains unlisted records.
+- [x] Safely reconcile stale Gateway ToolCards inside atomic startup sync (`NexusStore::reconcile_gateway_tool_cards` invoked from `nexus-proxy/src/server.rs` removes unlisted stale rows and FTS entries while failing closed on empty snapshots); full multi-tenant/namespace ownership boundaries across disparate Gateway sources remain under line 245 below.
 - [x] Exercise the memory-ID session collision UPSERT and FTS update behavior
   against SQLite using extracted production SQL, including same-session updates.
 - [x] Validate the Rust removal of implicit global memory fallback and the
@@ -468,7 +467,6 @@ call `nexus-ir` in-process instead of shelling out.
 1. A feature is "done" only when its tests run in CI **and** the docs say what it
    does not do.
 2. No performance or quality claim without a committed, reproducible artefact.
-3. Scaffolding is labelled scaffolding — `desktop/rust`, MoE conversion, SSM
-   conversion and the ternary registry are all labelled as such.
+3. Scaffolding is labelled scaffolding — `desktop/rust` pure-Rust backend logic passes `12/12` headless unit tests while Vite/WebKitGTK GUI bundling, MoE/SSM post-hoc conversion, and the public ternary registry remain incomplete.
 4. The coverage gate (`scripts/coverage-audit.py`) fails the build if a feature
    loses its documentation or its tests.

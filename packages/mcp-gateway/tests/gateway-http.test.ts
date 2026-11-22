@@ -396,6 +396,15 @@ describe('MCP Gateway HTTP service security boundaries', () => {
       assert.deepEqual(pool.listTools(), []);
       await assert.rejects(pool.callTool('sse-fixture', 'echo_sse', { value: 'after-change' }), /not connected/);
       assert.equal((await fetch(`${gatewayApi.url}/ready`)).status, 503);
+      const wrongMethod = await fetch(`${gatewayApi.url}/health`, { method: 'POST' });
+      assert.equal(wrongMethod.status, 405);
+      assert.equal(wrongMethod.headers.get('allow'), 'GET');
+      const remoteSseEnv = {
+        ...validEnv,
+        NEXUS_MCP_SERVERS: JSON.stringify([{ name: 'filesystem', options: { type: 'sse', url: 'http://169.254.169.254/sse' } }]),
+      };
+      assert.throws(() => parseGatewayConfig(remoteSseEnv), /loopback host/);
+      assert.equal(parseGatewayConfig({ ...remoteSseEnv, NEXUS_MCP_ALLOW_REMOTE_SSE: 'true' }).servers.length, 1);
     } finally {
       await gatewayApi?.close();
       await pool.close();

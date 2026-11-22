@@ -66,7 +66,7 @@ function formatOf(filename) {
 function archHint(name) {
   const n = String(name).toLowerCase();
   if (n.includes('mamba') || n.includes('ssm') || n.includes('state-space')) return 'mamba';
-  if (n.includes('moe') || n.includes('mixtral') || n.includes('-a') ) return 'moe';
+  if (n.includes('moe') || n.includes('mixtral') || /(?:^|[-_])a\d+(?:b)?(?:[-_.]|$)/.test(n)) return 'moe';
   if (n.includes('qwen')) return 'qwen';
   if (n.includes('llama')) return 'llama';
   if (n.includes('phi')) return 'phi';

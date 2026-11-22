@@ -1,4 +1,5 @@
-// File: desktop/rust/build.rs — Tauri build hook (generates the context).
+// File: desktop/rust/build.rs — Tauri build hook (generates the context when native-webview is enabled).
 fn main() {
-    tauri_build::build()
+    #[cfg(feature = "native-webview")]
+    tauri_build::build();
 }

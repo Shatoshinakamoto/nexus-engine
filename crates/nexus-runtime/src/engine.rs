@@ -1088,10 +1088,14 @@ pub fn matvec_tensor(nf: &NexusFile, tensor_name: &str, x: &[f32], out: &mut [f3
                 matvec_f32(rows, cols, weights_f32, x, out)?;
                 return Ok(());
             }
-            if raw.len() != rows * cols * 4 {
+            let expected_bytes = rows
+                .checked_mul(cols)
+                .and_then(|n| n.checked_mul(4))
+                .ok_or_else(|| RuntimeError::Format(format!("F32 tensor '{tensor_name}' byte length overflow")))?;
+            if raw.len() != expected_bytes {
                 return Err(RuntimeError::Format(format!(
                     "F32 tensor '{tensor_name}' byte length mismatch: expected {}, got {}",
-                    rows * cols * 4,
+                    expected_bytes,
                     raw.len()
                 )));
             }

@@ -1758,7 +1758,13 @@ fn inspect_binary_magic_headers(raw_payload: &[u8]) -> Vec<String> {
 /// Decodes at most the first 64 base64 characters (48 binary bytes) to verify MIME & pixel dimensions.
 fn inspect_data_uri_image_headers(trimmed: &str) -> Option<Vec<String>> {
     let rest = trimmed.strip_prefix("data:image/")?;
-    let header_window = &rest[..rest.len().min(64)];
+    let window_end = rest
+        .char_indices()
+        .map(|(idx, _)| idx)
+        .take_while(|&idx| idx <= 64)
+        .last()
+        .unwrap_or(0);
+    let header_window = &rest[..window_end];
     let semi = header_window.find(";base64,")?;
     let subtype = &header_window[..semi];
     if subtype.is_empty() || subtype.len() > 24 {
@@ -1829,4 +1835,21 @@ fn decode_base64_prefix(input: &str, max_clean_chars: usize) -> Vec<u8> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod utf8_boundary_tests {
+    use super::inspect_data_uri_image_headers;
+
+    #[test]
+    fn test_data_uri_header_handles_multibyte_utf8_at_64_byte_boundary() {
+        // Construct a data:image/ URI whose subtype contains multi-byte UTF-8 straddling byte index 64.
+        let pad = "😀".repeat(20); // 80 bytes of 4-byte UTF-8 chars
+        let uri = format!("data:image/png{pad};base64,iVBORw0KGgo=");
+        assert!(inspect_data_uri_image_headers(&uri).is_none());
+
+        let valid_uri = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+        let headers = inspect_data_uri_image_headers(valid_uri).expect("valid png data uri");
+        assert!(headers.iter().any(|h| h == "mime:image/png"));
+    }
 }
