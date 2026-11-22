@@ -11,12 +11,14 @@ import { isIP } from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { decodeEmbeddingBlob } from '../compiler/tool-card-compiler.js';
 import { ToolArgumentValidationError } from '../security/tool-argument-validator.js';
+import { candidateSchemaPins } from '../security/schema-fingerprint.js';
 import { McpHostPool, McpServerUnavailableError, ServerConnectionOptions } from './mcp-host-pool.js';
 
 const MAX_REQUEST_BYTES = 256 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const MAX_TOOL_REGISTRY_BYTES = 2 * 1024 * 1024;
 const MAX_IN_FLIGHT_CALLS = 64;
+const MAX_BODY_READ_MS = 10_000;
 const TOOL_CALL_PATH = '/v1/tools/call';
 
 export interface GatewayServerConfig {
@@ -29,6 +31,8 @@ export interface GatewayHttpConfig {
   servers: GatewayServerConfig[];
   allowedTools: string[];
   toolPolicies: Record<string, 'readonly' | 'write' | 'destructive'>;
+  /** Optional operator-approved v1 SHA-256 input-schema pins for all allowed tools. */
+  schemaPins?: Record<string, string>;
   host: string;
   port: number;
 }
@@ -122,13 +126,29 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
     throw new Error('Every allowed MCP tool must have exactly one trusted side-effect policy');
   }
 
+  let schemaPins: Record<string, string> | undefined;
+  if (env.NEXUS_MCP_TOOL_SCHEMA_SHA256 !== undefined) {
+    let parsedPins: unknown;
+    try { parsedPins = JSON.parse(env.NEXUS_MCP_TOOL_SCHEMA_SHA256); }
+    catch { throw new Error('NEXUS_MCP_TOOL_SCHEMA_SHA256 must be a JSON object'); }
+    if (!parsedPins || typeof parsedPins !== 'object' || Array.isArray(parsedPins)) {
+      throw new Error('NEXUS_MCP_TOOL_SCHEMA_SHA256 must be a JSON object');
+    }
+    const entries = Object.entries(parsedPins);
+    if (entries.length !== allowedTools.length || entries.some(([id, hash]) =>
+      !allowedTools.includes(id) || typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash))) {
+      throw new Error('Schema pins must exactly cover the allowed tools with lowercase SHA-256 values');
+    }
+    schemaPins = Object.fromEntries(entries) as Record<string, string>;
+  }
+
   const host = env.NEXUS_MCP_GATEWAY_HOST ?? '127.0.0.1';
   if (host !== 'localhost' && !(isIP(host) === 4 && host.startsWith('127.')) && host !== '::1') {
     throw new Error('MCP Gateway must bind to loopback; remote access is not supported');
   }
   const port = Number(env.NEXUS_MCP_GATEWAY_PORT ?? '11436');
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('NEXUS_MCP_GATEWAY_PORT is invalid');
-  return { token, servers, allowedTools, toolPolicies, host, port };
+  return { token, servers, allowedTools, toolPolicies, schemaPins, host, port };
 }
 
 /** Production startup must not advertise readiness with a partial or ambiguous registry. */
@@ -139,6 +159,15 @@ export function assertCompleteGatewayRegistry(pool: McpHostPool, allowedTools: s
   if (!pool.isReady() || discovered.size !== cards.length || discovered.size !== expected.size ||
       [...expected].some((id) => !discovered.has(id))) {
     throw new Error('Configured MCP tool registry is incomplete or mismatched');
+  }
+}
+
+/** Compare an operator-owned, complete pin set before production startup. */
+export function assertApprovedGatewaySchemas(pool: McpHostPool, pins: Record<string, string>): void {
+  const actual = candidateSchemaPins(pool.listTools());
+  if (!pool.isReady() || Object.keys(actual).length !== Object.keys(pins).length ||
+      Object.entries(actual).some(([id, hash]) => !Object.hasOwn(pins, id) || pins[id] !== hash)) {
+    throw new Error('MCP input schema does not match operator-approved pins');
   }
 }
 
@@ -165,27 +194,81 @@ function authorized(req: IncomingMessage, expected: string): boolean {
   return supplied.length === target.length && timingSafeEqual(supplied, target);
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
-  const chunks: Buffer[] = [];
-  let total = 0;
-  for await (const chunk of req) {
-    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    total += bytes.length;
-    if (total > MAX_REQUEST_BYTES) throw new Error('Request too large');
-    chunks.push(bytes);
-  }
-  let value: unknown;
-  try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-  catch { throw new Error('Invalid JSON body'); }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Body must be a JSON object');
-  return value as Record<string, unknown>;
+class BodyReadError extends Error {
+  constructor(public readonly kind: 'too_large' | 'timeout' | 'disconnected') { super(kind); }
+}
+
+/** Absolute body deadline, not an inactivity timeout: trickling cannot extend it. */
+function readJson(req: IncomingMessage, timeoutMs: number): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let settled = false;
+    const cleanup = (): void => {
+      clearTimeout(timer);
+      req.removeListener('data', onData);
+      req.removeListener('end', onEnd);
+      req.removeListener('aborted', onAborted);
+      req.removeListener('error', onError);
+      req.removeListener('close', cleanup);
+    };
+    const fail = (error: Error): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      req.pause();
+      req.removeListener('data', onData);
+      req.removeListener('end', onEnd);
+      req.removeListener('aborted', onAborted);
+      // Keep the error listener until close: an aborted IncomingMessage may
+      // emit an error after its 'aborted' event.
+      req.once('close', cleanup);
+      reject(error);
+    };
+    const onData = (chunk: Buffer | string): void => {
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += bytes.length;
+      if (total > MAX_REQUEST_BYTES) return fail(new BodyReadError('too_large'));
+      chunks.push(bytes);
+    };
+    const onEnd = (): void => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      let value: unknown;
+      try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+      catch { reject(new Error('Invalid JSON body')); return; }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        reject(new Error('Body must be a JSON object'));
+        return;
+      }
+      resolve(value as Record<string, unknown>);
+    };
+    const onAborted = (): void => fail(new BodyReadError('disconnected'));
+    const onError = (): void => fail(new BodyReadError('disconnected'));
+    const timer = setTimeout(() => fail(new BodyReadError('timeout')), timeoutMs);
+    req.on('data', onData);
+    req.once('end', onEnd);
+    req.once('aborted', onAborted);
+    req.on('error', onError);
+    if (req.destroyed) fail(new BodyReadError('disconnected'));
+  });
 }
 
 export function createGatewayHttpHandler(
   pool: McpHostPool,
   token: string,
   toolPolicies: Record<string, 'readonly' | 'write' | 'destructive'>,
+  limits: { maxConcurrentCalls?: number; bodyReadTimeoutMs?: number } = {},
 ) {
+  // Optional lower bounds permit embedded hosts and tests to tighten limits;
+  // callers cannot relax the standalone service's ceilings.
+  const maxConcurrentCalls = limits.maxConcurrentCalls ?? MAX_IN_FLIGHT_CALLS;
+  const bodyReadTimeoutMs = limits.bodyReadTimeoutMs ?? MAX_BODY_READ_MS;
+  if (!Number.isInteger(maxConcurrentCalls) || maxConcurrentCalls < 1 || maxConcurrentCalls > MAX_IN_FLIGHT_CALLS ||
+      !Number.isInteger(bodyReadTimeoutMs) || bodyReadTimeoutMs < 1 || bodyReadTimeoutMs > MAX_BODY_READ_MS) {
+    throw new Error('Invalid Gateway request limits');
+  }
   const policyFor = (server: string, tool: string) =>
     Object.entries(toolPolicies).find(([id]) => id.toLowerCase() === `${server}:${tool}`.toLowerCase())?.[1];
   let inFlightCalls = 0;
@@ -233,56 +316,67 @@ export function createGatewayHttpHandler(
     }
     if (req.method !== 'POST') {
       res.setHeader('allow', 'POST');
+      res.setHeader('connection', 'close');
       sendJson(res, 405, { error: 'Method not allowed' });
       return;
     }
     if (!authorized(req, token)) {
+      res.setHeader('connection', 'close');
       sendJson(res, 401, { error: 'Unauthorized' });
       return;
     }
     if (!req.headers['content-type']?.toLowerCase().startsWith('application/json')) {
+      res.setHeader('connection', 'close');
       sendJson(res, 415, { error: 'Content-Type must be application/json' });
       return;
     }
+    // Admit before reading: otherwise arbitrarily many authenticated partial
+    // uploads can accumulate outside the existing upstream concurrency limit.
+    if (inFlightCalls >= maxConcurrentCalls) {
+      res.setHeader('connection', 'close');
+      sendJson(res, 503, { error: 'Gateway is at its concurrent call limit' });
+      return;
+    }
+    inFlightCalls += 1;
     try {
-      const body = await readJson(req);
+      const body = await readJson(req, bodyReadTimeoutMs);
+      if (res.destroyed) return;
       const { server, tool, arguments: toolArgs } = body;
       if (typeof server !== 'string' || typeof tool !== 'string' ||
           !toolArgs || typeof toolArgs !== 'object' || Array.isArray(toolArgs)) {
         sendJson(res, 400, { error: 'Expected server, tool, and object arguments' });
         return;
       }
-      if (inFlightCalls >= MAX_IN_FLIGHT_CALLS) {
-        sendJson(res, 503, { error: 'Gateway is at its concurrent call limit' });
-        return;
-      }
-      inFlightCalls += 1;
-      try {
-        const controller = new AbortController();
-        res.once('close', () => {
-          if (!res.writableEnded) controller.abort();
-        });
-        const result = await pool.callTool(server, tool, toolArgs as Record<string, unknown>, {
-          signal: controller.signal,
-          timeoutMs: 25_000,
-        });
-        sendJson(res, 200, { result });
-      } finally {
-        inFlightCalls -= 1;
-      }
+      const controller = new AbortController();
+      res.once('close', () => {
+        if (!res.writableEnded) controller.abort();
+      });
+      const result = await pool.callTool(server, tool, toolArgs as Record<string, unknown>, {
+        signal: controller.signal,
+        timeoutMs: 25_000,
+      });
+      if (!res.destroyed) sendJson(res, 200, { result });
     } catch (error) {
       if (res.destroyed) return;
       const message = error instanceof Error ? error.message : 'MCP tool call failed';
       const isClientError = ['Invalid JSON body', 'Body must be a JSON object'].includes(message);
       const isArgumentError = error instanceof ToolArgumentValidationError;
       const isUnavailable = error instanceof McpServerUnavailableError;
-      const status = message === 'Request too large' ? 413 : isClientError ? 400 :
+      const bodyError = error instanceof BodyReadError;
+      // On incomplete uploads, close instead of draining an untrusted body or
+      // interpreting its remaining bytes as another keep-alive request.
+      if (bodyError) res.setHeader('connection', 'close');
+      const status = bodyError && error.kind === 'timeout' ? 408 :
+        bodyError && error.kind === 'too_large' ? 413 : isClientError ? 400 :
         isArgumentError ? 422 : isUnavailable ? 503 : 502;
       sendJson(res, status, {
-        error: status === 413 ? 'Request too large' : isClientError ? 'Invalid request body' :
+        error: status === 408 ? 'Request body timed out' : status === 413 ? 'Request too large' :
+          isClientError ? 'Invalid request body' :
           isArgumentError ? 'Tool arguments do not satisfy the input schema' :
           isUnavailable ? 'MCP server is not available' : 'MCP tool execution failed',
       });
+    } finally {
+      inFlightCalls -= 1;
     }
   };
 }

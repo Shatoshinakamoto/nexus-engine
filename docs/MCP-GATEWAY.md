@@ -88,6 +88,24 @@ An upstream server may perform additional validation but must not be assumed to 
 the [remediation plan](./reports/20261120-comprehensive-remediation-plan.md)
 before enabling side-effecting tools or sharing a proxy.
 
+## HTTP call admission
+
+For authenticated `POST /v1/tools/call`, the Gateway reserves one of 64 shared
+slots **before** reading the body and holds it through tool execution. Excess
+calls receive HTTP 503; an upload has an absolute 10-second body-read deadline
+(HTTP 408), even if bytes continue to arrive. Bodies over 256 KiB receive 413.
+Rejected incomplete uploads close the HTTP connection rather than draining or
+reusing it. Malformed, disconnected, timed-out and failed calls release their
+slot. Socket-level tests cover partial uploads, trickling, disconnect and retry,
+including a real local stdio MCP tool.
+
+These bounds apply to admitted call requests, not the total number of TCP
+connections, incomplete headers, other endpoints, response allocations, or
+upstream work that ignores cancellation. Timers depend on the Node event loop;
+the read deadline is not a whole-call deadline and cannot undo a dispatched
+side effect. Restrict access to the loopback service and apply external resource
+controls as appropriate.
+
 ## Gateway input-schema validation
 
 The Gateway validates calls from both its HTTP API and direct `McpHostPool` users
@@ -122,15 +140,17 @@ tool honesty or full tenant isolation.
 `GET /health` reports process liveness. `GET /ready` returns 200 only while every
 configured server is connected with a usable registry; otherwise it returns 503.
 Authenticated `GET /v1/status` reports each configured server's sanitized state
-(`ready`, `connecting`, `not_connected`, `tool_list_changed`, or
-`connection_closed`) without exposing connection options or schemas.
+(`ready`, `connecting`, `not_connected`, `tool_list_changed`,
+`connection_closed`, `schema_drift`, or `schema_check_failed`) without exposing
+connection options or schemas.
 If a server sends the MCP `notifications/tools/list_changed` notification, or
 its transport closes, the Gateway withdraws that server's in-memory tools and
 validators and refuses subsequent calls to it. Authenticated `GET /v1/tools`
 returns 503 while any configured server is unavailable rather than advertising a
 partial registry. Other unaffected servers can still accept direct calls. Review
 the changed upstream tools and operator allow-list/policies before restarting the
-Gateway and proxy to rediscover; there is no automatic schema reapproval.
+Gateway and proxy to rediscover. Optional operator-provided schema pins can enforce
+reviewed input schemas at startup as described below; there is no automatic reapproval.
 
 Discovery follows MCP `nextCursor` pages before publishing any of that server's
 cards. It rejects duplicate names (case-insensitive), repeated/empty or over-1-KiB
@@ -146,11 +166,22 @@ parser; an event above 2 MiB closes the transport and invalidates its registry.
 Unexpected SSE EOF or read failure also closes the transport instead of silently
 reconnecting with an old registry. The opening/handshake, including waiting for
 an SSE endpoint event, has a 25-second timeout (cleanup can take longer). SSE
-non-2xx POST bodies are discarded instead of copied into errors. These controls
-are not a total memory bound: the network stack may allocate a chunk before it is
-checked, and JSON parsing, schema compilation and concurrent connections also
-consume memory. A tool may already have executed before a response is rejected
-or a connection is lost; reconcile effects before retrying.
+non-2xx POST bodies are discarded instead of copied into errors. Each SSE
+transport also allows at most 64 network POSTs awaiting response headers, with
+a separate 25-second header deadline per HTTP fetch. This prevents indefinitely
+hanging transport POSTs from accumulating after JSON-RPC timeouts. SDK
+cancellation messages share those slots and may fail when capacity is exhausted;
+the client does not queue them. Embedded pool users can tighten (not relax) the
+limits using `sseMaxPendingPosts` and `ssePostHeaderTimeoutMs`. Same-origin
+redirects remain controlled by the SDK; the header deadline applies separately
+to each fetch in a redirect chain, not to the whole chain or body.
+
+These controls are not a total memory or connection bound: the network stack may
+allocate a chunk before it is checked, and JSON parsing, schema compilation,
+response bodies and concurrent connections also consume memory. Timers depend on
+the Node event loop. Aborting a client POST does not guarantee upstream
+cancellation. A tool may already have executed before a timeout, response
+rejection or connection loss; reconcile effects before retrying.
 
 Because the SDK currently replaces
 its output-schema and task-support metadata cache on each `listTools` page,
@@ -160,14 +191,93 @@ SDK's existing behavior. This is a compatibility restriction, not full paginated
 MCP support; adapt the upstream or use a single page until metadata handling is
 implemented without weakening checks.
 
-This responds only to notifications actually received and transport closures
-observed. A server can change silently or between dispatch and notification;
-requests already sent may have caused side effects. The Gateway does not compare
-schema hashes, poll for silent changes, cancel or roll back in-flight operations,
-or remove stale ToolCards already persisted elsewhere (including the proxy's
-SQLite database). Direct calls through a stale Gateway are blocked, but stale
-metadata may still be visible in other local views. The process-level `/health`
-endpoint must not be used as readiness or authorization evidence.
+Notifications and transport closures are handled only when observed. If optional
+pins are configured, the Gateway also performs the pre-dispatch checks described
+below; without pins there is no silent-drift check. The Gateway does not cancel
+or roll back in-flight operations, or remove stale ToolCards already persisted
+elsewhere (including the proxy's SQLite database). Direct calls through a stale
+Gateway are blocked, but stale metadata may still be visible in other local views.
+The process-level `/health` endpoint must not be used as readiness or authorization evidence.
+
+For library users who inject a `SqliteStore` into `McpHostPool`, each discovered
+server batch and its FTS rows are upserted in one SQLite transaction before the
+in-memory registry is published. Direct registration also validates its whole
+batch before persistence or registry mutation. This provides atomicity for that
+store operation only; it does not delete old cards, establish ownership or
+invalidate cards on drift. The standalone Gateway service does not attach this
+store, and the proxy persists its own copy separately.
+
+**Proxy startup sync:** Rust source now validates the complete, unique registry
+against the configured policies before attempting a single SQLite transaction
+for all ToolCards and trigger-maintained FTS rows. Unit tests are included but
+have not been compiled or run in this environment; an extracted-SQL SQLite test
+covers rollback, not the Rust transaction or cross-process sync. A Cargo and
+live proxy-to-Gateway run are still required. This does not establish ownership
+or remove unlisted/stale cards, and Gateway readiness and call-time validation
+do not make stale proxy-side routing metadata disappear. Keep the Gateway trusted
+and the proxy database protected.
+
+## Optional operator-approved input-schema pins
+
+Set `NEXUS_MCP_TOOL_SCHEMA_SHA256` to a JSON object mapping **every** exact
+allowed `server:tool` ID to a lowercase SHA-256 digest. When configured, the
+Gateway compares all discovered `full_schema_json` input schemas to the supplied
+pins after discovery and before listening. A missing, extra, malformed or
+mismatched pin stops startup; matching pins do not override the allow-list, risk
+policy or schema validator. The setting is optional for backward compatibility:
+**without it no operator schema approval is enforced**.
+
+To prepare an initial pin set, run the Gateway only in a trusted, isolated
+bootstrap environment and use an authenticated client to save `GET /v1/tools`
+to a protected local file. Carefully inspect the *complete* input schemas and
+operator-owned side-effect policies before approving them. The following command
+only generates candidate pins from that JSON; it does not establish trust:
+
+```bash
+umask 077
+node packages/mcp-gateway/dist/host/schema-pins-cli.js < reviewed-registry.json > candidate-pins.json
+# After independent review, protect/store the approved map and inject it on startup:
+export NEXUS_MCP_TOOL_SCHEMA_SHA256="$(cat approved-pins.json)"
+```
+
+Keep the registry and approval map protected: schemas and metadata may contain
+sensitive information. Do not copy a newly generated set into approval merely
+because a mismatch occurred. Investigate the upstream change, review the new
+schema and risk, explicitly approve a new complete map, then restart the Gateway
+and proxy. Commands launched as MCP servers themselves are trusted operator
+configuration and may execute during bootstrap.
+
+Fingerprint algorithm **v1** is SHA-256 over the UTF-8 compact JSON encoding of
+the parsed input schema, with object keys recursively sorted by JavaScript's
+UTF-16 ordering and arrays left in original order. It uses JavaScript JSON number
+serialization, limits a schema to 64 KiB and 64 nested levels, and rejects
+non-finite numbers. This is not RFC 8785; even semantically equivalent array
+reordering changes the hash. Use the included utility rather than a generic JSON
+hasher. Pins cover only the compiled ToolCard's input schema, not descriptions,
+output schemas, tool implementation, server identity/version, deployment files,
+or operator risk grants. Hashes do not authenticate upstream behavior.
+
+When pins are configured, before each live tool call the Gateway also re-lists
+the server's full registry within the discovery page, size and time limits, and
+compares exact allowed names plus input schemas, output schemas and task-support
+metadata against its startup snapshot. The same 64 KiB and 64-level fingerprint
+limits also apply to each observed output schema. Output and task metadata are
+compared to the snapshot, **not** independently operator-pinned or approved by these hashes.
+Unallowed tools still count toward discovery bounds and duplicate-name checks,
+but their schemas are not compared. A detected difference or failed check
+withdraws the server registry and makes readiness fail; review the upstream and
+restart rather than automatically reapproving. Overlapping calls share one check,
+while each caller's cancellation and timeout are enforced independently. The
+check adds at least one upstream round trip (more for paginated registries) and
+shares the call's timeout budget; a cancelled caller cannot cancel a shared check.
+
+This is an observed, pre-dispatch check, not continuous monitoring or an atomic
+binding between list and execution. A malicious or inconsistent server can lie
+about its schemas or change them after a check, including while concurrent calls
+are dispatching; implementation and authorization changes can go undetected.
+Existing in-flight calls are not rolled back, and persisted proxy cards are not
+reapproved or removed automatically. This is not isolation or a production-readiness
+claim.
 
 ## Mock mode
 

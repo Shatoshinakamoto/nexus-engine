@@ -9,6 +9,7 @@
 //   - OWASP ASVS L2 V14.1 (Resource Limits).
 // =============================================================================
 
+use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -50,6 +51,55 @@ pub struct AppState {
     pub mcp_gateway: Option<McpGatewayConfig>,
 }
 
+/// The qualified ID profile matches the standalone Gateway's static allow-list.
+fn valid_gateway_tool_id(id: &str) -> bool {
+    let Some((server, tool)) = id.split_once(':') else { return false; };
+    (1..=64).contains(&server.len())
+        && (1..=128).contains(&tool.len())
+        && server.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+        && tool.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
+}
+
+fn validate_gateway_policies(policies: &HashMap<String, String>) -> Result<(), &'static str> {
+    if policies.is_empty() || policies.len() > 512 {
+        return Err("MCP Gateway policies must contain 1 to 512 tools");
+    }
+    let mut normalized = HashSet::new();
+    for (id, policy) in policies {
+        if !valid_gateway_tool_id(id)
+            || !matches!(policy.as_str(), "readonly" | "write" | "destructive")
+            || !normalized.insert(id.to_ascii_lowercase())
+        {
+            return Err("MCP Gateway policies contain invalid or ambiguous tool IDs or risk levels");
+        }
+    }
+    Ok(())
+}
+
+/// Validate the whole untrusted list before making any changes to SQLite.
+fn validate_gateway_registry(cards: &[ToolCard], policies: &HashMap<String, String>) -> Result<(), &'static str> {
+    validate_gateway_policies(policies)?;
+    if cards.is_empty() || cards.len() > 512 || cards.len() != policies.len() {
+        return Err("MCP Gateway returned an empty, oversized, or incomplete tool registry");
+    }
+    let mut normalized = HashSet::new();
+    for card in cards {
+        if !valid_gateway_tool_id(&card.id)
+            || card.id.split_once(':') != Some((card.server_name.as_str(), card.tool_name.as_str()))
+            || !normalized.insert(card.id.to_ascii_lowercase())
+            || policies.get(&card.id) != Some(&card.side_effect_level)
+            || card.embedding.as_ref().is_some_and(|embedding| {
+                embedding.len() != 64 || embedding.iter().any(|value| !value.is_finite())
+            })
+            || card.full_schema_json.len() > 64 * 1024
+        {
+            return Err("MCP Gateway returned a duplicate, invalid, or policy-mismatched ToolCard");
+        }
+    }
+    // Length equality plus unique exact IDs with policy membership gives an exact set.
+    Ok(())
+}
+
 fn load_mcp_gateway_config(
 ) -> Result<Option<McpGatewayConfig>, Box<dyn std::error::Error + Send + Sync>> {
     let url = std::env::var("NEXUS_MCP_GATEWAY_URL").ok();
@@ -81,21 +131,8 @@ fn load_mcp_gateway_config(
             let policy = std::env::var("NEXUS_MCP_TOOL_POLICIES").map_err(|_| {
                 "NEXUS_MCP_TOOL_POLICIES is required when the MCP Gateway is enabled"
             })?;
-            let parsed: serde_json::Value = serde_json::from_str(&policy)?;
-            let policies = parsed
-                .as_object()
-                .ok_or("NEXUS_MCP_TOOL_POLICIES must be a JSON object")?;
-            if policies.is_empty()
-                || policies.iter().any(|(tool, value)| {
-                    !tool.contains(':')
-                        || !matches!(
-                            value.as_str(),
-                            Some("readonly") | Some("write") | Some("destructive")
-                        )
-                })
-            {
-                return Err("NEXUS_MCP_TOOL_POLICIES must map exact server:tool names to readonly, write, or destructive".into());
-            }
+            let policies: HashMap<String, String> = serde_json::from_str(&policy)?;
+            validate_gateway_policies(&policies)?;
             Ok(Some(McpGatewayConfig { base_url, token }))
         }
         _ => Err("NEXUS_MCP_GATEWAY_URL and NEXUS_MCP_GATEWAY_TOKEN must be set together".into()),
@@ -142,8 +179,7 @@ impl AppState {
             return Ok(());
         };
         let policy_json = std::env::var("NEXUS_MCP_TOOL_POLICIES")?;
-        let policies: std::collections::HashMap<String, String> =
-            serde_json::from_str(&policy_json)?;
+        let policies: HashMap<String, String> = serde_json::from_str(&policy_json)?;
         let url = gateway.base_url.join("/v1/tools")?;
         let response = self
             .http_client
@@ -168,35 +204,10 @@ impl AppState {
             payload.extend_from_slice(&chunk);
         }
         let list: ToolList = serde_json::from_slice(&payload)?;
-        if list.tools.is_empty() || list.tools.len() > 512 || list.tools.len() != policies.len() {
-            return Err(
-                "MCP Gateway returned an empty, oversized, or incomplete tool registry".into(),
-            );
-        }
-        for card in &list.tools {
-            let key = &card.id;
-            let expected = policies.get(key).ok_or_else(|| {
-                format!(
-                    "Missing trusted policy for '{}'; expected exact server:tool key",
-                    key
-                )
-            })?;
-            if expected != &card.side_effect_level
-                || card.id != format!("{}:{}", card.server_name, card.tool_name)
-                || card
-                    .embedding
-                    .as_ref()
-                    .is_some_and(|embedding| embedding.len() != 64)
-                || card.full_schema_json.len() > 64 * 1024
-            {
-                return Err(format!(
-                    "MCP Gateway returned invalid or policy-mismatched ToolCard '{}'",
-                    key
-                )
-                .into());
-            }
-            self.store.upsert_tool_card(card)?;
-        }
+        validate_gateway_registry(&list.tools, &policies)?;
+        // One transaction, including the FTS triggers; a later failure leaves
+        // both old cards and their FTS rows intact. Unlisted rows are not removed.
+        self.store.upsert_tool_cards(&list.tools)?;
         Ok(())
     }
 }
@@ -247,4 +258,51 @@ pub async fn run_server(
 
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod gateway_registry_tests {
+    use super::*;
+
+    fn card(tool: &str) -> ToolCard {
+        ToolCard {
+            id: format!("server:{tool}"), server_name: "server".into(), tool_name: tool.into(),
+            capability_tags: String::new(), one_line_purpose: "test".into(),
+            compact_signature: "()".into(), full_schema_json: "{}".into(),
+            side_effect_level: "readonly".into(), embedding: None,
+        }
+    }
+
+    fn policies() -> HashMap<String, String> {
+        [("server:first".into(), "readonly".into()), ("server:second".into(), "readonly".into())].into_iter().collect()
+    }
+
+    #[test]
+    fn requires_exact_complete_unique_registry_and_policy() {
+        let policies = policies();
+        let first = card("first");
+        let second = card("second");
+        assert!(validate_gateway_registry(&[second.clone(), first.clone()], &policies).is_ok());
+        assert!(validate_gateway_registry(&[first.clone(), first.clone()], &policies).is_err());
+        assert!(validate_gateway_registry(&[first.clone()], &policies).is_err());
+        assert!(validate_gateway_registry(&[first.clone(), card("other")], &policies).is_err());
+        let mut bad = second.clone();
+        bad.side_effect_level = "write".into();
+        assert!(validate_gateway_registry(&[first.clone(), bad], &policies).is_err());
+        let mut bad = second.clone();
+        bad.server_name = "other".into();
+        assert!(validate_gateway_registry(&[first.clone(), bad], &policies).is_err());
+        let mut bad = second;
+        bad.embedding = Some(vec![f32::NAN; 64]);
+        assert!(validate_gateway_registry(&[first, bad], &policies).is_err());
+    }
+
+    #[test]
+    fn rejects_ambiguous_and_invalid_policy_ids() {
+        let mut p = policies();
+        p.insert("Server:first".into(), "readonly".into());
+        assert!(validate_gateway_policies(&p).is_err());
+        assert!(!valid_gateway_tool_id("server:bad/name"));
+        assert!(valid_gateway_tool_id("server:tool:part.name-1"));
+    }
 }

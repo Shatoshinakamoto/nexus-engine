@@ -1078,12 +1078,31 @@ function displayLiveBenchmark(report, container) {
   for (const endpoint of report.endpoints ?? []) {
     const card = el('div', 'chart-card');
     card.appendChild(el('h4', null, `${endpoint.name} · ${endpoint.model}`));
+    if (report.workload?.require_stable_catalog) {
+      const labels = new Map([
+        ['stable_reported', 'Catalog fields matched as reported by the server; model identity is not verified.'],
+        ['changed_reported', 'Reported catalog fields changed; the run is incomplete.'],
+        ['check_failed', 'Catalog check failed; the run is incomplete.'],
+        ['pending_after', 'Catalog check is pending; this is not a completed run.'],
+      ]);
+      const label = labels.get(endpoint.catalog_check?.state) ?? 'Catalog check is incomplete or unavailable.';
+      card.appendChild(el('p', 'muted small', label));
+    }
     const summary = endpoint.summary;
+    if (report.workload?.require_response_model) {
+      const label = summary?.response_model_check_passed === true
+        ? 'Response model names matched as reported by the server; model identity is not verified.'
+        : 'Response model check failed or is incomplete; the run is not verified.';
+      card.appendChild(el('p', 'muted small', label));
+    }
     if (!summary) {
       card.appendChild(el('p', 'muted small', 'Run interrupted; this endpoint has no completed summary.'));
     } else {
       const format = (value, unit) => Number.isFinite(value) ? `${value.toFixed(3)} ${unit}` : 'unavailable';
-      card.appendChild(el('p', null, `Completed ${summary.trials_completed} / ${summary.trials_requested} trials; failed ${summary.trials_failed}.`));
+      card.appendChild(el('p', null, `Completed ${summary.trials_completed} / ${summary.trials_requested} trials; failed ${summary.trials_failed}; skipped ${summary.trials_skipped ?? 0}.`));
+      if (report.status !== 'completed' || (report.workload?.require_stable_catalog && endpoint.catalog_check?.state !== 'stable_reported')) {
+        card.appendChild(el('p', 'muted small', 'Incomplete run: retained measurements are for diagnosis, not a verified comparison.'));
+      }
       card.appendChild(el('p', null, `Median wall time: ${format(summary.wall_seconds?.median, 's')}`));
       card.appendChild(el('p', null, `Median first visible content: ${format(summary.first_visible_content_seconds?.median, 's')}`));
       card.appendChild(el('p', null, `Median server-reported output tokens / wall second: ${format(summary.output_tokens_per_wall_second?.median, 'tok/s')}`));
@@ -1117,10 +1136,19 @@ async function runComparativeBenchmark() {
       statusEl.textContent = 'Select at least one service and enter its model identifier.';
       return;
     }
+    const deadlineText = document.getElementById('bench-deadline').value.trim();
+    const deadline = deadlineText === '' ? undefined : Number(deadlineText);
+    if (deadline !== undefined && (!Number.isFinite(deadline) || deadline < 0.1 || deadline > 3600)) {
+      statusEl.textContent = 'Per-request deadline must be between 0.1 and 3600 seconds, or left blank.';
+      return;
+    }
     payload = { mode, endpoints, prompt: document.getElementById('bench-prompt').value,
       tokens: Number(document.getElementById('bench-tokens').value),
       warmups: Number(document.getElementById('bench-warmups').value),
-      repetitions: Number(document.getElementById('bench-repetitions').value) };
+      repetitions: Number(document.getElementById('bench-repetitions').value),
+      requireStableCatalog: document.getElementById('bench-catalog-check').checked,
+      requireResponseModel: document.getElementById('bench-response-model-check').checked,
+      ...(deadline === undefined ? {} : { requestDeadlineSeconds: deadline }) };
   }
   runBtn.disabled = true;
   stopBtn.disabled = mode !== 'live';

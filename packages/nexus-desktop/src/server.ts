@@ -1041,6 +1041,9 @@ async function handleLiveBenchmark(
   const tokens = payload.tokens ?? 64;
   const warmups = payload.warmups ?? 1;
   const repetitions = payload.repetitions ?? 3;
+  const requestDeadline = payload.requestDeadlineSeconds;
+  const requireStableCatalog = payload.requireStableCatalog;
+  const requireResponseModel = payload.requireResponseModel;
   const allowed = new Map<string, URL>([
     ['ollama', config.ollamaUrl], ['proxy', config.proxyUrl], ['runtime', config.runtimeUrl],
   ]);
@@ -1048,7 +1051,11 @@ async function handleLiveBenchmark(
       typeof prompt !== 'string' || !prompt.trim() || Buffer.byteLength(prompt, 'utf8') > 8192 ||
       !Number.isInteger(tokens) || tokens < 1 || tokens > 512 ||
       !Number.isInteger(warmups) || warmups < 0 || warmups > 2 ||
-      !Number.isInteger(repetitions) || repetitions < 1 || repetitions > 5) {
+      !Number.isInteger(repetitions) || repetitions < 1 || repetitions > 5 ||
+      (requestDeadline !== undefined && (typeof requestDeadline !== 'number' ||
+        !Number.isFinite(requestDeadline) || requestDeadline < 0.1 || requestDeadline > 3600)) ||
+      (requireStableCatalog !== undefined && typeof requireStableCatalog !== 'boolean') ||
+      (requireResponseModel !== undefined && typeof requireResponseModel !== 'boolean')) {
     sendJson(res, 400, { ok: false, mode: 'live', report: null, error: 'Invalid endpoints, prompt, or benchmark limits.' });
     return;
   }
@@ -1070,6 +1077,9 @@ async function handleLiveBenchmark(
   const reportFile = path.join(tempDir, 'report.json');
   const args = [runner, '--prompt-stdin', '--tokens', String(tokens), '--warmups', String(warmups),
     '--repetitions', String(repetitions), '--timeout', '300', '--output', reportFile];
+  if (requestDeadline !== undefined) args.push('--request-deadline', String(requestDeadline));
+  if (requireStableCatalog) args.push('--require-stable-catalog');
+  if (requireResponseModel) args.push('--require-response-model');
   for (const item of endpoints) {
     args.push('--endpoint', item.service, allowed.get(item.service)!.origin, item.model);
   }
@@ -1149,6 +1159,10 @@ async function handleBenchmarkRequest(
     return;
   }
 
+  if (payload.requestDeadlineSeconds !== undefined || payload.requireStableCatalog !== undefined || payload.requireResponseModel !== undefined) {
+    sendJson(res, 400, { ok: false, mode, report: null, error: 'Catalog, response model and request deadline options require live mode.' });
+    return;
+  }
   const model = typeof payload.model === 'string' ? payload.model.trim() : '';
   if (model.length > 0 && !/^[a-zA-Z0-9._:/-]{1,128}$/.test(model)) {
     sendJson(res, 400, {

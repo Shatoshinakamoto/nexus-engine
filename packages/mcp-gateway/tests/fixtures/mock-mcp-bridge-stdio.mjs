@@ -1,4 +1,4 @@
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -9,8 +9,13 @@ const server = new Server(
 );
 
 server.setRequestHandler(ListToolsRequestSchema, async () => {
-  if (process.env.NEXUS_BRIDGE_CHANGE_DURING_DISCOVERY === '1') await server.sendToolListChanged();
-  return { tools: [{
+  if (process.env.NEXUS_BRIDGE_LIST_MARKER) appendFileSync(process.env.NEXUS_BRIDGE_LIST_MARKER, 'list\n');
+  let control = {};
+  if (process.env.NEXUS_BRIDGE_DRIFT_CONTROL) control = JSON.parse(readFileSync(process.env.NEXUS_BRIDGE_DRIFT_CONTROL, 'utf8'));
+  if (control.fail) throw new Error('fixture list failure');
+  if (control.delay) await new Promise(resolve => setTimeout(resolve, control.delay));
+  if (process.env.NEXUS_BRIDGE_CHANGE_DURING_DISCOVERY === '1' || control.notify) await server.sendToolListChanged();
+  const tools = [{
     name: 'echo_read',
     description: 'Read and echo a bridge test value',
     inputSchema: {
@@ -26,7 +31,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       properties: {
         id: {
-          type: 'string', minLength: 1, maxLength: 40, pattern: '^[a-z0-9-]+$',
+          type: 'string', minLength: 1, maxLength: control.max ?? (process.env.NEXUS_BRIDGE_SCHEMA_MAX ? Number(process.env.NEXUS_BRIDGE_SCHEMA_MAX) : 40), pattern: '^[a-z0-9-]+$',
           ...(process.env.NEXUS_BRIDGE_BAD_SCHEMA === '1' ? { format: 'unsupported-fixture-format' } : {}),
         },
         options: { $ref: '#/$defs/options' },
@@ -50,7 +55,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       properties: { id: { type: 'string' } },
       required: ['id'],
     },
-  }] };
+  }];
+  if (control.output) tools[1].outputSchema = { type: 'object', properties: { ok: { type: 'boolean' } } };
+  if (control.task) tools[1].execution = { taskSupport: control.task };
+  if (control.hide) tools.splice(1, 1);
+  if (control.caseChange) tools[1].name = 'WRITE_LARGE';
+  if (control.duplicate) tools.push({ ...tools[0], name: 'ECHO_READ' });
+  return { tools };
 });
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {

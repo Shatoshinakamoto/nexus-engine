@@ -18,7 +18,10 @@ export interface BenchmarkCliOptions {
   warmups?: string;
   repetitions?: string;
   timeout?: string;
+  requestDeadline?: string;
   includeText?: boolean;
+  requireStableCatalog?: boolean;
+  requireResponseModel?: boolean;
   overwrite?: boolean;
 }
 
@@ -69,7 +72,7 @@ export async function executeBenchmark(options: BenchmarkCliOptions): Promise<vo
   const hasLiveOptions = endpoints.length > 0 || options.prompt !== undefined || options.promptStdin ||
     options.expected !== undefined || options.tokens !== undefined || options.seed !== undefined ||
     options.warmups !== undefined || options.repetitions !== undefined || options.timeout !== undefined ||
-    options.includeText || options.overwrite;
+    options.requestDeadline !== undefined || options.includeText || options.requireStableCatalog || options.requireResponseModel || options.overwrite;
 
   if (mode === 'mock') {
     if (hasLiveOptions) throw new Error('HTTP measurement options cannot be used with --mode mock');
@@ -96,10 +99,13 @@ export async function executeBenchmark(options: BenchmarkCliOptions): Promise<vo
   for (const [key, value] of [
     ['--expected', options.expected], ['--tokens', options.tokens], ['--seed', options.seed],
     ['--warmups', options.warmups], ['--repetitions', options.repetitions], ['--timeout', options.timeout],
+    ['--request-deadline', options.requestDeadline],
   ] as Array<[string, string | undefined]>) {
     if (value !== undefined) args.push(key, value);
   }
   if (options.includeText) args.push('--include-text');
+  if (options.requireStableCatalog) args.push('--require-stable-catalog');
+  if (options.requireResponseModel) args.push('--require-response-model');
   if (!options.overwrite) args.push('--no-clobber');
   args.push('--output', output);
   console.log('Running local HTTP measurements; no model identity, quality, GPU or speedup guarantee.');

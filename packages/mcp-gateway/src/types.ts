@@ -69,6 +69,12 @@ export interface GatewaySecurityOptions {
   rateLimitPerMinute?: number;
   /** Enable secret redaction on tool arguments and outputs */
   redactSecrets?: boolean;
+  /** Compare the live allowed registry with the initially discovered schema/metadata before dispatch. */
+  verifyRegistryBeforeCall?: boolean;
+  /** Per-SSE-transport pending POST cap, from 1 to 64; defaults to 64. */
+  sseMaxPendingPosts?: number;
+  /** Per-SSE-POST response-header deadline, from 1 to 25000 ms; defaults to 25000. */
+  ssePostHeaderTimeoutMs?: number;
 }
 
 /**

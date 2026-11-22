@@ -111,7 +111,10 @@ printf 'Explain why the sky is blue.' | nexus-cli benchmark \
 - `-o, --output <file>`: Required in live mode, resolved relative to the caller's working directory. Existing paths are refused unless `--overwrite` is supplied; no-clobber requires filesystem hard-link support. Mock mode retains the baseline runner's output behavior.
 - `--expected <text>`: Optional trimmed exact-output check; this value is exposed in arguments.
 - `--tokens <n>`, `--seed <n>`, `--warmups <n>`, `--repetitions <n>`, `--timeout <seconds>`: Workload controls; timeout bounds socket operations, not total execution time.
-- `--include-text`: Save raw prompt and outputs; default reports contain hashes, not raw text. Hashes can still reveal predictable content.
+- `--request-deadline <seconds>`: Optional per-request worker deadline for chat and catalog checks (0.1–3600); it does not bound the entire run or guarantee upstream cancellation.
+- `--include-text`: Save raw prompt and outputs; default reports contain hashes, not raw text. Hashes can still reveal predictable content; server-reported metadata may also be sensitive.
+- `--require-stable-catalog`: Compare each endpoint's reported `/api/tags` model entry before and after requests; fail the run on mismatch or check failure. This does not independently verify identity or equivalence.
+- `--require-response-model`: Require the final stream event and every event that supplies a model name to exactly match the requested identifier. This checks server-reported strings, not identity.
 - `--overwrite`: Permit replacement of an existing live report.
 
 Errors and mismatches return nonzero, with a partial or failed report if a run

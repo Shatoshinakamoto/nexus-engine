@@ -213,14 +213,38 @@ Incremental tool-path work (not the N6 exit gate):
 - [x] Bound SSE event bytes before parser buffering, reject unexpected stream EOF,
   cap opening time, and discard POST error bodies; tested with local SSE fixtures.
   This is not a total memory limit, and it cannot undo effects already dispatched.
+- [x] Bound per-transport SSE POST header waits and pending sends, including those
+  left after an SDK request timeout; local MCP/SSE tests cover saturation, abort,
+  recovery and redirect boundaries. Cancellation can fail when slots are full and
+  abort does not prove upstream work stopped.
+- [x] Reserve Gateway HTTP call capacity before reading request bodies; enforce
+  a 10-second absolute upload deadline and 256-KiB cap. Local socket tests cover
+  trickling, saturation, disconnect, recovery and an actual stdio MCP call.
+  These are not total TCP connection or process-memory bounds.
+- [x] Atomically persist embedded TypeScript Gateway ToolCard batches and FTS
+  updates, publishing direct registries only after complete validation and storage.
+  SQLite fault-injection and local stdio tests cover rollback, not proxy sync.
+- [ ] Validate Rust proxy startup sync in Cargo and live proxy-to-Gateway tests.
+  Source now checks the complete unique policy ID set before an atomic ToolCard/FTS
+  batch; Rust unit tests are present but uncompiled here. Extracted-SQL SQLite
+  rollback testing is not Rust integration evidence.
+- [ ] Define ownership and safely reconcile stale proxy ToolCards; batch sync
+  deliberately retains unlisted records.
 - [x] Exercise the memory-ID session collision UPSERT and FTS update behavior
   against SQLite using extracted production SQL, including same-session updates.
 - [ ] Validate the Rust removal of implicit global memory fallback and the
   memory-ID session collision guard with Cargo and proxy E2E tests. The extracted
   SQL contract alone does not validate the Rust paths; this is not tenant isolation.
-- [ ] Full schema coverage across local/virtual and Gateway paths, schema-drift
-  detection and reapproval, authenticated tenant boundaries, explicit authorized
-  shared memory and artifact ownership, and durable side-effect handling.
+- [x] Support optional complete operator-approved input-schema pins at Gateway
+  startup, with deterministic candidate generation and local fixture tests.
+- [x] With pins configured, compare allowed input/output schemas, task metadata
+  and names against the startup snapshot before live dispatch, failing closed on
+  observed drift or check failure. Local stdio and SSE fixtures cover this bounded,
+  non-atomic check; it does not prove behavior or approve output/task metadata.
+- [ ] Full schema coverage across local/virtual and Gateway paths, continuous or
+  atomic schema-drift detection and enforced reapproval, authenticated tenant
+  boundaries, explicit authorized shared memory and artifact ownership, and
+  durable side-effect handling.
 - [ ] Rust proxy ↔ Gateway end-to-end verification on the current tree, and
   install-to-real-model tool/vision workflows on target hardware.
 
@@ -301,8 +325,29 @@ tuner or a live MCP workload benchmark. The `nexus-cli benchmark` command also
 exposes this HTTP measurement, with explicit synthetic mock mode and no-clobber
 output by default. See the [command reference](../commands/benchmark-http.md).
 
+- [x] Rotate explicitly supplied native model variants by round, record execution
+  sequence and offer atomic no-clobber report creation; tested with fixtures, not
+  real model comparisons. See the [command reference](../commands/benchmark-native.md).
+- [x] Detect observed native benchmark input changes using metadata checks and
+  before/after runtime hashes (optional model hashes), invalidating affected
+  evidence. Fixture tests cover mutation and interruption; this is not immutable
+  input binding or proof of the bytes a subprocess used.
 - [x] Expose bounded local HTTP endpoint measurements through the CLI and test
   request, failure and report-preservation behavior with HTTP fixtures (not models).
+- [x] Optionally record and compare each HTTP endpoint's reported model catalog
+  before and after a run, failing on observed changes or check errors. Local HTTP
+  fixtures cover this; catalog metadata is not independent model-identity proof.
+- [x] Optionally check that reported response model names match the requested
+  identifier for each warmup and trial, including a required final-event name.
+  Script, CLI and parallel Studio paths are fixture-tested; this is not independent
+  model identity or evidence that inference used those bytes.
+- [x] Provide an opt-in per-request worker deadline for HTTP chat and catalog
+  reads, including trickle-stream fixture tests and Unix SIGTERM cleanup. This is
+  not a whole-run deadline or proof that upstream inference stopped.
+- [x] Expose catalog and per-request deadline options in the parallel Studio
+  benchmark UI and loopback API; fixture tests cover validation, drift, deadlines,
+  cancellation and UI labels. This does not verify real-model performance or
+  implement the separate Electron workflow.
 - [ ] Run and publish independently verified real-model comparisons on target
   systems, including model/workload identity and quality evidence.
 

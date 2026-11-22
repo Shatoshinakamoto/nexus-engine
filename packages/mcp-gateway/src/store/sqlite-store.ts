@@ -194,6 +194,11 @@ export class SqliteStore {
    * @security Parameterized statement prevents SQL injection (CWE-89).
    */
   public upsertToolCard(card: ToolCard): void {
+    this.upsertToolCards([card]);
+  }
+
+  /** Caller must hold the encompassing transaction for both table and index. */
+  private upsertToolCardInTransaction(card: ToolCard): void {
     // SECURITY: Parameterized upsert query (CWE-89)
     const stmt = this.db.prepare(`
       INSERT INTO tool_cards (
@@ -243,11 +248,11 @@ export class SqliteStore {
     this.db.exec('BEGIN IMMEDIATE;');
     try {
       for (const card of cards) {
-        this.upsertToolCard(card);
+        this.upsertToolCardInTransaction(card);
       }
       this.db.exec('COMMIT;');
     } catch (err) {
-      this.db.exec('ROLLBACK;');
+      try { this.db.exec('ROLLBACK;'); } catch { /* SQLite may have already rolled back. */ }
       throw err;
     }
   }

@@ -104,7 +104,17 @@ describe('CLI HTTP benchmark integration', () => {
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-cli-bench-'));
     let requests: any[] = [];
     let failure = false;
+    let catalogReads = 0;
+    let catalogDrift = false;
+    let responseModelMismatch = false;
     const server = createServer((req, res) => {
+      if (req.method === 'GET' && req.url === '/api/tags') {
+        catalogReads += 1;
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ models: [{ name: 'fixture-model', model: 'fixture-model',
+          digest: (catalogDrift && catalogReads > 1 ? 'b' : 'a').repeat(64) }] }));
+        return;
+      }
       let body = '';
       req.setEncoding('utf8');
       req.on('data', chunk => { body += chunk; });
@@ -112,8 +122,9 @@ describe('CLI HTTP benchmark integration', () => {
         requests.push({ path: req.url, body: JSON.parse(body) });
         if (failure) { res.writeHead(503); res.end('unavailable'); return; }
         res.writeHead(200, { 'content-type': 'application/x-ndjson' });
-        res.write(JSON.stringify({ message: { role: 'assistant', content: 'hello' }, done: false }) + '\n');
-        res.end(JSON.stringify({ message: { role: 'assistant', content: '' }, done: true, eval_count: 3 }) + '\n');
+        const model = JSON.parse(body).model;
+        res.write(JSON.stringify({ model, message: { role: 'assistant', content: 'hello' }, done: false }) + '\n');
+        res.end(JSON.stringify({ model: responseModelMismatch ? 'wrong' : model, message: { role: 'assistant', content: '' }, done: true, eval_count: 3 }) + '\n');
       });
     });
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -170,11 +181,43 @@ describe('CLI HTTP benchmark integration', () => {
       assert.equal(pairReport.endpoints.length, 2);
       assert.equal(requests.length, 4);
       assert.ok(requests.some(request => request.body.model === 'model,two'));
+      catalogReads = 0;
+      const checkedArgs = ['--endpoint', endpoint, '--prompt', 'question', '--warmups', '0', '--repetitions', '1',
+        '--require-stable-catalog', '--require-response-model', '--request-deadline', '3', '--output', 'checked.json'];
+      const checked = await run(checkedArgs);
+      assert.equal(checked.code, 0, checked.stderr);
+      const checkedReport = JSON.parse(fs.readFileSync(path.join(temp, 'checked.json'), 'utf8'));
+      assert.equal(checkedReport.endpoints[0].catalog_check.state, 'stable_reported');
+      assert.equal(checkedReport.workload.request_deadline_seconds, 3);
+      assert.equal(checkedReport.workload.require_response_model, true);
+      assert.equal(checkedReport.endpoints[0].summary.response_model_check_passed, true);
+      assert.ok(checkedReport.endpoints[0].trials[0].supervisor_wall_seconds > 0);
+      assert.equal(catalogReads, 2);
+      catalogReads = 0;
+      responseModelMismatch = true;
+      const mismatched = await run([...checkedArgs, '--overwrite']);
+      assert.notEqual(mismatched.code, 0);
+      const mismatchReport = JSON.parse(fs.readFileSync(path.join(temp, 'checked.json'), 'utf8'));
+      assert.equal(mismatchReport.status, 'incomplete_or_failed');
+      assert.equal(mismatchReport.endpoints[0].summary.response_model_check_passed, false);
+      assert.equal(mismatchReport.endpoints[0].trials[0].response_model_check, 'mismatch_or_missing');
+      responseModelMismatch = false;
+      catalogReads = 0;
+      catalogDrift = true;
+      const changed = await run([...checkedArgs, '--overwrite']);
+      assert.notEqual(changed.code, 0);
+      const changedReport = JSON.parse(fs.readFileSync(path.join(temp, 'checked.json'), 'utf8'));
+      assert.equal(changedReport.endpoints[0].catalog_check.state, 'changed_reported');
+      assert.equal(changedReport.status, 'incomplete_or_failed');
+      assert.equal(catalogReads, 2);
+      assert.notEqual((await run(['--mode', 'mock', '--require-stable-catalog'])).code, 0);
+      assert.notEqual((await run(['--mode', 'mock', '--require-response-model'])).code, 0);
+      assert.notEqual((await run(['--mode', 'mock', '--request-deadline', '1'])).code, 0);
       const mock = await run(['--mode', 'mock', '--output', 'mock.json']);
       assert.equal(mock.code, 0, mock.stderr);
       const mockText = fs.readFileSync(path.join(temp, 'mock.json'), 'utf8');
       assert.match(mockText, /synthetic/i);
-      assert.equal(requests.length, 4);
+      assert.equal(requests.length, 7);
     } finally {
       await new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
       fs.rmSync(temp, { recursive: true, force: true });

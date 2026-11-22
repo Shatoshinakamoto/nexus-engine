@@ -179,7 +179,10 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
   let desktopPort: number;
   const benchmarkRequests: Array<Record<string, unknown>> = [];
   let slowStarted: (() => void) | undefined;
+  let slowClosed: (() => void) | undefined;
   let releaseSlow: (() => void) | undefined;
+  let catalogReads = 0;
+  let catalogDrift = false;
 
   before(async () => {
     tempModelsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-desktop-models-'));
@@ -278,9 +281,10 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
               ...(body.model === 'labeled-mock' ? { 'x-nexus-execution-mode': 'mock' } : {}),
             });
             res.write(`${JSON.stringify({ model: body.model, message: { content: 'fixture output' }, done: false })}\n`);
-            res.end(`${JSON.stringify({ model: body.model, done: true, eval_count: 2, prompt_eval_count: 5 })}\n`);
+            res.end(`${JSON.stringify({ model: body.model === 'response-mismatch' ? 'wrong' : body.model, done: true, eval_count: 2, prompt_eval_count: 5 })}\n`);
           };
           if (body.model === 'slow-model') {
+            res.once('close', () => slowClosed?.());
             releaseSlow = reply;
             slowStarted?.();
           } else {
@@ -290,6 +294,7 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
         return;
       }
       if (req.url === '/api/tags') {
+        catalogReads += 1;
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
           JSON.stringify({
@@ -299,6 +304,11 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
                 size: 2019393189,
                 modified_at: '2026-11-18T12:00:00Z',
                 details: { format: 'gguf', family: 'llama', quantization_level: 'Q4_K_M' },
+              },
+              {
+                name: 'fixture-model', model: 'fixture-model',
+                digest: (catalogDrift && catalogReads > 1 ? 'b' : 'a').repeat(64),
+                details: { format: 'fixture' },
               },
             ],
           })
@@ -341,6 +351,8 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     assert.match(html, /panel-models/);
     assert.match(html, /panel-mcp/);
     assert.match(html, /panel-benchmarks/);
+    assert.match(html, /id="bench-deadline"/);
+    assert.match(html, /id="bench-catalog-check"/);
 
     const cssRes = await fetch(`${desktop.url}/styles.css`);
     assert.equal(cssRes.status, 200);
@@ -591,6 +603,113 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     }
   });
 
+  it('passes opt-in catalog and deadline settings through Studio and exposes drift', async () => {
+    benchmarkRequests.length = 0;
+    catalogReads = 0;
+    catalogDrift = false;
+    const payload = { mode: 'live', endpoints: [{ service: 'ollama', model: 'fixture-model' }],
+      prompt: 'private input', warmups: 0, repetitions: 1, tokens: 4,
+      requireStableCatalog: true, requireResponseModel: true, requestDeadlineSeconds: 3 };
+    const invoke = (value: unknown) => fetch(`${desktop.url}/api/desktop/benchmark`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value),
+    });
+    const ok = await invoke(payload);
+    assert.equal(ok.status, 200);
+    const body = await ok.json() as { report: any };
+    assert.equal(body.report.workload.require_stable_catalog, true);
+    assert.equal(body.report.workload.require_response_model, true);
+    assert.equal(body.report.endpoints[0].summary.response_model_check_passed, true);
+    assert.equal(body.report.workload.request_deadline_seconds, 3);
+    assert.equal(body.report.endpoints[0].catalog_check.state, 'stable_reported');
+    assert.ok(body.report.endpoints[0].trials[0].supervisor_wall_seconds > 0);
+    assert.equal(catalogReads, 2);
+    assert.equal(benchmarkRequests.length, 1);
+    assert.ok(!JSON.stringify(body.report).includes(payload.prompt));
+
+    catalogReads = 0;
+    const noDeadline = await invoke({ ...payload, requestDeadlineSeconds: undefined });
+    assert.equal(noDeadline.status, 200);
+    const direct = await noDeadline.json() as { report: any };
+    assert.equal(direct.report.workload.request_deadline_seconds, null);
+    assert.equal(direct.report.endpoints[0].catalog_check.state, 'stable_reported');
+    assert.equal(direct.report.endpoints[0].trials[0].supervisor_wall_seconds, undefined);
+
+    catalogReads = 0;
+    catalogDrift = true;
+    const failed = await invoke(payload);
+    assert.equal(failed.status, 502);
+    const changed = await failed.json() as { report: any };
+    assert.equal(changed.report.status, 'incomplete_or_failed');
+    assert.equal(changed.report.endpoints[0].catalog_check.state, 'changed_reported');
+    assert.equal(changed.report.endpoints[0].summary.catalog_check_passed, false);
+    assert.equal(catalogReads, 2);
+    catalogDrift = false;
+
+    catalogReads = 0;
+    const previousRequests = benchmarkRequests.length;
+    const absent = await invoke({ ...payload, endpoints: [{ service: 'ollama', model: 'absent' }] });
+    assert.equal(absent.status, 502);
+    const missing = await absent.json() as { report: any };
+    assert.equal(missing.report.endpoints[0].catalog_check.state, 'check_failed');
+    assert.equal(missing.report.endpoints[0].summary.trials_skipped, 1);
+    assert.equal(benchmarkRequests.length, previousRequests);
+    assert.equal(catalogReads, 1);
+
+    const mismatch = await invoke({ ...payload, requireStableCatalog: false,
+      endpoints: [{ service: 'ollama', model: 'response-mismatch' }] });
+    assert.equal(mismatch.status, 502);
+    const mismatchBody = await mismatch.json() as { report: any };
+    assert.equal(mismatchBody.report.status, 'incomplete_or_failed');
+    assert.equal(mismatchBody.report.endpoints[0].summary.response_model_check_passed, false);
+    assert.equal(mismatchBody.report.endpoints[0].trials[0].response_model_check, 'mismatch_or_missing');
+    const counts = { requests: benchmarkRequests.length, catalog: catalogReads };
+    for (const bad of [null, 0, 0.09, 3601, '3', {}, true]) {
+      const response = await invoke({ ...payload, requestDeadlineSeconds: bad });
+      assert.equal(response.status, 400, `deadline ${JSON.stringify(bad)}`);
+    }
+    for (const bad of [null, 0, 'true', {}, []]) {
+      const response = await invoke({ ...payload, requireStableCatalog: bad });
+      assert.equal(response.status, 400, `catalog option ${JSON.stringify(bad)}`);
+    }
+    for (const bad of [null, 0, 'true', {}, []]) {
+      assert.equal((await invoke({ ...payload, requireResponseModel: bad })).status, 400);
+    }
+    assert.equal((await invoke({ mode: 'mock', requestDeadlineSeconds: 1 })).status, 400);
+    assert.equal((await invoke({ mode: 'mock', requireStableCatalog: false })).status, 400);
+    assert.equal((await invoke({ mode: 'mock', requireResponseModel: false })).status, 400);
+    assert.equal(benchmarkRequests.length, counts.requests);
+    assert.equal(catalogReads, counts.catalog);
+  });
+
+  it('surfaces request deadline failures without claiming upstream inference stopped', async () => {
+    const started = new Promise<void>((resolve) => { slowStarted = resolve; });
+    const closed = new Promise<void>((resolve) => { slowClosed = resolve; });
+    try {
+      const responsePromise = fetch(`${desktop.url}/api/desktop/benchmark`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'live', endpoints: [{ service: 'ollama', model: 'slow-model' }],
+          prompt: 'test', warmups: 0, repetitions: 1, tokens: 2, requestDeadlineSeconds: 1 }),
+      });
+      await Promise.race([started, new Promise<never>((_, reject) => {
+        const timer = setTimeout(() => reject(new Error('fixture timed out')), 5000); timer.unref();
+      })]);
+      const response = await responsePromise;
+      assert.equal(response.status, 502);
+      const body = await response.json() as { report: any };
+      assert.equal(body.report.status, 'incomplete_or_failed');
+      assert.equal(body.report.endpoints[0].trials[0].error, 'request_deadline_exceeded');
+      assert.equal(body.report.endpoints[0].trials[0].timing_scope, 'worker_supervisor');
+      await Promise.race([closed, new Promise<never>((_, reject) => {
+        const timer = setTimeout(() => reject(new Error('worker connection not closed')), 5000); timer.unref();
+      })]);
+    } finally {
+      releaseSlow?.();
+      releaseSlow = undefined;
+      slowStarted = undefined;
+      slowClosed = undefined;
+    }
+  });
+
   it('limits concurrent live benchmarks and releases the slot after completion', async () => {
     const started = new Promise<void>((resolve) => { slowStarted = resolve; });
     const payload = { mode: 'live', endpoints: [{ service: 'ollama', model: 'slow-model' }],
@@ -621,9 +740,10 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
 
   it('terminates the benchmark subprocess on client cancellation and releases its slot', async () => {
     const started = new Promise<void>((resolve) => { slowStarted = resolve; });
+    const closed = new Promise<void>((resolve) => { slowClosed = resolve; });
     const controller = new AbortController();
     const payload = { mode: 'live', endpoints: [{ service: 'ollama', model: 'slow-model' }],
-      prompt: 'test', warmups: 0, repetitions: 1, tokens: 2 };
+      prompt: 'test', warmups: 0, repetitions: 1, tokens: 2, requestDeadlineSeconds: 20 };
     const first = fetch(`${desktop.url}/api/desktop/benchmark`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload), signal: controller.signal,
@@ -636,6 +756,11 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       controller.abort();
       const aborted = await first;
       assert.ok(aborted instanceof Error);
+      if (process.platform !== 'win32') {
+        await Promise.race([closed, new Promise<never>((_, reject) => {
+          const timer = setTimeout(() => reject(new Error('worker connection not closed on cancellation')), 5000); timer.unref();
+        })]);
+      }
       releaseSlow?.();
       releaseSlow = undefined;
       const deadline = Date.now() + 5000;
@@ -653,6 +778,7 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       controller.abort();
       releaseSlow?.();
       slowStarted = undefined;
+      slowClosed = undefined;
       releaseSlow = undefined;
     }
   });
