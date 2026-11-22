@@ -271,6 +271,50 @@ For the **Fourth Model Mode (`nexus-evidence` + `Nexus-Native` cognitive archite
 - **Fourth-Mode Design**:
   - During a 600B codebase cycle, specialist `#B` slices don't just write passive review comments—they synthesize compact, self-contained **property-based test and fuzz harnesses** (`cargo test`, Node `node:test`, Python hypothesis fixtures) and execute them inside the sandboxed Verifier to attach reproducible proof-of-concept evidence (`artifact://...`) to every reported vulnerability.
 
+### Capability 27: Proof-Carrying Inference (Built-In Deterministic Sandbox & Execution Proof Receipts)
+- **The Problem Today**: Open-source LLM servers emit raw code, SQL, or configuration text and leave the user or external client to discover syntax errors, broken imports, or failing assertions.
+- **Fourth-Mode Design**:
+  - Supports **Proof-Carrying Responses**: before emitting a final code patch, database query, or schema migration, the model dispatches the candidate artifact to an isolated, ephemeral verifier worker against the project's Holographic Twin and attaches a signed **Cryptographic Execution Receipt** (`compile_exit_code: 0`, `tests_passed: 14/14`, `ast_diff_sha256`, `artifact_id: "art_..."`) directly in the API response envelope.
+
+### Capability 28: Native Multi-Tenant Cryptographic Neural Workspaces (`Zero-Duplication Multi-Project Isolation`)
+- **The Problem Today**: In Ollama, vLLM, or `llama.cpp`, serving multiple private projects or users on one model risks KV-cache timing/prefix leakage or RAG cross-contamination unless separate multi-gigabyte model processes are launched.
+- **Fourth-Mode Design**:
+  - The immutable `SafeTensors-NX` base weights are memory-mapped **once** across the host, while every mutable neural structure—the $O(1)$ Mamba/SSM state vector $h_t$, the `.nxdelta` fast-weight Micro-Cell overlay, the `.nxdataset` self-training ledger, and the SQLite Engram cursor—is cryptographically keyed and isolated by `(tenant_id, workspace_id, key_id)`.
+  - One running NEXUS instance can serve 20 strictly isolated private workspaces simultaneously with zero weight duplication and zero cross-workspace leakage.
+
+### Capability 29: Content-Addressed Model Diffing & `git push / git pull` for Model Capabilities
+- **The Problem Today**: Updating an open-source model or distributing a fine-tuned checkpoint requires re-downloading a 10 GB to 168 GB monolithic file.
+- **Fourth-Mode Design**:
+  - Because `SafeTensors-NX` partitions weights into content-addressed 4096-byte `Cell-Major` `Micro-Cells` covered by a SHA-256 Merkle tree (`SEG 7`), updating a model, syncing a self-trained growth step, or pulling a peer's `.nxskill` update transfers **only the changed 4 KB Micro-Cell pages and `.nxdataset` rows** (`nexus-cli model pull --delta-only`).
+
+### Capability 30: Self-Diagnosing Circuit Attribution & Neural Stack Traces (`Hot-Patching Individual 4 KB Micro-Cells`)
+- **The Problem Today**: When an open-source LLM hallucinates or produces an insecure pattern, the user has no idea which weights or training examples caused it.
+- **Fourth-Mode Design**:
+  - Every generated span and decision records a lightweight **Neural Stack Trace**: the exact top-activated `Micro-Cell` IDs (`cell_l14_k089`), Spatial Engram node IDs (`engram_9f2a`), and `.nxdataset` lineage hashes that contributed to the output.
+  - Developers can inspect the trace, quarantine a misbehaving 4 KB `Micro-Cell`, or hot-patch/re-train just that single cell without touching the rest of the model.
+
+### Capability 31: Event-Driven Reactive Daemon Mode (`Zero-Polling Interrupt-Driven SentinelSlices`)
+- **The Problem Today**: Open-source LLM frameworks are purely request-response HTTP servers that sit idle until a user sends a chat prompt.
+- **Fourth-Mode Design**:
+  - Supports **Event-Driven Subscriptions**: a lightweight `1 × 0.5B` or `1 × 1B` Sentinel Slice (`~156 MB` RAM) subscribes to filesystem `inotify` deltas, `git commit` hooks, SQLite WAL triggers, build/test failure streams, or MCP server events.
+  - When a code change or anomaly arrives, the `0.5B` Sentinel inspects the delta in milliseconds and only wakes up larger `#B` specialist slices or schedules a progressive 600B sweep when a non-trivial risk or invariant violation is detected.
+
+### Capability 32: Cross-Architecture Chimera Grafting (`Unifying Transformer, MoE, and Mamba/SSM Cells into One Model`)
+- **The Problem Today**: Open-source models live in incompatible silos—a Mamba model, a Dense Llama model, and a DeepSeek MoE model cannot share layers or experts.
+- **Fourth-Mode Design**:
+  - Through the **Universal Anchor Subspace** ($d_{\text{anchor}}$) and `SafeTensors-NX` `Cell-Major` normalization, the NEXUS compiler can harvest specialized coding `Micro-Cells` from Qwen/Codestral, security/reasoning cells from DeepSeek/Llama, and an $O(1)$ Mamba-2 recurrent backbone into a single unified **Chimera Model Package**.
+
+### Capability 33: Per-Request Programmable Compute, Latency, RAM & Energy SLA Contracts
+- **The Problem Today**: Standard LLM APIs only accept `max_tokens` and `temperature`; callers cannot specify hardware resource ceilings or quality floors per call.
+- **Fourth-Mode Design**:
+  - Every inference or audit call accepts an explicit `sla_contract` (`max_ram_mb`, `target_tok_per_sec`, `max_latency_ms`, `min_epistemic_confidence`, `power_profile: "battery" | "balanced" | "max_coverage"`).
+  - The runtime's Hardware Proprioception controller dynamically tunes `$M \times #B$` slice count, halting depth (`H_halt`), and speculative self-drafting to satisfy the contract deterministically.
+
+### Capability 34: Bi-Directional Schema-Synchronized State Streaming (`Live Reactive SQLite / JSON-Patch UI Binding`)
+- **The Problem Today**: Developers building apps on open-source LLMs must parse fragile streaming markdown/JSON text chunks and reconcile them manually with application databases and UI state.
+- **Fourth-Mode Design**:
+  - The model's `H_state_delta` head can bind directly to a client's JSON Schema or SQLite table contract and emit atomic, verified **RFC 6902 JSON Patches** or **SQLite WAL state transitions** over SSE/WebSocket—driving live reactive desktop/web UIs, swarm graphs, and database dashboards with zero text-parsing glue code.
+
 ---
 
 ## 4. Deep Dive: How `SafeTensors-NX` & `.nxm` v2 Solve the 600B $\to$ 1B Dynamic Execution Barrier
@@ -396,29 +440,107 @@ Since maintaining our own optimized fork of `.safetensors` (`SafeTensors-NX`) un
 
 ---
 
-## 6. Concrete Comparison: The Four Selectable Model Modes in One View
+## 6. Private Shared Trained Knowledge & Database Mesh Networking Configuration (`nexus-mesh.toml`)
 
-| Dimension | Mode 1: `safetensors-source` (Preserved Dense / Native Quant) | Mode 2: `safetensors-ternary` (`SafeTensors-NX` Ternary) | Mode 3: `native-ternary` (`.nexus` v1/v2 Native Ternary) | Mode 4: `nexus-evidence` + `Nexus-Native` (Fourth Model Mode — Planned) |
-|---|---|---|---|---|
-| **Primary Goal** | 100% faithful source-weight execution with spatial context & chunked loading | Ecosystem-compatible `.safetensors` container holding 2-bit packed ternary codes + F32 scales + `Cell-Major` tiles | Zero-copy 64B/4096B-aligned native `.nexus` container with AVX2/NEON/WGPU ternary + MoE + Mamba SSM kernels | Full self-growing cognitive system: `600B <-> 1B` dynamic Cell-Major routing + decoupled Engram memory + neuro-symbolic compute traps + federated `.nxskill` sharing |
-| **Container Format** | `.safetensors` / `SafeTensors-NX` | `SafeTensors-NX` (valid `.safetensors` outer file) | `.nexus` v1 (current) / `.nxm` v2 | `.nxm` v2 Cognitive Container (or `SafeTensors-NX` + `.nxdelta` / `.nxdataset` sidecars) |
-| **Weight Math & Scaling** | FP32 / FP16 / BF16 (or preserved GGUF quants) | 1.58-bit grouped ternary `{-1, 0, +1}` + FP32/FP16 sensitive layers | 1.58-bit grouped ternary `{-1, 0, +1}` + Q8_0/Q4_0/F16 hybrid | Hardware-elastic 1B Core Trunk + 4KB `Cell-Major` 1.58-bit micro-cells + Mitosis-grown experts & reversible adapters |
-| **Memory & Context** | Model KV cache + external Track 1 middleware | Model KV cache + spatial context graph snapshot | Attention KV cache + $O(1)$ Mamba/SSM recurrent state | Dual-timescale $O(1)$ task-state slots + non-parametric Spatial Engram Index + `cognitive_fork()`/`revert()` + SQLite-NX cursors |
-| **Exactness, Tools & Learning** | Prompted tool calls | Prompted tool calls | Prompted tool calls + middleware Verifier/Airlock | Native `<COMPUTE_TRAP>` escape hatches, pointer-copy spans, latent inter-model bus, teacher dataset harvesting, and public/private `.nxskill` mesh sharing |
-| **Implementation Status** | Prototype container ([`prototype_unified_container.py`](../../research/weight-compiler/prototype_unified_container.py)) + `.safetensors` reader in `nexus-ollama` | Prototype container + grouped ternary kernels in `nexus-ternary-kernels` | **Implemented in source** (`nexus-ollama` + `nexus-runtime` + `nexus-ternary-kernels`) | **Architecture & format planning phase only (no source code yet by design)** |
+While opt-in public knowledge federation is outlined in [`docs/track2/nexus-evidence-mode.md` §7](./nexus-evidence-mode.md#7-shared-universal-knowledge-opt-in-federation-experiment), enterprises, engineering teams, and power users running multiple local machines need a **first-class Private Shared Trained Model Knowledge & Database Network**—where nodes share self-trained `.nxdataset` ledgers, Spatial Engram databases (`SEG 4`), and newly grown `.nxskill` / `.nxdelta` micro-cells **strictly inside a private cryptographic boundary**.
+
+### 6.1 Declarative Private Mesh Configuration (`nexus-mesh.toml`)
+
+```toml
+# Declarative Private Shared Knowledge & Database Network Configuration (Planned Spec)
+[mesh]
+enabled = true
+node_id = "workstation-alpha-01"
+mode = "private_zero_trust"               # "isolated" | "private_zero_trust" | "hybrid_selective"
+bind_addr = "127.0.0.1:11439"             # Or private LAN / WireGuard interface IP
+
+[mesh.crypto]
+transport_protocol = "noise_ik_x25519_chacha20poly1305"
+signing_algorithm = "ed25519"
+node_keypair_path = "/data/keys/node_ed25519.key"
+trusted_cluster_ca_pubkey = "ed25519:8f9c2a..."
+require_mutual_attestation = true
+
+[mesh.discovery]
+mdns_lan_discovery = false                # Explicit opt-in for local LAN peer discovery
+static_peers = [
+  "nxmesh://10.20.0.12:11439?pubkey=ed25519:3b71...",
+  "nxmesh://10.20.0.15:11439?pubkey=ed25519:9a4e..."
+]
+airgapped_usb_bundle_import = true        # Support offline signed .nxbundlesneakernet sync
+
+[mesh.namespaces."team-security-core"]
+access_policy = "read_write_quarantined"
+allowed_peer_pubkeys = ["ed25519:3b71...", "ed25519:9a4e..."]
+sync_targets = ["nxdataset_verified", "engram_graph_v2", "microcell_skills"]
+encryption_at_rest_key_id = "kms:team-security-aes256gcm"
+
+[mesh.sanitization_and_quarantine]
+enforce_airlock_secret_scrub = true       # Mandatory regex + entropy + AST secret/PII redaction
+block_raw_conversation_logs = true        # Only export verified generalized claims, dataset rows & micro-cells
+require_deterministic_verifier_pass = true
+min_heldout_benchmark_delta = 0.0         # Reject incoming peer micro-cells that regress local eval suite
+```
+
+### 6.2 How Private Shared Dataset & Micro-Cell Synchronization Works
+1. **Merkle-CRDT Delta Exchange (`Zero Full-Database Copies`)**:
+   - Every node maintains a SHA-256 Merkle DAG over its scoped `.nxdataset` rows, Spatial Engram triples, and 4 KB `Micro-Cell` pages.
+   - When two authorized private peers connect over the `X25519 + ChaCha20-Poly1305` encrypted channel, they exchange root digests for their shared namespace (`team-security-core`) and transfer **only the missing 4 KB micro-cell pages and verified dataset records**.
+2. **Pre-Egress Airlock Scrubbing & Post-Ingress Quarantine Verification**:
+   - Before any locally learned `.nxdataset` trace or `.nxskill` capsule leaves a node, it passes through the **Outbound Airlock Scrubber** (stripping API keys, file paths outside the shared schema, credentials, and raw private chat prose).
+   - When a peer receives a shared `.nxdataset` shard or `.nxskill` micro-cell, it lands in a **Local Quarantine Table** first. The receiving node runs its deterministic Verifier and held-out regression checks against the incoming shard before promoting it into active routing—And can instantaneously revoke/unlearn any peer's contribution via its Merkle lineage hash!
 
 ---
 
-## 7. Pre-Coding Architecture Roadmap for the Fourth Model Mode
+## 7. Next-Gen Developer API Services Missing from Today's Open-Source LLM Frameworks
+
+Today's open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`, `TGI`) only expose stateless text-generation pipes (`/v1/chat/completions`, `/api/generate`, `/api/embeddings`). They lack native framework APIs for slicing models, cycling datasets, forking neural state, growing weights, harvesting teacher models, or managing private knowledge meshes.
+
+In addition to maintaining **100% drop-in compatibility** with OpenAI (`/v1/chat/completions`, `/v1/models`) and Ollama (`/api/chat`, `/api/tags`), NEXUS defines **8 Next-Gen Developer API Service Families**:
+
+| API Service Family | Proposed Endpoints | What It Gives Developers That Today's Open-Source LLMs Cannot |
+|---|---|---|
+| **1. Elastic `$M \times #B$` Slicer & Model Carve API** | `POST /v1/nexus/slices/configure`<br>`POST /v1/nexus/models/carve`<br>`GET /v1/nexus/slices/telemetry` | Programmatically set `{"slice_size": "1B", "concurrency": 4, "quorum_mode": "red_blue_verifier"}` at runtime, inspect live per-slice RAM/VRAM & page-fault latency, or carve a standalone 1B miniature `.safetensors-nx` model from a 600B parent. |
+| **2. Progressive 600B Dataset/Weight Sweep API** | `POST /v1/nexus/sweeps/start`<br>`POST /v1/nexus/sweeps/{id}/pause`<br>`POST /v1/nexus/sweeps/{id}/resume`<br>`GET /v1/nexus/sweeps/{id}/heatmap` | Launch or control an `incremental_turns` cursor or a full 600-slice `exhaustive_sweep` over a repository; stream the live 600-slice **Cortical Coverage Heatmap** bitmap; or export/import a `< 16 MB` sweep checkpoint to resume across reboots or migrate across machines. |
+| **3. Cognitive State Git API (`Time-Travel State`)** | `POST /v1/nexus/state/fork`<br>`POST /v1/nexus/state/revert`<br>`POST /v1/nexus/state/diff`<br>`POST /v1/nexus/state/merge` | Snapshot the model's `< 16 MB` $O(1)$ Mamba/SSM recurrent state + SQLite task graph (`fork`) before trying speculative tool chains, diff two reasoning branches, and `revert` or `merge` in `< 1 ms` with zero KV context pollution. |
+| **4. Self-Growing Model, Mitosis & `.nxdataset` API** | `GET /v1/nexus/datasets/ledger`<br>`POST /v1/nexus/growth/consolidate`<br>`POST /v1/nexus/growth/unlearn`<br>`GET /v1/nexus/growth/stacktrace` | Query the model's self-growing `.nxdataset` ledger of verified trajectories; trigger idle-time Mitosis expert splitting or System-2 $\to$ System-1 skill compilation; inspect **Neural Stack Traces** (`Micro-Cell` attribution); or surgically unlearn specific Merkle lineages in milliseconds. |
+| **5. Universal Model Converter & Teacher Harvester API** | `POST /v1/nexus/convert/stream`<br>`POST /v1/nexus/harvest/teacher` | Stream-convert local Ollama `sha256-*` blobs, HuggingFace checkpoints, or Mamba models into 4KB `Cell-Major` `SafeTensors-NX` / `.nxm` v2 packages; or run automated Teacher-Student capability harvesting gated by deterministic sandbox tests. |
+| **6. Private Shared Knowledge & Database Mesh API** | `POST /v1/nexus/mesh/peers`<br>`POST /v1/nexus/mesh/sync`<br>`POST /v1/nexus/skills/export`<br>`POST /v1/nexus/skills/import` | Configure private zero-trust `X25519 + ChaCha20-Poly1305` peer networks, sync encrypted `.nxdataset` / Spatial Engram deltas across a team's private cluster, and export/import signed `.nxskill` capsules through mandatory Quarantine verification. |
+| **7. Native Database Co-Processor & Holographic Twin API** | `POST /v1/nexus/db/twin/index`<br>`POST /v1/nexus/db/query`<br>`GET /v1/nexus/artifacts/{id}/slice` | Index a repository into a **Holographic AST/Taint Digital Twin** in `NexusStore` + Airlock, execute hybrid SQL + FTS5 BM25 + vector + graph queries co-processed with the model's `H_state_delta` head, and resolve exact `<COPY_SPAN>` byte pointers. |
+| **8. Neuro-Symbolic Contracts, SLA & Latent Bus API** | `POST /v1/nexus/contracts/trap`<br>`POST /v1/nexus/latent/exchange`<br>`POST /v1/nexus/stream/state-patch` | Register custom deterministic `<COMPUTE_TRAP>` evaluators, attach per-request hardware/quality `sla_contract` envelopes, stream live RFC 6902 JSON-Patch / SQLite state deltas to UI components, and send binary **Latent Thought Packets** between models at 100× text speed. |
+
+---
+
+## 8. Master Verification Checklist of All Core Architectural Capabilities
+
+To double-check that every required capability from our architectural vision is explicitly accounted for and documented:
+
+| Core Capability Requirement | Documented & Specified In | Key Architectural Mechanism |
+|---|---|---|
+| **1. Splitting a 600B model into a 1B model at runtime** | [§4.1–§4.2](#4-deep-dive-how-safetensors-nx--nxm-v2-solve-the-600b-to-1b-dynamic-execution-barrier) | Dual-Transposed 4KB `Cell-Major` `Micro-Cells` (`down_proj` columns transposed to rows) + Horizon-$K$ Lookahead DMA Ring Arena (`~280 MB` active 1B footprint). |
+| **2. Specifying what `#B` slice size to split into & how many `M` concurrent slices to run** | [Capability 19](#capability-19-user-configurable-m-times-b-elastic-slicing--progressive-600b-weightdataset-cycling), [§4.3](#43-user-configurable-m-times-b-elastic-slicing---slice-size-b---concurrency-m), [Capability 20](#capability-20-adversarial-red-team--blue-team--verifier-triad-across-concurrent-b-slices) | `--slice-size #B --concurrency M` with Shared-Trunk Zero-Duplication memory scaling (`RAM(Core) + M * RAM(Slice_Delta) + M * 16MB`) and Red/Blue/Verifier quorums. |
+| **3. Progressive turn-over-turn 600B dataset/weight cycling + optional single-prompt full-600B sweep** | [Capability 19](#capability-19-user-configurable-m-times-b-elastic-slicing--progressive-600b-weightdataset-cycling), [§4.4](#44-progressive-600b-dataset--weight-space-cycling-turn-by-turn-climbing-vs-full-600b-deep-audit-sweep), [Capabilities 21–26](#capability-21-resumable-long-horizon-sweep-checkpoints--live-600b-coverage-heatmaps) | Persistent SQLite `cycle_cursor_id` for turn-over-turn climbing (`incremental_turns`) + automated 600-slice codebase security scanner (`exhaustive_sweep`) with `< 16 MB` resumable checkpoints. |
+| **4. Models that physically grow their own model file & self-train** | [Capability 9](#capability-9-elastic-self-growing-model-files-expert-mitosis--embedded-self-training-dataset-ledgers), [Capability 17](#capability-17-sleep-cycle-counterfactual-dreaming--system-2-to-system-1-skill-compilation) | Append-only Cell Allocation Table (`CAT`) in `SafeTensors-NX` / `.nxdelta`, Surprise-Driven Expert Mitosis, and idle-time System-2 $\to$ System-1 skill compilation. |
+| **5. Growing the model's own trained datasets & harvesting from existing models today** | [Capability 9](#capability-9-elastic-self-growing-model-files-expert-mitosis--embedded-self-training-dataset-ledgers), [Capability 10](#capability-10-cross-model-capability-harvesting--dataset-growth-from-existing-models) | Content-addressed `.nxdataset` Self-Training Ledger populated only by trajectories that pass deterministic Verifier checks + Teacher Harvesting from mounted Ollama/HF/Mamba models. |
+| **6. Converting existing models today (Ollama blobs, GGUF, SafeTensors, Mamba, MoE) into our architecture** | [§2](#2-two-pronged-format-strategy-safetensors-nx-fork-vs-nxm-nexus-v2-native-container), [§5 (`Ollama-Blob-NX`)](#5-companion-fork--ecosystem-strategy-removing-every-upstream-roadblock), [Capability 32](#capability-32-cross-architecture-chimera-grafting-unifying-transformer-moe-and-mambassm-cells-into-one-model) | Streaming `< 512 MB` RAM transcoder converting GGUF/SafeTensors/Ollama `sha256-*` blobs into 4KB `Cell-Major` `SafeTensors-NX` & `.nxm` v2 packages, plus Cross-Architecture Chimera Grafting. |
+| **7. Shared trained model knowledge (Public Opt-In Commons)** | [Capability 11](#capability-11-public--private-federated-knowledge-sharing-nxskill-capsules--encrypted-private-mesh-networks), [`nexus-evidence-mode.md` §7](./nexus-evidence-mode.md#7-shared-universal-knowledge-opt-in-federation-experiment) | Modular signed `.nxskill` capsules + Airlock secret scrubbing + reviewed publication & tombstone revocation. |
+| **8. Private shared trained model knowledge & private shared database networking configuration** | [Capability 11](#capability-11-public--private-federated-knowledge-sharing-nxskill-capsules--encrypted-private-mesh-networks), [§6 (`nexus-mesh.toml`)](#6-private-shared-trained-knowledge--database-mesh-networking-configuration-nexus-meshtoml), [§7 API #6](#7-next-gen-developer-api-services-missing-from-todays-open-source-llm-frameworks) | Zero-trust `X25519 + ChaCha20-Poly1305` private mesh (`nexus-mesh.toml`), namespace ACLs, Merkle-CRDT delta sync for `.nxdataset` & `.nxskill`, and mandatory local Quarantine regression gates. |
+| **9. Native database support & MCP toolkit support (graphical & headless)** | [Capability 12](#capability-12-native-relationalvector-database-sqlite-nx--graphicalheadless-mcp-co-processing), [§5 (`MCP-NX`)](#5-companion-fork--ecosystem-strategy-removing-every-upstream-roadblock), [Capability 22](#capability-22-holographic-codebase--project-digital-twin-co-seated-with-model-slices) | `SQLite-NX` native cursors (WAL, FTS5 BM25, float32 vectors, Holographic AST Twin) bound to `H_state_delta`, plus `MCP-NX` zero-copy binary/Airlock transport and Desktop graphical tool/swarm cards. |
+| **10. Doing far more than generating text responses & exposing next-gen Developer API services** | [Capabilities 1–34](#3-brainstorming-capabilities-for-the-fourth-model-mode-that-todays-llms-do-not-have), [§7 (8 Developer API Service Families)](#7-next-gen-developer-api-services-missing-from-todays-open-source-llm-frameworks) | Multi-head typed ports (`H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`), `<COPY_SPAN>` pointers, Proof-Carrying Inference receipts, Cognitive Git (`fork`/`revert`), Latent Bus, and 8 developer API families. |
+
+---
+
+## 9. Pre-Coding Architecture Roadmap for the Fourth Model Mode
 
 Per project direction, **no Fourth Model Mode source code is being written until the architecture specification is locked**. The planned pre-coding design milestones are:
 
 1. **Phase 4A — Lock the `SafeTensors-NX` Cell-Major & `.nxm` v2 Binary Specification**:
    - Finalize the exact binary layout for 4096-byte page-aligned `Cell-Major` Dual-Transposed `Micro-Cells` (`[Gate_row || Up_row || Down_col^T || Scales || Centroid]`), the Horizon-$K$ Lookahead Router header, per-tile SHA-256 Merkle trees, and the append-only `.nxdelta` Cell Allocation Table (`CAT`).
-   - Specify the three 600B $\leftrightarrow$ 1B execution profiles (Mode A Per-Token Sparse Streaming, Mode B Pass-Scheduled Sectioned 1B Execution via $O(1)$ SSM state handoff, and Mode C Detachable Standalone 1B Sub-Models).
-2. **Phase 4B — Lock the Companion Fork Contracts (`Tokenizer-NX`, `MCP-NX`, `Ollama-Blob-NX`, `Ternary-ISA`)**:
-   - Specify the partitioned 32-bit `Tokenizer-NX` opcode space (`<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, Dynamic Concept Slots) and the tensor ABIs for `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, and the Latent Thought Bus.
-3. **Phase 4C — Lock the Self-Growing Dataset Ledger, Teacher Harvesting & Federated `.nxskill` Mesh Protocol**:
+   - Specify the configurable `$M \times #B$` slicer and the two progressive 600B cycling policies (`incremental_turns` and `exhaustive_sweep`).
+2. **Phase 4B — Lock the Companion Fork Contracts (`Tokenizer-NX`, `MCP-NX`, `Ollama-Blob-NX`, `Ternary-ISA`) & Developer API Schemas**:
+   - Specify the partitioned 32-bit `Tokenizer-NX` opcode space (`<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, Dynamic Concept Slots), the tensor ABIs for `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, and the OpenAPI/JSON-Schema contracts for the 8 `/v1/nexus/*` Developer API service families.
+3. **Phase 4C — Lock the Self-Growing `.nxdataset` Ledger, Teacher Harvesting & `nexus-mesh.toml` Private Network Protocol**:
    - Define the deterministic verification gate that governs when a teacher model response or multi-step execution trace is promoted into the model's `.nxdataset` ledger or compiled into a new Mitosis `Micro-Cell`.
-   - Specify the cryptographic envelope (`Ed25519` provenance signatures + `X25519`/`ChaCha20-Poly1305` private network encryption + mandatory Airlock secret scrubbing and quarantine regression gates) for sharing `.nxskill` capsules and datasets across public commons and private team networks.
+   - Specify the cryptographic envelope (`Ed25519` provenance signatures + `X25519`/`ChaCha20-Poly1305` private network encryption + Merkle-CRDT delta sync + mandatory Airlock secret scrubbing and quarantine regression gates) for sharing `.nxskill` capsules and datasets across public commons and private team networks.
+
 

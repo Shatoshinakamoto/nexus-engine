@@ -362,7 +362,7 @@ Record: **problem**, **hypothesis**, **smallest safe experiment**, **baseline**,
 and a link to evidence. Keep ambitious ideas visible even when their feasibility
 is unknown; change their status only when the corresponding evidence exists.
 
-## 10. `SafeTensors-NX` Cell-Major `600B <-> M × #B` Slicing, Progressive 600B Cycling & 26 Fourth-Mode Capabilities
+## 10. `SafeTensors-NX` Cell-Major `600B <-> M × #B` Slicing, Private Mesh Networking, Developer APIs & 34 Fourth-Mode Capabilities
 
 Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-brainstorm.md`](docs/track2/fourth-mode-and-nextgen-format-brainstorm.md) (planning phase only — no Fourth Model Mode source code is being written until the specification is locked):
 
@@ -377,13 +377,17 @@ Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-
   - Users can specify any target sub-model granularity `#B` (e.g., `0.5B`, `1B`, `2B`, `4B`, `8B`) and concurrency count `M` (e.g., `4 × 1B` sharing the single `~140 MB` Core Trunk once = `~764 MB` total RAM).
   - **Policy 1 — Turn-Over-Turn Incremental Climbing (`incremental_turns`)**: Each new prompt responds immediately at `#B` compute cost while advancing a persistent SQLite `cycle_cursor_id` step-by-step across all $N_{\text{slices}}$ slices of the 600B weights and `.nxdataset` / Engram database (e.g., 600 prompts at `1 × 1B` or 150 prompts at `4 × 1B` achieve 100% cumulative 600B coverage via the persistent SQLite Evidence Ledger and $O(1)$ SSM state).
   - **Policy 2 — Single-Prompt Full-600B Deep Audit Sweep (`exhaustive_sweep`)**: Optional toggle allowing a lower-end machine to submit a whole codebase or security audit once and automatically march an `$M \times #B$` window across 100% of the 600B model's slices and dataset shards, trading wall-clock time for a $600\times$ reduction in peak RAM/VRAM.
+- **Private Shared Trained Knowledge & Database Mesh Configuration (`nexus-mesh.toml`) + 8 Next-Gen Developer API Families**:
+  - Declarative zero-trust private mesh networking (`Noise_IK_X25519_ChaCha20Poly1305` + `Ed25519` attestation) for syncing `.nxdataset` self-trained ledgers, Spatial Engram databases, and `.nxskill` micro-cells across private team/home-lab clusters with Merkle-CRDT delta sync, outbound Airlock secret scrubbing, and inbound Quarantine regression gates.
+  - Exposes **8 Developer API Service Families** (`/v1/nexus/slices/*`, `/v1/nexus/sweeps/*`, `/v1/nexus/state/*`, `/v1/nexus/growth/*`, `/v1/nexus/harvest/*`, `/v1/nexus/mesh/*`, `/v1/nexus/db/*`, `/v1/nexus/latent/*`) alongside drop-in OpenAI/Ollama endpoints.
 - **Five Companion Forks / Extensions Removing Upstream Roadblocks**:
   1. `SafeTensors-NX` (4KB alignment, `T2_GROUPED` ternary dtype, `Cell-Major` tiles, per-tile SHA-256 Merkle tree, append-only Cell Allocation Table).
   2. `Tokenizer-NX` (32-bit partitioned token space with `<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, and Dynamic Concept Slots for self-growing vocabulary).
   3. `Ollama-Blob-NX` (streaming zero-copy transcoder from local Ollama `sha256-*` GGUF blobs, HF checkpoints, and Mamba models into `Cell-Major` tiles within `< 512 MB` RAM).
   4. `MCP-NX` (zero-copy binary/SQLite Airlock `art_<hash12>` and Latent Thought Packet transport alongside JSON-RPC fallback).
   5. `Ternary-ISA` (`SIMD-NX` & `WGPU-NX` kernels executing directly on 4KB `Cell-Major` ternary pages).
-- **Twenty-Six Fourth-Mode Capabilities Beyond Text Generation**:
-  - Includes Capabilities 1–18 plus **User-Configurable `$M \times #B$` Slicing & Progressive 600B Weight/Dataset Cycling (Cap 19)**, **Adversarial Red-Team / Blue-Team / Verifier Triad Across Concurrent `#B` Slices (Cap 20)**, **Resumable Long-Horizon Sweep Checkpoints & Live 600B Coverage Heatmaps (Cap 21)**, **Holographic Codebase & Project Digital Twin Co-Seated with Model Slices (Cap 22)**, **Novelty-First Smart Cycling & Orthogonal Slice Fast-Skip (Cap 23)**, **Cross-Slice Epistemic Divergence & Ensemble Consensus Calibration (Cap 24)**, **Differential Git-Diff Triggered Partial 600B Re-Auditing (Cap 25)**, and **Autonomous Property-Based Fuzz-Harness & Invariant Oracle Synthesis During Sweep Cycles (Cap 26)**.
+- **Thirty-Four Fourth-Mode Capabilities Beyond Text Generation**:
+  - Includes Capabilities 1–26 plus **Proof-Carrying Inference Receipts (Cap 27)**, **Native Multi-Tenant Cryptographic Neural Workspaces (Cap 28)**, **Content-Addressed Model Diffing & `git push / pull` for 4KB Micro-Cells (Cap 29)**, **Self-Diagnosing Circuit Attribution & Neural Stack Traces (Cap 30)**, **Event-Driven Reactive Sentinel Daemon Mode (Cap 31)**, **Cross-Architecture Chimera Grafting (Cap 32)**, **Per-Request Programmable Compute/Latency/RAM/Energy SLA Contracts (Cap 33)**, and **Bi-Directional Schema-Synchronized JSON-Patch / SQLite State Streaming (Cap 34)**.
+
 
 
