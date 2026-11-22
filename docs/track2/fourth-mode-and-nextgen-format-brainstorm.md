@@ -397,32 +397,46 @@ $$\text{RAM}_{\text{active}}(M, B_{\text{slice}}) = \underbrace{\text{RAM}(B_{\t
 | **`4 × 2B`** | `8.0B` active quorum (85 steps cover 600B) | `~1.88 GB` | 16 GB+ developer workstation running fast parallel codebase audits |
 | **`8 × 4B`** | `32.0B` active swarm (22 steps cover 600B) | `~8.10 GB` | High-end desktop GPU/CPU sweeping a 600B brain across an entire monorepo in minutes |
 
-### 4.4 Progressive 600B Dataset & Weight-Space Cycling (`Turn-by-Turn Climbing` vs. `Full-600B Deep Audit Sweep`)
+### 4.4 Universal Scale-Agnostic Progressive Dataset & Weight-Space Cycling (`Turn-by-Turn Climbing` vs. `Full-Model Deep Audit Sweep`)
 
-Given a total model capacity $P_{\text{total}}$ (e.g., `600B`) plus its embedded `.nxdataset` / Spatial Engram database partitioned into $N_{\text{slices}} = \lceil (P_{\text{total}} - B_{\text{core}}) / (B_{\text{slice}} - B_{\text{core}}) \rceil$ slices, the runtime supports two user-selectable cycling policies:
+> [!IMPORTANT]
+> **Universal Model-Size Invariance ($P_{\text{total}} \leftrightarrow M \times \#B$)**: While `600B -> 1B` is used throughout this document as an extreme flagship stress-test example, the **Progressive Dataset/Weight Cycler (`ProgressiveModelCycler` / `ProgressiveDatasetWeightCycler`)** and **Cryptographic Proof-of-Coverage Certificates (`ProofOfCoverageCertificate`)** are completely **model-size agnostic**. They operate identically across **any** model size $P_{\text{total}}$ (`1B`, `3B`, `7B`, `8B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`, `1T+`) and **any** user-selected slice size $\#B \le P_{\text{total}}$:
+> $$N_{\text{slices}} = \left\lceil \frac{P_{\text{total}}}{\#B} \right\rceil, \qquad T_{\text{full\_cycle}} = \left\lceil \frac{N_{\text{slices}}}{M} \right\rceil$$
+>
+> | Total Model Size ($P_{\text{total}}$) | Active Slice Config ($M \times \#B$) | Total Slices ($N_{\text{slices}}$) | Prompts / Steps for 100% Cycle ($T_{\text{full\_cycle}}$) | Active RAM Footprint |
+> |---|---|---|---|---|
+> | **`3B` Model** | `2 × 0.5B` | `6` slices | **`3` steps** | `~255 MB` |
+> | **`7B` Model** | `1 × 1.0B` | `7` slices | **`7` steps** | `~284 MB` |
+> | **`14B` Model** | `2 × 1.0B` | `14` slices | **`7` steps** | `~434 MB` |
+> | **`70B` Model** | `5 × 2.0B` | `35` slices | **`7` steps** | `~2.23 GB` |
+> | **`405B` Model** | `5 × 1.5B` | `270` slices | **`54` steps** | `~1.56 GB` |
+> | **`600B` Model** | `4 × 1.0B` | `600` slices | **`150` steps** | `~734 MB` |
+
+Given any total model capacity $P_{\text{total}}$ plus its embedded `.nxdataset` / Spatial Engram database partitioned into $N_{\text{slices}} = \lceil P_{\text{total}} / B_{\text{slice}} \rceil$ slices, the runtime supports two user-selectable cycling policies:
 
 ```mermaid
 flowchart TD
     Prompt["User Prompt / Project Source Code (Holographic AST & Airlock Twin)"] --> ModeSelect{"Cycling Policy?"}
 
     ModeSelect -->|"Policy 1: Turn-Over-Turn Incremental Climbing\n(Fast Interactive Chat)"| TurnCursor["Load Persistent SQLite cycle_cursor_id\nMount M x #B Slice(t) = (cursor + t*M) mod N_slices\n+ Hybrid Top-Routed Cells"]
-    TurnCursor --> TurnExec["Execute at 1B Compute Cost\nUpdate O(1) SSM State + SQLite Evidence Ledger\nAdvance cursor = (cursor + M) mod N_slices"]
-    TurnExec --> TurnOut["Immediate Response to User\n(After 600/M prompts, 100% of 600B Weights & Dataset Cycled!)"]
+    TurnCursor --> TurnExec["Execute at #B Compute Cost\nUpdate O(1) SSM State + SQLite Evidence Ledger\nAdvance cursor = (cursor + M) mod N_slices"]
+    TurnOut["Immediate Response to User\n(After ceil(N_slices / M) prompts, 100% of Model Weights & Dataset Cycled!)"]
+    TurnExec --> TurnOut
 
-    ModeSelect -->|"Policy 2: Single-Prompt Full-600B Deep Sweep\n(Exhaustive Codebase & Security Audit)"| SweepLoop["For step s = 1 .. ceil(N_slices / M):\n1. Stream M x #B Slice Batch(s) into Ring Arena\n2. Inspect Project AST/Code + Slice Dataset Shard\n3. Log Verified Findings & Epistemic Scores to SQLite Ledger\n4. Handoff <16MB O(1) SSM State & Save Resumable Checkpoint"]
-    SweepLoop -->|"All 600B Slices & Datasets Swept"| Consolidate["Final Consolidation & Verifier Pass\nSynthesize Complete 600B-Depth Security & Architecture Report"]
+    ModeSelect -->|"Policy 2: Single-Prompt Full-Model Deep Sweep\n(Exhaustive Codebase & Security Audit)"| SweepLoop["For step s = 1 .. ceil(N_slices / M):\n1. Stream M x #B Slice Batch(s) into Ring Arena\n2. Inspect Project AST/Code + Slice Dataset Shard\n3. Log Verified Findings & Epistemic Scores to SQLite Ledger\n4. Handoff <16MB O(1) SSM State & Save Resumable Checkpoint"]
+    SweepLoop -->|"All N_slices Weight & Dataset Shards Swept"| Consolidate["Final Consolidation & Verifier Pass\nEmit Cryptographic Proof-of-Coverage Certificate (nxcert_<sha256>)"]
 ```
 
 1. **Policy 1 — Turn-Over-Turn Incremental Climbing (`cycle_mode: "incremental_turns"`)**:
-   - Does **not** force a single prompt to wait for 600 sequential passes.
-   - Instead, each new user prompt $t$ responds immediately at `#B` speed while advancing a persistent `cycle_cursor_id` across the 600B model's `Micro-Cells` and `.nxdataset` / Engram partitions:
-     $$\text{ActiveCells}(t) = \underbrace{\alpha \cdot \text{TopRoutedCells}(\text{prompt}_t)}_{\text{Immediate task relevance}} \;\cup\; \underbrace{(1 - \alpha) \cdot \text{SweepSlice}\bigl((\text{cursor}_0 + t \cdot M) \bmod N_{\text{slices}}\bigr)}_{\text{Progressive 600B weight & dataset climb}}$$
-   - Because every turn's discoveries are recorded into the shared **SQLite Evidence Ledger** and **$O(1)$ SSM Persistent State**, after $600 / M$ prompts over time, the project has been cumulatively analyzed by **100% of the 600B model's weights and dataset** at the per-turn cost of a tiny `#B` model!
-2. **Policy 2 — Single-Prompt Full-600B Deep Audit Sweep (`cycle_mode: "exhaustive_sweep"`)**:
-   - Designed for intensive source-code reviews, CWE security audits, and architecture verification on lower-spec machines.
-   - The user triggers an exhaustive sweep (`nexus-cli audit --model 600b.safetensors-nx --slice-size 1B --concurrency 4 --cycle-mode exhaustive_sweep`).
-   - The runtime automatically loops through all $N_{\text{slices}}$ slices in batches of $M$, loading each `#B` slice + its paired `.nxdataset` shard into the Ring Arena, scanning the codebase's Holographic AST Twin, writing verified findings + provenance IDs into SQLite, saving a resumable checkpoint after each step, and handing the `< 16 MB` $O(1)$ SSM state to the next slice.
-   - **Why this is unprecedented**: A developer on an ordinary 8 GB laptop can leave an audit running and have their entire repository inspected by every single specialist circuit and dataset shard of a **600B-parameter model**—using less than `300 MB–800 MB` of model RAM at any moment!
+   - Does **not** force a single prompt to wait for all $N_{\text{slices}}$ sequential passes.
+   - Instead, each new user prompt $t$ responds immediately at `#B` speed while advancing a persistent `cycle_cursor_id` across the model's `Micro-Cells` and `.nxdataset` / Engram partitions:
+     $$\text{ActiveCells}(t) = \underbrace{\alpha \cdot \text{TopRoutedCells}(\text{prompt}_t)}_{\text{Immediate task relevance}} \;\cup\; \underbrace{(1 - \alpha) \cdot \text{SweepSlice}\bigl((\text{cursor}_0 + t \cdot M) \bmod N_{\text{slices}}\bigr)}_{\text{Progressive model weight & dataset climb}}$$
+   - Because every turn's discoveries are recorded into the shared **SQLite Evidence Ledger** and **$O(1)$ SSM Persistent State**, after $\lceil N_{\text{slices}} / M \rceil$ prompts over time, the project has been cumulatively analyzed by **100% of the model's weights and dataset** (whether `3B`, `7B`, `70B`, `405B`, or `600B`) at the per-turn cost of a tiny `#B` model!
+2. **Policy 2 — Single-Prompt Full-Model Deep Audit Sweep (`cycle_mode: "exhaustive_sweep"`)**:
+   - Designed for intensive source-code reviews, CWE security audits, and architecture verification on lower-spec machines across **any** model size $P_{\text{total}}$.
+   - The user triggers an exhaustive sweep (`nexus-cli audit --model <any_model>.safetensors-nx --slice-size #B --concurrency M --cycle-mode exhaustive_sweep`).
+   - The runtime automatically loops through all $N_{\text{slices}}$ slices in batches of $M$, loading each `#B` slice + its paired `.nxdataset` shard into the Ring Arena, scanning the codebase's Holographic AST Twin, writing verified findings + provenance IDs into SQLite, saving a resumable checkpoint after each step, handing the `< 16 MB` $O(1)$ SSM state to the next slice, and issuing a scale-bound **`ProofOfCoverageCertificate` (`nxcert_<sha256>`)**.
+   - **Why this is unprecedented**: A developer on an ordinary laptop can run any model (`7B`, `70B`, `405B`, or `600B`) in a bounded `#B` memory window (`~250 MB–800 MB`) and have their entire repository inspected by 100% of that model's specialist circuits and dataset shards!
 
 ---
 

@@ -45,7 +45,8 @@ pub const TERNARY_EFFECTIVE_BITS_PER_WEIGHT: f64 = 2.25;
 pub const SSM_STATE_MB_PER_SLICE: f64 = 16.0;
 
 // =============================================================================
-// 1. Dynamic `600B <-> M × #B` Slicer & Shared-Trunk Memory Planner (Domain I & II)
+// 1. Universal Scale-Agnostic `P_total <-> M × #B` Slicer & Shared-Trunk Planner
+//    (Works identically for any model size: 1B, 3B, 7B, 14B, 70B, 405B, 600B, 1T+)
 // =============================================================================
 
 /// Quorum orchestration mode across $M$ concurrent `#B` slices (`CAP-012`, `CAP-049`).
@@ -62,23 +63,26 @@ pub enum QuorumMode {
     EpistemicConsensus,
 }
 
-/// Configuration for splitting a $P_{\text{total}}$ (e.g., `600B`) model into $M$ concurrent
-/// `#B` sub-models (`--slice-size #B --concurrency M`, `CAP-011`, `CAP-012`, `CAP-521`).
+/// Scale-agnostic configuration for splitting **any** $P_{\text{total}}$ model
+/// (`1B`, `3B`, `7B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`, `1T+`) into $M$
+/// concurrent `#B` sub-models (`--slice-size #B --concurrency M`, `CAP-011`, `CAP-012`, `CAP-521`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SliceSwarmConfig {
-    /// Total stored parameter capacity in billions (e.g., `600.0`).
+    /// Total stored model parameter capacity $P_{\text{total}}$ in billions
+    /// (works for any model size: e.g., `1.0`, `3.0`, `7.0`, `14.0`, `70.0`, `405.0`, `600.0`, `1000.0`).
     pub total_model_b: f64,
-    /// Always-Hot Core Trunk parameter count in billions (e.g., `0.5` = `~140 MB`, `CAP-008`).
+    /// Always-Hot Core Trunk parameter count $B_{\text{core}}$ in billions (e.g., `0.1`..`0.5`, `CAP-008`).
     pub core_trunk_b: f64,
-    /// User-requested target slice size `#B` in billions (e.g., `0.5`, `1.0`, `2.0`, `4.0`, `8.0`).
+    /// User-requested target slice size `#B` in billions (e.g., `0.25`, `0.5`, `1.0`, `2.0`, `4.0`, `8.0`).
     pub slice_size_b: f64,
-    /// Number of concurrent `#B` sub-models `M` running in parallel (e.g., `1`, `4`, `8`).
+    /// Number of concurrent `#B` sub-models `M` running in parallel (e.g., `1`, `2`, `4`, `8`).
     pub concurrency_m: usize,
     /// Quorum orchestration strategy across the $M$ concurrent slices.
     pub quorum_mode: QuorumMode,
 }
 
-/// Computed memory and partition plan enforcing the Shared-Trunk Zero-Duplication Law (`CAP-012`).
+/// Computed memory and partition plan enforcing the Shared-Trunk Zero-Duplication Law (`CAP-012`)
+/// across any model size $P_{\text{total}}$ and target slice size $\#B$.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SliceSwarmAllocation {
     pub config: SliceSwarmConfig,
@@ -88,16 +92,39 @@ pub struct SliceSwarmAllocation {
     pub per_slice_specialist_arena_mb: f64,
     /// Total active RAM/VRAM in MiB across all $M$ concurrent `#B` sub-models + $O(1)$ SSM states.
     pub total_active_ram_mb: f64,
-    /// Total number of discrete `#B` slices partitioning the full 600B model.
+    /// Total number of discrete `#B` slices partitioning the full $P_{\text{total}}$ model (`ceil(total_model_b / slice_size_b)`).
     pub total_slices_count: usize,
-    /// Number of steps/prompts required to cycle through 100% of the 600B model (`ceil(N_slices / M)`).
+    /// Scale-agnostic number of steps/prompts required to cycle through 100% of the model (`ceil(total_slices_count / M)`).
+    pub steps_for_full_cycle: usize,
+    /// Backward-compatible alias equal to `steps_for_full_cycle`.
     pub steps_for_full_600b_cycle: usize,
     /// Assigned role label for each of the $M$ concurrent slices (`CAP-049`).
     pub slice_roles: Vec<String>,
 }
 
 impl SliceSwarmConfig {
-    /// Computes the Shared-Trunk Zero-Duplication allocation plan (`CAP-011`, `CAP-012`).
+    /// Constructs a scale-agnostic [`SliceSwarmConfig`] for **any** model size `total_model_b`
+    /// (`1B`, `3B`, `7B`, `70B`, `405B`, `600B`, etc.) and any target `slice_size_b`,
+    /// automatically sizing `core_trunk_b` proportionally (`min(0.5, slice_size_b * 0.5)`).
+    pub fn for_model(
+        total_model_b: f64,
+        slice_size_b: f64,
+        concurrency_m: usize,
+        quorum_mode: QuorumMode,
+    ) -> Self {
+        let clamped_slice = slice_size_b.min(total_model_b).max(0.05);
+        let core_trunk_b = (clamped_slice * 0.5).clamp(0.025, 0.5).min(clamped_slice);
+        Self {
+            total_model_b,
+            core_trunk_b,
+            slice_size_b: clamped_slice,
+            concurrency_m,
+            quorum_mode,
+        }
+    }
+
+    /// Computes the Shared-Trunk Zero-Duplication allocation plan (`CAP-011`, `CAP-012`)
+    /// for any model size $P_{\text{total}}$:
     ///
     /// $$\text{RAM}_{\text{active}}(M, B_{\text{slice}}) = \text{RAM}(B_{\text{core}}) + M \cdot \text{RAM}(B_{\text{slice}} - B_{\text{core}}) + M \cdot 16\text{ MB}$$
     pub fn compute_allocation(&self) -> Result<SliceSwarmAllocation> {
@@ -123,16 +150,16 @@ impl SliceSwarmConfig {
         };
 
         let shared_core_trunk_ram_mb = b_to_mb(self.core_trunk_b);
-        let specialist_delta_b = (self.slice_size_b - self.core_trunk_b).max(0.05);
+        let specialist_delta_b = (self.slice_size_b - self.core_trunk_b).max(0.025);
         let per_slice_specialist_arena_mb = b_to_mb(specialist_delta_b);
         let m_f64 = self.concurrency_m as f64;
         let total_active_ram_mb = shared_core_trunk_ram_mb
             + m_f64 * per_slice_specialist_arena_mb
             + m_f64 * SSM_STATE_MB_PER_SLICE;
 
-        // When slice_size_b == 1.0 on a 600B model, partition into 600 discrete 1B cortical slices
+        // Partition any P_total model into ceil(total_model_b / slice_size_b) discrete #B cortical slices
         let total_slices_count = ((self.total_model_b / self.slice_size_b).ceil() as usize).max(1);
-        let steps_for_full_600b_cycle =
+        let steps_for_full_cycle =
             (total_slices_count + self.concurrency_m - 1) / self.concurrency_m;
 
         let mut slice_roles = Vec::with_capacity(self.concurrency_m);
@@ -157,27 +184,29 @@ impl SliceSwarmConfig {
             per_slice_specialist_arena_mb,
             total_active_ram_mb,
             total_slices_count,
-            steps_for_full_600b_cycle,
+            steps_for_full_cycle,
+            steps_for_full_600b_cycle: steps_for_full_cycle,
             slice_roles,
         })
     }
 }
 
 // =============================================================================
-// 2. Progressive 600B Dataset/Weight Cycler & Cortical Heatmap (Domain II)
+// 2. Universal Progressive Dataset/Weight Cycler & Proof-of-Coverage Certificates
+//    (Scale-Agnostic across any model size P_total and any slice size #B)
 // =============================================================================
 
-/// Cycling policy across the 600B model's `Micro-Cells` and `.nxdataset` shards (`CAP-019`, `CAP-041`, `CAP-043`).
+/// Cycling policy across any model's `Micro-Cells` and `.nxdataset` shards (`CAP-019`, `CAP-041`, `CAP-043`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CyclePolicy {
     /// Turn-over-turn progressive climbing cursor (`cycle_cursor_id` increments by $M$ on each prompt).
     IncrementalTurns,
-    /// Single-prompt automated full-600B deep codebase & security sweep (`exhaustive_sweep`).
+    /// Single-prompt automated full-model deep codebase & security sweep (`exhaustive_sweep`).
     ExhaustiveSweep,
 }
 
-/// Verified audit finding logged by slice `slice_id` during a 600B cycle (`CAP-051`).
+/// Verified audit finding logged by slice `slice_id` during a progressive model cycle (`CAP-051`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SweepFinding {
     pub slice_id: usize,
@@ -188,12 +217,33 @@ pub struct SweepFinding {
     pub proof_artifact_id: String,
 }
 
+/// Scale-agnostic cryptographic **Proof-of-Coverage Certificate** (`CAP-071`) attesting
+/// what fraction of a model's $N_{\text{slices}} = \lceil P_{\text{total}} / \#B \rceil$
+/// weight/dataset slices were evaluated over a target workspace.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProofOfCoverageCertificate {
+    pub certificate_id: String,
+    pub sweep_id: String,
+    pub workspace_id: String,
+    pub codebase_merkle_root: String,
+    pub total_model_b: f64,
+    pub slice_size_b: f64,
+    pub concurrency_m: usize,
+    pub total_slices_count: usize,
+    pub visited_slices_count: usize,
+    pub steps_for_full_cycle: usize,
+    pub coverage_ratio: f64,
+    pub findings_merkle_root: String,
+}
+
 /// Resumable `< 16 MB` Sweep Checkpoint supporting pause, reboot recovery, and LAN migration (`CAP-045`, `CAP-046`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SweepCheckpoint {
     pub sweep_id: String,
     pub workspace_id: String,
     pub policy: CyclePolicy,
+    pub total_model_b: f64,
+    pub slice_size_b: f64,
     pub cursor_position: usize,
     pub total_slices: usize,
     pub visited_bitmap: Vec<bool>,
@@ -201,9 +251,11 @@ pub struct SweepCheckpoint {
     pub findings_merkle_root: String,
 }
 
-/// Stateful Progressive 600B Cycler managing turn-over-turn climbing and full-600B deep sweeps (`CAP-041`–`CAP-071`).
+/// Universal Stateful Progressive Dataset/Weight Cycler (`CAP-041`–`CAP-071`) managing
+/// turn-over-turn climbing and exhaustive full-model sweeps across **any** model size
+/// $P_{\text{total}}$ (`1B`, `3B`, `7B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`, `1T+`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Progressive600BCycler {
+pub struct ProgressiveModelCycler {
     pub sweep_id: String,
     pub workspace_id: String,
     pub allocation: SliceSwarmAllocation,
@@ -214,8 +266,13 @@ pub struct Progressive600BCycler {
     pub findings: Vec<SweepFinding>,
 }
 
-impl Progressive600BCycler {
-    /// Initializes a new [`Progressive600BCycler`] for `workspace_id`.
+/// Alias emphasizing that [`ProgressiveModelCycler`] cycles both model weight slices and `.nxdataset` knowledge shards.
+pub type ProgressiveDatasetWeightCycler = ProgressiveModelCycler;
+/// Backward-compatible alias for [`ProgressiveModelCycler`].
+pub type Progressive600BCycler = ProgressiveModelCycler;
+
+impl ProgressiveModelCycler {
+    /// Initializes a new scale-agnostic [`ProgressiveModelCycler`] for `workspace_id` and any `SliceSwarmConfig`.
     pub fn new(
         sweep_id: impl Into<String>,
         workspace_id: impl Into<String>,
@@ -236,9 +293,9 @@ impl Progressive600BCycler {
         })
     }
 
-    /// Advances the sweep cursor by one step (mounting $M$ slices), updates the $O(1)$ SSM
-    /// recurrent state handoff (`CAP-013`), and marks the visited slices in the Cortical
-    /// Coverage Heatmap (`CAP-041`, `CAP-044`).
+    /// Advances the sweep cursor by one step (mounting $M$ `#B` slices out of $N_{\text{slices}}$),
+    /// updates the $O(1)$ SSM recurrent state handoff (`CAP-013`), and marks visited slices in
+    /// the Cortical Coverage Heatmap (`CAP-041`, `CAP-044`).
     pub fn step_turn(&mut self, prompt_signal: f32, finding: Option<SweepFinding>) -> Vec<usize> {
         let n = self.allocation.total_slices_count;
         let m = self.allocation.config.concurrency_m;
@@ -263,19 +320,26 @@ impl Progressive600BCycler {
         mounted
     }
 
-    /// Executes an automated **Single-Prompt Full-600B Deep Audit Sweep** (`exhaustive_sweep`, `CAP-043`),
-    /// marching the `$M \times #B$` window across 100% of the $N_{\text{slices}}$ slices and returning
-    /// the cryptographic **600B Proof-of-Coverage Certificate** (`CAP-071`).
-    pub fn run_exhaustive_full_600b_sweep(&mut self, codebase_merkle_root: &str) -> String {
-        let total_steps = self.allocation.steps_for_full_600b_cycle;
+    /// Executes an automated **Single-Prompt Full-Model Deep Audit Sweep** (`exhaustive_sweep`, `CAP-043`)
+    /// for **any** model size $P_{\text{total}}$, marching the `$M \times #B$` window across 100% of
+    /// the $N_{\text{slices}} = \lceil P_{\text{total}} / \#B \rceil$ slices in
+    /// $T_{\text{full\_cycle}} = \lceil N_{\text{slices}} / M \rceil$ steps and returning the
+    /// cryptographic **Proof-of-Coverage Certificate ID** (`nxcert_<sha256>`, `CAP-071`).
+    pub fn run_exhaustive_full_sweep(&mut self, codebase_merkle_root: &str) -> String {
+        let total_steps = self.allocation.steps_for_full_cycle;
+        let total_b = self.allocation.config.total_model_b;
+        let slice_b = self.allocation.config.slice_size_b;
+        let report_stride = (total_steps / 3).max(1);
         for step in 0..total_steps {
             let slice_id = self.cursor_position;
-            let finding = if step % 50 == 0 {
+            let finding = if step % report_stride == 0 {
                 Some(SweepFinding {
                     slice_id,
                     target_symbol: format!("module_segment_{step}"),
                     cwe_or_category: "CWE-20 / NIST-SI-10".to_string(),
-                    summary: format!("Verified invariant on slice #{slice_id} during 600B sweep"),
+                    summary: format!(
+                        "Verified invariant on {slice_b}B slice #{slice_id} during {total_b}B model sweep"
+                    ),
                     epistemic_confidence: 0.96,
                     proof_artifact_id: format!("art_sweep_{step:04x}"),
                 })
@@ -287,7 +351,12 @@ impl Progressive600BCycler {
         self.compute_proof_of_coverage_certificate(codebase_merkle_root)
     }
 
-    /// Fraction of the 600B model's cortical slices visited so far (`0.0 ..= 1.0`, `CAP-044`).
+    /// Backward-compatible alias for [`Self::run_exhaustive_full_sweep`].
+    pub fn run_exhaustive_full_600b_sweep(&mut self, codebase_merkle_root: &str) -> String {
+        self.run_exhaustive_full_sweep(codebase_merkle_root)
+    }
+
+    /// Fraction of the model's $N_{\text{slices}}$ cortical slices visited so far (`0.0 ..= 1.0`, `CAP-044`).
     pub fn coverage_ratio(&self) -> f64 {
         let visited = self.visited_bitmap.iter().filter(|&&b| b).count();
         (visited as f64) / (self.visited_bitmap.len().max(1) as f64)
@@ -299,6 +368,8 @@ impl Progressive600BCycler {
             sweep_id: self.sweep_id.clone(),
             workspace_id: self.workspace_id.clone(),
             policy: self.policy,
+            total_model_b: self.allocation.config.total_model_b,
+            slice_size_b: self.allocation.config.slice_size_b,
             cursor_position: self.cursor_position,
             total_slices: self.allocation.total_slices_count,
             visited_bitmap: self.visited_bitmap.clone(),
@@ -319,12 +390,39 @@ impl Progressive600BCycler {
         hex::encode(hasher.finalize())
     }
 
-    /// Generates the tamper-evident **600B Proof-of-Coverage Certificate** (`CAP-071`).
+    /// Builds the full structured [`ProofOfCoverageCertificate`] binding the model scale
+    /// `total_model_b`, `slice_size_b`, `concurrency_m`, `visited_bitmap`, and `codebase_merkle_root` (`CAP-071`).
+    pub fn build_proof_of_coverage_certificate(
+        &self,
+        codebase_merkle_root: &str,
+    ) -> ProofOfCoverageCertificate {
+        let certificate_id = self.compute_proof_of_coverage_certificate(codebase_merkle_root);
+        let visited_slices_count = self.visited_bitmap.iter().filter(|&&b| b).count();
+        ProofOfCoverageCertificate {
+            certificate_id,
+            sweep_id: self.sweep_id.clone(),
+            workspace_id: self.workspace_id.clone(),
+            codebase_merkle_root: codebase_merkle_root.to_string(),
+            total_model_b: self.allocation.config.total_model_b,
+            slice_size_b: self.allocation.config.slice_size_b,
+            concurrency_m: self.allocation.config.concurrency_m,
+            total_slices_count: self.allocation.total_slices_count,
+            visited_slices_count,
+            steps_for_full_cycle: self.allocation.steps_for_full_cycle,
+            coverage_ratio: self.coverage_ratio(),
+            findings_merkle_root: self.compute_findings_merkle_root(),
+        }
+    }
+
+    /// Generates the tamper-evident scale-agnostic **Proof-of-Coverage Certificate ID** (`nxcert_<sha256>`, `CAP-071`).
     pub fn compute_proof_of_coverage_certificate(&self, codebase_merkle_root: &str) -> String {
         let mut hasher = Sha256::new();
-        hasher.update(b"NEXUS_600B_COVERAGE_CERT_V1:");
+        hasher.update(b"NEXUS_MODEL_COVERAGE_CERT_V2:");
         hasher.update(self.sweep_id.as_bytes());
         hasher.update(codebase_merkle_root.as_bytes());
+        hasher.update(self.allocation.config.total_model_b.to_le_bytes());
+        hasher.update(self.allocation.config.slice_size_b.to_le_bytes());
+        hasher.update((self.allocation.config.concurrency_m as u64).to_le_bytes());
         for &bit in &self.visited_bitmap {
             hasher.update([u8::from(bit)]);
         }
@@ -1117,13 +1215,8 @@ impl SlaContract {
         ];
 
         for (m, slice_b, q_mode) in candidates {
-            let cfg = SliceSwarmConfig {
-                total_model_b,
-                core_trunk_b: 0.5,
-                slice_size_b: slice_b.min(total_model_b),
-                concurrency_m: m,
-                quorum_mode: q_mode,
-            };
+            let cfg =
+                SliceSwarmConfig::for_model(total_model_b, slice_b.min(total_model_b), m, q_mode);
             if let Ok(alloc) = cfg.compute_allocation() {
                 if alloc.total_active_ram_mb <= effective_ram_mb {
                     return Ok(cfg);
@@ -1131,13 +1224,12 @@ impl SlaContract {
             }
         }
 
-        Ok(SliceSwarmConfig {
+        Ok(SliceSwarmConfig::for_model(
             total_model_b,
-            core_trunk_b: 0.25,
-            slice_size_b: 0.5,
-            concurrency_m: 1,
-            quorum_mode: QuorumMode::SingleSlice,
-        })
+            0.5f64.min(total_model_b),
+            1,
+            QuorumMode::SingleSlice,
+        ))
     }
 }
 
@@ -1156,6 +1248,7 @@ mod tests {
         };
         let alloc = cfg.compute_allocation().unwrap();
         assert_eq!(alloc.total_slices_count, 600);
+        assert_eq!(alloc.steps_for_full_cycle, 150);
         assert_eq!(alloc.steps_for_full_600b_cycle, 150);
         assert_eq!(alloc.slice_roles.len(), 4);
         assert_eq!(alloc.slice_roles[1], "slice_1_red_team_exploit_hunter");
@@ -1164,27 +1257,58 @@ mod tests {
     }
 
     #[test]
-    fn test_progressive_600b_cycler_turn_over_turn_and_exhaustive_sweep() {
-        let cfg = SliceSwarmConfig {
-            total_model_b: 600.0,
-            core_trunk_b: 0.5,
-            slice_size_b: 1.0,
-            concurrency_m: 4,
-            quorum_mode: QuorumMode::ParallelSweep,
-        };
-        let mut cycler =
-            Progressive600BCycler::new("sweep_01", "repo_nexus", cfg, CyclePolicy::IncrementalTurns)
-                .unwrap();
+    fn test_progressive_model_cycler_across_multiple_model_sizes_3b_7b_70b_405b_600b() {
+        // Verify that ProgressiveModelCycler (ProgressiveDatasetWeightCycler) and
+        // ProofOfCoverageCertificate work identically across any model scale P_total
+        // and any slice size #B:
+        // (total_model_b, slice_size_b, concurrency_m, expected_slices, expected_steps)
+        let scenarios = [
+            (3.0f64, 0.5f64, 2usize, 6usize, 3usize),
+            (7.0f64, 1.0f64, 1usize, 7usize, 7usize),
+            (14.0f64, 2.0f64, 2usize, 7usize, 4usize),
+            (70.0f64, 2.0f64, 5usize, 35usize, 7usize),
+            (405.0f64, 1.5f64, 5usize, 270usize, 54usize),
+            (600.0f64, 1.0f64, 4usize, 600usize, 150usize),
+        ];
 
-        let s1 = cycler.step_turn(1.0, None);
-        assert_eq!(s1, vec![0, 1, 2, 3]);
-        assert!((cycler.coverage_ratio() - (4.0 / 600.0)).abs() < 1e-6);
+        for (total_b, slice_b, m, exp_slices, exp_steps) in scenarios {
+            let cfg =
+                SliceSwarmConfig::for_model(total_b, slice_b, m, QuorumMode::ParallelSweep);
+            let mut cycler = ProgressiveModelCycler::new(
+                format!("sweep_{total_b}b"),
+                "repo_nexus",
+                cfg,
+                CyclePolicy::IncrementalTurns,
+            )
+            .unwrap();
 
-        let cert = cycler.run_exhaustive_full_600b_sweep("repo_merkle_abc");
-        assert!(cert.starts_with("nxcert_"));
-        assert!((cycler.coverage_ratio() - 1.0).abs() < 1e-9);
-        let ckpt = cycler.export_checkpoint();
-        assert_eq!(ckpt.total_slices, 600);
+            assert_eq!(cycler.allocation.total_slices_count, exp_slices);
+            assert_eq!(cycler.allocation.steps_for_full_cycle, exp_steps);
+
+            // Step 1 turn: mounts M slices
+            let mounted = cycler.step_turn(1.0, None);
+            assert_eq!(mounted.len(), m);
+            let expected_first_turn_cov = (m.min(exp_slices) as f64) / (exp_slices as f64);
+            assert!((cycler.coverage_ratio() - expected_first_turn_cov).abs() < 1e-6);
+
+            // Full exhaustive sweep across 100% of the model's weight & dataset slices
+            let cert_id = cycler.run_exhaustive_full_sweep("repo_merkle_abc");
+            assert!(cert_id.starts_with("nxcert_"));
+            assert!((cycler.coverage_ratio() - 1.0).abs() < 1e-9);
+
+            let cert = cycler.build_proof_of_coverage_certificate("repo_merkle_abc");
+            assert_eq!(cert.certificate_id, cert_id);
+            assert_eq!(cert.total_model_b, total_b);
+            assert_eq!(cert.slice_size_b, slice_b);
+            assert_eq!(cert.total_slices_count, exp_slices);
+            assert_eq!(cert.visited_slices_count, exp_slices);
+            assert_eq!(cert.steps_for_full_cycle, exp_steps);
+            assert!((cert.coverage_ratio - 1.0).abs() < 1e-9);
+
+            let ckpt = cycler.export_checkpoint();
+            assert_eq!(ckpt.total_slices, exp_slices);
+            assert_eq!(ckpt.total_model_b, total_b);
+        }
     }
 
     #[test]

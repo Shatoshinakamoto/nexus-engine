@@ -1162,28 +1162,29 @@ async fn handle_v1_nexus_sweeps_start(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StartSweepRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    let mut cycler = crate::fourth_mode::Progressive600BCycler::new(
+    let mut cycler = crate::fourth_mode::ProgressiveModelCycler::new(
         req.sweep_id.clone(),
         req.workspace_id.clone(),
         req.config,
         req.policy,
     )?;
 
+    let root = req
+        .codebase_merkle_root
+        .unwrap_or_else(|| "merkle_root_default".to_string());
     let (mounted_slices, cert) = match req.policy {
         crate::fourth_mode::CyclePolicy::IncrementalTurns => {
             let mounted = cycler.step_turn(1.0, None);
             (mounted, None)
         }
         crate::fourth_mode::CyclePolicy::ExhaustiveSweep => {
-            let root = req
-                .codebase_merkle_root
-                .unwrap_or_else(|| "merkle_root_default".to_string());
-            let c = cycler.run_exhaustive_full_600b_sweep(&root);
+            let c = cycler.run_exhaustive_full_sweep(&root);
             (vec![], Some(c))
         }
     };
 
     let coverage = cycler.coverage_ratio();
+    let cert_details = cycler.build_proof_of_coverage_certificate(&root);
     let ckpt = cycler.export_checkpoint();
     state
         .active_sweeps
@@ -1197,6 +1198,7 @@ async fn handle_v1_nexus_sweeps_start(
         "mounted_slices": mounted_slices,
         "coverage_ratio": coverage,
         "proof_of_coverage_certificate": cert,
+        "certificate_details": cert_details,
         "checkpoint": ckpt,
     })))
 }

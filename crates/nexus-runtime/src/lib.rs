@@ -48,7 +48,8 @@ pub use fourth_mode::{
     eval_deterministic_compute_trap, scrub_secrets_for_mesh, CognitiveGitRepo,
     CognitiveStateCommit, CognitiveStateDiff, CopySpanPointer, CyclePolicy, EpistemicEstimate,
     HaltDecision, LatentThoughtPacket, NxDatasetLedger, NxDatasetRow, OriginTrustClass,
-    Progressive600BCycler, QuorumMode, SlaContract, SliceSwarmAllocation, SliceSwarmConfig,
+    Progressive600BCycler, ProgressiveDatasetWeightCycler, ProgressiveModelCycler,
+    ProofOfCoverageCertificate, QuorumMode, SlaContract, SliceSwarmAllocation, SliceSwarmConfig,
     SweepCheckpoint, SweepFinding, TitansMirasMemory, TypedOutputPorts, LATENT_SCRATCHPAD_SLOTS,
     SSM_STATE_MB_PER_SLICE, TERNARY_EFFECTIVE_BITS_PER_WEIGHT, UNIVERSAL_ANCHOR_DIM,
 };

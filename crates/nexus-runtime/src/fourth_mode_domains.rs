@@ -1073,7 +1073,7 @@ pub struct CapabilityExecutionReceipt {
 
 const DOMAIN_TITLES: [&str; 14] = [
     "Domain I: Container & Storage Architecture (safetensors-nx & .nxm v2)",
-    "Domain II: Configurable M x #B Slice Swarms & Progressive 600B Dataset Cycling",
+    "Domain II: Configurable M x #B Slice Swarms & Scale-Agnostic Progressive Dataset/Weight Cycling (Any Model Size)",
     "Domain III: Beyond-Transformer Backbone & Sub-2-Bit Native Compute",
     "Domain IV: Self-Growing & Self-Training Models (Online Continual Plasticity)",
     "Domain V: Cross-Model Knowledge Assimilation & Universal Architecture Converter",
@@ -1212,7 +1212,7 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
 
     let (domain_idx, subsystem, dim_or_ep): (usize, String, String) = match cap_id {
         1..=40 => (0, "Tier 1 safetensors-nx & Tier 2 .nxm v2 Container Core".into(), ENGINEERING_DIMENSIONS[(cap_id as usize - 1) % 25].into()),
-        41..=80 => (1, "Configurable M x #B Slice Swarm & Progressive 600B Cycler".into(), ENGINEERING_DIMENSIONS[(cap_id as usize - 1) % 25].into()),
+        41..=80 => (1, "Configurable M x #B Slice Swarm & Scale-Agnostic Progressive Dataset/Weight Cycler (Any Model Size)".into(), ENGINEERING_DIMENSIONS[(cap_id as usize - 1) % 25].into()),
         81..=120 => (2, "Beyond-Transformer Backbone (BLT, Coconut, Titans, NSA, BitNet)".into(), ENGINEERING_DIMENSIONS[(cap_id as usize - 1) % 25].into()),
         121..=160 => (3, "Self-Growing CAT, Expert Mitosis & .nxdataset Continual Learning".into(), ENGINEERING_DIMENSIONS[(cap_id as usize - 1) % 25].into()),
         161..=200 => (4, "Cross-Model Knowledge Assimilation & Universal Converter".into(), ENGINEERING_DIMENSIONS[(cap_id as usize - 1) % 25].into()),
