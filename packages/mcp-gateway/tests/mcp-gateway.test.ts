@@ -1,6 +1,6 @@
 // =============================================================================
 // File: packages/mcp-gateway/tests/mcp-gateway.test.ts
-// Purpose: Unit and security test suite for @nexus-engine/mcp-gateway (`F-11`).
+// Purpose: Unit and security test suite for @nexus-engine/mcp-gateway (`F-11`, `F-25`).
 // =============================================================================
 
 import { describe, it } from 'node:test';

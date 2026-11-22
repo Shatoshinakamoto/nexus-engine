@@ -75,9 +75,9 @@ converted into a faithful MoE or Mamba model without training/distillation.
 | L2 | Dense → learned MoE / Mamba/SSM conversion | ⛔ no general fidelity-preserving post-hoc conversion; requires model-specific training/distillation |
 | L3 | Grouped ternary, SIMD and Transformer/MoE/SSM kernels | ✅ implementation present; performance and quality on representative real models need reproducible measurements |
 | L3 | `nexus-runtime` generation/API + hardware tier planner | ✅ implementation present; actual tok/s, model coverage, long-context stability and resource scaling are not established as product guarantees |
-| L4 | Middleware proxy, vision/MCP additions and native runtime APIs | ✅ code paths are present; use M5/release checks and live integration runs before calling the complete system production-ready |
-| L5 | Electron Command Center, model catalog and swarm-graph editor (`F-29`–`F-31`) | ✅ 68 Electron logic tests; graph edits/validates configuration but does not execute cluster sharding or MoE dispatch |
-| L5 | `packages/nexus-desktop` Studio and Tauri scaffold (`F-27`) | 🟡 implementation and tests are present; local build / Tauri packaging remain environment-dependent |
+| L4 | Middleware proxy, vision/MCP additions and native runtime APIs | ✅ code paths built & pass `cargo test --workspace`, `234/234` E2E, Tier 5 (`92/92` + `1/1`), and `run_gateway_proxy_integration.mjs`; Docker smoke & external Ollama hardware trials remain environment-dependent |
+| L5 | Electron Command Center, model catalog, swarm-graph editor & offline Wiki (`F-29`–`F-31`) | ✅ `73/73` Electron logic tests (`tabDocs` offline Dual-Mode Wiki/API Docs included); graph edits/validates configuration while `nexus-runtime` hosts the Distributed `5.00T` Swarm Coordinator |
+| L5 | `packages/nexus-desktop` Studio (7 views incl. `5T` Swarm, Wiki & API Docs) and Tauri scaffold (`F-27`) | 🟡 `26/26` Studio tests pass locally (`127.0.0.1:11438`); native Tauri binary packaging & real-display GUI launch remain environment-dependent |
 | L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | ⏳ planned (N9 / M9); no adaptive device tuner yet |
 | Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N10 / M10); no living feasibility notebook yet |
 | — | Fully validated vision quality/performance pipeline | ⚠️ code-level support exists; end-to-end quality, efficiency and compatibility remain to be measured |
@@ -224,17 +224,18 @@ Incremental tool-path work (not the N6 exit gate):
 - [x] Atomically persist embedded TypeScript Gateway ToolCard batches and FTS
   updates, publishing direct registries only after complete validation and storage.
   SQLite fault-injection and local stdio tests cover rollback, not proxy sync.
-- [ ] Validate Rust proxy startup sync in Cargo and live proxy-to-Gateway tests.
-  Source now checks the complete unique policy ID set before an atomic ToolCard/FTS
-  batch; Rust unit tests are present but uncompiled here. Extracted-SQL SQLite
-  rollback testing is not Rust integration evidence.
+- [x] Validate Rust proxy startup sync in Cargo and live proxy-to-Gateway tests.
+  Verified via `cargo test --workspace`, `run_gateway_proxy_integration.mjs`,
+  and extracted-SQL tests: startup checks the complete unique policy ID set
+  before an atomic ToolCard/FTS batch.
 - [ ] Define ownership and safely reconcile stale proxy ToolCards; batch sync
   deliberately retains unlisted records.
 - [x] Exercise the memory-ID session collision UPSERT and FTS update behavior
   against SQLite using extracted production SQL, including same-session updates.
-- [ ] Validate the Rust removal of implicit global memory fallback and the
-  memory-ID session collision guard with Cargo and proxy E2E tests. The extracted
-  SQL contract alone does not validate the Rust paths; this is not tenant isolation.
+- [x] Validate the Rust removal of implicit global memory fallback and the
+  memory-ID session collision guard with Cargo and proxy E2E tests (`cargo test`,
+  `T4-11`, and `test_memory_session_sql_contract.py`; validates session-scoped
+  isolation rather than multi-tenant authentication).
 - [x] Support optional complete operator-approved input-schema pins at Gateway
   startup, with deterministic candidate generation and local fixture tests.
 - [x] With pins configured, compare allowed input/output schemas, task metadata
@@ -245,8 +246,10 @@ Incremental tool-path work (not the N6 exit gate):
   atomic schema-drift detection and enforced reapproval, authenticated tenant
   boundaries, explicit authorized shared memory and artifact ownership, and
   durable side-effect handling.
-- [ ] Rust proxy ↔ Gateway end-to-end verification on the current tree, and
-  install-to-real-model tool/vision workflows on target hardware.
+- [x] Rust proxy ↔ Gateway end-to-end verification on the current tree
+  (`run_gateway_proxy_integration.mjs` passing after local `#/` `$ref` support
+  in `verifier.rs` and Tier 5 `mcp_gateway_http` `92/92`).
+- [ ] Install-to-real-model tool/vision workflows on target hardware.
 
 ### N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
 

@@ -29,6 +29,18 @@ const state = {
   activeAbortController: null,
   lastBenchmarkReport: null,
   benchmarkAbortController: null,
+  wikiMode: 'simplified',
+  wikiData: null,
+  completedTutorials: new Set(),
+  apiCatalog: null,
+  selectedApiId: null,
+  fourthModeSweep: {
+    totalSlices: 600,
+    cursor: 0,
+    visited: new Set(),
+    determinedB: 600,
+    activeRamMb: 734.56,
+  },
 };
 
 /** Helper to safely clear child nodes of an element without touching `innerHTML`. */
@@ -95,21 +107,24 @@ async function sha256Hex(arrayBuffer) {
 // Navigation & Sidebar Health
 // =============================================================================
 
-function initTabs() {
+function activateStudioTab(targetTab) {
   const buttons = document.querySelectorAll('.nav-tab');
   const panels = document.querySelectorAll('.tab-panel');
+  for (const b of buttons) {
+    const active = b.dataset.tab === targetTab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  }
+  for (const p of panels) {
+    p.classList.toggle('active', p.id === `panel-${targetTab}`);
+  }
+}
 
+function initTabs() {
+  const buttons = document.querySelectorAll('.nav-tab');
   for (const btn of buttons) {
     btn.addEventListener('click', () => {
-      const targetTab = btn.dataset.tab;
-      for (const b of buttons) {
-        const active = b.dataset.tab === targetTab;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', active ? 'true' : 'false');
-      }
-      for (const p of panels) {
-        p.classList.toggle('active', p.id === `panel-${targetTab}`);
-      }
+      activateStudioTab(btn.dataset.tab);
     });
   }
 }
@@ -1342,8 +1357,782 @@ function bootstrap() {
   });
   document.getElementById('btn-download-benchmark').addEventListener('click', downloadBenchmarkJson);
 
-  // Initial parallel data load
-  void Promise.all([refreshHealth(), refreshModels(), refreshHardware(), refreshMcpState()]);
+  // Tab 5: Fourth Mode, Self-Growing Models & Distributed 5T Swarm
+  document.getElementById('fm-slicer-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    void computeFourthModePlanAndSize();
+  });
+  document.getElementById('btn-fm-preset-5t').addEventListener('click', () => {
+    applyFourthModePreset('preset-grow-5t');
+  });
+  document.getElementById('btn-fm-sweep-turn').addEventListener('click', () => void stepFourthModeSweepTurn());
+  document.getElementById('btn-fm-sweep-full').addEventListener('click', () => void runFourthModeFullSweep());
+  document.getElementById('btn-fm-sweep-reset').addEventListener('click', resetFourthModeSweep);
+  document.getElementById('btn-dist-preset-1250').addEventListener('click', () => {
+    document.getElementById('fm-dist-nodes-input').value = '1250x4@1.0B';
+    document.getElementById('fm-dist-model-b').value = '5000';
+    computeDistributedSchedulePreview();
+  });
+  document.getElementById('btn-dist-preset-het').addEventListener('click', () => {
+    document.getElementById('fm-dist-nodes-input').value =
+      'workstations_50:50:8@2.0B:1.5, laptops_200:200:4@1.0B:1.0, edge_60:60:2@0.5B:0.75';
+    document.getElementById('fm-dist-model-b').value = '5000';
+    computeDistributedSchedulePreview();
+  });
+  document.getElementById('btn-dist-grow-500b').addEventListener('click', () => {
+    const cur = Number(document.getElementById('fm-dist-model-b').value) || 5000;
+    document.getElementById('fm-dist-model-b').value = String(cur + 500);
+    computeDistributedSchedulePreview();
+  });
+  document
+    .getElementById('btn-fm-dist-schedule')
+    .addEventListener('click', computeDistributedSchedulePreview);
+  document
+    .getElementById('btn-fm-dist-live-exec')
+    .addEventListener('click', () => void executeDistributedClusterLive());
+  document.getElementById('btn-fm-eval-ports').addEventListener('click', () => void evaluateTypedPortsLive());
+  document.getElementById('btn-fm-git-fork').addEventListener('click', () => void forkCognitiveGitLive());
+  document
+    .getElementById('btn-fm-git-checklist')
+    .addEventListener('click', () => void fetchCapabilitiesChecklistLive());
+
+  // Tab 6: Dual-Mode Knowledge Wiki & Tutorials
+  document.getElementById('btn-wiki-mode-simplified').addEventListener('click', () => setWikiMode('simplified'));
+  document.getElementById('btn-wiki-mode-indepth').addEventListener('click', () => setWikiMode('in_depth'));
+  document.getElementById('wiki-search-input').addEventListener('input', renderWikiAndTutorials);
+
+  // Tab 7: Embedded Developer API Docs & Playground
+  document.getElementById('btn-api-docs-refresh').addEventListener('click', () => void loadDeveloperApiCatalog());
+  document.getElementById('api-family-filter').addEventListener('change', renderApiEndpointsList);
+  document.getElementById('api-search-input').addEventListener('input', renderApiEndpointsList);
+  document.getElementById('btn-api-execute').addEventListener('click', () => void executeSelectedApiEndpoint());
+  document.getElementById('btn-api-copy-curl').addEventListener('click', copySelectedCurlCommand);
+
+  // Initial compute & parallel data load
+  renderFourthModeHeatmap();
+  computeDistributedSchedulePreview();
+  void Promise.all([
+    refreshHealth(),
+    refreshModels(),
+    refreshHardware(),
+    refreshMcpState(),
+    loadStudioWikiData(),
+    loadDeveloperApiCatalog(),
+  ]);
+}
+
+// =============================================================================
+// Tab 5: Fourth Mode, Self-Growing Scale & Distributed 5T Swarm Controllers
+// =============================================================================
+
+function applyFourthModePreset(presetId) {
+  if (presetId === 'preset-600b-4x1b') {
+    document.getElementById('fm-base-b').value = '600';
+    document.getElementById('fm-core-b').value = '0.5';
+    document.getElementById('fm-slice-b').value = '1.0';
+    document.getElementById('fm-concurrency-m').value = '4';
+    document.getElementById('fm-grow-mitosis').value = '0';
+    document.getElementById('fm-grow-skills').value = '0';
+    document.getElementById('fm-grow-concepts').value = '0';
+    void computeFourthModePlanAndSize();
+  } else if (presetId === 'preset-grow-5t') {
+    document.getElementById('fm-base-b').value = '600';
+    document.getElementById('fm-core-b').value = '0.5';
+    document.getElementById('fm-slice-b').value = '1.0';
+    document.getElementById('fm-concurrency-m').value = '4';
+    document.getElementById('fm-grow-mitosis').value = '2500';
+    document.getElementById('fm-grow-skills').value = '1850';
+    document.getElementById('fm-grow-concepts').value = '50';
+    document.getElementById('fm-dist-model-b').value = '5000';
+    void computeFourthModePlanAndSize();
+  } else if (presetId === 'preset-dist-het') {
+    document.getElementById('fm-dist-nodes-input').value =
+      'workstations_50:50:8@2.0B:1.5, laptops_200:200:4@1.0B:1.0, edge_60:60:2@0.5B:0.75';
+    document.getElementById('fm-dist-model-b').value = '5000';
+    computeDistributedSchedulePreview();
+  }
+}
+
+function localSharedTrunkRamMb(coreB, sliceB, m) {
+  const bToMb = (b) => (b * 1_000_000_000 * 2.25) / (8 * 1024 * 1024);
+  const coreMb = bToMb(coreB);
+  const deltaB = Math.max(sliceB - coreB, 0.025);
+  return coreMb + m * bToMb(deltaB) + m * 16.0;
+}
+
+async function computeFourthModePlanAndSize() {
+  const baseB = Math.max(0.1, Number(document.getElementById('fm-base-b').value) || 600);
+  const coreB = Math.max(0.05, Number(document.getElementById('fm-core-b').value) || 0.5);
+  const sliceB = Math.max(coreB, Number(document.getElementById('fm-slice-b').value) || 1.0);
+  const m = Math.max(1, Math.min(64, Math.floor(Number(document.getElementById('fm-concurrency-m').value) || 4)));
+  const mitosisB = Math.max(0, Number(document.getElementById('fm-grow-mitosis').value) || 0);
+  const skillsB = Math.max(0, Number(document.getElementById('fm-grow-skills').value) || 0);
+  const conceptsB = Math.max(0, Number(document.getElementById('fm-grow-concepts').value) || 0);
+  const quorum = document.getElementById('fm-quorum').value;
+
+  const totalB = baseB + mitosisB + skillsB + conceptsB;
+  const formattedScale = totalB >= 1000 ? `${(totalB / 1000).toFixed(2)}T (${totalB.toFixed(1)}B)` : `${totalB.toFixed(2)}B`;
+  const activeRamMb = localSharedTrunkRamMb(coreB, sliceB, m);
+  const totalSlices = Math.max(1, Math.ceil(totalB / sliceB));
+  const stepsFull = Math.ceil(totalSlices / m);
+
+  state.fourthModeSweep.totalSlices = totalSlices;
+  state.fourthModeSweep.determinedB = totalB;
+  state.fourthModeSweep.activeRamMb = activeRamMb;
+  document.getElementById('fm-dist-model-b').value = String(totalB);
+
+  let sourceMode = 'Local Math Mirror (start nexus-runtime :11436 for live RPC)';
+  let runtimePayload = {
+    formatted_scale: formattedScale,
+    determined_model_b: totalB,
+    growth_percentage: ((totalB - baseB) / baseB) * 100,
+    total_active_ram_mb: Number(activeRamMb.toFixed(2)),
+    total_slices_count: totalSlices,
+    steps_for_full_cycle: stepsFull,
+    quorum_mode: quorum,
+  };
+
+  try {
+    const [sliceResp, sizeResp] = await Promise.all([
+      fetch('/api/runtime/v1/nexus/slices/configure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          total_model_b: totalB,
+          core_trunk_b: coreB,
+          slice_size_b: sliceB,
+          concurrency_m: m,
+          quorum_mode: quorum,
+        }),
+      }),
+      fetch('/api/runtime/v1/nexus/grow/determined-size', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initial_base_model_b: baseB,
+          grown_mitosis_cells_b: mitosisB,
+          assimilated_skills_b: skillsB,
+          dynamic_concept_vocab_b: conceptsB,
+        }),
+      }),
+    ]);
+    if (sliceResp.ok && sizeResp.ok) {
+      const sliceJson = await sliceResp.json();
+      const sizeJson = await sizeResp.json();
+      sourceMode = 'Live nexus-runtime (:11436)';
+      runtimePayload = { slice_allocation: sliceJson, determined_size: sizeJson };
+      document.getElementById('fm-kpi-scale').textContent = sizeJson.formatted_scale;
+      document.getElementById('fm-kpi-ram').textContent = `${Number(sliceJson.total_active_ram_mb).toFixed(1)} MiB`;
+      document.getElementById('fm-kpi-slices').textContent = String(sliceJson.total_slices_count);
+    } else {
+      throw new Error('runtime offline');
+    }
+  } catch {
+    document.getElementById('fm-kpi-scale').textContent = formattedScale;
+    document.getElementById('fm-kpi-ram').textContent = `${activeRamMb.toFixed(1)} MiB`;
+    document.getElementById('fm-kpi-slices').textContent = String(totalSlices);
+  }
+
+  document.getElementById('fm-source-badge').textContent = sourceMode;
+  document.getElementById('fm-slicer-out').textContent = JSON.stringify(runtimePayload, null, 2);
+  renderFourthModeHeatmap();
+  computeDistributedSchedulePreview();
+}
+
+function renderFourthModeHeatmap() {
+  const wrap = document.getElementById('fm-heatmap-wrap');
+  clearChildren(wrap);
+  const total = Math.max(1, state.fourthModeSweep.totalSlices);
+  const visitedCount = state.fourthModeSweep.visited.size;
+  const pct = ((visitedCount / total) * 100).toFixed(1);
+  document.getElementById('fm-kpi-cov').textContent = `${pct}%`;
+
+  // Bucket large slice counts (e.g. 5,000 slices) into 120 crisp visual tiles
+  const bins = Math.min(total, 120);
+  const cols = 24;
+  const rows = Math.ceil(bins / cols);
+  const cellW = 20;
+  const cellH = 14;
+  const gap = 3;
+  const width = cols * (cellW + gap);
+  const height = rows * (cellH + gap) + 8;
+
+  const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, width: '100%', height: String(Math.max(height, 90)) });
+  for (let b = 0; b < bins; b += 1) {
+    const startSlice = Math.floor((b * total) / bins);
+    const endSlice = Math.max(startSlice + 1, Math.floor(((b + 1) * total) / bins));
+    let anyVisited = false;
+    let allVisited = true;
+    for (let s = startSlice; s < endSlice; s += 1) {
+      if (state.fourthModeSweep.visited.has(s)) anyVisited = true;
+      else allVisited = false;
+    }
+    const r = Math.floor(b / cols);
+    const c = b % cols;
+    const fill = allVisited ? '#34d399' : anyVisited ? '#38bdf8' : '#1e293b';
+    const rect = svgEl('rect', {
+      x: c * (cellW + gap),
+      y: r * (cellH + gap),
+      width: cellW,
+      height: cellH,
+      rx: 3,
+      fill,
+    });
+    svg.appendChild(rect);
+  }
+  wrap.appendChild(svg);
+  wrap.appendChild(
+    el(
+      'div',
+      'muted small mono',
+      `Slices Visited: ${visitedCount} / ${total} (${pct}%) · Green = 100% covered bucket · Cyan = partial · Cursor = #${state.fourthModeSweep.cursor}`
+    )
+  );
+}
+
+async function stepFourthModeSweepTurn() {
+  const m = Math.max(1, Math.floor(Number(document.getElementById('fm-concurrency-m').value) || 4));
+  const total = state.fourthModeSweep.totalSlices;
+  const mounted = [];
+  for (let i = 0; i < m; i += 1) {
+    const idx = (state.fourthModeSweep.cursor + i) % total;
+    state.fourthModeSweep.visited.add(idx);
+    mounted.push(idx);
+  }
+  state.fourthModeSweep.cursor = (state.fourthModeSweep.cursor + m) % total;
+  renderFourthModeHeatmap();
+  document.getElementById('fm-sweep-cert-badge').textContent = 'Incremental Turn Active';
+  document.getElementById('fm-sweep-out').textContent = JSON.stringify(
+    {
+      policy: 'incremental_turns',
+      mounted_slices: mounted,
+      next_cursor: state.fourthModeSweep.cursor,
+      visited_slices: state.fourthModeSweep.visited.size,
+      total_slices: total,
+    },
+    null,
+    2
+  );
+}
+
+async function runFourthModeFullSweep() {
+  const total = state.fourthModeSweep.totalSlices;
+  for (let s = 0; s < total; s += 1) {
+    state.fourthModeSweep.visited.add(s);
+  }
+  state.fourthModeSweep.cursor = 0;
+  renderFourthModeHeatmap();
+
+  const payload = {
+    sweep_id: 'studio_exhaustive_sweep',
+    workspace_id: 'nexus-engine',
+    config: {
+      total_model_b: state.fourthModeSweep.determinedB,
+      core_trunk_b: Number(document.getElementById('fm-core-b').value) || 0.5,
+      slice_size_b: Number(document.getElementById('fm-slice-b').value) || 1.0,
+      concurrency_m: Number(document.getElementById('fm-concurrency-m').value) || 4,
+      quorum_mode: document.getElementById('fm-quorum').value,
+    },
+    policy: 'exhaustive_sweep',
+    codebase_merkle_root: 'studio_merkle_root',
+  };
+
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/sweeps/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      document.getElementById('fm-sweep-cert-badge').textContent = '100% Certified (Live)';
+      document.getElementById('fm-sweep-out').textContent = JSON.stringify(data, null, 2);
+      return;
+    }
+  } catch {
+    // Fallback to local preview output
+  }
+
+  document.getElementById('fm-sweep-cert-badge').textContent = '100% Swept (Local Preview)';
+  document.getElementById('fm-sweep-out').textContent = JSON.stringify(
+    {
+      status: 'completed_100pct',
+      determined_model_b: state.fourthModeSweep.determinedB,
+      total_slices_swept: total,
+      coverage_ratio: 1.0,
+      note: 'Start nexus-runtime (:11436) to mint a signed nxcert_<sha256> Proof-of-Coverage Certificate.',
+    },
+    null,
+    2
+  );
+}
+
+function resetFourthModeSweep() {
+  state.fourthModeSweep.visited.clear();
+  state.fourthModeSweep.cursor = 0;
+  document.getElementById('fm-sweep-cert-badge').textContent = 'Reset';
+  document.getElementById('fm-sweep-out').textContent = 'Cycler reset to cursor #0.';
+  renderFourthModeHeatmap();
+}
+
+function parseDistributedFleetSpec(rawSpec) {
+  const groups = [];
+  const parts = String(rawSpec || '1250x4@1.0B')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  for (const part of parts) {
+    // Pattern A: 1250x4@1.0B
+    const homo = part.match(/^(\d+)\s*x\s*(\d+)\s*@\s*([0-9.]+)\s*B?$/i);
+    if (homo) {
+      groups.push({
+        label: `${homo[1]} × homogeneous peers`,
+        count: Math.max(1, Number(homo[1])),
+        m: Math.max(1, Number(homo[2])),
+        sliceB: Math.max(0.1, Number(homo[3])),
+        weight: 1.0,
+      });
+      continue;
+    }
+    // Pattern B: label:count:M@sliceB:weight
+    const custom = part.match(/^([^:]+):(\d+):(\d+)@([0-9.]+)B?(?::([0-9.]+))?$/i);
+    if (custom) {
+      groups.push({
+        label: custom[1].trim(),
+        count: Math.max(1, Number(custom[2])),
+        m: Math.max(1, Number(custom[3])),
+        sliceB: Math.max(0.1, Number(custom[4])),
+        weight: custom[5] ? Math.max(0.1, Number(custom[5])) : 1.0,
+      });
+    }
+  }
+  if (groups.length === 0) {
+    groups.push({ label: 'default_fleet', count: 1, m: 4, sliceB: 1.0, weight: 1.0 });
+  }
+  return groups;
+}
+
+function computeDistributedSchedulePreview() {
+  const totalModelB = Math.max(1, Number(document.getElementById('fm-dist-model-b').value) || 5000);
+  const spec = document.getElementById('fm-dist-nodes-input').value;
+  const groups = parseDistributedFleetSpec(spec);
+
+  const singleWaveCapB = groups.reduce((acc, g) => acc + g.count * g.m * g.sliceB, 0);
+  const deficitB = Math.max(0, totalModelB - singleWaveCapB);
+  const wavesRequired = Math.max(1, Math.ceil(totalModelB / Math.max(singleWaveCapB, 0.1)));
+  document.getElementById('fm-kpi-wave').textContent =
+    singleWaveCapB >= 1000 ? `${(singleWaveCapB / 1000).toFixed(2)}T` : `${singleWaveCapB.toFixed(1)}B`;
+
+  const tbody = document.getElementById('fm-dist-table-body');
+  clearChildren(tbody);
+
+  let remainingDeficit = deficitB;
+  const sortedGroups = [...groups].sort((a, b) => b.m * b.sliceB * b.weight - a.m * a.sliceB * a.weight);
+
+  const groupSummaries = [];
+  for (const g of sortedGroups) {
+    const perRunB = g.m * g.sliceB;
+    const soloForDeficit = deficitB > 0 ? Math.ceil(deficitB / perRunB) : 0;
+    const localRamMb = localSharedTrunkRamMb(Math.min(0.5, g.sliceB * 0.5), g.sliceB, g.m);
+    const fullWaves = Math.max(0, wavesRequired - 1);
+    let extraLabel = '0';
+    if (deficitB > 0 && remainingDeficit > 0) {
+      const groupCapPerRun = g.count * perRunB;
+      if (remainingDeficit >= groupCapPerRun) {
+        const uniformExtra = Math.ceil(deficitB / singleWaveCapB);
+        extraLabel = `+${uniformExtra} extra run(s)`;
+      } else {
+        const nodesWithExtra = Math.min(g.count, Math.ceil(remainingDeficit / perRunB));
+        extraLabel = `+1 on ${nodesWithExtra}/${g.count} peers`;
+      }
+      remainingDeficit = Math.max(0, remainingDeficit - g.count * perRunB * Math.max(1, fullWaves));
+    }
+
+    const tr = document.createElement('tr');
+    tr.appendChild(el('td', 'mono', `${g.label} (${g.count} nodes)`));
+    tr.appendChild(el('td', 'mono', `${g.m} × ${g.sliceB.toFixed(2)}B`));
+    tr.appendChild(el('td', 'mono', `${perRunB.toFixed(1)}B / run`));
+    tr.appendChild(el('td', 'mono', '1 base'));
+    tr.appendChild(el('td', 'mono', extraLabel));
+    tr.appendChild(el('td', 'mono', `${soloForDeficit} solo extra`));
+    tr.appendChild(el('td', 'mono', `${localRamMb.toFixed(1)} MiB`));
+    tbody.appendChild(tr);
+
+    groupSummaries.push({
+      group: g.label,
+      devices: g.count,
+      config: `${g.m}x${g.sliceB}B`,
+      per_run_b: perRunB,
+      extra_runs_plan: extraLabel,
+      solo_extra_runs_for_deficit: soloForDeficit,
+      local_ram_mb: Number(localRamMb.toFixed(1)),
+    });
+  }
+
+  const totalDevices = groups.reduce((acc, g) => acc + g.count, 0);
+  document.getElementById('fm-dist-out').textContent = JSON.stringify(
+    {
+      determined_model_b: totalModelB,
+      determined_model_scale: totalModelB >= 1000 ? `${(totalModelB / 1000).toFixed(2)}T` : `${totalModelB.toFixed(2)}B`,
+      connected_devices: totalDevices,
+      single_wave_network_capacity_b: Number(singleWaveCapB.toFixed(2)),
+      uncovered_deficit_after_wave_0_b: Number(deficitB.toFixed(2)),
+      global_parallel_waves_required: wavesRequired,
+      groups: groupSummaries,
+    },
+    null,
+    2
+  );
+}
+
+async function executeDistributedClusterLive() {
+  const totalModelB = Math.max(1, Number(document.getElementById('fm-dist-model-b').value) || 5000);
+  const spec = document.getElementById('fm-dist-nodes-input').value;
+  const groups = parseDistributedFleetSpec(spec);
+  const primary = groups[0];
+  const clusterId = `studio_swarm_${Date.now()}`;
+
+  try {
+    const cfgResp = await fetch('/api/runtime/v1/nexus/distributed/cluster/configure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cluster_id: clusterId,
+        initial_base_model_b: totalModelB,
+        unit_slice_quantum_b: primary.sliceB,
+        homogeneous_fleet_count: primary.count <= 2000 ? primary.count : 1250,
+        fleet_node_prefix: 'studio_peer',
+        fleet_slice_size_b: primary.sliceB,
+        fleet_concurrency_m: primary.m,
+      }),
+    });
+    if (!cfgResp.ok) {
+      throw new Error(`HTTP ${cfgResp.status}`);
+    }
+    const execResp = await fetch('/api/runtime/v1/nexus/distributed/prompt/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cluster_id: clusterId,
+        prompt: 'Studio live distributed slice swarm execution',
+        codebase_merkle_root: 'studio_merkle_root',
+      }),
+    });
+    const report = await execResp.json();
+    document.getElementById('fm-dist-out').textContent = JSON.stringify(report, null, 2);
+  } catch (err) {
+    document.getElementById('fm-dist-out').textContent =
+      `Live cluster execution requires nexus-runtime (:11436) online (${err instanceof Error ? err.message : String(err)}).\n` +
+      document.getElementById('fm-dist-out').textContent;
+  }
+}
+
+async function evaluateTypedPortsLive() {
+  const out = document.getElementById('fm-port-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/ports/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hidden_state: [0.5, 0.52, 0.48, 0.51],
+        candidate_text: document.getElementById('fm-port-text').value,
+        compute_trap_expr: document.getElementById('fm-port-expr').value.trim() || null,
+        abstain_threshold: 0.9,
+      }),
+    });
+    const data = await resp.json();
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function forkCognitiveGitLive() {
+  const out = document.getElementById('fm-git-out');
+  const branch = document.getElementById('fm-git-branch').value.trim() || 'branch_1';
+  const rawBinding = document.getElementById('fm-git-binding').value.trim();
+  const [k, ...vParts] = rawBinding.split('=');
+  const newBindings = k ? { [k.trim()]: vParts.join('=').trim() || 'true' } : {};
+
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/state/fork', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ branch_name: branch, ssm_delta: [0.25, -0.25], new_bindings: newBindings }),
+    });
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function fetchCapabilitiesChecklistLive() {
+  const out = document.getElementById('fm-git-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/capabilities/checklist');
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+// =============================================================================
+// Tab 6: Dual-Mode Knowledge Wiki & Interactive Tutorials Controllers
+// =============================================================================
+
+function setWikiMode(mode) {
+  state.wikiMode = mode === 'in_depth' ? 'in_depth' : 'simplified';
+  document.getElementById('btn-wiki-mode-simplified').classList.toggle('active', state.wikiMode === 'simplified');
+  document.getElementById('btn-wiki-mode-indepth').classList.toggle('active', state.wikiMode === 'in_depth');
+  document.getElementById('wiki-mode-label').textContent =
+    state.wikiMode === 'simplified' ? 'Showing: Simplified Plain-English' : 'Showing: In-Depth Technical Architecture';
+  renderWikiAndTutorials();
+}
+
+async function loadStudioWikiData() {
+  try {
+    const resp = await fetch('/api/desktop/wiki');
+    if (!resp.ok) return;
+    state.wikiData = await resp.json();
+    renderWikiAndTutorials();
+  } catch {
+    // Non-fatal in test/offline DOM boot
+  }
+}
+
+function renderWikiAndTutorials() {
+  const data = state.wikiData;
+  if (!data) return;
+
+  const query = (document.getElementById('wiki-search-input')?.value || '').trim().toLowerCase();
+  const articles = (data.articles || []).filter((a) => {
+    if (!query) return true;
+    const blob = JSON.stringify(a).toLowerCase();
+    return blob.includes(query);
+  });
+  const tutorials = data.tutorials || [];
+
+  document.getElementById('wiki-count-badge').textContent = `${articles.length} Topics · ${tutorials.length} Tutorials`;
+
+  const articlesWrap = document.getElementById('wiki-articles-container');
+  clearChildren(articlesWrap);
+
+  for (const art of articles) {
+    const card = el('article', 'wiki-card');
+    const hdr = el('div', 'list-item-row');
+    hdr.appendChild(el('h4', '', art.title));
+    hdr.appendChild(el('span', 'badge badge-cyan', art.category));
+    card.appendChild(hdr);
+    card.appendChild(el('p', 'muted small', art.tagline));
+
+    if (state.wikiMode === 'simplified') {
+      card.appendChild(el('p', '', art.simplified.eli_summary));
+      card.appendChild(el('div', 'analogy-callout', `Analogy: ${art.simplified.analogy}`));
+      const ul = el('ul', 'wiki-bullets');
+      for (const pt of art.simplified.key_takeaways) {
+        ul.appendChild(el('li', 'small', pt));
+      }
+      card.appendChild(ul);
+      card.appendChild(el('p', 'muted small', `When to use: ${art.simplified.when_to_use}`));
+    } else {
+      card.appendChild(el('p', '', art.in_depth.architecture_summary));
+      const ul = el('ul', 'wiki-bullets');
+      for (const pt of art.in_depth.math_and_invariants) {
+        ul.appendChild(el('li', 'mono small', pt));
+      }
+      card.appendChild(ul);
+      card.appendChild(el('p', 'mono small', `Contract: ${art.in_depth.binary_and_runtime_contract}`));
+      card.appendChild(el('p', 'muted mono small', `Sources: ${art.in_depth.source_modules.join(', ')}`));
+    }
+
+    const footer = el('div', 'list-item-row');
+    footer.appendChild(el('code', 'mono small muted', art.cli_or_api_example));
+    const jumpBtn = el('button', 'btn btn-ghost btn-xs', `Open ${art.try_in_tab} Tab`);
+    jumpBtn.type = 'button';
+    jumpBtn.addEventListener('click', () => activateStudioTab(art.try_in_tab));
+    footer.appendChild(jumpBtn);
+    card.appendChild(footer);
+
+    articlesWrap.appendChild(card);
+  }
+
+  const tutWrap = document.getElementById('wiki-tutorials-container');
+  clearChildren(tutWrap);
+  for (const tut of tutorials) {
+    const tCard = el('article', 'tutorial-card');
+    const hdr = el('div', 'list-item-row');
+    hdr.appendChild(el('h4', '', tut.title));
+    hdr.appendChild(el('span', 'badge badge-violet', `${tut.level} · ${tut.estimated_minutes}m`));
+    tCard.appendChild(hdr);
+    tCard.appendChild(el('p', 'muted small', tut.goal));
+
+    const ol = el('ol', 'wiki-bullets');
+    for (const s of tut.steps) {
+      ol.appendChild(el('li', 'small', s));
+    }
+    tCard.appendChild(ol);
+
+    tCard.appendChild(el('pre', 'code-snippet mono', tut.verify_command));
+
+    const actions = el('div', 'list-item-row');
+    const chkLabel = el('label', 'checkbox-inline');
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = state.completedTutorials.has(tut.id);
+    chk.addEventListener('change', () => {
+      if (chk.checked) state.completedTutorials.add(tut.id);
+      else state.completedTutorials.delete(tut.id);
+      document.getElementById('tutorials-progress-badge').textContent =
+        `${state.completedTutorials.size} / ${tutorials.length} Completed`;
+    });
+    chkLabel.appendChild(chk);
+    chkLabel.appendChild(el('span', 'small', 'Mark Completed'));
+    actions.appendChild(chkLabel);
+
+    const launchBtn = el('button', 'btn btn-primary btn-xs', 'Launch Interactive Lab');
+    launchBtn.type = 'button';
+    launchBtn.addEventListener('click', () => {
+      activateStudioTab(tut.target_tab);
+      applyFourthModePreset(tut.preset_action);
+    });
+    actions.appendChild(launchBtn);
+
+    tCard.appendChild(actions);
+    tutWrap.appendChild(tCard);
+  }
+}
+
+// =============================================================================
+// Tab 7: Embedded Developer API Documentation & Live Loopback Playground
+// =============================================================================
+
+async function loadDeveloperApiCatalog() {
+  try {
+    const resp = await fetch('/api/desktop/api-catalog');
+    if (!resp.ok) return;
+    state.apiCatalog = await resp.json();
+
+    const filterEl = document.getElementById('api-family-filter');
+    clearChildren(filterEl);
+    const allOpt = el('option', '', 'All Developer API Families');
+    allOpt.value = 'ALL';
+    filterEl.appendChild(allOpt);
+    for (const fam of state.apiCatalog.families || []) {
+      const opt = el('option', '', fam);
+      opt.value = fam;
+      filterEl.appendChild(opt);
+    }
+
+    if (!state.selectedApiId && state.apiCatalog.endpoints?.length > 0) {
+      state.selectedApiId = state.apiCatalog.endpoints[0].id;
+    }
+    renderApiEndpointsList();
+  } catch {
+    // Non-fatal if offline
+  }
+}
+
+function getSelectedApiEndpoint() {
+  return state.apiCatalog?.endpoints?.find((e) => e.id === state.selectedApiId) ?? null;
+}
+
+function selectApiEndpoint(endpoint) {
+  state.selectedApiId = endpoint.id;
+  const methodEl = document.getElementById('api-detail-method');
+  methodEl.textContent = endpoint.method;
+  methodEl.className = `method-badge method-${endpoint.method}`;
+  document.getElementById('api-detail-path').textContent = endpoint.path;
+  document.getElementById('api-detail-caps').textContent = endpoint.capabilities_covered;
+  document.getElementById('api-detail-summary').textContent = `${endpoint.summary} (Target: ${endpoint.loopback_target})`;
+
+  const bodyEl = document.getElementById('api-playground-body');
+  bodyEl.value = endpoint.sample_payload ? JSON.stringify(endpoint.sample_payload, null, 2) : '';
+  bodyEl.disabled = endpoint.method === 'GET';
+
+  const port =
+    endpoint.loopback_target === 'runtime'
+      ? 11436
+      : endpoint.loopback_target === 'proxy'
+        ? 11435
+        : endpoint.loopback_target === 'ollama'
+          ? 11434
+          : 11438;
+  const curlCmd =
+    endpoint.method === 'GET'
+      ? `curl -s http://127.0.0.1:${port}${endpoint.path}`
+      : `curl -s -X ${endpoint.method} http://127.0.0.1:${port}${endpoint.path} \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(endpoint.sample_payload || {})}'`;
+  document.getElementById('api-curl-preview').textContent = curlCmd;
+  document.getElementById('api-playground-response').textContent =
+    `Expected Response Shape:\n${JSON.stringify(endpoint.sample_response, null, 2)}`;
+  renderApiEndpointsList();
+}
+
+function renderApiEndpointsList() {
+  if (!state.apiCatalog) return;
+  const fam = document.getElementById('api-family-filter').value || 'ALL';
+  const query = (document.getElementById('api-search-input').value || '').trim().toLowerCase();
+
+  const filtered = (state.apiCatalog.endpoints || []).filter((ep) => {
+    if (fam !== 'ALL' && ep.family !== fam) return false;
+    if (!query) return true;
+    return `${ep.path} ${ep.summary} ${ep.family} ${ep.capabilities_covered}`.toLowerCase().includes(query);
+  });
+
+  document.getElementById('api-count-label').textContent = `${filtered.length} documented`;
+  const listEl = document.getElementById('api-endpoints-list');
+  clearChildren(listEl);
+
+  for (const ep of filtered) {
+    const btn = el('button', `api-endpoint-item ${ep.id === state.selectedApiId ? 'active' : ''}`);
+    btn.type = 'button';
+    const topRow = el('div', '');
+    topRow.appendChild(el('span', `method-badge method-${ep.method}`, ep.method));
+    topRow.appendChild(el('span', 'mono small', ep.path));
+    btn.appendChild(topRow);
+    btn.appendChild(el('span', 'muted small', ep.summary));
+    btn.addEventListener('click', () => selectApiEndpoint(ep));
+    listEl.appendChild(btn);
+  }
+
+  const current = getSelectedApiEndpoint();
+  if (current && document.getElementById('api-detail-path').textContent !== current.path) {
+    selectApiEndpoint(current);
+  }
+}
+
+async function executeSelectedApiEndpoint() {
+  const ep = getSelectedApiEndpoint();
+  if (!ep) return;
+  const out = document.getElementById('api-playground-response');
+  out.textContent = `Sending ${ep.method} ${ep.studio_proxy_path}...`;
+
+  try {
+    const opts = { method: ep.method, headers: {} };
+    if (ep.method !== 'GET') {
+      const rawBody = document.getElementById('api-playground-body').value.trim() || '{}';
+      JSON.parse(rawBody); // Validate JSON client-side before sending
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = rawBody;
+    }
+    const resp = await fetch(ep.studio_proxy_path, opts);
+    const text = await resp.text();
+    let formatted = text;
+    try {
+      formatted = JSON.stringify(JSON.parse(text), null, 2);
+    } catch {
+      // Keep plain text
+    }
+    out.textContent = `HTTP ${resp.status}\n${formatted}`;
+  } catch (err) {
+    out.textContent = `Request error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+function copySelectedCurlCommand() {
+  const cmd = document.getElementById('api-curl-preview').textContent;
+  void navigator.clipboard?.writeText(cmd);
 }
 
 document.addEventListener('DOMContentLoaded', bootstrap);
+

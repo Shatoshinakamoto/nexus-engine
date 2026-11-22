@@ -881,12 +881,160 @@ textarea:focus {
   }
   .telemetry-strip,
   .hardware-grid,
-  .summary-counters {
+  .summary-counters,
+  .kpi-grid-5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .grid-two,
   .grid-three,
-  .charts-grid {
+  .charts-grid,
+  .api-split {
     grid-template-columns: 1fr;
   }
 }
+
+/* Fourth Mode, Self-Growing Scale & Distributed 5T Swarm */
+.kpi-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.heatmap-container {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pill-toggle-group {
+  display: inline-flex;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  gap: 4px;
+}
+
+.pill-toggle {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pill-toggle.active {
+  background: rgba(56, 189, 248, 0.2);
+  color: var(--text-primary);
+}
+
+/* Dual-Mode Wiki & Interactive Tutorials */
+.wiki-article-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wiki-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wiki-card h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.wiki-bullets {
+  margin: 4px 0;
+  padding-left: 18px;
+  color: var(--text-primary);
+}
+
+.wiki-bullets li {
+  margin-bottom: 4px;
+}
+
+.analogy-callout {
+  background: rgba(167, 139, 250, 0.1);
+  border-left: 3px solid var(--accent-violet);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.tutorial-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Embedded Developer API Reference & Playground */
+.api-split {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.api-endpoint-item {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+.api-endpoint-item:hover,
+.api-endpoint-item.active {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.method-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-right: 6px;
+}
+
+.method-GET {
+  background: rgba(52, 211, 153, 0.18);
+  color: var(--accent-emerald);
+}
+
+.method-POST {
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--accent-cyan);
+}
+
+.method-DELETE {
+  background: rgba(251, 113, 133, 0.18);
+  color: var(--accent-rose);
+}
+

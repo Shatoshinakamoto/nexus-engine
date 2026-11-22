@@ -35,6 +35,18 @@
           <span class="tab-index">04</span>
           <span>Hardware &amp; Benchmarks</span>
         </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="fourth-mode" id="tab-btn-fourth-mode">
+          <span class="tab-index">05</span>
+          <span>Fourth Mode &amp; 5T Swarm</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="wiki" id="tab-btn-wiki">
+          <span class="tab-index">06</span>
+          <span>Wiki &amp; Tutorials</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="api-docs" id="tab-btn-api-docs">
+          <span class="tab-index">07</span>
+          <span>Developer API Docs</span>
+        </button>
       </nav>
 
       <section class="sidebar-health" aria-label="Local Backend Connectivity">
@@ -464,6 +476,286 @@
           <div id="bench-status" class="muted small" aria-live="polite">Select local services and models, then run the benchmark. No model downloads are performed.</div>
           <div id="bench-verifications" class="verification-pills"></div>
           <div id="bench-charts" class="charts-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: FOURTH MODE, SELF-GROWING SCALE & DISTRIBUTED 5T SWARM -->
+      <section class="tab-panel" id="panel-fourth-mode" role="tabpanel" aria-labelledby="tab-btn-fourth-mode">
+        <header class="panel-header">
+          <div>
+            <h2>Fourth Mode (`.nxm` v2), Self-Growing Models &amp; `5.00T` Distributed Swarm</h2>
+            <p class="muted">Configure $M \times #B$ Shared-Trunk slices, compute live determined scale (`600B -> 5.00T+`), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</p>
+          </div>
+          <span class="badge badge-cyan" id="fm-source-badge">Ready (Live Runtime + Local Math Mirror)</span>
+        </header>
+
+        <!-- Live KPI Summary Strip -->
+        <div class="kpi-grid-5">
+          <div class="counter-card"><span>Determined Model Size</span><strong class="mono" id="fm-kpi-scale">600.00B</strong></div>
+          <div class="counter-card accent-emerald"><span>Active Local RAM</span><strong class="mono" id="fm-kpi-ram">734.6 MiB</strong></div>
+          <div class="counter-card"><span>Total Slices ($N_{\text{slices}}$)</span><strong class="mono" id="fm-kpi-slices">600</strong></div>
+          <div class="counter-card accent-cyan"><span>Distributed Wave Cap</span><strong class="mono" id="fm-kpi-wave">5,000.0B</strong></div>
+          <div class="counter-card accent-violet"><span>Full-Cycle Coverage</span><strong class="mono" id="fm-kpi-cov">0.0%</strong></div>
+        </div>
+
+        <div class="grid-two">
+          <!-- Card A: Elastic M x #B Slicer & Live Determined Model Size -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Elastic $M \times #B$ Slicer &amp; Self-Growing Scale</h3>
+              <button class="btn btn-ghost btn-xs" id="btn-fm-preset-5t" type="button">Preset 600B → 5.00T</button>
+            </div>
+            <form id="fm-slicer-form" class="stack-form">
+              <div class="form-row">
+                <label>
+                  <span>Base Model Size (#B)</span>
+                  <input id="fm-base-b" type="number" step="0.5" min="0.5" max="50000" value="600">
+                </label>
+                <label>
+                  <span>Core Trunk (#B shared once)</span>
+                  <input id="fm-core-b" type="number" step="0.1" min="0.1" max="8" value="0.5">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Target Slice Size (#B)</span>
+                  <input id="fm-slice-b" type="number" step="0.25" min="0.25" max="64" value="1.0">
+                </label>
+                <label>
+                  <span>Local Concurrency (M)</span>
+                  <input id="fm-concurrency-m" type="number" min="1" max="64" value="4">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Mitosis Self-Grown (+B)</span>
+                  <input id="fm-grow-mitosis" type="number" step="1" min="0" value="0">
+                </label>
+                <label>
+                  <span>Assimilated Skills (+B)</span>
+                  <input id="fm-grow-skills" type="number" step="1" min="0" value="0">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Dynamic Concept Slots (+B)</span>
+                  <input id="fm-grow-concepts" type="number" step="0.5" min="0" value="0">
+                </label>
+                <label>
+                  <span>Quorum Mode</span>
+                  <select id="fm-quorum">
+                    <option value="red_blue_verifier_judge" selected>red_blue_verifier_judge</option>
+                    <option value="parallel_sweep">parallel_sweep</option>
+                    <option value="epistemic_consensus">epistemic_consensus</option>
+                    <option value="single_slice">single_slice</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn btn-primary" type="submit">Calculate Plan &amp; Live Determined Size</button>
+            </form>
+            <pre class="output-box mono" id="fm-slicer-out">Click "Calculate Plan" to compute Shared-Trunk RAM, slice count, and grown #B / #T scale.</pre>
+          </div>
+
+          <!-- Card B: Universal Progressive Dataset/Weight Cycler & Cortical Heatmap -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Progressive Dataset/Weight Cycler &amp; Cortical Heatmap</h3>
+              <span class="badge badge-emerald" id="fm-sweep-cert-badge">No Sweep Run</span>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary btn-sm" id="btn-fm-sweep-turn" type="button">Step 1 Turn (+M Slices)</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-sweep-full" type="button">Run 100% Exhaustive Sweep</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-sweep-reset" type="button">Reset Cycler</button>
+            </div>
+            <div class="heatmap-container" id="fm-heatmap-wrap">
+              <span class="muted small">Cortical Slice Heatmap renders visited vs. active wave slices dynamically for any model size.</span>
+            </div>
+            <pre class="output-box mono" id="fm-sweep-out">Ready to step turns or execute an exhaustive full-model sweep.</pre>
+          </div>
+        </div>
+
+        <!-- Card C: Network-Wide Distributed Parallel 5T Swarm & Extra-Run Deficit Scheduler -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Network-Wide Distributed Parallel Slice Swarm (`5.00T` &amp; Custom Heterogeneous Clients)</h3>
+            <div class="bench-controls">
+              <button class="btn btn-ghost btn-xs" id="btn-dist-preset-1250" type="button">Preset: 1,250 × (4×1.0B) = 5.00T</button>
+              <button class="btn btn-ghost btn-xs" id="btn-dist-preset-het" type="button">Preset: Heterogeneous Mixed Cluster</button>
+              <button class="btn btn-ghost btn-xs" id="btn-dist-grow-500b" type="button">Live Network Growth (+500B)</button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>
+              <span>Swarm Fleet Spec (count:M:sliceB or nodeId:M:sliceB:weight, comma-separated)</span>
+              <input id="fm-dist-nodes-input" class="mono" type="text" value="1250x4@1.0B">
+            </label>
+            <label>
+              <span>Target Distributed Model Size (#B, uses Grown Scale or override)</span>
+              <input id="fm-dist-model-b" type="number" step="10" min="1" value="5000">
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary btn-sm" id="btn-fm-dist-schedule" type="button">Compute Network Schedule &amp; Extra Runs</button>
+            <button class="btn btn-ghost btn-sm" id="btn-fm-dist-live-exec" type="button">Dispatch Prompt to Live Runtime Cluster</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Client Group / Node</th>
+                  <th>Config ($M_i \times B_i$)</th>
+                  <th>Per-Run Cap</th>
+                  <th>Base Runs</th>
+                  <th>Extra Runs Needed</th>
+                  <th>Solo Runs if Alone on Deficit</th>
+                  <th>Local Active RAM</th>
+                </tr>
+              </thead>
+              <tbody id="fm-dist-table-body"></tbody>
+            </table>
+          </div>
+          <pre class="output-box mono" id="fm-dist-out">Configure 1,250 x 4x1.0B or heterogeneous clients to compute per-client extra runs.</pre>
+        </div>
+
+        <!-- Card D: 6-Port Compute Trap & Cognitive Git Quick Workbench -->
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>6-Port Typed Output Head &amp; `&lt;COMPUTE_TRAP&gt;` Evaluator</h3>
+              <span class="badge badge-amber">nxproof_SHA256</span>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Candidate Output Text</span>
+                <input id="fm-port-text" type="text" value="Verified 4x1B shared-trunk active RAM MB:">
+              </label>
+              <label>
+                <span>`&lt;COMPUTE_TRAP&gt;` Expression</span>
+                <input id="fm-port-expr" class="mono" type="text" value="140 + 4 * 140 + 4 * 16">
+              </label>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-fm-eval-ports" type="button">Evaluate 6 Typed Ports (`nexus-runtime`)</button>
+            <pre class="output-box mono" id="fm-port-out">Calls POST /v1/nexus/ports/evaluate on local nexus-runtime (:11436).</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Cognitive Git (`fork` · `diff` · `merge` · `revert`)</h3>
+              <span class="badge badge-violet">&lt; 1 ms SSM Snapshot</span>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Branch Name</span>
+                <input id="fm-git-branch" class="mono" type="text" value="speculative_fix_a">
+              </label>
+              <label>
+                <span>Binding Key=Value</span>
+                <input id="fm-git-binding" class="mono" type="text" value="guard=cwe190_checked_mul">
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary btn-sm" id="btn-fm-git-fork" type="button">POST /v1/nexus/state/fork</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-git-checklist" type="button">GET 16,860-Capability Status</button>
+            </div>
+            <pre class="output-box mono" id="fm-git-out">Fork speculative reasoning snapshots or verify all 16,860 capabilities live.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: BUILT-IN DUAL-MODE WIKI & INTERACTIVE TUTORIALS -->
+      <section class="tab-panel" id="panel-wiki" role="tabpanel" aria-labelledby="tab-btn-wiki">
+        <header class="panel-header">
+          <div>
+            <h2>Built-In Knowledge Wiki &amp; Interactive Tutorials</h2>
+            <p class="muted">Offline-bundled encyclopedia explaining every NEXUS feature in both Simplified Plain-English and In-Depth Technical Engineering modes</p>
+          </div>
+          <div class="pill-toggle-group" role="group" aria-label="Wiki Explanation Mode">
+            <button class="pill-toggle active" id="btn-wiki-mode-simplified" type="button">Simplified (Plain-English)</button>
+            <button class="pill-toggle" id="btn-wiki-mode-indepth" type="button">In-Depth Technical</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="inline-form">
+            <input id="wiki-search-input" type="text" placeholder="Search wiki concepts (e.g., Cell-Major, 5.00T swarm, Airlock, Cognitive Git, Mitosis)...">
+            <span class="badge badge-cyan" id="wiki-count-badge">8 Topics · 5 Tutorials</span>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>Architecture &amp; Concepts Wiki</h3>
+              <span class="muted small" id="wiki-mode-label">Showing: Simplified Plain-English</span>
+            </div>
+            <div class="wiki-article-list" id="wiki-articles-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Interactive Step-by-Step Tutorials</h3>
+              <span class="badge badge-emerald" id="tutorials-progress-badge">0 / 5 Completed</span>
+            </div>
+            <div class="wiki-article-list" id="wiki-tutorials-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: EMBEDDED DEVELOPER API DOCUMENTATION & LIVE PLAYGROUND -->
+      <section class="tab-panel" id="panel-api-docs" role="tabpanel" aria-labelledby="tab-btn-api-docs">
+        <header class="panel-header">
+          <div>
+            <h2>Built-In Developer API Docs &amp; Live Loopback Playground</h2>
+            <p class="muted">Browse request/response contracts across all NEXUS Fourth Mode (`/v1/nexus/*`), Middleware (`/nexus/*`), and Studio APIs — and test them live</p>
+          </div>
+          <button class="btn btn-ghost" id="btn-api-docs-refresh" type="button">Reload Catalog</button>
+        </header>
+
+        <div class="card">
+          <div class="form-row">
+            <label>
+              <span>Filter by API Family</span>
+              <select id="api-family-filter">
+                <option value="ALL" selected>All Developer API Families</option>
+              </select>
+            </label>
+            <label>
+              <span>Search Path or Summary</span>
+              <input id="api-search-input" type="text" placeholder="Filter by /v1/nexus/distributed, slices, airlock...">
+            </label>
+          </div>
+        </div>
+
+        <div class="api-split">
+          <div class="card">
+            <div class="card-header">
+              <h3>Endpoints</h3>
+              <span class="muted small mono" id="api-count-label">18 documented</span>
+            </div>
+            <div class="list-container" style="max-height: 520px;" id="api-endpoints-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <span class="method-badge method-POST" id="api-detail-method">POST</span>
+                <strong class="mono" id="api-detail-path">/v1/nexus/slices/configure</strong>
+              </div>
+              <span class="badge badge-violet" id="api-detail-caps">CAP-011..CAP-521</span>
+            </div>
+            <p id="api-detail-summary" class="muted">Select an endpoint on the left to inspect its contract and test it against your local loopback services.</p>
+
+            <label class="stack-form">
+              <span>Request JSON Payload (editable)</span>
+              <textarea id="api-playground-body" class="mono" rows="8">{}</textarea>
+            </label>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="btn-api-execute" type="button">Execute Against Local Loopback</button>
+              <button class="btn btn-ghost" id="btn-api-copy-curl" type="button">Copy curl Command</button>
+            </div>
+            <pre class="output-box mono" id="api-curl-preview">curl -s ...</pre>
+            <pre class="output-box mono" id="api-playground-response">Response output will appear here.</pre>
+          </div>
         </div>
       </section>
     </main>

@@ -191,3 +191,24 @@ input[type="checkbox"] { accent-color: var(--teal); width: 16px; height: 16px; }
   background: rgba(139, 92, 246, 0.12); border-bottom: 1px solid var(--line);
   color: #c4b5fd;
 }
+
+/* ---------- offline wiki & developer api docs ---------- */
+.docs-box {
+  margin-top: 0.75rem; padding: 0.85rem 1rem; border-radius: 10px;
+  border: 1px solid var(--line); background: #060a13; display: grid; gap: 0.55rem;
+}
+.docs-box h3 { margin: 0; font-size: 0.96rem; color: var(--teal); }
+.docs-callout {
+  padding: 0.55rem 0.75rem; border-left: 3px solid var(--violet);
+  background: rgba(139, 92, 246, 0.08); border-radius: 0 8px 8px 0;
+  color: var(--text); font-size: 0.82rem;
+}
+.docs-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.45rem; max-height: 280px; overflow: auto; }
+.docs-item {
+  width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 9px;
+  padding: 0.55rem 0.75rem; background: rgba(16, 26, 48, 0.55); color: var(--text);
+  cursor: pointer; display: grid; gap: 0.2rem; font: inherit;
+}
+.docs-item:hover, .docs-item.selected { border-color: var(--teal); background: rgba(45, 212, 191, 0.08); }
+.docs-item .endpoint { font-family: var(--mono); font-size: 0.78rem; color: var(--teal); }
+

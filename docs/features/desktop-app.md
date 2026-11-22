@@ -8,11 +8,12 @@ sections and speak the same `nexus-proxy` contract.
 
 | Item | Value |
 | --- | --- |
-| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer |
+| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`) |
+| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `7` views incl. `Fourth Mode & 5T Swarm`, `Dual-Mode Wiki & Tutorials`, `Developer API Docs`) · `26/26` tests |
 | Port target | `desktop/rust` — Tauri 2, Rust backend, React 18 + TS frontend |
-| Tests | `npm --prefix desktop/electron test` → **68** `node:test` cases, no display |
+| Electron tests | `npm --prefix desktop/electron test` → **73** `node:test` cases, no display |
 | Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
-| Milestones | Electron shell + model catalog + graph: implemented and tested · broader desktop suite integration: tracked under M8 |
+| Milestones | Electron shell + model catalog + graph + offline Wiki/API Docs + Studio 7-tab UI implemented and tested; packaged installers & real-display GTK/macOS launch remain environment-dependent |
 
 ---
 
@@ -30,7 +31,7 @@ sections and speak the same `nexus-proxy` contract.
 │ window.nexus.{call,start,stop,status,logs,models,sources,search,plan,      │
 │               graphGet,graphApply,openExternal,on}                         │
 ├────────────────────────── renderer (sandboxed, no Node) ───────────────────┤
-│ Overview · Models · Swarm graph · Chat · Settings                          │
+│ Overview · Models · Swarm graph · Chat · Settings · Wiki & API Docs        │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -205,7 +206,8 @@ resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadm
 
 | Check | Status |
 | --- | --- |
-| Logic + renderer tests | ✅ 68/68 pass locally and in CI |
+| Electron logic + renderer tests | ✅ 73/73 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`) |
+| Studio Web UI + HTTP integration tests | ✅ 26/26 pass locally (`npm --prefix packages/nexus-desktop test`, incl. `/api/desktop/wiki` & `/api/desktop/api-catalog`) |
 | Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with a mock bridge |
 | Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |

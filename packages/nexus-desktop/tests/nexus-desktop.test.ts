@@ -812,4 +812,58 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       await offlineServer.close();
     }
   });
+
+  it('serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs', async () => {
+    const wikiRes = await fetch(`${desktop.url}/api/desktop/wiki`);
+    assert.equal(wikiRes.status, 200);
+    const wiki = (await wikiRes.json()) as {
+      version: string;
+      articles: Array<{
+        id: string;
+        title: string;
+        simplified: { eli_summary: string; analogy: string; key_takeaways: string[] };
+        in_depth: { architecture_summary: string; math_and_invariants: string[]; source_modules: string[] };
+      }>;
+      tutorials: Array<{ id: string; title: string; steps: string[]; target_tab: string }>;
+    };
+    assert.ok(wiki.articles.length >= 8);
+    assert.ok(wiki.tutorials.length >= 5);
+    for (const article of wiki.articles) {
+      assert.ok(article.simplified.eli_summary.length > 20, `simplified summary missing on ${article.id}`);
+      assert.ok(article.simplified.analogy.length > 10, `analogy missing on ${article.id}`);
+      assert.ok(article.in_depth.architecture_summary.length > 20, `in_depth summary missing on ${article.id}`);
+      assert.ok(article.in_depth.math_and_invariants.length >= 1, `math invariants missing on ${article.id}`);
+    }
+    for (const tut of wiki.tutorials) {
+      assert.ok(tut.steps.length >= 3, `tutorial steps missing on ${tut.id}`);
+    }
+
+    const catalogRes = await fetch(`${desktop.url}/api/desktop/api-catalog`);
+    assert.equal(catalogRes.status, 200);
+    const catalog = (await catalogRes.json()) as {
+      version: string;
+      families: string[];
+      endpoints: Array<{
+        id: string;
+        family: string;
+        method: string;
+        path: string;
+        studio_proxy_path: string;
+        capabilities_covered: string;
+      }>;
+    };
+    assert.ok(catalog.families.length >= 9);
+    assert.ok(catalog.endpoints.length >= 18);
+    assert.ok(catalog.endpoints.some((e) => e.path.startsWith('/v1/nexus/distributed/')));
+    assert.ok(catalog.endpoints.some((e) => e.path.startsWith('/v1/nexus/sweeps/')));
+    assert.ok(catalog.endpoints.some((e) => e.path === '/v1/nexus/slices/configure'));
+
+    const htmlRes = await fetch(`${desktop.url}/`);
+    assert.equal(htmlRes.status, 200);
+    const html = await htmlRes.text();
+    assert.ok(html.includes('id="panel-fourth-mode"'));
+    assert.ok(html.includes('id="panel-wiki"'));
+    assert.ok(html.includes('id="panel-api-docs"'));
+  });
 });
+

@@ -266,6 +266,7 @@ impl Verifier {
         fn validate_node(
             val: &Value,
             spec: &Value,
+            root: &Value,
             path: &str,
             depth: usize,
         ) -> Result<(), ProxyError> {
@@ -278,8 +279,20 @@ impl Verifier {
                 return Ok(());
             };
 
-            // Reject external/remote $ref (CWE-918 / D2)
+            // Resolve strictly local `#/...` JSON Pointers safely while rejecting external/remote $ref (CWE-918 / D2)
             if let Some(ref_val) = spec_obj.get("$ref") {
+                if let Some(ptr) = ref_val.as_str().and_then(|s| s.strip_prefix('#')) {
+                    let target = if ptr.is_empty() {
+                        Some(root)
+                    } else if ptr.starts_with('/') {
+                        root.pointer(ptr)
+                    } else {
+                        None
+                    };
+                    if let Some(resolved) = target {
+                        return validate_node(val, resolved, root, path, depth + 1);
+                    }
+                }
                 return Err(ProxyError::Validation(format!(
                     "Unsupported JSON Schema $ref ({ref_val}) at '{path}'"
                 )));
@@ -404,7 +417,7 @@ impl Verifier {
                 if let Some(items_spec) = spec_obj.get("items") {
                     for (idx, item) in arr.iter().enumerate() {
                         let item_path = format!("{path}[{idx}]");
-                        validate_node(item, items_spec, &item_path, depth + 1)?;
+                        validate_node(item, items_spec, root, &item_path, depth + 1)?;
                     }
                 }
             }
@@ -437,13 +450,13 @@ impl Verifier {
                         format!("{path}.{prop_name}")
                     };
                     if let Some(expected_spec) = props.and_then(|p| p.get(prop_name)) {
-                        validate_node(prop_val, expected_spec, &child_path, depth + 1)?;
+                        validate_node(prop_val, expected_spec, root, &child_path, depth + 1)?;
                     } else if disallow_additional {
                         return Err(ProxyError::Validation(format!(
                             "Unexpected additional argument: '{child_path}'"
                         )));
                     } else if let Some(add_spec) = additional_schema {
-                        validate_node(prop_val, add_spec, &child_path, depth + 1)?;
+                        validate_node(prop_val, add_spec, root, &child_path, depth + 1)?;
                     }
                 }
             }
@@ -451,7 +464,7 @@ impl Verifier {
             Ok(())
         }
 
-        validate_node(args, root, "$", 0)
+        validate_node(args, root, root, "$", 0)
     }
 
     /// Validates `task.update` arguments and provenance existence in SQLite.

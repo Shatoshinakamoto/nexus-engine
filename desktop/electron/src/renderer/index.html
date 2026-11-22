@@ -34,6 +34,7 @@
     <button id="tabGraph" class="tab" type="button" role="tab" aria-selected="false">Swarm graph</button>
     <button id="tabChat" class="tab" type="button" role="tab" aria-selected="false">Chat</button>
     <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="false">Settings</button>
+    <button id="tabDocs" class="tab" type="button" role="tab" aria-selected="false">Wiki &amp; API Docs</button>
   </nav>
 
   <main>
@@ -222,6 +223,44 @@
           <h2>Effective configuration</h2>
           <pre id="envOut" class="out">—</pre>
           <p class="meta">These come from the environment of the supervised proxy; restart the app to change them.</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- -->
+    <section id="viewDocs" class="view" hidden>
+      <div class="grid">
+        <section class="card wide">
+          <h2>Built-in Knowledge Wiki &amp; Dual-Mode Explanations</h2>
+          <div class="row">
+            <label for="docsTopicSelect" class="meta">Topic</label>
+            <select id="docsTopicSelect" class="grow"></select>
+            <button id="docsModeSimplified" class="btn primary small" type="button" aria-pressed="true">Simplified (Plain English)</button>
+            <button id="docsModeDepth" class="btn small" type="button" aria-pressed="false">In-Depth Architecture</button>
+          </div>
+          <div id="docsArticleBox" class="docs-box"></div>
+        </section>
+
+        <section class="card">
+          <h2>Guided Tutorials (Offline Walkthroughs)</h2>
+          <ul id="docsTutorialList" class="docs-list"></ul>
+          <pre id="docsTutorialDetail" class="out">Select a tutorial step-by-step guide above.</pre>
+        </section>
+
+        <section class="card">
+          <h2>Developer API Quick Reference (/v1/nexus/* &amp; /nexus/*)</h2>
+          <div class="row">
+            <label for="docsApiFilter" class="meta">API family</label>
+            <select id="docsApiFilter" class="grow">
+              <option value="all">All endpoint families</option>
+              <option value="slicer">Elastic Slicer &amp; Progressive Sweeps</option>
+              <option value="growth">Self-Growth, Determined Size &amp; .nxdataset</option>
+              <option value="swarm">Distributed 5.00T Parallel Swarm</option>
+              <option value="cognitive">Cognitive Git, Typed Ports &amp; Track 1</option>
+            </select>
+          </div>
+          <ul id="docsApiList" class="docs-list"></ul>
+          <pre id="docsApiDetail" class="out">Select an endpoint above to view request &amp; response schemas.</pre>
         </section>
       </div>
     </section>

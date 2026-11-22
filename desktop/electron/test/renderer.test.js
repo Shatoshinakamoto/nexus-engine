@@ -443,3 +443,40 @@ test('settings persist to storage and reset cleanly', async () => {
   assert.equal(storage.getItem('nexus.settings'), null);
   assert.equal(nodes.get('refreshValue').textContent, '5s');
 });
+
+test('offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog with zero calls', async () => {
+  const { nodes, calls } = await boot();
+  const baseCallCount = calls.length;
+
+  await nodes.get('tabDocs').click();
+  assert.equal(nodes.get('viewDocs').hidden, false);
+  assert.equal(nodes.get('viewOverview').hidden, true);
+
+  const articleBox = nodes.get('docsArticleBox');
+  assert.ok(articleBox.find((n) => n.classes.has('docs-callout')).length === 1);
+
+  await nodes.get('docsModeDepth').click();
+  assert.equal(nodes.get('docsModeDepth').attrs['aria-pressed'], 'true');
+  assert.equal(nodes.get('docsModeSimplified').attrs['aria-pressed'], 'false');
+  assert.equal(articleBox.find((n) => n.classes.has('docs-callout')).length, 0);
+
+  nodes.get('docsTopicSelect').value = 'distributed-5t-swarm';
+  nodes.get('docsTopicSelect').handlers.change({ target: { value: 'distributed-5t-swarm' } });
+  const heading = articleBox.find((n) => n.tag === 'h3')[0];
+  assert.match(heading.textContent, /Distributed 5\.00T\+ Parallel Swarm/);
+
+  const tutButtons = nodes.get('docsTutorialList').find((n) => n.tag === 'button');
+  assert.ok(tutButtons.length >= 4);
+  await tutButtons[2].click();
+  assert.match(nodes.get('docsTutorialDetail').textContent, /1,250 peers/);
+
+  nodes.get('docsApiFilter').value = 'swarm';
+  nodes.get('docsApiFilter').handlers.change({ target: { value: 'swarm' } });
+  const apiButtons = nodes.get('docsApiList').find((n) => n.tag === 'button');
+  assert.equal(apiButtons.length, 4);
+  await apiButtons[3].click();
+  assert.match(nodes.get('docsApiDetail').textContent, /\/v1\/nexus\/distributed\/prompt\/execute/);
+
+  assert.equal(calls.length, baseCallCount, 'docs tab stays strictly offline without proxy calls');
+});
+

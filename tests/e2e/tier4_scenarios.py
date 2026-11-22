@@ -277,6 +277,7 @@ def test_t4_04_declarative_pipeline_with_destructive_gate(ctx: E2ETestContext) -
     _, cached_step = proxy.execute_tool(
         "storage:list_exports",
         args={"bucket": "analytics"},
+        session_id="wf-pipeline-04",
         side_effect_level="readonly",
     )
     assert cached_step.get("cache_hit") is True
@@ -286,7 +287,7 @@ def test_t4_04_declarative_pipeline_with_destructive_gate(ctx: E2ETestContext) -
     "T4-05",
     tier=4,
     features=["F-03", "F-04", "F-05", "F-06", "F-11", "F-12", "F-13", "F-20"],
-    description="Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction",
+    description="Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction (F-24)",
 )
 def test_t4_05_dual_streaming_clients_and_secret_redaction(ctx: E2ETestContext) -> None:
     t_file = ctx.write_json(

@@ -33,6 +33,7 @@ import { execFile, type ExecFileException } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { detectHardwareProfile } from './hardware.js';
+import { getDeveloperApiCatalog, getStudioWikiData } from './knowledge.js';
 import type {
   BenchmarkMode,
   BenchmarkRequest,
@@ -1322,6 +1323,16 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
 
       if (pathname === '/api/desktop/benchmark' && method === 'POST') {
         await handleBenchmarkRequest(req, res, config, liveBenchmarkLock);
+        return;
+      }
+
+      if (pathname === '/api/desktop/wiki' && method === 'GET') {
+        sendJson(res, 200, getStudioWikiData());
+        return;
+      }
+
+      if (pathname === '/api/desktop/api-catalog' && method === 'GET') {
+        sendJson(res, 200, getDeveloperApiCatalog());
         return;
       }
 

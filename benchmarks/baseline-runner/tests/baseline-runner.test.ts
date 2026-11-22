@@ -1,6 +1,6 @@
 // =============================================================================
 // File: benchmarks/baseline-runner/tests/baseline-runner.test.ts
-// Purpose: Unit and verification tests for the Comparative Baseline Runner (`F-02`).
+// Purpose: Unit and verification tests for the Comparative Baseline Runner (`F-02`, `F-26`).
 // @security NIST SP 800-53, OWASP ASVS L2, CWE-20: Test verification for benchmark runner
 // =============================================================================
 

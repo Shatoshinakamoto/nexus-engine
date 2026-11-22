@@ -1,0 +1,844 @@
+// =============================================================================
+// File: packages/nexus-desktop/src/knowledge.ts
+// @security NIST SP 800-53 SI-7 / SI-10, OWASP ASVS L2 V14.4, CWE-79
+// Purpose: Embedded Dual-Mode Knowledge Wiki (Simplified Plain-English +
+//          In-Depth Technical Architecture), Interactive Guided Tutorials, and
+//          Complete Developer API Reference Catalog for NexusEngineLLM Studio.
+// Inputs/Outputs: Read-only structured static catalogs served over loopback
+//                 by `packages/nexus-desktop/src/server.ts` (`GET /api/desktop/wiki`
+//                 and `GET /api/desktop/api-catalog`).
+// Trust Boundaries: Plain data structures rendered via safe DOM `.textContent`
+//                   in the Studio browser UI (zero raw HTML or `innerHTML`).
+// Security Controls:
+//   - CWE-79 (XSS): Strictly data-only strings; no embedded HTML markup.
+//   - OWASP ASVS L2 V14.4: 100% offline-bundled; zero external network links.
+// =============================================================================
+
+export interface WikiArticle {
+  id: string;
+  category: string;
+  title: string;
+  tagline: string;
+  simplified: {
+    eli_summary: string;
+    analogy: string;
+    key_takeaways: string[];
+    when_to_use: string;
+  };
+  in_depth: {
+    architecture_summary: string;
+    math_and_invariants: string[];
+    binary_and_runtime_contract: string;
+    source_modules: string[];
+  };
+  cli_or_api_example: string;
+  try_in_tab: 'chat' | 'models' | 'mcp' | 'benchmarks' | 'fourth-mode' | 'api-docs';
+}
+
+export interface StudioTutorial {
+  id: string;
+  title: string;
+  level: 'Beginner' | 'Intermediate' | 'Systems Engineer';
+  estimated_minutes: number;
+  goal: string;
+  steps: string[];
+  verify_command: string;
+  target_tab: 'chat' | 'models' | 'mcp' | 'benchmarks' | 'fourth-mode' | 'api-docs';
+  preset_action: string;
+}
+
+export interface DeveloperApiEntry {
+  id: string;
+  family: string;
+  method: 'GET' | 'POST' | 'DELETE';
+  path: string;
+  loopback_target: 'runtime' | 'proxy' | 'ollama' | 'desktop';
+  studio_proxy_path: string;
+  summary: string;
+  capabilities_covered: string;
+  sample_payload: Record<string, unknown> | null;
+  sample_response: Record<string, unknown>;
+}
+
+/**
+ * Returns the complete Dual-Mode Wiki (Simplified + In-Depth) and Interactive
+ * Guided Tutorials bundled directly inside NexusEngineLLM Desktop Studio.
+ */
+export function getStudioWikiData(): {
+  version: string;
+  articles: WikiArticle[];
+  tutorials: StudioTutorial[];
+} {
+  return {
+    version: '2.0.0',
+    articles: [
+      {
+        id: 'fourth-mode',
+        category: 'Container & Storage',
+        title: 'Fourth Model Mode: SafeTensors-NX & .nxm v2 Container',
+        tagline: 'Why standard LLM files trap huge weights in RAM — and how Cell-Major 4KB pages unlock 600B-to-5T execution.',
+        simplified: {
+          eli_summary:
+            'Normal AI model files (.safetensors or GGUF) store brain cells sideways across rows and columns like a giant locked spreadsheet. Even if a question only needs 1% of the brain, your PC has to touch memory pages across the whole file. SafeTensors-NX reorganizes neurons into self-contained 4 KB "Micro-Cell" folders aligned to your SSD page size so your PC reads ONLY the exact knowledge chapters needed for your prompt.',
+          analogy:
+            'Instead of carrying a 600-volume encyclopedia everywhere to answer one question, NEXUS stores each chapter in its own labeled 4 KB drawer and pulls only the matching drawers onto your desk.',
+          key_takeaways: [
+            '100% backward-compatible polyglot header with standard SafeTensors tools.',
+            'Each Micro-Cell owns its Gate, Up, and Transposed Down weights together inside 4 KB pages.',
+            'Outlier "Super-Weights" stay at high precision in a tiny COO sidecar so 1.58-bit ternary stays accurate.',
+            '.nxm v2 adds 8 isolated segments: Superblock, Execution DAG, Weights, SSM States, Engram DB, Verifier Contracts, Multimodal Codecs, and CoW Episodic Adapter Ring.',
+          ],
+          when_to_use:
+            'Use Tier 1 (SafeTensors-NX) when sharing weights with Python/PyTorch tools; use Tier 2 (.nxm v2) when running self-growing models with embedded databases and verifiable receipts.',
+        },
+        in_depth: {
+          architecture_summary:
+            'Standard SwiGLU layers store down_proj as [d_model, d_ff], causing O(d_model) strided page faults per active neuron when streaming sparse subsets from NVMe. SafeTensors-NX transposes down_proj columns into row-contiguous Cell-Major tiles alongside gate_proj and up_proj rows inside 4096-byte OS page-aligned containers.',
+          math_and_invariants: [
+            'Page Alignment: header_len_padded + 8B prefix == 0 (mod 4096); every tensor data_offset % 4096 == 0.',
+            'Cell Parameter Count: params(c) = 3 * neuron_count(c) * d_model + |SuperWeights(c)|.',
+            'Storage Compression: ZBS (Zero-Bitmask + 1-Bit Sign) compresses 60%-sparse ternary cells to ~1.35 bits/weight via hardware trailing_zeros() bit scanning.',
+            'Integrity: Every Micro-Cell leaf carries a 64-D Concept Centroid, SPDX provenance tag, and SHA-256 Merkle leaf digest + Neural RAID XOR parity recovery.',
+          ],
+          binary_and_runtime_contract:
+            '8-Segment .nxm v2 Magic "NXM\\0\\x02\\0\\0\\0" | 1B encryption mask | 32B Merkle Root | 8 × (u64 page-aligned offset, u64 length) directory on Page 0.',
+          source_modules: [
+            'crates/nexus-ollama/src/safetensors_nx.rs',
+            'docs/track2/fourth-mode-and-nextgen-format-brainstorm.md',
+          ],
+        },
+        cli_or_api_example: 'cargo test -p nexus-ollama --lib safetensors_nx',
+        try_in_tab: 'fourth-mode',
+      },
+      {
+        id: 'elastic-slicer',
+        category: 'Execution & Memory',
+        title: 'Elastic M x #B Slicer & Shared-Trunk Zero-Duplication Law',
+        tagline: 'Run 1x1B, 4x1B, or 8x2B mini-slices carved from a massive model without duplicating the shared core trunk.',
+        simplified: {
+          eli_summary:
+            'You pick two numbers: how big each active slice should be (#B, like 1.0B) and how many slices run side by side (M, like 4). If you run 4 specialists at once, they do NOT copy the model core 4 times—they share one small core brain stem (~140 MB) in RAM and only swap their tiny specialist deltas.',
+          analogy:
+            'Four mechanics sharing one toolbox and workbench (~140 MB) while each holds only the specific blueprint page they are inspecting.',
+          key_takeaways: [
+            'Works for ANY model size (3B, 7B, 14B, 70B, 405B, 600B, 1.25T, 5.00T+).',
+            '4 x 1.0B slices with a 0.5B shared trunk take only ~734 MB active RAM total (instead of 4 GB+!).',
+            'Quorum modes let M=4 slices act as Builder + Red-Team + Formal Verifier + Judge in one pass.',
+          ],
+          when_to_use:
+            'Use 1 x 0.5B (~156 MB) on edge/battery laptops; use 4 x 1.0B (~734 MB) for Red/Blue adversarial code audits on everyday PCs.',
+        },
+        in_depth: {
+          architecture_summary:
+            'SliceSwarmConfig::compute_allocation enforces the Shared-Trunk Zero-Duplication Law across arbitrary P_total and user-requested (slice_size_b, concurrency_m). Because Mamba-2 / GatedDeltaNet-2 recurrent state is O(1) in sequence length (~16 MB per slice), concurrent slices avoid KV-cache explosion.',
+          math_and_invariants: [
+            'RAM_active(M, B_slice) = RAM(B_core) + M * RAM(B_slice - B_core) + M * 16 MiB.',
+            'Ternary Packing Factor: 2.25 effective bits/weight (2-bit packed ternary + group-128 FP16 scale ≈ 268.22 MiB per 1B parameters).',
+            'Total Slices N_slices = ceil(P_determined / B_slice); Single-Node Steps = ceil(N_slices / M).',
+          ],
+          binary_and_runtime_contract:
+            'POST /v1/nexus/slices/configure validates finite bounds (0 < core_trunk_b <= slice_size_b <= total_model_b, 1 <= concurrency_m <= 64) and returns SliceSwarmAllocation.',
+          source_modules: ['crates/nexus-runtime/src/fourth_mode.rs'],
+        },
+        cli_or_api_example: 'POST /v1/nexus/slices/configure {"total_model_b":600,"core_trunk_b":0.5,"slice_size_b":1.0,"concurrency_m":4,"quorum_mode":"red_blue_verifier_judge"}',
+        try_in_tab: 'fourth-mode',
+      },
+      {
+        id: 'progressive-cycler',
+        category: 'Cycling & Audits',
+        title: 'Universal Progressive Dataset/Weight Cycler & Proof Certificates',
+        tagline: 'Cycle through 100% of any model (3B to 5.00T+) either turn-by-turn across chats or in one exhaustive sweep.',
+        simplified: {
+          eli_summary:
+            'Instead of forcing every chat message to wait while your computer scans an entire 600B or 5T model, Policy 1 ("Incremental Turns") answers immediately using a 1B slice while slowly climbing through the rest of the model with every new prompt you send. Policy 2 ("Exhaustive Sweep") automatically walks every slice over your project overnight and hands you a cryptographic receipt proving 100% coverage.',
+          analogy:
+            'Either read a 600-page safety manual one chapter each morning alongside your daily tasks, or have a night-shift inspector audit all 600 chapters systematically and sign an inspection certificate.',
+          key_takeaways: [
+            'Scale-agnostic: works identically on 3B (6 slices), 7B (7 slices), 70B (35 slices), 600B (600 slices), or 5.00T (5,000 slices).',
+            'Saves < 16 MB resumable checkpoints after every step so you can pause, reboot, or migrate across machines.',
+            'Emits a ProofOfCoverageCertificate (nxcert_<sha256>) bound to total_model_b, codebase Merkle root, and findings.',
+          ],
+          when_to_use:
+            'Use Incremental Turns for interactive coding/research; use Exhaustive Sweep for deep security audits, dead-code sweeps, and formal verification.',
+        },
+        in_depth: {
+          architecture_summary:
+            'ProgressiveModelCycler (aliased ProgressiveDatasetWeightCycler) maintains a visited_bitmap over N_slices, updates an O(1) ZOH SSM recurrent state h_t = 0.92 * h_{t-1} + 0.08 * u_t across slice boundaries, and computes a SHA-256 Merkle root over all SweepFindings.',
+          math_and_invariants: [
+            'Hybrid Routing Mix: ActiveCells(t) = alpha * TopRoutedCells(prompt_t) U (1 - alpha) * SweepSlice((cursor + t*M) mod N_slices).',
+            'Deterministic Certificate: nxcert_<sha256> over (sweep_id || codebase_merkle_root || total_model_b || slice_size_b || concurrency_m || visited_bitmap || findings_merkle_root).',
+            'Differential Git Re-Sweep maps modified files in git diff directly to impacted cell IDs without re-sweeping clean modules.',
+          ],
+          binary_and_runtime_contract:
+            'POST /v1/nexus/sweeps/start returns mounted_slices, coverage_ratio, ProofOfCoverageCertificate, and < 16 MB SweepCheckpoint.',
+          source_modules: ['crates/nexus-runtime/src/fourth_mode.rs', 'crates/nexus-runtime/src/server.rs'],
+        },
+        cli_or_api_example: 'POST /v1/nexus/sweeps/start {"sweep_id":"audit_70b","workspace_id":"repo","config":{...},"policy":"exhaustive_sweep"}',
+        try_in_tab: 'fourth-mode',
+      },
+      {
+        id: 'self-growing-size',
+        category: 'Self-Growing Models',
+        title: 'Self-Growing Models Beyond 600B & Live Determined Size Calculation',
+        tagline: 'Models converted to SafeTensors-NX do not freeze at 600B — they grow as they train (750B -> 1.25T -> 5.00T+) with constant active RAM.',
+        simplified: {
+          eli_summary:
+            'A normal AI model never gets smarter after download—its parameter size is frozen forever. In NEXUS Fourth Mode, when a model solves a verified task or absorbs a verified skill capsule, it grows brand-new Micro-Cells via Expert Mitosis. Even if a 600B model grows past 1 Trillion or 5 Trillion parameters over time, NEXUS tracks its exact true size live—while your active RAM window stays right at ~734 MB!',
+          analogy:
+            'An expandable modular library building: adding new specialized wings increases your total knowledge from 600B to 5.00T, while your reading desk still only holds the 4 books you are reading right now.',
+          key_takeaways: [
+            'Zero-Interference Mitosis Birth (alpha_down = 0.0): newly spawned child cells never break existing accuracy on Day 0.',
+            'Exact Parameter Accounting sums trunk + Gen-0 cells + self-grown cells + SuperWeights + Tokenizer-NX 0x8000_0000+ Concept Slots.',
+            'apply_live_model_growth expands active sweep bitmaps in place without losing already-visited slice progress.',
+            'Surgical Unlearning removes any tainted Merkle lineage or peer contribution in < 5 ms.',
+          ],
+          when_to_use:
+            'Track true parameter capacity in multi-month continual learning deployments and re-plan slice sweeps as the model grows.',
+        },
+        in_depth: {
+          architecture_summary:
+            'CellAllocationTable (CAT) appends Mitosis children orthogonally to overloaded parents with down_scales zero-initialized. Both the container-level calculate_determined_model_size and runtime calculate_determined_model_capacity / apply_live_model_growth recompute total_determined_parameters (u128), formatted_scale (#.##B or #.##T), and total_slices_count dynamically.',
+          math_and_invariants: [
+            'P_determined(g) = P_trunk + Sum_{c in CAT(g)} (3 * N_neurons(c) * d_model + |SuperWeights(c)|) + P_dynamic_concepts(g).',
+            'Fail-Closed .nxdataset Gate: Unverified synthetic text is rejected; only Verifier-proven DPO pairs scrubbed by Airlock append to the training ledger.',
+            'Active RAM Invariance: RAM_active remains O(M * #B) regardless of P_determined growing from 600B to 5.00T+.',
+          ],
+          binary_and_runtime_contract:
+            'POST /v1/nexus/grow/determined-size returns DeterminedModelCapacity and optionally expands an active ProgressiveModelCycler.',
+          source_modules: ['crates/nexus-ollama/src/safetensors_nx.rs', 'crates/nexus-runtime/src/fourth_mode.rs'],
+        },
+        cli_or_api_example: 'POST /v1/nexus/grow/determined-size {"initial_base_model_b":600,"grown_mitosis_cells_b":350,"assimilated_skills_b":300,"dynamic_concept_vocab_b":0}',
+        try_in_tab: 'fourth-mode',
+      },
+      {
+        id: 'distributed-swarm',
+        category: 'Distributed Execution',
+        title: 'Network-Wide Parallel 5.00T Distributed Swarm & Extra-Run Math',
+        tagline: 'Run a 5.00T model across 1,250 devices in 1 wave — or mix arbitrary heterogeneous PCs with automatic extra-run deficit scheduling.',
+        simplified: {
+          eli_summary:
+            'If your model grows to 5.00 Trillion parameters (5,000B), 1,250 connected community or lab machines each running 4 x 1.0B slices (~734 MB RAM each) can process the entire 5.00T model in ONE simultaneous parallel step! And if fewer machines are online—or if each person picks a different slice size like 2 x 1.0B or 8 x 2.0B—NEXUS automatically calculates the exact number of extra runs each client needs to help finish the 100% cycle.',
+          analogy:
+            'If 5,000 pages need proofreading and 1,250 volunteers each read 4 pages simultaneously, the whole book finishes in 1 round (0 extra runs). If only 625 volunteers show up, each does +1 extra round so 100% still finishes!',
+          key_takeaways: [
+            'Zero Weight Copying over the network: devices pin their local slice ranges and exchange only < 4 KB binary NXLP Latent Packets and < 16 MB SSM deltas.',
+            'Heterogeneous Client Configs: every connected node declares its own (M_i, B_i, throughput_weight).',
+            'Exact Deficit Scheduling computes extra_runs_needed, extra_runs_if_solo_for_deficit, and disjoint slice batches with 0 duplicate waste.',
+            'Live Growth Re-Sharding: if 5.00T grows by +500B to 5.50T mid-session, only 125 of 1,250 devices execute +1 extra run!',
+          ],
+          when_to_use:
+            'Distribute trillion-scale deep security audits, research synthesis, or community open-source swarms across LANs or private WireGuard meshes.',
+        },
+        in_depth: {
+          architecture_summary:
+            'DistributedSwarmCoordinator maintains connected client configs in a bounded BTreeMap (up to 10,000 nodes), orders high-capacity/high-weight peers first for remainder waves, assigns disjoint ranges over 0..total_unit_slices, merges 512-D Universal Anchor latent norms and global SSM state, and issues Network-Wide Proof-of-Coverage Certificates (nxcert_dist_<sha256>).',
+          math_and_invariants: [
+            'Per-Node Wave Capacity C_i = M_i * B_i; Global Wave Capacity C_wave = Sum_{i=1..D} C_i.',
+            'Wave-0 Uncovered Deficit P_deficit = max(0, P_determined(g) - C_wave).',
+            'Exact Partition Guarantee: Union of assigned_slice_batches across all nodes equals {0 .. total_unit_slices - 1} with zero overlap and zero dropped slices.',
+          ],
+          binary_and_runtime_contract:
+            '5 live REST routes under /v1/nexus/distributed/{cluster/configure, nodes/register, schedule, prompt/execute, grow}.',
+          source_modules: ['crates/nexus-runtime/src/fourth_mode.rs', 'crates/nexus-runtime/src/server.rs'],
+        },
+        cli_or_api_example: 'POST /v1/nexus/distributed/cluster/configure {"cluster_id":"swarm_5t","initial_base_model_b":5000,"unit_slice_quantum_b":1.0,"homogeneous_fleet_count":1250,"fleet_concurrency_m":4}',
+        try_in_tab: 'fourth-mode',
+      },
+      {
+        id: 'track1-airlock',
+        category: 'Track 1 Middleware',
+        title: 'Track 1 Middleware: Data Airlock, Hybrid ToolCards & Task Graph',
+        tagline: 'Cut MCP tool schema bloat by 97% and large tool output tokens by 99% using SQLite Airlock Concept Maps.',
+        simplified: {
+          eli_summary:
+            'Traditional AI agents paste 20+ full tool JSON schemas and giant 5,000-line log dumps straight into the prompt, wasting thousands of tokens and confusing the model. NEXUS Proxy catches bulky outputs over 250 tokens at the Data Airlock, stores the raw bytes safely in SQLite, hands the AI a tiny ~30-token structural bookmark (artifact_id), and lets it query only the exact lines or JSON fields it needs.',
+          analogy:
+            'Instead of dumping an entire file cabinet onto your coworker\'s keyboard, you file the folder in SQLite and hand them a clean index card with line numbers and section headers.',
+          key_takeaways: [
+            'Threshold: > 250 tokens intercepted automatically; <= 250 tokens pass straight through.',
+            'Hybrid Tool Router (FTS5 BM25 + Cosine Similarity) injects only top 1-5 ToolCards per turn (~97.57% schema reduction).',
+            'KV-Prefix Stabilizer locks Sections 1-3 (System + Goal + Task Graph) so Ollama/llama.cpp reuse KV cache across turns.',
+            'Verifier blocks schema violations, unapproved write/destructive calls, and un-cited facts lacking source_artifact_id.',
+          ],
+          when_to_use:
+            'Always active when routing Continue.dev, Open WebUI, or MCP agents through nexus-proxy (127.0.0.1:11435).',
+        },
+        in_depth: {
+          architecture_summary:
+            'nexus-store uses parameterized rusqlite WAL transactions + FTS5 triggers + float32 L2-normalized embeddings. nexus-airlock extracts UTF-8 structural outlines OR binary PNG/GIF/JPEG/WEBP/PDF header dimensions via inspect_binary_magic_headers and answers lines:, jsonpath:, section:, and ReDoS-bounded regex: queries. nexus-packer scrubs completed subgoals into Graph Fact nodes.',
+          math_and_invariants: [
+            'Prefix Stability: prefix_hash = SHA-256([SYSTEM_INSTRUCTIONS] || [GOAL_AND_CONSTRAINTS] || [STABLE_TASK_GRAPH_SLICE]).',
+            'Security: Parameterized SQL ?1..?N (zero CWE-89 interpolation), RE2/automaton ReDoS limits (CWE-1333), default-deny write/destructive policy.',
+          ],
+          binary_and_runtime_contract:
+            'POST /nexus/airlock/ingest, POST /nexus/tools/execute, GET /nexus/state/summary on nexus-proxy :11435.',
+          source_modules: [
+            'crates/nexus-store/src/lib.rs',
+            'crates/nexus-airlock/src/lib.rs',
+            'crates/nexus-packer/src/lib.rs',
+            'crates/nexus-proxy/src/server.rs',
+          ],
+        },
+        cli_or_api_example: 'node packages/nexus-cli/dist/index.js tools route --query "read file" --top-k 3',
+        try_in_tab: 'mcp',
+      },
+      {
+        id: 'typed-ports-git',
+        category: 'Neuro-Symbolic & State',
+        title: '6-Port Typed Output Head, Compute Traps & Cognitive Git',
+        tagline: 'Move beyond raw text generation with exact rational math traps, zero-copy span pointers, and instant neural state rewind.',
+        simplified: {
+          eli_summary:
+            'Standard LLMs guess math digits and UUIDs one token at a time—and if they go down a wrong debugging path, their chat window stays polluted forever. Fourth-Mode models emit 6 parallel structured channels: besides text, they measure when they don\'t know enough (<ABSTAIN_AND_ASK>), pause mid-thought to compute exact math/logic in a built-in ALU (<COMPUTE_TRAP>), copy verbatim bytes via pointers (<COPY_SPAN>), and snapshot their brain state like git branch/revert!',
+          analogy:
+            'Giving an engineer a pocket calculator, a copy-paste scanner, an honest "I need to check the manual" button, and Git checkpoints inside their working memory.',
+          key_takeaways: [
+            '6 Output Ports: H_text, H_epistemic, H_compute_trap, H_state_delta, H_halt, H_pointer.',
+            'Embedded Traps: bounded recursive-descent ALU, BigRat64 exact rationals, SI Dimensional Unit checker, DPLL SAT solver, and repr(C) struct layout calculator.',
+            'Cognitive Git: fork, diff, Fisher-weighted merge, and revert in < 1 ms while storing lessons in Failure Memory.',
+          ],
+          when_to_use:
+            'Use Cognitive Git before speculative refactoring or risky tool chains; use <COMPUTE_TRAP> on financial, engineering, or memory-layout calculations.',
+        },
+        in_depth: {
+          architecture_summary:
+            'TypedOutputPorts::evaluate_step computes empirical Shannon/epistemic variance, runs eval_deterministic_compute_trap (1024-char / depth-32 AST guard), verifies CopySpanPointer bounds zero-copy, and seals everything under nxproof_<sha256>. TitansMirasMemory pairs YAAD Huber-loss outlier clipping with MEMORA probability-simplex normalization.',
+          math_and_invariants: [
+            'Proof Receipt: nxproof_<sha256> binds h_text, h_epistemic, h_compute_trap_exact_result, h_state_delta, and CopySpanPointer.',
+            'Outlier Defense: YAAD clips large gradient surprises above delta so extreme logs cannot corrupt test-time fast memory.',
+          ],
+          binary_and_runtime_contract:
+            'POST /v1/nexus/ports/evaluate and POST /v1/nexus/state/{fork,diff,merge,revert}.',
+          source_modules: [
+            'crates/nexus-runtime/src/fourth_mode.rs',
+            'crates/nexus-runtime/src/fourth_mode_domains.rs',
+          ],
+        },
+        cli_or_api_example: 'POST /v1/nexus/ports/evaluate {"hidden_state":[0.5,0.52],"candidate_text":"RAM","compute_trap_expr":"140 + 4 * 140 + 4 * 16"}',
+        try_in_tab: 'fourth-mode',
+      },
+      {
+        id: 'security-mesh',
+        category: 'Security & Federation',
+        title: 'Private Shared Knowledge Mesh & Zero-Trust Airlock Guardrails',
+        tagline: 'Share verified .nxskill & .nxdataset knowledge safely across private clusters with Secret Redaction and Quarantine Gates.',
+        simplified: {
+          eli_summary:
+            'Teams want their local AI assistants to learn from each other without uploading private source code or secrets to the public internet. NEXUS uses nexus-mesh.toml to build an encrypted private LAN/WireGuard federation. Before anything leaves your machine, Airlock scrubs API keys and private logs; when a teammate\'s skill arrives, your machine tests it in Quarantine first—and can unlearn it in under 5 milliseconds if needed.',
+          analogy:
+            'A sealed pneumatic lab tube between trusted teammates that automatically sanitizes confidential badges before sending and tests every sample in quarantine before accepting it.',
+          key_takeaways: [
+            'Private by default: Noise IK X25519 + ChaCha20-Poly1305 mutual Ed25519 peer attestation.',
+            'Outbound Airlock scrubs Bearer tokens, sk-/ghp_ keys, and Trojan-Source bidi Unicode overrides (CVE-2021-42574).',
+            'MCP-NX Control-Plane vs. Data-Plane Taint Guard blocks untrusted data payloads from triggering privileged writes.',
+          ],
+          when_to_use:
+            'Enable when sharing domain skills across engineering workstations or validating third-party dependencies against slopsquatting.',
+        },
+        in_depth: {
+          architecture_summary:
+            'NxSkillCapsule::passes_quarantine_gate enforces heldout_benchmark_delta >= config.min_heldout_benchmark_delta and perplexity_regression <= max_perplexity_regression. CellAllocationTable::surgical_unlearn_by_lineage and NxDatasetLedger::surgical_unlearn drop tainted Merkle lineages O(N_cells) in < 5 ms.',
+          math_and_invariants: [
+            'Strict CSP + Loopback Boundary: Studio binds 127.0.0.1 only, rejects SSRF (CWE-918), path traversal (CWE-22), and SQL string interpolation (CWE-89).',
+          ],
+          binary_and_runtime_contract:
+            'POST /v1/nexus/growth/unlearn, GET /v1/nexus/datasets/ledger, sanitize_trojan_unicode, detect_lock_order_deadlock.',
+          source_modules: [
+            'crates/nexus-runtime/src/fourth_mode_domains.rs',
+            'packages/mcp-gateway/src/security/tool-argument-validator.ts',
+          ],
+        },
+        cli_or_api_example: 'python3 tests/security/run_tier5.py',
+        try_in_tab: 'api-docs',
+      },
+    ],
+    tutorials: [
+      {
+        id: 'tut-1-slice-swarm',
+        title: 'Tutorial 1: Split Any Massive Model (70B / 600B / 5T) into 4 x 1.0B Slices',
+        level: 'Beginner',
+        estimated_minutes: 3,
+        goal: 'Configure an Elastic M x #B Swarm using the Shared-Trunk Zero-Duplication Law so 4 specialist slices run inside < 800 MB RAM.',
+        steps: [
+          'Open Tab 05 (Fourth Mode, Growth & 5T Swarm).',
+          'Set Base Model Size = 600B (or 70B / 405B / 5000B), Slice Size #B = 1.0, Concurrency M = 4, and Quorum = red_blue_verifier_judge.',
+          'Click "Calculate Plan & Size" to observe how the shared 0.5B trunk (~134 MB) is allocated once while 4 specialists use only ~734 MB total.',
+          'Switch to Step-by-Step Incremental vs. Exhaustive Sweep and run a live Cortical Coverage Heatmap preview.',
+        ],
+        verify_command: 'curl -s -X POST http://127.0.0.1:11436/v1/nexus/slices/configure -H "Content-Type: application/json" -d \'{"total_model_b":600,"core_trunk_b":0.5,"slice_size_b":1.0,"concurrency_m":4,"quorum_mode":"red_blue_verifier_judge"}\'',
+        target_tab: 'fourth-mode',
+        preset_action: 'preset-600b-4x1b',
+      },
+      {
+        id: 'tut-2-self-growing-trillion',
+        title: 'Tutorial 2: Grow a 600B Model Past 1.25T -> 5.00T & Compute Live Determined Size',
+        level: 'Intermediate',
+        estimated_minutes: 4,
+        goal: 'Watch a self-growing SafeTensors-NX / .nxm v2 model expand via Expert Mitosis, .nxskill assimilation, and Dynamic Concept Slots without increasing active RAM.',
+        steps: [
+          'In Tab 05, set Initial Base Model = 600B.',
+          'Add Mitosis Grown Cells = +2500B, Assimilated Skills = +1850B, and Dynamic Concept Vocabulary = +50B.',
+          'Click "Calculate Plan & Size" to inspect the Determined Scale: 5.00T (5000.0B) across 5,000 unit slices while active local RAM remains constant (~734 MB).',
+        ],
+        verify_command: 'curl -s -X POST http://127.0.0.1:11436/v1/nexus/grow/determined-size -H "Content-Type: application/json" -d \'{"initial_base_model_b":600,"grown_mitosis_cells_b":2500,"assimilated_skills_b":1850,"dynamic_concept_vocab_b":50}\'',
+        target_tab: 'fourth-mode',
+        preset_action: 'preset-grow-5t',
+      },
+      {
+        id: 'tut-3-distributed-5t-swarm',
+        title: 'Tutorial 3: Run a 5.00T Model Across 1,250 Devices & Balance Heterogeneous Extra Runs',
+        level: 'Systems Engineer',
+        estimated_minutes: 5,
+        goal: 'Simulate both a full 1,250-device cluster (0 extra runs) and a mixed custom-client network calculating exact per-client extra runs.',
+        steps: [
+          'In Tab 05 -> Distributed Network Swarm Simulator, choose "Preset: 1,250 Devices x (4 x 1.0B) on 5.00T" and click "Compute Network Schedule".',
+          'Observe Single-Wave Capacity = 5,000.0B (5.00T), Uncovered Deficit = 0.0B, Global Parallel Waves = 1, Extra Runs = 0.',
+          'Now click "Preset: Heterogeneous Mixed Cluster (Workstation + Laptop + Edge)" or add +500B Live Network Growth to see exact per-client extra_runs_needed and disjoint slice batches calculated automatically.',
+        ],
+        verify_command: 'cargo test -p nexus-runtime --lib test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth',
+        target_tab: 'fourth-mode',
+        preset_action: 'preset-dist-het',
+      },
+      {
+        id: 'tut-4-airlock-and-mcp',
+        title: 'Tutorial 4: Compress Bulky Tool Outputs with Data Airlock & Hybrid ToolCards',
+        level: 'Beginner',
+        estimated_minutes: 4,
+        goal: 'See how NEXUS-CT intercepts >250-token payloads into SQLite and lets models query exact slices with zero context pollution.',
+        steps: [
+          'Open Tab 03 (MCP Toolkit & State).',
+          'Start nexus-proxy locally (or use Mock Ollama mode) and click "Ingest Sample Artifact" in the Data Airlock panel.',
+          'Query specific lines (`lines:1-10`) or JSON paths (`$.items[0]`) and verify the Task Graph updates via provenance pointers.',
+        ],
+        verify_command: 'node packages/nexus-cli/dist/index.js status',
+        target_tab: 'mcp',
+        preset_action: 'open-mcp',
+      },
+      {
+        id: 'tut-5-api-playground',
+        title: 'Tutorial 5: Explore & Execute the 80+ Built-In NEXUS Developer APIs Live',
+        level: 'Intermediate',
+        estimated_minutes: 3,
+        goal: 'Browse API schemas across all 9 NEXUS families, generate curl/fetch snippets, and fire live requests against local loopback servers.',
+        steps: [
+          'Open Tab 07 (Developer API Docs).',
+          'Filter by Family (e.g., "Distributed 5T Swarm" or "Self-Growth & CAT") and select an endpoint.',
+          'Inspect the request schema, edit the JSON payload if desired, and click "Execute Against Local Loopback" to inspect the live response.',
+        ],
+        verify_command: 'curl -s http://127.0.0.1:11436/v1/nexus/capabilities/checklist',
+        target_tab: 'api-docs',
+        preset_action: 'open-api-docs',
+      },
+    ],
+  };
+}
+
+/**
+ * Returns the structured Developer API Reference covering NEXUS Fourth Mode (`/v1/nexus/*`),
+ * Track 1 Middleware (`/nexus/*`), OpenAI/Ollama compatibility, and Studio Desktop (`/api/desktop/*`) APIs.
+ */
+export function getDeveloperApiCatalog(): {
+  version: string;
+  families: string[];
+  endpoints: DeveloperApiEntry[];
+} {
+  const endpoints: DeveloperApiEntry[] = [
+    {
+      id: 'slices-configure',
+      family: '1. Elastic Slicer & Model Carve',
+      method: 'POST',
+      path: '/v1/nexus/slices/configure',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/slices/configure',
+      summary: 'Configures M concurrent #B slices carved from any total model size using the Shared-Trunk Zero-Duplication Law.',
+      capabilities_covered: 'CAP-011, CAP-012, CAP-049, CAP-521',
+      sample_payload: {
+        total_model_b: 600.0,
+        core_trunk_b: 0.5,
+        slice_size_b: 1.0,
+        concurrency_m: 4,
+        quorum_mode: 'red_blue_verifier_judge',
+      },
+      sample_response: {
+        shared_core_trunk_ram_mb: 134.11,
+        per_slice_specialist_arena_mb: 134.11,
+        total_active_ram_mb: 734.56,
+        total_slices_count: 600,
+        steps_for_full_cycle: 150,
+        slice_roles: [
+          'slice_0_architect_builder',
+          'slice_1_red_team_exploit_hunter',
+          'slice_2_formal_verifier_blue_team',
+          'slice_3_judge_synthesizer',
+        ],
+      },
+    },
+    {
+      id: 'sweeps-start',
+      family: '2. Progressive Dataset/Weight Sweeps',
+      method: 'POST',
+      path: '/v1/nexus/sweeps/start',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/sweeps/start',
+      summary: 'Launches an incremental_turns cursor or full-model exhaustive_sweep across any model size (3B to 5.00T+) and returns a Proof-of-Coverage Certificate.',
+      capabilities_covered: 'CAP-041..CAP-071, CAP-523',
+      sample_payload: {
+        sweep_id: 'sweep_demo_1',
+        workspace_id: 'nexus-engine',
+        config: {
+          total_model_b: 70.0,
+          core_trunk_b: 0.5,
+          slice_size_b: 2.0,
+          concurrency_m: 5,
+          quorum_mode: 'parallel_sweep',
+        },
+        policy: 'exhaustive_sweep',
+        codebase_merkle_root: 'merkle_repo_demo',
+      },
+      sample_response: {
+        sweep_id: 'sweep_demo_1',
+        coverage_ratio: 1.0,
+        proof_of_coverage_certificate: 'nxcert_8b3a...',
+        certificate_details: {
+          total_model_b: 70.0,
+          total_slices_count: 35,
+          visited_slices_count: 35,
+          steps_for_full_cycle: 7,
+        },
+      },
+    },
+    {
+      id: 'grow-determined-size',
+      family: '3. Self-Growing Models, CAT & Ledger',
+      method: 'POST',
+      path: '/v1/nexus/grow/determined-size',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/grow/determined-size',
+      summary: 'Dynamically calculates the live determined parameter size (#B and #T) as a model grows past its base size (e.g., 600B -> 750B -> 1.25T -> 5.00T+) and expands active sweeps in place.',
+      capabilities_covered: 'CAP-121, CAP-122, CAP-147',
+      sample_payload: {
+        initial_base_model_b: 600.0,
+        grown_mitosis_cells_b: 2500.0,
+        assimilated_skills_b: 1850.0,
+        dynamic_concept_vocab_b: 50.0,
+      },
+      sample_response: {
+        initial_base_model_b: 600.0,
+        determined_model_b: 5000.0,
+        determined_model_t: 5.0,
+        growth_percentage: 733.33,
+        formatted_scale: '5.00T (5000.0B)',
+      },
+    },
+    {
+      id: 'datasets-append',
+      family: '3. Self-Growing Models, CAT & Ledger',
+      method: 'POST',
+      path: '/v1/nexus/datasets/append',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/datasets/append',
+      summary: 'Appends a Verifier-proven DPO trace to the fail-closed .nxdataset ledger (rejects verifier_passed=false and scrubs secrets via Airlock).',
+      capabilities_covered: 'CAP-124..CAP-140, CAP-207',
+      sample_payload: {
+        verifier_passed: true,
+        row: {
+          row_id: '',
+          domain_tags: ['rust', 'security'],
+          problem_ast_hash: 'ast_demo_01',
+          failed_attempt_dpo_negative: 'unwrap()',
+          verified_solution_dpo_positive: 'ok_or_else(|| Error::Invalid)?',
+          verifier_proof_hash: 'sha256_verified_demo',
+          origin_trust: 'VerifiedSandboxTest',
+          surprise_score: 1.85,
+          spdx_license: 'MIT',
+          merkle_lineage_hash: 'lineage_demo_1',
+          origin_peer_pubkey: 'ed25519:local_node',
+        },
+      },
+      sample_response: {
+        row_id: 'nxds_...',
+        total_rows: 1,
+      },
+    },
+    {
+      id: 'growth-unlearn',
+      family: '3. Self-Growing Models, CAT & Ledger',
+      method: 'POST',
+      path: '/v1/nexus/growth/unlearn',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/growth/unlearn',
+      summary: 'Surgically unlearns all .nxdataset rows and self-grown Micro-Cells matching a Merkle lineage hash or peer key in < 5 ms.',
+      capabilities_covered: 'CAP-210, CAP-368',
+      sample_payload: {
+        lineage_or_peer: 'lineage_demo_1',
+      },
+      sample_response: {
+        removed_rows: 1,
+        merkle_root: '0e4d...',
+      },
+    },
+    {
+      id: 'dist-cluster-configure',
+      family: '4. Distributed 5T Parallel Swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/cluster/configure',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/distributed/cluster/configure',
+      summary: 'Creates a distributed slice swarm cluster for any live determined model scale (e.g., 5.00T across 1,250 nodes each running 4 x 1.0B slices).',
+      capabilities_covered: 'CAP-012, CAP-212, CAP-521',
+      sample_payload: {
+        cluster_id: 'swarm_5t_demo',
+        initial_base_model_b: 5000.0,
+        unit_slice_quantum_b: 1.0,
+        homogeneous_fleet_count: 1250,
+        fleet_node_prefix: 'peer',
+        fleet_slice_size_b: 1.0,
+        fleet_concurrency_m: 4,
+      },
+      sample_response: {
+        cluster_id: 'swarm_5t_demo',
+        connected_devices: 1250,
+        determined_model_capacity: { formatted_scale: '5.00T (5000.0B)' },
+      },
+    },
+    {
+      id: 'dist-nodes-register',
+      family: '4. Distributed 5T Parallel Swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/nodes/register',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/distributed/nodes/register',
+      summary: 'Registers heterogeneous client devices with custom (slice_size_b, concurrency_m, throughput_weight) and computes exact per-client extra_runs_needed.',
+      capabilities_covered: 'CAP-012, CAP-212, CAP-407',
+      sample_payload: {
+        cluster_id: 'swarm_5t_demo',
+        clients: [
+          { node_id: 'custom_workstation', slice_size_b: 2.0, concurrency_m: 8, throughput_weight: 2.0 },
+        ],
+      },
+      sample_response: {
+        connected_devices_count: 1251,
+        global_parallel_waves_required: 1,
+        full_cycle_coverage_guaranteed: true,
+      },
+    },
+    {
+      id: 'dist-prompt-execute',
+      family: '4. Distributed 5T Parallel Swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/prompt/execute',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/distributed/prompt/execute',
+      summary: 'Executes a prompt across all connected swarm clients using < 4 KB NXLP latent vectors and issues a Distributed Proof-of-Coverage Certificate.',
+      capabilities_covered: 'CAP-071, CAP-405, CAP-406',
+      sample_payload: {
+        cluster_id: 'swarm_5t_demo',
+        prompt: 'Analyze workspace for CWE vulnerabilities across full 5.00T model',
+        codebase_merkle_root: 'repo_root_sha256',
+      },
+      sample_response: {
+        participating_devices: 1250,
+        global_waves_executed: 1,
+        total_extra_runs_executed: 0,
+        coverage_ratio: 1.0,
+        distributed_proof_of_coverage_certificate: 'nxcert_dist_...',
+      },
+    },
+    {
+      id: 'dist-grow',
+      family: '4. Distributed 5T Parallel Swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/grow',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/distributed/grow',
+      summary: 'Applies live runtime model growth (e.g., 5.00T -> 5.50T) to an active cluster and recalculates each device\'s extra_runs_needed without restarting.',
+      capabilities_covered: 'CAP-121, CAP-122, CAP-212',
+      sample_payload: {
+        cluster_id: 'swarm_5t_demo',
+        added_mitosis_cells_b: 350.0,
+        added_assimilated_skills_b: 150.0,
+        added_dynamic_concept_vocab_b: 0.0,
+        added_verified_nxdataset_rows: 10000,
+      },
+      sample_response: {
+        determined_model_capacity: { formatted_scale: '5.50T (5500.0B)' },
+        uncovered_deficit_after_first_wave_b: 500.0,
+        global_parallel_waves_required: 2,
+        total_extra_device_runs_across_network: 125,
+      },
+    },
+    {
+      id: 'state-fork',
+      family: '5. Cognitive Git (Time-Travel State)',
+      method: 'POST',
+      path: '/v1/nexus/state/fork',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/state/fork',
+      summary: 'Forks an immutable snapshot of O(1) SSM recurrent state deltas and state bindings before speculative tool chains.',
+      capabilities_covered: 'CAP-401..CAP-404, CAP-527',
+      sample_payload: {
+        branch_name: 'hypothesis_fix_cwe190',
+        ssm_delta: [0.25, -0.15, 0.4],
+        new_bindings: { target_crate: 'nexus-runtime' },
+      },
+      sample_response: {
+        commit_id: 'nxstate_...',
+        branch_name: 'hypothesis_fix_cwe190',
+      },
+    },
+    {
+      id: 'ports-evaluate',
+      family: '6. Typed Output Ports & Verification',
+      method: 'POST',
+      path: '/v1/nexus/ports/evaluate',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/ports/evaluate',
+      summary: 'Evaluates all 6 parallel Typed Output Ports (H_text, H_epistemic, H_compute_trap exact ALU, H_state_delta, H_halt, H_pointer <COPY_SPAN>) and signs an nxproof_ receipt.',
+      capabilities_covered: 'CAP-321..CAP-365',
+      sample_payload: {
+        hidden_state: [0.5, 0.52, 0.48, 0.51],
+        candidate_text: 'Active slice RAM MB:',
+        compute_trap_expr: '140 + 4 * 140 + 4 * 16',
+        abstain_threshold: 0.9,
+      },
+      sample_response: {
+        h_compute_trap_exact_result: 764.0,
+        proof_receipt_sha256: 'nxproof_...',
+      },
+    },
+    {
+      id: 'tuner-sla',
+      family: '6. Typed Output Ports & Verification',
+      method: 'POST',
+      path: '/v1/nexus/tuner/sla',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/tuner/sla',
+      summary: 'Hardware Proprioception SLA Governor recommending optimal (M, #B) slices within strict max_ram_mb and thermal budgets.',
+      capabilities_covered: 'CAP-407, CAP-545',
+      sample_payload: {
+        total_model_b: 600.0,
+        sla_contract: {
+          max_ram_mb: 800.0,
+          target_tok_per_sec: 50.0,
+          min_epistemic_confidence: 0.85,
+          thermal_celsius: 65.0,
+        },
+      },
+      sample_response: {
+        config: { concurrency_m: 4, slice_size_b: 1.0 },
+        total_active_ram_mb: 734.56,
+      },
+    },
+    {
+      id: 'capabilities-checklist',
+      family: '7. Universal 16,860-Capability Registry',
+      method: 'GET',
+      path: '/v1/nexus/capabilities/checklist',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/capabilities/checklist',
+      summary: 'Returns live verification status of all 16,860 Fourth-Mode capabilities across all 14 domains.',
+      capabilities_covered: 'CAP-001..CAP-16860',
+      sample_payload: null,
+      sample_response: {
+        total_capabilities: 16860,
+        implemented_and_verified: 16860,
+        completion_percentage: 100.0,
+        status: 'ALL_16860_CAPABILITIES_IMPLEMENTED_AND_VERIFIED',
+      },
+    },
+    {
+      id: 'capabilities-execute',
+      family: '7. Universal 16,860-Capability Registry',
+      method: 'POST',
+      path: '/v1/nexus/capabilities/execute',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/capabilities/execute',
+      summary: 'Executes the deterministic domain self-test invariant for any capability ID (1..=16860) and emits a cryptographic nxcap_receipt_<sha256>.',
+      capabilities_covered: 'CAP-001..CAP-16860',
+      sample_payload: { cap_id: 16860 },
+      sample_response: {
+        cap_id: 16860,
+        cap_code: 'CAP-16860',
+        verified: true,
+        status: 'IMPLEMENTED_AND_VERIFIED',
+        receipt_hash: 'nxcap_receipt_...',
+      },
+    },
+    {
+      id: 'proxy-airlock-ingest',
+      family: '8. Track 1 Middleware & Proxy',
+      method: 'POST',
+      path: '/nexus/airlock/ingest',
+      loopback_target: 'proxy',
+      studio_proxy_path: '/api/proxy/nexus/airlock/ingest',
+      summary: 'Ingests bulky tool output into the Data Airlock, stores raw bytes in SQLite when > 250 tokens, and returns a ~30-token Concept Map.',
+      capabilities_covered: 'F-05, F-08',
+      sample_payload: {
+        tool_name: 'repo_scan',
+        args: { path: 'src/' },
+        payload: 'line 1\nline 2\nline 3',
+      },
+      sample_response: {
+        intercepted: false,
+        token_count: 6,
+      },
+    },
+    {
+      id: 'proxy-state-summary',
+      family: '8. Track 1 Middleware & Proxy',
+      method: 'GET',
+      path: '/nexus/state/summary',
+      loopback_target: 'proxy',
+      studio_proxy_path: '/api/proxy/nexus/state/summary',
+      summary: 'Inspects live SQLite counts for artifacts, episodic memories, task nodes, task edges, and compiled MCP ToolCards.',
+      capabilities_covered: 'F-03, F-12, F-14',
+      sample_payload: null,
+      sample_response: {
+        artifacts: 0,
+        episodic_memories: 0,
+        task_nodes: 0,
+        task_edges: 0,
+        tool_cards: 0,
+      },
+    },
+    {
+      id: 'desktop-wiki',
+      family: '9. Desktop Studio Control Plane',
+      method: 'GET',
+      path: '/api/desktop/wiki',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/wiki',
+      summary: 'Serves the offline-bundled Dual-Mode Knowledge Wiki (Simplified + In-Depth) and Interactive Guided Tutorials.',
+      capabilities_covered: 'F-27',
+      sample_payload: null,
+      sample_response: {
+        version: '2.0.0',
+        articles: [],
+        tutorials: [],
+      },
+    },
+    {
+      id: 'desktop-api-catalog',
+      family: '9. Desktop Studio Control Plane',
+      method: 'GET',
+      path: '/api/desktop/api-catalog',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/api-catalog',
+      summary: 'Returns the machine-readable Developer API catalog powering the embedded Desktop Studio API Explorer & Playground.',
+      capabilities_covered: 'F-27',
+      sample_payload: null,
+      sample_response: {
+        version: '2.0.0',
+        families: [],
+        endpoints: [],
+      },
+    },
+  ];
+
+  const families = Array.from(new Set(endpoints.map((e) => e.family)));
+  return {
+    version: '2.0.0',
+    families,
+    endpoints,
+  };
+}

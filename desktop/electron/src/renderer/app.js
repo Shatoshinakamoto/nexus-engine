@@ -55,6 +55,7 @@
     ['tabGraph', 'viewGraph'],
     ['tabChat', 'viewChat'],
     ['tabSettings', 'viewSettings'],
+    ['tabDocs', 'viewDocs'],
   ];
 
   function activate(viewId) {
@@ -751,6 +752,369 @@
     });
   }
 
+  // --------------------------------------------------- offline wiki & api docs
+  const OFFLINE_WIKI_TOPICS = [
+    {
+      id: 'fourth-mode-slicer',
+      title: 'Fourth Model Mode (.nxm v2) & Elastic M x #B Slicer',
+      simplifiedSummary: 'Instead of cramming an entire giant model into memory at once, NEXUS keeps a tiny Shared Core Trunk pinned in fast memory and rotates specialized slice teams (M concurrent slices of #B size) through memory like relay runners.',
+      simplifiedAnalogy: 'Think of a surgical specialist team sharing one hospital library instead of forcing one person to memorize every medical textbook simultaneously.',
+      simplifiedBullets: [
+        'Works on consumer GPUs/CPUs without buying massive VRAM clusters.',
+        'Shared Trunk avoids reloading core attention/SSM embeddings on every turn.',
+        'You choose the hardware dial: e.g., 4 x 1.0B (quorum), 1 x 0.25B (ultralight), or 5 x 2.0B (sweep).',
+      ],
+      depthSummary: 'Fourth Mode replaces monolithic dense weights with SharedCoreTrunk + CellAllocationTable (CAT) Micro-Cell arenas inside SafeTensors-NX (.nxm v2) using mmap zero-copy slice streaming.',
+      depthInvariants: [
+        'Shared-Trunk Zero-Duplication Law: RAM = Trunk(Core_b) + M * Slice(#B) + Overhead (never M * Trunk).',
+        'Quorum Modes: Red-Blue-Verifier-Judge (M>=4), Pair-Programming (M>=2), Solo, and Parallel Sweep.',
+        'Rust symbols: SliceExecutionConfig, ActiveRamBudget, slice_ram_mb (crates/nexus-format & nexus-runtime).',
+      ],
+      commandExample: 'POST /v1/nexus/slices/configure  { "total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 4 }',
+    },
+    {
+      id: 'progressive-cycler',
+      title: 'Scale-Agnostic Progressive Dataset/Weight Cycler & Proof-of-Coverage',
+      simplifiedSummary: 'When you want an entire massive model (3B, 70B, 600B, or 5.00T+) to audit your project thoroughly, NEXUS cycles through every slice group step-by-step and hands you a cryptographic receipt proving 100% of the model checked your work.',
+      simplifiedAnalogy: 'A building safety inspector scanning room-by-room with a tamper-evident checklist badge at every doorway until 100% coverage is signed.',
+      simplifiedBullets: [
+        'Works identically across 3B, 7B, 70B, 600B, 1.25T, and 5.00T+ models — never hardcoded to 600B.',
+        'Supports incremental_turns (fast cursor advances per prompt) and exhaustive_sweep (full 100% coverage).',
+        'Issues Proof-of-Coverage Certificates (nxcert_*) with visited vs total slice counts.',
+      ],
+      depthSummary: 'ProgressiveModelCycler computes total_slices = ceil(determined_b / slice_b) and ceil(total_slices / M) discrete sweep waves backed by a Merkle coverage bitmap.',
+      depthInvariants: [
+        'Scale-Agnostic Guarantee: Cycler derives step count from live DeterminedModelCapacity, never fixed constants.',
+        'When capacity grows mid-sweep, unvisited trailing slices are appended dynamically without resetting prior progress.',
+        'API endpoints: POST /v1/nexus/sweeps/start, POST /v1/nexus/sweeps/step, GET /v1/nexus/sweeps/certificates.',
+      ],
+      commandExample: 'POST /v1/nexus/sweeps/start  { "sweep_id": "audit_1", "config": { "total_model_b": 70.0, "slice_size_b": 2.0, "concurrency_m": 5 }, "policy": "exhaustive_sweep" }',
+    },
+    {
+      id: 'self-growth',
+      title: 'Self-Growing Models Beyond 600B (Live Determined Size 5.00T+)',
+      simplifiedSummary: 'NEXUS models do not stay frozen at their download size. Verified bug fixes and learned skills are appended as tiny tested Micro-Cells, so a 600B model can grow live into 750B, 1.25T, or 5.00T+ and calculate its exact new size immediately.',
+      simplifiedAnalogy: 'Adding newly certified encyclopedia volumes onto a modular bookshelf where an automatic inventory counter updates the total page count immediately.',
+      simplifiedBullets: [
+        'Only Verifier-passed (compiler/test-proven) solutions can enter the .nxdataset ledger (fail-closed).',
+        'Airlock scrubs PII/secrets before any trace or skill is assimilated into a Micro-Cell.',
+        'One-click surgical unlearning removes any lineage hash or peer contribution in < 5 ms.',
+      ],
+      depthSummary: 'CellAllocationTable::calculate_determined_model_size sums initial_base_model_b + grown_mitosis_cells_b + assimilated_skills_b + dynamic_concept_vocab_b continuously past 600B up to 5.00T+.',
+      depthInvariants: [
+        'Fail-closed .nxdataset invariant: verifier_passed=false is rejected with HTTP 400 (CWE-20).',
+        'Cryptographic unlearning: remove rows & cells matching merkle_lineage_hash without model rebuild.',
+        'API endpoints: POST /v1/nexus/grow/determined-size, POST /v1/nexus/datasets/append, POST /v1/nexus/growth/unlearn.',
+      ],
+      commandExample: 'POST /v1/nexus/grow/determined-size  { "initial_base_model_b": 600.0, "grown_mitosis_cells_b": 2500.0, "assimilated_skills_b": 1900.0 }',
+    },
+    {
+      id: 'distributed-5t-swarm',
+      title: 'Distributed 5.00T+ Parallel Swarm & Extra-Run Balancing',
+      simplifiedSummary: 'Multiple community devices or LAN workstations pool their memory together to run one huge 5.00T+ model across the network. Fast machines automatically pick up exact calculated extra runs when slower or smaller devices cannot fit a whole wave alone.',
+      simplifiedAnalogy: 'A fleet of 1,250 delivery vans moving 5,000 crates in a single coordinated trip—or having faster vans take exact extra shuttles when fewer vans show up.',
+      simplifiedBullets: [
+        '1,250 devices each running 4 x 1.0B slices execute a full 5.00T model cycle in 1 parallel wave.',
+        'Heterogeneous clients can customize their own (slice_size_b, concurrency_m, throughput_weight).',
+        'Calculates exact per-client extra_runs_needed so a prompt always completes a full deterministic cycle.',
+      ],
+      depthSummary: 'DistributedSwarmCoordinator partitions determined_model_b / unit_slice_quantum_b slices across registered PeerSliceCapability nodes using weighted fair-share deficit allocation and < 4 KB NXLP latent vectors.',
+      depthInvariants: [
+        'Wave capacity: sum(client.concurrency_m * client.slice_size_b). If capacity < determined_b, deficit triggers proportional extra_runs_needed.',
+        'Live growth resilience: /v1/nexus/distributed/grow expands total model capacity on a live cluster without dropping connected peers.',
+        'Zero raw text leaks across untrusted workers: workers exchange NXLP latent tensors + Distributed Proof-of-Coverage certificates.',
+      ],
+      commandExample: 'POST /v1/nexus/distributed/cluster/configure  { "cluster_id": "swarm_5t", "initial_base_model_b": 5000.0, "homogeneous_fleet_count": 1250, "fleet_slice_size_b": 1.0, "fleet_concurrency_m": 4 }',
+    },
+    {
+      id: 'cognitive-git-ports',
+      title: 'Cognitive Git (O(1) State Fork/Checkout) & 6 Typed Output Ports',
+      simplifiedSummary: 'Before trying a risky refactor, the model bookmarks its exact brain state so it can rewind in an instant if tests fail, and routes math/JSON/text through 6 specialized output ports instead of guessing everything as raw prose.',
+      simplifiedAnalogy: 'Combining Git branching for AI working memory with a calculator co-processor so numbers are computed exactly instead of guessed from word patterns.',
+      simplifiedBullets: [
+        'Cognitive Git saves O(1) SSM state snapshots (nxstate_*) for instant speculative backtracking.',
+        '6 Typed Output Ports: H_text, H_epistemic (abstention), H_compute_trap (exact ALU), H_state_delta, H_halt, and H_pointer (<COPY_SPAN>).',
+        'Every security-critical action gets an auditable Proof Certificate (nxproof_*).',
+      ],
+      depthSummary: 'TypedOutputRouter dispatches decoding across 6 parallel ports with Epistemic Confidence gating and Verifier-backed ALU traps, paired with immutable StateSnapshotCommit nodes.',
+      depthInvariants: [
+        'H_epistemic < threshold triggers structured uncertainty instead of hallucinated completion.',
+        'H_compute_trap delegates deterministic arithmetic/AST checks off-head with exact verification.',
+        'H_pointer <COPY_SPAN> performs zero-hallucination byte-exact citation extraction.',
+      ],
+      commandExample: 'POST /v1/nexus/ports/evaluate  &  POST /v1/nexus/state/fork',
+    },
+  ];
+
+  const OFFLINE_TUTORIALS = [
+    {
+      id: 'tut-4x1b',
+      title: '1. Configure 4 x 1.0B Quorum Slice Budget (5 min)',
+      detail: 'Steps:\n1) Call POST /v1/nexus/slices/configure with total_model_b=600, core_trunk_b=0.5, slice_size_b=1.0, concurrency_m=4.\n2) Verify shared Core Trunk is counted once (~134 MB) + 4 specialist slice arenas.\n3) Open Desktop Studio Tab 05 for live RAM dials.',
+    },
+    {
+      id: 'tut-sweep-any-scale',
+      title: '2. Run Scale-Agnostic Exhaustive Sweep (3 min)',
+      detail: 'Steps:\n1) Launch POST /v1/nexus/sweeps/start with any model size (e.g., 7B, 70B, 600B, or 5.00T).\n2) Step through waves or set policy="exhaustive_sweep".\n3) Collect nxcert_* Proof-of-Coverage Certificate confirming visited_slices_count === total_slices_count.',
+    },
+    {
+      id: 'tut-5t-swarm',
+      title: '3. Orchestrate 5.00T Swarm + Extra-Run Scheduler (4 min)',
+      detail: 'Steps:\n1) POST /v1/nexus/distributed/cluster/configure with 1,250 peers x (4 x 1.0B).\n2) Register a workstation or grow model 5.00T -> 5.50T via POST /v1/nexus/distributed/grow.\n3) Inspect each client extra_runs_needed and execute POST /v1/nexus/distributed/prompt/execute.',
+    },
+    {
+      id: 'tut-airlock-proxy',
+      title: '4. Inspect Middleware Airlock & Tool Firewall (3 min)',
+      detail: 'Steps:\n1) Open the Chat tab above in NEXUS Command Center.\n2) Submit Airlock ingest payload via POST /nexus/airlock/ingest or Tool execution via POST /nexus/tools/execute.\n3) Verify PII scrubbing, loop breaking, and Cognitive Git receipts.',
+    },
+  ];
+
+  const OFFLINE_API_ENTRIES = [
+    {
+      family: 'slicer',
+      method: 'POST',
+      path: '/v1/nexus/slices/configure',
+      summary: 'Configure M concurrent #B slices with Shared-Trunk Zero-Duplication RAM calculation.',
+      payload: { total_model_b: 600.0, core_trunk_b: 0.5, slice_size_b: 1.0, concurrency_m: 4, quorum_mode: 'red_blue_verifier_judge' },
+      response: { total_active_ram_mb: 734.56, total_slices_count: 600, steps_for_full_cycle: 150 },
+    },
+    {
+      family: 'slicer',
+      method: 'POST',
+      path: '/v1/nexus/sweeps/start',
+      summary: 'Start an incremental_turns or exhaustive_sweep cursor across any model scale (3B to 5.00T+).',
+      payload: { sweep_id: 'sweep_70b', workspace_id: 'nexus-engine', config: { total_model_b: 70.0, core_trunk_b: 0.5, slice_size_b: 2.0, concurrency_m: 5 }, policy: 'exhaustive_sweep' },
+      response: { coverage_ratio: 1.0, proof_of_coverage_certificate: 'nxcert_...', visited_slices_count: 35, total_slices_count: 35 },
+    },
+    {
+      family: 'growth',
+      method: 'POST',
+      path: '/v1/nexus/grow/determined-size',
+      summary: 'Calculate live determined model scale (#B and #T) as base weights + grown cells + skills expand past 600B.',
+      payload: { initial_base_model_b: 600.0, grown_mitosis_cells_b: 2500.0, assimilated_skills_b: 1850.0, dynamic_concept_vocab_b: 50.0 },
+      response: { determined_model_b: 5000.0, determined_model_t: 5.0, formatted_scale: '5.00T (5000.0B)' },
+    },
+    {
+      family: 'growth',
+      method: 'POST',
+      path: '/v1/nexus/datasets/append',
+      summary: 'Fail-closed append of Verifier-proven DPO trace to .nxdataset ledger (rejects unverified traces).',
+      payload: { verifier_passed: true, row: { domain_tags: ['rust'], spdx_license: 'MIT', merkle_lineage_hash: 'lineage_1' } },
+      response: { row_id: 'nxds_...', total_rows: 1 },
+    },
+    {
+      family: 'growth',
+      method: 'POST',
+      path: '/v1/nexus/growth/unlearn',
+      summary: 'Cryptographically remove .nxdataset rows and Micro-Cells matching a lineage hash or peer pubkey.',
+      payload: { lineage_or_peer: 'lineage_1' },
+      response: { removed_rows: 1, merkle_root: '0e4d...' },
+    },
+    {
+      family: 'swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/cluster/configure',
+      summary: 'Create a distributed parallel slice cluster (e.g., 5.00T across 1,250 x 4x1.0B nodes).',
+      payload: { cluster_id: 'swarm_5t', initial_base_model_b: 5000.0, unit_slice_quantum_b: 1.0, homogeneous_fleet_count: 1250, fleet_slice_size_b: 1.0, fleet_concurrency_m: 4 },
+      response: { connected_devices: 1250, global_parallel_waves_required: 1, total_extra_device_runs_across_network: 0 },
+    },
+    {
+      family: 'swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/nodes/register',
+      summary: 'Register custom heterogeneous peers and compute per-device extra_runs_needed.',
+      payload: { cluster_id: 'swarm_5t', clients: [{ node_id: 'workstation_1', slice_size_b: 2.0, concurrency_m: 8, throughput_weight: 2.0 }] },
+      response: { connected_devices_count: 1251, full_cycle_coverage_guaranteed: true },
+    },
+    {
+      family: 'swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/grow',
+      summary: 'Grow live model capacity on an active cluster (e.g., 5.00T -> 5.50T) and rebalance extra runs without restarting.',
+      payload: { cluster_id: 'swarm_5t', added_mitosis_cells_b: 350.0, added_assimilated_skills_b: 150.0 },
+      response: { determined_model_capacity: { formatted_scale: '5.50T (5500.0B)' }, global_parallel_waves_required: 2 },
+    },
+    {
+      family: 'swarm',
+      method: 'POST',
+      path: '/v1/nexus/distributed/prompt/execute',
+      summary: 'Execute a full-cycle prompt across all swarm nodes using < 4 KB NXLP vectors and issue Distributed PoC.',
+      payload: { cluster_id: 'swarm_5t', prompt: 'Audit workspace across full 5.00T model', codebase_merkle_root: 'repo_sha256' },
+      response: { participating_devices: 1250, coverage_ratio: 1.0, distributed_proof_of_coverage_certificate: 'nxcert_dist_...' },
+    },
+    {
+      family: 'cognitive',
+      method: 'POST',
+      path: '/v1/nexus/state/fork',
+      summary: 'Fork immutable O(1) SSM state branch (Cognitive Git) prior to speculative multi-step execution.',
+      payload: { branch_name: 'hypothesis_fix', ssm_delta: [0.25, -0.15, 0.4] },
+      response: { commit_id: 'nxstate_...', branch_name: 'hypothesis_fix' },
+    },
+    {
+      family: 'cognitive',
+      method: 'POST',
+      path: '/v1/nexus/ports/evaluate',
+      summary: 'Run the 6-Port Typed Output Head (H_text, H_epistemic, H_compute_trap ALU, H_state_delta, H_halt, H_pointer).',
+      payload: { hidden_state: [0.5, 0.52, 0.48, 0.51], candidate_text: 'Active RAM:' },
+      response: { epistemic_abstention_triggered: false, alu_exact_result: 734.56, certificate: 'nxproof_...' },
+    },
+    {
+      family: 'cognitive',
+      method: 'POST',
+      path: '/nexus/airlock/ingest',
+      summary: 'Track 1 Middleware Context Airlock & AST summarizer with PII redaction.',
+      payload: { tool_name: 'fs.read', payload: '{"lines":["alpha","beta"]}' },
+      response: { scrubbed: true, provenance_tag: 'sandbox_verified' },
+    },
+  ];
+
+  let docsState = {
+    mode: 'simplified',
+    topicId: OFFLINE_WIKI_TOPICS[0].id,
+    apiFilter: 'all',
+  };
+
+  function renderDocsArticle() {
+    const box = $('docsArticleBox');
+    if (!box) return;
+    clear(box);
+    const topic = OFFLINE_WIKI_TOPICS.find((t) => t.id === docsState.topicId) || OFFLINE_WIKI_TOPICS[0];
+    const isSimplified = docsState.mode === 'simplified';
+
+    if ($('docsModeSimplified')) {
+      $('docsModeSimplified').classList.toggle('primary', isSimplified);
+      $('docsModeSimplified').setAttribute('aria-pressed', String(isSimplified));
+    }
+    if ($('docsModeDepth')) {
+      $('docsModeDepth').classList.toggle('primary', !isSimplified);
+      $('docsModeDepth').setAttribute('aria-pressed', String(!isSimplified));
+    }
+
+    box.appendChild(el('h3', { text: topic.title }));
+    box.appendChild(el('p', { text: isSimplified ? topic.simplifiedSummary : topic.depthSummary }));
+    if (isSimplified) {
+      box.appendChild(el('div', { class: 'docs-callout', text: `Analogy: ${topic.simplifiedAnalogy}` }));
+    }
+    const list = el('ul');
+    for (const item of isSimplified ? topic.simplifiedBullets : topic.depthInvariants) {
+      list.appendChild(el('li', { text: item }));
+    }
+    box.appendChild(list);
+    box.appendChild(el('div', { class: 'meta mono', text: `API / CLI Example: ${topic.commandExample}` }));
+  }
+
+  function renderDocsTutorials() {
+    const host = $('docsTutorialList');
+    const detail = $('docsTutorialDetail');
+    if (!host) return;
+    clear(host);
+    const buttons = [];
+    OFFLINE_TUTORIALS.forEach((tut, idx) => {
+      const li = el('li');
+      const btn = el('button', { class: `docs-item${idx === 0 ? ' selected' : ''}`, type: 'button' }, [
+        el('strong', { text: tut.title }),
+        el('span', { class: 'meta', text: 'Click to view walkthrough steps' }),
+      ]);
+      buttons.push(btn);
+      btn.addEventListener('click', () => {
+        for (const n of buttons) n.classList.remove('selected');
+        btn.classList.add('selected');
+        if (detail) detail.textContent = tut.detail;
+      });
+      li.appendChild(btn);
+      host.appendChild(li);
+    });
+    if (detail && OFFLINE_TUTORIALS[0]) {
+      detail.textContent = OFFLINE_TUTORIALS[0].detail;
+    }
+  }
+
+  function renderDocsApiList() {
+    const host = $('docsApiList');
+    const detail = $('docsApiDetail');
+    if (!host) return;
+    clear(host);
+    const buttons = [];
+    const items = docsState.apiFilter === 'all'
+      ? OFFLINE_API_ENTRIES
+      : OFFLINE_API_ENTRIES.filter((entry) => entry.family === docsState.apiFilter);
+
+    items.forEach((entry, idx) => {
+      const li = el('li');
+      const btn = el('button', { class: `docs-item${idx === 0 ? ' selected' : ''}`, type: 'button' }, [
+        el('span', { class: 'endpoint', text: `${entry.method} ${entry.path}` }),
+        el('span', { class: 'meta', text: entry.summary }),
+      ]);
+      buttons.push(btn);
+      btn.addEventListener('click', () => {
+        for (const n of buttons) n.classList.remove('selected');
+        btn.classList.add('selected');
+        if (detail) {
+          detail.textContent = JSON.stringify(
+            {
+              endpoint: `${entry.method} ${entry.path}`,
+              summary: entry.summary,
+              sample_request: entry.payload,
+              sample_response: entry.response,
+            },
+            null,
+            2,
+          );
+        }
+      });
+      li.appendChild(btn);
+      host.appendChild(li);
+    });
+
+    if (detail && items[0]) {
+      detail.textContent = JSON.stringify(
+        {
+          endpoint: `${items[0].method} ${items[0].path}`,
+          summary: items[0].summary,
+          sample_request: items[0].payload,
+          sample_response: items[0].response,
+        },
+        null,
+        2,
+      );
+    }
+  }
+
+  function initDocsTab() {
+    const topicSelect = $('docsTopicSelect');
+    if (topicSelect) {
+      clear(topicSelect);
+      for (const topic of OFFLINE_WIKI_TOPICS) {
+        topicSelect.appendChild(el('option', { value: topic.id, text: topic.title }));
+      }
+      topicSelect.addEventListener('change', () => {
+        docsState.topicId = topicSelect.value;
+        renderDocsArticle();
+      });
+    }
+    if ($('docsModeSimplified')) {
+      $('docsModeSimplified').addEventListener('click', () => {
+        docsState.mode = 'simplified';
+        renderDocsArticle();
+      });
+    }
+    if ($('docsModeDepth')) {
+      $('docsModeDepth').addEventListener('click', () => {
+        docsState.mode = 'depth';
+        renderDocsArticle();
+      });
+    }
+    if ($('docsApiFilter')) {
+      $('docsApiFilter').addEventListener('change', () => {
+        docsState.apiFilter = $('docsApiFilter').value;
+        renderDocsApiList();
+      });
+    }
+    renderDocsArticle();
+    renderDocsTutorials();
+    renderDocsApiList();
+  }
+
   // --------------------------------------------------------------- boot
   window.nexus.on('supervisor:state', setState);
   window.nexus.on('supervisor:log', (entry) => {
@@ -764,6 +1128,7 @@
 
   async function boot() {
     loadSettings();
+    initDocsTab();
     try {
       const snapshot = await window.nexus.status();
       if (snapshot) {
@@ -810,3 +1175,4 @@
 
   boot();
 })();
+

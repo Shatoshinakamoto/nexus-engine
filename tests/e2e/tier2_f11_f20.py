@@ -1176,7 +1176,7 @@ def test_t2_f20_03_static_scan_no_hardcoded_secrets(ctx: E2ETestContext) -> None
     "T2-F20-04",
     tier=2,
     features=["F-20"],
-    description="Verify zero broken relative markdown links and zero unindexed orphan pages in docs/",
+    description="Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)",
 )
 def test_t2_f20_04_docs_relative_links_and_index_completeness(ctx: E2ETestContext) -> None:
     docs_root = ctx.repo_root / "docs"

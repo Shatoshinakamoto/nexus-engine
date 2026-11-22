@@ -10,36 +10,36 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | Feature | Scope | Milestone | Primary doc | Automated tests | Refs |
 |---|---|---|---|---|---|
 | F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/RELEASE-VALIDATION.md` | `tests/e2e/run_e2e.py` | 9 |
-| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 planned extension | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 17 |
-| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 13 |
-| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
-| F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 12 |
+| F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 planned extension | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 15 |
+| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
+| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 15 |
+| F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 14 |
 | F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 10 |
 | F-07 | Built-In Virtual Tool: `capability.find` (`crates/nexus-packer` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 9 |
-| F-08 | Built-In Virtual Tool: `artifact.query` (`crates/nexus-airlock` & `crates/nexus-packer`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/tier1_f01_f10.py` | 14 |
+| F-08 | Built-In Virtual Tool: `artifact.query` (`crates/nexus-airlock` & `crates/nexus-packer`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/tier1_f01_f10.py` | 16 |
 | F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 11 |
 | F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 11 |
 | F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | M4 | `docs/features/mcp-gateway.md` | `tests/e2e/tier1_f11_f20.py` | 25 |
-| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
-| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 11 |
-| F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
+| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f11_f20.py` | 15 |
+| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 9 |
+| F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 14 |
 | F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 8 |
-| F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/nexus-cli.md` | `tests/e2e/tier1_f11_f20.py` | 21 |
+| F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/nexus-cli.md` | `tests/e2e/tier1_f11_f20.py` | 20 |
 | F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/nexus-ir.md` | `tests/e2e/harness.py` | 8 |
 | F-18 | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`research/weight-compiler`) | W_{ij} | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 6 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 6 |
-| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/RELEASE-VALIDATION.md` | `tests/e2e/run_e2e.py` | 11 |
-| F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 5 |
+| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md` | `tests/e2e/run_e2e.py` | 12 |
+| F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 6 |
 | F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs/README.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 4 |
-| F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs/features/nexus-runtime.md` | `crates/nexus-runtime/tests/runtime_integration.rs` | 4 |
-| F-24 | Live Ollama Middleware Parity & Vision/Multimodal Efficiency (`crates/nexus-proxy`, `crates/nexus-airlock`, `crates/nexus-packer`) | M7 (PLANNED) | `docs/features/nexus-proxy.md` | `planned; no test yet` | 1 |
-| F-25 | SQLite Read/Write Efficiency & MCP Gateway Bridge (`crates/nexus-store`, `crates/nexus-airlock`, `crates/nexus-proxy`, `packages/mcp-gateway`) | M7 (PLANNED) | `docs/features/mcp-gateway.md` | `planned; no test yet` | 1 |
-| F-26 | Reproducible, Viewable Comparative Benchmarks (`benchmarks/baseline-runner`, `packages/nexus-cli`, `package.json`) | M8 (PLANNED) | `docs/features/baseline-runner.md` | `planned; no test yet` | 1 |
-| F-27 | NexusEngineLLM Desktop Application Foundation (`packages/nexus-desktop`) | M8 (IN_PROGRESS) | `docs/features/desktop-app.md` | `packages/nexus-desktop/tests/nexus-desktop.test.ts` | 11 |
-| F-28 | In-Depth Roadmap Status, Local PC Runbook & Living Docs Sync (`docs/ROADMAP_STATUS.md`, `docs/`) | M8 (PLANNED) | `docs/README.md` | `planned; no test yet` | 2 |
-| F-29 | Electron Desktop Command Center (`desktop/electron`) | M8 (Electron shell complete; unified desktop milestone integration pending) | `docs/features/desktop-app.md` | `desktop/electron/test/proxy-client.test.js` | 11 |
-| F-30 | Local Model Discovery & Source Catalog (`desktop/electron/src/lib/model-registry.js`, `catalog.js`) | M8 | `docs/features/desktop-app.md` | `desktop/electron/test/model-registry.test.js` | 8 |
-| F-31 | Swarm Topology Editor (`desktop/electron/src/lib/graph.js`, `graph-session.js`) | M8 | `docs/features/desktop-app.md` | `desktop/electron/test/graph.test.js` | 9 |
+| F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs/features/nexus-runtime.md` | `crates/nexus-runtime/tests/runtime_integration.rs` | 6 |
+| F-24 | Live Ollama Middleware Parity & Vision/Multimodal Efficiency (`crates/nexus-proxy`, `crates/nexus-airlock`, `crates/nexus-packer`) | M7 (DONE — Fixture/E2E Verified) | `docs/features/nexus-proxy.md` | `tests/e2e/tier4_scenarios.py` | 4 |
+| F-25 | SQLite Read/Write Efficiency & MCP Gateway Bridge (`crates/nexus-store`, `crates/nexus-airlock`, `crates/nexus-proxy`, `packages/mcp-gateway`) | M7 (DONE) | `docs/features/mcp-gateway.md` | `packages/mcp-gateway/tests/mcp-gateway.test.ts` | 5 |
+| F-26 | Reproducible, Viewable Comparative Benchmarks (`benchmarks/baseline-runner`, `packages/nexus-cli`, `package.json`, `scripts/benchmark-http.py`) | M8 (Fixture-Verified; N9 hardware runs pending) | `docs/features/baseline-runner.md` | `benchmarks/baseline-runner/tests/baseline-runner.test.ts` | 3 |
+| F-27 | NexusEngineLLM Desktop Application Foundation (`packages/nexus-desktop`) | M8 (Core UI & Tests DONE; Tauri packaging pending) | `docs/features/desktop-app.md` | `packages/nexus-desktop/tests/nexus-desktop.test.ts` | 19 |
+| F-28 | In-Depth Roadmap Status, Local PC Runbook & Living Docs Sync (`docs/ROADMAP_STATUS.md`, `docs/`) | M8 (DONE) | `docs/README.md` | `tests/e2e/tier2_f11_f20.py` | 3 |
+| F-29 | Electron Desktop Command Center (`desktop/electron`) | M8 (Electron shell complete; packaged installers & real-display GTK launch pending) | `docs/features/desktop-app.md` | `desktop/electron/test/ipc-guard.test.js` | 12 |
+| F-30 | Local Model Discovery & Source Catalog (`desktop/electron/src/lib/model-registry.js`, `catalog.js`) | M8 | `docs/features/desktop-app.md` | `desktop/electron/test/catalog.test.js` | 9 |
+| F-31 | Swarm Topology Editor (`desktop/electron/src/lib/graph.js`, `graph-session.js`) | M8 | `docs/features/desktop-app.md` | `desktop/electron/test/graph-session.test.js` | 11 |
 
 **Features tracked:** 31 · **HTTP routes:** 9 · **CLI commands:** 9
 
@@ -73,4 +73,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope covered** — 31 features with docs and tests, 9 routes and 9 CLI commands documented.
+**Every scope documented** — 31 features; implemented scopes have test references, planned scopes are labeled, 9 routes and 9 CLI commands documented.

@@ -236,13 +236,18 @@ try {
   assert.equal(existsSync(markerPath), false, 'default-denied workflow reached the MCP fixture');
   results.push({ name: 'caller_approval_cannot_authorize_destructive_workflow_step', status: 'passed' });
 
-  // Nested enum/range checks are enforced by the Gateway even though the Rust
-  // proxy's own verifier does not implement the full schema. No write may occur.
-  const invalidWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+  // Nested $ref/enum/range checks are caught early by the Rust Verifier (422), and
+  // RE2 regex `pattern` constraints are enforced by the Gateway (502). No write may occur.
+  const nestedInvalidWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
     session_id: 'bridge-invalid-args', tool_name: 'fixture:write_large',
     args: { id: 'schema-invalid', options: { mode: 'unsafe', limit: 30 } },
   });
-  assert.equal(invalidWrite.status, 502);
+  assert.equal(nestedInvalidWrite.status, 422);
+  const patternInvalidWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
+    session_id: 'bridge-invalid-pattern', tool_name: 'fixture:write_large',
+    args: { id: 'UPPERCASE_INVALID' },
+  });
+  assert.equal(patternInvalidWrite.status, 502);
   assert.equal(existsSync(writeMarkerPath), false);
   results.push({ name: 'gateway_rejects_nested_invalid_args_before_side_effect', status: 'passed' });
 
