@@ -251,13 +251,105 @@ pub struct SweepCheckpoint {
     pub findings_merkle_root: String,
 }
 
+/// Live calculated parameter and cognitive capacity of a self-growing model (`CAP-121`, `CAP-147`).
+/// Because `SafeTensors-NX` and `.nxm` v2 models grow as they train (via `CAT` Expert Mitosis,
+/// Teacher-Student Assimilation, `.nxskill` Mesh Imports, Dynamic Concept Slots, and `.nxdataset`
+/// continual learning), a `600B` model does **not** stop at `600B`—it can dynamically grow to
+/// `650B`, `850B`, `1.25T` (`1,250B`), `5T` (`5,000B`), `10T+` (`10,000B+`), and beyond while
+/// dynamically recalculating its actual determined model size and slice count!
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeterminedModelCapacity {
+    /// Initial base model size in billions of parameters at Generation 0 (e.g., `7.0`, `70.0`, `600.0`).
+    pub initial_base_model_b: f64,
+    /// Additional parameters grown via `CAT` Surprise-Driven Expert Mitosis (`CAP-122`) in billions.
+    pub grown_mitosis_cells_b: f64,
+    /// Additional parameters assimilated from teacher models or `.nxskill` mesh capsules in billions.
+    pub assimilated_skills_b: f64,
+    /// Additional parameters added via `Tokenizer-NX` `0x8000_0000+` Dynamic Concept Slots in billions.
+    pub dynamic_concept_vocab_b: f64,
+    /// Exact total determined weight parameters across trunk + all active cells + dynamic concepts.
+    pub total_determined_parameters: u128,
+    /// Actual determined model weight size in billions (`#B`, e.g., `645.50`, `1250.00`, `5000.00`).
+    pub determined_model_b: f64,
+    /// Actual determined model weight size in trillions (`#T`, e.g., `0.6455`, `1.25`, `5.00`).
+    pub determined_model_t: f64,
+    /// Equivalent knowledge capacity contributed by verified `.nxdataset` rows & Spatial Engram triples in billions.
+    pub effective_dataset_knowledge_b: f64,
+    /// Combined weight + `.nxdataset` cognitive capacity in billions.
+    pub combined_cognitive_capacity_b: f64,
+    /// Net parameter growth delta in billions (`determined_model_b - initial_base_model_b`).
+    pub growth_delta_b: f64,
+    /// Percentage growth over initial base model size.
+    pub growth_percentage: f64,
+    /// Human-readable scale string (automatically formats as `"645.50B"`, `"1.25T (1250.0B)"`, `"5.00T (5000.0B)"`).
+    pub formatted_scale: String,
+}
+
+/// Calculates the **actual determined model size** (`#B` and `#T`) of a self-growing model
+/// from its initial base capacity, self-grown `CAT` Mitosis cells, assimilated `.nxskill` capsules,
+/// Dynamic Concept Slots, and verified `.nxdataset` knowledge rows (`CAP-121`, `CAP-147`).
+pub fn calculate_determined_model_capacity(
+    initial_base_model_b: f64,
+    grown_mitosis_cells_b: f64,
+    assimilated_skills_b: f64,
+    dynamic_concept_vocab_b: f64,
+    verified_nxdataset_rows: usize,
+) -> Result<DeterminedModelCapacity> {
+    if !initial_base_model_b.is_finite()
+        || !grown_mitosis_cells_b.is_finite()
+        || !assimilated_skills_b.is_finite()
+        || !dynamic_concept_vocab_b.is_finite()
+        || initial_base_model_b <= 0.0
+        || grown_mitosis_cells_b < 0.0
+        || assimilated_skills_b < 0.0
+        || dynamic_concept_vocab_b < 0.0
+    {
+        return Err(RuntimeError::InvalidInput(
+            "Invalid model capacity components: base must be > 0 and growth deltas >= 0".into(),
+        ));
+    }
+
+    let growth_delta_b = grown_mitosis_cells_b + assimilated_skills_b + dynamic_concept_vocab_b;
+    let determined_model_b = initial_base_model_b + growth_delta_b;
+    let determined_model_t = determined_model_b / 1_000.0;
+    let total_determined_parameters = (determined_model_b * 1_000_000_000.0).round() as u128;
+
+    // Each verified .nxdataset / Spatial Engram row contributes equivalent factual/procedural capacity
+    let effective_dataset_knowledge_b = (verified_nxdataset_rows as f64) * 0.000_1;
+    let combined_cognitive_capacity_b = determined_model_b + effective_dataset_knowledge_b;
+    let growth_percentage = (growth_delta_b / initial_base_model_b) * 100.0;
+
+    let formatted_scale = if determined_model_b >= 1_000.0 {
+        format!("{determined_model_t:.2}T ({determined_model_b:.1}B)")
+    } else {
+        format!("{determined_model_b:.2}B")
+    };
+
+    Ok(DeterminedModelCapacity {
+        initial_base_model_b,
+        grown_mitosis_cells_b,
+        assimilated_skills_b,
+        dynamic_concept_vocab_b,
+        total_determined_parameters,
+        determined_model_b,
+        determined_model_t,
+        effective_dataset_knowledge_b,
+        combined_cognitive_capacity_b,
+        growth_delta_b,
+        growth_percentage,
+        formatted_scale,
+    })
+}
+
 /// Universal Stateful Progressive Dataset/Weight Cycler (`CAP-041`–`CAP-071`) managing
 /// turn-over-turn climbing and exhaustive full-model sweeps across **any** model size
-/// $P_{\text{total}}$ (`1B`, `3B`, `7B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`, `1T+`).
+/// $P_{\text{total}}$ (`1B`, `3B`, `7B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`,
+/// and self-growing models that expand beyond `600B` to `800B`, `1.2T`, `5T`, `10T+`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProgressiveModelCycler {
     pub sweep_id: String,
     pub workspace_id: String,
+    pub initial_base_model_b: f64,
     pub allocation: SliceSwarmAllocation,
     pub policy: CyclePolicy,
     pub cursor_position: usize,
@@ -279,11 +371,13 @@ impl ProgressiveModelCycler {
         config: SliceSwarmConfig,
         policy: CyclePolicy,
     ) -> Result<Self> {
+        let initial_base_model_b = config.total_model_b;
         let allocation = config.compute_allocation()?;
         let n = allocation.total_slices_count;
         Ok(Self {
             sweep_id: sweep_id.into(),
             workspace_id: workspace_id.into(),
+            initial_base_model_b,
             allocation,
             policy,
             cursor_position: 0,
@@ -291,6 +385,45 @@ impl ProgressiveModelCycler {
             ssm_recurrent_state_h: vec![0.0f32; 64],
             findings: Vec::new(),
         })
+    }
+
+    /// Dynamically grows the model as it self-trains or assimilates new `Micro-Cells` (`CAP-121`, `CAP-122`),
+    /// recalculating its **actual determined model size** (`#B` / `#T` — e.g., growing a `600B` model
+    /// to `750B`, `1.25T`, or `5.0T`) and expanding `allocation.total_slices_count` and `visited_bitmap`
+    /// in place while preserving 100% of already-visited slice coverage and keeping active RAM constant!
+    pub fn apply_live_model_growth(
+        &mut self,
+        grown_mitosis_cells_b: f64,
+        assimilated_skills_b: f64,
+        dynamic_concept_vocab_b: f64,
+        verified_nxdataset_rows: usize,
+    ) -> Result<DeterminedModelCapacity> {
+        let current_b = self.allocation.config.total_model_b;
+        let added_b = grown_mitosis_cells_b + assimilated_skills_b + dynamic_concept_vocab_b;
+        if !added_b.is_finite() || added_b < 0.0 {
+            return Err(RuntimeError::InvalidInput(
+                "Live model growth delta must be finite and non-negative".into(),
+            ));
+        }
+
+        let new_total_b = current_b + added_b;
+        let mut updated_cfg = self.allocation.config.clone();
+        updated_cfg.total_model_b = new_total_b;
+        let new_alloc = updated_cfg.compute_allocation()?;
+
+        if new_alloc.total_slices_count > self.visited_bitmap.len() {
+            self.visited_bitmap.resize(new_alloc.total_slices_count, false);
+        }
+        self.allocation = new_alloc;
+
+        let net_growth_over_initial = (new_total_b - self.initial_base_model_b).max(0.0);
+        calculate_determined_model_capacity(
+            self.initial_base_model_b,
+            net_growth_over_initial,
+            0.0,
+            0.0,
+            verified_nxdataset_rows,
+        )
     }
 
     /// Advances the sweep cursor by one step (mounting $M$ `#B` slices out of $N_{\text{slices}}$),
@@ -1309,6 +1442,56 @@ mod tests {
             assert_eq!(ckpt.total_slices, exp_slices);
             assert_eq!(ckpt.total_model_b, total_b);
         }
+    }
+
+    #[test]
+    fn test_self_growing_model_beyond_600b_to_trillion_scale_and_live_determined_size() {
+        // Start with a 600B model configured to run as 4 x 1B slices (600 slices, 150 steps, ~734 MiB active RAM)
+        let cfg = SliceSwarmConfig::for_model(600.0, 1.0, 4, QuorumMode::RedBlueVerifierJudge);
+        let mut cycler = ProgressiveModelCycler::new(
+            "sweep_growing_600b_to_5t",
+            "repo_nexus",
+            cfg,
+            CyclePolicy::IncrementalTurns,
+        )
+        .unwrap();
+        let initial_active_ram = cycler.allocation.total_active_ram_mb;
+        assert_eq!(cycler.allocation.total_slices_count, 600);
+
+        // Execute 10 turns (visiting 40 slices out of 600)
+        for t in 0..10 {
+            cycler.step_turn((t as f32) * 0.1, None);
+        }
+        assert_eq!(cycler.visited_bitmap.iter().filter(|&&b| b).count(), 40);
+
+        // Phase 1 Growth: Model self-trains via CAT Mitosis (+100B) and assimilates .nxskill capsules (+50B) -> 750B!
+        let cap_750b = cycler.apply_live_model_growth(100.0, 50.0, 0.0, 10_000).unwrap();
+        assert!((cap_750b.determined_model_b - 750.0).abs() < 1e-6);
+        assert_eq!(cap_750b.formatted_scale, "750.00B");
+        assert_eq!(cycler.allocation.total_slices_count, 750);
+        assert_eq!(cycler.allocation.steps_for_full_cycle, 188); // ceil(750 / 4)
+        // Existing 40 visited slices are 100% preserved, and active RAM remains strictly constant (~734 MiB)!
+        assert_eq!(cycler.visited_bitmap.iter().filter(|&&b| b).count(), 40);
+        assert!((cycler.allocation.total_active_ram_mb - initial_active_ram).abs() < 1e-9);
+
+        // Phase 2 Growth: Model continues growing past 1 Trillion parameters (+500B) -> 1.25T (1,250B)!
+        let cap_1_25t = cycler.apply_live_model_growth(350.0, 145.0, 5.0, 50_000).unwrap();
+        assert!((cap_1_25t.determined_model_b - 1250.0).abs() < 1e-6);
+        assert!((cap_1_25t.determined_model_t - 1.25).abs() < 1e-6);
+        assert_eq!(cap_1_25t.formatted_scale, "1.25T (1250.0B)");
+        assert_eq!(cycler.allocation.total_slices_count, 1250);
+        assert_eq!(cycler.allocation.steps_for_full_cycle, 313); // ceil(1250 / 4)
+        assert!((cycler.allocation.total_active_ram_mb - initial_active_ram).abs() < 1e-9);
+
+        // Phase 3 Growth: Model scales to 5.0 Trillion parameters (+3,750B) -> 5.00T (5,000B)!
+        let cap_5t = cycler.apply_live_model_growth(2500.0, 1200.0, 50.0, 200_000).unwrap();
+        assert!((cap_5t.determined_model_b - 5000.0).abs() < 1e-6);
+        assert!((cap_5t.determined_model_t - 5.0).abs() < 1e-6);
+        assert_eq!(cap_5t.formatted_scale, "5.00T (5000.0B)");
+        assert_eq!(cycler.allocation.total_slices_count, 5000);
+        assert_eq!(cycler.allocation.steps_for_full_cycle, 1250);
+        // Active RAM is STILL ~734 MiB even as the determined model size reached 5.0 Trillion parameters!
+        assert!((cycler.allocation.total_active_ram_mb - initial_active_ram).abs() < 1e-9);
     }
 
     #[test]

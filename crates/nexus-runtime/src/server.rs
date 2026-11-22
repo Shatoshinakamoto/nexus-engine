@@ -373,6 +373,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_growth_unlearn),
         )
         .route(
+            "/v1/nexus/grow/determined-size",
+            post(handle_v1_nexus_grow_determined_size),
+        )
+        .route(
             "/v1/nexus/ports/evaluate",
             post(handle_v1_nexus_ports_evaluate),
         )
@@ -1321,6 +1325,46 @@ async fn handle_v1_nexus_growth_unlearn(
         "removed_rows": removed,
         "merkle_root": ledger.compute_merkle_root(),
     }))
+}
+
+#[derive(Debug, Deserialize)]
+struct DeterminedSizeRequest {
+    initial_base_model_b: f64,
+    #[serde(default)]
+    grown_mitosis_cells_b: f64,
+    #[serde(default)]
+    assimilated_skills_b: f64,
+    #[serde(default)]
+    dynamic_concept_vocab_b: f64,
+    #[serde(default)]
+    sweep_id_to_expand: Option<String>,
+}
+
+async fn handle_v1_nexus_grow_determined_size(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DeterminedSizeRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::DeterminedModelCapacity>, ApiError> {
+    let verified_rows = state.dataset_ledger.read().await.rows.len();
+    if let Some(sweep_id) = &req.sweep_id_to_expand {
+        let mut sweeps = state.active_sweeps.write().await;
+        if let Some(cycler) = sweeps.get_mut(sweep_id) {
+            let cap = cycler.apply_live_model_growth(
+                req.grown_mitosis_cells_b,
+                req.assimilated_skills_b,
+                req.dynamic_concept_vocab_b,
+                verified_rows,
+            )?;
+            return Ok(Json(cap));
+        }
+    }
+    let cap = crate::fourth_mode::calculate_determined_model_capacity(
+        req.initial_base_model_b,
+        req.grown_mitosis_cells_b,
+        req.assimilated_skills_b,
+        req.dynamic_concept_vocab_b,
+        verified_rows,
+    )?;
+    Ok(Json(cap))
 }
 
 #[derive(Debug, Deserialize)]

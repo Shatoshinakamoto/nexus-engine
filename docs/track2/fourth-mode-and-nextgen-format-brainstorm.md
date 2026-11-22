@@ -400,17 +400,21 @@ $$\text{RAM}_{\text{active}}(M, B_{\text{slice}}) = \underbrace{\text{RAM}(B_{\t
 ### 4.4 Universal Scale-Agnostic Progressive Dataset & Weight-Space Cycling (`Turn-by-Turn Climbing` vs. `Full-Model Deep Audit Sweep`)
 
 > [!IMPORTANT]
-> **Universal Model-Size Invariance ($P_{\text{total}} \leftrightarrow M \times \#B$)**: While `600B -> 1B` is used throughout this document as an extreme flagship stress-test example, the **Progressive Dataset/Weight Cycler (`ProgressiveModelCycler` / `ProgressiveDatasetWeightCycler`)** and **Cryptographic Proof-of-Coverage Certificates (`ProofOfCoverageCertificate`)** are completely **model-size agnostic**. They operate identically across **any** model size $P_{\text{total}}$ (`1B`, `3B`, `7B`, `8B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`, `1T+`) and **any** user-selected slice size $\#B \le P_{\text{total}}$:
-> $$N_{\text{slices}} = \left\lceil \frac{P_{\text{total}}}{\#B} \right\rceil, \qquad T_{\text{full\_cycle}} = \left\lceil \frac{N_{\text{slices}}}{M} \right\rceil$$
+> **Universal Model-Size Invariance & Unbounded Self-Growing Scale ($P_{\text{determined}}(g) \leftrightarrow M \times \#B$, from `1B` to `600B` to `1.25T`–`10T+`)**:
+> 1. **Works for Any Initial Model Size**: The **Progressive Dataset/Weight Cycler (`ProgressiveModelCycler` / `ProgressiveDatasetWeightCycler`)** and **Cryptographic Proof-of-Coverage Certificates (`ProofOfCoverageCertificate`)** operate identically across **any** base model size $P_{\text{base}}$ (`1B`, `3B`, `7B`, `8B`, `14B`, `32B`, `70B`, `120B`, `405B`, `600B`, `1T+`).
+> 2. **Doesn't Stop at 600B — Live Determined Model Size Calculation as Models Self-Grow**: Because `SafeTensors-NX` and `.nxm` v2 models **grow as they train** (via `CAT` Surprise-Driven Expert Mitosis `CAP-122`, Teacher-Student Assimilation `CAP-168`, `.nxskill` Mesh Imports `CAP-206`, Dynamic Concept Slots `CAP-131`, and `.nxdataset` continual learning), a `600B` model converted to our format does **not** stay frozen at `600B`! At any generation $g$, the runtime dynamically calculates its **actual determined model size**:
+>    $$P_{\text{determined}}(g) = P_{\text{trunk}} + \sum_{c \in \text{CAT}(g)} \Bigl(3 \cdot N_{\text{neurons}}(c) \cdot d_{\text{model}} + |\text{SuperWeights}(c)|\Bigr) + P_{\text{dynamic\_concepts}}(g)$$
+>    As the model grows from `600B` to **`750B` $\to$ `1.25T` (`1,250B`) $\to$ `5.00T` (`5,000B`) $\to$ `10T+`**, `ProgressiveModelCycler::apply_live_model_growth` automatically updates its determined `#B` / `#T` scale and expands $N_{\text{slices}}(g) = \lceil P_{\text{determined}}(g) / \#B \rceil$ in place—**while preserving 100% of already-visited slice coverage and keeping active RAM strictly constant (`~250 MB–800 MB`)**:
 >
-> | Total Model Size ($P_{\text{total}}$) | Active Slice Config ($M \times \#B$) | Total Slices ($N_{\text{slices}}$) | Prompts / Steps for 100% Cycle ($T_{\text{full\_cycle}}$) | Active RAM Footprint |
-> |---|---|---|---|---|
-> | **`3B` Model** | `2 × 0.5B` | `6` slices | **`3` steps** | `~255 MB` |
-> | **`7B` Model** | `1 × 1.0B` | `7` slices | **`7` steps** | `~284 MB` |
-> | **`14B` Model** | `2 × 1.0B` | `14` slices | **`7` steps** | `~434 MB` |
-> | **`70B` Model** | `5 × 2.0B` | `35` slices | **`7` steps** | `~2.23 GB` |
-> | **`405B` Model** | `5 × 1.5B` | `270` slices | **`54` steps** | `~1.56 GB` |
-> | **`600B` Model** | `4 × 1.0B` | `600` slices | **`150` steps** | `~734 MB` |
+> | Live Determined Model Size ($P_{\text{determined}}(g)$) | Growth Stage | Active Slice Config ($M \times \#B$) | Total Slices ($N_{\text{slices}}$) | Prompts / Steps for 100% Cycle ($T_{\text{full\_cycle}}$) | Active RAM Footprint |
+> |---|---|---|---:|---:|---|
+> | **`3.00B` Model** | Base / Edge | `2 × 0.5B` | `6` slices | **`3` steps** | `~255 MB` |
+> | **`7.00B` Model** | Base Workstation | `1 × 1.0B` | `7` slices | **`7` steps** | `~284 MB` |
+> | **`70.00B` Model** | Base Medium | `5 × 2.0B` | `35` slices | **`7` steps** | `~2.23 GB` |
+> | **`600.00B` Model** | Base Flagship (Gen 0) | `4 × 1.0B` | `600` slices | **`150` steps** | `~734 MB` |
+> | **`750.00B` Model** | Self-Grown (`600B + 150B` Mitosis/Skills) | `4 × 1.0B` | `750` slices | **`188` steps** | **`~734 MB` (Unchanged!)** |
+> | **`1.25T (1250.0B)` Model** | Self-Grown Trillion-Scale (`+108.3%`) | `4 × 1.0B` | `1,250` slices | **`313` steps** | **`~734 MB` (Unchanged!)** |
+> | **`5.00T (5000.0B)` Model** | Self-Grown Multi-Trillion Federation | `4 × 1.0B` | `5,000` slices | **`1,250` steps** | **`~734 MB` (Unchanged!)** |
 
 Given any total model capacity $P_{\text{total}}$ plus its embedded `.nxdataset` / Spatial Engram database partitioned into $N_{\text{slices}} = \lceil P_{\text{total}} / B_{\text{slice}} \rceil$ slices, the runtime supports two user-selectable cycling policies:
 

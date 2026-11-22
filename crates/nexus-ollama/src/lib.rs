@@ -61,9 +61,9 @@ pub use safetensors_nx::{
     execute_matryoshka_fractional_cell, fwht_in_place_normalized, is_safetensors_nx_page_aligned,
     pack_zbs_sparse_ternary, recover_corrupted_cell_from_raid_parity, route_cell_major_cells,
     unpack_zbs_sparse_ternary, write_safetensors_nx_page_aligned, CellAllocationTable,
-    CellMajorMicroCell, CellRoutingPlan, ModelGrowthEvent, NxmV2Container, SafetensorsNxEntry,
-    SuperWeightEntry, ThreeTierWaterfallCache, WaterfallTier, ZbsSparseTernaryBlock,
-    CONCEPT_CENTROID_DIM, NXM_V2_MAGIC, SAFETENSORS_NX_PAGE_ALIGNMENT,
+    CellMajorMicroCell, CellRoutingPlan, DeterminedCatSizeReport, ModelGrowthEvent, NxmV2Container,
+    SafetensorsNxEntry, SuperWeightEntry, ThreeTierWaterfallCache, WaterfallTier,
+    ZbsSparseTernaryBlock, CONCEPT_CENTROID_DIM, NXM_V2_MAGIC, SAFETENSORS_NX_PAGE_ALIGNMENT,
 };
 pub use synth::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,

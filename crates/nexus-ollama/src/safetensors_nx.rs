@@ -651,6 +651,37 @@ pub struct ModelGrowthEvent {
     pub lineage_merkle_hash: String,
 }
 
+/// Live determined parameter capacity report computed directly from the `CellAllocationTable` (`CAP-121`, `CAP-147`).
+/// Supports unbounded self-growing models that grow past their initial size (`7B -> 12B`, `600B -> 850B -> 1.5T -> 10T+`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeterminedCatSizeReport {
+    pub current_generation: u64,
+    pub total_active_cells: usize,
+    pub base_gen0_cells: usize,
+    pub self_grown_cells: usize,
+    pub trunk_parameters: u128,
+    pub base_gen0_cell_parameters: u128,
+    pub self_grown_cell_parameters: u128,
+    pub dynamic_concept_parameters: u128,
+    pub total_determined_parameters: u128,
+    pub determined_model_b: f64,
+    pub determined_model_t: f64,
+    pub growth_percentage: f64,
+    pub formatted_scale: String,
+}
+
+impl CellMajorMicroCell {
+    /// Calculates the exact parameter count stored inside this `CellMajorMicroCell`:
+    /// 3 ternary projections (`gate_proj`, `up_proj`, transposed `down_proj`) of shape
+    /// `[neuron_count, d_model]` plus high-precision `super_weights`.
+    pub fn exact_parameter_count(&self) -> u128 {
+        let ternary_params = 3u128
+            .saturating_mul(self.neuron_count as u128)
+            .saturating_mul(self.d_model as u128);
+        ternary_params.saturating_add(self.super_weights.len() as u128)
+    }
+}
+
 impl CellAllocationTable {
     /// Creates a new [`CellAllocationTable`] seeded with base `CellMajorMicroCell` tiles.
     pub fn new(base_cells: Vec<CellMajorMicroCell>) -> Self {
@@ -658,6 +689,71 @@ impl CellAllocationTable {
             generation: 0,
             cells: base_cells,
             growth_events: Vec::new(),
+        }
+    }
+
+    /// Dynamically calculates the model's **actual determined parameter size** (`#B` / `#T`)
+    /// directly from the live `CellAllocationTable`, shared Core Trunk, and Dynamic Concept Slots (`CAP-121`, `CAP-147`).
+    /// When a `600B` model (or any model) grows as it trains via Mitosis or `.nxskill` assimilation,
+    /// this computes its true live scale (e.g., `600B -> 645B -> 1.25T -> 10T+`).
+    pub fn calculate_determined_model_size(
+        &self,
+        trunk_parameters: u128,
+        dynamic_concept_slots: u64,
+        d_model: u64,
+    ) -> DeterminedCatSizeReport {
+        let mut base_gen0_cells = 0usize;
+        let mut self_grown_cells = 0usize;
+        let mut base_gen0_cell_parameters = 0u128;
+        let mut self_grown_cell_parameters = 0u128;
+
+        for cell in &self.cells {
+            let p = cell.exact_parameter_count();
+            if cell.generation == 0 {
+                base_gen0_cells += 1;
+                base_gen0_cell_parameters = base_gen0_cell_parameters.saturating_add(p);
+            } else {
+                self_grown_cells += 1;
+                self_grown_cell_parameters = self_grown_cell_parameters.saturating_add(p);
+            }
+        }
+
+        let dynamic_concept_parameters =
+            (dynamic_concept_slots as u128).saturating_mul(d_model as u128);
+        let initial_total = trunk_parameters.saturating_add(base_gen0_cell_parameters);
+        let total_determined_parameters = initial_total
+            .saturating_add(self_grown_cell_parameters)
+            .saturating_add(dynamic_concept_parameters);
+
+        let determined_model_b = (total_determined_parameters as f64) / 1_000_000_000.0;
+        let determined_model_t = determined_model_b / 1_000.0;
+        let added_params = self_grown_cell_parameters.saturating_add(dynamic_concept_parameters);
+        let growth_percentage = if initial_total > 0 {
+            ((added_params as f64) / (initial_total as f64)) * 100.0
+        } else {
+            0.0
+        };
+
+        let formatted_scale = if determined_model_b >= 1_000.0 {
+            format!("{determined_model_t:.2}T ({determined_model_b:.1}B)")
+        } else {
+            format!("{determined_model_b:.2}B")
+        };
+
+        DeterminedCatSizeReport {
+            current_generation: self.generation,
+            total_active_cells: self.cells.len(),
+            base_gen0_cells,
+            self_grown_cells,
+            trunk_parameters,
+            base_gen0_cell_parameters,
+            self_grown_cell_parameters,
+            dynamic_concept_parameters,
+            total_determined_parameters,
+            determined_model_b,
+            determined_model_t,
+            growth_percentage,
+            formatted_scale,
         }
     }
 
@@ -1273,13 +1369,23 @@ mod tests {
         assert_eq!(out_before.len(), d_model);
         assert!(out_before.iter().all(|v| v.is_finite()));
 
-        // Test Append-Only Cell Allocation Table (CAT), Expert Mitosis (CAP-122), and Zero-Interference (CAP-123)
+        // Test Append-Only Cell Allocation Table (CAT), Expert Mitosis (CAP-122),
+        // Live Determined Model Size calculation, and Zero-Interference (CAP-123)
         let mut cat = CellAllocationTable::new(cells);
+        let size_before = cat.calculate_determined_model_size(500_000_000, 0, d_model as u64);
+        assert_eq!(size_before.base_gen0_cells, 4);
+        assert_eq!(size_before.self_grown_cells, 0);
+
         let new_id = cat
             .trigger_expert_mitosis(0, 4.2, "merkle_learned_session_99")
             .unwrap();
         assert_eq!(cat.cells.len(), 5);
         assert_eq!(new_id, 4);
+
+        let size_after = cat.calculate_determined_model_size(500_000_000, 1024, d_model as u64);
+        assert_eq!(size_after.self_grown_cells, 1);
+        assert!(size_after.total_determined_parameters > size_before.total_determined_parameters);
+        assert!(size_after.growth_percentage > 0.0);
 
         // Because the newly born Mitosis child cell has down_scales == 0 (CAP-123),
         // even if we include cell index 4 in the active set, output is 100% invariant on Day 0!
