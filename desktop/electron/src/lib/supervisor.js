@@ -58,8 +58,15 @@ function createSupervisor(options = {}) {
   let restarts = 0;
   let stopping = false;
 
+  function scrubSensitiveLine(text) {
+    return String(text)
+      .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
+      .replace(/\b(sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{16,})/g, '[REDACTED_TOKEN]')
+      .replace(/([A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD)=)[^\s"']+/gi, '$1[REDACTED]');
+  }
+
   function log(line, stream = 'info') {
-    const entry = { at: Date.now(), stream, line: String(line).replace(/\s+$/, '') };
+    const entry = { at: Date.now(), stream, line: scrubSensitiveLine(String(line).replace(/\s+$/, '')) };
     if (!entry.line) return;
     logs.push(entry);
     if (logs.length > logLimit) logs.shift();
@@ -77,7 +84,7 @@ function createSupervisor(options = {}) {
       state,
       restarts,
       pid: child ? child.pid ?? null : null,
-      logs: logs.slice(-200),
+      logs: logs.slice(-logLimit),
       binaryPath,
       args: args.slice(),
       healthUrl,

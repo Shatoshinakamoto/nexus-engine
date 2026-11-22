@@ -80,6 +80,10 @@
       } else if (op.kind === 'remove') {
         graph.nodes = graph.nodes.filter((n) => n.id !== op.id);
         graph.edges = graph.edges.filter((e) => e.from !== op.id && e.to !== op.id);
+      } else if (op.kind === 'disconnect') {
+        graph.edges = graph.edges.filter((e) => e.from !== op.id && e.to !== op.id);
+      } else if (op.kind === 'reset') {
+        graph = { name: String(op.name || 'untitled-swarm'), nodes: [], edges: [] };
       } else if (op.kind === 'connect') {
         graph.edges.push({ id: `e${graph.edges.length + 1}`, from: op.from, to: op.to });
       } else if (op.kind === 'rename') {
@@ -95,17 +99,25 @@
     { id: 'ollama/blobs/sha256-8934', name: 'llama3.2-3b-instruct-q4_k_m.gguf', path: '~/.ollama/models/blobs/sha256-8934', format: 'gguf', arch: 'llama', bytes: 2.0 * 1024 ** 3, convertible: true },
     { id: 'hub/qwen2.5-7b/model.safetensors', name: 'model.safetensors', path: '~/.cache/huggingface/hub/models--Qwen--Qwen2.5-7B/model.safetensors', format: 'safetensors', arch: 'qwen', bytes: 15.2 * 1024 ** 3, convertible: true },
     { id: 'nexus/llama3.2-3b.nexus', name: 'llama3.2-3b.nexus', path: '~/.cache/nexus/models/llama3.2-3b.nexus', format: 'nexus-ternary', arch: 'llama', bytes: 1.1 * 1024 ** 3, convertible: false },
+    { id: 'nexus/fourth-mode-600b.nxm', name: 'fourth-mode-600b.nxm', path: '~/.cache/nexus/models/fourth-mode-600b.nxm', format: 'nxm-v2', arch: 'mamba', bytes: 42.0 * 1024 ** 3, convertible: false },
     { id: 'lmstudio/mamba-2.8b', name: 'mamba-2.8b.safetensors', path: '~/.lmstudio/models/state-spaces/mamba-2.8b/model.safetensors', format: 'safetensors', arch: 'mamba', bytes: 5.6 * 1024 ** 3, convertible: true },
   ];
 
   window.nexus = {
     call: async (action) => ({
       ok: true,
+      headers: { 'x-nexus-preview': 'mock-bridge' },
       data: action === 'health'
         ? { status: 'ok', service: 'nexus-proxy', mock: true }
         : action === 'stateSummary'
           ? { sessions: 3, artifacts: 12, tool_cards: 20, cache_hits: 0.98 }
-          : { preview: true, action },
+          : action === 'stateDetails'
+            ? { database: { journal_mode: 'wal', page_count: 24 }, sessions: [] }
+            : action === 'statePrune'
+              ? { pruned_artifacts: 0, wal_checkpointed: true }
+              : action === 'toolsList'
+                ? { count: 2, tools: ['filesystem:read_file', 'math:calculate'] }
+                : { preview: true, action },
     }),
     start: async () => ({ state: 'running' }),
     stop: async () => ({ state: 'stopped' }),

@@ -29,9 +29,10 @@ class ProxyError extends Error {
  */
 function createProxyClient(options = {}) {
   const baseUrl = (options.baseUrl || 'http://127.0.0.1:11435').replace(/\/+$/, '');
-  const timeoutMs = options.timeoutMs ?? 5000;
+  const timeoutMs = options.timeoutMs ?? 30000;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const allowRemote = options.allowRemote === true;
+  let lastHeaders = {};
 
   if (typeof fetchImpl !== 'function') {
     throw new ProxyError('No fetch implementation available');
@@ -60,6 +61,16 @@ function createProxyClient(options = {}) {
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });
+
+      const capturedHeaders = {};
+      if (response.headers && typeof response.headers.forEach === 'function') {
+        response.headers.forEach((value, key) => {
+          if (key.toLowerCase().startsWith('x-nexus-')) {
+            capturedHeaders[key.toLowerCase()] = value;
+          }
+        });
+      }
+      lastHeaders = capturedHeaders;
 
       const text = await response.text();
       let payload = null;
@@ -91,8 +102,24 @@ function createProxyClient(options = {}) {
 
   return {
     baseUrl,
+    getLastHeaders: () => ({ ...lastHeaders }),
     health: () => request('/health'),
     stateSummary: () => request('/nexus/state/summary'),
+    stateDetails: () => request('/nexus/state/details'),
+    statePrune: (payload = {}) => request('/nexus/state/prune', { method: 'POST', body: payload }),
+    toolsList: () => request('/nexus/tools'),
+    toolsRoute: (payload = {}) => {
+      const q = encodeURIComponent(String(payload?.q ?? ''));
+      const topK = encodeURIComponent(String(payload?.top_k ?? 5));
+      return request(`/nexus/tools/route?q=${q}&top_k=${topK}`);
+    },
+    artifactsList: () => request('/nexus/artifacts'),
+    airlockQuery: (payload) => request('/nexus/airlock/query', { method: 'POST', body: payload }),
+    graphGet: (payload = {}) => {
+      const sid = encodeURIComponent(String(payload?.session_id ?? 'default-session'));
+      return request(`/nexus/graph?session_id=${sid}`);
+    },
+    packerPreview: (payload) => request('/nexus/packer/preview', { method: 'POST', body: payload }),
     tags: () => request('/api/tags'),
     airlockIngest: (payload) => request('/nexus/airlock/ingest', { method: 'POST', body: payload }),
     executeTool: (payload) => request('/nexus/tools/execute', { method: 'POST', body: payload }),

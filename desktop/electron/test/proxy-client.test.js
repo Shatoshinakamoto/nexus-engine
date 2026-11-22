@@ -134,3 +134,38 @@ test('connection failures are reported with the base URL', async () => {
   });
   await assert.rejects(client.health(), /Cannot reach nexus-proxy at http:\/\/127\.0\.0\.1:11435/);
 });
+
+test('preserves x-nexus-* headers and supports inspect/route/prune actions', async () => {
+  const seen = [];
+  const client = createProxyClient({
+    fetchImpl: async (url, init) => {
+      seen.push({ url, method: init.method });
+      return {
+        ok: true,
+        status: 200,
+        headers: new Map([
+          ['x-nexus-prefix-hash', 'abc123456789'],
+          ['x-nexus-tokens-saved', '99'],
+          ['content-type', 'application/json'],
+        ]),
+        text: async () => JSON.stringify({ ok: true }),
+      };
+    },
+  });
+
+  await client.stateDetails();
+  await client.toolsList();
+  await client.toolsRoute({ q: 'read file', top_k: 3 });
+  await client.artifactsList();
+  await client.graphGet({ session_id: 's-1' });
+  await client.statePrune({});
+
+  assert.deepEqual(client.getLastHeaders(), {
+    'x-nexus-prefix-hash': 'abc123456789',
+    'x-nexus-tokens-saved': '99',
+  });
+  assert.ok(seen.some((c) => c.url.endsWith('/nexus/tools/route?q=read%20file&top_k=3')));
+  assert.ok(seen.some((c) => c.url.endsWith('/nexus/graph?session_id=s-1')));
+  assert.ok(seen.some((c) => c.url.endsWith('/nexus/state/prune') && c.method === 'POST'));
+});
+

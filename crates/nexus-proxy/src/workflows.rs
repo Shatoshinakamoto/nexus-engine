@@ -169,7 +169,11 @@ pub fn execute_workflow_pipeline(
             execute_tool_pipeline(tool_req, store, airlock, cache, failure_memory, verifier);
 
         // Record execution node into task_nodes
-        let node_id = format!("wf-node-{}-{idx}", session_id);
+        let run_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let node_id = format!("wf-node-{}-{}-{idx}", session_id, run_ms);
         let status_str = if step_resp.success {
             "completed"
         } else {

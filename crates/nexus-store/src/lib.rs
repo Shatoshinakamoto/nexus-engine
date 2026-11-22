@@ -1463,6 +1463,93 @@ impl NexusStore {
         Ok(())
     }
 
+    /// Atomically synchronizes the SQLite `tool_cards` registry with an authoritative
+    /// MCP Gateway card snapshot, upserting all provided cards and deleting any stale
+    /// unlisted rows (and their `tool_cards_fts` entries via delete triggers).
+    /// Fails closed on empty snapshots to avoid accidentally wiping the registry.
+    pub fn reconcile_gateway_tool_cards(&self, cards: &[ToolCard]) -> Result<usize, StoreError> {
+        if cards.is_empty() {
+            return Err(StoreError::Validation(
+                "gateway reconciliation requires at least one ToolCard".to_string(),
+            ));
+        }
+        let mut ids = HashSet::new();
+        for card in cards {
+            if !ALLOWED_SIDE_EFFECT_LEVELS.contains(&card.side_effect_level.as_str()) {
+                return Err(StoreError::Validation(format!(
+                    "invalid tool_cards.side_effect_level '{}'; expected one of {:?}",
+                    card.side_effect_level, ALLOWED_SIDE_EFFECT_LEVELS
+                )));
+            }
+            if card.id.trim().is_empty() || card.tool_name.trim().is_empty() {
+                return Err(StoreError::Validation(
+                    "tool_cards.id and tool_name must not be empty".to_string(),
+                ));
+            }
+            if !ids.insert(card.id.as_str()) {
+                return Err(StoreError::Validation("duplicate tool_cards.id in batch".to_string()));
+            }
+        }
+
+        let mut conn = self.lock_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for card in cards {
+            let emb_vec = match &card.embedding {
+                Some(v) if !v.is_empty() => v.clone(),
+                _ => {
+                    let combined = format!(
+                        "{} {} {} {}",
+                        card.server_name, card.tool_name, card.capability_tags, card.one_line_purpose
+                    );
+                    compute_deterministic_embedding(&combined, DEFAULT_EMBEDDING_DIMS)
+                }
+            };
+            let emb_blob = encode_embedding_blob(&emb_vec);
+            tx.execute(
+                "INSERT INTO tool_cards (id, server_name, tool_name, capability_tags, one_line_purpose, compact_signature, full_schema_json, side_effect_level, embedding)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                 ON CONFLICT(id) DO UPDATE SET
+                     server_name = excluded.server_name,
+                     tool_name = excluded.tool_name,
+                     capability_tags = excluded.capability_tags,
+                     one_line_purpose = excluded.one_line_purpose,
+                     compact_signature = excluded.compact_signature,
+                     full_schema_json = excluded.full_schema_json,
+                     side_effect_level = excluded.side_effect_level,
+                     embedding = excluded.embedding",
+                params![
+                    card.id,
+                    card.server_name,
+                    card.tool_name,
+                    card.capability_tags,
+                    card.one_line_purpose,
+                    card.compact_signature,
+                    card.full_schema_json,
+                    card.side_effect_level,
+                    emb_blob,
+                ],
+            )?;
+        }
+
+        let existing_ids: Vec<String> = {
+            let mut stmt = tx.prepare("SELECT id FROM tool_cards")?;
+            let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+            let mut list = Vec::new();
+            for r in rows {
+                list.push(r?);
+            }
+            list
+        };
+        let mut removed = 0usize;
+        for existing_id in existing_ids {
+            if !ids.contains(existing_id.as_str()) {
+                removed += tx.execute("DELETE FROM tool_cards WHERE id = ?1", params![existing_id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(removed)
+    }
+
     /// Retrieves a single [`ToolCard`] by `id` (or by `tool_name` fallback).
     ///
     /// # Security
@@ -2442,5 +2529,47 @@ mod tests {
                 .episodic_memories_count,
             1
         );
+    }
+
+    #[test]
+    fn test_reconcile_gateway_tool_cards_removes_stale_rows_and_fts() {
+        let store = NexusStore::open_in_memory().expect("in-memory store");
+        let stale = ToolCard {
+            id: "legacy:obsolete_tool".to_string(),
+            server_name: "legacy".to_string(),
+            tool_name: "obsolete_tool".to_string(),
+            capability_tags: "legacy,deprecated".to_string(),
+            one_line_purpose: "Stale tool from older gateway config".to_string(),
+            compact_signature: "obsolete_tool()".to_string(),
+            full_schema_json: "{}".to_string(),
+            side_effect_level: "readonly".to_string(),
+            embedding: None,
+        };
+        let keep = ToolCard {
+            id: "math:calculate".to_string(),
+            server_name: "math".to_string(),
+            tool_name: "calculate".to_string(),
+            capability_tags: "math,arithmetic".to_string(),
+            one_line_purpose: "Evaluate arithmetic expression".to_string(),
+            compact_signature: "calculate(expression)".to_string(),
+            full_schema_json: "{}".to_string(),
+            side_effect_level: "readonly".to_string(),
+            embedding: None,
+        };
+        store
+            .upsert_tool_cards(&[stale.clone(), keep.clone()])
+            .expect("seed cards");
+
+        let removed = store
+            .reconcile_gateway_tool_cards(&[keep.clone()])
+            .expect("reconcile cards");
+        assert_eq!(removed, 1);
+        assert!(store
+            .get_tool_card("legacy:obsolete_tool")
+            .expect("lookup")
+            .is_none());
+        let listed = store.list_tool_cards().expect("list cards");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, "math:calculate");
     }
 }

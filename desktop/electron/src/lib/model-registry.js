@@ -22,6 +22,7 @@ const FORMAT_BY_EXT = {
   '.gguf': 'gguf',
   '.safetensors': 'safetensors',
   '.nexus': 'nexus-ternary',
+  '.nxm': 'nxm-v2',
   '.nxt': 'nexus-ternary',
   '.onnx': 'onnx',
   '.pt': 'pytorch',
@@ -39,6 +40,7 @@ const CONVERTIBLE = {
   raw: { produces: ['nexus-ternary'], note: 'Needs a tensor manifest' },
   numpy: { produces: ['nexus-ternary'], note: 'Track 2 compiler input' },
   'nexus-ternary': { produces: [], note: 'Already in NEXUS format' },
+  'nxm-v2': { produces: [], note: 'Fourth Mode Elastic Sliced .nxm v2 container' },
 };
 
 const DEFAULT_ROOTS = [

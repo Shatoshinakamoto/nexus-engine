@@ -49,13 +49,26 @@ export async function executeStatus(options: StatusOptions): Promise<void> {
 
   // Check HTTP Proxy Health
   console.log(`\n--- Proxy Health Check ---`);
-  console.log(`Connecting to: ${proxyUrl}/health`);
+  let validatedProxyOrigin: string;
   try {
-    // SECURITY: Validate URL and timeout to prevent hanging (CWE-400, CWE-918)
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2000);
-    const res = await fetch(`${proxyUrl}/health`, { signal: controller.signal });
-    clearTimeout(timeout);
+    const parsed = new URL(proxyUrl);
+    const hostLower = parsed.hostname.toLowerCase();
+    const isLoopback = hostLower === '127.0.0.1' || hostLower === 'localhost' || hostLower === '::1' || hostLower === '[::1]';
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !isLoopback || parsed.username || parsed.password) {
+      throw new Error(`Security policy (CWE-918): --proxy-url must use loopback http(s), got '${proxyUrl}'`);
+    }
+    validatedProxyOrigin = parsed.origin;
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : `Invalid --proxy-url '${proxyUrl}'`);
+    return;
+  }
+
+  console.log(`Connecting to: ${validatedProxyOrigin}/health`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2000);
+  try {
+    // SECURITY: Validated loopback URL and bounded timeout prevent SSRF and hangs (CWE-400, CWE-918)
+    const res = await fetch(`${validatedProxyOrigin}/health`, { signal: controller.signal });
 
     if (res.ok) {
       const data = await res.json();
@@ -65,7 +78,9 @@ export async function executeStatus(options: StatusOptions): Promise<void> {
       console.log(`Status: DEGRADED (HTTP ${res.status})`);
     }
   } catch {
-    console.log(`Status: OFFLINE (Proxy not running on ${proxyUrl})`);
+    console.log(`Status: OFFLINE (Proxy not running on ${validatedProxyOrigin})`);
+  } finally {
+    clearTimeout(timeout);
   }
   console.log(``);
 }

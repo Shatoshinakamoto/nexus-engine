@@ -214,9 +214,9 @@ impl AppState {
         }
         let list: ToolList = serde_json::from_slice(&payload)?;
         validate_gateway_registry(&list.tools, &policies)?;
-        // One transaction, including the FTS triggers; a later failure leaves
-        // both old cards and their FTS rows intact. Unlisted rows are not removed.
-        self.store.upsert_tool_cards(&list.tools)?;
+        // One transaction, including the FTS triggers; reconciles stale rows so
+        // unlisted tools removed from Gateway policy cannot linger in routing/engrams.
+        let _ = self.store.reconcile_gateway_tool_cards(&list.tools)?;
         Ok(())
     }
 }
@@ -234,8 +234,14 @@ async fn not_found_handler() -> impl IntoResponse {
 
 /// Checks whether an HTTP `Origin` header belongs to a safe local UI origin (`NIST SC-7`).
 pub fn is_allowed_localhost_origin(origin: &str) -> bool {
-    if origin == "tauri://localhost" || origin == "http://localhost" || origin == "http://127.0.0.1"
-    {
+    if matches!(
+        origin,
+        "tauri://localhost"
+            | "http://tauri.localhost"
+            | "https://tauri.localhost"
+            | "http://localhost"
+            | "http://127.0.0.1"
+    ) {
         return true;
     }
     for prefix in ["http://localhost:", "http://127.0.0.1:"] {

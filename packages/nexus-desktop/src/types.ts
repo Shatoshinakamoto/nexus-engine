@@ -68,7 +68,7 @@ export type HardwareTierName =
   | 'server-unbounded';
 
 /** Allowed quantization policies for `.nexus` model compilation (`CWE-20`). */
-export type QuantPolicy = 'ternary-hybrid' | 'q8_0' | 'q4_0' | 'f16';
+export type QuantPolicy = 'ternary-hybrid' | 'ternary-all' | 'q8_0' | 'q4_0' | 'f16';
 
 /** Allowed source formats for `.nexus` model conversion (`CWE-20`). */
 export type ModelSourceKind = 'auto' | 'ollama' | 'gguf' | 'safetensors' | 'mamba';
@@ -168,6 +168,7 @@ export interface ConvertRequest {
   outputName?: string;
   policy?: QuantPolicy;
   groupSize?: number;
+  verifyDigest?: boolean;
   dryRun?: boolean;
 }
 
@@ -262,6 +263,8 @@ export interface ManagedServiceStatus {
   service: ManagedServiceName;
   managed: boolean;
   running: boolean;
+  externalOnline?: boolean;
+  restartRequired?: boolean;
   pid: number | null;
   binaryFound: boolean;
   binaryPath: string | null;

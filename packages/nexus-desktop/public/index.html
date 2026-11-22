@@ -133,11 +133,20 @@
               <span>Override</span>
               <input id="chat-model-override" type="text" placeholder="custom model tag" autocomplete="off">
             </label>
+            <label class="field-inline">
+              <span>Session</span>
+              <select id="chat-session-select">
+                <option value="studio-session-1">studio-session-1</option>
+              </select>
+            </label>
+            <button class="btn btn-ghost btn-sm" id="btn-chat-new-session" type="button">New Session</button>
             <label class="checkbox-inline">
               <input id="chat-stream-toggle" type="checkbox" checked>
               <span>SSE Stream</span>
             </label>
             <button class="btn btn-ghost" id="btn-chat-xray" type="button">Context X-Ray</button>
+            <button class="btn btn-ghost" id="btn-chat-export-md" type="button">Export MD</button>
+            <button class="btn btn-ghost" id="btn-chat-export-json" type="button">Export JSON</button>
             <button class="btn btn-ghost" id="btn-chat-clear" type="button">Clear</button>
           </div>
         </header>
@@ -168,6 +177,34 @@
             <span class="telemetry-label">Vision Airlock</span>
             <strong class="mono" id="tel-vision">0 deduped</strong>
           </div>
+          <div class="telemetry-card">
+            <span class="telemetry-label">Exec Mode</span>
+            <strong class="mono" id="tel-exec-mode">--</strong>
+          </div>
+        </div>
+
+        <!-- Generation Parameters Bar -->
+        <div class="chat-params-bar" aria-label="Generation Parameters">
+          <label>
+            <span>Temperature</span>
+            <input id="chat-temp" type="number" step="0.05" min="0" max="2" value="0.7">
+          </label>
+          <label>
+            <span>Max Tokens</span>
+            <input id="chat-max-tokens" type="number" min="16" max="32768" value="512">
+          </label>
+          <label>
+            <span>Top P</span>
+            <input id="chat-top-p" type="number" step="0.05" min="0" max="1" value="0.9">
+          </label>
+          <label>
+            <span>Seed (optional)</span>
+            <input id="chat-seed" type="number" min="0" placeholder="random">
+          </label>
+          <label style="grid-column: span 2;">
+            <span>System Prompt (optional)</span>
+            <input id="chat-system-prompt" type="text" placeholder="Optional leading system instruction...">
+          </label>
         </div>
 
         <!-- Collapsible Context Packer X-Ray Drawer -->
@@ -280,6 +317,7 @@
                   <span>Quantization Policy</span>
                   <select id="conv-policy">
                     <option value="ternary-hybrid">ternary-hybrid (1.58-bit FFN + F16 attn)</option>
+                    <option value="ternary-all">ternary-all (1.58-bit all linear &amp; attn)</option>
                     <option value="q8_0">q8_0 (8-bit symmetric)</option>
                     <option value="q4_0">q4_0 (4-bit block)</option>
                     <option value="f16">f16 (half precision)</option>
@@ -296,6 +334,10 @@
                 </label>
               </div>
               <label class="checkbox-inline">
+                <input id="conv-verify-digest" type="checkbox">
+                <span>Verify SHA-256 Digest (`--verify-digest` integrity verification)</span>
+              </label>
+              <label class="checkbox-inline">
                 <input id="conv-dry-run" type="checkbox" checked>
                 <span>Dry-run validation (preview exact CLI invocation before executing)</span>
               </label>
@@ -303,6 +345,15 @@
             </form>
             <div class="output-box mono" id="conv-output-log">Ready to validate or compile a model into unified `.nexus` format.</div>
           </div>
+        </div>
+
+        <!-- Deep Native Model Inspector Drawer / Card -->
+        <div class="card hidden" id="model-inspect-card">
+          <div class="card-header">
+            <h3 id="model-inspect-title">Model Inspector (`/nexus/models/inspect`)</h3>
+            <button class="btn btn-ghost btn-xs" id="btn-model-inspect-close" type="button">Close</button>
+          </div>
+          <pre class="output-box mono" id="model-inspect-out">Select Inspect on a discovered native model to inspect TierPlanner layers or .nxm v2 segments.</pre>
         </div>
 
         <!-- Pull / Import Command Helpers -->
@@ -343,6 +394,8 @@
           </div>
           <button class="btn btn-primary" id="btn-refresh-mcp" type="button">Sync Proxy State</button>
         </header>
+
+        <div class="mcp-status-banner hidden" id="mcp-status-banner"></div>
 
         <!-- State Summary Counters -->
         <div class="summary-counters" id="state-summary-counters">
@@ -424,6 +477,7 @@
               <div class="form-actions">
                 <button class="btn btn-primary" type="submit">Run Airlock Query</button>
                 <button class="btn btn-ghost" id="btn-airlock-sample-ingest" type="button">Ingest Sample Artifact</button>
+                <button class="btn btn-ghost" id="btn-mcp-prune" type="button">Prune Expired</button>
               </div>
             </form>
             <div id="airlock-list" class="list-container compact"></div>
@@ -441,6 +495,69 @@
             </div>
             <div id="graph-svg-container" class="graph-canvas"></div>
             <div id="graph-details" class="list-container compact"></div>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <!-- Interactive Task Node Updater (virtual:task.update) -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Task Node Manager (`virtual:task.update`)</h3>
+              <span class="badge badge-cyan">Provenance-Gated</span>
+            </div>
+            <form id="task-update-form" class="stack-form">
+              <div class="form-row">
+                <label>
+                  <span>Subgoal / Node ID</span>
+                  <input id="task-node-id" class="mono" type="text" value="subgoal_studio_verify" required>
+                </label>
+                <label>
+                  <span>Status</span>
+                  <select id="task-node-status">
+                    <option value="active" selected>active</option>
+                    <option value="completed">completed (requires provenance)</option>
+                    <option value="failed">failed</option>
+                    <option value="pruned">pruned</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span>Distilled Summary</span>
+                <input id="task-node-summary" type="text" value="Verified workspace configuration and local runtime health." required>
+              </label>
+              <label>
+                <span>Provenance ID (Artifact / Tool Call ID)</span>
+                <input id="task-node-prov" class="mono" type="text" placeholder="art_... or tc_... (required for completed)">
+              </label>
+              <button class="btn btn-primary btn-sm" id="btn-task-update" type="submit">Update Task Graph Node</button>
+            </form>
+            <pre class="output-box mono" id="task-update-out">Submits virtual:task.update through NEXUS Verifier into SQLite Task State Graph.</pre>
+          </div>
+
+          <!-- Declarative Multi-Step Workflow Runner -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Declarative Workflow Runner</h3>
+              <span class="badge badge-emerald">/nexus/workflows/execute</span>
+            </div>
+            <form id="workflow-form" class="stack-form">
+              <div class="form-row">
+                <label>
+                  <span>Session ID</span>
+                  <input id="workflow-session-id" class="mono" type="text" value="studio-workflow-1">
+                </label>
+                <label class="checkbox-inline" style="align-self:flex-end;">
+                  <input id="workflow-approve" type="checkbox">
+                  <span>Approve Write Steps</span>
+                </label>
+              </div>
+              <label>
+                <span>Workflow Steps (JSON Array)</span>
+                <textarea id="workflow-steps-json" class="mono" rows="4">[{"tool_name":"math:calculate","args":{"expression":"6 * 7"}}]</textarea>
+              </label>
+              <button class="btn btn-primary btn-sm" id="btn-workflow-run" type="submit">Run Multi-Step Workflow</button>
+            </form>
+            <pre class="output-box mono" id="workflow-out">Executes sequential steps with fail-fast failure capture and SQLite task graph linking.</pre>
           </div>
         </div>
       </section>
@@ -528,7 +645,7 @@
         <header class="panel-header">
           <div>
             <h2>Fourth Mode (`.nxm` v2), Self-Growing Models &amp; `5.00T` Distributed Swarm</h2>
-            <p class="muted">Configure $M \times #B$ Shared-Trunk slices, compute live determined scale (`600B -> 5.00T+`), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</p>
+            <p class="muted">Configure <em>M</em> &times; #B Shared-Trunk slices, compute live determined scale (`600B -&gt; 5.00T+`), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</p>
           </div>
           <span class="badge badge-cyan" id="fm-source-badge">Ready (Live Runtime + Local Math Mirror)</span>
         </header>
@@ -537,7 +654,7 @@
         <div class="kpi-grid-5">
           <div class="counter-card"><span>Determined Model Size</span><strong class="mono" id="fm-kpi-scale">600.00B</strong></div>
           <div class="counter-card accent-emerald"><span>Active Local RAM</span><strong class="mono" id="fm-kpi-ram">734.6 MiB</strong></div>
-          <div class="counter-card"><span>Total Slices ($N_{\text{slices}}$)</span><strong class="mono" id="fm-kpi-slices">600</strong></div>
+          <div class="counter-card"><span>Total Slices (<em>N</em><sub>slices</sub>)</span><strong class="mono" id="fm-kpi-slices">600</strong></div>
           <div class="counter-card accent-cyan"><span>Distributed Wave Cap</span><strong class="mono" id="fm-kpi-wave">5,000.0B</strong></div>
           <div class="counter-card accent-violet"><span>Full-Cycle Coverage</span><strong class="mono" id="fm-kpi-cov">0.0%</strong></div>
         </div>
@@ -546,7 +663,7 @@
           <!-- Card A: Elastic M x #B Slicer & Live Determined Model Size -->
           <div class="card">
             <div class="card-header">
-              <h3>Elastic $M \times #B$ Slicer &amp; Self-Growing Scale</h3>
+              <h3>Elastic <em>M</em> &times; #B Slicer &amp; Self-Growing Scale</h3>
               <button class="btn btn-ghost btn-xs" id="btn-fm-preset-5t" type="button">Preset 600B → 5.00T</button>
             </div>
             <form id="fm-slicer-form" class="stack-form">
@@ -607,7 +724,11 @@
               <span class="badge badge-emerald" id="fm-sweep-cert-badge">No Sweep Run</span>
             </div>
             <div class="form-actions">
-              <button class="btn btn-primary btn-sm" id="btn-fm-sweep-turn" type="button">Step 1 Turn (+M Slices)</button>
+              <label class="field-inline">
+                <span>Steps</span>
+                <input id="fm-sweep-steps" type="number" min="1" max="256" value="1" style="width:72px">
+              </label>
+              <button class="btn btn-primary btn-sm" id="btn-fm-sweep-turn" type="button">Step Turn (+M Slices)</button>
               <button class="btn btn-ghost btn-sm" id="btn-fm-sweep-full" type="button">Run 100% Exhaustive Sweep</button>
               <button class="btn btn-ghost btn-sm" id="btn-fm-sweep-reset" type="button">Reset Cycler</button>
             </div>
@@ -638,16 +759,21 @@
               <input id="fm-dist-model-b" type="number" step="10" min="1" value="5000">
             </label>
           </div>
+          <label>
+            <span>Distributed Prompt Text</span>
+            <input id="fm-dist-prompt" type="text" value="Studio live distributed slice swarm execution">
+          </label>
           <div class="form-actions">
             <button class="btn btn-primary btn-sm" id="btn-fm-dist-schedule" type="button">Compute Network Schedule &amp; Extra Runs</button>
             <button class="btn btn-ghost btn-sm" id="btn-fm-dist-live-exec" type="button">Dispatch Prompt to Live Runtime Cluster</button>
+            <button class="btn btn-ghost btn-sm" id="btn-fm-dist-clusters" type="button">List Active Clusters</button>
           </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Client Group / Node</th>
-                  <th>Config ($M_i \times B_i$)</th>
+                  <th>Config (<em>M</em><sub>i</sub> &times; <em>B</em><sub>i</sub>)</th>
                   <th>Per-Run Cap</th>
                   <th>Base Runs</th>
                   <th>Extra Runs Needed</th>
@@ -697,11 +823,97 @@
                 <input id="fm-git-binding" class="mono" type="text" value="guard=cwe190_checked_mul">
               </label>
             </div>
+            <div class="form-row">
+              <label>
+                <span>Commit A / Target</span>
+                <input id="fm-git-commit-a" class="mono" type="text" value="nxstate_000000000000" placeholder="nxstate_...">
+              </label>
+              <label>
+                <span>Commit B (Diff / Merge)</span>
+                <input id="fm-git-commit-b" class="mono" type="text" value="nxstate_000000000000" placeholder="nxstate_...">
+              </label>
+            </div>
             <div class="form-actions">
-              <button class="btn btn-primary btn-sm" id="btn-fm-git-fork" type="button">POST /v1/nexus/state/fork</button>
-              <button class="btn btn-ghost btn-sm" id="btn-fm-git-checklist" type="button">GET 16,860-Capability Status</button>
+              <button class="btn btn-primary btn-sm" id="btn-fm-git-fork" type="button">Fork</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-git-diff" type="button">Diff</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-git-merge" type="button">Merge</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-git-revert" type="button">Revert</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-git-commits" type="button">List Commits</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-git-checklist" type="button">GET 16,860-Cap Status</button>
             </div>
             <pre class="output-box mono" id="fm-git-out">Fork speculative reasoning snapshots or verify all 16,860 capabilities live.</pre>
+          </div>
+        </div>
+
+        <!-- Card E & F: .nxdataset Provenance & SLA Hardware Tuner -->
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h3>`.nxdataset` Verifier Ledger &amp; Surgical Unlearn</h3>
+              <span class="badge badge-emerald">Fail-Closed Merkle</span>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Verifier Proof Hash</span>
+                <input id="fm-ds-proof" class="mono" type="text" value="nxproof_studio_verified_1">
+              </label>
+              <label>
+                <span>Origin Trust</span>
+                <select id="fm-ds-origin">
+                  <option value="HumanAuthored" selected>HumanAuthored</option>
+                  <option value="ToolVerifiedOutput">ToolVerifiedOutput</option>
+                  <option value="UnverifiedModelHypothesis">UnverifiedModelHypothesis (Blocked)</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Lineage / Peer Tag</span>
+                <input id="fm-ds-lineage" class="mono" type="text" value="studio_lineage_1">
+              </label>
+              <label>
+                <span>Verified Solution Code</span>
+                <input id="fm-ds-code" class="mono" type="text" value="fn safe_add(a: u64, b: u64) -&gt; Option&lt;u64&gt; { a.checked_add(b) }">
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary btn-sm" id="btn-fm-ds-append" type="button">Append Verified Row</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-ds-ledger" type="button">Inspect Merkle Ledger</button>
+              <button class="btn btn-danger btn-sm" id="btn-fm-ds-unlearn" type="button">Surgical Unlearn</button>
+            </div>
+            <pre class="output-box mono" id="fm-ds-out">Verifier-gated .nxdataset lineage ledger (POST /v1/nexus/datasets/append).</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>SLA Hardware Tuner &amp; Single-Capability Verifier</h3>
+              <span class="badge badge-cyan">CAP-001 .. CAP-16860</span>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Max RAM (MiB)</span>
+                <input id="fm-sla-ram" type="number" min="128" max="2097152" value="2048">
+              </label>
+              <label>
+                <span>Max VRAM (MiB)</span>
+                <input id="fm-sla-vram" type="number" min="0" max="1048576" value="1024">
+              </label>
+              <label>
+                <span>Max Latency (ms)</span>
+                <input id="fm-sla-latency" type="number" min="10" max="60000" value="250">
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Capability ID (1..16860)</span>
+                <input id="fm-cap-id" type="number" min="1" max="16860" value="1">
+              </label>
+              <div class="form-actions" style="align-items:flex-end;">
+                <button class="btn btn-primary btn-sm" id="btn-fm-sla-tune" type="button">Compute SLA Config</button>
+                <button class="btn btn-ghost btn-sm" id="btn-fm-cap-exec" type="button">Verify Capability</button>
+              </div>
+            </div>
+            <pre class="output-box mono" id="fm-sla-out">Tune Shared-Trunk allocation under RAM/VRAM/latency budgets or verify any CAP ID live.</pre>
           </div>
         </div>
       </section>
@@ -835,6 +1047,14 @@
                   <option value="dark">Nexus Dark (Default)</option>
                   <option value="contrast">High Contrast</option>
                   <option value="light">Daylight Light</option>
+                </select>
+              </label>
+              <label>
+                <span>Auto Health Poll</span>
+                <select id="settings-poll-interval">
+                  <option value="5000">Every 5s</option>
+                  <option value="15000" selected>Every 15s</option>
+                  <option value="0">Paused</option>
                 </select>
               </label>
               <label class="checkbox-inline">

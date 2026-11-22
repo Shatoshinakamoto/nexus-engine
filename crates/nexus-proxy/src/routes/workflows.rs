@@ -145,8 +145,12 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
         } else {
             "failed"
         };
+        let run_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
         let _ = state.store.upsert_task_node(&TaskNode {
-            id: format!("wf-node-{session_id}-{idx}"),
+            id: format!("wf-node-{session_id}-{run_ms}-{idx}"),
             session_id: session_id.clone(),
             node_type: "ToolCall".to_string(),
             status: status.to_string(),

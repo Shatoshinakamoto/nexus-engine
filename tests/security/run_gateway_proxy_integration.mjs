@@ -236,8 +236,8 @@ try {
   assert.equal(existsSync(markerPath), false, 'default-denied workflow reached the MCP fixture');
   results.push({ name: 'caller_approval_cannot_authorize_destructive_workflow_step', status: 'passed' });
 
-  // Nested $ref/enum/range checks are caught early by the Rust Verifier (422), and
-  // RE2 regex `pattern` constraints are enforced by the Gateway (502). No write may occur.
+  // Nested $ref/enum/range and `pattern` checks are caught early by the Rust Verifier (422), and
+  // Gateway defense-in-depth RE2 validation also rejects invalid `pattern` directly (422). No write may occur.
   const nestedInvalidWrite = await postJson(`${proxyUrl}/nexus/tools/execute`, {
     session_id: 'bridge-invalid-args', tool_name: 'fixture:write_large',
     args: { id: 'schema-invalid', options: { mode: 'unsafe', limit: 30 } },
@@ -247,7 +247,14 @@ try {
     session_id: 'bridge-invalid-pattern', tool_name: 'fixture:write_large',
     args: { id: 'UPPERCASE_INVALID' },
   });
-  assert.equal(patternInvalidWrite.status, 502);
+  assert.equal(patternInvalidWrite.status, 422);
+  const directGatewayInvalidPattern = await fetch(`${gatewayUrl}/v1/tools/call`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ server: 'fixture', tool: 'write_large', arguments: { id: 'UPPERCASE_INVALID' } }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(directGatewayInvalidPattern.status, 422);
   assert.equal(existsSync(writeMarkerPath), false);
   results.push({ name: 'gateway_rejects_nested_invalid_args_before_side_effect', status: 'passed' });
 

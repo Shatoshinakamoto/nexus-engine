@@ -51,8 +51,13 @@
         </section>
 
         <section class="card">
-          <h2>State summary</h2>
-          <button id="stateBtn" class="btn small" type="button">GET /nexus/state/summary</button>
+          <h2>State summary &amp; inspection</h2>
+          <div class="row">
+            <button id="stateBtn" class="btn small" type="button">Summary</button>
+            <button id="stateDetailsBtn" class="btn small" type="button">SQLite Details</button>
+            <button id="toolsBtn" class="btn small" type="button">ToolCards</button>
+            <button id="pruneBtn" class="btn small" type="button">Prune WAL</button>
+          </div>
           <pre id="stateOut" class="out">—</pre>
         </section>
 
@@ -83,7 +88,8 @@
             <select id="modelFilter">
               <option value="all">All formats</option>
               <option value="convertible">Convertible to NEXUS</option>
-              <option value="nexus-ternary">Already NEXUS</option>
+              <option value="nexus-ternary">Already NEXUS (.nexus)</option>
+              <option value="nxm-v2">Fourth Mode (.nxm)</option>
             </select>
             <span id="modelHint" class="meta"></span>
           </div>
@@ -131,6 +137,7 @@
             <button id="validateGraphBtn" class="btn small" type="button">Validate</button>
             <button id="saveGraphBtn" class="btn small" type="button">Save</button>
             <button id="loadGraphBtn" class="btn small" type="button">Load</button>
+            <button id="resetGraphBtn" class="btn small danger" type="button">Reset</button>
             <span id="graphStats" class="meta"></span>
           </div>
 
@@ -144,6 +151,7 @@
             <span class="meta">→</span>
             <select id="edgeTo"></select>
             <button id="connectBtn" class="btn small" type="button">Link</button>
+            <button id="disconnectBtn" class="btn small" type="button">Unlink selected</button>
             <button id="removeNodeBtn" class="btn small danger" type="button">Remove selected</button>
           </div>
           <pre id="graphIssues" class="out">—</pre>
@@ -219,6 +227,7 @@
           <div class="row">
             <button id="saveSettingsBtn" class="btn primary small" type="button">Save preferences</button>
             <button id="resetSettingsBtn" class="btn small" type="button">Reset</button>
+            <span id="settingsSavedNote" class="meta" role="status" aria-live="polite"></span>
           </div>
         </section>
 
@@ -229,7 +238,7 @@
         </section>
 
         <section class="card wide">
-          <h2>Fourth Mode $M \times #B$ Memory &amp; Fit Calculator</h2>
+          <h2>Fourth Mode <em>M</em> &times; #B Memory &amp; Fit Calculator</h2>
           <div class="row">
             <label for="fitModelB" class="meta">Model #B</label>
             <input id="fitModelB" type="number" step="0.5" min="0.5" value="600" />

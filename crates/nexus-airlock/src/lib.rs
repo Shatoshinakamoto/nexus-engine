@@ -551,6 +551,16 @@ fn analyze_structure(raw_payload: &[u8], utf8_text: Option<&str>) -> StructureMa
     };
 
     let trimmed = text.trim();
+    if let Some(headers) = inspect_data_uri_image_headers(trimmed) {
+        return StructureMap {
+            kind: "image_data_uri".to_string(),
+            line_count,
+            byte_size,
+            json_keys: Vec::new(),
+            headers,
+        };
+    }
+
     if trimmed.starts_with('{') || trimmed.starts_with('[') {
         if let Ok(val) = serde_json::from_str::<Value>(trimmed) {
             let json_keys = extract_json_keys(&val);
@@ -1632,6 +1642,53 @@ mod tests {
         assert!(concept_map.contains("mime:image/png"));
         assert!(concept_map.contains("dimensions:640x480"));
     }
+
+    #[test]
+    fn test_data_uri_base64_png_magic_and_dimensions() {
+        let store = NexusStore::open_in_memory().expect("in-memory store");
+        let airlock = Airlock::with_threshold(16);
+
+        // PNG 320x240 base64 prefix padded beyond threshold
+        // Header bytes: 89 50 4E 47 0D 0A 1A 0A | 00 00 00 0D | 49 48 44 52 | 00 00 01 40 (320) | 00 00 00 F0 (240)
+        // Base64 of those 24 bytes: iVBORw0KGgoAAAANSUhEUgAAAUAAAADw
+        let data_uri = format!(
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAADw{}",
+            "A".repeat(400)
+        );
+        let AirlockOutcome::Intercepted {
+            structure_map,
+            concept_map,
+            ..
+        } = airlock
+            .intercept(
+                "vision.image",
+                r#"{"sha256":"abc"}"#,
+                data_uri.as_bytes(),
+                None,
+                &store,
+            )
+            .expect("intercept data uri")
+        else {
+            panic!("expected Intercepted");
+        };
+        assert_eq!(structure_map.kind, "image_data_uri");
+        assert!(structure_map.headers.contains(&"mime:image/png".to_string()));
+        assert!(structure_map
+            .headers
+            .contains(&"dimensions:320x240".to_string()));
+        assert!(concept_map.contains("dimensions:320x240"));
+    }
+
+    #[test]
+    fn test_bmp_magic_and_dimensions() {
+        let mut bmp = vec![b'B', b'M'];
+        bmp.resize(256, 0);
+        bmp[18..22].copy_from_slice(&128i32.to_le_bytes());
+        bmp[22..26].copy_from_slice(&(-96i32).to_le_bytes()); // top-down DIB height
+        let hdrs = inspect_binary_magic_headers(&bmp);
+        assert!(hdrs.contains(&"mime:image/bmp".to_string()));
+        assert!(hdrs.contains(&"dimensions:128x96".to_string()));
+    }
 }
 
 /// Inspects binary magic headers (`PNG`, `JPEG`, `GIF`, `WEBP`, `BMP`, `PDF`) and extracts
@@ -1673,8 +1730,103 @@ fn inspect_binary_magic_headers(raw_payload: &[u8]) -> Vec<String> {
         && &raw_payload[8..12] == b"WEBP"
     {
         headers.push("mime:image/webp".to_string());
+    } else if raw_payload.starts_with(b"BM") && raw_payload.len() >= 26 {
+        headers.push("mime:image/bmp".to_string());
+        let w = i32::from_le_bytes([
+            raw_payload[18],
+            raw_payload[19],
+            raw_payload[20],
+            raw_payload[21],
+        ]);
+        let h = i32::from_le_bytes([
+            raw_payload[22],
+            raw_payload[23],
+            raw_payload[24],
+            raw_payload[25],
+        ])
+        .saturating_abs();
+        if w > 0 && h > 0 {
+            headers.push(format!("dimensions:{w}x{h}"));
+        }
     } else if raw_payload.starts_with(b"%PDF-") {
         headers.push("mime:application/pdf".to_string());
     }
     headers
+}
+
+/// Inspects `data:image/<subtype>;base64,...` URIs without decoding the full payload (`F-24`, `CWE-125`).
+/// Decodes at most the first 64 base64 characters (48 binary bytes) to verify MIME & pixel dimensions.
+fn inspect_data_uri_image_headers(trimmed: &str) -> Option<Vec<String>> {
+    let rest = trimmed.strip_prefix("data:image/")?;
+    let header_window = &rest[..rest.len().min(64)];
+    let semi = header_window.find(";base64,")?;
+    let subtype = &header_window[..semi];
+    if subtype.is_empty() || subtype.len() > 24 {
+        return None;
+    }
+
+    let declared_mime = format!("mime:image/{}", sanitize_map_token(subtype));
+    let mut headers = vec![declared_mime.clone()];
+
+    let b64_payload = &rest[semi + ";base64,".len()..];
+    let decoded_prefix = decode_base64_prefix(b64_payload, 64);
+    if !decoded_prefix.is_empty() {
+        for magic_hdr in inspect_binary_magic_headers(&decoded_prefix) {
+            if magic_hdr != declared_mime && !headers.contains(&magic_hdr) {
+                headers.push(magic_hdr);
+            }
+        }
+    }
+    Some(headers)
+}
+
+fn decode_base64_prefix(input: &str, max_clean_chars: usize) -> Vec<u8> {
+    fn val(b: u8) -> Option<u8> {
+        match b {
+            b'A'..=b'Z' => Some(b - b'A'),
+            b'a'..=b'z' => Some(b - b'a' + 26),
+            b'0'..=b'9' => Some(b - b'0' + 52),
+            b'+' | b'-' => Some(62),
+            b'/' | b'_' => Some(63),
+            _ => None,
+        }
+    }
+
+    let mut clean: Vec<u8> = Vec::with_capacity(max_clean_chars);
+    for &b in input.as_bytes() {
+        if b.is_ascii_whitespace() {
+            continue;
+        }
+        if b == b'=' {
+            clean.push(b);
+        } else if val(b).is_some() {
+            clean.push(b);
+        } else {
+            break;
+        }
+        if clean.len() >= max_clean_chars {
+            break;
+        }
+    }
+
+    let mut out = Vec::new();
+    for chunk in clean.chunks(4) {
+        if chunk.len() < 2 {
+            break;
+        }
+        let Some(a) = val(chunk[0]) else { break };
+        let Some(b) = val(chunk[1]) else { break };
+        out.push((a << 2) | (b >> 4));
+        if chunk.len() >= 3 && chunk[2] != b'=' {
+            if let Some(c) = val(chunk[2]) {
+                out.push((b << 4) | (c >> 2));
+                if chunk.len() == 4 && chunk[3] != b'=' {
+                    if let Some(d) = val(chunk[3]) {
+                        out.push((c << 6) | d);
+                    }
+                }
+            }
+        }
+    }
+    out
 }

@@ -287,18 +287,27 @@ export function compileToolCard(
   rawTool: McpToolDefinition,
   overrideSideEffect?: SideEffectLevel
 ): ToolCard {
-  const rawObj = rawTool as Record<string, unknown>;
-  const toolName = ((rawObj.name || rawObj.tool_name || '') as string).trim();
-  if (!rawObj.name && toolName) {
+  const rawObj: Record<string, unknown> = { ...(rawTool as Record<string, unknown>) };
+  const toolName = String(rawObj.name ?? rawObj.tool_name ?? '').trim();
+  if (!toolName) {
+    throw new z.ZodError([
+      {
+        code: z.ZodIssueCode.custom,
+        path: ['name'],
+        message: 'Tool definition must provide a non-empty name or tool_name',
+      },
+    ]);
+  }
+  if (!rawObj.name) {
     rawObj.name = toolName;
   }
-  const srvName = ((rawObj.server_name as string) || serverName || 'custom-server').trim();
+  const srvName = String(rawObj.server_name ?? serverName ?? 'custom-server').trim() || 'custom-server';
 
   // SECURITY: Validate untrusted MCP schema with Zod (CWE-20)
   const validated = McpToolSchema.parse(rawObj);
 
   const cleanServer = srvName;
-  const cleanTool = ((validated.name || validated.tool_name || toolName) as string).trim();
+  const cleanTool = String(validated.name ?? validated.tool_name ?? toolName).trim();
   const id = `${cleanServer}:${cleanTool}`;
 
   // SECURITY: Redact sensitive secrets from metadata before storage/indexing (CWE-532)

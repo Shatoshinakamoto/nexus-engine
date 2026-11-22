@@ -9,9 +9,9 @@ sections and speak the same `nexus-proxy` contract.
 | Item | Value |
 | --- | --- |
 | Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
-| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. `Fourth Mode & 5T Swarm`, `Dual-Mode Wiki & Tutorials`, `Developer API Docs`, `Settings & Control`) · `28/28` tests (`src-tauri` headless `1/1`) |
+| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. `Fourth Mode & 5T Swarm`, `Dual-Mode Wiki & Tutorials`, `Developer API Docs`, `Settings & Control`) · `29/29` tests (`src-tauri` headless `1/1`) |
 | Port target | `desktop/rust` — Tauri 2, Rust backend, React 18 + TS frontend |
-| Electron tests | `npm --prefix desktop/electron test` → **74** `node:test` cases, no display |
+| Electron tests | `npm --prefix desktop/electron test` → **76** `node:test` cases, no display |
 | Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
 | Milestones | Electron shell + model catalog + graph + offline Wiki/API Docs + Studio 8-tab Day-One Control Plane implemented and tested; packaged installers, `--features native-webview` Tauri GUI build, & real-display GTK/macOS launch remain environment-dependent |
 
@@ -143,7 +143,7 @@ Hardware/Benchmarks, live Fourth Mode & 5.00T Swarm sweeps (`/v1/nexus/sweeps/st
 Dual-Mode Wiki & Tutorials, Developer API Docs, and Day-One `Settings & Control`
 (hardware presets, Preflight Advisor, persistent loopback settings, Daemon Supervisor,
 SQLite WAL Pruner, Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette, Onboarding,
-themes/compact density) through a local web server (`28/28` unit/HTTP tests).
+themes/compact density) through a local web server (`29/29` unit/HTTP tests).
 Its `src-tauri/` crate uses an optional `native-webview` Cargo feature (`--features native-webview`)
 so headless builds pass `cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` (`1/1`)
 without WebKitGTK while real GUI packaging targets can enable the native webview feature.
@@ -213,14 +213,14 @@ resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadm
 
 | Check | Status |
 | --- | --- |
-| Electron logic + renderer tests | ✅ 74/74 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, Fit Calculator, Safe Diagnostics Copy, `Ctrl+K`) |
-| Studio Web UI + HTTP integration tests | ✅ 28/28 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Tab `08 Settings & Control`, Daemons, WAL Prune, Diagnostics, X-Ray, `Ctrl+K`, `/api/desktop/wiki` & `/api/desktop/api-catalog`) |
+| Electron logic + renderer tests | ✅ 76/76 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, Overview inspect/prune, Fit Calculator `coreB` fix, Safe Diagnostics Copy, `Ctrl+K`) |
+| Studio Web UI + HTTP integration tests | ✅ 29/29 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Tab `08 Settings & Control`, Daemons, `externalOnline`/`restartRequired`, WAL Prune, Diagnostics, X-Ray, `Ctrl+K`, `/api/desktop/wiki` & `/api/desktop/api-catalog` v2.2.0) |
 | Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with a mock bridge |
 | `src-tauri` headless crate check | ✅ 1/1 passes locally (`cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` for `is_loopback_endpoint` / `sidecar_launch_args`; `--features native-webview` requires `libsoup-3.0`/WebKitGTK and was not compiled here) |
 | Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
 | Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co |
-| Rust/Tauri React port (`desktop/rust`) | ⚠️ scaffold only, never compiled — see `desktop/rust/README.md` |
+| Rust/Tauri port (`desktop/rust`) | 🟡 model registry (`src/models.rs`) supports `.nxm` (`nxm-v2`) & passes `4/4` unit tests via `rustc --test`, and `src/main.rs` adds `try_wait()` dead-child detection + `USERPROFILE`/cache roots; full Tauri Cargo binary link fails here without `javascriptcoregtk-4.1` (`webkit2gtk-4.1`) dev libraries — see `desktop/rust/README.md` |
 
 
 ## How it works

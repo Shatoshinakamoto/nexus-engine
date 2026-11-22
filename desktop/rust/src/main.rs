@@ -32,7 +32,19 @@ fn proxy_health(process: State<'_, ProxyProcess>) -> Health {
     let supervised = process
         .0
         .lock()
-        .map(|guard| guard.as_ref().is_some_and(|child| child.id() > 0))
+        .map(|mut guard| {
+            if let Some(child) = guard.as_mut() {
+                match child.try_wait() {
+                    Ok(None) => true,
+                    Ok(Some(_)) | Err(_) => {
+                        *guard = None;
+                        false
+                    }
+                }
+            } else {
+                false
+            }
+        })
         .unwrap_or(false);
     Health {
         status: if supervised { "ok".into() } else { "stopped".into() },
@@ -61,13 +73,25 @@ fn scan_models(roots: Option<Vec<String>>) -> Vec<serde_json::Value> {
 }
 
 fn default_roots() -> Vec<String> {
+    if let Ok(raw) = std::env::var("NEXUS_MODEL_DIRS") {
+        let custom: Vec<String> = raw
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .collect();
+        if !custom.is_empty() {
+            return custom;
+        }
+    }
     let mut roots = Vec::new();
-    if let Some(home) = std::env::var_os("HOME") {
+    if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
         let home = PathBuf::from(home);
-        roots.push(home.join(".ollama/models").to_string_lossy().to_string());
+        roots.push(home.join(".ollama").join("models").to_string_lossy().to_string());
         roots.push(home.join("models").to_string_lossy().to_string());
-        roots.push(home.join(".cache/huggingface/hub").to_string_lossy().to_string());
-        roots.push(home.join(".lmstudio/models").to_string_lossy().to_string());
+        roots.push(home.join(".cache").join("huggingface").join("hub").to_string_lossy().to_string());
+        roots.push(home.join(".lmstudio").join("models").to_string_lossy().to_string());
+        roots.push(home.join(".cache").join("nexus").join("models").to_string_lossy().to_string());
     }
     roots
 }
@@ -76,8 +100,11 @@ fn default_roots() -> Vec<String> {
 #[tauri::command]
 fn start_proxy(process: State<'_, ProxyProcess>, port: Option<u16>) -> Result<bool, String> {
     let mut guard = process.0.lock().map_err(|e| e.to_string())?;
-    if guard.is_some() {
-        return Ok(true);
+    if let Some(child) = guard.as_mut() {
+        if matches!(child.try_wait(), Ok(None)) {
+            return Ok(true);
+        }
+        *guard = None;
     }
     let child = Command::new("nexus-proxy")
         .args(["--host", "127.0.0.1", "--port", &port.unwrap_or(11435).to_string()])

@@ -275,11 +275,21 @@ impl Verifier {
                     "JSON Schema validation recursion limit ({MAX_SCHEMA_VALIDATION_DEPTH}) exceeded at '{path}'"
                 )));
             }
+            if let Some(b) = spec.as_bool() {
+                return if b {
+                    Ok(())
+                } else {
+                    Err(ProxyError::Validation(format!(
+                        "Argument '{path}' rejected by boolean schema false"
+                    )))
+                };
+            }
             let Some(spec_obj) = spec.as_object() else {
                 return Ok(());
             };
 
-            // Resolve strictly local `#/...` JSON Pointers safely while rejecting external/remote $ref (CWE-918 / D2)
+            // Resolve strictly local `#/...` JSON Pointers safely while rejecting external/remote $ref (CWE-918 / D2),
+            // and continue enforcing sibling keywords per Draft 2019-09 / 2020-12.
             if let Some(ref_val) = spec_obj.get("$ref") {
                 if let Some(ptr) = ref_val.as_str().and_then(|s| s.strip_prefix('#')) {
                     let target = if ptr.is_empty() {
@@ -290,12 +300,54 @@ impl Verifier {
                         None
                     };
                     if let Some(resolved) = target {
-                        return validate_node(val, resolved, root, path, depth + 1);
+                        validate_node(val, resolved, root, path, depth + 1)?;
+                    } else {
+                        return Err(ProxyError::Validation(format!(
+                            "Unresolved local JSON Schema $ref ({ref_val}) at '{path}'"
+                        )));
+                    }
+                } else {
+                    return Err(ProxyError::Validation(format!(
+                        "Unsupported JSON Schema $ref ({ref_val}) at '{path}'"
+                    )));
+                }
+            }
+
+            // Combinators: `allOf`, `anyOf`, `oneOf`, `not`
+            if let Some(all_arr) = spec_obj.get("allOf").and_then(Value::as_array) {
+                for sub in all_arr {
+                    validate_node(val, sub, root, path, depth + 1)?;
+                }
+            }
+            if let Some(any_arr) = spec_obj.get("anyOf").and_then(Value::as_array) {
+                let matched = any_arr
+                    .iter()
+                    .any(|sub| validate_node(val, sub, root, path, depth + 1).is_ok());
+                if !matched {
+                    return Err(ProxyError::Validation(format!(
+                        "Argument '{path}' failed to match any schema in anyOf"
+                    )));
+                }
+            }
+            if let Some(one_arr) = spec_obj.get("oneOf").and_then(Value::as_array) {
+                let mut matches = 0usize;
+                for sub in one_arr {
+                    if validate_node(val, sub, root, path, depth + 1).is_ok() {
+                        matches += 1;
                     }
                 }
-                return Err(ProxyError::Validation(format!(
-                    "Unsupported JSON Schema $ref ({ref_val}) at '{path}'"
-                )));
+                if matches != 1 {
+                    return Err(ProxyError::Validation(format!(
+                        "Argument '{path}' matched {matches} schemas in oneOf (expected exactly 1)"
+                    )));
+                }
+            }
+            if let Some(not_spec) = spec_obj.get("not") {
+                if validate_node(val, not_spec, root, path, depth + 1).is_ok() {
+                    return Err(ProxyError::Validation(format!(
+                        "Argument '{path}' matched forbidden 'not' subschema"
+                    )));
+                }
             }
 
             // 1. Check `type` (single string or union array of strings)
@@ -345,7 +397,7 @@ impl Verifier {
                 }
             }
 
-            // 3. String constraints (`minLength`, `maxLength`)
+            // 3. String constraints (`minLength`, `maxLength`, `pattern`)
             if let Some(s) = val.as_str() {
                 let char_len = s.chars().count();
                 if let Some(min_len) = spec_obj.get("minLength").and_then(Value::as_u64) {
@@ -362,9 +414,30 @@ impl Verifier {
                         )));
                     }
                 }
+                if let Some(pattern) = spec_obj.get("pattern").and_then(Value::as_str) {
+                    if pattern.len() > 256 {
+                        return Err(ProxyError::Validation(format!(
+                            "Schema regex pattern at '{path}' exceeds 256-byte safety cap"
+                        )));
+                    }
+                    let re = regex::RegexBuilder::new(pattern)
+                        .size_limit(64 * 1024)
+                        .dfa_size_limit(64 * 1024)
+                        .build()
+                        .map_err(|e| {
+                            ProxyError::Validation(format!(
+                                "Invalid JSON Schema pattern at '{path}': {e}"
+                            ))
+                        })?;
+                    if !re.is_match(s) {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' failed pattern '{pattern}'"
+                        )));
+                    }
+                }
             }
 
-            // 4. Numeric constraints (`minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`)
+            // 4. Numeric constraints (`minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`)
             if let Some(num) = val.as_f64() {
                 if let Some(min_v) = spec_obj.get("minimum").and_then(Value::as_f64) {
                     if num < min_v {
@@ -394,9 +467,22 @@ impl Verifier {
                         )));
                     }
                 }
+                if let Some(div) = spec_obj
+                    .get("multipleOf")
+                    .and_then(Value::as_f64)
+                    .filter(|d| *d > 0.0 && d.is_finite())
+                {
+                    let ratio = num / div;
+                    let residual = (ratio - ratio.round()).abs();
+                    if residual > 1e-9 * ratio.abs().max(1.0) {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' value {num} is not a multipleOf {div}"
+                        )));
+                    }
+                }
             }
 
-            // 5. Array constraints (`minItems`, `maxItems`, `items`)
+            // 5. Array constraints (`minItems`, `maxItems`, `uniqueItems`, `items`)
             if let Some(arr) = val.as_array() {
                 if let Some(min_items) = spec_obj.get("minItems").and_then(Value::as_u64) {
                     if (arr.len() as u64) < min_items {
@@ -414,6 +500,17 @@ impl Verifier {
                         )));
                     }
                 }
+                if spec_obj.get("uniqueItems").and_then(Value::as_bool) == Some(true) {
+                    for i in 0..arr.len() {
+                        for j in (i + 1)..arr.len() {
+                            if arr[i] == arr[j] {
+                                return Err(ProxyError::Validation(format!(
+                                    "Argument '{path}' violates uniqueItems constraint at index {j}"
+                                )));
+                            }
+                        }
+                    }
+                }
                 if let Some(items_spec) = spec_obj.get("items") {
                     for (idx, item) in arr.iter().enumerate() {
                         let item_path = format!("{path}[{idx}]");
@@ -422,8 +519,24 @@ impl Verifier {
                 }
             }
 
-            // 6. Object constraints (`required`, `properties`, `additionalProperties`)
+            // 6. Object constraints (`required`, `minProperties`, `maxProperties`, `properties`, `patternProperties`, `additionalProperties`)
             if let Some(obj) = val.as_object() {
+                if let Some(min_props) = spec_obj.get("minProperties").and_then(Value::as_u64) {
+                    if (obj.len() as u64) < min_props {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' has {} properties, minimum is {min_props}",
+                            obj.len()
+                        )));
+                    }
+                }
+                if let Some(max_props) = spec_obj.get("maxProperties").and_then(Value::as_u64) {
+                    if (obj.len() as u64) > max_props {
+                        return Err(ProxyError::Validation(format!(
+                            "Argument '{path}' has {} properties, maximum is {max_props}",
+                            obj.len()
+                        )));
+                    }
+                }
                 if let Some(required) = spec_obj.get("required").and_then(Value::as_array) {
                     for req in required {
                         if let Some(req_field) = req.as_str() {
@@ -437,11 +550,8 @@ impl Verifier {
                 }
 
                 let props = spec_obj.get("properties").and_then(Value::as_object);
-                let disallow_additional =
-                    spec_obj.get("additionalProperties").and_then(Value::as_bool) == Some(false);
-                let additional_schema = spec_obj
-                    .get("additionalProperties")
-                    .filter(|v| v.is_object());
+                let pattern_props = spec_obj.get("patternProperties").and_then(Value::as_object);
+                let additional_spec = spec_obj.get("additionalProperties");
 
                 for (prop_name, prop_val) in obj {
                     let child_path = if path == "$" {
@@ -449,14 +559,36 @@ impl Verifier {
                     } else {
                         format!("{path}.{prop_name}")
                     };
+                    let mut matched_known = false;
                     if let Some(expected_spec) = props.and_then(|p| p.get(prop_name)) {
+                        matched_known = true;
                         validate_node(prop_val, expected_spec, root, &child_path, depth + 1)?;
-                    } else if disallow_additional {
-                        return Err(ProxyError::Validation(format!(
-                            "Unexpected additional argument: '{child_path}'"
-                        )));
-                    } else if let Some(add_spec) = additional_schema {
-                        validate_node(prop_val, add_spec, root, &child_path, depth + 1)?;
+                    }
+                    if let Some(pat_map) = pattern_props {
+                        for (pat_str, pat_spec) in pat_map {
+                            if pat_str.len() <= 256 {
+                                if let Ok(re) = regex::RegexBuilder::new(pat_str)
+                                    .size_limit(32 * 1024)
+                                    .build()
+                                {
+                                    if re.is_match(prop_name) {
+                                        matched_known = true;
+                                        validate_node(
+                                            prop_val,
+                                            pat_spec,
+                                            root,
+                                            &child_path,
+                                            depth + 1,
+                                        )?;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if !matched_known {
+                        if let Some(add_spec) = additional_spec {
+                            validate_node(prop_val, add_spec, root, &child_path, depth + 1)?;
+                        }
                     }
                 }
             }
@@ -611,5 +743,114 @@ fn json_type_name(val: &Value) -> &'static str {
         Value::String(_) => "string",
         Value::Array(_) => "array",
         Value::Object(_) => "object",
+    }
+}
+
+#[cfg(test)]
+mod schema_upgrade_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn enforces_pattern_boolean_schema_combinators_and_collection_bounds() {
+        let verifier = Verifier::new();
+        let schema = json!({
+            "$defs": {
+                "tag": { "type": "string", "minLength": 2 }
+            },
+            "type": "object",
+            "required": ["code", "step", "tags", "choice"],
+            "minProperties": 4,
+            "maxProperties": 5,
+            "additionalProperties": false,
+            "properties": {
+                "code": {
+                    "$ref": "#/$defs/tag",
+                    "pattern": "^[A-Z]{2}-[0-9]{2}$"
+                },
+                "step": {
+                    "type": "integer",
+                    "multipleOf": 5
+                },
+                "tags": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "type": "string", "not": { "const": "banned" } }
+                },
+                "choice": {
+                    "oneOf": [
+                        { "type": "string", "minLength": 3 },
+                        { "type": "integer", "minimum": 10 }
+                    ]
+                },
+                "mode": {
+                    "anyOf": [
+                        { "const": "fast" },
+                        { "const": "safe" }
+                    ]
+                }
+            }
+        })
+        .to_string();
+
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({
+                    "code": "NX-42",
+                    "step": 15,
+                    "tags": ["a", "b"],
+                    "choice": "ok!",
+                    "mode": "safe"
+                }),
+                &schema
+            )
+            .is_ok());
+
+        // Pattern sibling next to $ref fails
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "code": "bad", "step": 15, "tags": ["a"], "choice": 12 }),
+                &schema
+            )
+            .is_err());
+
+        // Non-multipleOf fails
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "code": "NX-42", "step": 14, "tags": ["a"], "choice": 12 }),
+                &schema
+            )
+            .is_err());
+
+        // Duplicate array element fails uniqueItems
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "code": "NX-42", "step": 10, "tags": ["x", "x"], "choice": 12 }),
+                &schema
+            )
+            .is_err());
+
+        // `not` schema rejects "banned"
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({ "code": "NX-42", "step": 10, "tags": ["banned"], "choice": 12 }),
+                &schema
+            )
+            .is_err());
+
+        // `additionalProperties: false` fails closed via boolean schema false
+        assert!(verifier
+            .validate_args_against_schema(
+                &json!({
+                    "code": "NX-42",
+                    "step": 10,
+                    "tags": ["a"],
+                    "choice": 12,
+                    "mode": "fast",
+                    "extra": 1
+                }),
+                &schema
+            )
+            .is_err());
     }
 }

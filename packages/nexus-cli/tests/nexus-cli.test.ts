@@ -32,6 +32,7 @@ describe('Airlock Structural Extraction (F-08, F-16)', () => {
     });
     assert.equal(extractJsonPath(json, '$.status'), 'success');
     assert.equal(extractJsonPath(json, 'data.count'), '3');
+    assert.equal(extractJsonPath(json, '$.data.items[1]'), '2');
   });
 
   it('should extract markdown sections', () => {
@@ -39,6 +40,10 @@ describe('Airlock Structural Extraction (F-08, F-16)', () => {
     const extracted = extractSection(md, 'Section A');
     assert.match(extracted, /Detail A/);
     assert.doesNotMatch(extracted, /Header 2/);
+    const bracketDoc = '[ALPHA]\nAlpha body\n[BETA]\nBeta body';
+    const alpha = extractSection(bracketDoc, 'ALPHA');
+    assert.match(alpha, /Alpha body/);
+    assert.doesNotMatch(alpha, /Beta body/);
   });
 });
 

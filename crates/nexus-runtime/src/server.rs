@@ -25,7 +25,7 @@
 
 use crate::engine::{GenerationResult, NexusEngine};
 use crate::error::{Result, RuntimeError};
-use crate::hardware::{HardwareProfile, TierPlan, TierPlanner};
+use crate::hardware::{HardwareProfile, TierPlanner};
 use crate::sampler::GenParams;
 use crate::tokenizer::ChatMessageInput;
 use axum::body::Body;
@@ -37,7 +37,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::stream;
-use nexus_ollama::{compile_auto, CompileOptions, NexusFile, NexusManifest, QuantPolicy};
+use nexus_ollama::{compile_auto, CompileOptions, NexusFile, NxmV2Container, QuantPolicy};
 use nexus_ternary_kernels::active_simd_name;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -49,6 +49,11 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::{mpsc, RwLock};
+
+const MAX_ACTIVE_SWEEPS: usize = 128;
+const MAX_DISTRIBUTED_CLUSTERS: usize = 64;
+const MAX_DATASET_LEDGER_ROWS: usize = 100_000;
+const MAX_NXM_INSPECT_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Default loopback host (`NIST SC-7`).
 pub const DEFAULT_HOST: &str = "127.0.0.1";
@@ -124,7 +129,16 @@ impl RuntimeAppState {
             }
         }
 
-        let path = resolve_model_path(&self.models_dir, &clean)?;
+        let path = resolve_model_path(&self.models_dir, model_name)?;
+        if path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map_or(false, |ext| ext.eq_ignore_ascii_case("nxm"))
+        {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Model '{clean}' uses .nxm v2 Micro-Cell container format; text generation executes .nexus v1 containers (inspect via /nexus/models/inspect or Fourth Mode APIs)"
+            )));
+        }
         let budget = self.ram_budget_mb;
         let engine = tokio::task::spawn_blocking(move || NexusEngine::load(&path, budget))
             .await
@@ -136,7 +150,7 @@ impl RuntimeAppState {
         Ok(arc)
     }
 
-    /// Discovers all `.nexus` files directly inside `self.models_dir` (non-recursive).
+    /// Discovers all `.nexus` v1 and `.nxm` v2 files directly inside `self.models_dir` (non-recursive).
     pub fn discover_models(&self) -> Vec<(String, PathBuf)> {
         let mut found = Vec::new();
         let Ok(entries) = fs::read_dir(&self.models_dir) else {
@@ -146,7 +160,7 @@ impl RuntimeAppState {
             let path = entry.path();
             if path.is_file() {
                 if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                    if ext.eq_ignore_ascii_case("nexus") {
+                    if ext.eq_ignore_ascii_case("nexus") || ext.eq_ignore_ascii_case("nxm") {
                         if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
                             if validate_model_name(stem).is_ok() {
                                 found.push((stem.to_string(), path));
@@ -156,7 +170,7 @@ impl RuntimeAppState {
                 }
             }
         }
-        found.sort_by(|a, b| a.0.cmp(&b.0));
+        found.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
         found
     }
 
@@ -168,7 +182,7 @@ impl RuntimeAppState {
 
 /// Validates a model name strictly against path traversal and control bytes (`CWE-22`).
 ///
-/// Strips an optional trailing `.nexus` extension and accepts only `[A-Za-z0-9._-]`
+/// Strips an optional trailing `.nexus` or `.nxm` extension and accepts only `[A-Za-z0-9._-]`
 /// with no leading `.`, no `..`, no path separators, and no NUL bytes.
 pub fn validate_model_name(raw: &str) -> Result<String> {
     let trimmed = raw.trim();
@@ -188,7 +202,10 @@ pub fn validate_model_name(raw: &str) -> Result<String> {
             "rejected unsafe model name '{trimmed}' (path traversal / separator forbidden)"
         )));
     }
-    let clean = trimmed.strip_suffix(".nexus").unwrap_or(trimmed);
+    let clean = trimmed
+        .strip_suffix(".nexus")
+        .or_else(|| trimmed.strip_suffix(".nxm"))
+        .unwrap_or(trimmed);
     if clean.is_empty()
         || clean.starts_with('.')
         || !clean
@@ -202,10 +219,22 @@ pub fn validate_model_name(raw: &str) -> Result<String> {
     Ok(clean.to_string())
 }
 
-/// Resolves a validated model name strictly inside `models_dir` (`CWE-22`).
+/// Resolves a validated model name (`.nexus` or `.nxm`) strictly inside `models_dir` (`CWE-22`).
 pub fn resolve_model_path(models_dir: &Path, clean_name: &str) -> Result<PathBuf> {
-    let validated = validate_model_name(clean_name)?;
-    let candidate = models_dir.join(format!("{validated}.nexus"));
+    let trimmed = clean_name.trim();
+    let validated = validate_model_name(trimmed)?;
+    let candidate = if trimmed.ends_with(".nxm") {
+        models_dir.join(format!("{validated}.nxm"))
+    } else if trimmed.ends_with(".nexus") {
+        models_dir.join(format!("{validated}.nexus"))
+    } else {
+        let nexus_candidate = models_dir.join(format!("{validated}.nexus"));
+        if nexus_candidate.is_file() {
+            nexus_candidate
+        } else {
+            models_dir.join(format!("{validated}.nxm"))
+        }
+    };
     if !candidate.is_file() {
         return Err(RuntimeError::ModelNotFound(format!(
             "model '{validated}' not found in models directory"
@@ -247,8 +276,14 @@ pub fn validate_convert_source(source: &str) -> Result<()> {
 
 /// Checks whether an HTTP `Origin` header belongs to a safe local origin (`NIST SC-7`).
 pub fn is_allowed_localhost_origin(origin: &str) -> bool {
-    if origin == "tauri://localhost" || origin == "http://localhost" || origin == "http://127.0.0.1"
-    {
+    if matches!(
+        origin,
+        "tauri://localhost"
+            | "http://tauri.localhost"
+            | "https://tauri.localhost"
+            | "http://localhost"
+            | "http://127.0.0.1"
+    ) {
         return true;
     }
     for prefix in ["http://localhost:", "http://127.0.0.1:"] {
@@ -368,6 +403,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
+        .route("/v1/nexus/state/commits", get(handle_v1_nexus_state_commits))
         .route(
             "/v1/nexus/datasets/append",
             post(handle_v1_nexus_datasets_append),
@@ -392,6 +428,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/distributed/cluster/configure",
             post(handle_v1_nexus_distributed_cluster_configure),
+        )
+        .route(
+            "/v1/nexus/distributed/clusters",
+            get(handle_v1_nexus_distributed_clusters),
         )
         .route(
             "/v1/nexus/distributed/nodes/register",
@@ -744,21 +784,53 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
     let mut models = Vec::new();
     for (name, path) in state.discover_models() {
         let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        let (family, policy, digest) = match NexusFile::open(&path) {
-            Ok(nf) => (
-                nf.manifest().architecture.family.clone(),
-                nf.manifest().source.quant_policy.clone(),
-                hex::encode(nf.header().manifest_sha256),
-            ),
-            Err(_) => ("unknown".into(), "unknown".into(), String::new()),
+        let is_nxm = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+        let (fmt, family, policy, digest, display_name) = if is_nxm {
+            match read_bounded_nxm_container(&path) {
+                Ok((_, c)) => {
+                    let super_val: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)
+                        .unwrap_or_else(|_| serde_json::json!({}));
+                    (
+                        "nxm-v2",
+                        super_val["family"]
+                            .as_str()
+                            .unwrap_or("nexus-nxm-v2")
+                            .to_string(),
+                        "ternary-cell-major".to_string(),
+                        hex::encode(c.global_merkle_root),
+                        format!("{name}.nxm"),
+                    )
+                }
+                Err(_) => (
+                    "nxm-v2",
+                    "unknown".into(),
+                    "unknown".into(),
+                    String::new(),
+                    format!("{name}.nxm"),
+                ),
+            }
+        } else {
+            match NexusFile::open(&path) {
+                Ok(nf) => (
+                    "nexus-v1",
+                    nf.manifest().architecture.family.clone(),
+                    nf.manifest().source.quant_policy.clone(),
+                    hex::encode(nf.header().manifest_sha256),
+                    name.clone(),
+                ),
+                Err(_) => ("nexus-v1", "unknown".into(), "unknown".into(), String::new(), name.clone()),
+            }
         };
         models.push(serde_json::json!({
-            "name": name,
-            "model": name,
+            "name": display_name,
+            "model": display_name,
             "size": size,
             "digest": digest,
             "details": {
-                "format": "nexus-v1",
+                "format": fmt,
                 "family": family,
                 "quantization_level": policy,
             }
@@ -986,6 +1058,7 @@ async fn handle_api_generate(
 #[derive(Debug, Serialize)]
 struct NexusModelSummary {
     name: String,
+    format: String,
     file_size_bytes: u64,
     architecture_kind: String,
     family: String,
@@ -998,14 +1071,54 @@ struct NexusModelSummary {
     active_param_ratio: f64,
 }
 
+fn read_bounded_nxm_container(path: &Path) -> Result<(u64, NxmV2Container)> {
+    let meta = fs::metadata(path)?;
+    if meta.len() > MAX_NXM_INSPECT_BYTES {
+        return Err(RuntimeError::Security(format!(
+            ".nxm file exceeds maximum {MAX_NXM_INSPECT_BYTES}-byte metadata inspect cap"
+        )));
+    }
+    let bytes = fs::read(path)?;
+    let container = NxmV2Container::from_page_aligned_bytes(&bytes)?;
+    Ok((meta.len(), container))
+}
+
 async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let mut items = Vec::new();
     for (name, path) in state.discover_models() {
-        if let Ok(nf) = NexusFile::open(&path) {
+        let is_nxm = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+        if is_nxm {
+            if let Ok((size, c)) = read_bounded_nxm_container(&path) {
+                let super_val: serde_json::Value =
+                    serde_json::from_str(&c.seg0_superblock_json).unwrap_or_else(|_| serde_json::json!({}));
+                let family = super_val["family"].as_str().unwrap_or("nexus-nxm-v2").to_string();
+                let layers = super_val["num_layers"].as_u64().unwrap_or(0) as usize;
+                let vocab = super_val["vocab_size"].as_u64().unwrap_or(0) as usize;
+                let hidden = super_val["hidden_size"].as_u64().unwrap_or(0) as usize;
+                items.push(NexusModelSummary {
+                    name: format!("{name}.nxm"),
+                    format: "nxm-v2".to_string(),
+                    file_size_bytes: size,
+                    architecture_kind: "NxmV2MicroCell".to_string(),
+                    family,
+                    quant_policy: "ternary-cell-major".to_string(),
+                    compression_ratio: 0.0,
+                    mean_cosine_similarity: 1.0,
+                    num_layers: layers,
+                    vocab_size: vocab,
+                    hidden_size: hidden,
+                    active_param_ratio: 1.0,
+                });
+            }
+        } else if let Ok(nf) = NexusFile::open(&path) {
             let m = nf.manifest();
             let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
             items.push(NexusModelSummary {
                 name,
+                format: "nexus-v1".to_string(),
                 file_size_bytes: nf.file_size(),
                 architecture_kind: format!("{:?}", m.architecture.kind),
                 family: m.architecture.family.clone(),
@@ -1027,28 +1140,51 @@ struct InspectQuery {
     model: String,
 }
 
-#[derive(Debug, Serialize)]
-struct InspectResponse {
-    model: String,
-    file_size_bytes: u64,
-    manifest: NexusManifest,
-    tier_plan: TierPlan,
-}
-
 async fn handle_nexus_models_inspect(
     State(state): State<Arc<RuntimeAppState>>,
     Query(query): Query<InspectQuery>,
-) -> std::result::Result<Json<InspectResponse>, ApiError> {
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let clean = validate_model_name(&query.model)?;
-    let path = resolve_model_path(&state.models_dir, &clean)?;
+    let path = resolve_model_path(&state.models_dir, &query.model)?;
+    let is_nxm = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+    if is_nxm {
+        let (file_size_bytes, c) = read_bounded_nxm_container(&path)?;
+        let superblock: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)
+            .unwrap_or_else(|_| serde_json::json!({ "raw": c.seg0_superblock_json }));
+        let execution_dag: serde_json::Value = serde_json::from_str(&c.seg1_execution_dag_json)
+            .unwrap_or_else(|_| serde_json::json!({ "raw": c.seg1_execution_dag_json }));
+        return Ok(Json(serde_json::json!({
+            "model": clean,
+            "format": "nxm-v2",
+            "file_size_bytes": file_size_bytes,
+            "encrypted_segments_mask": c.encrypted_segments_mask,
+            "global_merkle_root": hex::encode(c.global_merkle_root),
+            "superblock": superblock,
+            "execution_dag": execution_dag,
+            "segments_bytes": {
+                "seg0_superblock": c.seg0_superblock_json.len(),
+                "seg1_execution_dag": c.seg1_execution_dag_json.len(),
+                "seg2_tiled_weights": c.seg2_tiled_weights.len(),
+                "seg3_ssm_state_templates": c.seg3_ssm_state_templates.len(),
+                "seg4_spatial_engram_index": c.seg4_spatial_engram_index.len(),
+                "seg5_verifier_grammar_contracts": c.seg5_verifier_grammar_contracts.len(),
+                "seg6_multimodal_codecs": c.seg6_multimodal_codecs.len(),
+                "seg7_cow_episodic_adapter_ring": c.seg7_cow_episodic_adapter_ring.len(),
+            },
+        })));
+    }
     let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
     let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
-    Ok(Json(InspectResponse {
-        model: clean,
-        file_size_bytes: nf.file_size(),
-        manifest: nf.manifest().clone(),
-        tier_plan,
-    }))
+    Ok(Json(serde_json::json!({
+        "model": clean,
+        "format": "nexus-v1",
+        "file_size_bytes": nf.file_size(),
+        "manifest": nf.manifest(),
+        "tier_plan": tier_plan,
+    })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -1218,11 +1354,14 @@ async fn handle_v1_nexus_sweeps_start(
     let coverage = cycler.coverage_ratio();
     let cert_details = cycler.build_proof_of_coverage_certificate(&root);
     let ckpt = cycler.export_checkpoint();
-    state
-        .active_sweeps
-        .write()
-        .await
-        .insert(req.sweep_id.clone(), cycler);
+    let mut sweeps = state.active_sweeps.write().await;
+    if !sweeps.contains_key(&req.sweep_id) && sweeps.len() >= MAX_ACTIVE_SWEEPS {
+        return Err(RuntimeError::InvalidInput(format!(
+            "Reached maximum concurrent active sweep limit ({MAX_ACTIVE_SWEEPS})"
+        ))
+        .into());
+    }
+    sweeps.insert(req.sweep_id.clone(), cycler);
 
     Ok(Json(serde_json::json!({
         "sweep_id": req.sweep_id,
@@ -1436,6 +1575,39 @@ async fn handle_v1_nexus_state_merge(
     Ok(Json(serde_json::json!({ "merged_commit_id": merged_id })))
 }
 
+async fn handle_v1_nexus_state_commits(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> impl IntoResponse {
+    let git = state.cognitive_git.read().await;
+    let mut branches: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+    let commits: Vec<serde_json::Value> = git
+        .commits
+        .values()
+        .map(|c| {
+            branches
+                .entry(c.branch_name.clone())
+                .or_default()
+                .push(c.commit_id.clone());
+            serde_json::json!({
+                "commit_id": c.commit_id,
+                "parent_commit_id": c.parent_commit_id,
+                "branch_name": c.branch_name,
+                "bindings_count": c.entity_bindings.len(),
+                "entity_bindings": c.entity_bindings,
+                "lessons_count": c.failure_memory_lessons.len(),
+                "failure_memory_lessons": c.failure_memory_lessons,
+            })
+        })
+        .collect();
+    Json(serde_json::json!({
+        "head_commit_id": git.head_commit_id,
+        "commit_count": commits.len(),
+        "branches": branches,
+        "commits": commits,
+    }))
+}
+
 #[derive(Debug, Deserialize)]
 struct DatasetAppendRequest {
     row: crate::fourth_mode::NxDatasetRow,
@@ -1447,6 +1619,12 @@ async fn handle_v1_nexus_datasets_append(
     Json(req): Json<DatasetAppendRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let mut ledger = state.dataset_ledger.write().await;
+    if ledger.rows.len() >= MAX_DATASET_LEDGER_ROWS {
+        return Err(RuntimeError::InvalidInput(format!(
+            ".nxdataset ledger reached maximum in-memory capacity ({MAX_DATASET_LEDGER_ROWS} rows)"
+        ))
+        .into());
+    }
     let row_id = ledger.append_verified_row(req.row, req.verifier_passed)?;
     let merkle_root = ledger.compute_merkle_root();
     Ok(Json(serde_json::json!({
@@ -1504,15 +1682,16 @@ async fn handle_v1_nexus_grow_determined_size(
     let verified_rows = state.dataset_ledger.read().await.rows.len();
     if let Some(sweep_id) = &req.sweep_id_to_expand {
         let mut sweeps = state.active_sweeps.write().await;
-        if let Some(cycler) = sweeps.get_mut(sweep_id) {
-            let cap = cycler.apply_live_model_growth(
-                req.grown_mitosis_cells_b,
-                req.assimilated_skills_b,
-                req.dynamic_concept_vocab_b,
-                verified_rows,
-            )?;
-            return Ok(Json(cap));
-        }
+        let cycler = sweeps.get_mut(sweep_id).ok_or_else(|| {
+            RuntimeError::ModelNotFound(format!("Active sweep '{}' not found", sweep_id))
+        })?;
+        let cap = cycler.apply_live_model_growth(
+            req.grown_mitosis_cells_b,
+            req.assimilated_skills_b,
+            req.dynamic_concept_vocab_b,
+            verified_rows,
+        )?;
+        return Ok(Json(cap));
     }
     let cap = crate::fourth_mode::calculate_determined_model_capacity(
         req.initial_base_model_b,
@@ -1645,17 +1824,61 @@ async fn handle_v1_nexus_distributed_cluster_configure(
     }
     let cap = coord.determined_capacity()?;
     let connected = coord.clients.len();
-    state
-        .distributed_clusters
-        .write()
-        .await
-        .insert(req.cluster_id.clone(), coord);
+    let mut clusters = state.distributed_clusters.write().await;
+    if !clusters.contains_key(&req.cluster_id) && clusters.len() >= MAX_DISTRIBUTED_CLUSTERS {
+        return Err(RuntimeError::InvalidInput(format!(
+            "Reached maximum concurrent distributed cluster limit ({MAX_DISTRIBUTED_CLUSTERS})"
+        ))
+        .into());
+    }
+    clusters.insert(req.cluster_id.clone(), coord);
     Ok(Json(serde_json::json!({
         "cluster_id": req.cluster_id,
         "determined_model_capacity": cap,
         "unit_slice_quantum_b": req.unit_slice_quantum_b,
         "connected_devices": connected,
     })))
+}
+
+async fn handle_v1_nexus_distributed_clusters(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> impl IntoResponse {
+    let clusters = state.distributed_clusters.read().await;
+    let mut keys: Vec<String> = clusters.keys().cloned().collect();
+    keys.sort();
+    let list: Vec<serde_json::Value> = keys
+        .into_iter()
+        .filter_map(|k| {
+            let coord = clusters.get(&k)?;
+            let cap = coord.determined_capacity().ok();
+            let clients: Vec<serde_json::Value> = coord
+                .clients
+                .values()
+                .take(32)
+                .map(|c| {
+                    serde_json::json!({
+                        "node_id": c.node_id,
+                        "slice_size_b": c.slice_size_b,
+                        "concurrency_m": c.concurrency_m,
+                        "per_run_capacity_b": c.per_run_capacity_b(),
+                        "throughput_weight": c.throughput_weight,
+                    })
+                })
+                .collect();
+            Some(serde_json::json!({
+                "cluster_id": coord.cluster_id,
+                "unit_slice_quantum_b": coord.unit_slice_quantum_b,
+                "determined_model_capacity": cap,
+                "connected_devices": coord.clients.len(),
+                "clients_truncated": coord.clients.len() > 32,
+                "clients": clients,
+            }))
+        })
+        .collect();
+    Json(serde_json::json!({
+        "count": list.len(),
+        "clusters": list,
+    }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -2054,6 +2277,112 @@ mod tests {
             .as_str()
             .unwrap()
             .starts_with("nxcert_"));
+
+        // 8. Verify GET /v1/nexus/state/commits & GET /v1/nexus/distributed/clusters
+        let commits_resp = handle_v1_nexus_state_commits(State(Arc::clone(&state)))
+            .await
+            .into_response();
+        let commits_bytes = axum::body::to_bytes(commits_resp.into_body(), 65536)
+            .await
+            .unwrap();
+        let commits_res: serde_json::Value = serde_json::from_slice(&commits_bytes).unwrap();
+        assert!(commits_res["commit_count"].as_u64().unwrap() >= 2);
+        assert!(commits_res["commits"].is_array());
+
+        let clusters_resp = handle_v1_nexus_distributed_clusters(State(Arc::clone(&state)))
+            .await
+            .into_response();
+        let clusters_bytes = axum::body::to_bytes(clusters_resp.into_body(), 65536)
+            .await
+            .unwrap();
+        let clusters_res: serde_json::Value = serde_json::from_slice(&clusters_bytes).unwrap();
+        assert_eq!(clusters_res["count"], serde_json::json!(1));
+        assert_eq!(
+            clusters_res["clusters"][0]["cluster_id"],
+            serde_json::json!("cluster_5t_api")
+        );
+
+        // 9. Verify 404 when growing an unknown sweep_id_to_expand
+        let missing_grow = handle_v1_nexus_grow_determined_size(
+            State(Arc::clone(&state)),
+            Json(DeterminedSizeRequest {
+                initial_base_model_b: 600.0,
+                grown_mitosis_cells_b: 10.0,
+                assimilated_skills_b: 0.0,
+                dynamic_concept_vocab_b: 0.0,
+                sweep_id_to_expand: Some("nonexistent_sweep_999".to_string()),
+            }),
+        )
+        .await;
+        assert!(missing_grow.is_err());
+
+        // 10. Verify TypedOutputPorts rejects NaN, COMPUTE_TRAP supports +5 / %, and multi-secret scrubbing
+        assert!(crate::fourth_mode::TypedOutputPorts::evaluate_step(
+            &[f32::NAN, 0.5],
+            "bad",
+            None,
+            Default::default(),
+            None,
+            0.85,
+        )
+        .is_err());
+        let ports_ok = crate::fourth_mode::TypedOutputPorts::evaluate_step(
+            &[0.1, 0.2, 0.3],
+            "ok",
+            Some("+1e2 + 7 % 4"),
+            Default::default(),
+            None,
+            0.85,
+        )
+        .unwrap();
+        assert!((ports_ok.h_compute_trap_exact_result.unwrap() - 103.0).abs() < 1e-6);
+        let scrubbed = crate::fourth_mode::scrub_secrets_for_mesh("a=sk-111 b=sk-222");
+        assert!(!scrubbed.contains("sk-111") && !scrubbed.contains("sk-222"));
+
+        // 11. Verify .nxm v2 discovery and metadata inspection
+        let nxm_dir = std::env::temp_dir().join(format!(
+            "nexus_runtime_nxm_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&nxm_dir).unwrap();
+        let nxm_container = NxmV2Container {
+            seg0_superblock_json: r#"{"family":"nexus-hybrid","num_layers":4,"vocab_size":1024,"hidden_size":256}"#.to_string(),
+            seg1_execution_dag_json: r#"{"nodes":["embed","ssm","out"]}"#.to_string(),
+            seg2_tiled_weights: vec![1, 2, 3, 4],
+            seg3_ssm_state_templates: vec![],
+            seg4_spatial_engram_index: vec![],
+            seg5_verifier_grammar_contracts: vec![],
+            seg6_multimodal_codecs: vec![],
+            seg7_cow_episodic_adapter_ring: vec![],
+            encrypted_segments_mask: 0,
+            global_merkle_root: [0xAB; 32],
+        };
+        let nxm_bytes = nxm_container.to_page_aligned_bytes().unwrap();
+        fs::write(nxm_dir.join("unit-v2.nxm"), &nxm_bytes).unwrap();
+        let nxm_state = Arc::new(RuntimeAppState::new(&nxm_dir, Some(1024)));
+        let listed_resp = handle_nexus_models_list(State(Arc::clone(&nxm_state)))
+            .await
+            .into_response();
+        let listed_bytes = axum::body::to_bytes(listed_resp.into_body(), 65536)
+            .await
+            .unwrap();
+        let listed: serde_json::Value = serde_json::from_slice(&listed_bytes).unwrap();
+        assert_eq!(listed["models"][0]["format"], serde_json::json!("nxm-v2"));
+        let Json(inspected) = handle_nexus_models_inspect(
+            State(Arc::clone(&nxm_state)),
+            Query(InspectQuery {
+                model: "unit-v2.nxm".to_string(),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(inspected["format"], serde_json::json!("nxm-v2"));
+        assert_eq!(inspected["superblock"]["num_layers"], serde_json::json!(4));
+        let _ = fs::remove_dir_all(&nxm_dir);
     }
 }
 

@@ -42,11 +42,26 @@ export function extractJsonPath(jsonText: string, pathExpr: string): string {
     return JSON.stringify(data, null, 2);
   }
 
-  const parts = cleanPath.split('.');
-  let current: unknown = data;
+  // Support dot notation and array bracket indexing like `items[0].name` or `0.key`.
+  const tokens: string[] = [];
+  for (const seg of cleanPath.split('.')) {
+    const re = /([^\[\]]+)|\[(\d+)\]/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(seg)) !== null) {
+      tokens.push(m[1] !== undefined ? m[1] : m[2]!);
+    }
+  }
 
-  for (const part of parts) {
-    if (current && typeof current === 'object' && part in (current as Record<string, unknown>)) {
+  let current: unknown = data;
+  for (const part of tokens) {
+    if (Array.isArray(current) && /^\d+$/.test(part)) {
+      const idx = Number(part);
+      if (idx >= 0 && idx < current.length) {
+        current = current[idx];
+      } else {
+        return `[JSONPath index '[${part}]' out of bounds]`;
+      }
+    } else if (current && typeof current === 'object' && !Array.isArray(current) && part in (current as Record<string, unknown>)) {
       current = (current as Record<string, unknown>)[part];
     } else {
       return `[JSONPath field '${part}' not found in artifact]`;
@@ -57,7 +72,7 @@ export function extractJsonPath(jsonText: string, pathExpr: string): string {
 }
 
 /**
- * Extracts markdown or text section under matching header.
+ * Extracts markdown or INI-style `[SECTION]` block under matching header.
  */
 export function extractSection(text: string, headerQuery: string): string {
   const lines = text.split(/\r?\n/);
@@ -67,14 +82,14 @@ export function extractSection(text: string, headerQuery: string): string {
   let sectionLevel = 0;
 
   for (const line of lines) {
-    const match = line.match(/^(#{1,6})\s+(.*)$/);
-    if (match) {
-      const level = match[1]!.length;
-      const title = match[2]!.toLowerCase();
+    const mdMatch = line.match(/^(#{1,6})\s+(.*)$/);
+    const bracketMatch = !mdMatch ? line.match(/^\[([^\]]+)\]\s*$/) : null;
+    if (mdMatch || bracketMatch) {
+      const level = mdMatch ? mdMatch[1]!.length : 2;
+      const title = (mdMatch ? mdMatch[2]! : bracketMatch![1]!).toLowerCase();
 
       if (inSection) {
         if (level <= sectionLevel) {
-          // Reached end of current section
           break;
         }
       } else if (title.includes(lowerHeader)) {
@@ -114,18 +129,27 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
   }
 
   const store = new SqliteStore(dbPath);
+  let exitCode = 0;
   try {
     const artifact = store.getArtifact(artifactId);
     if (!artifact) {
       console.error(`Error: Artifact '${artifactId}' not found in database.`);
-      process.exit(1);
+      exitCode = 1;
+      return;
     }
 
-    // Check TTL expiration
+    // Check TTL expiration: treat values >= 1_000_000_000_000 as epoch ms, otherwise relative seconds from created_at.
     const now = Date.now();
-    if (artifact.ttl && artifact.ttl < now) {
-      console.error(`Error: Artifact '${artifactId}' has expired (TTL exceeded).`);
-      process.exit(1);
+    if (artifact.ttl) {
+      const expiresAtMs =
+        artifact.ttl >= 1_000_000_000_000
+          ? artifact.ttl
+          : Number(artifact.created_at || 0) + artifact.ttl * 1000;
+      if (expiresAtMs < now) {
+        console.error(`Error: Artifact '${artifactId}' has expired (TTL exceeded).`);
+        exitCode = 1;
+        return;
+      }
     }
 
     const payloadText = Buffer.from(artifact.raw_payload).toString('utf8');
@@ -145,7 +169,8 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
       const end = parseInt(endStr || String(start), 10);
       if (isNaN(start) || isNaN(end) || start < 1 || start > end) {
         console.error(`Error: Invalid line range '${range}'. Range must be 1-indexed with start <= end.`);
-        process.exit(1);
+        exitCode = 1;
+        return;
       }
       matchedContent = extractLines(payloadText, start, end);
     } else if (rawQuery.startsWith('jsonpath:') || rawQuery.startsWith('$.') || rawQuery === '$') {
@@ -163,12 +188,14 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
       // SECURITY: Cap regex pattern length to prevent catastrophic backtracking (CWE-1333)
       if (pattern.length > 256) {
         console.error(`Security error: Regex pattern exceeds maximum allowed length of 256 characters`);
-        process.exit(1);
+        exitCode = 1;
+        return;
       }
       // SECURITY: Reject nested repetition quantifiers vulnerable to catastrophic backtracking (CWE-1333)
       if (/(\([^\)]*[*+]\)[*+]|\+\+|\*\*|\{\d+,\}\+)/.test(pattern)) {
         console.error(`Security error: Potentially catastrophic ReDoS regex pattern detected (CWE-1333): '${pattern}'`);
-        process.exit(1);
+        exitCode = 1;
+        return;
       }
       try {
         const re = new RegExp(pattern, 'gm');
@@ -178,6 +205,9 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
         while ((m = re.exec(payloadText)) !== null && count < 50) {
           matches.push(m[0]);
           count++;
+          if (m.index === re.lastIndex) {
+            re.lastIndex += 1;
+          }
         }
         matchedContent = matches.length > 0 ? matches.join('\n') : `[No matches for regex: ${pattern}]`;
       } catch (err) {
@@ -185,7 +215,8 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
       }
     } else {
       console.error(`Error: Unrecognized query format '${rawQuery}'. Supported formats: lines:A-B, jsonpath:$.path, section:header, regex:pattern`);
-      process.exit(1);
+      exitCode = 1;
+      return;
     }
 
     console.log(`--- Matched Slice ---`);
@@ -193,5 +224,8 @@ export async function executeAirlockQuery(options: AirlockQueryOptions): Promise
     console.log(`\nProvenance: artifact://${artifact.id} (tool: ${artifact.tool_name})`);
   } finally {
     store.close();
+  }
+  if (exitCode !== 0) {
+    process.exit(exitCode);
   }
 }

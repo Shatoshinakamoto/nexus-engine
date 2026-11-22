@@ -19,12 +19,27 @@ const ALLOWED_CHANNELS = new Set([
   'supervisor:stop',
   'supervisor:status',
   'supervisor:logs',
+  'models:scan',
+  'catalog:sources',
+  'catalog:search',
+  'catalog:plan',
+  'graph:get',
+  'graph:apply',
+  'shell:openExternal',
 ]);
 
 /** Maps renderer-facing action names onto ProxyClient methods. */
 const PROXY_ACTIONS = {
   health: 'health',
   stateSummary: 'stateSummary',
+  stateDetails: 'stateDetails',
+  statePrune: 'statePrune',
+  toolsList: 'toolsList',
+  toolsRoute: 'toolsRoute',
+  artifactsList: 'artifactsList',
+  airlockQuery: 'airlockQuery',
+  graphGet: 'graphGet',
+  packerPreview: 'packerPreview',
   tags: 'tags',
   airlockIngest: 'airlockIngest',
   executeTool: 'executeTool',

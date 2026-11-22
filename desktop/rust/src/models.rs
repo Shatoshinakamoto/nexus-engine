@@ -17,6 +17,7 @@ pub enum Format {
     Gguf,
     Safetensors,
     NexusTernary,
+    NxmV2,
     Onnx,
     Pytorch,
     Numpy,
@@ -30,6 +31,7 @@ impl Format {
             "gguf" => Some(Self::Gguf),
             "safetensors" => Some(Self::Safetensors),
             "nexus" | "nxt" => Some(Self::NexusTernary),
+            "nxm" => Some(Self::NxmV2),
             "onnx" => Some(Self::Onnx),
             "pt" | "pth" => Some(Self::Pytorch),
             "npz" => Some(Self::Numpy),
@@ -43,6 +45,7 @@ impl Format {
             Self::Gguf => "gguf",
             Self::Safetensors => "safetensors",
             Self::NexusTernary => "nexus-ternary",
+            Self::NxmV2 => "nxm-v2",
             Self::Onnx => "onnx",
             Self::Pytorch => "pytorch",
             Self::Numpy => "numpy",
@@ -52,7 +55,7 @@ impl Format {
 
     /// Whether the converter can consume this container.
     pub fn convertible(self) -> bool {
-        !matches!(self, Self::NexusTernary)
+        !matches!(self, Self::NexusTernary | Self::NxmV2)
     }
 }
 
@@ -163,6 +166,7 @@ mod tests {
         assert_eq!(Format::from_path(Path::new("a.gguf")), Some(Format::Gguf));
         assert_eq!(Format::from_path(Path::new("b.safetensors")), Some(Format::Safetensors));
         assert_eq!(Format::from_path(Path::new("c.nexus")), Some(Format::NexusTernary));
+        assert_eq!(Format::from_path(Path::new("d.nxm")), Some(Format::NxmV2));
         assert_eq!(Format::from_path(Path::new("README.md")), None);
     }
 
@@ -170,7 +174,9 @@ mod tests {
     fn only_unconverted_formats_are_convertible() {
         assert!(Format::Gguf.convertible());
         assert!(!Format::NexusTernary.convertible());
+        assert!(!Format::NxmV2.convertible());
         assert_eq!(Format::NexusTernary.id(), "nexus-ternary");
+        assert_eq!(Format::NxmV2.id(), "nxm-v2");
     }
 
     #[test]

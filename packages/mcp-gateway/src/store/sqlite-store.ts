@@ -138,6 +138,19 @@ export class SqliteStore {
         session_id UNINDEXED,
         content
       );
+      CREATE TRIGGER IF NOT EXISTS trg_episodic_memories_ai AFTER INSERT ON episodic_memories BEGIN
+        DELETE FROM episodic_memories_fts WHERE id = new.id;
+        INSERT INTO episodic_memories_fts(id, session_id, content)
+        VALUES (new.id, new.session_id, new.content);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_episodic_memories_ad AFTER DELETE ON episodic_memories BEGIN
+        DELETE FROM episodic_memories_fts WHERE id = old.id;
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_episodic_memories_au AFTER UPDATE ON episodic_memories BEGIN
+        DELETE FROM episodic_memories_fts WHERE id = old.id;
+        INSERT INTO episodic_memories_fts(id, session_id, content)
+        VALUES (new.id, new.session_id, new.content);
+      END;
     `);
 
     // 3. Task State Graph Nodes
@@ -161,6 +174,8 @@ export class SqliteStore {
         relation TEXT NOT NULL CHECK(relation IN ('depends_on','derived_from','produced_by','contradicts','supports','supersedes')),
         PRIMARY KEY (source_id, target_id, relation)
       );
+      CREATE INDEX IF NOT EXISTS idx_task_edges_source ON task_edges(source_id);
+      CREATE INDEX IF NOT EXISTS idx_task_edges_target ON task_edges(target_id);
     `);
 
     // 5. Tool Cards
@@ -183,6 +198,19 @@ export class SqliteStore {
         capability_tags,
         one_line_purpose
       );
+      CREATE TRIGGER IF NOT EXISTS trg_tool_cards_ai AFTER INSERT ON tool_cards BEGIN
+        DELETE FROM tool_cards_fts WHERE id = new.id;
+        INSERT INTO tool_cards_fts(id, tool_name, capability_tags, one_line_purpose)
+        VALUES (new.id, new.tool_name, new.capability_tags, new.one_line_purpose);
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_tool_cards_ad AFTER DELETE ON tool_cards BEGIN
+        DELETE FROM tool_cards_fts WHERE id = old.id;
+      END;
+      CREATE TRIGGER IF NOT EXISTS trg_tool_cards_au AFTER UPDATE ON tool_cards BEGIN
+        DELETE FROM tool_cards_fts WHERE id = old.id;
+        INSERT INTO tool_cards_fts(id, tool_name, capability_tags, one_line_purpose)
+        VALUES (new.id, new.tool_name, new.capability_tags, new.one_line_purpose);
+      END;
     `);
   }
 
@@ -227,16 +255,6 @@ export class SqliteStore {
       card.side_effect_level,
       card.embedding
     );
-
-    // Update FTS index
-    const deleteFts = this.db.prepare('DELETE FROM tool_cards_fts WHERE id = ?;');
-    deleteFts.run(card.id);
-
-    const insertFts = this.db.prepare(`
-      INSERT INTO tool_cards_fts (id, tool_name, capability_tags, one_line_purpose)
-      VALUES (?, ?, ?, ?);
-    `);
-    insertFts.run(card.id, card.tool_name, card.capability_tags, card.one_line_purpose);
   }
 
   /**
@@ -258,16 +276,16 @@ export class SqliteStore {
   }
 
   /**
-   * Retrieves a ToolCard by ID.
+   * Retrieves a ToolCard by ID or fallback `tool_name`.
    */
   public getToolCard(id: string): ToolCard | null {
     // SECURITY: Parameterized query (CWE-89)
     const stmt = this.db.prepare(`
       SELECT id, server_name, tool_name, capability_tags, one_line_purpose,
              compact_signature, full_schema_json, side_effect_level, embedding
-      FROM tool_cards WHERE id = ? LIMIT 1;
+      FROM tool_cards WHERE id = ? OR tool_name = ? LIMIT 1;
     `);
-    const row = stmt.get(id) as unknown as (Record<string, unknown> | undefined);
+    const row = stmt.get(id, id) as unknown as (Record<string, unknown> | undefined);
     if (!row) return null;
 
     return {
@@ -314,6 +332,9 @@ export class SqliteStore {
    * @returns Scored tool cards sorted by hybrid score descending.
    */
   public routeTools(query: string, topK: number = 5): ScoredToolCard[] {
+    if (topK <= 0) {
+      return [];
+    }
     const allCards = this.listToolCards();
     if (allCards.length === 0) {
       return [];
@@ -353,7 +374,9 @@ export class SqliteStore {
     const scored: ScoredToolCard[] = [];
 
     for (const card of allCards) {
-      const cardVec = decodeEmbeddingBlob(card.embedding);
+      const cardVec = card.embedding && card.embedding.byteLength >= 4
+        ? decodeEmbeddingBlob(card.embedding)
+        : computeDeterministicEmbedding(`${card.server_name} ${card.tool_name} ${card.capability_tags} ${card.one_line_purpose}`);
       const vectorScore = cosineSimilarity(queryVec, cardVec);
       const bm25Score = bm25Scores.get(card.id) ?? 0.0;
 
@@ -378,7 +401,7 @@ export class SqliteStore {
     }
 
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, Math.max(1, topK));
+    return scored.slice(0, topK);
   }
 
   /**

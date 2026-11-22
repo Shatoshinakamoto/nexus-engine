@@ -22,6 +22,14 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
 const state = {
+  chatSessions: {
+    'studio-session-1': {
+      messages: [],
+      seenImageHashes: new Set(),
+      dedupedImageCount: 0,
+    },
+  },
+  currentSessionId: 'studio-session-1',
   messages: [],
   pendingImages: [],
   seenImageHashes: new Set(),
@@ -42,9 +50,12 @@ const state = {
     activeRamMb: 734.56,
   },
   activeSweepStarted: false,
+  sweepRunNonce: 0,
   settings: null,
   hardware: null,
   lastDiagnostics: null,
+  healthPollTimer: null,
+  healthPollIntervalMs: 15000,
   cmdkOpen: false,
   cmdkIndex: 0,
 };
@@ -291,14 +302,87 @@ async function handleImageFiles(fileList) {
   renderVisionPreviews();
 }
 
-function updateTelemetry({ prefixHash, originalTokens, packedTokens, tokensSavedPct, ttftMs, tps, visionDeduped }) {
+function ensureChatSession(sessionId) {
+  const sid = (sessionId || '').trim() || 'studio-session-1';
+  if (!state.chatSessions[sid]) {
+    state.chatSessions[sid] = {
+      messages: [],
+      seenImageHashes: new Set(),
+      dedupedImageCount: 0,
+    };
+  }
+  return state.chatSessions[sid];
+}
+
+function renderSessionSelector() {
+  const sel = document.getElementById('chat-session-select');
+  if (!sel) return;
+  const ids = Object.keys(state.chatSessions);
+  clearChildren(sel);
+  for (const id of ids) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = id;
+    sel.appendChild(opt);
+  }
+  sel.value = state.currentSessionId;
+}
+
+function switchChatSession(sessionId) {
+  const sid = (sessionId || '').trim() || 'studio-session-1';
+  const sess = ensureChatSession(sid);
+  state.currentSessionId = sid;
+  state.messages = sess.messages;
+  state.seenImageHashes = sess.seenImageHashes;
+  state.dedupedImageCount = sess.dedupedImageCount;
+  const input = document.getElementById('chat-session-id');
+  if (input) input.value = sid;
+  const graphInput = document.getElementById('graph-session-id');
+  if (graphInput) graphInput.value = sid;
+  renderSessionSelector();
+  updateTelemetry({ visionDeduped: sess.dedupedImageCount });
+  renderChatMessages();
+}
+
+function exportChatTranscript(format) {
+  const sid = state.currentSessionId || 'studio-session-1';
+  const msgs = state.messages || [];
+  let content = '';
+  let mime = 'application/json';
+  let ext = 'json';
+  if (format === 'md') {
+    mime = 'text/markdown;charset=utf-8';
+    ext = 'md';
+    const lines = [`# NEXUS Studio Chat Transcript (${sid})`, ''];
+    for (const m of msgs) {
+      lines.push(`## ${m.role.toUpperCase()}${m.meta ? ` (${m.meta})` : ''}`);
+      lines.push(m.text || '');
+      lines.push('');
+    }
+    content = lines.join('\n');
+  } else {
+    content = JSON.stringify({ session_id: sid, exported_at: new Date().toISOString(), messages: msgs }, null, 2);
+  }
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nexus-chat-${sid.replace(/[^a-zA-Z0-9._-]/g, '_')}.${ext}`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${format.toUpperCase()} chat transcript`, 'ok');
+}
+
+function updateTelemetry({ prefixHash, originalTokens, packedTokens, tokensSavedPct, tokensSavedDisplay, ttftMs, tps, visionDeduped, executionMode }) {
   if (prefixHash !== undefined) {
     document.getElementById('tel-prefix-hash').textContent = prefixHash ? prefixHash.slice(0, 14) : '--';
   }
   if (originalTokens !== undefined || packedTokens !== undefined) {
     document.getElementById('tel-tokens').textContent = `${originalTokens ?? '--'} → ${packedTokens ?? '--'}`;
   }
-  if (tokensSavedPct !== undefined) {
+  if (tokensSavedDisplay !== undefined) {
+    document.getElementById('tel-saved').textContent = tokensSavedDisplay;
+  } else if (tokensSavedPct !== undefined) {
     document.getElementById('tel-saved').textContent = tokensSavedPct !== null ? `${tokensSavedPct}%` : '--';
   }
   if (ttftMs !== undefined) {
@@ -310,6 +394,10 @@ function updateTelemetry({ prefixHash, originalTokens, packedTokens, tokensSaved
   if (visionDeduped !== undefined) {
     document.getElementById('tel-vision').textContent = `${visionDeduped} deduped`;
   }
+  if (executionMode !== undefined) {
+    const modeEl = document.getElementById('tel-exec-mode');
+    if (modeEl) modeEl.textContent = executionMode || '--';
+  }
 }
 
 async function sendChatMessage(event) {
@@ -319,17 +407,27 @@ async function sendChatMessage(event) {
   if (!text && state.pendingImages.length === 0) return;
 
   const backend = document.getElementById('chat-backend').value;
+  if (backend === 'runtime' && state.pendingImages.length > 0) {
+    showToast('Native .nexus Runtime supports text prompts only; switch Backend to NEXUS Proxy (:11435) for Vision Airlock images.', 'err');
+    return;
+  }
+
   const overrideModel = document.getElementById('chat-model-override').value.trim();
   const selectedModel = overrideModel || document.getElementById('chat-model-select').value || 'llama3.2:latest';
   const streamEnabled = document.getElementById('chat-stream-toggle').checked;
   const sessionId = document.getElementById('chat-session-id').value.trim() || 'studio-session-1';
+  if (sessionId !== state.currentSessionId) {
+    switchChatSession(sessionId);
+  }
+  const activeSession = ensureChatSession(sessionId);
 
   const attachedImages = state.pendingImages.map((img) => {
-    const alreadySeen = state.seenImageHashes.has(img.hash);
+    const alreadySeen = activeSession.seenImageHashes.has(img.hash);
     if (alreadySeen) {
-      state.dedupedImageCount += 1;
+      activeSession.dedupedImageCount += 1;
+      state.dedupedImageCount = activeSession.dedupedImageCount;
     } else {
-      state.seenImageHashes.add(img.hash);
+      activeSession.seenImageHashes.add(img.hash);
     }
     return { ...img, deduped: alreadySeen };
   });
@@ -353,22 +451,43 @@ async function sendChatMessage(event) {
   state.messages.push(assistantMsg);
   renderChatMessages();
 
-  // Build OpenAI-compatible messages array (with multimodal parts when images are attached).
-  const apiMessages = state.messages
-    .filter((m) => m.role === 'user' || (m.role === 'assistant' && m !== assistantMsg))
-    .map((m) => {
-      if (m.images && m.images.length > 0) {
-        const parts = [];
-        if (m.text) {
-          parts.push({ type: 'text', text: m.text });
-        }
-        for (const img of m.images) {
-          parts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
-        }
-        return { role: m.role, content: parts };
+  const systemPrompt = (document.getElementById('chat-system-prompt')?.value || '').trim();
+  const apiMessages = [];
+  if (systemPrompt) {
+    apiMessages.push({ role: 'system', content: systemPrompt });
+  }
+  for (const m of state.messages) {
+    if (m.role !== 'user' && !(m.role === 'assistant' && m !== assistantMsg)) continue;
+    if (m.images && m.images.length > 0) {
+      const parts = [];
+      if (m.text) {
+        parts.push({ type: 'text', text: m.text });
       }
-      return { role: m.role, content: m.text };
-    });
+      for (const img of m.images) {
+        parts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+      }
+      apiMessages.push({ role: m.role, content: parts });
+    } else {
+      apiMessages.push({ role: m.role, content: m.text });
+    }
+  }
+
+  const tempVal = Number(document.getElementById('chat-temp')?.value);
+  const maxTokVal = Number(document.getElementById('chat-max-tokens')?.value);
+  const topPVal = Number(document.getElementById('chat-top-p')?.value);
+  const seedRaw = document.getElementById('chat-seed')?.value?.trim() || '';
+  const seedVal = seedRaw !== '' ? Number(seedRaw) : null;
+
+  const requestBody = {
+    model: selectedModel,
+    messages: apiMessages,
+    stream: streamEnabled,
+    session_id: sessionId,
+  };
+  if (Number.isFinite(tempVal)) requestBody.temperature = tempVal;
+  if (Number.isFinite(maxTokVal) && maxTokVal > 0) requestBody.max_tokens = Math.floor(maxTokVal);
+  if (Number.isFinite(topPVal)) requestBody.top_p = topPVal;
+  if (seedVal !== null && Number.isInteger(seedVal) && seedVal >= 0) requestBody.seed = seedVal;
 
   const endpoint =
     backend === 'runtime'
@@ -394,12 +513,7 @@ async function sendChatMessage(event) {
         'Content-Type': 'application/json',
         'X-Nexus-Session-Id': sessionId,
       },
-      body: JSON.stringify({
-        model: selectedModel,
-        messages: apiMessages,
-        stream: streamEnabled,
-        session_id: sessionId,
-      }),
+      body: JSON.stringify(requestBody),
       signal: controller.signal,
     });
 
@@ -408,20 +522,23 @@ async function sendChatMessage(event) {
     const hdrPacked = response.headers.get('x-nexus-packed-tokens');
     const hdrSaved = response.headers.get('x-nexus-tokens-saved');
     const hdrVision = response.headers.get('x-nexus-vision-images-deduped');
+    const hdrExecMode = response.headers.get('x-nexus-execution-mode');
 
-    let savedPct = null;
+    let tokensSavedDisplay = '--';
     if (hdrOrig && hdrPacked && Number(hdrOrig) > 0) {
-      savedPct = Number((((Number(hdrOrig) - Number(hdrPacked)) / Number(hdrOrig)) * 100).toFixed(1));
-    } else if (hdrSaved) {
-      savedPct = hdrSaved;
+      const pct = Number((((Number(hdrOrig) - Number(hdrPacked)) / Number(hdrOrig)) * 100).toFixed(1));
+      tokensSavedDisplay = `${pct}%`;
+    } else if (hdrSaved && Number.isFinite(Number(hdrSaved))) {
+      tokensSavedDisplay = `${hdrSaved} tok`;
     }
 
     updateTelemetry({
       prefixHash: hdrPrefix || 'local-active',
       originalTokens: hdrOrig ?? '--',
       packedTokens: hdrPacked ?? '--',
-      tokensSavedPct: savedPct,
-      visionDeduped: hdrVision ? Number(hdrVision) : state.dedupedImageCount,
+      tokensSavedDisplay,
+      visionDeduped: hdrVision ? Number(hdrVision) : activeSession.dedupedImageCount,
+      executionMode: hdrExecMode || (backend === 'runtime' ? 'runtime' : '--'),
     });
 
     if (!response.ok) {
@@ -433,7 +550,14 @@ async function sendChatMessage(event) {
     }
 
     const contentType = response.headers.get('content-type') || '';
-    if (streamEnabled && contentType.includes('text/event-stream') && response.body) {
+    const isStreamFrame =
+      streamEnabled &&
+      response.body &&
+      (contentType.includes('text/event-stream') ||
+        contentType.includes('ndjson') ||
+        contentType.includes('stream'));
+
+    if (isStreamFrame) {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -447,12 +571,16 @@ async function sendChatMessage(event) {
 
         for (const rawLine of lines) {
           const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
-          const dataStr = line.slice(5).trim();
-          if (dataStr === '[DONE]') continue;
+          if (!line) continue;
+          const dataStr = line.startsWith('data:') ? line.slice(5).trim() : line;
+          if (!dataStr || dataStr === '[DONE]') continue;
           try {
             const parsed = JSON.parse(dataStr);
-            const delta = parsed?.choices?.[0]?.delta?.content ?? parsed?.message?.content ?? '';
+            const delta =
+              parsed?.choices?.[0]?.delta?.content ??
+              parsed?.message?.content ??
+              parsed?.response ??
+              '';
             if (delta) {
               if (firstTokenTime === null) {
                 firstTokenTime = performance.now();
@@ -462,16 +590,23 @@ async function sendChatMessage(event) {
               renderChatMessages();
             }
           } catch {
-            // Ignore partial SSE comment frames
+            // Ignore partial SSE comment/keepalive frames
           }
         }
       }
     } else {
-      const json = await response.json();
+      const rawText = await response.text();
+      let json;
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        json = { raw: rawText };
+      }
       firstTokenTime = performance.now();
       const content =
         json?.choices?.[0]?.message?.content ??
         json?.message?.content ??
+        json?.raw ??
         JSON.stringify(json, null, 2);
       assistantMsg.text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
       tokenCount = Math.max(1, assistantMsg.text.trim().split(/\s+/).filter(Boolean).length);
@@ -483,6 +618,7 @@ async function sendChatMessage(event) {
     assistantMsg.meta = `${ttftMs}ms TTFT · ${tps} tok/s`;
     updateTelemetry({ ttftMs, tps });
     renderChatMessages();
+    updateOnboardingChecklist();
   } catch (err) {
     if (err && err.name === 'AbortError') {
       assistantMsg.meta = 'stopped';
@@ -501,6 +637,29 @@ async function sendChatMessage(event) {
 // =============================================================================
 // Tab 2: Model Library & Unified `.nexus` Converter
 // =============================================================================
+
+async function inspectNativeModel(modelName) {
+  const card = document.getElementById('model-inspect-card');
+  const titleEl = document.getElementById('model-inspect-title');
+  const outEl = document.getElementById('model-inspect-out');
+  if (!card || !outEl) return;
+  card.classList.remove('hidden');
+  if (titleEl) titleEl.textContent = `Model Inspector · ${modelName}`;
+  outEl.textContent = `Querying /api/runtime/nexus/models/inspect?model=${modelName}...`;
+  try {
+    const resp = await fetch(`/api/runtime/nexus/models/inspect?model=${encodeURIComponent(modelName)}`);
+    const raw = await resp.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      parsed = { raw };
+    }
+    outEl.textContent = `HTTP ${resp.status}\n${JSON.stringify(parsed, null, 2)}`;
+  } catch (err) {
+    outEl.textContent = `Model inspect failed (ensure nexus-runtime :11436 is running): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
 
 async function refreshModels() {
   const tbody = document.getElementById('models-table-body');
@@ -555,15 +714,24 @@ async function refreshModels() {
       );
       const tdSize = el('td', 'mono small', formatBytes(model.sizeBytes));
       const tdAction = document.createElement('td');
+      tdAction.className = 'inline-actions-row';
+
       const useBtn = el('button', 'btn btn-ghost btn-xs', 'Chat');
       useBtn.type = 'button';
       useBtn.addEventListener('click', () => {
         chatSelect.value = model.name;
-        document.getElementById('chat-backend').value =
-          model.source === 'nexus-runtime' ? 'runtime' : 'proxy';
+        const isRuntimeNative = model.source === 'nexus-runtime' || model.source === 'local-file';
+        document.getElementById('chat-backend').value = isRuntimeNative ? 'runtime' : 'proxy';
         document.getElementById('tab-btn-chat').click();
       });
       tdAction.appendChild(useBtn);
+
+      if (model.source === 'nexus-runtime' || model.source === 'local-file') {
+        const inspectBtn = el('button', 'btn btn-ghost btn-xs', 'Inspect');
+        inspectBtn.type = 'button';
+        inspectBtn.addEventListener('click', () => void inspectNativeModel(model.name));
+        tdAction.appendChild(inspectBtn);
+      }
 
       tr.appendChild(tdName);
       tr.appendChild(tdSource);
@@ -594,6 +762,7 @@ async function handleConvertSubmit(event) {
     outputName: document.getElementById('conv-output').value.trim() || undefined,
     policy: document.getElementById('conv-policy').value,
     groupSize: Number(document.getElementById('conv-group-size').value),
+    verifyDigest: document.getElementById('conv-verify-digest')?.checked ?? false,
     dryRun: document.getElementById('conv-dry-run').checked,
   };
 
@@ -603,7 +772,13 @@ async function handleConvertSubmit(event) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const data = await resp.json();
+    const rawText = await resp.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = { ok: false, error: rawText || `HTTP ${resp.status}` };
+    }
     const lines = [];
     lines.push(`Status: ${data.ok ? 'OK' : 'ACTION REQUIRED / ERROR'} (HTTP ${resp.status})`);
     if (Array.isArray(data.command)) {
@@ -659,7 +834,11 @@ function initImportHelpers() {
   for (const btn of document.querySelectorAll('[data-copy-target]')) {
     btn.addEventListener('click', async () => {
       const target = document.getElementById(btn.dataset.copyTarget);
-      if (!target || !navigator.clipboard) return;
+      if (!target) return;
+      if (!navigator.clipboard) {
+        showToast('Clipboard unavailable in this context — copy manually', 'err');
+        return;
+      }
       try {
         await navigator.clipboard.writeText(target.textContent);
         const orig = btn.textContent;
@@ -668,7 +847,7 @@ function initImportHelpers() {
           btn.textContent = orig;
         }, 1200);
       } catch {
-        // Clipboard unavailable in restricted context
+        showToast('Clipboard write blocked — copy manually', 'err');
       }
     });
   }
@@ -684,7 +863,22 @@ function sideEffectBadgeClass(level) {
   return 'badge badge-emerald';
 }
 
+function setMcpBanner(message, isError = false) {
+  const banner = document.getElementById('mcp-status-banner');
+  if (!banner) return;
+  if (!message) {
+    banner.classList.add('hidden');
+    banner.classList.remove('err');
+    banner.textContent = '';
+    return;
+  }
+  banner.textContent = message;
+  banner.classList.remove('hidden');
+  banner.classList.toggle('err', isError);
+}
+
 async function refreshMcpState() {
+  let summaryOk = false;
   // 1. Summary counts
   try {
     const resp = await fetch('/api/proxy/nexus/state/summary');
@@ -695,12 +889,22 @@ async function refreshMcpState() {
       document.getElementById('cnt-nodes').textContent = String(s.task_nodes ?? 0);
       document.getElementById('cnt-edges').textContent = String(s.task_edges ?? 0);
       document.getElementById('cnt-memories').textContent = String(s.episodic_memories ?? 0);
+      summaryOk = true;
+      setMcpBanner('', false);
+    } else {
+      setMcpBanner(`nexus-proxy returned HTTP ${resp.status} for /nexus/state/summary. Check Tab 08 Settings.`, true);
     }
-  } catch {
-    // Proxy offline
+  } catch (err) {
+    setMcpBanner(`nexus-proxy (:11435) offline (${err instanceof Error ? err.message : 'unreachable'}). Start nexus-proxy in Tab 08 Settings.`, true);
   }
 
-  // 2. Registered ToolCards (if endpoint exposed by M7 proxy)
+  if (!summaryOk) {
+    for (const id of ['cnt-tools', 'cnt-artifacts', 'cnt-nodes', 'cnt-edges', 'cnt-memories']) {
+      document.getElementById(id).textContent = '--';
+    }
+  }
+
+  // 2. Registered ToolCards
   try {
     const resp = await fetch('/api/proxy/nexus/tools');
     if (resp.ok) {
@@ -709,7 +913,7 @@ async function refreshMcpState() {
       renderToolList(tools);
     }
   } catch {
-    // Ignore when proxy offline
+    // Banner already indicates proxy status
   }
 
   // 3. Airlock artifacts list
@@ -721,7 +925,7 @@ async function refreshMcpState() {
       renderArtifactList(artifacts);
     }
   } catch {
-    // Ignore when proxy offline
+    // Banner already indicates proxy status
   }
 
   await loadTaskGraph();
@@ -803,6 +1007,7 @@ async function handleSandboxSubmit(event) {
   const toolName = document.getElementById('sandbox-tool-name').value.trim();
   const sideEffect = document.getElementById('sandbox-side-effect').value;
   const approved = document.getElementById('sandbox-approve').checked;
+  const sessionId = document.getElementById('graph-session-id')?.value.trim() || 'studio-session-1';
 
   // SECURITY: Enforce explicit human approval gate in UI for write/destructive calls (OWASP ASVS V4.1).
   if ((sideEffect === 'write' || sideEffect === 'destructive') && !approved) {
@@ -824,6 +1029,7 @@ async function handleSandboxSubmit(event) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        session_id: sessionId,
         tool_name: toolName,
         args: parsedArgs,
         side_effect_level: sideEffect,
@@ -834,6 +1040,9 @@ async function handleSandboxSubmit(event) {
     outEl.textContent = JSON.stringify(data, null, 2);
     if (data.raw_artifact_id) {
       document.getElementById('airlock-artifact-id').value = data.raw_artifact_id;
+    }
+    if (resp.ok) {
+      void refreshMcpState();
     }
   } catch (err) {
     outEl.textContent = `Execution failed: ${err instanceof Error ? err.message : String(err)}`;
@@ -902,8 +1111,81 @@ async function handleAirlockSampleIngest() {
     if (data.artifact_id) {
       document.getElementById('airlock-artifact-id').value = data.artifact_id;
     }
+    if (resp.ok) {
+      void refreshMcpState();
+    }
   } catch (err) {
     outEl.textContent = `Ingest failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function handleTaskUpdateSubmit(event) {
+  event.preventDefault();
+  const outEl = document.getElementById('task-update-out');
+  const sessionId = document.getElementById('graph-session-id')?.value.trim() || 'studio-session-1';
+  const subgoal_id = document.getElementById('task-node-id').value.trim();
+  const status = document.getElementById('task-node-status').value;
+  const distilled_summary = document.getElementById('task-node-summary').value.trim();
+  const provenance_id = document.getElementById('task-node-prov').value.trim();
+
+  outEl.textContent = 'Submitting virtual:task.update to nexus-proxy...';
+  try {
+    const resp = await fetch('/api/proxy/nexus/tools/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: sessionId,
+        tool_name: 'virtual:task.update',
+        args: { subgoal_id, status, distilled_summary, provenance_id },
+      }),
+    });
+    const data = await resp.json();
+    outEl.textContent = JSON.stringify(data, null, 2);
+    if (resp.ok && data.success) {
+      showToast(`Task node '${subgoal_id}' set to ${status}`, 'ok');
+      await refreshMcpState();
+    }
+  } catch (err) {
+    outEl.textContent = `Task update failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function handleWorkflowSubmit(event) {
+  event.preventDefault();
+  const outEl = document.getElementById('workflow-out');
+  const session_id = document.getElementById('workflow-session-id').value.trim() || 'studio-workflow-1';
+  const approveAll = document.getElementById('workflow-approve').checked;
+  let steps;
+  try {
+    steps = JSON.parse(document.getElementById('workflow-steps-json').value || '[]');
+    if (!Array.isArray(steps) || steps.length === 0) {
+      throw new Error('Workflow steps must be a non-empty JSON array.');
+    }
+  } catch (err) {
+    outEl.textContent = `Invalid workflow steps JSON: ${err instanceof Error ? err.message : String(err)}`;
+    return;
+  }
+
+  const normalizedSteps = steps.map((s) => ({
+    ...s,
+    approved: approveAll ? true : s.approved,
+  }));
+
+  outEl.textContent = 'Executing multi-step workflow...';
+  try {
+    const resp = await fetch('/api/proxy/nexus/workflows/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id, steps: normalizedSteps }),
+    });
+    const data = await resp.json();
+    outEl.textContent = JSON.stringify(data, null, 2);
+    if (resp.ok) {
+      document.getElementById('graph-session-id').value = session_id;
+      await refreshMcpState();
+    }
+  } catch (err) {
+    outEl.textContent = `Workflow execution failed: ${err instanceof Error ? err.message : String(err)}`;
   }
 }
 
@@ -952,6 +1234,20 @@ function renderTaskGraphSvg(container, nodes, edges) {
   const height = 190;
   const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, width: '100%', height: String(height) });
 
+  const defs = svgEl('defs');
+  const marker = svgEl('marker', {
+    id: 'nx-arrow',
+    viewBox: '0 0 10 10',
+    refX: 8,
+    refY: 5,
+    markerWidth: 6,
+    markerHeight: 6,
+    orient: 'auto-start-reverse',
+  });
+  marker.appendChild(svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: '#38bdf8' }));
+  defs.appendChild(marker);
+  svg.appendChild(defs);
+
   const positions = new Map();
   nodes.forEach((node, idx) => {
     const x = 85 + idx * 155;
@@ -959,7 +1255,7 @@ function renderTaskGraphSvg(container, nodes, edges) {
     positions.set(node.id, { x, y });
   });
 
-  // Draw directed edges
+  // Draw directed edges with arrowheads
   for (const edge of edges) {
     const src = positions.get(edge.source_id);
     const dst = positions.get(edge.target_id);
@@ -972,7 +1268,8 @@ function renderTaskGraphSvg(container, nodes, edges) {
         y2: dst.y,
         stroke: '#38bdf8',
         'stroke-width': 1.6,
-        'stroke-opacity': 0.7,
+        'stroke-opacity': 0.75,
+        'marker-end': 'url(#nx-arrow)',
       })
     );
     svg.appendChild(
@@ -981,7 +1278,7 @@ function renderTaskGraphSvg(container, nodes, edges) {
         {
           x: (src.x + dst.x) / 2,
           y: (src.y + dst.y) / 2 - 4,
-          fill: '#8b9bb8',
+          fill: 'var(--text-muted)',
           'font-size': 10,
           'text-anchor': 'middle',
         },
@@ -990,7 +1287,7 @@ function renderTaskGraphSvg(container, nodes, edges) {
     );
   }
 
-  // Draw nodes
+  // Draw interactive nodes
   for (const node of nodes) {
     const pos = positions.get(node.id);
     if (!pos) continue;
@@ -1006,7 +1303,15 @@ function renderTaskGraphSvg(container, nodes, edges) {
         : node.status === 'failed'
           ? '#fb7185'
           : '#38bdf8';
-    svg.appendChild(
+    const group = svgEl('g', { style: 'cursor:pointer' });
+    group.addEventListener('click', () => {
+      const nid = document.getElementById('task-node-id');
+      const nsum = document.getElementById('task-node-summary');
+      if (nid) nid.value = node.id || '';
+      if (nsum && node.summary) nsum.value = node.summary;
+      showToast(`Selected node '${node.id}' (${node.status || 'active'})`, 'ok');
+    });
+    group.appendChild(
       svgEl('rect', {
         x: pos.x - 62,
         y: pos.y - 22,
@@ -1018,20 +1323,21 @@ function renderTaskGraphSvg(container, nodes, edges) {
         'stroke-width': 1.4,
       })
     );
-    svg.appendChild(
+    group.appendChild(
       svgEl(
         'text',
         { x: pos.x, y: pos.y - 4, fill: '#e6edf7', 'font-size': 11, 'font-weight': 'bold', 'text-anchor': 'middle' },
         String(node.node_type || 'Node').slice(0, 14)
       )
     );
-    svg.appendChild(
+    group.appendChild(
       svgEl(
         'text',
-        { x: pos.x, y: pos.y + 12, fill: '#94a3b8', 'font-size': 9.5, 'text-anchor': 'middle' },
+        { x: pos.x, y: pos.y + 12, fill: '#cbd5e1', 'font-size': 9.5, 'text-anchor': 'middle' },
         String(node.id || '').slice(0, 16)
       )
     );
+    svg.appendChild(group);
   }
 
   container.appendChild(svg);
@@ -1078,10 +1384,10 @@ function renderBarChart(title, rows, unit) {
     const barW = Math.max(4, Math.round((row.value / maxVal) * barMaxW));
 
     svg.appendChild(
-      svgEl('text', { x: 4, y: y + 14, fill: '#cbd5e1', 'font-size': 12 }, row.label)
+      svgEl('text', { x: 4, y: y + 14, fill: 'var(--chart-label)', 'font-size': 12 }, row.label)
     );
     svg.appendChild(
-      svgEl('rect', { x: 145, y: y + 2, width: barMaxW, height: 18, rx: 4, fill: '#0b111e' })
+      svgEl('rect', { x: 145, y: y + 2, width: barMaxW, height: 18, rx: 4, fill: 'var(--chart-track)' })
     );
     svg.appendChild(
       svgEl('rect', { x: 145, y: y + 2, width: barW, height: 18, rx: 4, fill: row.color })
@@ -1089,7 +1395,7 @@ function renderBarChart(title, rows, unit) {
     svg.appendChild(
       svgEl(
         'text',
-        { x: 394, y: y + 15, fill: '#e6edf7', 'font-size': 12, 'font-family': 'monospace' },
+        { x: 394, y: y + 15, fill: 'var(--chart-value)', 'font-size': 12, 'font-family': 'monospace' },
         `${row.value}${unit}`
       )
     );
@@ -1295,16 +1601,37 @@ function downloadBenchmarkJson() {
 function bootstrap() {
   initTabs();
   initImportHelpers();
-  renderChatMessages();
+  switchChatSession('studio-session-1');
 
   // Sidebar
   document.getElementById('btn-refresh-health').addEventListener('click', () => void refreshHealth());
 
   // Tab 1: Chat Studio
   document.getElementById('chat-form').addEventListener('submit', (e) => void sendChatMessage(e));
+  document.getElementById('chat-session-select')?.addEventListener('change', (e) => {
+    switchChatSession(e.target.value);
+  });
+  document.getElementById('chat-session-id')?.addEventListener('change', (e) => {
+    switchChatSession(e.target.value);
+  });
+  document.getElementById('btn-chat-new-session')?.addEventListener('click', () => {
+    const count = Object.keys(state.chatSessions).length + 1;
+    let nextId = `studio-session-${count}`;
+    while (state.chatSessions[nextId]) {
+      nextId = `studio-session-${Date.now()}`;
+    }
+    switchChatSession(nextId);
+    showToast(`Started session ${nextId}`, 'ok');
+  });
+  document.getElementById('btn-chat-export-md')?.addEventListener('click', () => exportChatTranscript('md'));
+  document.getElementById('btn-chat-export-json')?.addEventListener('click', () => exportChatTranscript('json'));
   document.getElementById('btn-chat-clear').addEventListener('click', () => {
-    state.messages = [];
-    state.seenImageHashes.clear();
+    const active = ensureChatSession(state.currentSessionId);
+    active.messages = [];
+    active.seenImageHashes.clear();
+    active.dedupedImageCount = 0;
+    state.messages = active.messages;
+    state.seenImageHashes = active.seenImageHashes;
     state.dedupedImageCount = 0;
     updateTelemetry({ visionDeduped: 0 });
     renderChatMessages();
@@ -1340,6 +1667,9 @@ function bootstrap() {
   // Tab 2: Models & Converter
   document.getElementById('btn-refresh-models').addEventListener('click', () => void refreshModels());
   document.getElementById('convert-form').addEventListener('submit', (e) => void handleConvertSubmit(e));
+  document.getElementById('btn-model-inspect-close')?.addEventListener('click', () => {
+    document.getElementById('model-inspect-card')?.classList.add('hidden');
+  });
 
   // Tab 3: MCP Toolkit & State
   document.getElementById('btn-refresh-mcp').addEventListener('click', () => void refreshMcpState());
@@ -1350,10 +1680,13 @@ function bootstrap() {
   document
     .getElementById('btn-airlock-sample-ingest')
     .addEventListener('click', () => void handleAirlockSampleIngest());
+  document.getElementById('btn-mcp-prune')?.addEventListener('click', () => void pruneExpiredStorage());
   document.getElementById('graph-form').addEventListener('submit', (e) => {
     e.preventDefault();
     void loadTaskGraph();
   });
+  document.getElementById('task-update-form')?.addEventListener('submit', (e) => void handleTaskUpdateSubmit(e));
+  document.getElementById('workflow-form')?.addEventListener('submit', (e) => void handleWorkflowSubmit(e));
 
   // Tab 4: Hardware & Benchmarks
   document.getElementById('btn-refresh-hardware').addEventListener('click', () => void refreshHardware());
@@ -1400,11 +1733,23 @@ function bootstrap() {
   document
     .getElementById('btn-fm-dist-live-exec')
     .addEventListener('click', () => void executeDistributedClusterLive());
+  document
+    .getElementById('btn-fm-dist-clusters')
+    ?.addEventListener('click', () => void listDistributedClustersLive());
   document.getElementById('btn-fm-eval-ports').addEventListener('click', () => void evaluateTypedPortsLive());
   document.getElementById('btn-fm-git-fork').addEventListener('click', () => void forkCognitiveGitLive());
+  document.getElementById('btn-fm-git-diff')?.addEventListener('click', () => void diffCognitiveGitLive());
+  document.getElementById('btn-fm-git-merge')?.addEventListener('click', () => void mergeCognitiveGitLive());
+  document.getElementById('btn-fm-git-revert')?.addEventListener('click', () => void revertCognitiveGitLive());
+  document.getElementById('btn-fm-git-commits')?.addEventListener('click', () => void listCognitiveGitCommitsLive());
   document
     .getElementById('btn-fm-git-checklist')
     .addEventListener('click', () => void fetchCapabilitiesChecklistLive());
+  document.getElementById('btn-fm-ds-append')?.addEventListener('click', () => void appendNxDatasetLive());
+  document.getElementById('btn-fm-ds-ledger')?.addEventListener('click', () => void inspectNxDatasetLedgerLive());
+  document.getElementById('btn-fm-ds-unlearn')?.addEventListener('click', () => void unlearnNxDatasetLive());
+  document.getElementById('btn-fm-sla-tune')?.addEventListener('click', () => void runSlaTunerLive());
+  document.getElementById('btn-fm-cap-exec')?.addEventListener('click', () => void executeSingleCapabilityLive());
 
   // Tab 6: Dual-Mode Knowledge Wiki & Tutorials
   document.getElementById('btn-wiki-mode-simplified').addEventListener('click', () => setWikiMode('simplified'));
@@ -1416,7 +1761,13 @@ function bootstrap() {
   document.getElementById('api-family-filter').addEventListener('change', renderApiEndpointsList);
   document.getElementById('api-search-input').addEventListener('input', renderApiEndpointsList);
   document.getElementById('btn-api-execute').addEventListener('click', () => void executeSelectedApiEndpoint());
-  document.getElementById('btn-api-copy-curl').addEventListener('click', copySelectedCurlCommand);
+  document.getElementById('btn-api-copy-curl').addEventListener('click', () => void copySelectedCurlCommand());
+  document.getElementById('api-playground-body')?.addEventListener('input', (e) => {
+    const ep = getSelectedApiEndpoint();
+    if (ep) {
+      document.getElementById('api-curl-preview').textContent = buildApiCurlCommand(ep, e.target.value);
+    }
+  });
 
   // Initial compute & parallel data load
   initDayOneControls();
@@ -1464,6 +1815,12 @@ function applyFourthModePreset(presetId) {
       'workstations_50:50:8@2.0B:1.5, laptops_200:200:4@1.0B:1.0, edge_60:60:2@0.5B:0.75';
     document.getElementById('fm-dist-model-b').value = '5000';
     computeDistributedSchedulePreview();
+  } else if (presetId === 'open-mcp') {
+    void refreshMcpState();
+    showToast('Synced MCP Toolkit, Data Airlock & Task State Graph', 'ok');
+  } else if (presetId === 'open-api-docs') {
+    activateStudioTab('api-docs');
+    document.getElementById('api-search-input')?.focus();
   }
 }
 
@@ -1583,7 +1940,7 @@ function renderFourthModeHeatmap() {
     }
     const r = Math.floor(b / cols);
     const c = b % cols;
-    const fill = allVisited ? '#34d399' : anyVisited ? '#38bdf8' : '#1e293b';
+    const fill = allVisited ? '#34d399' : anyVisited ? '#38bdf8' : 'var(--heatmap-empty)';
     const rect = svgEl('rect', {
       x: c * (cellW + gap),
       y: r * (cellH + gap),
@@ -1610,6 +1967,8 @@ async function stepFourthModeSweepTurn() {
   const coreB = Number(document.getElementById('fm-core-b').value) || 0.5;
   const totalB = state.fourthModeSweep.determinedB;
   const quorum = document.getElementById('fm-quorum').value;
+  const steps = Math.max(1, Math.min(256, Math.floor(Number(document.getElementById('fm-sweep-steps')?.value) || 1)));
+  const sweepId = `sweep_studio_inc_${state.sweepRunNonce || 0}`;
 
   try {
     const endpoint = state.activeSweepStarted
@@ -1617,13 +1976,13 @@ async function stepFourthModeSweepTurn() {
       : '/api/runtime/v1/nexus/sweeps/start';
     const payload = state.activeSweepStarted
       ? {
-          sweep_id: 'sweep_studio_inc',
-          steps: 1,
+          sweep_id: sweepId,
+          steps,
           exhaust: false,
           codebase_merkle_root: 'studio_merkle_root',
         }
       : {
-          sweep_id: 'sweep_studio_inc',
+          sweep_id: sweepId,
           workspace_id: 'nexus-engine',
           config: {
             total_model_b: totalB,
@@ -1641,8 +2000,24 @@ async function stepFourthModeSweepTurn() {
       body: JSON.stringify(payload),
     });
     if (resp.ok) {
-      const data = await resp.json();
+      let data = await resp.json();
+      const firstStart = !state.activeSweepStarted;
       state.activeSweepStarted = true;
+      if (firstStart && steps > 1) {
+        const extraResp = await fetch('/api/runtime/v1/nexus/sweeps/step', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sweep_id: sweepId,
+            steps: steps - 1,
+            exhaust: false,
+            codebase_merkle_root: 'studio_merkle_root',
+          }),
+        });
+        if (extraResp.ok) {
+          data = await extraResp.json();
+        }
+      }
       const bitmap = data.checkpoint?.visited_bitmap;
       if (Array.isArray(bitmap)) {
         state.fourthModeSweep.totalSlices = bitmap.length;
@@ -1668,17 +2043,20 @@ async function stepFourthModeSweepTurn() {
 
   const total = state.fourthModeSweep.totalSlices;
   const mounted = [];
-  for (let i = 0; i < m; i += 1) {
-    const idx = (state.fourthModeSweep.cursor + i) % total;
-    state.fourthModeSweep.visited.add(idx);
-    mounted.push(idx);
+  for (let s = 0; s < steps; s += 1) {
+    for (let i = 0; i < m; i += 1) {
+      const idx = (state.fourthModeSweep.cursor + i) % total;
+      state.fourthModeSweep.visited.add(idx);
+      mounted.push(idx);
+    }
+    state.fourthModeSweep.cursor = (state.fourthModeSweep.cursor + m) % total;
   }
-  state.fourthModeSweep.cursor = (state.fourthModeSweep.cursor + m) % total;
   renderFourthModeHeatmap();
   document.getElementById('fm-sweep-cert-badge').textContent = 'Incremental Turn (Local Preview)';
   document.getElementById('fm-sweep-out').textContent = JSON.stringify(
     {
       policy: 'incremental_turns',
+      steps_executed: steps,
       mounted_slices: mounted,
       next_cursor: state.fourthModeSweep.cursor,
       visited_slices: state.fourthModeSweep.visited.size,
@@ -1690,15 +2068,9 @@ async function stepFourthModeSweepTurn() {
 }
 
 async function runFourthModeFullSweep() {
-  const total = state.fourthModeSweep.totalSlices;
-  for (let s = 0; s < total; s += 1) {
-    state.fourthModeSweep.visited.add(s);
-  }
-  state.fourthModeSweep.cursor = 0;
-  renderFourthModeHeatmap();
-
+  const sweepId = `studio_exhaustive_sweep_${state.sweepRunNonce || 0}`;
   const payload = {
-    sweep_id: 'studio_exhaustive_sweep',
+    sweep_id: sweepId,
     workspace_id: 'nexus-engine',
     config: {
       total_model_b: state.fourthModeSweep.determinedB,
@@ -1711,6 +2083,7 @@ async function runFourthModeFullSweep() {
     codebase_merkle_root: 'studio_merkle_root',
   };
 
+  document.getElementById('fm-sweep-cert-badge').textContent = 'Running Sweep…';
   try {
     const resp = await fetch('/api/runtime/v1/nexus/sweeps/start', {
       method: 'POST',
@@ -1719,6 +2092,16 @@ async function runFourthModeFullSweep() {
     });
     if (resp.ok) {
       const data = await resp.json();
+      const bitmap = data.checkpoint?.visited_bitmap;
+      if (Array.isArray(bitmap)) {
+        state.fourthModeSweep.totalSlices = bitmap.length;
+        state.fourthModeSweep.visited = new Set();
+        bitmap.forEach((v, idx) => {
+          if (v) state.fourthModeSweep.visited.add(idx);
+        });
+      }
+      state.fourthModeSweep.cursor = data.checkpoint?.cursor_position ?? 0;
+      renderFourthModeHeatmap();
       document.getElementById('fm-sweep-cert-badge').textContent = '100% Certified (Live)';
       document.getElementById('fm-sweep-out').textContent = JSON.stringify(data, null, 2);
       return;
@@ -1727,6 +2110,12 @@ async function runFourthModeFullSweep() {
     // Fallback to local preview output
   }
 
+  const total = state.fourthModeSweep.totalSlices;
+  for (let s = 0; s < total; s += 1) {
+    state.fourthModeSweep.visited.add(s);
+  }
+  state.fourthModeSweep.cursor = 0;
+  renderFourthModeHeatmap();
   document.getElementById('fm-sweep-cert-badge').textContent = '100% Swept (Local Preview)';
   document.getElementById('fm-sweep-out').textContent = JSON.stringify(
     {
@@ -1742,6 +2131,7 @@ async function runFourthModeFullSweep() {
 }
 
 function resetFourthModeSweep() {
+  state.sweepRunNonce = (state.sweepRunNonce || 0) + 1;
   state.fourthModeSweep.visited.clear();
   state.fourthModeSweep.cursor = 0;
   state.activeSweepStarted = false;
@@ -1795,6 +2185,8 @@ function computeDistributedSchedulePreview() {
 
   const singleWaveCapB = groups.reduce((acc, g) => acc + g.count * g.m * g.sliceB, 0);
   const deficitB = Math.max(0, totalModelB - singleWaveCapB);
+  const fullExtraWaves = deficitB > 0 ? Math.floor(deficitB / Math.max(singleWaveCapB, 0.1)) : 0;
+  let partialDeficitB = Math.max(0, deficitB - fullExtraWaves * singleWaveCapB);
   const wavesRequired = Math.max(1, Math.ceil(totalModelB / Math.max(singleWaveCapB, 0.1)));
   document.getElementById('fm-kpi-wave').textContent =
     singleWaveCapB >= 1000 ? `${(singleWaveCapB / 1000).toFixed(2)}T` : `${singleWaveCapB.toFixed(1)}B`;
@@ -1802,7 +2194,6 @@ function computeDistributedSchedulePreview() {
   const tbody = document.getElementById('fm-dist-table-body');
   clearChildren(tbody);
 
-  let remainingDeficit = deficitB;
   const sortedGroups = [...groups].sort((a, b) => b.m * b.sliceB * b.weight - a.m * a.sliceB * a.weight);
 
   const groupSummaries = [];
@@ -1810,18 +2201,21 @@ function computeDistributedSchedulePreview() {
     const perRunB = g.m * g.sliceB;
     const soloForDeficit = deficitB > 0 ? Math.ceil(deficitB / perRunB) : 0;
     const localRamMb = localSharedTrunkRamMb(Math.min(0.5, g.sliceB * 0.5), g.sliceB, g.m);
-    const fullWaves = Math.max(0, wavesRequired - 1);
-    let extraLabel = '0';
-    if (deficitB > 0 && remainingDeficit > 0) {
-      const groupCapPerRun = g.count * perRunB;
-      if (remainingDeficit >= groupCapPerRun) {
-        const uniformExtra = Math.ceil(deficitB / singleWaveCapB);
-        extraLabel = `+${uniformExtra} extra run(s)`;
+
+    let extraLabel = fullExtraWaves > 0 ? `+${fullExtraWaves} wave(s)` : '0';
+    if (partialDeficitB > 1e-6) {
+      const groupCap = g.count * perRunB;
+      if (partialDeficitB >= groupCap) {
+        extraLabel = `+${fullExtraWaves + 1} extra on all ${g.count}`;
+        partialDeficitB = Math.max(0, partialDeficitB - groupCap);
       } else {
-        const nodesWithExtra = Math.min(g.count, Math.ceil(remainingDeficit / perRunB));
-        extraLabel = `+1 on ${nodesWithExtra}/${g.count} peers`;
+        const nodesWithPlusOne = Math.min(g.count, Math.ceil(partialDeficitB / perRunB));
+        extraLabel =
+          fullExtraWaves > 0
+            ? `+${fullExtraWaves} wave(s), +1 more on ${nodesWithPlusOne}/${g.count}`
+            : `+1 on ${nodesWithPlusOne}/${g.count} peers`;
+        partialDeficitB = 0;
       }
-      remainingDeficit = Math.max(0, remainingDeficit - g.count * perRunB * Math.max(1, fullWaves));
     }
 
     const tr = document.createElement('tr');
@@ -1864,42 +2258,99 @@ function computeDistributedSchedulePreview() {
 async function executeDistributedClusterLive() {
   const totalModelB = Math.max(1, Number(document.getElementById('fm-dist-model-b').value) || 5000);
   const spec = document.getElementById('fm-dist-nodes-input').value;
+  const promptText =
+    document.getElementById('fm-dist-prompt')?.value.trim() || 'Studio live distributed slice swarm execution';
   const groups = parseDistributedFleetSpec(spec);
   const primary = groups[0];
   const clusterId = `studio_swarm_${Date.now()}`;
 
   try {
+    const isSingleHomogeneous = groups.length === 1;
+    const cfgPayload = isSingleHomogeneous
+      ? {
+          cluster_id: clusterId,
+          initial_base_model_b: totalModelB,
+          unit_slice_quantum_b: primary.sliceB,
+          homogeneous_fleet_count: Math.min(2000, primary.count),
+          fleet_node_prefix: 'studio_peer',
+          fleet_slice_size_b: primary.sliceB,
+          fleet_concurrency_m: primary.m,
+        }
+      : {
+          cluster_id: clusterId,
+          initial_base_model_b: totalModelB,
+          unit_slice_quantum_b: Math.min(...groups.map((g) => g.sliceB)),
+        };
+
     const cfgResp = await fetch('/api/runtime/v1/nexus/distributed/cluster/configure', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        cluster_id: clusterId,
-        initial_base_model_b: totalModelB,
-        unit_slice_quantum_b: primary.sliceB,
-        homogeneous_fleet_count: primary.count <= 2000 ? primary.count : 1250,
-        fleet_node_prefix: 'studio_peer',
-        fleet_slice_size_b: primary.sliceB,
-        fleet_concurrency_m: primary.m,
-      }),
+      body: JSON.stringify(cfgPayload),
     });
     if (!cfgResp.ok) {
       throw new Error(`HTTP ${cfgResp.status}`);
     }
+
+    if (!isSingleHomogeneous) {
+      const clients = [];
+      for (const g of groups) {
+        const capCount = Math.min(g.count, 500);
+        const slug = g.label.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
+        for (let i = 0; i < capCount; i += 1) {
+          clients.push({
+            node_id: `${slug}_${i}`,
+            slice_size_b: g.sliceB,
+            concurrency_m: g.m,
+            throughput_weight: g.weight,
+          });
+        }
+      }
+      const regResp = await fetch('/api/runtime/v1/nexus/distributed/nodes/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cluster_id: clusterId, clients }),
+      });
+      if (!regResp.ok) {
+        throw new Error(`nodes/register HTTP ${regResp.status}`);
+      }
+    }
+
+    const schedResp = await fetch('/api/runtime/v1/nexus/distributed/schedule', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cluster_id: clusterId }),
+    });
+    const scheduleJson = schedResp.ok ? await schedResp.json() : null;
+
     const execResp = await fetch('/api/runtime/v1/nexus/distributed/prompt/execute', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         cluster_id: clusterId,
-        prompt: 'Studio live distributed slice swarm execution',
+        prompt: promptText,
         codebase_merkle_root: 'studio_merkle_root',
       }),
     });
     const report = await execResp.json();
-    document.getElementById('fm-dist-out').textContent = JSON.stringify(report, null, 2);
+    document.getElementById('fm-dist-out').textContent = JSON.stringify(
+      { schedule: scheduleJson, execution_report: report },
+      null,
+      2
+    );
   } catch (err) {
     document.getElementById('fm-dist-out').textContent =
       `Live cluster execution requires nexus-runtime (:11436) online (${err instanceof Error ? err.message : String(err)}).\n` +
       document.getElementById('fm-dist-out').textContent;
+  }
+}
+
+async function listDistributedClustersLive() {
+  const out = document.getElementById('fm-dist-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/distributed/clusters');
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
   }
 }
 
@@ -1935,6 +2386,167 @@ async function forkCognitiveGitLive() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ branch_name: branch, ssm_delta: [0.25, -0.25], new_bindings: newBindings }),
+    });
+    const data = await resp.json();
+    if (resp.ok && data.commit_id) {
+      const aEl = document.getElementById('fm-git-commit-a');
+      const bEl = document.getElementById('fm-git-commit-b');
+      if (aEl && bEl) {
+        if (aEl.value === 'nxstate_000000000000') aEl.value = data.commit_id;
+        else bEl.value = data.commit_id;
+      }
+    }
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function diffCognitiveGitLive() {
+  const out = document.getElementById('fm-git-out');
+  const commit_a = document.getElementById('fm-git-commit-a')?.value.trim() || 'nxstate_000000000000';
+  const commit_b = document.getElementById('fm-git-commit-b')?.value.trim() || 'nxstate_000000000000';
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/state/diff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ commit_a, commit_b }),
+    });
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function mergeCognitiveGitLive() {
+  const out = document.getElementById('fm-git-out');
+  const commit_a = document.getElementById('fm-git-commit-a')?.value.trim() || 'nxstate_000000000000';
+  const commit_b = document.getElementById('fm-git-commit-b')?.value.trim() || 'nxstate_000000000000';
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/state/merge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ commit_a, commit_b, fisher_weight_a: 0.5 }),
+    });
+    const data = await resp.json();
+    if (resp.ok && data.merged_commit_id) {
+      const aEl = document.getElementById('fm-git-commit-a');
+      if (aEl) aEl.value = data.merged_commit_id;
+    }
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function revertCognitiveGitLive() {
+  const out = document.getElementById('fm-git-out');
+  const target_commit_id = document.getElementById('fm-git-commit-a')?.value.trim() || 'nxstate_000000000000';
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/state/revert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target_commit_id, failure_lesson: 'Reverted speculative branch via Studio' }),
+    });
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function listCognitiveGitCommitsLive() {
+  const out = document.getElementById('fm-git-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/state/commits');
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function appendNxDatasetLive() {
+  const out = document.getElementById('fm-ds-out');
+  const proof = document.getElementById('fm-ds-proof')?.value.trim() || 'nxproof_studio_1';
+  const origin = document.getElementById('fm-ds-origin')?.value || 'HumanAuthored';
+  const lineage = document.getElementById('fm-ds-lineage')?.value.trim() || 'studio_lineage_1';
+  const code = document.getElementById('fm-ds-code')?.value.trim() || 'fn verified() {}';
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/datasets/append', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        verifier_passed: origin !== 'UnverifiedModelHypothesis',
+        row: {
+          row_id: 'pending',
+          problem_ast_hash: `ast_${lineage}`,
+          verified_solution_dpo_positive: code,
+          verifier_proof_hash: proof,
+          origin_trust: origin,
+          merkle_lineage_hash: lineage,
+          origin_peer_pubkey: 'peer_studio_local',
+        },
+      }),
+    });
+    out.textContent = `HTTP ${resp.status}\n${JSON.stringify(await resp.json(), null, 2)}`;
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function inspectNxDatasetLedgerLive() {
+  const out = document.getElementById('fm-ds-out');
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/datasets/ledger');
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function unlearnNxDatasetLive() {
+  const out = document.getElementById('fm-ds-out');
+  const lineage_or_peer = document.getElementById('fm-ds-lineage')?.value.trim() || 'studio_lineage_1';
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/growth/unlearn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lineage_or_peer }),
+    });
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function runSlaTunerLive() {
+  const out = document.getElementById('fm-sla-out');
+  const total_model_b = Math.max(1, Number(document.getElementById('fm-base-b')?.value) || 600);
+  const max_ram_mb = Math.max(128, Number(document.getElementById('fm-sla-ram')?.value) || 2048);
+  const max_vram_mb = Math.max(0, Number(document.getElementById('fm-sla-vram')?.value) || 1024);
+  const max_latency_ms = Math.max(10, Number(document.getElementById('fm-sla-latency')?.value) || 250);
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/tuner/sla', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        total_model_b,
+        sla_contract: { max_latency_ms, min_accuracy_cosine: 0.995, max_vram_mb, max_ram_mb },
+      }),
+    });
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  } catch (err) {
+    out.textContent = `Could not reach nexus-runtime (:11436): ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function executeSingleCapabilityLive() {
+  const out = document.getElementById('fm-sla-out');
+  const cap_id = Math.max(1, Math.min(16860, Math.floor(Number(document.getElementById('fm-cap-id')?.value) || 1)));
+  try {
+    const resp = await fetch('/api/runtime/v1/nexus/capabilities/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cap_id }),
     });
     out.textContent = JSON.stringify(await resp.json(), null, 2);
   } catch (err) {
@@ -2112,6 +2724,23 @@ function getSelectedApiEndpoint() {
   return state.apiCatalog?.endpoints?.find((e) => e.id === state.selectedApiId) ?? null;
 }
 
+function buildApiCurlCommand(endpoint, bodyText) {
+  const base =
+    endpoint.loopback_target === 'runtime'
+      ? (state.settings?.runtimeUrl || 'http://127.0.0.1:11436')
+      : endpoint.loopback_target === 'proxy'
+        ? (state.settings?.proxyUrl || 'http://127.0.0.1:11435')
+        : endpoint.loopback_target === 'ollama'
+          ? (state.settings?.ollamaUrl || 'http://127.0.0.1:11434')
+          : window.location.origin;
+  const cleanBase = base.replace(/\/+$/, '');
+  if (endpoint.method === 'GET') {
+    return `curl -s ${cleanBase}${endpoint.path}`;
+  }
+  const singleLineBody = String(bodyText ?? JSON.stringify(endpoint.sample_payload || {})).replace(/\s+/g, ' ').trim();
+  return `curl -s -X ${endpoint.method} ${cleanBase}${endpoint.path} \\\n  -H "Content-Type: application/json" \\\n  -d '${singleLineBody}'`;
+}
+
 function selectApiEndpoint(endpoint) {
   state.selectedApiId = endpoint.id;
   const methodEl = document.getElementById('api-detail-method');
@@ -2122,22 +2751,11 @@ function selectApiEndpoint(endpoint) {
   document.getElementById('api-detail-summary').textContent = `${endpoint.summary} (Target: ${endpoint.loopback_target})`;
 
   const bodyEl = document.getElementById('api-playground-body');
-  bodyEl.value = endpoint.sample_payload ? JSON.stringify(endpoint.sample_payload, null, 2) : '';
+  const bodyStr = endpoint.sample_payload ? JSON.stringify(endpoint.sample_payload, null, 2) : '';
+  bodyEl.value = bodyStr;
   bodyEl.disabled = endpoint.method === 'GET';
 
-  const port =
-    endpoint.loopback_target === 'runtime'
-      ? 11436
-      : endpoint.loopback_target === 'proxy'
-        ? 11435
-        : endpoint.loopback_target === 'ollama'
-          ? 11434
-          : 11438;
-  const curlCmd =
-    endpoint.method === 'GET'
-      ? `curl -s http://127.0.0.1:${port}${endpoint.path}`
-      : `curl -s -X ${endpoint.method} http://127.0.0.1:${port}${endpoint.path} \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(endpoint.sample_payload || {})}'`;
-  document.getElementById('api-curl-preview').textContent = curlCmd;
+  document.getElementById('api-curl-preview').textContent = buildApiCurlCommand(endpoint, bodyStr);
   document.getElementById('api-playground-response').textContent =
     `Expected Response Shape:\n${JSON.stringify(endpoint.sample_response, null, 2)}`;
   renderApiEndpointsList();
@@ -2204,10 +2822,18 @@ async function executeSelectedApiEndpoint() {
   }
 }
 
-function copySelectedCurlCommand() {
+async function copySelectedCurlCommand() {
   const cmd = document.getElementById('api-curl-preview').textContent;
-  void navigator.clipboard?.writeText(cmd);
-  showToast('Copied curl command to clipboard', 'ok');
+  if (!navigator.clipboard) {
+    showToast('Clipboard unavailable in this context — copy manually', 'err');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(cmd);
+    showToast('Copied curl command to clipboard', 'ok');
+  } catch {
+    showToast('Clipboard write blocked — copy manually', 'err');
+  }
 }
 
 // =============================================================================
@@ -2332,9 +2958,18 @@ async function loadSettingsPanel() {
   }
 }
 
+function numOr(raw, fallback) {
+  if (raw === '' || raw === null || raw === undefined) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 async function saveSettingsForm(event, extraOverrides = {}) {
   if (event) event.preventDefault();
   const ramRaw = document.getElementById('set-ram-budget').value.trim();
+  const currentPreset =
+    extraOverrides.activePreset ??
+    (document.getElementById('settings-active-preset-badge')?.textContent || 'custom');
   const payload = {
     proxyUrl: document.getElementById('set-proxy-url').value.trim(),
     runtimeUrl: document.getElementById('set-runtime-url').value.trim(),
@@ -2342,12 +2977,13 @@ async function saveSettingsForm(event, extraOverrides = {}) {
     modelsDir: document.getElementById('set-models-dir').value.trim(),
     dbPath: document.getElementById('set-db-path').value.trim(),
     ramBudgetMb: ramRaw ? Number(ramRaw) : null,
-    tokenBudget: Number(document.getElementById('set-token-budget').value) || 2048,
-    airlockThreshold: Number(document.getElementById('set-airlock-threshold').value) || 250,
-    topKTools: Number(document.getElementById('set-topk-tools').value) || 5,
+    tokenBudget: numOr(document.getElementById('set-token-budget').value, 2048),
+    airlockThreshold: numOr(document.getElementById('set-airlock-threshold').value, 250),
+    topKTools: numOr(document.getElementById('set-topk-tools').value, 5),
     mockOllama: document.getElementById('set-mock-ollama').checked,
     theme: document.getElementById('settings-theme').value,
     compactMode: document.getElementById('settings-compact-mode').checked,
+    activePreset: currentPreset,
     ...extraOverrides,
   };
 
@@ -2366,6 +3002,11 @@ async function saveSettingsForm(event, extraOverrides = {}) {
     showToast('Loopback settings saved & applied', 'ok');
     void refreshHealth();
     void refreshModels();
+    void refreshManagedServices();
+    if (state.selectedApiId) {
+      const ep = getSelectedApiEndpoint();
+      if (ep) selectApiEndpoint(ep);
+    }
   } catch (err) {
     showToast(`Failed to save settings: ${err instanceof Error ? err.message : String(err)}`, 'err');
   }
@@ -2379,6 +3020,7 @@ async function resetSettingsForm() {
       populateSettingsForm(data.settings, data.settingsFile);
       showToast('Settings reset to safe loopback defaults', 'ok');
       void refreshHealth();
+      void refreshManagedServices();
     }
   } catch (err) {
     showToast(`Reset failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
@@ -2417,13 +3059,15 @@ function computeHardwarePreflight() {
   const badgeEl = document.getElementById('preflight-host-ram-badge');
   if (!outEl || !badgeEl) return;
 
-  const modelB = Math.max(0.1, Number(document.getElementById('preflight-model-b')?.value) || 600);
-  const sliceB = Math.max(0.05, Number(document.getElementById('preflight-slice-b')?.value) || 1.0);
-  const m = Math.max(1, Math.floor(Number(document.getElementById('preflight-m')?.value) || 4));
+  const modelB = Math.max(0.1, numOr(document.getElementById('preflight-model-b')?.value, 600));
+  const sliceB = Math.max(0.05, numOr(document.getElementById('preflight-slice-b')?.value, 1.0));
+  const m = Math.max(1, Math.floor(numOr(document.getElementById('preflight-m')?.value, 4)));
   const coreB = Math.min(0.5, sliceB * 0.5);
+  const deltaB = Math.max(sliceB - coreB, 0.025);
   const bytesPerB = (2.25 / 8) * 1e9;
+  // Shared-Trunk model loads coreB once and M non-core delta slices concurrently.
   const activeMb = Number(
-    ((coreB * bytesPerB + m * sliceB * bytesPerB) / (1024 * 1024) + m * 16.0).toFixed(1)
+    ((coreB * bytesPerB + m * deltaB * bytesPerB) / (1024 * 1024) + m * 16.0).toFixed(1)
   );
   const totalSlices = Math.ceil(modelB / sliceB);
 
@@ -2450,10 +3094,16 @@ function renderManagedServiceState(shortName, status) {
   const logBox = document.getElementById(`sup-logs-${shortName}`);
   if (!badge || !logBox || !status) return;
   if (!status.binaryFound) {
-    badge.textContent = 'binary missing';
+    badge.textContent = status.externalOnline ? 'external (online)' : 'binary missing';
+    badge.className = status.externalOnline ? 'badge badge-emerald mono' : 'badge badge-amber mono';
+  } else if (status.running && status.restartRequired) {
+    badge.textContent = `running (pid ${status.pid ?? '?'} · restart required)`;
     badge.className = 'badge badge-amber mono';
   } else if (status.running) {
     badge.textContent = `running (pid ${status.pid ?? '?'})`;
+    badge.className = 'badge badge-emerald mono';
+  } else if (status.externalOnline) {
+    badge.textContent = 'external (online)';
     badge.className = 'badge badge-emerald mono';
   } else if (status.managed) {
     badge.textContent = `stopped (exit ${status.exitCode ?? 0})`;
@@ -2464,7 +3114,9 @@ function renderManagedServiceState(shortName, status) {
   }
   const lines = Array.isArray(status.logs) && status.logs.length > 0
     ? status.logs.join('\n')
-    : status.lastError || `Binary path: ${status.binaryPath || 'not compiled yet'}`;
+    : status.externalOnline
+      ? `Detected externally running ${status.service} process on loopback port.`
+      : status.lastError || `Binary path: ${status.binaryPath || 'not compiled yet'}`;
   logBox.textContent = lines;
 }
 
@@ -2497,6 +3149,7 @@ async function controlManagedService(service, action) {
       showToast(`${service} ${action} succeeded`, 'ok');
     }
     void refreshHealth();
+    void refreshMcpState();
   } catch (err) {
     showToast(`${service} ${action} failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
   }
@@ -2531,9 +3184,11 @@ async function pruneExpiredStorage() {
       showToast(`Prune failed: ${data.error || resp.status}`, 'err');
       return;
     }
-    out.textContent = JSON.stringify(data, null, 2);
+    if (out) {
+      out.textContent = JSON.stringify(data, null, 2);
+    }
     showToast(`Pruned ${data.pruned_artifacts ?? 0} expired Airlock artifact(s) & checkpointed WAL`, 'ok');
-    void refreshMcpState();
+    await refreshMcpState();
   } catch (err) {
     showToast(`Prune error: ${err instanceof Error ? err.message : String(err)}`, 'err');
   }
@@ -2566,6 +3221,31 @@ async function captureDiagnosticsSnapshot(download = false) {
       out.textContent = `Diagnostics capture failed: ${err instanceof Error ? err.message : String(err)}`;
     }
     showToast('Diagnostics capture failed', 'err');
+  }
+}
+
+function setHealthPollInterval(intervalMs) {
+  const safeMs = Number.isFinite(intervalMs) && intervalMs >= 0 ? intervalMs : 15000;
+  state.healthPollIntervalMs = safeMs;
+  if (state.healthPollTimer !== null) {
+    clearInterval(state.healthPollTimer);
+    state.healthPollTimer = null;
+  }
+  const selectEl = document.getElementById('settings-poll-interval');
+  if (selectEl) {
+    selectEl.value = String(safeMs);
+  }
+  try {
+    localStorage.setItem('nexus-studio-poll-ms', String(safeMs));
+  } catch {
+    // Ignore storage restriction
+  }
+  if (safeMs > 0) {
+    state.healthPollTimer = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      void refreshHealth();
+      void refreshManagedServices();
+    }, safeMs);
   }
 }
 
@@ -2694,12 +3374,38 @@ function initDayOneControls() {
   document.getElementById('btn-preset-workstation-32gb')?.addEventListener('click', () => applyHardwarePreset('workstation-32gb'));
   document.getElementById('btn-preset-swarm')?.addEventListener('click', () => applyHardwarePreset('swarm-coordinator'));
 
+  for (const fieldId of ['set-ram-budget', 'set-token-budget', 'set-airlock-threshold', 'set-topk-tools']) {
+    document.getElementById(fieldId)?.addEventListener('input', () => {
+      const badge = document.getElementById('settings-active-preset-badge');
+      if (badge) badge.textContent = 'custom';
+      if (state.settings) state.settings.activePreset = 'custom';
+    });
+  }
+
   document.getElementById('settings-theme')?.addEventListener('change', (e) => {
     applyStudioThemeAndDensity(e.target.value, document.getElementById('settings-compact-mode').checked);
+    void saveSettingsForm(null);
   });
   document.getElementById('settings-compact-mode')?.addEventListener('change', (e) => {
     applyStudioThemeAndDensity(document.getElementById('settings-theme').value, e.target.checked);
+    void saveSettingsForm(null);
   });
+  document.getElementById('settings-poll-interval')?.addEventListener('change', (e) => {
+    const ms = Number(e.target.value);
+    setHealthPollInterval(ms);
+    showToast(ms > 0 ? `Auto health poll set to ${ms / 1000}s` : 'Auto health poll paused', 'ok');
+  });
+
+  let storedPoll = 15000;
+  try {
+    const saved = localStorage.getItem('nexus-studio-poll-ms');
+    if (saved !== null && Number.isFinite(Number(saved))) {
+      storedPoll = Number(saved);
+    }
+  } catch {
+    // Ignore
+  }
+  setHealthPollInterval(storedPoll);
 
   document.getElementById('preflight-model-b')?.addEventListener('input', computeHardwarePreflight);
   document.getElementById('preflight-slice-b')?.addEventListener('input', computeHardwarePreflight);
@@ -2720,4 +3426,5 @@ function initDayOneControls() {
 }
 
 document.addEventListener('DOMContentLoaded', bootstrap);
+
 

@@ -997,5 +997,83 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       fs.rmSync(isolatedDir, { recursive: true, force: true });
     }
   });
+
+  it('builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.2.0 API catalog + Studio DOM controls', async () => {
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-studio-v2-'));
+    const modelsDir = path.join(isolatedDir, 'models');
+    fs.mkdirSync(modelsDir, { recursive: true });
+    fs.writeFileSync(path.join(modelsDir, 'sample-v2.nxm'), Buffer.alloc(64));
+
+    const srv = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      dataDir: isolatedDir,
+      modelsDir,
+      probeTimeoutMs: 300,
+    });
+
+    try {
+      const convRes = await fetch(`${srv.url}/api/desktop/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'qwen2.5:7b',
+          outputName: 'qwen-all.nexus',
+          policy: 'ternary-all',
+          groupSize: 64,
+          verifyDigest: true,
+          dryRun: true,
+        }),
+      });
+      assert.ok(convRes.status === 200 || convRes.status === 503);
+      const conv = (await convRes.json()) as { command: string[]; outputPath: string };
+      assert.equal(conv.command[1], 'compile');
+      assert.equal(conv.command[2], 'qwen2.5:7b');
+      assert.ok(!conv.command.includes('--input'));
+      assert.ok(!conv.command.includes('--source-kind'));
+      assert.ok(conv.command.includes('ternary-all'));
+      assert.ok(conv.command.includes('--verify-digest'));
+      assert.ok(conv.outputPath.endsWith('qwen-all.nexus'));
+
+      const svcRes = await fetch(`${srv.url}/api/desktop/services`);
+      assert.equal(svcRes.status, 200);
+      const svcBody = (await svcRes.json()) as {
+        services: Record<string, { externalOnline?: boolean; restartRequired?: boolean }>;
+      };
+      assert.equal(typeof svcBody.services['nexus-proxy']?.externalOnline, 'boolean');
+      assert.equal(typeof svcBody.services['nexus-proxy']?.restartRequired, 'boolean');
+
+      const catRes = await fetch(`${srv.url}/api/desktop/api-catalog`);
+      assert.equal(catRes.status, 200);
+      const cat = (await catRes.json()) as {
+        version: string;
+        endpoints: Array<{ path: string }>;
+      };
+      assert.equal(cat.version, '2.2.0');
+      const paths = new Set(cat.endpoints.map((e) => e.path));
+      assert.ok(paths.has('/nexus/state/details'));
+      assert.ok(paths.has('/nexus/workflows/execute'));
+      assert.ok(paths.has('/v1/nexus/state/commits'));
+      assert.ok(paths.has('/v1/nexus/distributed/clusters'));
+
+      const htmlText = fs.readFileSync(path.join(srv.config.publicDir, 'index.html'), 'utf8');
+      assert.match(htmlText, /id="chat-temp"/);
+      assert.match(htmlText, /id="btn-chat-export-md"/);
+      assert.match(htmlText, /id="workflow-form"/);
+      assert.match(htmlText, /id="task-update-form"/);
+      assert.match(htmlText, /id="btn-fm-ds-append"/);
+      assert.match(htmlText, /id="btn-fm-sla-tune"/);
+      assert.match(htmlText, /id="settings-poll-interval"/);
+      assert.doesNotMatch(htmlText, /\$M \\times #B\$/);
+
+      const appJsText = fs.readFileSync(path.join(srv.config.publicDir, 'app.js'), 'utf8');
+      assert.match(appJsText, /coreB \* bytesPerB \+ m \* deltaB \* bytesPerB/);
+      assert.doesNotMatch(appJsText, /\.innerHTML\s*=/);
+    } finally {
+      await srv.close();
+      fs.rmSync(isolatedDir, { recursive: true, force: true });
+    }
+  });
 });
+
 

@@ -273,16 +273,17 @@ export function createGatewayHttpHandler(
     Object.entries(toolPolicies).find(([id]) => id.toLowerCase() === `${server}:${tool}`.toLowerCase())?.[1];
   let inFlightCalls = 0;
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    if (req.method === 'GET' && req.url === '/health') {
+    const pathname = (req.url ?? '/').split('?')[0] ?? '/';
+    if (req.method === 'GET' && pathname === '/health') {
       sendJson(res, 200, { status: 'ok', service: 'nexus-mcp-gateway' });
       return;
     }
-    if (req.method === 'GET' && req.url === '/ready') {
+    if (req.method === 'GET' && pathname === '/ready') {
       const ready = pool.isReady();
       sendJson(res, ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready', service: 'nexus-mcp-gateway' });
       return;
     }
-    if (req.method === 'GET' && req.url === '/v1/status') {
+    if (req.method === 'GET' && pathname === '/v1/status') {
       if (!authorized(req, token)) {
         sendJson(res, 401, { error: 'Unauthorized' });
         return;
@@ -290,7 +291,7 @@ export function createGatewayHttpHandler(
       sendJson(res, 200, { ready: pool.isReady(), servers: pool.serverStatuses() });
       return;
     }
-    if (req.method === 'GET' && req.url === '/v1/tools') {
+    if (req.method === 'GET' && pathname === '/v1/tools') {
       if (!authorized(req, token)) {
         sendJson(res, 401, { error: 'Unauthorized' });
         return;
@@ -304,13 +305,13 @@ export function createGatewayHttpHandler(
         return side_effect_level ? [{
           ...card,
           side_effect_level,
-          embedding: Array.from(decodeEmbeddingBlob(card.embedding)),
+          embedding: card.embedding ? Array.from(decodeEmbeddingBlob(card.embedding)) : [],
         }] : [];
       });
       sendJson(res, 200, { tools: cards }, MAX_TOOL_REGISTRY_BYTES);
       return;
     }
-    if (req.url !== TOOL_CALL_PATH) {
+    if (pathname !== TOOL_CALL_PATH) {
       sendJson(res, 404, { error: 'Not found' });
       return;
     }

@@ -20,6 +20,11 @@
   --accent-violet: #a78bfa;
   --accent-amber: #fbbf24;
   --accent-rose: #fb7185;
+  --dropzone-bg: rgba(15, 23, 42, 0.5);
+  --chart-track: #1e293b;
+  --chart-label: #cbd5e1;
+  --chart-value: #e6edf7;
+  --heatmap-empty: #1e293b;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -560,7 +565,7 @@ textarea:focus {
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
   padding: 8px 10px;
-  background: rgba(15, 23, 42, 0.5);
+  background: var(--dropzone-bg);
   transition: border-color 120ms ease, background 120ms ease;
 }
 
@@ -1066,6 +1071,11 @@ textarea:focus {
   --accent-violet: #7c3aed;
   --accent-amber: #d97706;
   --accent-rose: #e11d48;
+  --dropzone-bg: rgba(241, 245, 249, 0.9);
+  --chart-track: #e2e8f0;
+  --chart-label: #334155;
+  --chart-value: #0f172a;
+  --heatmap-empty: #cbd5e1;
 }
 
 body.compact-mode {
@@ -1337,6 +1347,73 @@ body.compact-mode .card {
 
 .toast-item.toast-err {
   border-color: var(--accent-rose);
+}
+
+/* Studio Controls Enhancements */
+.chat-params-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.chat-params-bar label {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chat-params-bar input,
+.chat-params-bar select {
+  width: 100%;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.inline-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mcp-status-banner {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mcp-status-banner.err {
+  border-color: var(--accent-rose);
+  color: var(--accent-rose);
+}
+
+.modal-panel {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.restart-badge {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--accent-amber);
+  color: var(--accent-amber);
+  background: rgba(251, 191, 36, 0.12);
 }
 
 

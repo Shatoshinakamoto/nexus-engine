@@ -19,6 +19,9 @@ const {
 
 test('allow-listed channels pass and unknown ones are blocked', () => {
   for (const channel of ALLOWED_CHANNELS) assert.equal(assertChannel(channel), channel);
+  for (const required of ['models:scan', 'catalog:search', 'graph:apply', 'shell:openExternal']) {
+    assert.equal(assertChannel(required), required);
+  }
 
   assert.throws(() => assertChannel('shell:exec'), IpcGuardError);
   assert.throws(() => assertChannel(''), IpcGuardError);
@@ -29,6 +32,11 @@ test('proxy actions map to client methods and nothing else', () => {
   assert.equal(resolveProxyMethod('health'), 'health');
   assert.equal(resolveProxyMethod('executeWorkflow'), 'executeWorkflow');
   assert.equal(resolveProxyMethod('openaiChat'), 'openaiChat');
+  assert.equal(resolveProxyMethod('stateDetails'), 'stateDetails');
+  assert.equal(resolveProxyMethod('statePrune'), 'statePrune');
+  assert.equal(resolveProxyMethod('toolsList'), 'toolsList');
+  assert.equal(resolveProxyMethod('toolsRoute'), 'toolsRoute');
+  assert.equal(resolveProxyMethod('airlockQuery'), 'airlockQuery');
 
   assert.throws(() => resolveProxyMethod('request'), IpcGuardError, 'raw request escape hatch is blocked');
   assert.throws(() => resolveProxyMethod('__proto__'), IpcGuardError);

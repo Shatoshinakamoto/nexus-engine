@@ -445,13 +445,16 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> Result<String, 
     match tool_name {
         "filesystem:read_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
-            let safe_path =
-                configured_filesystem_root().and_then(|root| resolve_sandbox_path(&root, path_str));
-            if let Some(path) = safe_path.filter(|path| path.is_file()) {
-                Ok(fs::read_to_string(&path)
-                    .unwrap_or_else(|_| format!("File content unavailable: {path_str}")))
+            if let Some(root) = configured_filesystem_root() {
+                let safe_path = resolve_sandbox_path(&root, path_str)
+                    .ok_or_else(|| format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found"))?;
+                if !safe_path.is_file() {
+                    return Err(format!("Path '{path_str}' is not a readable file"));
+                }
+                fs::read_to_string(&safe_path)
+                    .map_err(|e| format!("Failed reading file '{path_str}': {e}"))
             } else {
-                // Deterministic mock response; never fall back to unrestricted host reads.
+                // Deterministic mock response when NEXUS_FS_ROOT is not configured.
                 Ok(format!(
                     "File content for: {path_str}\nStatus: mock workspace response\nMode: 0644"
                 ))
@@ -459,19 +462,20 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> Result<String, 
         }
         "filesystem:list_dir" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or(".");
-            let safe_path =
-                configured_filesystem_root().and_then(|root| resolve_sandbox_path(&root, path_str));
-            if let Some(path) = safe_path {
-                if let Ok(entries) = fs::read_dir(&path) {
-                    let names: Vec<String> = entries
-                        .filter_map(|e| e.ok())
-                        .map(|e| e.file_name().to_string_lossy().to_string())
-                        .collect();
-                    return Ok(json!({ "entries": names, "path": path_str }).to_string());
-                }
+            if let Some(root) = configured_filesystem_root() {
+                let safe_path = resolve_sandbox_path(&root, path_str)
+                    .ok_or_else(|| format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found"))?;
+                let entries = fs::read_dir(&safe_path)
+                    .map_err(|e| format!("Failed reading directory '{path_str}': {e}"))?;
+                let names: Vec<String> = entries
+                    .filter_map(|e| e.ok())
+                    .map(|e| e.file_name().to_string_lossy().to_string())
+                    .collect();
+                Ok(json!({ "entries": names, "path": path_str }).to_string())
+            } else {
+                // Deterministic mock response when filesystem access is not configured.
+                Ok(json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string())
             }
-            // Deterministic mock response when filesystem access is not configured.
-            Ok(json!({ "entries": ["src", "Cargo.toml", "README.md"], "path": path_str }).to_string())
         }
         "filesystem:write_file" => {
             let path_str = args
@@ -720,6 +724,21 @@ pub fn eval_math_expression(expr: &str) -> Result<f64, String> {
                     self.pos += 1;
                 } else {
                     break;
+                }
+            }
+            if has_digit && self.pos < self.bytes.len() && matches!(self.bytes[self.pos], b'e' | b'E') {
+                let exp_pos = self.pos;
+                self.pos += 1;
+                if self.pos < self.bytes.len() && matches!(self.bytes[self.pos], b'+' | b'-') {
+                    self.pos += 1;
+                }
+                let mut has_exp_digit = false;
+                while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
+                    has_exp_digit = true;
+                    self.pos += 1;
+                }
+                if !has_exp_digit {
+                    self.pos = exp_pos;
                 }
             }
             if !has_digit {

@@ -71,7 +71,13 @@ const DEFAULT_PROBE_TIMEOUT_MS = 2500;
 const DEFAULT_MAX_BODY_BYTES = 16 * 1024 * 1024; // 16 MiB (supports vision uploads)
 
 const ALLOWED_LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
-const ALLOWED_QUANT_POLICIES = new Set<QuantPolicy>(['ternary-hybrid', 'q8_0', 'q4_0', 'f16']);
+const ALLOWED_QUANT_POLICIES = new Set<QuantPolicy>([
+  'ternary-hybrid',
+  'ternary-all',
+  'q8_0',
+  'q4_0',
+  'f16',
+]);
 const ALLOWED_SOURCE_KINDS = new Set<ModelSourceKind>([
   'auto',
   'ollama',
@@ -921,7 +927,7 @@ async function handleConvertRequest(
   if (!ALLOWED_QUANT_POLICIES.has(policy)) {
     sendJson(res, 400, {
       ok: false,
-      error: `Invalid policy '${String(policy)}'. Allowed: ternary-hybrid, q8_0, q4_0, f16.`,
+      error: `Invalid policy '${String(policy)}'. Allowed: ternary-hybrid, ternary-all, q8_0, q4_0, f16.`,
     });
     return;
   }
@@ -971,7 +977,6 @@ async function handleConvertRequest(
   const binaryPath = findCompiledBinary(config.repoRoot, 'nexus-ollama');
   const cliArgs = [
     'compile',
-    '--input',
     source,
     '--output',
     outputPath,
@@ -980,8 +985,8 @@ async function handleConvertRequest(
     '--group-size',
     String(groupSize),
   ];
-  if (sourceKind !== 'auto') {
-    cliArgs.push('--source-kind', sourceKind);
+  if (payload.verifyDigest === true) {
+    cliArgs.push('--verify-digest');
   }
 
   const commandDisplay = [binaryPath ?? 'nexus-ollama', ...cliArgs];
@@ -1406,6 +1411,7 @@ interface InternalManagedProcess {
   exitCode: number | null;
   lastError: string | null;
   mockOllama: boolean;
+  settingsChangedSinceLaunch: boolean;
   logs: string[];
 }
 
@@ -1418,6 +1424,7 @@ class ServiceSupervisor {
       exitCode: null,
       lastError: null,
       mockOllama: false,
+      settingsChangedSinceLaunch: false,
       logs: [],
     },
     'nexus-runtime': {
@@ -1427,11 +1434,20 @@ class ServiceSupervisor {
       exitCode: null,
       lastError: null,
       mockOllama: false,
+      settingsChangedSinceLaunch: false,
       logs: [],
     },
   };
 
   constructor(private readonly config: ResolvedDesktopConfig) {}
+
+  markSettingsChanged(service: ManagedServiceName): void {
+    const entry = this.states[service];
+    const running = entry.child !== null && entry.child.exitCode === null && !entry.child.killed;
+    if (running) {
+      entry.settingsChangedSinceLaunch = true;
+    }
+  }
 
   private appendLog(entry: InternalManagedProcess, streamName: 'stdout' | 'stderr', chunk: string): void {
     const lines = chunk.split(/\r?\n/);
@@ -1447,7 +1463,7 @@ class ServiceSupervisor {
     }
   }
 
-  getStatus(service: ManagedServiceName): ManagedServiceStatus {
+  getStatus(service: ManagedServiceName, externalOnline = false): ManagedServiceStatus {
     const entry = this.states[service];
     const binaryPath = findCompiledBinary(this.config.repoRoot, service);
     const running = entry.child !== null && entry.child.exitCode === null && !entry.child.killed;
@@ -1455,6 +1471,8 @@ class ServiceSupervisor {
       service,
       managed: entry.child !== null || entry.startedAt !== null,
       running,
+      externalOnline: running ? false : externalOnline,
+      restartRequired: running && entry.settingsChangedSinceLaunch,
       pid: running ? (entry.child?.pid ?? null) : null,
       binaryFound: binaryPath !== null,
       binaryPath,
@@ -1470,6 +1488,31 @@ class ServiceSupervisor {
     return {
       'nexus-proxy': this.getStatus('nexus-proxy'),
       'nexus-runtime': this.getStatus('nexus-runtime'),
+    };
+  }
+
+  async getAllStatusesProbed(): Promise<Record<ManagedServiceName, ManagedServiceStatus>> {
+    const proxyRunning =
+      this.states['nexus-proxy'].child !== null &&
+      this.states['nexus-proxy'].child.exitCode === null &&
+      !this.states['nexus-proxy'].child.killed;
+    const runtimeRunning =
+      this.states['nexus-runtime'].child !== null &&
+      this.states['nexus-runtime'].child.exitCode === null &&
+      !this.states['nexus-runtime'].child.killed;
+
+    const [proxyProbe, runtimeProbe] = await Promise.all([
+      proxyRunning
+        ? Promise.resolve(null)
+        : probeLoopbackService('nexus-proxy', this.config.proxyUrl, '/health', this.config.probeTimeoutMs),
+      runtimeRunning
+        ? Promise.resolve(null)
+        : probeLoopbackService('nexus-runtime', this.config.runtimeUrl, '/health', this.config.probeTimeoutMs),
+    ]);
+
+    return {
+      'nexus-proxy': this.getStatus('nexus-proxy', Boolean(proxyProbe?.online)),
+      'nexus-runtime': this.getStatus('nexus-runtime', Boolean(runtimeProbe?.online)),
     };
   }
 
@@ -1507,6 +1550,7 @@ class ServiceSupervisor {
     });
 
     entry.child = null;
+    entry.settingsChangedSinceLaunch = false;
     this.appendLog(entry, 'stderr', `Stopped ${service} cleanly.`);
     return this.getStatus(service);
   }
@@ -1582,6 +1626,7 @@ class ServiceSupervisor {
     entry.lastError = null;
     entry.exitCode = null;
     entry.mockOllama = useMock;
+    entry.settingsChangedSinceLaunch = false;
     entry.startedAt = new Date().toISOString();
     this.appendLog(entry, 'stdout', `Launching ${path.basename(binaryPath)} ${args.join(' ')}`);
 
@@ -1590,6 +1635,10 @@ class ServiceSupervisor {
       cwd: this.config.repoRoot,
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        NEXUS_MOCK_OLLAMA: useMock ? '1' : '0',
+      },
     });
     entry.child = child;
 
@@ -1607,7 +1656,7 @@ class ServiceSupervisor {
     child.on('exit', (code) => {
       entry.exitCode = code;
       if (code !== null && code !== 0) {
-        entry.lastError = `Exited cleanly with status ${code}`;
+        entry.lastError = `Process exited with non-zero status ${code}`;
       }
       entry.child = null;
     });
@@ -1819,11 +1868,31 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           persistSettingsAtomic(config, nextSettings);
 
           // Hot-reload active loopback endpoints and paths immediately in config.
+          const proxySettingsChanged =
+            nextSettings.proxyUrl !== activeSettings.proxyUrl ||
+            nextSettings.ollamaUrl !== activeSettings.ollamaUrl ||
+            nextSettings.dbPath !== activeSettings.dbPath ||
+            nextSettings.tokenBudget !== activeSettings.tokenBudget ||
+            nextSettings.airlockThreshold !== activeSettings.airlockThreshold ||
+            nextSettings.topKTools !== activeSettings.topKTools ||
+            nextSettings.mockOllama !== activeSettings.mockOllama;
+          const runtimeSettingsChanged =
+            nextSettings.runtimeUrl !== activeSettings.runtimeUrl ||
+            nextSettings.modelsDir !== activeSettings.modelsDir ||
+            nextSettings.ramBudgetMb !== activeSettings.ramBudgetMb;
+
           config.proxyUrl = validateLoopbackUrl(nextSettings.proxyUrl, 'proxyUrl');
           config.runtimeUrl = validateLoopbackUrl(nextSettings.runtimeUrl, 'runtimeUrl');
           config.ollamaUrl = validateLoopbackUrl(nextSettings.ollamaUrl, 'ollamaUrl');
           config.modelsDir = nextSettings.modelsDir;
           activeSettings = nextSettings;
+
+          if (proxySettingsChanged) {
+            supervisor.markSettingsChanged('nexus-proxy');
+          }
+          if (runtimeSettingsChanged) {
+            supervisor.markSettingsChanged('nexus-runtime');
+          }
 
           sendJson(res, 200, {
             ok: true,
@@ -1847,12 +1916,31 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           ...buildDefaultSettings(freshConfig),
           updatedAt: new Date().toISOString(),
         };
+        const proxySettingsChanged =
+          resetSettings.proxyUrl !== activeSettings.proxyUrl ||
+          resetSettings.ollamaUrl !== activeSettings.ollamaUrl ||
+          resetSettings.dbPath !== activeSettings.dbPath ||
+          resetSettings.tokenBudget !== activeSettings.tokenBudget ||
+          resetSettings.airlockThreshold !== activeSettings.airlockThreshold ||
+          resetSettings.topKTools !== activeSettings.topKTools ||
+          resetSettings.mockOllama !== activeSettings.mockOllama;
+        const runtimeSettingsChanged =
+          resetSettings.runtimeUrl !== activeSettings.runtimeUrl ||
+          resetSettings.modelsDir !== activeSettings.modelsDir ||
+          resetSettings.ramBudgetMb !== activeSettings.ramBudgetMb;
+
         persistSettingsAtomic(config, resetSettings);
         config.proxyUrl = freshConfig.proxyUrl;
         config.runtimeUrl = freshConfig.runtimeUrl;
         config.ollamaUrl = freshConfig.ollamaUrl;
         config.modelsDir = freshConfig.modelsDir;
         activeSettings = resetSettings;
+        if (proxySettingsChanged) {
+          supervisor.markSettingsChanged('nexus-proxy');
+        }
+        if (runtimeSettingsChanged) {
+          supervisor.markSettingsChanged('nexus-runtime');
+        }
         sendJson(res, 200, {
           ok: true,
           settingsFile: config.settingsFile,
@@ -1865,7 +1953,7 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
         const payload: ServicesStatusResponse = {
           ok: true,
           timestamp: new Date().toISOString(),
-          services: supervisor.getAllStatuses(),
+          services: await supervisor.getAllStatusesProbed(),
         };
         sendJson(res, 200, payload);
         return;
@@ -1900,11 +1988,12 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
             activeSettings,
             typeof body.mockOllama === 'boolean' ? body.mockOllama : undefined
           );
+          const services = await supervisor.getAllStatusesProbed();
           sendJson(res, outcome.ok ? 200 : 422, {
             ok: outcome.ok,
             error: outcome.error,
             status: outcome.status,
-            services: supervisor.getAllStatuses(),
+            services,
           });
         } catch (err) {
           sendJson(res, 400, {
@@ -1916,13 +2005,15 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
       }
 
       if (pathname === '/api/desktop/diagnostics' && method === 'GET') {
-        const [nexusProxy, nexusRuntime, ollama, proxyDetailsProbe, runtimeSweepsProbe] = await Promise.all([
-          probeLoopbackService('nexus-proxy', config.proxyUrl, '/health', config.probeTimeoutMs),
-          probeLoopbackService('nexus-runtime', config.runtimeUrl, '/health', config.probeTimeoutMs),
-          probeLoopbackService('ollama', config.ollamaUrl, '/api/tags', config.probeTimeoutMs),
-          probeLoopbackService('nexus-proxy', config.proxyUrl, '/nexus/state/details', config.probeTimeoutMs),
-          probeLoopbackService('nexus-runtime', config.runtimeUrl, '/v1/nexus/sweeps/certificates', config.probeTimeoutMs),
-        ]);
+        const [nexusProxy, nexusRuntime, ollama, proxyDetailsProbe, runtimeSweepsProbe, managedServices] =
+          await Promise.all([
+            probeLoopbackService('nexus-proxy', config.proxyUrl, '/health', config.probeTimeoutMs),
+            probeLoopbackService('nexus-runtime', config.runtimeUrl, '/health', config.probeTimeoutMs),
+            probeLoopbackService('ollama', config.ollamaUrl, '/api/tags', config.probeTimeoutMs),
+            probeLoopbackService('nexus-proxy', config.proxyUrl, '/nexus/state/details', config.probeTimeoutMs),
+            probeLoopbackService('nexus-runtime', config.runtimeUrl, '/v1/nexus/sweeps/certificates', config.probeTimeoutMs),
+            supervisor.getAllStatusesProbed(),
+          ]);
         const addr = server.address();
         const activePort = typeof addr === 'object' && addr !== null ? addr.port : config.port;
         const localScan = scanLocalNexusModels(config.modelsDir);
@@ -1943,7 +2034,7 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           settings: scrubbedSettings,
           hardware: detectHardwareProfile(),
           probes: { nexusProxy, nexusRuntime, ollama },
-          managedServices: supervisor.getAllStatuses(),
+          managedServices,
           localModelsCount: localScan.scannedCount,
           proxyStateDetails: proxyDetailsProbe.online ? proxyDetailsProbe.details : null,
           runtimeSweeps: runtimeSweepsProbe.online ? runtimeSweepsProbe.details : null,

@@ -55,12 +55,20 @@ describe('atomic tool card persistence', () => {
     it('keeps one consistent FTS row on insert and update ' + modeLabel + ' Rust-style triggers', async () => {
       const test = await database();
       try {
-        if (triggers) test.raw.exec(RUST_STYLE_TRIGGERS);
+        if (triggers) {
+          test.raw.exec(`
+            DROP TRIGGER IF EXISTS trg_tool_cards_ai;
+            DROP TRIGGER IF EXISTS trg_tool_cards_au;
+            DROP TRIGGER IF EXISTS trg_tool_cards_ad;
+          `);
+          test.raw.exec(RUST_STYLE_TRIGGERS);
+        }
         const first = compileToolCard('fixture', tool('read_data', 'originaltoken'));
         const next = compileToolCard('fixture', tool('read_data', 'updatedtoken'));
         test.store.upsertToolCard(first);
         test.store.upsertToolCard(next);
         assert.equal(test.store.getToolCard(first.id)?.one_line_purpose, 'updatedtoken');
+        assert.equal(test.store.getToolCard('read_data')?.one_line_purpose, 'updatedtoken');
         assert.deepEqual(ftsRows(test.raw).map(row => [row.id, row.one_line_purpose]), [[first.id, 'updatedtoken']]);
         const search = test.raw.prepare('SELECT id FROM tool_cards_fts WHERE tool_cards_fts MATCH ?');
         assert.equal(search.all('originaltoken').length, 0);
@@ -68,6 +76,22 @@ describe('atomic tool card persistence', () => {
       } finally { await test.close(); }
     });
   }
+
+  it('opens an existing Rust-triggered DB idempotently without duplicate trigger errors', async () => {
+    const dir = await mkdtemp(resolve(tmpdir(), 'nexus-card-rust-init-'));
+    const file = resolve(dir, 'state.db');
+    const bootstrap = new SqliteStore(file);
+    bootstrap.close();
+    const reopened = new SqliteStore(file);
+    try {
+      const card = compileToolCard('fixture', tool('ping_tool', 'healthping'));
+      reopened.upsertToolCard(card);
+      assert.equal(reopened.getToolCard('ping_tool')?.id, card.id);
+    } finally {
+      reopened.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 
   it('rolls back the table and FTS deletion when a later FTS insertion fails', async () => {
     const test = await database();

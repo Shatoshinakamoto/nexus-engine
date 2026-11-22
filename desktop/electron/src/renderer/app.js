@@ -107,7 +107,13 @@
       return null;
     }
     render(output, result.data);
-    if (metaEl) metaEl.textContent = '';
+    if (metaEl) {
+      const hdrs = result.headers || {};
+      const parts = [];
+      if (hdrs['x-nexus-prefix-hash']) parts.push(`prefix ${String(hdrs['x-nexus-prefix-hash']).slice(0, 10)}`);
+      if (hdrs['x-nexus-tokens-saved']) parts.push(`saved ${hdrs['x-nexus-tokens-saved']} tok`);
+      metaEl.textContent = parts.join(' · ');
+    }
     return result.data;
   }
 
@@ -144,12 +150,20 @@
   // ------------------------------------------------------------ overview
   if ($('healthBtn')) $('healthBtn').addEventListener('click', () => call('health', undefined, $('healthOut')));
   if ($('stateBtn')) $('stateBtn').addEventListener('click', () => call('stateSummary', undefined, $('stateOut')));
+  if ($('stateDetailsBtn')) $('stateDetailsBtn').addEventListener('click', () => call('stateDetails', undefined, $('stateOut')));
+  if ($('toolsBtn')) $('toolsBtn').addEventListener('click', () => call('toolsList', undefined, $('stateOut')));
+  if ($('pruneBtn')) $('pruneBtn').addEventListener('click', () => call('statePrune', {}, $('stateOut')));
 
   if ($('logsBtn')) {
     $('logsBtn').addEventListener('click', async () => {
       const logs = (await window.nexus.logs()) || [];
-      render($('logsOut'), logs.map((entry) => `[${entry.stream}] ${entry.line}`).join('\n') || 'no output yet');
-      if ($('logCount')) $('logCount').textContent = `${logs.length} lines`;
+      const cap = Math.max(50, Math.min(2000, Number(state.settings.logLines) || 400));
+      const trimmed = logs.length > cap ? logs.slice(-cap) : logs;
+      render($('logsOut'), trimmed.map((entry) => `[${entry.stream}] ${entry.line}`).join('\n') || 'no output yet');
+      if ($('logCount')) $('logCount').textContent = `${trimmed.length} lines`;
+      if (state.settings.followLogs && $('logsOut')) {
+        $('logsOut').scrollTop = $('logsOut').scrollHeight;
+      }
     });
   }
 
@@ -244,6 +258,7 @@
     const filtered = state.models.filter((model) => {
       if (state.filter === 'convertible') return model.convertible;
       if (state.filter === 'nexus-ternary') return model.format === 'nexus-ternary';
+      if (state.filter === 'nxm-v2') return model.format === 'nxm-v2';
       return true;
     });
 
@@ -665,6 +680,17 @@
     });
   }
 
+  if ($('disconnectBtn')) {
+    $('disconnectBtn').addEventListener('click', async () => {
+      if (!state.selected) {
+        render($('graphIssues'), 'Select a node first to unlink its edges.', true);
+        return;
+      }
+      applySnapshot(await window.nexus.graphApply({ kind: 'disconnect', id: state.selected }));
+      render($('graphIssues'), `Removed edges connected to ${state.selected}.`);
+    });
+  }
+
   if ($('removeNodeBtn')) {
     $('removeNodeBtn').addEventListener('click', async () => {
       if (!state.selected) {
@@ -691,6 +717,16 @@
 
   if ($('loadGraphBtn')) {
     $('loadGraphBtn').addEventListener('click', async () => applySnapshot(await window.nexus.graphGet()));
+  }
+
+  if ($('resetGraphBtn')) {
+    $('resetGraphBtn').addEventListener('click', async () => {
+      const name = String($('graphName').value || '').trim() || 'untitled-swarm';
+      applySnapshot(await window.nexus.graphApply({ kind: 'reset', name }));
+      state.selected = null;
+      renderInspector();
+      render($('graphIssues'), `Reset swarm graph '${name}'.`);
+    });
   }
 
   // ------------------------------------------------------------ settings
@@ -739,8 +775,12 @@
     $('saveSettingsBtn').addEventListener('click', () => {
       state.settings.autoStart = Boolean($('autoStartToggle').checked);
       state.settings.followLogs = Boolean($('followLogsToggle').checked);
+      state.settings.refresh = Number($('refreshRange')?.value || state.settings.refresh);
+      state.settings.logLines = Number($('logLinesRange')?.value || state.settings.logLines);
       if (store) store.setItem('nexus.settings', JSON.stringify(state.settings));
-      render($('envOut'), 'Preferences saved.');
+      paintSettingValues();
+      applyRuntimePreferences();
+      if ($('settingsSavedNote')) $('settingsSavedNote').textContent = 'Preferences saved.';
     });
   }
 
@@ -749,6 +789,8 @@
       state.settings = { autoStart: false, followLogs: true, refresh: 5, logLines: 400 };
       if (store) store.removeItem('nexus.settings');
       loadSettings();
+      applyRuntimePreferences();
+      if ($('settingsSavedNote')) $('settingsSavedNote').textContent = 'Preferences reset.';
     });
   }
 
@@ -1116,23 +1158,65 @@
   }
 
   // --------------------------------------------------------------- boot
+  let healthPollTimer = null;
+  function trimLogLines(lines) {
+    const cap = Math.max(50, Math.min(2000, Number(state.settings.logLines) || 400));
+    return lines.length > cap ? lines.slice(-cap) : lines;
+  }
+
+  function applyRuntimePreferences() {
+    if (healthPollTimer !== null) {
+      clearInterval(healthPollTimer);
+      healthPollTimer = null;
+    }
+    const sec = Math.max(1, Math.min(60, Number(state.settings.refresh) || 5));
+    if (typeof window.setInterval === 'function') {
+      healthPollTimer = window.setInterval(() => {
+        if (stateLabelText() === 'running') {
+          void call('health', undefined, $('healthOut'));
+        }
+      }, sec * 1000);
+    }
+    const out = $('logsOut');
+    if (out && out.textContent && out.textContent !== '—') {
+      const lines = trimLogLines(out.textContent.split('\n'));
+      out.textContent = lines.join('\n');
+      if ($('logCount')) $('logCount').textContent = `${lines.length} lines`;
+    }
+  }
+
+  function stateLabelText() {
+    return $('stateLabel')?.textContent || 'stopped';
+  }
+
   window.nexus.on('supervisor:state', setState);
+  window.nexus.on('proxy:health', (body) => {
+    if ($('healthOut') && body) render($('healthOut'), body);
+  });
   window.nexus.on('supervisor:log', (entry) => {
     if (!entry) return;
     const out = $('logsOut');
     if (!out) return;
-    const current = out.textContent === '—' ? '' : `${out.textContent}\n`;
-    out.textContent = `${current}[${entry.stream}] ${entry.line}`;
-    out.scrollTop = out.scrollHeight;
+    const existing = out.textContent === '—' || !out.textContent ? [] : out.textContent.split('\n');
+    existing.push(`[${entry.stream}] ${entry.line}`);
+    const bounded = trimLogLines(existing);
+    out.textContent = bounded.join('\n');
+    if ($('logCount')) $('logCount').textContent = `${bounded.length} lines`;
+    if (state.settings.followLogs) {
+      out.scrollTop = out.scrollHeight;
+    }
   });
 
   async function boot() {
     loadSettings();
     initDocsTab();
+    applyRuntimePreferences();
+    let initialState = 'stopped';
     try {
       const snapshot = await window.nexus.status();
       if (snapshot) {
-        setState(snapshot.state || 'stopped');
+        initialState = snapshot.state || 'stopped';
+        setState(initialState);
         if (snapshot.healthUrl && $('baseUrl')) {
           $('baseUrl').textContent = snapshot.healthUrl.replace('http://', '').replace('/health', '');
         }
@@ -1147,6 +1231,11 @@
       }
     } catch {
       setState('stopped');
+    }
+
+    if (state.settings.autoStart && (initialState === 'stopped' || initialState === 'failed')) {
+      setState('starting');
+      window.nexus.start().catch(() => setState('failed'));
     }
 
     try {
@@ -1181,8 +1270,10 @@
       const m = Math.max(1, Math.floor(Number($('fitConcurrencyM')?.value) || 4));
       const hostGb = Math.max(1, Number($('fitHostRamGb')?.value) || 16);
       const coreB = Math.min(0.5, sliceB * 0.5);
+      const deltaB = Math.max(sliceB - coreB, 0.025);
       const bytesPerB = (2.25 / 8) * 1e9;
-      const activeMb = Number(((coreB * bytesPerB + m * sliceB * bytesPerB) / (1024 * 1024) + m * 16.0).toFixed(1));
+      // Shared-Trunk model loads coreB once and M non-core delta slices concurrently.
+      const activeMb = Number(((coreB * bytesPerB + m * deltaB * bytesPerB) / (1024 * 1024) + m * 16.0).toFixed(1));
       const totalSlices = Math.ceil(modelB / sliceB);
       const stepsPerCycle = Math.ceil(totalSlices / m);
       const hostSafeMb = hostGb * 1024 * 0.85;
@@ -1206,7 +1297,7 @@
     }
 
     if ($('copyDiagBtn')) {
-      $('copyDiagBtn').addEventListener('click', () => {
+      $('copyDiagBtn').addEventListener('click', async () => {
         const diagSummary = {
           generated_at: new Date().toISOString(),
           endpoint: $('baseUrl')?.textContent || '127.0.0.1:11435',
@@ -1217,10 +1308,16 @@
           preferences: state.settings,
         };
         const text = JSON.stringify(diagSummary, null, 2);
-        render($('diagOut'), diagSummary);
+        let clipStatus = 'Clipboard unavailable — copy from JSON below.';
         if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          void navigator.clipboard.writeText(text);
+          try {
+            await navigator.clipboard.writeText(text);
+            clipStatus = 'Copied diagnostic summary to clipboard.';
+          } catch {
+            clipStatus = 'Clipboard write blocked — copy from JSON below.';
+          }
         }
+        render($('diagOut'), { note: clipStatus, ...diagSummary });
       });
     }
 

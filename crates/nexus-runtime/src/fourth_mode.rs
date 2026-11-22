@@ -416,12 +416,12 @@ impl ProgressiveModelCycler {
         }
         self.allocation = new_alloc;
 
-        let net_growth_over_initial = (new_total_b - self.initial_base_model_b).max(0.0);
+        let net_mitosis_b = grown_mitosis_cells_b + (current_b - self.initial_base_model_b).max(0.0);
         calculate_determined_model_capacity(
             self.initial_base_model_b,
-            net_growth_over_initial,
-            0.0,
-            0.0,
+            net_mitosis_b,
+            assimilated_skills_b,
+            dynamic_concept_vocab_b,
             verified_nxdataset_rows,
         )
     }
@@ -650,6 +650,11 @@ impl TypedOutputPorts {
         if hidden_state.is_empty() {
             return Err(RuntimeError::InvalidInput("Empty hidden_state in TypedOutputPorts".into()));
         }
+        if hidden_state.iter().any(|v| !v.is_finite()) {
+            return Err(RuntimeError::InvalidInput(
+                "Non-finite (NaN/Inf) value in hidden_state for TypedOutputPorts".into(),
+            ));
+        }
 
         // Decompose aleatoric vs epistemic uncertainty from hidden state moments (CAP-361)
         let mean: f32 = hidden_state.iter().sum::<f32>() / (hidden_state.len() as f32);
@@ -756,7 +761,7 @@ fn tokenize_math(s: &str) -> Result<Vec<MathTok>> {
         let c = bytes[i] as char;
         if c.is_ascii_whitespace() {
             i += 1;
-        } else if matches!(c, '+' | '-' | '*' | '/') {
+        } else if matches!(c, '+' | '-' | '*' | '/' | '%') {
             out.push(MathTok::Op(c));
             i += 1;
         } else if c == '(' {
@@ -770,9 +775,27 @@ fn tokenize_math(s: &str) -> Result<Vec<MathTok>> {
             while i < bytes.len() && ((bytes[i] as char).is_ascii_digit() || bytes[i] == b'.') {
                 i += 1;
             }
+            if i < bytes.len() && matches!(bytes[i], b'e' | b'E') {
+                let exp_pos = i;
+                i += 1;
+                if i < bytes.len() && matches!(bytes[i], b'+' | b'-') {
+                    i += 1;
+                }
+                let mut exp_digits = false;
+                while i < bytes.len() && (bytes[i] as char).is_ascii_digit() {
+                    exp_digits = true;
+                    i += 1;
+                }
+                if !exp_digits {
+                    i = exp_pos;
+                }
+            }
             let num: f64 = s[start..i]
                 .parse()
                 .map_err(|_| RuntimeError::InvalidInput("Invalid number in COMPUTE_TRAP".into()))?;
+            if !num.is_finite() {
+                return Err(RuntimeError::InvalidInput("Non-finite number in COMPUTE_TRAP".into()));
+            }
             out.push(MathTok::Num(num));
         } else {
             return Err(RuntimeError::InvalidInput(format!(
@@ -798,14 +821,18 @@ fn parse_add_sub(tokens: &[MathTok], pos: &mut usize, depth: usize) -> Result<f6
 
 fn parse_mul_div(tokens: &[MathTok], pos: &mut usize, depth: usize) -> Result<f64> {
     let mut lhs = parse_Atom(tokens, pos, depth + 1)?;
-    while let Some(MathTok::Op(op @ ('*' | '/'))) = tokens.get(*pos) {
+    while let Some(MathTok::Op(op @ ('*' | '/' | '%'))) = tokens.get(*pos) {
         *pos += 1;
         let rhs = parse_Atom(tokens, pos, depth + 1)?;
-        if *op == '/' {
+        if *op == '/' || *op == '%' {
             if rhs.abs() < 1e-15 {
                 return Err(RuntimeError::InvalidInput("Division by zero in COMPUTE_TRAP".into()));
             }
-            lhs /= rhs;
+            if *op == '/' {
+                lhs /= rhs;
+            } else {
+                lhs %= rhs;
+            }
         } else {
             lhs *= rhs;
         }
@@ -819,6 +846,10 @@ fn parse_Atom(tokens: &[MathTok], pos: &mut usize, depth: usize) -> Result<f64> 
         Some(MathTok::Num(n)) => {
             *pos += 1;
             Ok(*n)
+        }
+        Some(MathTok::Op('+')) => {
+            *pos += 1;
+            parse_Atom(tokens, pos, depth + 1)
         }
         Some(MathTok::Op('-')) => {
             *pos += 1;
@@ -1251,13 +1282,17 @@ impl NxDatasetLedger {
 /// Outbound Airlock Secret Scrubber stripping Bearer tokens, API keys, and PEM blocks (`CAP-207`).
 pub fn scrub_secrets_for_mesh(input: &str) -> String {
     let mut out = input.to_string();
+    const REDACTED: &str = "[REDACTED_BY_NEXUS_AIRLOCK]";
     for marker in ["sk-", "ghp_", "Bearer ", "API_KEY=", "SECRET="] {
-        if let Some(pos) = out.find(marker) {
+        let mut cursor = 0usize;
+        while let Some(rel) = out[cursor..].find(marker) {
+            let pos = cursor + rel;
             let end = out[pos..]
                 .find(|c: char| c.is_ascii_whitespace() || c == '"' || c == '\'')
-                .map(| offset| pos + offset)
+                .map(|offset| pos + offset)
                 .unwrap_or(out.len());
-            out.replace_range(pos..end, "[REDACTED_BY_NEXUS_AIRLOCK]");
+            out.replace_range(pos..end, REDACTED);
+            cursor = pos + REDACTED.len();
         }
     }
     out
@@ -1683,7 +1718,7 @@ impl DistributedSwarmCoordinator {
         let per_client_unit_slices: Vec<usize> = ordered_clients
             .iter()
             .map(|c| {
-                ((c.per_run_capacity_b() / self.unit_slice_quantum_b).round() as usize).max(1)
+                (((c.per_run_capacity_b() / self.unit_slice_quantum_b) + 1e-9).floor() as usize).max(1)
             })
             .collect();
 

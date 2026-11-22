@@ -75,7 +75,7 @@ export async function executeToolsRegister(options: ToolsRegisterOptions): Promi
         console.error(`Security violation: MCP server '${toolServer}' is not authorized by allow-list`);
         process.exit(1);
       }
-      const card = compileToolCard(serverName, tool);
+      const card = compileToolCard(toolServer, tool);
       registered.push(card);
     }
 

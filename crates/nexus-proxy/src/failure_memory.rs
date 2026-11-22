@@ -12,10 +12,13 @@
 // =============================================================================
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use nexus_store::{NexusStore, TaskNode};
+
+const MAX_FAILURE_RECORDS: usize = 4096;
 
 /// Represents a failure event recorded by [`FailureMemory`].
 #[derive(Debug, Clone)]
@@ -31,6 +34,7 @@ pub struct FailureRecord {
 /// In-memory tracker for repeated tool execution failures.
 pub struct FailureMemory {
     records: RwLock<HashMap<(String, String, String), FailureRecord>>,
+    next_seq: AtomicU64,
 }
 
 impl FailureMemory {
@@ -38,6 +42,7 @@ impl FailureMemory {
     pub fn new() -> Self {
         Self {
             records: RwLock::new(HashMap::new()),
+            next_seq: AtomicU64::new(1),
         }
     }
 
@@ -93,6 +98,15 @@ impl FailureMemory {
             args_hash.to_string(),
         );
         if let Ok(mut map) = self.records.write() {
+            if !map.contains_key(&key) && map.len() >= MAX_FAILURE_RECORDS {
+                if let Some(oldest_key) = map
+                    .iter()
+                    .min_by_key(|(_, rec)| rec.failed_at_ms)
+                    .map(|(k, _)| k.clone())
+                {
+                    map.remove(&oldest_key);
+                }
+            }
             let entry = map.entry(key).or_insert_with(|| FailureRecord {
                 session_id: session_id.to_string(),
                 tool_name: tool_name.to_string(),
@@ -107,7 +121,8 @@ impl FailureMemory {
         }
 
         // Persist an Error node in the session's Task State Graph (F-13 / F-14)
-        let error_node_id = format!("err-{}-{}", session_id, now_ms);
+        let seq = self.next_seq.fetch_add(1, Ordering::Relaxed);
+        let error_node_id = format!("err-{}-{}-{}", session_id, now_ms, seq);
         let error_node = TaskNode {
             id: error_node_id,
             session_id: session_id.to_string(),

@@ -170,12 +170,20 @@ function registerIpc() {
     filePath: userData ? path.join(userData, 'swarm-graph.json') : null,
   });
 
-  ipcMain.handle('models:scan', () => scanModels({ roots: modelRoots() }));
-  ipcMain.handle('catalog:sources', () => catalog.listSources());
-  ipcMain.handle('catalog:search', (_event, payload) =>
-    catalogSearch(String((payload && payload.source) || ''), (payload && payload.query) || ''),
-  );
+  ipcMain.handle('models:scan', () => {
+    assertChannel('models:scan');
+    return scanModels({ roots: modelRoots() });
+  });
+  ipcMain.handle('catalog:sources', () => {
+    assertChannel('catalog:sources');
+    return catalog.listSources();
+  });
+  ipcMain.handle('catalog:search', (_event, payload) => {
+    assertChannel('catalog:search');
+    return catalogSearch(String((payload && payload.source) || ''), (payload && payload.query) || '');
+  });
   ipcMain.handle('catalog:plan', (_event, payload) => {
+    assertChannel('catalog:plan');
     try {
       return {
         ok: true,
@@ -187,9 +195,16 @@ function registerIpc() {
       return { ok: false, error: error.message };
     }
   });
-  ipcMain.handle('graph:get', () => graphSession.snapshot());
-  ipcMain.handle('graph:apply', (_event, op) => graphSession.apply(op));
+  ipcMain.handle('graph:get', () => {
+    assertChannel('graph:get');
+    return graphSession.snapshot();
+  });
+  ipcMain.handle('graph:apply', (_event, op) => {
+    assertChannel('graph:apply');
+    return graphSession.apply(op);
+  });
   ipcMain.handle('shell:openExternal', (_event, url) => {
+    assertChannel('shell:openExternal');
     try {
       const parsed = new URL(String(url));
       if (parsed.protocol !== 'https:') return { ok: false, error: 'Only https links are opened' };
@@ -203,10 +218,22 @@ function registerIpc() {
     }
   });
 
-  ipcMain.handle('supervisor:start', () => supervisor.start());
-  ipcMain.handle('supervisor:stop', () => supervisor.stop());
-  ipcMain.handle('supervisor:status', () => supervisor.snapshot());
-  ipcMain.handle('supervisor:logs', () => supervisor.logs);
+  ipcMain.handle('supervisor:start', () => {
+    assertChannel('supervisor:start');
+    return supervisor.start();
+  });
+  ipcMain.handle('supervisor:stop', () => {
+    assertChannel('supervisor:stop');
+    return supervisor.stop();
+  });
+  ipcMain.handle('supervisor:status', () => {
+    assertChannel('supervisor:status');
+    return supervisor.snapshot();
+  });
+  ipcMain.handle('supervisor:logs', () => {
+    assertChannel('supervisor:logs');
+    return supervisor.logs;
+  });
 
   ipcMain.handle('proxy:call', async (_event, request) => {
     try {
@@ -217,7 +244,8 @@ function registerIpc() {
       const method = resolveProxyMethod(request.action);
       const body = clampPayload(request.body);
       const data = body === null ? await proxy[method]() : await proxy[method](body);
-      return { ok: true, data };
+      const headers = typeof proxy.getLastHeaders === 'function' ? proxy.getLastHeaders() : {};
+      return { ok: true, data, headers };
     } catch (error) {
       if (error instanceof ProxyError) {
         return { ok: false, error: error.message, status: error.status };

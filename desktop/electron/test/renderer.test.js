@@ -492,11 +492,30 @@ test('Settings tab Fourth Mode M x #B Fit Calculator and Safe Diagnostic Summary
   assert.equal(fitJson.total_slices, 5000);
   assert.equal(fitJson.steps_per_full_cycle, 1250);
   assert.equal(fitJson.verdict, 'FITS_COMFORTABLY');
+  // Core 0.5B loaded ONCE (~134.1 MiB) + 4 * 0.5B delta slices (~536.4 MiB) + 64 MiB ~ 734.6 MiB (not double-counted ~1271 MiB)
+  assert.ok(fitJson.active_ram_mb < 800, `expected <=800 MiB without coreB double counting, got ${fitJson.active_ram_mb}`);
 
   await nodes.get('scanModelsBtn').click();
   await nodes.get('copyDiagBtn').click();
   const diagJson = JSON.parse(nodes.get('diagOut').textContent);
   assert.equal(diagJson.endpoint, '127.0.0.1:11435');
   assert.equal(diagJson.discovered_models, 2);
+
+  // Saving preferences must not overwrite #envOut
+  const prevEnv = nodes.get('envOut').textContent;
+  await nodes.get('saveSettingsBtn').click();
+  assert.equal(nodes.get('envOut').textContent, prevEnv);
+  assert.equal(nodes.get('settingsSavedNote').textContent, 'Preferences saved.');
 });
+
+test('Overview inspect/prune buttons and Graph disconnect/reset actions wire through bridge cleanly', async () => {
+  const { nodes, calls } = await boot();
+  await nodes.get('stateDetailsBtn').click();
+  await nodes.get('toolsBtn').click();
+  await nodes.get('pruneBtn').click();
+  assert.ok(calls.some((c) => c.action === 'stateDetails'));
+  assert.ok(calls.some((c) => c.action === 'toolsList'));
+  assert.ok(calls.some((c) => c.action === 'statePrune'));
+});
+
 
