@@ -92,6 +92,9 @@ pub struct RuntimeAppState {
     pub ram_budget_mb: Option<u64>,
     pub hardware: HardwareProfile,
     engines: RwLock<HashMap<String, Arc<NexusEngine>>>,
+    pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
+    pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
+    pub active_sweeps: RwLock<HashMap<String, crate::fourth_mode::Progressive600BCycler>>,
 }
 
 impl RuntimeAppState {
@@ -102,6 +105,9 @@ impl RuntimeAppState {
             ram_budget_mb,
             hardware: HardwareProfile::probe_cached(),
             engines: RwLock::new(HashMap::new()),
+            cognitive_git: RwLock::new(crate::fourth_mode::CognitiveGitRepo::new()),
+            dataset_ledger: RwLock::new(crate::fourth_mode::NxDatasetLedger::new()),
+            active_sweeps: RwLock::new(HashMap::new()),
         }
     }
 
@@ -344,6 +350,33 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/nexus/hardware/profile",
             get(handle_nexus_hardware_profile),
         )
+        // Fourth Model Mode (nexus-evidence / Nexus-Native) Built-In Developer API Services (Domain XIV)
+        .route(
+            "/v1/nexus/slices/configure",
+            post(handle_v1_nexus_slices_configure),
+        )
+        .route("/v1/nexus/sweeps/start", post(handle_v1_nexus_sweeps_start))
+        .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
+        .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
+        .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
+        .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
+        .route(
+            "/v1/nexus/datasets/append",
+            post(handle_v1_nexus_datasets_append),
+        )
+        .route(
+            "/v1/nexus/datasets/ledger",
+            get(handle_v1_nexus_datasets_ledger),
+        )
+        .route(
+            "/v1/nexus/growth/unlearn",
+            post(handle_v1_nexus_growth_unlearn),
+        )
+        .route(
+            "/v1/nexus/ports/evaluate",
+            post(handle_v1_nexus_ports_evaluate),
+        )
+        .route("/v1/nexus/tuner/sla", post(handle_v1_nexus_tuner_sla))
         .layer(DefaultBodyLimit::max(max_body_bytes))
         .layer(middleware::from_fn(localhost_cors_middleware))
         .with_state(state)
@@ -1096,6 +1129,233 @@ fn now_unix_secs() -> u64 {
         .unwrap_or(0)
 }
 
+// =============================================================================
+// Fourth Model Mode (nexus-evidence / Nexus-Native) Built-In Developer APIs
+// =============================================================================
+
+async fn handle_v1_nexus_slices_configure(
+    Json(req): Json<crate::fourth_mode::SliceSwarmConfig>,
+) -> std::result::Result<Json<crate::fourth_mode::SliceSwarmAllocation>, ApiError> {
+    let alloc = req.compute_allocation()?;
+    Ok(Json(alloc))
+}
+
+#[derive(Debug, Deserialize)]
+struct StartSweepRequest {
+    sweep_id: String,
+    workspace_id: String,
+    config: crate::fourth_mode::SliceSwarmConfig,
+    policy: crate::fourth_mode::CyclePolicy,
+    codebase_merkle_root: Option<String>,
+}
+
+async fn handle_v1_nexus_sweeps_start(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StartSweepRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut cycler = crate::fourth_mode::Progressive600BCycler::new(
+        req.sweep_id.clone(),
+        req.workspace_id.clone(),
+        req.config,
+        req.policy,
+    )?;
+
+    let (mounted_slices, cert) = match req.policy {
+        crate::fourth_mode::CyclePolicy::IncrementalTurns => {
+            let mounted = cycler.step_turn(1.0, None);
+            (mounted, None)
+        }
+        crate::fourth_mode::CyclePolicy::ExhaustiveSweep => {
+            let root = req
+                .codebase_merkle_root
+                .unwrap_or_else(|| "merkle_root_default".to_string());
+            let c = cycler.run_exhaustive_full_600b_sweep(&root);
+            (vec![], Some(c))
+        }
+    };
+
+    let coverage = cycler.coverage_ratio();
+    let ckpt = cycler.export_checkpoint();
+    state
+        .active_sweeps
+        .write()
+        .await
+        .insert(req.sweep_id.clone(), cycler);
+
+    Ok(Json(serde_json::json!({
+        "sweep_id": req.sweep_id,
+        "policy": req.policy,
+        "mounted_slices": mounted_slices,
+        "coverage_ratio": coverage,
+        "proof_of_coverage_certificate": cert,
+        "checkpoint": ckpt,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct StateForkRequest {
+    branch_name: String,
+    #[serde(default)]
+    ssm_delta: Vec<f32>,
+    #[serde(default)]
+    new_bindings: std::collections::BTreeMap<String, String>,
+}
+
+async fn handle_v1_nexus_state_fork(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StateForkRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut git = state.cognitive_git.write().await;
+    let commit_id = git.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
+    Ok(Json(serde_json::json!({
+        "commit_id": commit_id,
+        "branch_name": req.branch_name,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct StateRevertRequest {
+    target_commit_id: String,
+    failure_lesson: Option<String>,
+}
+
+async fn handle_v1_nexus_state_revert(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StateRevertRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
+    let mut git = state.cognitive_git.write().await;
+    let commit = git.revert(&req.target_commit_id, req.failure_lesson)?;
+    Ok(Json(commit))
+}
+
+#[derive(Debug, Deserialize)]
+struct StateDiffRequest {
+    commit_a: String,
+    commit_b: String,
+}
+
+async fn handle_v1_nexus_state_diff(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StateDiffRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateDiff>, ApiError> {
+    let git = state.cognitive_git.read().await;
+    let diff = git.diff(&req.commit_a, &req.commit_b)?;
+    Ok(Json(diff))
+}
+
+#[derive(Debug, Deserialize)]
+struct StateMergeRequest {
+    commit_a: String,
+    commit_b: String,
+    #[serde(default = "default_fisher_half")]
+    fisher_weight_a: f32,
+}
+
+fn default_fisher_half() -> f32 {
+    0.5
+}
+
+async fn handle_v1_nexus_state_merge(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StateMergeRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut git = state.cognitive_git.write().await;
+    let merged_id = git.merge(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
+    Ok(Json(serde_json::json!({ "merged_commit_id": merged_id })))
+}
+
+#[derive(Debug, Deserialize)]
+struct DatasetAppendRequest {
+    row: crate::fourth_mode::NxDatasetRow,
+    verifier_passed: bool,
+}
+
+async fn handle_v1_nexus_datasets_append(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DatasetAppendRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut ledger = state.dataset_ledger.write().await;
+    let row_id = ledger.append_verified_row(req.row, req.verifier_passed)?;
+    let merkle_root = ledger.compute_merkle_root();
+    Ok(Json(serde_json::json!({
+        "row_id": row_id,
+        "merkle_root": merkle_root,
+        "total_rows": ledger.rows.len(),
+    })))
+}
+
+async fn handle_v1_nexus_datasets_ledger(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> impl IntoResponse {
+    let ledger = state.dataset_ledger.read().await;
+    Json(serde_json::json!({
+        "merkle_root": ledger.compute_merkle_root(),
+        "total_rows": ledger.rows.len(),
+        "rows": ledger.rows,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+struct UnlearnRequest {
+    lineage_or_peer: String,
+}
+
+async fn handle_v1_nexus_growth_unlearn(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<UnlearnRequest>,
+) -> impl IntoResponse {
+    let mut ledger = state.dataset_ledger.write().await;
+    let removed = ledger.surgical_unlearn(&req.lineage_or_peer);
+    Json(serde_json::json!({
+        "removed_rows": removed,
+        "merkle_root": ledger.compute_merkle_root(),
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+struct EvaluatePortsRequest {
+    hidden_state: Vec<f32>,
+    candidate_text: String,
+    compute_trap_expr: Option<String>,
+    #[serde(default)]
+    state_patch: std::collections::BTreeMap<String, String>,
+    pointer: Option<crate::fourth_mode::CopySpanPointer>,
+    #[serde(default = "default_abstain_threshold")]
+    abstain_threshold: f32,
+}
+
+fn default_abstain_threshold() -> f32 {
+    0.85
+}
+
+async fn handle_v1_nexus_ports_evaluate(
+    Json(req): Json<EvaluatePortsRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::TypedOutputPorts>, ApiError> {
+    let ports = crate::fourth_mode::TypedOutputPorts::evaluate_step(
+        &req.hidden_state,
+        &req.candidate_text,
+        req.compute_trap_expr.as_deref(),
+        req.state_patch,
+        req.pointer,
+        req.abstain_threshold,
+    )?;
+    Ok(Json(ports))
+}
+
+#[derive(Debug, Deserialize)]
+struct SlaTunerRequest {
+    total_model_b: f64,
+    sla_contract: crate::fourth_mode::SlaContract,
+}
+
+async fn handle_v1_nexus_tuner_sla(
+    Json(req): Json<SlaTunerRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::SliceSwarmAllocation>, ApiError> {
+    let cfg = req.sla_contract.recommend_slice_config(req.total_model_b)?;
+    let alloc = cfg.compute_allocation()?;
+    Ok(Json(alloc))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1120,4 +1380,149 @@ mod tests {
         assert!(!is_allowed_localhost_origin("https://evil.example.com"));
         assert!(!is_allowed_localhost_origin("http://127.0.0.1.evil.com:80"));
     }
+
+    #[tokio::test]
+    async fn test_fourth_mode_developer_api_endpoints_end_to_end() {
+        let state = Arc::new(RuntimeAppState::new(std::env::temp_dir(), Some(2048)));
+        let _router = build_router(Arc::clone(&state));
+
+        // 1. Test POST /v1/nexus/slices/configure (4 x 1B from 600B)
+        let cfg = crate::fourth_mode::SliceSwarmConfig {
+            total_model_b: 600.0,
+            core_trunk_b: 0.5,
+            slice_size_b: 1.0,
+            concurrency_m: 4,
+            quorum_mode: crate::fourth_mode::QuorumMode::RedBlueVerifierJudge,
+        };
+        let Json(alloc) = handle_v1_nexus_slices_configure(Json(cfg.clone()))
+            .await
+            .ok()
+            .unwrap();
+        assert_eq!(alloc.total_slices_count, 600);
+        assert_eq!(alloc.steps_for_full_600b_cycle, 150);
+
+        // 2. Test POST /v1/nexus/sweeps/start (exhaustive 600B sweep)
+        let Json(sweep_res) = handle_v1_nexus_sweeps_start(
+            State(Arc::clone(&state)),
+            Json(StartSweepRequest {
+                sweep_id: "sweep_api_1".to_string(),
+                workspace_id: "ws_1".to_string(),
+                config: cfg,
+                policy: crate::fourth_mode::CyclePolicy::ExhaustiveSweep,
+                codebase_merkle_root: Some("merkle_repo_root".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(sweep_res["coverage_ratio"], serde_json::json!(1.0));
+        assert!(sweep_res["proof_of_coverage_certificate"]
+            .as_str()
+            .unwrap()
+            .starts_with("nxcert_"));
+
+        // 3. Test POST /v1/nexus/state/fork, diff, merge, and revert
+        let Json(fork_a) = handle_v1_nexus_state_fork(
+            State(Arc::clone(&state)),
+            Json(StateForkRequest {
+                branch_name: "branch_a".to_string(),
+                ssm_delta: vec![0.25, -0.25],
+                new_bindings: std::collections::BTreeMap::from([(
+                    "crate".to_string(),
+                    "nexus-runtime".to_string(),
+                )]),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        let commit_a = fork_a["commit_id"].as_str().unwrap().to_string();
+
+        let Json(fork_b) = handle_v1_nexus_state_fork(
+            State(Arc::clone(&state)),
+            Json(StateForkRequest {
+                branch_name: "branch_b".to_string(),
+                ssm_delta: vec![0.5, 0.5],
+                new_bindings: std::collections::BTreeMap::from([(
+                    "mode".to_string(),
+                    "fourth_mode".to_string(),
+                )]),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        let commit_b = fork_b["commit_id"].as_str().unwrap().to_string();
+
+        let Json(diff) = handle_v1_nexus_state_diff(
+            State(Arc::clone(&state)),
+            Json(StateDiffRequest {
+                commit_a: commit_a.clone(),
+                commit_b: commit_b.clone(),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert!(diff.added_or_changed_bindings.contains_key("mode"));
+
+        let Json(merged) = handle_v1_nexus_state_merge(
+            State(Arc::clone(&state)),
+            Json(StateMergeRequest {
+                commit_a: commit_a.clone(),
+                commit_b,
+                fisher_weight_a: 0.5,
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert!(merged["merged_commit_id"]
+            .as_str()
+            .unwrap()
+            .starts_with("nxstate_"));
+
+        let Json(reverted) = handle_v1_nexus_state_revert(
+            State(Arc::clone(&state)),
+            Json(StateRevertRequest {
+                target_commit_id: commit_a,
+                failure_lesson: Some("Reverted speculative branch".to_string()),
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(reverted.failure_memory_lessons.len(), 1);
+
+        // 4. Test POST /v1/nexus/ports/evaluate (<COMPUTE_TRAP> mid-pass exact evaluation)
+        let Json(ports) = handle_v1_nexus_ports_evaluate(Json(EvaluatePortsRequest {
+            hidden_state: vec![0.5, 0.52, 0.48, 0.51],
+            candidate_text: "Active slice memory MB:".to_string(),
+            compute_trap_expr: Some("140 + 4 * 140 + 4 * 16".to_string()),
+            state_patch: std::collections::BTreeMap::new(),
+            pointer: None,
+            abstain_threshold: 0.90,
+        }))
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(ports.h_compute_trap_exact_result, Some(764.0));
+        assert!(ports.proof_receipt_sha256.starts_with("nxproof_"));
+
+        // 5. Test POST /v1/nexus/tuner/sla (Hardware Proprioception SLA Governor)
+        let Json(sla_alloc) = handle_v1_nexus_tuner_sla(Json(SlaTunerRequest {
+            total_model_b: 600.0,
+            sla_contract: crate::fourth_mode::SlaContract {
+                max_ram_mb: 800.0,
+                target_tok_per_sec: 50.0,
+                min_epistemic_confidence: 0.85,
+                thermal_celsius: 65.0,
+            },
+        }))
+        .await
+        .ok()
+        .unwrap();
+        assert!(sla_alloc.total_active_ram_mb <= 800.0);
+    }
 }
+

@@ -24,6 +24,7 @@
 
 pub mod engine;
 pub mod error;
+pub mod fourth_mode;
 pub mod gpu_diagnostic;
 mod gpu_inference;
 pub mod gpu_model_check;
@@ -42,6 +43,14 @@ pub use engine::{
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};
+pub use fourth_mode::{
+    eval_deterministic_compute_trap, scrub_secrets_for_mesh, CognitiveGitRepo,
+    CognitiveStateCommit, CognitiveStateDiff, CopySpanPointer, CyclePolicy, EpistemicEstimate,
+    HaltDecision, LatentThoughtPacket, NxDatasetLedger, NxDatasetRow, OriginTrustClass,
+    Progressive600BCycler, QuorumMode, SlaContract, SliceSwarmAllocation, SliceSwarmConfig,
+    SweepCheckpoint, SweepFinding, TitansMirasMemory, TypedOutputPorts, LATENT_SCRATCHPAD_SLOTS,
+    SSM_STATE_MB_PER_SLICE, TERNARY_EFFECTIVE_BITS_PER_WEIGHT, UNIVERSAL_ANCHOR_DIM,
+};
 pub use gpu_inference::{GpuQ8Device, GpuQ8Options};
 pub use hardware::{HardwareProfile, LayerResidency, LayerTierAssignment, TierPlan, TierPlanner};
 pub use sampler::{GenParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS};

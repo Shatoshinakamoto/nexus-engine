@@ -30,6 +30,7 @@ pub mod nexus_format;
 pub mod ollama;
 pub mod quant;
 pub mod safetensors;
+pub mod safetensors_nx;
 pub mod synth;
 
 pub use arch::{
@@ -54,6 +55,13 @@ pub use ollama::{
 };
 pub use quant::{dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0, GgmlType};
 pub use safetensors::{SafetensorsModel, SafetensorsTensorInfo};
+pub use safetensors_nx::{
+    carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root,
+    compute_concept_centroid, execute_cell_major_swiglu, is_safetensors_nx_page_aligned,
+    route_cell_major_cells, write_safetensors_nx_page_aligned, CellAllocationTable,
+    CellMajorMicroCell, CellRoutingPlan, ModelGrowthEvent, SafetensorsNxEntry, SuperWeightEntry,
+    CONCEPT_CENTROID_DIM, SAFETENSORS_NX_PAGE_ALIGNMENT,
+};
 pub use synth::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
