@@ -362,7 +362,7 @@ Record: **problem**, **hypothesis**, **smallest safe experiment**, **baseline**,
 and a link to evidence. Keep ambitious ideas visible even when their feasibility
 is unknown; change their status only when the corresponding evidence exists.
 
-## 10. `SafeTensors-NX` Cell-Major `600B <-> 1B` Execution, Ecosystem Forks & 18 Fourth-Mode Capabilities
+## 10. `SafeTensors-NX` Cell-Major `600B <-> M × #B` Slicing, Progressive 600B Cycling & 26 Fourth-Mode Capabilities
 
 Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-brainstorm.md`](docs/track2/fourth-mode-and-nextgen-format-brainstorm.md) (planning phase only — no Fourth Model Mode source code is being written until the specification is locked):
 
@@ -373,12 +373,17 @@ Full architectural detail lives in [`docs/track2/fourth-mode-and-nextgen-format-
     1. **Per-Token Sparse Micro-Cell Streaming** (~280 MB active 1B working set per token).
     2. **Pass-Scheduled Sequential 1B Sections** via compact $O(1)$ Mamba/SSM latent state handoff (`< 16 MB` state checkpoint between unloaded/loaded 1B sections).
     3. **Detachable Standalone 1B Miniature Models** carved from the 600B parent and re-synced via `.nxdelta` overlays.
+- **User-Configurable `$M \times #B$` Elastic Slicing & Progressive 600B Weight/Dataset Cycling**:
+  - Users can specify any target sub-model granularity `#B` (e.g., `0.5B`, `1B`, `2B`, `4B`, `8B`) and concurrency count `M` (e.g., `4 × 1B` sharing the single `~140 MB` Core Trunk once = `~764 MB` total RAM).
+  - **Policy 1 — Turn-Over-Turn Incremental Climbing (`incremental_turns`)**: Each new prompt responds immediately at `#B` compute cost while advancing a persistent SQLite `cycle_cursor_id` step-by-step across all $N_{\text{slices}}$ slices of the 600B weights and `.nxdataset` / Engram database (e.g., 600 prompts at `1 × 1B` or 150 prompts at `4 × 1B` achieve 100% cumulative 600B coverage via the persistent SQLite Evidence Ledger and $O(1)$ SSM state).
+  - **Policy 2 — Single-Prompt Full-600B Deep Audit Sweep (`exhaustive_sweep`)**: Optional toggle allowing a lower-end machine to submit a whole codebase or security audit once and automatically march an `$M \times #B$` window across 100% of the 600B model's slices and dataset shards, trading wall-clock time for a $600\times$ reduction in peak RAM/VRAM.
 - **Five Companion Forks / Extensions Removing Upstream Roadblocks**:
   1. `SafeTensors-NX` (4KB alignment, `T2_GROUPED` ternary dtype, `Cell-Major` tiles, per-tile SHA-256 Merkle tree, append-only Cell Allocation Table).
   2. `Tokenizer-NX` (32-bit partitioned token space with `<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, and Dynamic Concept Slots for self-growing vocabulary).
   3. `Ollama-Blob-NX` (streaming zero-copy transcoder from local Ollama `sha256-*` GGUF blobs, HF checkpoints, and Mamba models into `Cell-Major` tiles within `< 512 MB` RAM).
   4. `MCP-NX` (zero-copy binary/SQLite Airlock `art_<hash12>` and Latent Thought Packet transport alongside JSON-RPC fallback).
   5. `Ternary-ISA` (`SIMD-NX` & `WGPU-NX` kernels executing directly on 4KB `Cell-Major` ternary pages).
-- **Eighteen Fourth-Mode Capabilities Beyond Text Generation**:
-  - Includes decoupled Parametric Reasoning vs. Spatial Engram Memory, Multi-Head Typed Output Ports (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`), Dual-Timescale $O(1)$ SSM State + Quarantine Consolidation, Causal Pre-Flight Simulation, Matryoshka Sub-Networks, Exact Byte-Span Copy Pointers, Causal Multimodal `<OBSERVATION_GAP>` Streams, Epistemic Lineage, **Elastic Self-Growing Model Files & Mitosis Expert Splitting (`.nxdataset` Ledger)**, **Cross-Model Teacher Harvesting**, **Public & Encrypted Private Mesh `.nxskill` Knowledge Sharing**, **Database-Native (`SQLite-NX`) & Graphical MCP Co-Processing**, **Latent-to-Latent Inter-Model Telepathy (`Latent Bus`)**, **Reversible Cognitive `fork()` / `revert()`**, **Hardware-Telemetry Proprioception**, **Multi-Resolution Speculative Self-Drafting (1B Core drafts, 600B verifies in 1 batch pass)**, **Sleep-Cycle Counterfactual Dreaming**, and **Instant Surgical Unlearning**.
+- **Twenty-Six Fourth-Mode Capabilities Beyond Text Generation**:
+  - Includes Capabilities 1–18 plus **User-Configurable `$M \times #B$` Slicing & Progressive 600B Weight/Dataset Cycling (Cap 19)**, **Adversarial Red-Team / Blue-Team / Verifier Triad Across Concurrent `#B` Slices (Cap 20)**, **Resumable Long-Horizon Sweep Checkpoints & Live 600B Coverage Heatmaps (Cap 21)**, **Holographic Codebase & Project Digital Twin Co-Seated with Model Slices (Cap 22)**, **Novelty-First Smart Cycling & Orthogonal Slice Fast-Skip (Cap 23)**, **Cross-Slice Epistemic Divergence & Ensemble Consensus Calibration (Cap 24)**, **Differential Git-Diff Triggered Partial 600B Re-Auditing (Cap 25)**, and **Autonomous Property-Based Fuzz-Harness & Invariant Oracle Synthesis During Sweep Cycles (Cap 26)**.
+
 

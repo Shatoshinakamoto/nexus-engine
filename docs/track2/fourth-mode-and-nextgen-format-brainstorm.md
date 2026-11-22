@@ -214,6 +214,63 @@ For the **Fourth Model Mode (`nexus-evidence` + `Nexus-Native` cognitive archite
   - Every `Micro-Cell` delta and Engram node carries a cryptographic lineage tag (`source_dataset_merkle_hash`, `valid_from_utc`, `valid_until_utc`, `supersedes_node_id`).
   - If an API changes in v2.0 or a private dataset must be revoked, the runtime can **surgically unlearn or supersede** that exact knowledge in milliseconds by tombstoning the linked Engram nodes and unmounting the specific `.nxdelta` micro-cell pages tied to that Merkle lineage.
 
+### Capability 19: User-Configurable `$M \times #B$` Elastic Slicing & Progressive 600B Weight/Dataset Cycling
+- **The Problem Today**: Even if a runtime could load a 1B slice of a 600B model, a static router only ever visits the same narrow subset of weights for a given prompt—leaving 99% of the 600B model's deep cross-domain parameters and embedded datasets untouched. Furthermore, users have no way to choose their own slice granularity (`#B`, e.g., `0.5B`, `1B`, `2B`, `4B`, `8B`) or how many concurrent `#B` sub-models (`M`, e.g., `4 × 1B`) to run simultaneously.
+- **Fourth-Mode Design (`Configurable M × #B Slicer & Progressive 600B Cycler`)**:
+  1. **Arbitrary `#B` Slice Granularity & `M` Concurrent Sub-Models**:
+     - The user (or adaptive device tuner) specifies both **Target Slice Size** $B_{\text{slice}} = \#\text{B}$ (e.g., `1B`, `2B`, `4B`) and **Concurrency Count** $M_{\text{concurrent}}$ (e.g., `1`, `2`, `4`, `8`).
+     - All $M$ concurrent `#B` sub-models share **one single copy** of the Always-Hot Core Trunk in RAM/VRAM while mounting $M$ distinct specialist `Micro-Cell` partitions and $M$ independent $O(1)$ Mamba/SSM state vectors ($h^{(1)} \dots h^{(M)}$).
+  2. **Progressive Turn-Over-Turn Prompt Cycling (`Incremental Climbing Cursor`)**:
+     - When enabled (`cycle_mode: "incremental_turns"`), each new user prompt increments a persistent SQLite sweep cursor (`cycle_cursor_id`), climbing step-by-step through the 600B model's `Micro-Cell` partitions and attached `.nxdataset` / Spatial Engram database (`Slice 1 -> Slice 2 -> ... -> Slice 600`).
+     - Over 600 prompts at `1 × 1B` (or 150 prompts at `4 × 1B`), the user interacts at instant 1B speed without being forced to wait on a full-model sweep on a single turn, while the persistent SQLite Task/Evidence Ledger and $O(1)$ SSM state accumulate insights across all 600 slices!
+  3. **Optional Single-Prompt Full-600B Deep Audit Sweep (`Exhaustive Project & Security Scanner`)**:
+     - When enabled (`cycle_mode: "exhaustive_sweep"`), a user on a lower-end machine can submit an entire project codebase for a deep security and architecture review **once**, and the runtime automatically cycles a `1B` (or `$M \times #B$`) window through **all 600 slices of the 600B model + 100% of its trained dataset/Engram database**.
+     - Trading wall-clock time for a $600\times$ reduction in peak RAM/VRAM, a budget laptop gets a **complete 600B-depth security and code audit** at the per-step memory and compute footprint of a 1B model.
+
+### Capability 20: Adversarial Red-Team / Blue-Team / Verifier Triad Across Concurrent `#B` Slices
+- **The Problem Today**: Single-pass LLM outputs are prone to confirmation bias—the same forward pass that writes a subtle security bug will happily claim the code is secure.
+- **Fourth-Mode Design**:
+  - When running $M \ge 3$ concurrent `#B` slices split from the 600B model (e.g., `4 × 1B`), the runtime can assign orthogonal cortical slices to an **Internal Adversarial Quorum**:
+    - **Slice 1 (`Architect / Builder #B`)**: Synthesizes the proposed implementation or fix.
+    - **Slice 2 (`Red-Team Exploit Hunter #B`)**: Mounts offensive security / CWE / edge-case micro-cells and attempts to falsify or exploit Slice 1's output.
+    - **Slice 3 (`Formal Verifier / Blue-Team #B`)**: Mounts invariant and test-generation micro-cells, executing deterministic checks via `<COMPUTE_TRAP>` and the sandboxed Verifier.
+    - **Slice 4 (`Judge & Synthesizer #B`)**: Reconciles the debate and emits only the hardened, verified solution.
+
+### Capability 21: Resumable Long-Horizon Sweep Checkpoints & Live 600B Coverage Heatmaps
+- **The Problem Today**: Long-running multi-pass codebase analyses cannot survive a process restart, laptop sleep, or machine migration without starting over from scratch.
+- **Fourth-Mode Design**:
+  - After every `#B` slice step in an incremental or exhaustive 600B cycle, the runtime commits an atomic `< 16 MB` **Sweep Checkpoint** (`visited_slices_bitmap[600]`, `ssm_recurrent_state_h`, `sqlite_audit_ledger_merkle_root`).
+  - The NexusEngineLLM Desktop App renders a live **600B Cortical Coverage Heatmap** showing which domains, weight slices, and `.nxdataset` partitions have inspected the project (`e.g., 248 / 600 slices [41.3%] complete`), with instant pause, resume-after-reboot, or LAN migration to another device.
+
+### Capability 22: Holographic Codebase & Project Digital Twin Co-Seated with Model Slices
+- **The Problem Today**: Auditing a 500,000-line repository with an LLM requires repeatedly chunking and re-tokenizing raw source files across dozens of prompts.
+- **Fourth-Mode Design**:
+  - Ingests the target repository once into a **Holographic Project Twin** inside [`NexusStore`](../../crates/nexus-store/src/lib.rs) + Airlock (`art_<hash12>`): pre-indexing the typed AST, symbol call graph, data-flow taint paths (`source -> sanitizer -> sink`), and dependency edges.
+  - As the 600B model cycles its `#B` slices across the project, each slice inspects the compact latent AST/taint graph directly rather than wasting compute re-parsing raw text boilerplate.
+
+### Capability 23: Novelty-First Smart Cycling & Orthogonal Slice Fast-Skip
+- **The Problem Today**: In a naive linear sweep (`Slice 1..600`), Slice #412 might encode domain weights completely unrelated to a software security audit (e.g., creative poetry or molecular biology).
+- **Fourth-Mode Design**:
+  - Uses the 64-D **Activation Concept Centroids** and **Epistemic Novelty Scores** in `SafeTensors-NX` to order the 600-slice sweep in **Novelty-First Priority Order**:
+    - Slices with the highest semantic and causal intersection with the project's AST/CWE surface run first (uncovering 95%+ of critical findings in the first 25–40 slices), while orthogonal slices can either be fast-screened in `< 0.1 ms` via centroid dot-product or swept in the background for 100% exhaustive certification.
+
+### Capability 24: Cross-Slice Epistemic Divergence & Ensemble Consensus Calibration
+- **The Problem Today**: A single model pass cannot tell the difference between a rock-solid invariant and a plausible-sounding guess.
+- **Fourth-Mode Design**:
+  - As `#B` slices cycle over the project, each slice logs its structured findings and `H_epistemic` distribution into the SQLite Audit Ledger.
+  - High **Inter-Slice Jensen-Shannon Divergence** (where Slice A and Slice B disagree on a function's safety or contract) automatically flags high-risk ambiguity zones and triggers a targeted `<COMPUTE_TRAP>` verification test.
+
+### Capability 25: Differential Git-Diff Triggered Partial 600B Re-Auditing
+- **The Problem Today**: Changing 20 lines of code in a repository normally invalidates a previous audit or requires re-running the entire review.
+- **Fourth-Mode Design**:
+  - Every completed 600B sweep maps each file/AST symbol to the exact `#B` slices (`slice_ids`) whose findings depended on it.
+  - On `git commit` or file save, NEXUS computes the **Causal Dependency Cone** of the diff and wakes up **only the 3–8 relevant `#B` slices** needed to re-certify the change in seconds, preserving the full 600B audit seal.
+
+### Capability 26: Autonomous Property-Based Fuzz-Harness & Invariant Oracle Synthesis During Sweep Cycles
+- **The Problem Today**: Static code review by an LLM only guesses whether a bug exists without proving reachability.
+- **Fourth-Mode Design**:
+  - During a 600B codebase cycle, specialist `#B` slices don't just write passive review comments—they synthesize compact, self-contained **property-based test and fuzz harnesses** (`cargo test`, Node `node:test`, Python hypothesis fixtures) and execute them inside the sandboxed Verifier to attach reproducible proof-of-concept evidence (`artifact://...`) to every reported vulnerability.
+
 ---
 
 ## 4. Deep Dive: How `SafeTensors-NX` & `.nxm` v2 Solve the 600B $\to$ 1B Dynamic Execution Barrier
@@ -279,6 +336,49 @@ $$\text{MicroCell}_{l, k} = \Bigl[\; \underbrace{W_{\text{gate}}[k\cdot g : (k+1
    - **Result**: A machine that can physically hold only **one 1B model at a time** can execute a multi-stage 600B reasoning pipeline without ever holding more than 1B of weights in memory at once.
 3. **Execution Mode 3 — Detachable Standalone 1B Miniature Models (`600B -> Portable 1B Clones`)**:
    - Because every `Micro-Cell` in `SafeTensors-NX` is aligned to the shared Core Trunk subspace, any user can run `nexus-cli model carve --source 600b.safetensors-nx --domain rust-systems --budget 1B --out rust-1b.safetensors-nx` to extract a **self-contained, standalone 1B miniature model** of the 600B parent for offline laptop/edge use—and later sync its newly learned `.nxdelta` micro-cells back into the 600B parent!
+
+### 4.3 User-Configurable `$M \times #B$` Elastic Slicing (`--slice-size #B --concurrency M`)
+
+Instead of hardcoding a 1B target, `SafeTensors-NX` allows the user (or hardware auto-tuner) to specify **any target slice size $B_{\text{slice}} = \#\text{B}$** (e.g., `0.5B`, `1B`, `2B`, `4B`, `8B`, `16B`) and **how many concurrent sub-models $M$** to run in parallel (e.g., `4 × 1B`, `2 × 3B`, or `1 × 1B`).
+
+Because all $M$ concurrent slices share the **single Always-Hot Core Trunk** ($B_{\text{core}} \approx 0.5\text{B} \approx 140\text{ MB}$) in physical RAM/VRAM without duplicating it, total active memory scales linearly only in the specialist delta ($B_{\text{slice}} - B_{\text{core}}$) and the compact $O(1)$ Mamba/SSM state ($h_{\text{SSM}} \approx 16\text{ MB}$):
+
+$$\text{RAM}_{\text{active}}(M, B_{\text{slice}}) = \underbrace{\text{RAM}(B_{\text{core}})}_{\text{Shared once (~140 MB)}} + M \cdot \underbrace{\text{RAM}(B_{\text{slice}} - B_{\text{core}})}_{\text{Per-slice Cell-Major Arena}} + M \cdot \underbrace{\text{RAM}(h_{\text{SSM}})}_{\text{16 MB / slice}}$$
+
+| User Configuration (`M × #B`) | Effective Active Model Capacity / Step | Total RAM / VRAM Footprint (1.58-Bit Ternary) | Ideal Hardware & Use Case |
+|---|---|---|---|
+| **`1 × 0.5B`** | `0.5B` active | `~156 MB` | Ultrabooks, Raspberry Pi / edge nodes, battery-saver background sentinel |
+| **`1 × 1B`** | `1.0B` active (600 slices cover 600B) | `~296 MB` | Any 4 GB–8 GB PC; full 600B progressive cycling at minimal compute cost |
+| **`4 × 1B`** | `4.0B` active quorum (150 steps cover 600B) | `~764 MB` | 8 GB–16 GB laptop/desktop running a 4-way Specialist or Red/Blue/Verifier Quorum |
+| **`4 × 2B`** | `8.0B` active quorum (85 steps cover 600B) | `~1.88 GB` | 16 GB+ developer workstation running fast parallel codebase audits |
+| **`8 × 4B`** | `32.0B` active swarm (22 steps cover 600B) | `~8.10 GB` | High-end desktop GPU/CPU sweeping a 600B brain across an entire monorepo in minutes |
+
+### 4.4 Progressive 600B Dataset & Weight-Space Cycling (`Turn-by-Turn Climbing` vs. `Full-600B Deep Audit Sweep`)
+
+Given a total model capacity $P_{\text{total}}$ (e.g., `600B`) plus its embedded `.nxdataset` / Spatial Engram database partitioned into $N_{\text{slices}} = \lceil (P_{\text{total}} - B_{\text{core}}) / (B_{\text{slice}} - B_{\text{core}}) \rceil$ slices, the runtime supports two user-selectable cycling policies:
+
+```mermaid
+flowchart TD
+    Prompt["User Prompt / Project Source Code (Holographic AST & Airlock Twin)"] --> ModeSelect{"Cycling Policy?"}
+
+    ModeSelect -->|"Policy 1: Turn-Over-Turn Incremental Climbing\n(Fast Interactive Chat)"| TurnCursor["Load Persistent SQLite cycle_cursor_id\nMount M x #B Slice(t) = (cursor + t*M) mod N_slices\n+ Hybrid Top-Routed Cells"]
+    TurnCursor --> TurnExec["Execute at 1B Compute Cost\nUpdate O(1) SSM State + SQLite Evidence Ledger\nAdvance cursor = (cursor + M) mod N_slices"]
+    TurnExec --> TurnOut["Immediate Response to User\n(After 600/M prompts, 100% of 600B Weights & Dataset Cycled!)"]
+
+    ModeSelect -->|"Policy 2: Single-Prompt Full-600B Deep Sweep\n(Exhaustive Codebase & Security Audit)"| SweepLoop["For step s = 1 .. ceil(N_slices / M):\n1. Stream M x #B Slice Batch(s) into Ring Arena\n2. Inspect Project AST/Code + Slice Dataset Shard\n3. Log Verified Findings & Epistemic Scores to SQLite Ledger\n4. Handoff <16MB O(1) SSM State & Save Resumable Checkpoint"]
+    SweepLoop -->|"All 600B Slices & Datasets Swept"| Consolidate["Final Consolidation & Verifier Pass\nSynthesize Complete 600B-Depth Security & Architecture Report"]
+```
+
+1. **Policy 1 — Turn-Over-Turn Incremental Climbing (`cycle_mode: "incremental_turns"`)**:
+   - Does **not** force a single prompt to wait for 600 sequential passes.
+   - Instead, each new user prompt $t$ responds immediately at `#B` speed while advancing a persistent `cycle_cursor_id` across the 600B model's `Micro-Cells` and `.nxdataset` / Engram partitions:
+     $$\text{ActiveCells}(t) = \underbrace{\alpha \cdot \text{TopRoutedCells}(\text{prompt}_t)}_{\text{Immediate task relevance}} \;\cup\; \underbrace{(1 - \alpha) \cdot \text{SweepSlice}\bigl((\text{cursor}_0 + t \cdot M) \bmod N_{\text{slices}}\bigr)}_{\text{Progressive 600B weight & dataset climb}}$$
+   - Because every turn's discoveries are recorded into the shared **SQLite Evidence Ledger** and **$O(1)$ SSM Persistent State**, after $600 / M$ prompts over time, the project has been cumulatively analyzed by **100% of the 600B model's weights and dataset** at the per-turn cost of a tiny `#B` model!
+2. **Policy 2 — Single-Prompt Full-600B Deep Audit Sweep (`cycle_mode: "exhaustive_sweep"`)**:
+   - Designed for intensive source-code reviews, CWE security audits, and architecture verification on lower-spec machines.
+   - The user triggers an exhaustive sweep (`nexus-cli audit --model 600b.safetensors-nx --slice-size 1B --concurrency 4 --cycle-mode exhaustive_sweep`).
+   - The runtime automatically loops through all $N_{\text{slices}}$ slices in batches of $M$, loading each `#B` slice + its paired `.nxdataset` shard into the Ring Arena, scanning the codebase's Holographic AST Twin, writing verified findings + provenance IDs into SQLite, saving a resumable checkpoint after each step, and handing the `< 16 MB` $O(1)$ SSM state to the next slice.
+   - **Why this is unprecedented**: A developer on an ordinary 8 GB laptop can leave an audit running and have their entire repository inspected by every single specialist circuit and dataset shard of a **600B-parameter model**—using less than `300 MB–800 MB` of model RAM at any moment!
 
 ---
 
