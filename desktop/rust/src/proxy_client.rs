@@ -98,6 +98,7 @@ impl ProxyClient {
             "executeTool" => ("POST", "/nexus/tools/execute".to_string(), body.cloned()),
             "configGet" => ("GET", "/nexus/config".to_string(), None),
             "configPost" => ("POST", "/nexus/config".to_string(), body.cloned()),
+            "configReset" => ("POST", "/nexus/config/reset".to_string(), Some(body.cloned().unwrap_or_else(|| json!({})))),
             "chat" => ("POST", "/api/chat".to_string(), body.cloned()),
             "generate" => ("POST", "/api/generate".to_string(), body.cloned()),
             other => return Err(format!("Blocked proxy action: {other}")),
@@ -130,11 +131,14 @@ impl ProxyClient {
                 body_bytes.len()
             ));
         }
-        req_text.push_str("\r\n");
+        let mut wire = Vec::with_capacity(req_text.len() + 2 + body_bytes.len());
+        wire.extend_from_slice(req_text.as_bytes());
+        wire.extend_from_slice(b"\r\n");
+        wire.extend_from_slice(&body_bytes);
 
         stream
-            .write_all(req_text.as_bytes())
-            .and_then(|_| stream.write_all(&body_bytes))
+            .write_all(&wire)
+            .and_then(|_| stream.flush())
             .map_err(|e| format!("Write failed: {e}"))?;
 
         let mut raw = Vec::new();
@@ -251,14 +255,49 @@ mod tests {
         assert!(parse_loopback_base_url("http://user:pass@127.0.0.1:11435", false).is_err());
     }
 
+    fn read_http_request(sock: &mut std::net::TcpStream) -> String {
+        let mut req_bytes = Vec::new();
+        let mut buf = [0u8; 2048];
+        let mut expected_total: Option<usize> = None;
+        loop {
+            let n = sock.read(&mut buf).unwrap_or(0);
+            if n == 0 {
+                break;
+            }
+            req_bytes.extend_from_slice(&buf[..n]);
+            if expected_total.is_none() {
+                if let Some(hdr_end) = req_bytes.windows(4).position(|w| w == b"\r\n\r\n") {
+                    let head = String::from_utf8_lossy(&req_bytes[..hdr_end]);
+                    let content_len = head
+                        .split("\r\n")
+                        .find_map(|line| {
+                            let (k, v) = line.split_once(':')?;
+                            if k.trim().eq_ignore_ascii_case("content-length") {
+                                v.trim().parse::<usize>().ok()
+                            } else {
+                                None
+                            }
+                        })
+                        .unwrap_or(0);
+                    expected_total = Some(hdr_end + 4 + content_len);
+                }
+            }
+            if let Some(total) = expected_total {
+                if req_bytes.len() >= total {
+                    break;
+                }
+            }
+        }
+        String::from_utf8_lossy(&req_bytes).into_owned()
+    }
+
     #[test]
     fn performs_loopback_roundtrip_and_captures_nexus_headers() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let handle = thread::spawn(move || {
             let (mut sock, _) = listener.accept().unwrap();
-            let mut buf = [0u8; 2048];
-            let _ = sock.read(&mut buf);
+            let _ = read_http_request(&mut sock);
             let resp_body = r#"{"status":"ok","service":"nexus-proxy"}"#;
             let resp = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nx-nexus-prefix-hash: abcd1234\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -266,6 +305,8 @@ mod tests {
                 resp_body
             );
             sock.write_all(resp.as_bytes()).unwrap();
+            let _ = sock.flush();
+            let _ = sock.shutdown(std::net::Shutdown::Both);
         });
 
         let client = ProxyClient::new(&format!("http://127.0.0.1:{port}"), 3000, false).unwrap();
@@ -281,18 +322,37 @@ mod tests {
         let cfg_port = cfg_listener.local_addr().unwrap().port();
         let cfg_handle = thread::spawn(move || {
             let (mut sock, _) = cfg_listener.accept().unwrap();
-            let mut buf = [0u8; 2048];
-            let n = sock.read(&mut buf).unwrap();
-            let req = String::from_utf8_lossy(&buf[..n]);
+            let req = read_http_request(&mut sock);
             assert!(req.starts_with("POST /nexus/config "));
             let body = r#"{"status":"updated","token_budget":4096}"#;
             let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
             sock.write_all(resp.as_bytes()).unwrap();
+            let _ = sock.flush();
+            let _ = sock.shutdown(std::net::Shutdown::Both);
         });
         let cfg_client = ProxyClient::new(&format!("http://127.0.0.1:{cfg_port}"), 3000, false).unwrap();
         let cfg_res = cfg_client.call_action("configPost", Some(&json!({"token_budget": 4096}))).unwrap();
         assert_eq!(cfg_res.status, 200);
         assert_eq!(cfg_res.data["token_budget"], 4096);
         cfg_handle.join().unwrap();
+
+        // Confirm configReset POST /nexus/config/reset is allowed
+        let reset_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let reset_port = reset_listener.local_addr().unwrap().port();
+        let reset_handle = thread::spawn(move || {
+            let (mut sock, _) = reset_listener.accept().unwrap();
+            let req = read_http_request(&mut sock);
+            assert!(req.starts_with("POST /nexus/config/reset "));
+            let body = r#"{"ok":true,"reset":true}"#;
+            let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
+            sock.write_all(resp.as_bytes()).unwrap();
+            let _ = sock.flush();
+            let _ = sock.shutdown(std::net::Shutdown::Both);
+        });
+        let reset_client = ProxyClient::new(&format!("http://127.0.0.1:{reset_port}"), 3000, false).unwrap();
+        let reset_res = reset_client.call_action("configReset", None).unwrap();
+        assert_eq!(reset_res.status, 200);
+        assert_eq!(reset_res.data["reset"], true);
+        reset_handle.join().unwrap();
     }
 }

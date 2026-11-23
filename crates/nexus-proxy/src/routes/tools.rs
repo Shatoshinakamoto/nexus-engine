@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use crate::cache::{canonicalize_json_str, compute_canonical_args_hash, now_epoch_ms};
 use crate::error::ProxyError;
 use crate::executor::{
-    execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse, TOOL_OUTPUT_ARCHIVAL_FAILED,
+    execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse, TOOL_OUTPUT_ARCHIVAL_FAILED,
 };
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
@@ -66,13 +66,15 @@ pub async fn tools_execute_handler(
         }
     }
 
-    let resp = execute_tool_pipeline(
+    let tuning = state.current_tuning().await;
+    let resp = execute_tool_pipeline_tuned(
         req,
         &state.store,
         &state.airlock,
         &state.cache,
         &state.failure_memory,
         &state.verifier,
+        &tuning,
     );
 
     Ok(Json(resp))
@@ -83,6 +85,7 @@ pub(crate) async fn execute_gateway_tool(
     card: nexus_store::ToolCard,
     state: &AppState,
 ) -> Result<ToolExecuteResponse, ProxyError> {
+    let tuning = state.current_tuning().await;
     let gateway = state
         .mcp_gateway
         .as_ref()
@@ -125,9 +128,10 @@ pub(crate) async fn execute_gateway_tool(
         .tool_call_id
         .unwrap_or_else(|| format!("mcp_{}", now_epoch_ms()));
     let args_hash = compute_canonical_args_hash(&req.args);
-    if state
-        .failure_memory
-        .is_blocked(&session_id, &tool_name, &args_hash)
+    if tuning.failure_loop_guard
+        && state
+            .failure_memory
+            .is_blocked(&session_id, &tool_name, &args_hash)
     {
         return Ok(ToolExecuteResponse {
             tool_call_id: call_id,
@@ -143,8 +147,13 @@ pub(crate) async fn execute_gateway_tool(
     }
 
     let now_ms = now_epoch_ms();
-    let cache_age_ms = req.ttl.unwrap_or(60_000).min(60_000);
-    let cache_allowed = level == "readonly"
+    let tuned_max_ttl_ms = tuning.readonly_cache_ttl_ms.min(i64::MAX as u64) as i64;
+    let cache_age_ms = req
+        .ttl
+        .map(|v| v.min(tuned_max_ttl_ms))
+        .unwrap_or(tuned_max_ttl_ms);
+    let cache_allowed = tuning.semantic_cache_enabled
+        && level == "readonly"
         && req.mock_output.is_none()
         && req.simulate_failure != Some(true)
         && cache_age_ms > 0;
@@ -252,7 +261,14 @@ pub(crate) async fn execute_gateway_tool(
         gateway_result.result.to_string()
     };
     let ttl = req.ttl;
-    let airlock_result = state.airlock.intercept(
+    let tuned_airlock;
+    let effective_airlock: &nexus_airlock::Airlock = if tuning.airlock_threshold == crate::ProxyRuntimeTuning::default().airlock_threshold {
+        state.airlock.as_ref()
+    } else {
+        tuned_airlock = nexus_airlock::Airlock::with_threshold(tuning.airlock_threshold);
+        &tuned_airlock
+    };
+    let airlock_result = effective_airlock.intercept(
         &tool_name,
         &canonicalize_json_str(&req.args.to_string()),
         raw_output.as_bytes(),

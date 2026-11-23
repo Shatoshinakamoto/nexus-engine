@@ -1596,6 +1596,10 @@
         packer_token_budget: spec.packerBudget,
         airlock_threshold: spec.airlockThreshold,
         top_k_tools: spec.topKTools,
+        working_memory_max_words: tier === 'low' ? 280 : tier === 'medium' ? 450 : tier === 'high' ? 900 : 1400,
+        episodic_recall_budget_tokens: tier === 'low' ? 128 : tier === 'medium' ? 256 : tier === 'high' ? 512 : 768,
+        readonly_cache_ttl_ms: tier === 'ultra' ? 600000 : 300000,
+        failure_loop_guard: true,
         vision_dedup_enabled: spec.visionDedup,
       },
     };
@@ -1633,18 +1637,37 @@
       token_budget: Math.max(64, Math.floor(Number($('cfgTokenBudget')?.value) || 2048)),
       airlock_threshold: Math.max(50, Math.floor(Number($('cfgAirlockThreshold')?.value) || 250)),
       top_k_tools: Math.max(1, Math.min(50, Math.floor(Number($('cfgTopKTools')?.value) || 5))),
+      working_memory_max_words: Math.max(100, Math.min(4096, Math.floor(Number($('cfgWmWords')?.value) || 450))),
+      episodic_recall_budget_tokens: Math.max(32, Math.min(8192, Math.floor(Number($('cfgEpisodicBudget')?.value) || 256))),
+      readonly_cache_ttl_ms: Math.max(0, Math.min(86400000, Math.floor(Number($('cfgCacheTtl')?.value) || 300000))),
+      failure_loop_guard: Boolean($('cfgFailureGuard') ? $('cfgFailureGuard').checked : true),
       vision_dedup_enabled: Boolean($('cfgVisionDedup') ? $('cfgVisionDedup').checked : true),
+      active_model_mode: $('autoModeSelect')?.value || 'native_nexus',
+      quality_tier: $('autoTierSelect')?.value || 'medium',
     });
 
+    const syncQuickBar = (mode, tier, profile) => {
+      if ($('quickAutoMode')) $('quickAutoMode').value = mode;
+      if ($('quickAutoTier')) $('quickAutoTier').value = tier;
+      if ($('quickAutoStatus') && profile) {
+        const s = profile.determined_settings;
+        $('quickAutoStatus').textContent =
+          `${mode} · ${String(tier).toUpperCase()} (${s.quantization}, ctx=${s.context_length}, ${s.worker_threads}T)`;
+      }
+    };
+
     const runAutoConfigure = async ({ syncControls, pushIfRunning }) => {
+      const mode = $('autoModeSelect')?.value || 'native_nexus';
+      const tier = $('autoTierSelect')?.value || 'medium';
       const profile = computeElectronAutoProfile({
-        mode: $('autoModeSelect')?.value || 'native_nexus',
-        tier: $('autoTierSelect')?.value || 'medium',
+        mode,
+        tier,
         ramGb: $('fitHostRamGb')?.value || 16,
         storageKind: $('autoStorageSelect')?.value || 'nvme',
         cpuCores: $('autoCpuCores')?.value || 8,
         hasGpu: Boolean($('autoGpuCheckbox')?.checked),
       });
+      syncQuickBar(mode, tier, profile);
       if (syncControls) {
         const s = profile.determined_settings;
         if ($('fitModelB')) $('fitModelB').value = String(s.model_b);
@@ -1653,6 +1676,10 @@
         if ($('cfgTokenBudget')) $('cfgTokenBudget').value = String(s.packer_token_budget);
         if ($('cfgAirlockThreshold')) $('cfgAirlockThreshold').value = String(s.airlock_threshold);
         if ($('cfgTopKTools')) $('cfgTopKTools').value = String(s.top_k_tools);
+        if ($('cfgWmWords')) $('cfgWmWords').value = String(s.working_memory_max_words);
+        if ($('cfgEpisodicBudget')) $('cfgEpisodicBudget').value = String(s.episodic_recall_budget_tokens);
+        if ($('cfgCacheTtl')) $('cfgCacheTtl').value = String(s.readonly_cache_ttl_ms);
+        if ($('cfgFailureGuard')) $('cfgFailureGuard').checked = Boolean(s.failure_loop_guard);
         if ($('cfgVisionDedup')) $('cfgVisionDedup').checked = Boolean(s.vision_dedup_enabled);
         computeFit();
       }
@@ -1680,6 +1707,26 @@
       });
     }
 
+    if ($('quickAutoMode')) {
+      $('quickAutoMode').addEventListener('change', (e) => {
+        if ($('autoModeSelect')) $('autoModeSelect').value = String(e.target?.value || 'native_nexus');
+        runAutoConfigure({ syncControls: true, pushIfRunning: false });
+      });
+    }
+    if ($('quickAutoTier')) {
+      $('quickAutoTier').addEventListener('change', (e) => {
+        if ($('autoTierSelect')) $('autoTierSelect').value = String(e.target?.value || 'medium');
+        runAutoConfigure({ syncControls: true, pushIfRunning: false });
+      });
+    }
+    if ($('quickAutoApplyBtn')) {
+      $('quickAutoApplyBtn').addEventListener('click', () => {
+        if ($('autoModeSelect') && $('quickAutoMode')) $('autoModeSelect').value = $('quickAutoMode').value;
+        if ($('autoTierSelect') && $('quickAutoTier')) $('autoTierSelect').value = $('quickAutoTier').value;
+        runAutoConfigure({ syncControls: true, pushIfRunning: true });
+      });
+    }
+
     if ($('autoModeSelect')) {
       $('autoModeSelect').addEventListener('change', () => runAutoConfigure({ syncControls: true, pushIfRunning: false }));
     }
@@ -1698,6 +1745,34 @@
         } catch (err) {
           render($('autoConfigOut'), { live_proxy_config: payload, error: err.message });
         }
+      });
+    }
+    if ($('cfgResetLiveBtn')) {
+      $('cfgResetLiveBtn').addEventListener('click', async () => {
+        if ($('autoModeSelect')) $('autoModeSelect').value = 'native_nexus';
+        if ($('autoTierSelect')) $('autoTierSelect').value = 'medium';
+        if ($('cfgTokenBudget')) $('cfgTokenBudget').value = '2048';
+        if ($('cfgAirlockThreshold')) $('cfgAirlockThreshold').value = '250';
+        if ($('cfgTopKTools')) $('cfgTopKTools').value = '5';
+        if ($('cfgWmWords')) $('cfgWmWords').value = '450';
+        if ($('cfgEpisodicBudget')) $('cfgEpisodicBudget').value = '256';
+        if ($('cfgCacheTtl')) $('cfgCacheTtl').value = '300000';
+        if ($('cfgFailureGuard')) $('cfgFailureGuard').checked = true;
+        if ($('cfgVisionDedup')) $('cfgVisionDedup').checked = true;
+        try {
+          const res = await call('configReset', {});
+          render($('autoConfigOut'), { reset: true, response: res });
+        } catch (err) {
+          render($('autoConfigOut'), { reset: true, offline_fallback: true, error: err.message });
+        }
+        syncQuickBar('native_nexus', 'medium', computeElectronAutoProfile({
+          mode: 'native_nexus',
+          tier: 'medium',
+          ramGb: $('fitHostRamGb')?.value || 16,
+          storageKind: $('autoStorageSelect')?.value || 'nvme',
+          cpuCores: $('autoCpuCores')?.value || 8,
+          hasGpu: Boolean($('autoGpuCheckbox')?.checked),
+        }));
       });
     }
 

@@ -478,6 +478,33 @@ fn apply_cors_headers(headers: &mut axum::http::HeaderMap, origin: Option<&Heade
     );
 }
 
+async fn runtime_telemetry_headers_middleware(
+    State(state): State<Arc<RuntimeAppState>>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let mut resp = next.run(req).await;
+    let cfg = state.runtime_config.read().await;
+    let headers = resp.headers_mut();
+    headers.insert(
+        axum::http::header::HeaderName::from_static("x-nexus-runtime-mode"),
+        HeaderValue::from_static(cfg.active_mode.as_str()),
+    );
+    if let Ok(tier_val) = HeaderValue::from_str(&cfg.quality_tier) {
+        headers.insert(
+            axum::http::header::HeaderName::from_static("x-nexus-quality-tier"),
+            tier_val,
+        );
+    }
+    if let Ok(ctx_val) = HeaderValue::from_str(&cfg.context_tokens.to_string()) {
+        headers.insert(
+            axum::http::header::HeaderName::from_static("x-nexus-context-tokens"),
+            ctx_val,
+        );
+    }
+    resp
+}
+
 /// Maps [`RuntimeError`] into safe structured HTTP JSON responses (`CWE-209`).
 struct ApiError(RuntimeError);
 
@@ -623,8 +650,17 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/runtime/config",
             get(handle_v1_nexus_runtime_config_get).post(handle_v1_nexus_runtime_config_post),
         )
+        .route(
+            "/v1/nexus/runtime/config/reset",
+            post(handle_v1_nexus_runtime_config_reset),
+        )
         .route("/v1/nexus/auto-configure", post(handle_v1_nexus_auto_configure))
+        .route("/v1/nexus/tune-for-device", post(handle_v1_nexus_tune_for_device))
         .layer(DefaultBodyLimit::max(max_body_bytes))
+        .layer(middleware::from_fn_with_state(
+            Arc::clone(&state),
+            runtime_telemetry_headers_middleware,
+        ))
         .layer(middleware::from_fn(localhost_cors_middleware))
         .with_state(state)
 }
@@ -2583,6 +2619,129 @@ async fn handle_v1_nexus_auto_configure(
     })))
 }
 
+async fn handle_v1_nexus_runtime_config_reset(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut cfg = RuntimeTuningConfig::default();
+    if let Some(budget) = state.ram_budget_mb {
+        cfg.ram_budget_mb = budget;
+    }
+    {
+        let mut guard = state.runtime_config.write().await;
+        *guard = cfg.clone();
+    }
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "reset": true,
+        "persisted": persisted,
+        "runtime_config": cfg,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct TuneForDeviceHttpRequest {
+    #[serde(default = "default_tune_model_size_b")]
+    model_size_b: f64,
+    #[serde(default = "default_tune_target_tps")]
+    target_tps: f64,
+    #[serde(default)]
+    min_context_tokens: Option<usize>,
+    #[serde(default)]
+    preferred_mode: Option<crate::ModelExecutionMode>,
+    #[serde(default)]
+    max_ram_budget_mb: Option<u64>,
+    #[serde(default)]
+    apply: Option<bool>,
+}
+
+fn default_tune_model_size_b() -> f64 {
+    7.0
+}
+
+fn default_tune_target_tps() -> f64 {
+    12.0
+}
+
+async fn handle_v1_nexus_tune_for_device(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<TuneForDeviceHttpRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if !req.model_size_b.is_finite() || req.model_size_b <= 0.0 || req.model_size_b > 1_000_000.0 {
+        return Err(RuntimeError::InvalidInput(
+            "model_size_b must be finite in (0, 1000000]".into(),
+        )
+        .into());
+    }
+    if !req.target_tps.is_finite() || req.target_tps <= 0.0 || req.target_tps > 1_000_000.0 {
+        return Err(RuntimeError::InvalidInput(
+            "target_tps must be finite in (0, 1000000]".into(),
+        )
+        .into());
+    }
+    let min_ctx = req.min_context_tokens.unwrap_or(4096);
+    if !(256..=1_048_576).contains(&min_ctx) {
+        return Err(RuntimeError::InvalidInput(
+            "min_context_tokens must be between 256 and 1048576".into(),
+        )
+        .into());
+    }
+    if let Some(mb) = req.max_ram_budget_mb {
+        if !(256..=16_777_216).contains(&mb) {
+            return Err(RuntimeError::InvalidInput(
+                "max_ram_budget_mb must be between 256 and 16777216".into(),
+            )
+            .into());
+        }
+    }
+
+    let tune_req = crate::DeviceTuneRequest {
+        model_size_b: req.model_size_b,
+        target_tps: req.target_tps,
+        min_context_tokens: min_ctx,
+        preferred_mode: req.preferred_mode,
+        max_ram_budget_mb: req.max_ram_budget_mb,
+    };
+    let plan = state.hardware.evaluate_device_tune(&tune_req);
+    let mut applied = false;
+    let mut persisted = false;
+    if req.apply.unwrap_or(false) {
+        if let Some(best) = plan.recommended.as_ref().filter(|c| c.feasible) {
+            let rec = &best.profile;
+            let mut cfg = state.runtime_config.write().await;
+            cfg.active_mode = rec.model_mode;
+            cfg.quality_tier = rec.quality_tier.as_str().to_string();
+            cfg.compute_backend = rec.compute_backend.clone();
+            cfg.kv_cache_dtype = rec.kv_cache_dtype.clone();
+            cfg.threads = rec.threads;
+            cfg.context_tokens = rec.context_tokens;
+            cfg.batch_size = rec.batch_size;
+            cfg.ram_budget_mb = rec.ram_budget_mb;
+            cfg.gpu_offload_pct = rec.gpu_offload_pct;
+            cfg.mmap_lookahead_horizon_k = rec.mmap_lookahead_horizon_k;
+            cfg.default_temperature = rec.temperature;
+            cfg.default_top_k = rec.top_k;
+            cfg.default_top_p = rec.top_p;
+            cfg.default_max_tokens = rec.max_tokens;
+            cfg.speculative_decoding = rec.speculative_decoding;
+            cfg.zero_skipping_enabled = rec.zero_skipping_enabled;
+            cfg.model_size_b_hint = Some(req.model_size_b);
+            drop(cfg);
+            applied = true;
+            persisted = state.persist_fourth_mode_state().await?.is_some();
+        }
+    }
+    let current = state.runtime_config.read().await.clone();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "applied": applied,
+        "persisted": persisted,
+        "hardware": state.hardware,
+        "plan": plan,
+        "runtime_config": current,
+    })))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3259,6 +3418,122 @@ mod tests {
             .unwrap_or(0)
             > 0);
 
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_tune_for_device_and_runtime_config_reset_http() {
+        let mut base_dir = std::env::temp_dir();
+        base_dir.push(format!("nexus_tune_reset_{}", now_unix_secs()));
+        let _ = fs::create_dir_all(&base_dir);
+        let snap_path = base_dir.join("state.json");
+        let state = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(4096),
+            Some(snap_path.clone()),
+        ));
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let router = build_router(Arc::clone(&state));
+        let server_task = tokio::spawn(async move {
+            let _ = axum::serve(listener, router).await;
+        });
+
+        let client = reqwest::Client::new();
+        let base_url = format!("http://{addr}");
+
+        // 1. Impossible target (600B @ 100 tok/s on single host) must report NOT_FEASIBLE_ON_THIS_PROFILE honestly
+        let impossible_resp = client
+            .post(format!("{base_url}/v1/nexus/tune-for-device"))
+            .json(&serde_json::json!({
+                "model_size_b": 600.0,
+                "target_tps": 100.0,
+                "min_context_tokens": 4096,
+                "max_ram_budget_mb": 4096,
+                "apply": true
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(impossible_resp.status(), reqwest::StatusCode::OK);
+        assert!(impossible_resp
+            .headers()
+            .get("x-nexus-runtime-mode")
+            .is_some());
+        assert!(impossible_resp
+            .headers()
+            .get("x-nexus-quality-tier")
+            .is_some());
+        assert!(impossible_resp
+            .headers()
+            .get("x-nexus-context-tokens")
+            .is_some());
+        let impossible_json: serde_json::Value = impossible_resp.json().await.unwrap();
+        assert_eq!(impossible_json["applied"], serde_json::json!(false));
+        assert_eq!(
+            impossible_json["plan"]["verdict"],
+            serde_json::json!("NOT_FEASIBLE_ON_THIS_PROFILE")
+        );
+        assert_eq!(
+            impossible_json["plan"]["is_theoretical_roofline"],
+            serde_json::json!(true)
+        );
+
+        // 2. Feasible target (0.5B @ 5 tok/s) applies recommended profile & updates telemetry headers
+        let feasible_resp = client
+            .post(format!("{base_url}/v1/nexus/tune-for-device"))
+            .json(&serde_json::json!({
+                "model_size_b": 0.5,
+                "target_tps": 5.0,
+                "min_context_tokens": 2048,
+                "preferred_mode": "mamba_hybrid",
+                "apply": true
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(feasible_resp.status(), reqwest::StatusCode::OK);
+        let feasible_json: serde_json::Value = feasible_resp.json().await.unwrap();
+        assert_eq!(feasible_json["plan"]["verdict"], serde_json::json!("FEASIBLE"));
+        assert_eq!(feasible_json["applied"], serde_json::json!(true));
+        assert_eq!(feasible_json["persisted"], serde_json::json!(true));
+
+        // 3. POST /v1/nexus/runtime/config/reset restores defaults & persists
+        let reset_resp = client
+            .post(format!("{base_url}/v1/nexus/runtime/config/reset"))
+            .json(&serde_json::json!({}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(reset_resp.status(), reqwest::StatusCode::OK);
+        assert_eq!(
+            reset_resp
+                .headers()
+                .get("x-nexus-runtime-mode")
+                .and_then(|v| v.to_str().ok()),
+            Some("native_nexus")
+        );
+        assert_eq!(
+            reset_resp
+                .headers()
+                .get("x-nexus-quality-tier")
+                .and_then(|v| v.to_str().ok()),
+            Some("medium")
+        );
+        let reset_json: serde_json::Value = reset_resp.json().await.unwrap();
+        assert_eq!(reset_json["reset"], serde_json::json!(true));
+        assert_eq!(reset_json["persisted"], serde_json::json!(true));
+        assert_eq!(
+            reset_json["runtime_config"]["context_tokens"],
+            serde_json::json!(4096)
+        );
+        assert_eq!(
+            reset_json["runtime_config"]["ram_budget_mb"],
+            serde_json::json!(4096)
+        );
+
+        server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);
     }
 }

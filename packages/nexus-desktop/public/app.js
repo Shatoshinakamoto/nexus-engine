@@ -69,6 +69,9 @@ const state = {
   safeguardsCompactDetail: false,
   safeguardsCategoryFilter: 'all',
   safeguardsSource: 'local',
+  liveProxyConfig: null,
+  liveRuntimeConfig: null,
+  lastDeviceTunePlan: null,
 };
 
 /** Helper to safely clear child nodes of an element without touching `innerHTML`. */
@@ -592,7 +595,84 @@ function updateTelemetry({ prefixHash, originalTokens, packedTokens, tokensSaved
       state.telemetryHistory.shift();
     }
     renderTelemetrySparkline();
+    if (typeof renderPipelineFlowSvg === 'function') renderPipelineFlowSvg();
   }
+}
+
+function renderPipelineFlowSvg() {
+  const wrap = document.getElementById('pipeline-flow-svg-wrap');
+  const badge = document.getElementById('tel-pipeline-badge');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const s = state.settings;
+  const mode = state.activeModelMode || s?.activeModelMode || 'native_nexus';
+  const tier = (state.activeQualityTier || s?.activeQualityTier || 'medium').toUpperCase();
+  const modeShort =
+    mode === 'standard_proxy'
+      ? 'M1 Proxy'
+      : mode === 'native_nexus'
+      ? 'M2 Native'
+      : mode === 'mamba_hybrid'
+      ? 'M3 Mamba O(1)'
+      : 'M4 4th Mode';
+  if (badge) {
+    badge.textContent = `${modeShort} · ${tier}`;
+  }
+
+  const latest = (state.telemetryHistory && state.telemetryHistory.length > 0)
+    ? state.telemetryHistory[state.telemetryHistory.length - 1]
+    : null;
+  const stages = [
+    { name: '1.Router', sub: `top ${s?.topKTools ?? 5}`, color: '#38bdf8' },
+    { name: '2.Airlock', sub: `${s?.airlockThreshold ?? 250}t`, color: '#a78bfa' },
+    { name: '3.Packer', sub: `${s?.tokenBudget ?? 2048}t`, color: '#34d399' },
+    { name: '4.Verify', sub: s?.failureLoopGuard !== false ? 'Guard ON' : 'Bypassed', color: '#fbbf24' },
+    { name: '5.' + modeShort, sub: latest ? `-${latest.pct}%` : tier, color: '#38bdf8' },
+  ];
+
+  const w = 440;
+  const h = 44;
+  const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', height: String(h) });
+  stages.forEach((st, idx) => {
+    const x = 2 + idx * 88;
+    if (idx < stages.length - 1) {
+      svg.appendChild(svgEl('line', {
+        x1: x + 78,
+        y1: 21,
+        x2: x + 88,
+        y2: 21,
+        stroke: 'var(--border-strong)',
+        'stroke-width': 1.8,
+      }));
+    }
+    svg.appendChild(svgEl('rect', {
+      x,
+      y: 3,
+      width: 78,
+      height: 36,
+      rx: 6,
+      fill: 'var(--bg-elevated)',
+      stroke: st.color,
+      'stroke-width': idx === 4 ? 1.8 : 1.1,
+    }));
+    svg.appendChild(svgEl('text', {
+      x: x + 39,
+      y: 17,
+      'text-anchor': 'middle',
+      fill: 'var(--chart-value)',
+      'font-size': 9.5,
+      'font-family': 'monospace',
+    }, st.name));
+    svg.appendChild(svgEl('text', {
+      x: x + 39,
+      y: 31,
+      'text-anchor': 'middle',
+      fill: 'var(--text-muted)',
+      'font-size': 8.5,
+      'font-family': 'monospace',
+    }, st.sub));
+  });
+  wrap.appendChild(svg);
 }
 
 function renderTelemetrySparkline() {
@@ -2423,6 +2503,8 @@ function bootstrap() {
   computeDistributedSchedulePreview();
   state.safeguards = cloneDefaultSafeguardsState();
   renderSafeguardsList();
+  renderPipelineFlowSvg();
+  renderContextScalingSvg();
   renderFourthModeTrunkGauge(
     Number(document.getElementById('fm-core-b')?.value) || 0.5,
     Number(document.getElementById('fm-slice-b')?.value) || 1.0,
@@ -2440,6 +2522,7 @@ function bootstrap() {
     loadSettingsPanel(),
     refreshManagedServices(),
     refreshStorageStateDetails(),
+    runDeviceTune(false),
   ]);
 }
 
@@ -2484,6 +2567,13 @@ function applyFourthModePreset(presetId) {
   } else if (presetId === 'open-api-docs') {
     activateStudioTab('api-docs');
     document.getElementById('api-search-input')?.focus();
+  } else if (presetId === 'tune-device-demo') {
+    activateStudioTab('benchmarks');
+    document.getElementById('device-tuner-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    void runDeviceTune(false);
+  } else if (presetId === 'open-settings') {
+    activateStudioTab('settings');
+    document.getElementById('settings-auto-config-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
@@ -4328,12 +4418,26 @@ function syncUniversalAutoRunUI(mode, tier, recommended) {
   const setBadge = document.getElementById('set-auto-tier-badge');
   if (setBadge) setBadge.textContent = `${safeMode} · ${safeTier}`;
 
+  // Sidebar live ribbon across every Studio tab
+  const sideModePill = document.getElementById('sidebar-mode-pill');
+  if (sideModePill) sideModePill.textContent = modeTitle;
+  const sideTierPill = document.getElementById('sidebar-tier-pill');
+  if (sideTierPill) sideTierPill.textContent = tierTitle;
+  const sideFitSummary = document.getElementById('sidebar-hw-fit-summary');
+
   const hw = state.hardware;
+  if (sideFitSummary) {
+    sideFitSummary.textContent = hw
+      ? `${hw.freeMemoryGb}G RAM · ${(hw.storage?.storageType || 'disk').toUpperCase()} · ${s?.numThreads || 4}T · ctx=${s?.contextTokens || 4096}`
+      : `${s?.computeBackend || 'auto'} · ctx=${s?.contextTokens || 4096}`;
+  }
   const hwPill = document.getElementById('chat-auto-hw-pill');
   if (hwPill && hw) {
     hwPill.textContent = `${hw.freeMemoryGb}G/${hw.totalMemoryGb}G RAM · ${(hw.storage?.storageType || 'disk').toUpperCase()} (${hw.storage?.availableGb ?? 0}G free) · ${hw.cpuCores}c ${hw.cpuCapabilities?.simdSupport || ''} · GPU: ${hw.gpu?.wgpuAvailable ? 'WGPU Ready' : 'CPU Mmap'}`;
   }
   renderChatEnvBars();
+  if (typeof renderPipelineFlowSvg === 'function') renderPipelineFlowSvg();
+  if (typeof renderContextScalingSvg === 'function') renderContextScalingSvg();
   if (hw) renderHardwareAutoMatrix(hw, numOr(document.getElementById('hw-matrix-model-b')?.value, 8));
 }
 
@@ -4348,8 +4452,11 @@ function populateDevControlPlane(settings) {
     if (node) node.checked = Boolean(v);
   };
   setVal('dev-wm-words', settings.workingMemoryMaxWords ?? 450);
+  setVal('dev-episodic-budget', settings.episodicRecallBudgetTokens ?? 256);
   setVal('dev-cache-ttl', settings.readonlyCacheTtlMs ?? 300000);
   setVal('dev-semantic-thresh', settings.semanticCacheThreshold ?? 0.9);
+  const sysEl = document.getElementById('dev-system-override');
+  if (sysEl) sysEl.value = settings.systemInstructionsOverride || '';
   setChk('dev-semantic-cache', settings.semanticCacheEnabled ?? true);
   setChk('dev-failure-guard', settings.failureLoopGuard ?? true);
   setChk('dev-strict-schema', settings.strictSchemaValidation ?? true);
@@ -4363,7 +4470,10 @@ function populateDevControlPlane(settings) {
   setVal('dev-batch-size', settings.batchSize ?? 128);
   setVal('dev-gpu-offload', settings.gpuOffloadPct ?? 50);
   setVal('dev-lookahead-k', settings.lookaheadHorizonK ?? 4);
+  const ramDevEl = document.getElementById('dev-ram-budget');
+  if (ramDevEl) ramDevEl.value = settings.ramBudgetMb ?? '';
   setVal('dev-default-max-tok', settings.defaultMaxTokens ?? 512);
+  setVal('dev-rep-penalty', settings.defaultRepetitionPenalty ?? 1.1);
   setVal('dev-default-temp', settings.defaultTemp ?? 0.65);
   setVal('dev-default-topk', settings.defaultTopK ?? 40);
   setVal('dev-default-topp', settings.defaultTopP ?? 0.92);
@@ -4378,14 +4488,19 @@ function populateDevControlPlane(settings) {
   setVal('dev-fm-quorum', settings.fourthModeQuorumMode || 'red_blue_verifier_judge');
   setVal('dev-fm-sweep', settings.fourthModeSweepPolicy || 'incremental_turns');
   setVal('set-model-size-b', settings.modelSizeBHint ?? 8);
+  renderLiveConfigDiff();
 }
 
 function collectDevControlPlanePayload() {
+  const ramDevRaw = document.getElementById('dev-ram-budget')?.value?.trim();
+  const sysOverrideRaw = document.getElementById('dev-system-override')?.value?.trim();
   return {
     tokenBudget: numOr(document.getElementById('set-token-budget')?.value, 2048),
     airlockThreshold: numOr(document.getElementById('set-airlock-threshold')?.value, 250),
     topKTools: numOr(document.getElementById('set-topk-tools')?.value, 5),
     workingMemoryMaxWords: numOr(document.getElementById('dev-wm-words')?.value, 450),
+    episodicRecallBudgetTokens: numOr(document.getElementById('dev-episodic-budget')?.value, 256),
+    systemInstructionsOverride: sysOverrideRaw || null,
     readonlyCacheTtlMs: numOr(document.getElementById('dev-cache-ttl')?.value, 300000),
     semanticCacheThreshold: numOr(document.getElementById('dev-semantic-thresh')?.value, 0.9),
     semanticCacheEnabled: Boolean(document.getElementById('dev-semantic-cache')?.checked),
@@ -4400,7 +4515,9 @@ function collectDevControlPlanePayload() {
     batchSize: numOr(document.getElementById('dev-batch-size')?.value, 128),
     gpuOffloadPct: numOr(document.getElementById('dev-gpu-offload')?.value, 50),
     lookaheadHorizonK: numOr(document.getElementById('dev-lookahead-k')?.value, 4),
+    ramBudgetMb: ramDevRaw ? numOr(ramDevRaw, 2048) : undefined,
     defaultMaxTokens: numOr(document.getElementById('dev-default-max-tok')?.value, 512),
+    defaultRepetitionPenalty: numOr(document.getElementById('dev-rep-penalty')?.value, 1.1),
     defaultTemp: numOr(document.getElementById('dev-default-temp')?.value, 0.65),
     defaultTopK: numOr(document.getElementById('dev-default-topk')?.value, 40),
     defaultTopP: numOr(document.getElementById('dev-default-topp')?.value, 0.92),
@@ -4430,6 +4547,54 @@ function updateBackendSyncBadges(sync) {
   }
 }
 
+function renderLiveConfigDiff() {
+  const tbody = document.getElementById('dev-config-diff-tbody');
+  const summaryEl = document.getElementById('dev-config-diff-summary');
+  if (!tbody || !state.settings) return;
+  clearChildren(tbody);
+  const s = state.settings;
+  const lp = state.liveProxyConfig?.tuning || state.liveProxyConfig || null;
+  const lr = state.liveRuntimeConfig?.runtime_config || state.liveRuntimeConfig || null;
+  const baseline = state.lastRecommendedProfile || null;
+
+  const rows = [
+    ['token_budget', s.tokenBudget, lp?.token_budget ?? '--', baseline?.tokenBudget ?? 2048],
+    ['airlock_threshold', s.airlockThreshold, lp?.airlock_threshold ?? '--', baseline?.airlockThreshold ?? 250],
+    ['episodic_recall_budget_tokens', s.episodicRecallBudgetTokens ?? 256, lp?.episodic_recall_budget_tokens ?? '--', baseline?.episodicRecallBudgetTokens ?? 256],
+    ['working_memory_max_words', s.workingMemoryMaxWords, lp?.working_memory_max_words ?? '--', baseline?.workingMemoryMaxWords ?? 450],
+    ['semantic_cache_enabled', s.semanticCacheEnabled, lp?.semantic_cache_enabled ?? '--', baseline?.semanticCacheEnabled ?? true],
+    ['failure_loop_guard', s.failureLoopGuard, lp?.failure_loop_guard ?? '--', true],
+    ['active_mode', s.activeModelMode, lr?.active_mode ?? lp?.active_model_mode ?? '--', baseline?.modelMode ?? 'native_nexus'],
+    ['compute_backend', s.computeBackend, lr?.compute_backend ?? '--', baseline?.computeBackend ?? 'auto'],
+    ['kv_cache_dtype', s.kvCacheDtype, lr?.kv_cache_dtype ?? '--', baseline?.kvCacheDtype ?? 'q8_0'],
+    ['threads', s.numThreads, lr?.threads ?? '--', baseline?.numThreads ?? 4],
+    ['context_tokens', s.contextTokens, lr?.context_tokens ?? '--', baseline?.contextTokens ?? 4096],
+    ['default_repetition_penalty', s.defaultRepetitionPenalty ?? 1.1, lr?.default_repetition_penalty ?? '--', 1.1],
+    ['speculative_decoding', s.speculativeDecoding, lr?.speculative_decoding ?? '--', baseline?.speculativeDecoding ?? false],
+  ];
+
+  let customCount = 0;
+  rows.forEach(([label, studioVal, liveVal, autoVal]) => {
+    const isDiffFromAuto = String(studioVal) !== String(autoVal);
+    const isOutOfSync = liveVal !== '--' && String(studioVal) !== String(liveVal);
+    if (isDiffFromAuto) customCount += 1;
+    const tr = document.createElement('tr');
+    tr.appendChild(el('td', 'mono small', label));
+    tr.appendChild(el('td', 'mono small', String(studioVal)));
+    tr.appendChild(el('td', 'mono small', String(liveVal)));
+    tr.appendChild(el('td', 'mono small muted', String(autoVal)));
+    const stTd = document.createElement('td');
+    const stText = isOutOfSync ? 'SYNC NEEDED' : isDiffFromAuto ? 'OVERRIDDEN' : 'MATCHES AUTO';
+    const stCls = isOutOfSync ? 'badge badge-amber' : isDiffFromAuto ? 'badge badge-violet' : 'badge badge-emerald';
+    stTd.appendChild(el('span', stCls, stText));
+    tr.appendChild(stTd);
+    tbody.appendChild(tr);
+  });
+  if (summaryEl) {
+    summaryEl.textContent = `${customCount} custom override(s) vs baseline · Proxy=${lp ? 'LIVE' : 'offline'} · Runtime=${lr ? 'LIVE' : 'offline'}`;
+  }
+}
+
 let autoConfigureSeq = 0;
 
 async function applyAutoConfigureModeAndTier(mode, tier, opts = {}) {
@@ -4438,7 +4603,6 @@ async function applyAutoConfigureModeAndTier(mode, tier, opts = {}) {
   const sizeB = numOr(opts.modelSizeB ?? document.getElementById('set-model-size-b')?.value, 8);
   const apply = opts.apply !== false;
   const mySeq = ++autoConfigureSeq;
-  // Optimistically update mode/tier state immediately so rapid clicks stay consistent.
   state.activeModelMode = targetMode;
   state.activeQualityTier = targetTier;
   syncUniversalAutoRunUI(targetMode, targetTier, state.lastRecommendedProfile);
@@ -4467,7 +4631,6 @@ async function applyAutoConfigureModeAndTier(mode, tier, opts = {}) {
     }
     if (apply && data.settings) {
       populateSettingsForm(data.settings);
-      // Sync live Chat, Converter & Fourth Mode UI fields immediately
       const cTemp = document.getElementById('chat-temp');
       if (cTemp) cTemp.value = String(data.settings.defaultTemp ?? 0.65);
       const cMax = document.getElementById('chat-max-tokens');
@@ -4520,10 +4683,230 @@ async function applyLiveBackendConfig() {
     }
     populateSettingsForm(data.settings);
     updateBackendSyncBadges(data.sync);
+    renderLiveConfigDiff();
     showToast('Applied developer backend/runtime/middleware dials live', 'ok');
   } catch (err) {
     showToast(`Live apply failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
   }
+}
+
+async function resetLiveBackendConfig() {
+  try {
+    const resp = await fetch('/api/desktop/backend-config/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(`Reset failed: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    state.lastRecommendedProfile = null;
+    populateSettingsForm(data.settings);
+    updateBackendSyncBadges(data.sync);
+    await pullLiveBackendConfig();
+    showToast('Reset proxy, runtime, and Studio parameters to defaults', 'ok');
+  } catch (err) {
+    showToast(`Reset error: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function runDeviceTune(apply) {
+  const modelSizeB = numOr(document.getElementById('tuner-model-b')?.value, 3);
+  const targetTps = numOr(document.getElementById('tuner-target-tps')?.value, 12);
+  const minContextTokens = numOr(document.getElementById('tuner-min-ctx')?.value, 4096);
+  const preferredMode = document.getElementById('tuner-pref-mode')?.value || undefined;
+  const rawCap = document.getElementById('tuner-ram-cap')?.value?.trim();
+  const maxRamBudgetMb = rawCap ? numOr(rawCap, undefined) : undefined;
+  const banner = document.getElementById('tuner-verdict-banner');
+  const applyBtn = document.getElementById('btn-tuner-apply');
+  const srcBadge = document.getElementById('tuner-source-badge');
+
+  try {
+    const resp = await fetch('/api/desktop/tune-for-device', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        modelSizeB,
+        targetTps,
+        minContextTokens,
+        preferredMode,
+        maxRamBudgetMb,
+        apply: Boolean(apply),
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(`Tune failed: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    state.lastDeviceTunePlan = data.plan;
+    const plan = data.plan;
+    if (srcBadge) {
+      srcBadge.textContent = data.source === 'nexus-runtime'
+        ? 'Runtime Engine Roofline (Theoretical)'
+        : 'Host Hardware Roofline (Theoretical)';
+    }
+    if (banner) {
+      clearChildren(banner);
+      banner.className = `tuner-verdict-banner ${plan.feasible ? 'verdict-ok' : 'verdict-fail'}`;
+      const rawBottleneck = String((plan.bottlenecks && plan.bottlenecks[0]) || 'Requested target exceeds physical RAM / bandwidth.');
+      const cleanBottleneck = rawBottleneck.replace(/^NOT_FEASIBLE_ON_THIS_PROFILE\s*[:—–-]\s*/i, '');
+      const titleLine = plan.feasible && plan.recommended
+        ? `FEASIBLE — Winning Candidate: ${MODE_DISPLAY_NAMES[plan.recommended.mode] || plan.recommended.mode} @ ${String(plan.recommended.tier).toUpperCase()} (Analytic Bound: ${plan.recommended.analytic_optimistic_tps_bound} tok/s vs target ${plan.target_tps} tok/s)`
+        : `NOT_FEASIBLE_ON_THIS_PROFILE — ${cleanBottleneck}`;
+      banner.appendChild(el('strong', '', titleLine));
+      if (Array.isArray(plan.bottlenecks) && plan.bottlenecks.length > 1) {
+        banner.appendChild(el('span', 'small', plan.bottlenecks.slice(1).join(' | ')));
+      }
+      banner.appendChild(el('span', 'small muted', plan.measurement_disclaimer || 'Analytic roofline estimate only (not measured tok/s).'));
+    }
+    if (applyBtn) {
+      applyBtn.disabled = !plan.feasible;
+    }
+
+    renderDeviceTuneResults(plan);
+    if (data.applied && data.settings) {
+      populateSettingsForm(data.settings);
+      updateBackendSyncBadges(data.sync);
+      showToast(`Applied winning fit (${plan.recommended?.mode} @ ${plan.recommended?.tier})`, 'ok');
+    }
+  } catch (err) {
+    showToast(`Device tune error: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+function renderDeviceTuneResults(plan) {
+  const svgWrap = document.getElementById('tuner-svg-wrap');
+  const tbody = document.getElementById('tuner-candidates-tbody');
+  if (!plan) return;
+  const cands = Array.isArray(plan.candidates) ? plan.candidates : [];
+
+  if (svgWrap) {
+    clearChildren(svgWrap);
+    const top = cands.slice(0, 8);
+    const w = 680;
+    const h = top.length * 26 + 34;
+    const maxTps = Math.max(plan.target_tps || 10, ...top.map((c) => c.analytic_optimistic_tps_bound || 0), 1);
+    const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', height: String(h) });
+    const barStartX = 210;
+    const barMaxW = 350;
+    const targetX = barStartX + Math.min(barMaxW, Math.round(((plan.target_tps || 10) / maxTps) * barMaxW));
+
+    svg.appendChild(svgEl('text', { x: 4, y: 14, fill: 'var(--text-muted)', 'font-size': 11, 'font-family': 'monospace' }, `Analytic Optimistic tok/s Bound vs Target (${plan.target_tps} tok/s dashed)`));
+
+    top.forEach((c, idx) => {
+      const y = 24 + idx * 26;
+      const bw = Math.max(3, Math.round(((c.analytic_optimistic_tps_bound || 0) / maxTps) * barMaxW));
+      const fill = c.feasible ? 'var(--accent-emerald)' : c.fits_ram_budget ? 'var(--accent-amber)' : 'var(--accent-rose)';
+      const lbl = `${c.mode} (${String(c.tier).toUpperCase()})`;
+      svg.appendChild(svgEl('text', { x: 4, y: y + 13, fill: 'var(--chart-label)', 'font-size': 10.5, 'font-family': 'monospace' }, lbl));
+      svg.appendChild(svgEl('rect', { x: barStartX, y: y + 2, width: barMaxW, height: 14, rx: 3, fill: 'var(--chart-track)' }));
+      svg.appendChild(svgEl('rect', { x: barStartX, y: y + 2, width: bw, height: 14, rx: 3, fill }));
+      svg.appendChild(svgEl('text', { x: barStartX + barMaxW + 8, y: y + 13, fill: 'var(--chart-value)', 'font-size': 10.5, 'font-family': 'monospace' }, `${c.analytic_optimistic_tps_bound} tok/s`));
+    });
+    svg.appendChild(svgEl('line', {
+      x1: targetX,
+      y1: 20,
+      x2: targetX,
+      y2: h - 4,
+      stroke: '#fb7185',
+      'stroke-width': 1.5,
+      'stroke-dasharray': '4,3',
+    }));
+    svgWrap.appendChild(svg);
+  }
+
+  if (tbody) {
+    clearChildren(tbody);
+    cands.forEach((c) => {
+      const tr = document.createElement('tr');
+      if (c.feasible) tr.classList.add('matrix-row-active');
+      tr.appendChild(el('td', 'mono small', MODE_DISPLAY_NAMES[c.mode] || c.mode));
+      tr.appendChild(el('td', 'mono small', String(c.tier || '').toUpperCase()));
+      const tdV = document.createElement('td');
+      tdV.appendChild(el('span', c.feasible ? 'badge badge-emerald' : 'badge badge-rose', c.feasible ? 'FEASIBLE' : 'NO'));
+      tr.appendChild(tdV);
+      tr.appendChild(el('td', 'mono small', `${c.analytic_optimistic_tps_bound} tok/s (est.)`));
+      tr.appendChild(el('td', 'mono small', `${c.estimated_peak_ram_mb} MiB / ${c.full_model_weight_mb} MiB`));
+      tr.appendChild(el('td', 'mono small', c.limiting_factor));
+      tr.appendChild(el('td', 'small muted', (c.bottlenecks && c.bottlenecks.length > 0) ? c.bottlenecks.join(' · ') : 'Fits RAM & roofline'));
+      tbody.appendChild(tr);
+    });
+  }
+}
+
+function renderContextScalingSvg() {
+  const wrap = document.getElementById('context-scaling-svg-wrap');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const modelB = Math.max(1, numOr(document.getElementById('ctx-scale-model-b')?.value, 8));
+  const seqs = [2048, 8192, 16384, 32768, 65536, 131072];
+  const labels = ['2K', '8K', '16K', '32K', '64K', '128K'];
+
+  const baseTernaryMb = Math.round(modelB * 220);
+  const tfValues = seqs.map((ctx) => Math.round(baseTernaryMb + (ctx * 0.055 * (modelB / 8 + 0.5))));
+  const mambaValues = seqs.map(() => Math.round(baseTernaryMb + 96));
+  const fourthModeValues = seqs.map((ctx) => Math.round(734 + Math.min(ctx, 32768) * 0.008));
+
+  const maxY = Math.max(...tfValues, ...mambaValues, ...fourthModeValues, 1024);
+  const w = 680;
+  const h = 190;
+  const padL = 58;
+  const padR = 24;
+  const padT = 28;
+  const padB = 34;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', height: String(h) });
+
+  // Legend
+  svg.appendChild(svgEl('rect', { x: padL, y: 8, width: 10, height: 10, rx: 2, fill: '#fb7185' }));
+  svg.appendChild(svgEl('text', { x: padL + 14, y: 17, fill: 'var(--chart-label)', 'font-size': 10.5, 'font-family': 'monospace' }, `Mode 1/2 Transformer O(N) (${modelB}B)`));
+  svg.appendChild(svgEl('rect', { x: padL + 225, y: 8, width: 10, height: 10, rx: 2, fill: '#34d399' }));
+  svg.appendChild(svgEl('text', { x: padL + 239, y: 17, fill: 'var(--chart-label)', 'font-size': 10.5, 'font-family': 'monospace' }, 'Mode 3 Mamba O(1) SSM'));
+  svg.appendChild(svgEl('rect', { x: padL + 410, y: 8, width: 10, height: 10, rx: 2, fill: '#38bdf8' }));
+  svg.appendChild(svgEl('text', { x: padL + 424, y: 17, fill: 'var(--chart-label)', 'font-size': 10.5, 'font-family': 'monospace' }, 'Mode 4 Fourth Mode M×#B Active'));
+
+  [0, 0.5, 1].forEach((frac) => {
+    const gy = padT + Math.round((1 - frac) * plotH);
+    const valMb = Math.round(frac * maxY);
+    svg.appendChild(svgEl('line', { x1: padL, y1: gy, x2: w - padR, y2: gy, stroke: 'var(--border)', 'stroke-dasharray': '3,3' }));
+    svg.appendChild(svgEl('text', { x: 4, y: gy + 4, fill: 'var(--text-muted)', 'font-size': 10, 'font-family': 'monospace' }, `${valMb}M`));
+  });
+
+  const makePoints = (arr) =>
+    arr.map((val, idx) => {
+      const px = padL + Math.round((idx / (arr.length - 1)) * plotW);
+      const py = padT + Math.round((1 - val / maxY) * plotH);
+      return `${px},${py}`;
+    }).join(' ');
+
+  [
+    { vals: tfValues, color: '#fb7185' },
+    { vals: mambaValues, color: '#34d399' },
+    { vals: fourthModeValues, color: '#38bdf8' },
+  ].forEach((series) => {
+    svg.appendChild(svgEl('polyline', {
+      fill: 'none',
+      stroke: series.color,
+      'stroke-width': 2.5,
+      points: makePoints(series.vals),
+    }));
+    series.vals.forEach((val, idx) => {
+      const cx = padL + Math.round((idx / (series.vals.length - 1)) * plotW);
+      const cy = padT + Math.round((1 - val / maxY) * plotH);
+      svg.appendChild(svgEl('circle', { cx, cy, r: 3.2, fill: series.color }));
+    });
+  });
+
+  labels.forEach((lbl, idx) => {
+    const lx = padL + Math.round((idx / (labels.length - 1)) * plotW);
+    svg.appendChild(svgEl('text', { x: lx - 10, y: h - 8, fill: 'var(--text-muted)', 'font-size': 10.5, 'font-family': 'monospace' }, lbl));
+  });
+
+  wrap.appendChild(svg);
 }
 
 async function pullLiveBackendConfig() {
@@ -4531,6 +4914,8 @@ async function pullLiveBackendConfig() {
     const resp = await fetch('/api/desktop/backend-config');
     if (!resp.ok) return;
     const data = await resp.json();
+    state.liveProxyConfig = data.live?.proxyConfig || null;
+    state.liveRuntimeConfig = data.live?.runtimeConfig || null;
     if (data.hardware) state.hardware = data.hardware;
     if (data.settings) populateSettingsForm(data.settings);
     updateBackendSyncBadges({
@@ -4547,6 +4932,7 @@ async function pullLiveBackendConfig() {
         ratBox.textContent = match.rationale.join('\n');
       }
     }
+    renderLiveConfigDiff();
     showToast('Pulled unified backend & hardware control plane state', 'ok');
   } catch {
     // Non-fatal
@@ -5112,7 +5498,37 @@ function initDayOneControls() {
     void applyAutoConfigureModeAndTier(state.activeModelMode, tier, { apply: false });
   });
   document.getElementById('btn-dev-apply-live')?.addEventListener('click', () => void applyLiveBackendConfig());
+  document.getElementById('btn-dev-reset-live')?.addEventListener('click', () => void resetLiveBackendConfig());
+  document.getElementById('btn-dev-diff-toggle')?.addEventListener('click', () => {
+    const box = document.getElementById('dev-config-diff-box');
+    if (!box) return;
+    const nowHidden = box.classList.toggle('hidden');
+    if (!nowHidden) renderLiveConfigDiff();
+  });
   document.getElementById('btn-dev-pull-live')?.addEventListener('click', () => void pullLiveBackendConfig());
+
+  // N9 / M9 Tune for My Device + Context Scaling SVG controls
+  document.getElementById('btn-tuner-evaluate')?.addEventListener('click', () => void runDeviceTune(false));
+  document.getElementById('btn-tuner-apply')?.addEventListener('click', () => void runDeviceTune(true));
+  document.getElementById('btn-tuner-preset-3b')?.addEventListener('click', () => {
+    const m = document.getElementById('tuner-model-b');
+    const t = document.getElementById('tuner-target-tps');
+    const c = document.getElementById('tuner-min-ctx');
+    if (m) m.value = '3';
+    if (t) t.value = '12';
+    if (c) c.value = '4096';
+    void runDeviceTune(false);
+  });
+  document.getElementById('btn-tuner-preset-600b')?.addEventListener('click', () => {
+    const m = document.getElementById('tuner-model-b');
+    const t = document.getElementById('tuner-target-tps');
+    const c = document.getElementById('tuner-min-ctx');
+    if (m) m.value = '600';
+    if (t) t.value = '100';
+    if (c) c.value = '4096';
+    void runDeviceTune(false);
+  });
+  document.getElementById('ctx-scale-model-b')?.addEventListener('input', renderContextScalingSvg);
 
   document.getElementById('btn-open-cmdk')?.addEventListener('click', openCommandPalette);
   document.getElementById('btn-close-cmdk')?.addEventListener('click', closeCommandPalette);

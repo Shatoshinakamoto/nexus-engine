@@ -56,8 +56,9 @@ pub async fn airlock_ingest_handler(
         "{}".to_string()
     };
 
-    let outcome = state
-        .airlock
+    let tuning = state.current_tuning().await;
+    let dynamic_airlock = nexus_airlock::Airlock::with_threshold(tuning.airlock_threshold);
+    let outcome = dynamic_airlock
         .intercept(
             &req.tool_name,
             &args_str,

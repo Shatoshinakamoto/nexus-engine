@@ -620,6 +620,10 @@ test('Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/conf
   nodes.get('cfgTokenBudget').value = '6144';
   nodes.get('cfgAirlockThreshold').value = '420';
   nodes.get('cfgTopKTools').value = '9';
+  nodes.get('cfgWmWords').value = '900';
+  nodes.get('cfgEpisodicBudget').value = '512';
+  nodes.get('cfgCacheTtl').value = '600000';
+  nodes.get('cfgFailureGuard').checked = false;
   nodes.get('cfgVisionDedup').checked = false;
   await nodes.get('cfgApplyLiveBtn').click();
   assert.ok(
@@ -629,9 +633,28 @@ test('Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/conf
         c.body.token_budget === 6144 &&
         c.body.airlock_threshold === 420 &&
         c.body.top_k_tools === 9 &&
+        c.body.working_memory_max_words === 900 &&
+        c.body.episodic_recall_budget_tokens === 512 &&
+        c.body.readonly_cache_ttl_ms === 600000 &&
+        c.body.failure_loop_guard === false &&
         c.body.vision_dedup_enabled === false
     )
   );
+
+  // Quick Auto-Run strip in Chat syncs directly with Settings & pushes when running
+  nodes.get('quickAutoMode').value = 'mamba_hybrid';
+  nodes.get('quickAutoTier').value = 'high';
+  await nodes.get('quickAutoApplyBtn').click();
+  assert.equal(nodes.get('autoModeSelect').value, 'mamba_hybrid');
+  assert.equal(nodes.get('autoTierSelect').value, 'high');
+  assert.match(nodes.get('quickAutoStatus').textContent, /mamba_hybrid · HIGH/);
+
+  // Reset button calls configReset and restores default UI values
+  await nodes.get('cfgResetLiveBtn').click();
+  assert.ok(calls.some((c) => c.action === 'configReset'));
+  assert.equal(nodes.get('cfgTokenBudget').value, '2048');
+  assert.equal(nodes.get('cfgEpisodicBudget').value, '256');
+  assert.equal(nodes.get('cfgFailureGuard').checked, true);
 
   // Verify new Offline Wiki topic & 6th Tutorial are present
   await nodes.get('tabDocs').click();

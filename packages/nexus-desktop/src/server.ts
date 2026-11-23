@@ -36,6 +36,7 @@ import {
   computeAllModesAutoMatrix,
   computeAutoConfiguredProfile,
   detectHardwareProfile,
+  evaluateDeviceTune,
 } from './hardware.js';
 import { getDeveloperApiCatalog, getStudioWikiData } from './knowledge.js';
 import type {
@@ -49,6 +50,7 @@ import type {
   DesktopHealthResponse,
   DesktopServerOptions,
   DesktopSettings,
+  DeviceTunePlan,
   DiagnosticsExportResponse,
   DiscoveredModel,
   ManagedServiceName,
@@ -1517,7 +1519,10 @@ function buildDefaultSettings(config: ResolvedDesktopConfig): DesktopSettings {
     activePreset: 'custom',
     activeModelMode: 'native_nexus',
     activeQualityTier: 'medium',
+    // nexus-proxy middleware tuning
     workingMemoryMaxWords: 450,
+    episodicRecallBudgetTokens: 256,
+    systemInstructionsOverride: null,
     semanticCacheEnabled: true,
     semanticCacheThreshold: 0.9,
     readonlyCacheTtlMs: 300_000,
@@ -1536,6 +1541,7 @@ function buildDefaultSettings(config: ResolvedDesktopConfig): DesktopSettings {
     defaultTopK: 40,
     defaultTopP: 0.92,
     defaultMaxTokens: 512,
+    defaultRepetitionPenalty: 1.1,
     speculativeDecoding: false,
     zeroSkippingEnabled: true,
     modelSizeBHint: 8,
@@ -1622,6 +1628,13 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
     if (typeof parsed['workingMemoryMaxWords'] === 'number' && Number.isFinite(parsed['workingMemoryMaxWords']) && parsed['workingMemoryMaxWords'] >= 100 && parsed['workingMemoryMaxWords'] <= 4096) {
       settings.workingMemoryMaxWords = Math.round(parsed['workingMemoryMaxWords']);
     }
+    if (typeof parsed['episodicRecallBudgetTokens'] === 'number' && Number.isFinite(parsed['episodicRecallBudgetTokens']) && parsed['episodicRecallBudgetTokens'] >= 32 && parsed['episodicRecallBudgetTokens'] <= 8192) {
+      settings.episodicRecallBudgetTokens = Math.round(parsed['episodicRecallBudgetTokens']);
+    }
+    if (typeof parsed['systemInstructionsOverride'] === 'string') {
+      const trimmed = parsed['systemInstructionsOverride'].trim();
+      settings.systemInstructionsOverride = trimmed ? trimmed.slice(0, 16384) : null;
+    }
     if (typeof parsed['semanticCacheEnabled'] === 'boolean') settings.semanticCacheEnabled = parsed['semanticCacheEnabled'];
     if (typeof parsed['semanticCacheThreshold'] === 'number' && Number.isFinite(parsed['semanticCacheThreshold']) && parsed['semanticCacheThreshold'] >= 0.5 && parsed['semanticCacheThreshold'] <= 1.0) {
       settings.semanticCacheThreshold = Number(parsed['semanticCacheThreshold']);
@@ -1665,6 +1678,9 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
     }
     if (typeof parsed['defaultMaxTokens'] === 'number' && Number.isFinite(parsed['defaultMaxTokens']) && parsed['defaultMaxTokens'] >= 1 && parsed['defaultMaxTokens'] <= 65536) {
       settings.defaultMaxTokens = Math.round(parsed['defaultMaxTokens']);
+    }
+    if (typeof parsed['defaultRepetitionPenalty'] === 'number' && Number.isFinite(parsed['defaultRepetitionPenalty']) && parsed['defaultRepetitionPenalty'] >= 0.5 && parsed['defaultRepetitionPenalty'] <= 3.0) {
+      settings.defaultRepetitionPenalty = Number(parsed['defaultRepetitionPenalty']);
     }
     if (typeof parsed['speculativeDecoding'] === 'boolean') settings.speculativeDecoding = parsed['speculativeDecoding'];
     if (typeof parsed['zeroSkippingEnabled'] === 'boolean') settings.zeroSkippingEnabled = parsed['zeroSkippingEnabled'];
@@ -1722,6 +1738,7 @@ function applyAutoProfileToSettings(
     airlockThreshold: rec.airlockThreshold,
     topKTools: rec.topKTools,
     workingMemoryMaxWords: rec.workingMemoryMaxWords,
+    episodicRecallBudgetTokens: rec.episodicRecallBudgetTokens,
     semanticCacheEnabled: rec.semanticCacheEnabled,
     semanticCacheThreshold: rec.semanticCacheThreshold,
     visionDedupEnabled: rec.visionDedupEnabled,
@@ -1865,6 +1882,22 @@ function applySettingsPatch(
     if (!Number.isFinite(val) || val < 100 || val > 4096) throw new Error('workingMemoryMaxWords must be 100..4096');
     nextSettings.workingMemoryMaxWords = Math.round(val);
   }
+  if (body['episodicRecallBudgetTokens'] !== undefined) {
+    const val = Number(body['episodicRecallBudgetTokens']);
+    if (!Number.isFinite(val) || val < 32 || val > 8192) throw new Error('episodicRecallBudgetTokens must be 32..8192');
+    nextSettings.episodicRecallBudgetTokens = Math.round(val);
+  }
+  if (body['systemInstructionsOverride'] !== undefined) {
+    if (body['systemInstructionsOverride'] === null || body['systemInstructionsOverride'] === '') {
+      nextSettings.systemInstructionsOverride = null;
+    } else if (typeof body['systemInstructionsOverride'] === 'string') {
+      const trimmed = body['systemInstructionsOverride'].trim();
+      if (trimmed.length > 16384) throw new Error('systemInstructionsOverride exceeds 16384 characters');
+      nextSettings.systemInstructionsOverride = trimmed.length > 0 ? trimmed : null;
+    } else {
+      throw new Error('systemInstructionsOverride must be string or null');
+    }
+  }
   if (typeof body['semanticCacheEnabled'] === 'boolean') nextSettings.semanticCacheEnabled = body['semanticCacheEnabled'];
   if (body['semanticCacheThreshold'] !== undefined) {
     const val = Number(body['semanticCacheThreshold']);
@@ -1936,6 +1969,11 @@ function applySettingsPatch(
     const val = Number(body['defaultMaxTokens']);
     if (!Number.isFinite(val) || val < 1 || val > 65536) throw new Error('defaultMaxTokens must be 1..65536');
     nextSettings.defaultMaxTokens = Math.round(val);
+  }
+  if (body['defaultRepetitionPenalty'] !== undefined) {
+    const val = Number(body['defaultRepetitionPenalty']);
+    if (!Number.isFinite(val) || val < 0.5 || val > 3.0) throw new Error('defaultRepetitionPenalty must be 0.5..3.0');
+    nextSettings.defaultRepetitionPenalty = Number(val);
   }
   if (typeof body['speculativeDecoding'] === 'boolean') nextSettings.speculativeDecoding = body['speculativeDecoding'];
   if (typeof body['zeroSkippingEnabled'] === 'boolean') nextSettings.zeroSkippingEnabled = body['zeroSkippingEnabled'];
@@ -2065,6 +2103,8 @@ async function pushLiveBackendTuning(
     airlock_threshold: settings.airlockThreshold,
     top_k_tools: settings.topKTools,
     working_memory_max_words: settings.workingMemoryMaxWords,
+    episodic_recall_budget_tokens: settings.episodicRecallBudgetTokens,
+    system_instructions_override: settings.systemInstructionsOverride,
     semantic_cache_enabled: settings.semanticCacheEnabled,
     semantic_cache_threshold: settings.semanticCacheThreshold,
     readonly_cache_ttl_ms: settings.readonlyCacheTtlMs,
@@ -2090,6 +2130,7 @@ async function pushLiveBackendTuning(
     default_top_k: settings.defaultTopK,
     default_top_p: settings.defaultTopP,
     default_max_tokens: settings.defaultMaxTokens,
+    default_repetition_penalty: settings.defaultRepetitionPenalty,
     speculative_decoding: settings.speculativeDecoding,
     zero_skipping_enabled: settings.zeroSkippingEnabled,
     model_size_b_hint: settings.modelSizeBHint,
@@ -2802,6 +2843,160 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           });
         } catch (err) {
           sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid backend config' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/backend-config/reset' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin POST request required (NIST SC-7).' });
+          return;
+        }
+        const defaults = buildDefaultSettings(config);
+        const resetSettings: DesktopSettings = {
+          ...defaults,
+          proxyUrl: activeSettings.proxyUrl,
+          runtimeUrl: activeSettings.runtimeUrl,
+          ollamaUrl: activeSettings.ollamaUrl,
+          modelsDir: activeSettings.modelsDir,
+          dbPath: activeSettings.dbPath,
+          updatedAt: new Date().toISOString(),
+        };
+        persistSettingsAtomic(config, resetSettings);
+        activeSettings = resetSettings;
+        const timeoutMs = Math.min(1200, config.probeTimeoutMs);
+        const [proxyResetRes, runtimeResetRes] = await Promise.all([
+          loopbackJsonRequest(config.proxyUrl, '/nexus/config/reset', 'POST', {}, timeoutMs),
+          loopbackJsonRequest(config.runtimeUrl, '/v1/nexus/runtime/config/reset', 'POST', {}, timeoutMs),
+        ]);
+        const sync = await pushLiveBackendTuning(config, activeSettings);
+        sendJson(res, 200, {
+          ok: true,
+          reset: true,
+          settings: activeSettings,
+          sync: {
+            proxyReset: proxyResetRes.online,
+            runtimeReset: runtimeResetRes.online,
+            proxySynced: sync.proxySynced,
+            runtimeSynced: sync.runtimeSynced,
+          },
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/tune-for-device' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 64 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          const modelSizeB = Number(body['modelSizeB'] ?? body['model_size_b'] ?? 7);
+          const targetTps = Number(body['targetTps'] ?? body['target_tps'] ?? 12);
+          const minContextTokens = Math.round(Number(body['minContextTokens'] ?? body['min_context_tokens'] ?? 4096));
+          if (!Number.isFinite(modelSizeB) || modelSizeB <= 0 || modelSizeB > 1_000_000) {
+            throw new Error('modelSizeB must be finite in (0, 1000000]');
+          }
+          if (!Number.isFinite(targetTps) || targetTps <= 0 || targetTps > 1_000_000) {
+            throw new Error('targetTps must be finite in (0, 1000000]');
+          }
+          if (!Number.isFinite(minContextTokens) || minContextTokens < 256 || minContextTokens > 1_048_576) {
+            throw new Error('minContextTokens must be 256..1048576');
+          }
+          const preferredRaw = body['preferredMode'] ?? body['preferred_mode'];
+          let preferredMode: ModelExecutionMode | undefined;
+          if (typeof preferredRaw === 'string' && preferredRaw.length > 0) {
+            if (!ALLOWED_MODES.has(preferredRaw as ModelExecutionMode)) {
+              throw new Error(`Invalid preferredMode '${preferredRaw}'`);
+            }
+            preferredMode = preferredRaw as ModelExecutionMode;
+          }
+          let maxRamBudgetMb: number | undefined;
+          const rawRam = body['maxRamBudgetMb'] ?? body['max_ram_budget_mb'];
+          if (rawRam !== undefined && rawRam !== null && rawRam !== '') {
+            const parsedRam = Number(rawRam);
+            if (!Number.isFinite(parsedRam) || parsedRam < 256 || parsedRam > 16_777_216) {
+              throw new Error('maxRamBudgetMb must be 256..16777216');
+            }
+            maxRamBudgetMb = Math.round(parsedRam);
+          }
+          const apply = body['apply'] === true;
+
+          const hardware = detectHardwareProfile(config.modelsDir);
+          const timeoutMs = Math.min(1800, config.probeTimeoutMs);
+          const runtimeRes = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/tune-for-device',
+            'POST',
+            {
+              model_size_b: modelSizeB,
+              target_tps: targetTps,
+              min_context_tokens: minContextTokens,
+              preferred_mode: preferredMode ?? null,
+              max_ram_budget_mb: maxRamBudgetMb ?? null,
+              apply,
+            },
+            timeoutMs
+          );
+
+          let source: 'nexus-runtime' | 'host-roofline' = 'host-roofline';
+          let plan: DeviceTunePlan;
+          if (
+            runtimeRes.online &&
+            runtimeRes.statusCode === 200 &&
+            runtimeRes.body &&
+            typeof runtimeRes.body === 'object' &&
+            'plan' in runtimeRes.body &&
+            (runtimeRes.body as Record<string, unknown>)['plan']
+          ) {
+            source = 'nexus-runtime';
+            plan = (runtimeRes.body as { plan: DeviceTunePlan }).plan;
+          } else {
+            plan = evaluateDeviceTune(hardware, {
+              modelSizeB,
+              targetTps,
+              minContextTokens,
+              preferredMode,
+              maxRamBudgetMb,
+              apply,
+            });
+          }
+
+          let applied = false;
+          let sync = { proxySynced: false, runtimeSynced: false };
+          if (apply && plan.feasible && plan.recommended) {
+            const recProfile = computeAutoConfiguredProfile(
+              hardware,
+              plan.recommended.mode,
+              plan.recommended.tier,
+              modelSizeB
+            );
+            recProfile.contextTokens = Math.max(recProfile.contextTokens, minContextTokens);
+            const nextSettings = applyAutoProfileToSettings(activeSettings, recProfile, modelSizeB);
+            nextSettings.updatedAt = new Date().toISOString();
+            persistSettingsAtomic(config, nextSettings);
+            activeSettings = nextSettings;
+            sync = await pushLiveBackendTuning(config, activeSettings);
+            applied = true;
+          }
+
+          sendJson(res, 200, {
+            ok: true,
+            source,
+            applied,
+            hardware,
+            plan,
+            settings: activeSettings,
+            sync,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Tune for device error' });
         }
         return;
       }

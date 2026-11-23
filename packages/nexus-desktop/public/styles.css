@@ -1870,8 +1870,95 @@ body.compact-mode .card {
 }
 
 .dev-section-card input:not([type="checkbox"]),
-.dev-section-card select {
+.dev-section-card select,
+.dev-section-card textarea {
   width: 100%;
   min-width: 0;
+}
+
+/* Sidebar Active Mode & Preset Live Ribbon */
+.sidebar-mode-ribbon {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebar-mode-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Pipeline 5-Stage Telemetry Flow & Context Scaling */
+.telemetry-viz-row-3 {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1.3fr;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 1280px) {
+  .telemetry-viz-row-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tuner-verdict-banner {
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  font-size: 12.5px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tuner-verdict-banner.verdict-ok {
+  border-color: var(--accent-emerald);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.tuner-verdict-banner.verdict-fail {
+  border-color: var(--accent-rose);
+  background: rgba(251, 113, 133, 0.1);
+}
+
+.tuner-svg-wrap,
+.ctx-scaling-svg-wrap {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+}
+
+.dev-diff-table-wrap {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.w-compact-num {
+  width: 84px;
+}
+
+.rationale-compact {
+  max-height: 112px;
+}
+
+.field-span-2 {
+  grid-column: span 2;
+}
+
+.align-end {
+  align-self: flex-end;
 }
 

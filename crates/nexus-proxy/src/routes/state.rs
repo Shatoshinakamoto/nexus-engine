@@ -292,6 +292,8 @@ pub struct UpdateProxyConfigRequest {
     pub airlock_threshold: Option<usize>,
     pub top_k_tools: Option<usize>,
     pub working_memory_max_words: Option<usize>,
+    pub episodic_recall_budget_tokens: Option<usize>,
+    pub system_instructions_override: Option<String>,
     pub semantic_cache_enabled: Option<bool>,
     pub semantic_cache_threshold: Option<f32>,
     pub readonly_cache_ttl_ms: Option<u64>,
@@ -360,6 +362,23 @@ pub async fn config_post_handler(
         }
         guard.working_memory_max_words = wm;
     }
+    if let Some(ep) = req.episodic_recall_budget_tokens {
+        if !(32..=8_192).contains(&ep) {
+            return Err(ProxyError::BadRequest(
+                "episodic_recall_budget_tokens must be between 32 and 8192".to_string(),
+            ));
+        }
+        guard.episodic_recall_budget_tokens = ep;
+    }
+    if let Some(sys) = req.system_instructions_override {
+        let trimmed = sys.trim().to_string();
+        if trimmed.len() > 16_384 {
+            return Err(ProxyError::BadRequest(
+                "system_instructions_override must be <= 16384 characters".to_string(),
+            ));
+        }
+        guard.system_instructions_override = if trimmed.is_empty() { None } else { Some(trimmed) };
+    }
     if let Some(sc) = req.semantic_cache_enabled {
         guard.semantic_cache_enabled = sc;
     }
@@ -417,5 +436,21 @@ pub async fn config_post_handler(
     Ok(Json(json!({
         "ok": true,
         "tuning": updated,
+    })))
+}
+
+/// `POST /nexus/config/reset` handler restoring live tuning back to startup `ProxyConfig`.
+pub async fn config_reset_handler(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let reset = crate::ProxyRuntimeTuning::from_proxy_config(&state.config);
+    let mut guard = state.runtime_tuning.write().await;
+    *guard = reset.clone();
+    drop(guard);
+
+    Ok(Json(json!({
+        "ok": true,
+        "reset": true,
+        "tuning": reset,
     })))
 }

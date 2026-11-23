@@ -19,6 +19,14 @@
         </div>
       </div>
 
+      <section class="sidebar-mode-ribbon" id="sidebar-mode-ribbon" aria-label="Active Execution Mode & Hardware Tier">
+        <div class="sidebar-mode-badges">
+          <span class="badge badge-cyan mono" id="sidebar-mode-pill">Mode 2 · Native</span>
+          <span class="badge badge-violet mono" id="sidebar-tier-pill">MEDIUM</span>
+        </div>
+        <div class="small mono muted" id="sidebar-hw-fit-summary">Auto-tuned for host RAM &amp; Storage</div>
+      </section>
+
       <nav class="nav-tabs" role="tablist" aria-label="Studio Sections">
         <button class="nav-tab active" role="tab" aria-selected="true" data-tab="chat" id="tab-btn-chat">
           <span class="tab-index">01</span>
@@ -232,21 +240,28 @@
           </div>
         </div>
 
-        <!-- Telemetry Visual Sparkline & Active Hardware Fit Strip -->
-        <div class="telemetry-viz-row">
+        <!-- Telemetry Visual Sparkline, Hardware Fit & 5-Stage Pipeline Flow -->
+        <div class="telemetry-viz-row-3">
           <div class="viz-mini-card" id="telemetry-sparkline-card">
             <div class="viz-header">
-              <span>Per-Turn Token Savings &amp; Packed Footprint Sparkline</span>
+              <span>Per-Turn Token Savings &amp; Packed Footprint</span>
               <span class="mono" id="tel-spark-summary">Send turns to plot live compression</span>
             </div>
             <div id="tel-sparkline-svg-wrap"></div>
           </div>
           <div class="viz-mini-card">
             <div class="viz-header">
-              <span>Active Hardware Envelope &amp; KV/Storage Class</span>
+              <span>Active Hardware Envelope &amp; KV Class</span>
               <span class="mono" id="chat-env-badge">--</span>
             </div>
             <div id="chat-env-bars-wrap"></div>
+          </div>
+          <div class="viz-mini-card" id="pipeline-flow-card">
+            <div class="viz-header">
+              <span>NEXUS Pipeline Live Flow (5 Stages)</span>
+              <span class="mono" id="tel-pipeline-badge">Mode 2 · Standby</span>
+            </div>
+            <div id="pipeline-flow-svg-wrap"></div>
           </div>
         </div>
 
@@ -758,7 +773,7 @@
             <div class="bench-controls">
               <label class="field-inline">
                 <span>Model Size (#B)</span>
-                <input id="hw-matrix-model-b" type="number" step="0.5" min="0.5" max="50000" value="8" style="width:76px;">
+                <input id="hw-matrix-model-b" class="w-compact-num" type="number" step="0.5" min="0.5" max="50000" value="8">
               </label>
               <button class="btn btn-ghost btn-xs" id="btn-hw-matrix-recalc" type="button">Recalculate Fit</button>
             </div>
@@ -780,6 +795,91 @@
               <tbody id="hw-auto-matrix-tbody"></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- N9 / M9 "Tune for My Device" Analytic Roofline Optimizer -->
+        <div class="card" id="device-tuner-card">
+          <div class="card-header">
+            <div>
+              <h3>N9 / M9 &ldquo;Tune for My Device&rdquo; Analytic Roofline Feasibility Optimizer</h3>
+              <p class="muted small">Evaluates whether target model scale &amp; speed fits host RAM, SIMD/WGPU bandwidth &amp; storage throughput. Refuses impossible claims with <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</p>
+            </div>
+            <div class="bench-controls">
+              <span class="badge badge-cyan mono" id="tuner-source-badge">Analytic Roofline (Theoretical)</span>
+              <button class="btn btn-ghost btn-xs" id="btn-tuner-preset-3b" type="button">Preset: 3B @ 12 tok/s</button>
+              <button class="btn btn-ghost btn-xs" id="btn-tuner-preset-600b" type="button">Test Impossible 600B @ 100 tok/s</button>
+            </div>
+          </div>
+          <div class="form-row-3">
+            <label>
+              <span>Target Model Size (#B)</span>
+              <input id="tuner-model-b" type="number" step="0.5" min="0.1" max="1000000" value="3">
+            </label>
+            <label>
+              <span>Target Speed (tok/s)</span>
+              <input id="tuner-target-tps" type="number" step="1" min="0.5" max="100000" value="12">
+            </label>
+            <label>
+              <span>Min Context (tokens)</span>
+              <input id="tuner-min-ctx" type="number" min="256" max="1048576" value="4096">
+            </label>
+          </div>
+          <div class="form-row-3">
+            <label>
+              <span>Preferred Mode (optional)</span>
+              <select id="tuner-pref-mode">
+                <option value="" selected>Any (Best Across All 4 Modes)</option>
+                <option value="standard_proxy">Mode 1: Standard Proxy</option>
+                <option value="native_nexus">Mode 2: Native .nexus</option>
+                <option value="mamba_hybrid">Mode 3: Mamba / SSM O(1)</option>
+                <option value="fourth_mode">Mode 4: Fourth Mode (.nxm)</option>
+              </select>
+            </label>
+            <label>
+              <span>RAM Budget Limit (MiB, blank=free RAM)</span>
+              <input id="tuner-ram-cap" type="number" min="256" max="16777216" placeholder="auto free RAM">
+            </label>
+            <div class="form-actions align-end">
+              <button class="btn btn-primary btn-sm" id="btn-tuner-evaluate" type="button">Evaluate Feasibility</button>
+              <button class="btn btn-ghost btn-sm" id="btn-tuner-apply" type="button" disabled>Apply Winning Fit</button>
+            </div>
+          </div>
+          <div class="tuner-verdict-banner" id="tuner-verdict-banner">
+            <strong>Click &ldquo;Evaluate Feasibility&rdquo; to inspect analytic hardware roofline bounds vs. measured benchmarks.</strong>
+            <span class="small muted" id="tuner-disclaimer-note">Analytic memory/storage roofline bounds are theoretical estimates — never measured tok/s benchmarks.</span>
+          </div>
+          <div class="tuner-svg-wrap" id="tuner-svg-wrap" aria-label="Device Tuner Candidate Roofline Chart"></div>
+          <div class="table-wrap">
+            <table class="data-table matrix-table">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>Tier</th>
+                  <th>Verdict</th>
+                  <th>Roofline Bound (Est.)</th>
+                  <th>Resident / Full Weights</th>
+                  <th>Limiting Factor</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="tuner-candidates-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Context Memory Scaling Comparison SVG (Transformer KV vs Mamba O(1) vs Fourth Mode) -->
+        <div class="card" id="context-scaling-card">
+          <div class="card-header">
+            <div>
+              <h3>Context Memory Scaling Comparison: Transformer <code>O(N)</code> vs. Mamba <code>O(1)</code> vs. Fourth Mode <code>M&times;#B</code></h3>
+              <p class="muted small">Analytic RAM/KV scaling across sequence lengths <code>2K -> 128K</code> for your selected model size.</p>
+            </div>
+            <label class="field-inline">
+              <span>Compare Model (#B)</span>
+              <input id="ctx-scale-model-b" class="w-compact-num" type="number" step="0.5" min="1" max="5000" value="8">
+            </label>
+          </div>
+          <div class="ctx-scaling-svg-wrap" id="context-scaling-svg-wrap" aria-label="Context Length Memory Scaling SVG Chart"></div>
         </div>
 
         <!-- Benchmark Runner Controls & Charts -->
@@ -1557,16 +1657,22 @@
               <span class="badge badge-cyan mono" id="dev-sync-proxy-badge">proxy: standby</span>
               <span class="badge badge-violet mono" id="dev-sync-runtime-badge">runtime: standby</span>
               <button class="btn btn-primary btn-sm" id="btn-dev-apply-live" type="button">Apply Live Across Backends</button>
+              <button class="btn btn-ghost btn-sm" id="btn-dev-reset-live" type="button">Reset Backend Defaults</button>
+              <button class="btn btn-ghost btn-sm" id="btn-dev-diff-toggle" type="button">Live Config Diff</button>
             </div>
           </div>
           <div class="dev-config-grid">
             <!-- Panel 1: nexus-proxy Middleware Controls -->
             <div class="dev-section-card">
               <h4>Track 1 Middleware (<code>nexus-proxy</code>)</h4>
-              <div class="form-row">
+              <div class="form-row-3">
                 <label>
                   <span>Working Memory Words</span>
                   <input id="dev-wm-words" type="number" min="100" max="4096" value="450">
+                </label>
+                <label>
+                  <span>Episodic Recall (tok)</span>
+                  <input id="dev-episodic-budget" type="number" min="32" max="8192" value="256">
                 </label>
                 <label>
                   <span>Readonly Cache TTL (ms)</span>
@@ -1578,11 +1684,15 @@
                   <span>Semantic Cache Threshold</span>
                   <input id="dev-semantic-thresh" type="number" step="0.02" min="0.5" max="1.0" value="0.9">
                 </label>
-                <label class="checkbox-inline" style="align-self:flex-end;">
+                <label class="checkbox-inline align-end">
                   <input id="dev-semantic-cache" type="checkbox" checked>
                   <span>Semantic Query Cache</span>
                 </label>
               </div>
+              <label>
+                <span>System Instructions Override (Packer Sec 1, optional)</span>
+                <textarea id="dev-system-override" rows="2" placeholder="Blank = default deterministic NEXUS instruction anchor"></textarea>
+              </label>
               <label class="checkbox-inline">
                 <input id="dev-failure-guard" type="checkbox" checked>
                 <span>Failure Memory Loop Guard</span>
@@ -1648,8 +1758,18 @@
                   <input id="dev-lookahead-k" type="number" min="1" max="64" value="4">
                 </label>
                 <label>
+                  <span>RAM Cap Override (MiB)</span>
+                  <input id="dev-ram-budget" type="number" min="256" max="2097152" placeholder="auto">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
                   <span>Default Max Tokens</span>
-                  <input id="dev-default-max-tok" type="number" min="16" max="65536" value="512">
+                  <input id="dev-default-max-tok" type="number" min="1" max="65536" value="512">
+                </label>
+                <label>
+                  <span>Repetition Penalty</span>
+                  <input id="dev-rep-penalty" type="number" step="0.05" min="0.5" max="3.0" value="1.1">
                 </label>
               </div>
               <div class="form-row-3">
@@ -1734,6 +1854,27 @@
                 </label>
               </div>
               <button class="btn btn-ghost btn-sm" id="btn-dev-pull-live" type="button">Pull Current Config from Daemons</button>
+            </div>
+          </div>
+
+          <div class="dev-diff-table-wrap hidden" id="dev-config-diff-box" aria-label="Live Backend Config Diff Inspector">
+            <div class="card-header">
+              <h4>Live vs. Hardware-Recommended Config Diff</h4>
+              <span class="mono small muted" id="dev-config-diff-summary">Compares Studio settings against live daemon responses and recommended tier preset.</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table matrix-table">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Studio Active</th>
+                    <th>Live Daemon</th>
+                    <th>Auto Preset Baseline</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dev-config-diff-tbody"></tbody>
+              </table>
             </div>
           </div>
         </div>

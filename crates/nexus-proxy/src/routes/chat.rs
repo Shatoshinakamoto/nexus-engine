@@ -667,13 +667,17 @@ pub async fn api_chat_handler(
         .min(tuning.working_memory_max_words)
         .max(48);
 
-    let mut packer = ContextPacker::new(PackerConfig {
+    let mut packer_cfg = PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
-        episodic_recall_budget_tokens: 256,
+        episodic_recall_budget_tokens: tuning.episodic_recall_budget_tokens,
         top_k_tools: tuning.top_k_tools,
         ..Default::default()
-    });
+    };
+    if let Some(ref sys) = tuning.system_instructions_override {
+        packer_cfg.system_instructions = sys.clone();
+    }
+    let mut packer = ContextPacker::new(packer_cfg);
 
     for (i, msg) in normalized.iter().enumerate() {
         packer.push_message(format!("turn_{i}"), &msg.role, &msg.packer_content, None);
@@ -873,13 +877,17 @@ pub async fn openai_chat_completions_handler(
         .min(tuning.working_memory_max_words)
         .max(48);
 
-    let mut packer = ContextPacker::new(PackerConfig {
+    let mut packer_cfg = PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
-        episodic_recall_budget_tokens: 256,
+        episodic_recall_budget_tokens: tuning.episodic_recall_budget_tokens,
         top_k_tools: tuning.top_k_tools,
         ..Default::default()
-    });
+    };
+    if let Some(ref sys) = tuning.system_instructions_override {
+        packer_cfg.system_instructions = sys.clone();
+    }
+    let mut packer = ContextPacker::new(packer_cfg);
 
     for (i, msg) in normalized.iter().enumerate() {
         packer.push_message(format!("turn_{i}"), &msg.role, &msg.packer_content, None);
@@ -1100,13 +1108,17 @@ pub async fn api_generate_handler(
         .min(tuning.working_memory_max_words)
         .max(48);
 
-    let mut packer = ContextPacker::new(PackerConfig {
+    let mut packer_cfg = PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
-        episodic_recall_budget_tokens: 256,
+        episodic_recall_budget_tokens: tuning.episodic_recall_budget_tokens,
         top_k_tools: tuning.top_k_tools,
         ..Default::default()
-    });
+    };
+    if let Some(ref sys) = tuning.system_instructions_override {
+        packer_cfg.system_instructions = sys.clone();
+    }
+    let mut packer = ContextPacker::new(packer_cfg);
     packer.push_message("turn_0", "user", prompt, None);
     let packed = packer.pack_prompt(session_id, prompt, &state.store)?;
     let telemetry = compute_telemetry(&packed, original_tokens, 0, 0, state.config.mock_ollama);
@@ -1266,13 +1278,17 @@ pub async fn packer_preview_handler(
         .map(|n| (n as usize).clamp(1, 50))
         .unwrap_or(tuning.top_k_tools);
 
-    let mut packer = ContextPacker::new(PackerConfig {
+    let mut packer_cfg = PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
-        episodic_recall_budget_tokens: 256,
+        episodic_recall_budget_tokens: tuning.episodic_recall_budget_tokens,
         top_k_tools,
         ..Default::default()
-    });
+    };
+    if let Some(ref sys) = tuning.system_instructions_override {
+        packer_cfg.system_instructions = sys.clone();
+    }
+    let mut packer = ContextPacker::new(packer_cfg);
     for (i, msg) in normalized.iter().enumerate() {
         packer.push_message(format!("turn_{i}"), &msg.role, &msg.packer_content, None);
     }

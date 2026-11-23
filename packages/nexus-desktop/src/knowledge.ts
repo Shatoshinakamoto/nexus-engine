@@ -463,6 +463,47 @@ export function getStudioWikiData(): {
         cli_or_api_example: 'POST /api/desktop/auto-configure {"modelMode":"mamba_hybrid","qualityTier":"high"}',
         try_in_tab: 'settings',
       },
+      {
+        id: 'n9-m9-device-tuner-and-reset',
+        category: 'Performance & Benchmarking',
+        title: 'N9 / M9 "Tune for My Device" Analytic Roofline Optimizer & Config Reset',
+        tagline:
+          'Evaluates whether a requested model size (3B, 8B, or 600B) and target tokens/sec can realistically fit and run on your actual RAM, CPU SIMD, GPU, and Storage before you commit.',
+        simplified: {
+          eli_summary:
+            'Unlike naive optimizers that promise impossible speeds, the N9/M9 evaluator scores all 16 combinations of Execution Mode x Quality Tier using physical RAM capacity, memory bandwidth, WGPU offload, and storage streaming throughput.',
+          analogy:
+            'Think of it like a structural weight limit check before driving a semi-truck onto a wooden bridge — it warns you with exact math before you overload RAM or disk.',
+          key_takeaways: [
+            'Analytic Roofline Bound: Computes estimated active working set + KV/SSM context footprint vs. physical RAM budget and DRAM/storage bandwidth.',
+            'Honest Verdict Semantics: Targets exceeding host RAM + IO bounds (such as 600B @ 100 tok/s on a consumer laptop) return NOT_FEASIBLE_ON_THIS_PROFILE.',
+            'Theoretical vs. Measured Separation: Every candidate separates analytic_optimistic_tps_bound from real measured Suite A-D benchmark tok/s.',
+            '1-Click Config Reset: POST /nexus/config/reset and POST /v1/nexus/runtime/config/reset restore startup defaults atomically.',
+          ],
+          when_to_use:
+            'Before launching a new model size or target latency, run Evaluate Feasibility in Tab 04 to find the safest Mode x Tier fit or detect hardware bottlenecks early.',
+        },
+        in_depth: {
+          architecture_summary:
+            'HardwareProfile::evaluate_device_tune() (Rust) and evaluateDeviceTune() (Studio TS) score all 16 (ModelExecutionMode x QualityTier) candidates against available physical RAM, CPU SIMD/WGPU memory bandwidth, and storage streaming throughput (NVMe/SATA/HDD/Ramdisk).',
+          math_and_invariants: [
+            'Quantization Footprint: ternary-all (0.21 B/param), tq1_58 (0.22 B/param), q4_0 (0.56 B/param), q8_0 (1.06 B/param).',
+            'Context Memory Scaling: Transformer O(N) linear KV cache vs Mamba O(1) zero_ssm state vs Fourth Mode M x #B active window.',
+            'Fail-Honest Bound: Infeasible targets refuse apply=true rather than silently clamping or fabricating benchmark tok/s.',
+          ],
+          binary_and_runtime_contract:
+            'POST /v1/nexus/tune-for-device, POST /api/desktop/tune-for-device, POST /nexus/config/reset, POST /v1/nexus/runtime/config/reset, and POST /api/desktop/backend-config/reset.',
+          source_modules: [
+            'crates/nexus-runtime/src/hardware.rs',
+            'crates/nexus-runtime/src/server.rs',
+            'crates/nexus-proxy/src/routes/state.rs',
+            'packages/nexus-desktop/src/hardware.ts',
+          ],
+        },
+        cli_or_api_example:
+          'POST /v1/nexus/tune-for-device {"model_size_b":600,"target_tps":100,"min_context_tokens":4096}',
+        try_in_tab: 'benchmarks',
+      },
     ],
     tutorials: [
       {
@@ -571,6 +612,22 @@ export function getStudioWikiData(): {
         verify_command: 'curl -s -X POST http://127.0.0.1:11438/api/desktop/auto-configure -H "Content-Type: application/json" -d \'{"modelMode":"native_nexus","qualityTier":"high"}\'',
         target_tab: 'settings',
         preset_action: 'open-settings',
+      },
+      {
+        id: 'tut-8-tune-for-my-device',
+        title: 'Tutorial 8: Run N9/M9 "Tune for My Device" Feasibility Optimizer & Roofline Check',
+        level: 'Intermediate',
+        estimated_minutes: 3,
+        goal: 'Test realistic (3B @ 12 tok/s) vs. physically impossible (600B @ 100 tok/s) targets to inspect honest analytic roofline bounds and bottlenecks.',
+        steps: [
+          'Open Tab 04 (Hardware & Benchmarks) -> N9/M9 "Tune for My Device" Feasibility Optimizer.',
+          'Enter Model Size = 3B, Target tok/s = 12, Min Context = 4096 and click "Evaluate Feasibility". Notice recommended mode/tier and analytic roofline upper bound.',
+          'Click "Test Oversized 600B @ 100 tok/s" to confirm NEXUS refuses impossible single-host claims with NOT_FEASIBLE_ON_THIS_PROFILE and bottleneck math.',
+          'Use "Apply Recommended & Sync" when feasible or reset all live backend dials anytime in Tab 08.',
+        ],
+        verify_command: 'curl -s -X POST http://127.0.0.1:11438/api/desktop/tune-for-device -H "Content-Type: application/json" -d \'{"modelSizeB":600,"targetTps":100,"minContextTokens":4096}\'',
+        target_tab: 'benchmarks',
+        preset_action: 'tune-device-demo',
       },
     ],
   };
@@ -1737,11 +1794,71 @@ export function getDeveloperApiCatalog(): {
       sample_payload: null,
       sample_response: { ok: true, settings: { theme: 'dark', activeModelMode: 'native_nexus', activeQualityTier: 'medium' } },
     },
+    {
+      id: 'desktop-backend-config-reset',
+      family: '11. Hardware Auto-Tuner & Full Control Plane',
+      method: 'POST',
+      path: '/api/desktop/backend-config/reset',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/backend-config/reset',
+      summary: 'Resets local Studio preferences and fires POST /nexus/config/reset + POST /v1/nexus/runtime/config/reset atomically.',
+      capabilities_covered: 'F-04, F-23, F-27',
+      sample_payload: {},
+      sample_response: { ok: true, reset: true, sync: { proxyReset: true, runtimeReset: true } },
+    },
+    {
+      id: 'proxy-config-reset',
+      family: '11. Hardware Auto-Tuner & Full Control Plane',
+      method: 'POST',
+      path: '/nexus/config/reset',
+      loopback_target: 'proxy',
+      studio_proxy_path: '/api/proxy/nexus/config/reset',
+      summary: 'Resets nexus-proxy live middleware tuning back to startup defaults.',
+      capabilities_covered: 'F-04',
+      sample_payload: {},
+      sample_response: { ok: true, reset: true },
+    },
+    {
+      id: 'runtime-config-reset',
+      family: '11. Hardware Auto-Tuner & Full Control Plane',
+      method: 'POST',
+      path: '/v1/nexus/runtime/config/reset',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/runtime/config/reset',
+      summary: 'Resets nexus-runtime mode, threads, context, sampling defaults and persists Fourth Mode snapshot.',
+      capabilities_covered: 'F-23',
+      sample_payload: {},
+      sample_response: { ok: true, reset: true, persisted: true },
+    },
+    {
+      id: 'runtime-tune-for-device',
+      family: '11. Hardware Auto-Tuner & Full Control Plane',
+      method: 'POST',
+      path: '/v1/nexus/tune-for-device',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/tune-for-device',
+      summary: 'N9/M9 analytic roofline optimizer returning FEASIBLE or NOT_FEASIBLE_ON_THIS_PROFILE across all 16 mode/tier candidates.',
+      capabilities_covered: 'F-20, F-23',
+      sample_payload: { model_size_b: 3.0, target_tps: 12.0, min_context_tokens: 4096, apply: false },
+      sample_response: { ok: true, plan: { verdict: 'FEASIBLE', is_theoretical_roofline: true } },
+    },
+    {
+      id: 'desktop-tune-for-device',
+      family: '11. Hardware Auto-Tuner & Full Control Plane',
+      method: 'POST',
+      path: '/api/desktop/tune-for-device',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/tune-for-device',
+      summary: 'Evaluates device feasibility (online via nexus-runtime or host roofline fallback) and optionally applies + syncs the winning profile.',
+      capabilities_covered: 'F-23, F-27',
+      sample_payload: { modelSizeB: 600, targetTps: 100, minContextTokens: 4096, apply: false },
+      sample_response: { ok: true, source: 'host-roofline', plan: { verdict: 'NOT_FEASIBLE_ON_THIS_PROFILE' } },
+    },
   ];
 
   const families = Array.from(new Set(endpoints.map((e) => e.family)));
   return {
-    version: '2.4.0',
+    version: '2.5.0',
     families,
     endpoints,
   };

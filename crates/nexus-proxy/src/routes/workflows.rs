@@ -13,32 +13,35 @@ use nexus_store::TaskNode;
 
 use super::tools::{execute_gateway_tool, is_virtual_tool};
 use crate::error::ProxyError;
-use crate::executor::{execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse};
+use crate::executor::{execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse};
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
-use crate::workflows::{execute_workflow_pipeline, WorkflowRequest, WorkflowResponse};
+use crate::workflows::{execute_workflow_pipeline_tuned, WorkflowRequest, WorkflowResponse};
 
 /// `POST /nexus/workflows/execute` handler.
 pub async fn workflows_execute_handler(
     State(state): State<AppState>,
     Json(req): Json<WorkflowRequest>,
 ) -> Result<impl IntoResponse, ProxyError> {
+    let tuning = state.current_tuning().await;
     let resp = if state.mcp_gateway.is_some() {
         execute_gateway_workflow(req, &state).await
     } else {
-        execute_workflow_pipeline(
+        execute_workflow_pipeline_tuned(
             req,
             &state.store,
             &state.airlock,
             &state.cache,
             &state.failure_memory,
             &state.verifier,
+            &tuning,
         )
     };
     Ok(Json(resp))
 }
 
 async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> WorkflowResponse {
+    let tuning = state.current_tuning().await;
     let session_id = req.session_id.unwrap_or_else(|| "wf-session".to_string());
     let steps = req.steps;
     let mut results = Vec::with_capacity(steps.len());
@@ -110,13 +113,14 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             simulate_failure: None,
         };
         let step_resp = if virtual_tool {
-            execute_tool_pipeline(
+            execute_tool_pipeline_tuned(
                 tool_req,
                 &state.store,
                 &state.airlock,
                 &state.cache,
                 &state.failure_memory,
                 &state.verifier,
+                &tuning,
             )
         } else {
             match execute_gateway_tool(tool_req, card.expect("validated registered tool"), state)

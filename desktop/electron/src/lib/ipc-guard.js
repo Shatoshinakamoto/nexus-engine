@@ -57,6 +57,7 @@ const PROXY_ACTIONS = {
   embed: 'embed',
   configGet: 'configGet',
   configPost: 'configPost',
+  configReset: 'configReset',
 };
 
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024; // 1 MiB

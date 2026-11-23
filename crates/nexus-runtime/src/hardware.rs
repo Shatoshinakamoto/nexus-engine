@@ -900,6 +900,305 @@ impl HardwareProfile {
         }
         out
     }
+
+    /// Evaluates candidate execution configurations across all 4 modes × 4 tiers using an
+    /// analytic memory/bandwidth roofline model (`N9 / M9 Tune for my device`).
+    ///
+    /// Note: `analytic_optimistic_tps_bound` is strictly a theoretical hardware upper bound,
+    /// NEVER a claim of measured benchmark throughput. Impossible targets (e.g., `600B @ 100 tok/s`
+    /// on single-node consumer hardware) return `TuneVerdict::NotFeasibleOnThisProfile` with
+    /// explicit resource bottlenecks.
+    pub fn evaluate_device_tune(&self, req: &DeviceTuneRequest) -> DeviceTunePlan {
+        let model_size_b = if req.model_size_b.is_finite() && req.model_size_b > 0.0 {
+            req.model_size_b
+        } else {
+            7.0
+        };
+        let target_tps = if req.target_tps.is_finite() && req.target_tps > 0.0 {
+            req.target_tps
+        } else {
+            10.0
+        };
+        let min_context_tokens = req.min_context_tokens.clamp(256, 1_048_576);
+        let avail_ram_mb = (self.available_ram_bytes / (1024 * 1024)).max(256);
+        let ram_cap_mb = req
+            .max_ram_budget_mb
+            .filter(|&v| v >= 256)
+            .unwrap_or(avail_ram_mb);
+
+        let dram_bw_mb_s: f64 = match self.active_simd.as_str() {
+            "avx2" | "neon" => (36_000.0 + (self.cpu_logical_cores.min(16) as f64) * 3_500.0).min(110_000.0),
+            _ => 22_000.0,
+        };
+        let gpu_bw_mb_s: f64 = if self.wgpu_available {
+            match self.wgpu_device_type.as_deref() {
+                Some("DiscreteGpu") => 260_000.0,
+                Some("IntegratedGpu") => 64_000.0,
+                _ => dram_bw_mb_s,
+            }
+        } else {
+            dram_bw_mb_s
+        };
+        let storage_bw_mb_s: f64 = (self.storage.estimated_read_mb_s.max(50)) as f64;
+
+        let modes = [
+            ModelExecutionMode::StandardProxy,
+            ModelExecutionMode::NativeNexus,
+            ModelExecutionMode::MambaHybrid,
+            ModelExecutionMode::FourthMode,
+        ];
+        let tiers = [
+            QualityTier::Low,
+            QualityTier::Medium,
+            QualityTier::High,
+            QualityTier::Ultra,
+        ];
+
+        let mut candidates = Vec::with_capacity(modes.len() * tiers.len());
+        for mode in modes {
+            for tier in tiers {
+                let mut profile = self.auto_configure(mode, tier, Some(model_size_b));
+                let context_met = profile.context_tokens >= min_context_tokens;
+                let effective_ctx = profile.context_tokens.max(min_context_tokens);
+                profile.context_tokens = effective_ctx;
+
+                let bytes_per_param = match profile.quant_policy.as_str() {
+                    "ternary" => 0.21,
+                    "tq1_58" => 0.22,
+                    "q4_0" => 0.56,
+                    "q8_0" => 1.06,
+                    _ => 2.0,
+                };
+                let full_model_weight_mb = (model_size_b * 1_000_000_000.0 * bytes_per_param) / (1024.0 * 1024.0);
+                let kv_mb_per_tok = if mode == ModelExecutionMode::MambaHybrid {
+                    0.002 // Constant O(1) SSM state overhead
+                } else {
+                    match profile.kv_cache_dtype.as_str() {
+                        "tq1" | "ternary" => 0.02,
+                        "q4_0" => 0.03,
+                        "q8_0" => 0.05,
+                        _ => 0.09,
+                    }
+                };
+                let context_kv_mb = (effective_ctx as f64) * kv_mb_per_tok;
+
+                let active_window_mb = if mode == ModelExecutionMode::FourthMode {
+                    let window_b = (profile.fourth_mode_core_trunk_b
+                        + profile.fourth_mode_slice_size_b * (profile.fourth_mode_concurrency_m as f64))
+                        .min(model_size_b);
+                    (window_b * 1_000_000_000.0 * 0.21) / (1024.0 * 1024.0)
+                } else {
+                    full_model_weight_mb
+                };
+
+                let required_resident_mb = active_window_mb + context_kv_mb;
+                let fits_ram_budget = required_resident_mb <= (ram_cap_mb as f64);
+                let full_model_fits_ram = (full_model_weight_mb + context_kv_mb) <= (ram_cap_mb as f64);
+
+                let offload_frac = (profile.gpu_offload_pct as f64) / 100.0;
+                let in_ram_bw_mb_s = dram_bw_mb_s * (1.0 - offload_frac) + gpu_bw_mb_s * offload_frac;
+                let sparsity_factor = if profile.zero_skipping_enabled { 0.72 } else { 1.0 };
+                let effective_weight_traffic_mb = if full_model_fits_ram {
+                    (full_model_weight_mb * sparsity_factor + context_kv_mb * 0.08).max(16.0)
+                } else {
+                    // Must stream cold weights/slices from backing storage per full model pass
+                    (full_model_weight_mb * sparsity_factor).max(32.0)
+                };
+
+                let effective_bw_mb_s = if full_model_fits_ram {
+                    in_ram_bw_mb_s * ((profile.threads as f64) / (self.cpu_logical_cores.max(1) as f64)).sqrt().max(0.45)
+                } else {
+                    // Storage-bound mmap / slice sweep
+                    storage_bw_mb_s
+                };
+                let spec_boost = if profile.speculative_decoding { 1.35 } else { 1.0 };
+                let analytic_optimistic_tps_bound =
+                    ((effective_bw_mb_s / effective_weight_traffic_mb) * spec_boost * 100.0).round() / 100.0;
+
+                let mut candidate_bottlenecks = Vec::new();
+                if !fits_ram_budget {
+                    candidate_bottlenecks.push(format!(
+                        "Active working set (~{:.0} MiB) exceeds host budget ({} MiB)",
+                        required_resident_mb, ram_cap_mb
+                    ));
+                } else if !full_model_fits_ram {
+                    candidate_bottlenecks.push(format!(
+                        "Full {:.1}B weights (~{:.0} MiB) exceed RAM budget ({} MiB); streamed via {:?} @ ~{:.0} MB/s",
+                        model_size_b, full_model_weight_mb, ram_cap_mb, self.storage.storage_type, storage_bw_mb_s
+                    ));
+                }
+                if analytic_optimistic_tps_bound < target_tps {
+                    candidate_bottlenecks.push(format!(
+                        "Optimistic roofline {:.2} tok/s < target {:.2} tok/s",
+                        analytic_optimistic_tps_bound, target_tps
+                    ));
+                }
+                if !context_met {
+                    candidate_bottlenecks.push(format!(
+                        "Tier default context ({}) scaled up to min_context_tokens ({})",
+                        profile.context_tokens, min_context_tokens
+                    ));
+                }
+
+                let feasible = fits_ram_budget && analytic_optimistic_tps_bound >= target_tps;
+                let mut score = (analytic_optimistic_tps_bound / target_tps).min(2.0) * 50.0;
+                if fits_ram_budget {
+                    score += 30.0;
+                }
+                if full_model_fits_ram {
+                    score += 10.0;
+                }
+                if req.preferred_mode == Some(mode) {
+                    score += 10.0;
+                }
+                if mode == ModelExecutionMode::MambaHybrid && min_context_tokens >= 16_384 {
+                    score += 6.0;
+                }
+
+                candidates.push(DeviceTuneCandidate {
+                    mode,
+                    tier,
+                    feasible,
+                    fits_ram_budget,
+                    full_model_fits_ram,
+                    context_tokens: profile.context_tokens,
+                    estimated_peak_ram_mb: (required_resident_mb * 10.0).round() / 10.0,
+                    full_model_weight_mb: (full_model_weight_mb * 10.0).round() / 10.0,
+                    analytic_optimistic_tps_bound,
+                    limiting_factor: if !fits_ram_budget {
+                        "ram_capacity".to_string()
+                    } else if !full_model_fits_ram {
+                        "storage_streaming_bandwidth".to_string()
+                    } else if analytic_optimistic_tps_bound < target_tps {
+                        "memory_bandwidth".to_string()
+                    } else {
+                        "within_roofline".to_string()
+                    },
+                    score: (score * 10.0).round() / 10.0,
+                    bottlenecks: candidate_bottlenecks,
+                    profile,
+                });
+            }
+        }
+
+        candidates.sort_by(|a, b| {
+            b.feasible
+                .cmp(&a.feasible)
+                .then_with(|| {
+                    b.score
+                        .partial_cmp(&a.score)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .then_with(|| {
+                    b.analytic_optimistic_tps_bound
+                        .partial_cmp(&a.analytic_optimistic_tps_bound)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+        });
+
+        let best = candidates.first().cloned();
+        let any_feasible = candidates.iter().any(|c| c.feasible);
+        let verdict = if any_feasible {
+            TuneVerdict::Feasible
+        } else {
+            TuneVerdict::NotFeasibleOnThisProfile
+        };
+
+        let mut bottlenecks = Vec::new();
+        if !any_feasible {
+            let best_tps = best.as_ref().map(|c| c.analytic_optimistic_tps_bound).unwrap_or(0.0);
+            let min_full_mb = candidates
+                .iter()
+                .map(|c| c.full_model_weight_mb)
+                .fold(f64::INFINITY, f64::min);
+            bottlenecks.push(format!(
+                "NOT_FEASIBLE_ON_THIS_PROFILE: {:.1}B @ {:.1} tok/s exceeds single-host limits (best analytic bound: {:.2} tok/s; min packed weights: {:.0} MiB vs {} MiB budget).",
+                model_size_b, target_tps, best_tps, min_full_mb, ram_cap_mb
+            ));
+            if min_full_mb > ram_cap_mb as f64 {
+                let est_hosts = (min_full_mb / (ram_cap_mb.max(512) as f64)).ceil() as usize;
+                bottlenecks.push(format!(
+                    "Single-host storage streaming ({:?} ~{:.0} MB/s) bottlenecks full passes; consider ~{} swarm nodes or a smaller model.",
+                    self.storage.storage_type, storage_bw_mb_s, est_hosts.max(2)
+                ));
+            }
+        }
+
+        DeviceTunePlan {
+            verdict,
+            feasible: any_feasible,
+            model_size_b,
+            target_tps,
+            min_context_tokens,
+            is_theoretical_roofline: true,
+            measurement_disclaimer:
+                "Analytic hardware memory/storage roofline upper bound only — run local benchmark calibration to measure actual tok/s."
+                    .to_string(),
+            recommended: best,
+            bottlenecks,
+            candidates,
+        }
+    }
+}
+
+/// Request parameters for N9/M9 analytic device tuning & feasibility evaluation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeviceTuneRequest {
+    pub model_size_b: f64,
+    pub target_tps: f64,
+    #[serde(default = "default_min_context_tokens")]
+    pub min_context_tokens: usize,
+    #[serde(default)]
+    pub preferred_mode: Option<ModelExecutionMode>,
+    #[serde(default)]
+    pub max_ram_budget_mb: Option<u64>,
+}
+
+fn default_min_context_tokens() -> usize {
+    4096
+}
+
+/// Honest feasibility verdict returned by [`HardwareProfile::evaluate_device_tune`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TuneVerdict {
+    #[serde(rename = "FEASIBLE")]
+    Feasible,
+    #[serde(rename = "NOT_FEASIBLE_ON_THIS_PROFILE")]
+    NotFeasibleOnThisProfile,
+}
+
+/// Candidate execution profile scored against hardware roofline constraints.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeviceTuneCandidate {
+    pub mode: ModelExecutionMode,
+    pub tier: QualityTier,
+    pub feasible: bool,
+    pub fits_ram_budget: bool,
+    pub full_model_fits_ram: bool,
+    pub context_tokens: usize,
+    pub estimated_peak_ram_mb: f64,
+    pub full_model_weight_mb: f64,
+    pub analytic_optimistic_tps_bound: f64,
+    pub limiting_factor: String,
+    pub score: f64,
+    pub bottlenecks: Vec<String>,
+    pub profile: AutoConfiguredProfile,
+}
+
+/// Complete N9/M9 roofline evaluation plan across all modes and tiers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DeviceTunePlan {
+    pub verdict: TuneVerdict,
+    pub feasible: bool,
+    pub model_size_b: f64,
+    pub target_tps: f64,
+    pub min_context_tokens: usize,
+    pub is_theoretical_roofline: bool,
+    pub measurement_disclaimer: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recommended: Option<DeviceTuneCandidate>,
+    pub bottlenecks: Vec<String>,
+    pub candidates: Vec<DeviceTuneCandidate>,
 }
 
 #[cfg(test)]
@@ -1155,5 +1454,84 @@ mod tests {
             plan.active_param_ratio
         );
         assert!(plan.recommended_sparsity_ratio > 0.3);
+    }
+
+    #[test]
+    fn tune_for_device_rejects_impossible_600b_at_100_tps_honestly() {
+        let host = HardwareProfile {
+            cpu_logical_cores: 8,
+            arch: "x86_64".to_string(),
+            os: "linux".to_string(),
+            active_simd: "avx2".to_string(),
+            has_avx2: true,
+            has_neon: false,
+            total_ram_bytes: 16 * 1024 * 1024 * 1024,
+            available_ram_bytes: 12 * 1024 * 1024 * 1024,
+            wgpu_available: false,
+            wgpu_adapter_name: None,
+            wgpu_backend: None,
+            wgpu_device_type: None,
+            storage: StorageProfile {
+                mount_point: "/".to_string(),
+                total_bytes: 512 * 1024 * 1024 * 1024,
+                available_bytes: 256 * 1024 * 1024 * 1024,
+                storage_type: StorageKind::Nvme,
+                rotational: Some(false),
+                estimated_read_mb_s: 3_500,
+                os_page_bytes: 4096,
+            },
+        };
+        let plan = host.evaluate_device_tune(&DeviceTuneRequest {
+            model_size_b: 600.0,
+            target_tps: 100.0,
+            min_context_tokens: 4096,
+            preferred_mode: None,
+            max_ram_budget_mb: None,
+        });
+        assert_eq!(plan.verdict, TuneVerdict::NotFeasibleOnThisProfile);
+        assert!(!plan.feasible);
+        assert!(plan.is_theoretical_roofline);
+        assert!(!plan.bottlenecks.is_empty());
+        assert_eq!(plan.candidates.len(), 16);
+        assert!(plan.candidates.iter().all(|c| !c.feasible));
+    }
+
+    #[test]
+    fn tune_for_device_finds_feasible_candidate_for_1b_model() {
+        let host = HardwareProfile {
+            cpu_logical_cores: 8,
+            arch: "x86_64".to_string(),
+            os: "linux".to_string(),
+            active_simd: "avx2".to_string(),
+            has_avx2: true,
+            has_neon: false,
+            total_ram_bytes: 16 * 1024 * 1024 * 1024,
+            available_ram_bytes: 12 * 1024 * 1024 * 1024,
+            wgpu_available: false,
+            wgpu_adapter_name: None,
+            wgpu_backend: None,
+            wgpu_device_type: None,
+            storage: StorageProfile {
+                mount_point: "/".to_string(),
+                total_bytes: 512 * 1024 * 1024 * 1024,
+                available_bytes: 256 * 1024 * 1024 * 1024,
+                storage_type: StorageKind::Nvme,
+                rotational: Some(false),
+                estimated_read_mb_s: 3_500,
+                os_page_bytes: 4096,
+            },
+        };
+        let plan = host.evaluate_device_tune(&DeviceTuneRequest {
+            model_size_b: 1.0,
+            target_tps: 15.0,
+            min_context_tokens: 4096,
+            preferred_mode: Some(ModelExecutionMode::NativeNexus),
+            max_ram_budget_mb: None,
+        });
+        assert_eq!(plan.verdict, TuneVerdict::Feasible);
+        assert!(plan.feasible);
+        let rec = plan.recommended.as_ref().expect("should recommend candidate");
+        assert!(rec.feasible);
+        assert!(rec.analytic_optimistic_tps_bound >= 15.0);
     }
 }

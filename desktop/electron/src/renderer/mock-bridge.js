@@ -133,10 +133,12 @@
                           : action === 'generate'
                             ? { model: body?.model || 'llama3.2', response: `Preview response for: ${body?.prompt || ''}`, done: true }
                             : action === 'configGet'
-                              ? { ok: true, tuning: { token_budget: 2048, airlock_threshold: 250, top_k_tools: 5, active_model_mode: 'native_nexus', quality_tier: 'medium', vision_dedup_enabled: true } }
+                              ? { ok: true, tuning: { token_budget: 2048, airlock_threshold: 250, top_k_tools: 5, working_memory_max_words: 450, episodic_recall_budget_tokens: 256, readonly_cache_ttl_ms: 300000, failure_loop_guard: true, active_model_mode: 'native_nexus', quality_tier: 'medium', vision_dedup_enabled: true } }
                               : action === 'configPost'
                                 ? { ok: true, tuning: body }
-                                : { preview: true, action },
+                                : action === 'configReset'
+                                  ? { ok: true, reset: true, tuning: { token_budget: 2048, airlock_threshold: 250, top_k_tools: 5, working_memory_max_words: 450, episodic_recall_budget_tokens: 256, readonly_cache_ttl_ms: 300000, failure_loop_guard: true, active_model_mode: 'native_nexus', quality_tier: 'medium', vision_dedup_enabled: true } }
+                                  : { preview: true, action },
     }),
     start: async () => ({ state: 'running' }),
     stop: async () => ({ state: 'stopped' }),

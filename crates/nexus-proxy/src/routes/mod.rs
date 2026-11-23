@@ -22,9 +22,9 @@ pub use chat::{
 pub use embed::embed_handler;
 pub use health::health_handler;
 pub use state::{
-    config_get_handler, config_post_handler, failures_clear_handler, failures_list_handler,
-    memories_delete_handler, memories_list_handler, memories_upsert_handler, state_details_handler,
-    state_graph_handler, state_prune_handler, state_summary_handler,
+    config_get_handler, config_post_handler, config_reset_handler, failures_clear_handler,
+    failures_list_handler, memories_delete_handler, memories_list_handler, memories_upsert_handler,
+    state_details_handler, state_graph_handler, state_prune_handler, state_summary_handler,
 };
 pub use tags::{api_ps_handler, api_show_handler, openai_models_handler, tags_handler};
 pub use tools::{tools_execute_handler, tools_list_handler, tools_route_handler};

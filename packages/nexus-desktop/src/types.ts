@@ -159,6 +159,7 @@ export interface AutoConfiguredModeProfile {
   airlockThreshold: number;
   topKTools: number;
   workingMemoryMaxWords: number;
+  episodicRecallBudgetTokens: number;
   semanticCacheEnabled: boolean;
   semanticCacheThreshold: number;
   visionDedupEnabled: boolean;
@@ -171,6 +172,50 @@ export interface AutoConfiguredModeProfile {
   estimatedPeakRamMb: number;
   fitsHostRam: boolean;
   rationale: string[];
+}
+
+/** Verdict returned by N9/M9 analytic roofline device tuner (`CWE-840`). */
+export type TuneVerdict = 'FEASIBLE' | 'NOT_FEASIBLE_ON_THIS_PROFILE';
+
+/** Request parameters for `POST /api/desktop/tune-for-device`. */
+export interface DeviceTuneRequest {
+  modelSizeB: number;
+  targetTps: number;
+  minContextTokens?: number;
+  preferredMode?: ModelExecutionMode;
+  maxRamBudgetMb?: number;
+  apply?: boolean;
+}
+
+/** Candidate execution profile scored by analytic device tuner. */
+export interface DeviceTuneCandidate {
+  mode: ModelExecutionMode;
+  tier: QualityTier;
+  feasible: boolean;
+  fits_ram_budget: boolean;
+  full_model_fits_ram: boolean;
+  context_tokens: number;
+  estimated_peak_ram_mb: number;
+  full_model_weight_mb: number;
+  analytic_optimistic_tps_bound: number;
+  limiting_factor: string;
+  score: number;
+  bottlenecks: string[];
+  profile: Record<string, unknown>;
+}
+
+/** Analytic device-tuning plan returned by `/v1/nexus/tune-for-device` & `/api/desktop/tune-for-device`. */
+export interface DeviceTunePlan {
+  verdict: TuneVerdict;
+  feasible: boolean;
+  model_size_b: number;
+  target_tps: number;
+  min_context_tokens: number;
+  is_theoretical_roofline: boolean;
+  measurement_disclaimer: string;
+  recommended: DeviceTuneCandidate | null;
+  bottlenecks: string[];
+  candidates: DeviceTuneCandidate[];
 }
 
 /** Host machine hardware profile reported by `GET /api/desktop/hardware`. */
@@ -347,6 +392,8 @@ export interface DesktopSettings {
   activeQualityTier: QualityTier | 'custom';
   // nexus-proxy middleware tuning
   workingMemoryMaxWords: number;
+  episodicRecallBudgetTokens: number;
+  systemInstructionsOverride: string | null;
   semanticCacheEnabled: boolean;
   semanticCacheThreshold: number;
   readonlyCacheTtlMs: number;
@@ -366,6 +413,7 @@ export interface DesktopSettings {
   defaultTopK: number;
   defaultTopP: number;
   defaultMaxTokens: number;
+  defaultRepetitionPenalty: number;
   speculativeDecoding: boolean;
   zeroSkippingEnabled: boolean;
   modelSizeBHint: number;

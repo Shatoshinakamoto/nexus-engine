@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cache::{compute_canonical_args_hash, ToolCache};
-use crate::executor::{execute_tool_pipeline, ToolExecuteRequest, ToolExecuteResponse};
+use crate::executor::{ToolExecuteRequest, ToolExecuteResponse};
 use crate::failure_memory::FailureMemory;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant, Verifier};
 
@@ -59,7 +59,7 @@ pub struct WorkflowResponse {
     pub error: Option<String>,
 }
 
-/// Executes a declarative multi-step workflow.
+/// Executes a declarative multi-step workflow using default tuning.
 pub fn execute_workflow_pipeline(
     req: WorkflowRequest,
     store: &Arc<NexusStore>,
@@ -67,6 +67,27 @@ pub fn execute_workflow_pipeline(
     cache: &Arc<ToolCache>,
     failure_memory: &Arc<FailureMemory>,
     verifier: &Arc<Verifier>,
+) -> WorkflowResponse {
+    execute_workflow_pipeline_tuned(
+        req,
+        store,
+        airlock,
+        cache,
+        failure_memory,
+        verifier,
+        &crate::ProxyRuntimeTuning::default(),
+    )
+}
+
+/// Executes a declarative multi-step workflow honoring live [`crate::ProxyRuntimeTuning`].
+pub fn execute_workflow_pipeline_tuned(
+    req: WorkflowRequest,
+    store: &Arc<NexusStore>,
+    airlock: &Arc<Airlock>,
+    cache: &Arc<ToolCache>,
+    failure_memory: &Arc<FailureMemory>,
+    verifier: &Arc<Verifier>,
+    tuning: &crate::ProxyRuntimeTuning,
 ) -> WorkflowResponse {
     let session_id = req
         .session_id
@@ -135,7 +156,7 @@ pub fn execute_workflow_pipeline(
 
         // 4. Failure Memory Check
         let args_hash = compute_canonical_args_hash(&step.args);
-        if failure_memory.is_blocked(&session_id, &step.tool_name, &args_hash) {
+        if tuning.failure_loop_guard && failure_memory.is_blocked(&session_id, &step.tool_name, &args_hash) {
             return WorkflowResponse {
                 status: "failed".to_string(),
                 completed_steps: idx,
@@ -165,8 +186,15 @@ pub fn execute_workflow_pipeline(
             simulate_failure: None,
         };
 
-        let step_resp =
-            execute_tool_pipeline(tool_req, store, airlock, cache, failure_memory, verifier);
+        let step_resp = crate::executor::execute_tool_pipeline_tuned(
+            tool_req,
+            store,
+            airlock,
+            cache,
+            failure_memory,
+            verifier,
+            tuning,
+        );
 
         // Record execution node into task_nodes
         let run_ms = std::time::SystemTime::now()

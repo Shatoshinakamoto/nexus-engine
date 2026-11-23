@@ -39,6 +39,7 @@ test('proxy actions map to client methods and nothing else', () => {
   assert.equal(resolveProxyMethod('airlockQuery'), 'airlockQuery');
   assert.equal(resolveProxyMethod('configGet'), 'configGet');
   assert.equal(resolveProxyMethod('configPost'), 'configPost');
+  assert.equal(resolveProxyMethod('configReset'), 'configReset');
 
   assert.throws(() => resolveProxyMethod('request'), IpcGuardError, 'raw request escape hatch is blocked');
   assert.throws(() => resolveProxyMethod('__proto__'), IpcGuardError);

@@ -359,6 +359,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/graph", get(state_graph_handler))
         .route("/nexus/packer/preview", post(packer_preview_handler))
         .route("/nexus/config", get(config_get_handler).post(config_post_handler))
+        .route("/nexus/config/reset", post(config_reset_handler))
         // Airlock, tool catalog/routing/execution & declarative workflows
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
         .route("/nexus/airlock/query", post(airlock_query_handler))
@@ -680,10 +681,12 @@ mod router_inspector_tests {
                 "token_budget": 1024,
                 "airlock_threshold": 320,
                 "top_k_tools": 8,
+                "episodic_recall_budget_tokens": 512,
                 "active_model_mode": "mamba_hybrid",
                 "quality_tier": "high",
                 "semantic_cache_enabled": true,
-                "vision_dedup_enabled": false
+                "vision_dedup_enabled": false,
+                "failure_loop_guard": false
             }))
             .send()
             .await
@@ -694,9 +697,24 @@ mod router_inspector_tests {
         assert_eq!(cfg_post["tuning"]["token_budget"], 1024);
         assert_eq!(cfg_post["tuning"]["airlock_threshold"], 320);
         assert_eq!(cfg_post["tuning"]["top_k_tools"], 8);
+        assert_eq!(cfg_post["tuning"]["episodic_recall_budget_tokens"], 512);
         assert_eq!(cfg_post["tuning"]["active_model_mode"], "mamba_hybrid");
         assert_eq!(cfg_post["tuning"]["quality_tier"], "high");
         assert_eq!(cfg_post["tuning"]["vision_dedup_enabled"], false);
+        assert_eq!(cfg_post["tuning"]["failure_loop_guard"], false);
+
+        let cfg_reset: serde_json::Value = client
+            .post(format!("{base}/nexus/config/reset"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(cfg_reset["reset"], true);
+        assert_eq!(cfg_reset["tuning"]["episodic_recall_budget_tokens"], 256);
+        assert_eq!(cfg_reset["tuning"]["failure_loop_guard"], true);
+        assert_eq!(cfg_reset["tuning"]["vision_dedup_enabled"], true);
 
         server_task.abort();
     }

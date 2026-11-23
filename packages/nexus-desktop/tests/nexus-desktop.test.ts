@@ -1065,11 +1065,12 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
         version: string;
         endpoints: Array<{ id: string; path: string }>;
       };
-      assert.equal(cat.version, '2.4.0');
+      assert.equal(cat.version, '2.5.0');
       assert.equal(new Set(cat.endpoints.map((e) => e.id)).size, cat.endpoints.length);
       const paths = new Set(cat.endpoints.map((e) => e.path));
       assert.ok(paths.has('/nexus/state/details'));
       assert.ok(paths.has('/nexus/config'));
+      assert.ok(paths.has('/nexus/config/reset'));
       assert.ok(paths.has('/nexus/workflows/execute'));
       assert.ok(paths.has('/nexus/memories'));
       assert.ok(paths.has('/nexus/memories/delete'));
@@ -1084,22 +1085,36 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       assert.ok(paths.has('/v1/nexus/safeguards/evaluate'));
       assert.ok(paths.has('/v1/nexus/auto-configure'));
       assert.ok(paths.has('/v1/nexus/runtime/config'));
+      assert.ok(paths.has('/v1/nexus/runtime/config/reset'));
+      assert.ok(paths.has('/v1/nexus/tune-for-device'));
       assert.ok(paths.has('/api/desktop/auto-configure'));
+      assert.ok(paths.has('/api/desktop/tune-for-device'));
       assert.ok(paths.has('/api/desktop/backend-config'));
+      assert.ok(paths.has('/api/desktop/backend-config/reset'));
       assert.ok(paths.has('/api/desktop/services/logs/clear'));
 
       const htmlText = fs.readFileSync(path.join(srv.config.publicDir, 'index.html'), 'utf8');
       assert.match(htmlText, /id="chat-temp"/);
       assert.match(htmlText, /id="btn-chat-export-md"/);
       assert.match(htmlText, /id="sidebar-theme-select"/);
+      assert.match(htmlText, /id="sidebar-mode-ribbon"/);
+      assert.match(htmlText, /id="pipeline-flow-svg-wrap"/);
       assert.match(htmlText, /id="accent-btn-cyan"/);
       assert.match(htmlText, /id="chat-auto-run-bar"/);
       assert.match(htmlText, /id="models-auto-run-bar"/);
       assert.match(htmlText, /id="fm-auto-run-bar"/);
       assert.match(htmlText, /id="hw-auto-matrix-tbody"/);
+      assert.match(htmlText, /id="device-tuner-card"/);
+      assert.match(htmlText, /id="tuner-verdict-banner"/);
+      assert.match(htmlText, /id="context-scaling-svg-wrap"/);
       assert.match(htmlText, /id="settings-auto-config-card"/);
       assert.match(htmlText, /id="dev-control-plane-card"/);
+      assert.match(htmlText, /id="dev-episodic-budget"/);
+      assert.match(htmlText, /id="dev-rep-penalty"/);
+      assert.match(htmlText, /id="dev-system-override"/);
       assert.match(htmlText, /id="btn-dev-apply-live"/);
+      assert.match(htmlText, /id="btn-dev-reset-live"/);
+      assert.match(htmlText, /id="dev-config-diff-box"/);
       assert.match(htmlText, /id="workflow-form"/);
       assert.match(htmlText, /id="task-update-form"/);
       assert.match(htmlText, /id="memory-form"/);
@@ -1462,6 +1477,73 @@ describe('NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, 
       assert.equal(postBgBody.settings.fourthModeConcurrencyM, 6);
       assert.equal(postBgBody.sync.proxySynced, true);
       assert.equal(postBgBody.sync.runtimeSynced, true);
+
+      // 4. Test N9/M9 /api/desktop/tune-for-device (rejects 600B @ 100 tok/s honestly & accepts feasible 0.5B)
+      const impossibleTune = await fetch(`${srv.url}/api/desktop/tune-for-device`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          modelSizeB: 600,
+          targetTps: 100,
+          minContextTokens: 4096,
+          maxRamBudgetMb: 4096,
+          apply: true,
+        }),
+      });
+      assert.equal(impossibleTune.status, 200);
+      const impossibleBody = (await impossibleTune.json()) as {
+        ok: boolean;
+        applied: boolean;
+        plan: { verdict: string; is_theoretical_roofline: boolean; bottlenecks: string[] };
+      };
+      assert.equal(impossibleBody.ok, true);
+      assert.equal(impossibleBody.applied, false);
+      assert.equal(impossibleBody.plan.verdict, 'NOT_FEASIBLE_ON_THIS_PROFILE');
+      assert.equal(impossibleBody.plan.is_theoretical_roofline, true);
+      assert.ok(impossibleBody.plan.bottlenecks.length > 0);
+
+      const feasibleTune = await fetch(`${srv.url}/api/desktop/tune-for-device`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          modelSizeB: 0.5,
+          targetTps: 5,
+          minContextTokens: 2048,
+          preferredMode: 'mamba_hybrid',
+          apply: true,
+        }),
+      });
+      assert.equal(feasibleTune.status, 200);
+      const feasibleBody = (await feasibleTune.json()) as {
+        ok: boolean;
+        applied: boolean;
+        plan: { verdict: string; recommended: { feasible: boolean } | null };
+      };
+      assert.equal(feasibleBody.ok, true);
+      assert.equal(feasibleBody.applied, true);
+      assert.equal(feasibleBody.plan.verdict, 'FEASIBLE');
+
+      // 5. Test POST /api/desktop/backend-config/reset propagates to proxy & runtime reset endpoints
+      const resetRes = await fetch(`${srv.url}/api/desktop/backend-config/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      assert.equal(resetRes.status, 200);
+      const resetBody = (await resetRes.json()) as {
+        ok: boolean;
+        reset: boolean;
+        settings: { tokenBudget: number; episodicRecallBudgetTokens: number };
+        sync: { proxyReset: boolean; runtimeReset: boolean };
+      };
+      assert.equal(resetBody.ok, true);
+      assert.equal(resetBody.reset, true);
+      assert.equal(resetBody.settings.tokenBudget, 2048);
+      assert.equal(resetBody.settings.episodicRecallBudgetTokens, 256);
+      assert.equal(resetBody.sync.proxyReset, true);
+      assert.equal(resetBody.sync.runtimeReset, true);
+      assert.ok(proxyCalls.some((c) => c.method === 'POST' && c.url === '/nexus/config/reset'));
+      assert.ok(runtimeCalls.some((c) => c.method === 'POST' && c.url === '/v1/nexus/runtime/config/reset'));
     } finally {
       await srv.close();
       await new Promise<void>((r) => mockProxy.close(() => r()));

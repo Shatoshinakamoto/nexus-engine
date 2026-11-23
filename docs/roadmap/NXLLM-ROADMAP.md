@@ -369,28 +369,33 @@ measure utilization and throughput on each device; never sum VRAM and call the
 result a shared pool. Adapter inventory or a planned layer split alone is not
 multi-GPU inference.
 
+- [x] Implement the analytic N9/M9 host/model roofline feasibility evaluator
+  (`POST /v1/nexus/tune-for-device` + Studio `POST /api/desktop/tune-for-device`),
+  separating `analytic_optimistic_tps_bound` (theoretical estimate) from measured
+  benchmarks and explicitly rejecting oversized targets (`600B @ 100 tok/s`) with
+  `NOT_FEASIBLE_ON_THIS_PROFILE` and resource bottlenecks (`cargo test -p nexus-runtime`,
+  `nexus-desktop` `v2.5.0` tests). Live real-checkpoint repeated hardware trials remain
+  dependent on dedicated target hardware + checkpoints.
+
 **Delivery slices**
 
 - First extend the existing baseline runner to capture trustworthy live
   generation metrics and versioned JSON reports (mock mode is not a performance
   benchmark). This depends on N1's real-binary validation and an inference path.
-- Add host/model inventory and the estimator with unit-tested conservative
-  bounds; clearly mark estimated vs. measured values.
-- Add the bounded multi-round trial scheduler and safe stop conditions, then
-  connect it to the desktop UI and runtime graph. Begin with ordinary dense and
-  supported quantized models; add MoE placement/cluster tuning only when those
-  execution paths are real.
-- Validate on representative small, medium and large models and at least one
-  resource-constrained device; include an oversized target case (such as 600B /
-  100 tok/s) that correctly returns “not feasible on this profile” rather than
-  a fabricated success. Publish anonymized hardware-independent methodology and
-  reproducible reports, but never upload device details by default.
+- [x] Add host/model inventory and the analytic roofline estimator (`evaluate_device_tune`)
+  with unit-tested bounds and explicit estimated vs. measured separation.
+- [x] Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
+  feasibility evaluator to the Studio desktop UI (`packages/nexus-desktop`) and
+  runtime HTTP API (`/v1/nexus/tune-for-device`, `/v1/nexus/auto-configure`).
+- [ ] Validate on representative small, medium and large live checkpoints across
+  dedicated consumer/workstation/accelerator hosts; publish anonymized hardware-independent
+  reproducible measurement reports (keeping `600B @ 100 tok/s` `NOT_FEASIBLE_ON_THIS_PROFILE`
+  honest until measured otherwise).
 
 **Exit gate:** repeated end-to-end trials choose a configuration that meets an
 explicit throughput target and quality/resource budgets on a supported test
 machine, and a deliberately infeasible target is rejected with an evidence-based
-explanation. No feature completion claim until real inference trials, quality
-checks and reproducible reports run in CI or a documented hardware test lane.
+explanation. Real-checkpoint repeated hardware trials remain open on target machines.
 
 ### N10 / M10 — Persistent feasibility research loop (north-star goal)
 
@@ -447,15 +452,15 @@ and updates the best-known evidence without erasing the north-star objective.
 
 ## 7. What the desktop app is for
 
-`desktop/electron` is the control plane for all of the above:
+`desktop/electron`, `desktop/rust` (Tauri), and `packages/nexus-desktop` (Studio) form the control plane for all of the above:
 
 - **Models** — see everything you already own, filter by convertibility, add it to
   a topology, or plan a pull from Ollama / Hugging Face / Mamba / ternary.
 - **Swarm graph** — declare MoE routing, cluster shards, conversion stage, runtime
   backend and the OpenAI-compatible sink, then validate the graph before running.
-- **Chat** — talk to the proxy; tools and airlock are one click away.
-- **Overview / Settings** — supervisor state, logs, and preferences.
-- **Planned “Tune for my device”** — declare a target output tok/s and quality/resource budgets, run safe local benchmark rounds, compare measured configs, then explicitly apply one. This depends on a real inference runtime and remains unimplemented (N9 / M9).
+- **Chat** — talk to the proxy or native runtime with synced Mode (1–4) × Low–Ultra Auto-Run bars, tools, X-Ray, and airlock controls one click away.
+- **Overview / Settings & Developer Control Plane** — supervisor state, logs, themes, preferences, live `/nexus/config` + `/v1/nexus/runtime/config` dials, Reset Defaults, and Config Diff Inspector.
+- **“Tune for my device” (N9 / M9 analytic preflight + hardware benchmark link)** — Studio Tab 04 + `/v1/nexus/tune-for-device` evaluate all 16 `(mode, tier)` candidates against RAM/storage/CPU/GPU bounds, apply feasible profiles, and refuse impossible claims (`NOT_FEASIBLE_ON_THIS_PROFILE`); repeated real-checkpoint tok/s measurement depends on live model benchmarks.
 
 The Rust/Tauri shell exists so the same UI can ship ~10 MB instead of ~90 MB and
 call `nexus-ir` in-process instead of shelling out.

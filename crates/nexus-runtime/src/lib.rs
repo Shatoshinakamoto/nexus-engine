@@ -82,8 +82,9 @@ pub use fourth_mode_safeguards::{
 };
 pub use gpu_inference::{GpuQ8Device, GpuQ8Options};
 pub use hardware::{
-    AutoConfiguredProfile, HardwareProfile, LayerResidency, LayerTierAssignment,
-    ModelExecutionMode, QualityTier, StorageKind, StorageProfile, TierPlan, TierPlanner,
+    AutoConfiguredProfile, DeviceTuneCandidate, DeviceTunePlan, DeviceTuneRequest,
+    HardwareProfile, LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier,
+    StorageKind, StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
 pub use sampler::{GenParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS};
 pub use server::{

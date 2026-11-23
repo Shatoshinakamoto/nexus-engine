@@ -173,6 +173,24 @@
       <div class="grid">
         <section class="card wide">
           <h2>Chat</h2>
+          <div id="quickAutoBar" class="quick-auto-bar">
+            <label for="quickAutoMode" class="meta">Mode</label>
+            <select id="quickAutoMode">
+              <option value="standard_proxy">1: Standard Proxy</option>
+              <option value="native_nexus" selected>2: Native .nexus</option>
+              <option value="mamba_hybrid">3: Mamba / SSM</option>
+              <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+            </select>
+            <label for="quickAutoTier" class="meta">Tier</label>
+            <select id="quickAutoTier">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="ultra">Ultra</option>
+            </select>
+            <button id="quickAutoApplyBtn" class="btn small primary" type="button">Auto-Run &amp; Sync</button>
+            <span id="quickAutoStatus" class="meta mono">native_nexus · MEDIUM</span>
+          </div>
           <label for="chatInput" class="sr">Message</label>
           <textarea id="chatInput" rows="4" placeholder="Ask the proxied model..."></textarea>
           <div class="row">
@@ -291,11 +309,22 @@
             <input id="cfgAirlockThreshold" class="num-sm" type="number" min="50" max="8192" value="250" />
             <label for="cfgTopKTools" class="meta">Top-K Tools</label>
             <input id="cfgTopKTools" class="num-xs" type="number" min="1" max="50" value="5" />
+            <label for="cfgWmWords" class="meta">WM Words</label>
+            <input id="cfgWmWords" class="num-sm" type="number" min="100" max="4096" value="450" />
+            <label for="cfgEpisodicBudget" class="meta">Episodic (tok)</label>
+            <input id="cfgEpisodicBudget" class="num-sm" type="number" min="32" max="8192" value="256" />
+            <label for="cfgCacheTtl" class="meta">Cache TTL (ms)</label>
+            <input id="cfgCacheTtl" class="num-sm" type="number" min="0" max="86400000" value="300000" />
+            <label class="field row">
+              <input id="cfgFailureGuard" type="checkbox" checked />
+              <span>Failure Loop Guard</span>
+            </label>
             <label class="field row">
               <input id="cfgVisionDedup" type="checkbox" checked />
               <span>Vision Dedup</span>
             </label>
             <button id="cfgApplyLiveBtn" class="btn small" type="button">Push Live /nexus/config</button>
+            <button id="cfgResetLiveBtn" class="btn small" type="button">Reset /nexus/config</button>
           </div>
           <pre id="autoConfigOut" class="out">—</pre>
         </section>

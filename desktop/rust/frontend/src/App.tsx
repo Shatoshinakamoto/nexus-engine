@@ -85,6 +85,8 @@ function computeTauriAutoProfile(opts: {
       token_budget: ms.budget,
       airlock_threshold: ms.airlock,
       top_k_tools: ms.topK,
+      working_memory_max_words: opts.tier === 'low' ? 280 : opts.tier === 'medium' ? 450 : opts.tier === 'high' ? 900 : 1400,
+      episodic_recall_budget_tokens: opts.tier === 'low' ? 128 : opts.tier === 'medium' ? 256 : opts.tier === 'high' ? 512 : 768,
       vision_dedup_enabled: true,
     },
   };
@@ -208,6 +210,9 @@ export default function App() {
   const [cfgTokenBudget, setCfgTokenBudget] = useState(2048);
   const [cfgAirlockThreshold, setCfgAirlockThreshold] = useState(250);
   const [cfgTopKTools, setCfgTopKTools] = useState(5);
+  const [cfgWmWords, setCfgWmWords] = useState(450);
+  const [cfgEpisodicBudget, setCfgEpisodicBudget] = useState(256);
+  const [cfgFailureGuard, setCfgFailureGuard] = useState(true);
   const [cfgVisionDedup, setCfgVisionDedup] = useState(true);
   const [fitModelB, setFitModelB] = useState(600);
   const [fitSliceB, setFitSliceB] = useState(1.0);
@@ -322,6 +327,8 @@ export default function App() {
     setCfgTokenBudget(s.token_budget);
     setCfgAirlockThreshold(s.airlock_threshold);
     setCfgTopKTools(s.top_k_tools);
+    setCfgWmWords(s.working_memory_max_words);
+    setCfgEpisodicBudget(s.episodic_recall_budget_tokens);
     setCfgVisionDedup(s.vision_dedup_enabled);
     setAutoConfigOut(JSON.stringify(autoProfile, null, 2));
   };
@@ -384,6 +391,59 @@ export default function App() {
       </nav>
 
       {error && <p className="error">{error}</p>}
+
+      {tab !== 'docs' && (
+        <section className="card" style={{ marginBottom: '0.75rem', padding: '0.6rem 0.9rem' }}>
+          <div className="row wrap" style={{ gap: '0.5rem', alignItems: 'center' }}>
+            <label className="meta">
+              Mode{' '}
+              <select value={autoMode} onChange={(e) => setAutoMode(e.target.value as ModelExecMode)}>
+                <option value="standard_proxy">1: Standard Proxy</option>
+                <option value="native_nexus">2: Native .nexus</option>
+                <option value="mamba_hybrid">3: Mamba / SSM</option>
+                <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+              </select>
+            </label>
+            {(['low', 'medium', 'high', 'ultra'] as AutoTier[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={autoTier === t ? 'btn primary small' : 'btn small'}
+                onClick={() => {
+                  setAutoTier(t);
+                  const nextProf = computeTauriAutoProfile({
+                    mode: autoMode,
+                    tier: t,
+                    ramGb: fitHostGb,
+                    storageKind: autoStorage,
+                    cpuCores: autoCpuCores,
+                    hasGpu: autoGpu,
+                  });
+                  const s = nextProf.determined_settings;
+                  setFitModelB(s.model_b);
+                  setFitSliceB(s.slice_size_b);
+                  setFitConcurrencyM(s.concurrency_m);
+                  setCfgTokenBudget(s.token_budget);
+                  setCfgAirlockThreshold(s.airlock_threshold);
+                  setCfgTopKTools(s.top_k_tools);
+                  setCfgWmWords(s.working_memory_max_words);
+                  setCfgEpisodicBudget(s.episodic_recall_budget_tokens);
+                  setCfgVisionDedup(s.vision_dedup_enabled);
+                  setAutoConfigOut(JSON.stringify(nextProf, null, 2));
+                }}
+              >
+                {t.toUpperCase()}
+              </button>
+            ))}
+            <button type="button" className="btn small" onClick={applyAutoProfile}>
+              Sync &amp; Apply
+            </button>
+            <span className="meta mono">
+              {autoProfile.determined_settings.quantization} · ctx={autoProfile.determined_settings.context_length} · {autoProfile.determined_settings.worker_threads}T · {autoProfile.hardware_inputs.storage_kind.toUpperCase()}
+            </span>
+          </div>
+        </section>
+      )}
 
       <main className="view">
         {tab === 'overview' && (
@@ -758,6 +818,16 @@ export default function App() {
                   Top-K <input type="number" value={cfgTopKTools} onChange={(e) => setCfgTopKTools(Number(e.target.value) || 5)} style={{ width: '64px' }} />
                 </label>
                 <label>
+                  WM Words <input type="number" value={cfgWmWords} onChange={(e) => setCfgWmWords(Number(e.target.value) || 450)} style={{ width: '76px' }} />
+                </label>
+                <label>
+                  Episodic (tok) <input type="number" value={cfgEpisodicBudget} onChange={(e) => setCfgEpisodicBudget(Number(e.target.value) || 256)} style={{ width: '76px' }} />
+                </label>
+                <label>
+                  <input type="checkbox" checked={cfgFailureGuard} onChange={(e) => setCfgFailureGuard(e.target.checked)} />
+                  Failure Guard
+                </label>
+                <label>
                   <input type="checkbox" checked={cfgVisionDedup} onChange={(e) => setCfgVisionDedup(e.target.checked)} />
                   Vision Dedup
                 </label>
@@ -771,13 +841,36 @@ export default function App() {
                         token_budget: cfgTokenBudget,
                         airlock_threshold: cfgAirlockThreshold,
                         top_k_tools: cfgTopKTools,
+                        working_memory_max_words: cfgWmWords,
+                        episodic_recall_budget_tokens: cfgEpisodicBudget,
+                        failure_loop_guard: cfgFailureGuard,
                         vision_dedup_enabled: cfgVisionDedup,
+                        active_model_mode: autoMode,
+                        quality_tier: autoTier,
                       },
                       setAutoConfigOut
                     ).catch((e) => setError(String(e)))
                   }
                 >
                   Push /nexus/config
+                </button>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => {
+                    setAutoMode('native_nexus');
+                    setAutoTier('medium');
+                    setCfgTokenBudget(2048);
+                    setCfgAirlockThreshold(250);
+                    setCfgTopKTools(5);
+                    setCfgWmWords(450);
+                    setCfgEpisodicBudget(256);
+                    setCfgFailureGuard(true);
+                    setCfgVisionDedup(true);
+                    void invokeProxyAction('configReset', {}, setAutoConfigOut).catch((e) => setError(String(e)));
+                  }}
+                >
+                  Reset /nexus/config
                 </button>
               </div>
               <pre className="out">{autoConfigOut || JSON.stringify(autoProfile, null, 2)}</pre>

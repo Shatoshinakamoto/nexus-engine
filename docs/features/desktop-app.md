@@ -8,9 +8,9 @@ sections and speak the same `nexus-proxy` contract.
 
 | Item | Value |
 | --- | --- |
-| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`, Universal `4-Mode × Low–Ultra` Auto-Configurator + live `/nexus/config` tuning, `5` selectable themes, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
-| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. Universal `Low–Ultra` Auto-Run Bars across modes, `4×4` Hardware Auto-Configurator Matrix w/ RAM/Storage/GPU/CPU telemetry, `6` themes + `5` accents + UI scale, full Developer Control Plane live-synced with `/nexus/config` & `/v1/nexus/runtime/config`, Configurable Domain Safeguards, Dual-Mode Wiki/Tutorials & API Playground `v2.4.0`) · `32/32` tests (`src-tauri` headless `2/2`) |
-| Port target | `desktop/rust` — Tauri 2, pure-Rust backend (`12/12` headless tests, incl. `configGet`/`configPost`) + React 18 / TS frontend (with `5` themes and Universal `4-Mode × Low–Ultra` Auto-Configurator) |
+| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`, Chat Quick Auto-Run Bar & Universal `4-Mode × Low–Ultra` Auto-Configurator + live `/nexus/config` tuning & `configReset`, `5` selectable themes, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
+| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. Persistent Sidebar Mode Ribbon, 5-Stage Pipeline Flow SVG, Universal `Low–Ultra` Auto-Run Bars across modes, N9/M9 Analytic Roofline Device Tuner & Context Scaling SVG, `4×4` Hardware Auto-Configurator Matrix, `6` themes + `5` accents + UI scale, full Developer Control Plane live-synced with `/nexus/config` & `/v1/nexus/runtime/config` + `reset` + Live Config Diff, Configurable Domain Safeguards, Dual-Mode Wiki/Tutorials (`12` topics / `8` tutorials) & API Playground `v2.5.0`) · `32/32` tests (`src-tauri` headless `2/2`) |
+| Port target | `desktop/rust` — Tauri 2, pure-Rust backend (`12/12` headless tests, incl. `configGet`, `configPost`, `configReset`) + React 18 / TS frontend (`5` themes, persistent Quick 4-Mode × Low–Ultra Auto-Run Strip, live proxy tuning + `/nexus/config` reset) |
 | Electron tests | `npm --prefix desktop/electron test` → **81** `node:test` cases, no display |
 | Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
 | Milestones | Electron shell (`81/81`) + Studio 8-tab Control Plane (`32/32`, `src-tauri` `2/2`) + `desktop/rust` headless modules (`12/12`) implemented and tested; Vite frontend bundle install, `--features native-webview` Tauri GUI build, packaged installers, & real-display GTK/macOS launch remain environment-dependent |
@@ -19,23 +19,24 @@ sections and speak the same `nexus-proxy` contract.
 
 ## Screenshots
 
-Captured from live headless Chromium (`1440×900`, zero console or network errors) connected to compiled `nexus-proxy --mock-ollama`, `nexus-runtime serve` with `.nexus` models, `packages/nexus-desktop`, and `desktop/electron` `preview.html`:
+Captured from live headless Chromium (`1440×900`, zero console errors) connected to compiled `nexus-proxy --mock-ollama`, `nexus-runtime serve`, `packages/nexus-desktop`, and `desktop/electron` `preview.html`:
 
 ### NexusEngineLLM Desktop Studio (`packages/nexus-desktop`)
 
 | View | Capture | Highlights Observed |
 |---|---|---|
-| Chat Studio, Low–Ultra Bar & X-Ray | ![Chat Studio and X-Ray](../screenshots/studio_01_chat_xray.png) | Universal 4-Mode × `Low–Ultra` Bar (`HIGH`), live SSE turn, Sparkline/Envelope SVGs & 6-section X-Ray |
-| Models & `.nexus` Converter | ![Models and Converter](../screenshots/studio_02_models_converter.png) | Discovered `mixtral-moe` & `qwen-demo-ternary` `.nexus` models, Auto-Policy Strip & Track 2 converter |
+| Chat Studio, Mode Ribbon, Pipeline Flow & X-Ray | ![Chat Studio and X-Ray](../screenshots/studio_01_chat_xray.png) | Persistent Sidebar Mode Ribbon, Universal 4-Mode × `Low–Ultra` Bar (`HIGH`), live SSE turn, 5-Stage Pipeline Flow SVG & 6-section X-Ray |
+| Models & `.nexus` Converter | ![Models and Converter](../screenshots/studio_02_models_converter.png) | Universal Auto-Run strip (`ternary-hybrid · Group 64`), live `Runtime: ON`, Track 2 `.nexus` v1 converter & Ollama/HF/SSM helpers |
 | MCP Toolkit & Data Airlock | ![MCP Toolkit and Airlock](../screenshots/studio_03_mcp_airlock.png) | Airlock concept-map ingestion (`studio:sample_log`), tool sandbox & task graph |
-| Hardware, Storage/GPU & 4×4 Matrix | ![Hardware and Benchmarks](../screenshots/studio_04_benchmarks.png) | 6-Card CPU/SIMD/RAM/Storage/GPU Grid + 16-cell `4-Mode × Low–Ultra` Auto-Configurator Matrix & SVG charts |
+| Hardware, Storage/GPU & 4×4 Matrix | ![Hardware and Benchmarks](../screenshots/studio_04_benchmarks.png) | CPU/SIMD/RAM/Storage/GPU Grid + 16-cell `4-Mode × Low–Ultra` Auto-Configurator Matrix |
+| N9 / M9 "Tune for My Device" Preflight | ![Device Tuner and Scaling](../screenshots/studio_04b_device_tuner_scaling.png) | Honest `NOT_FEASIBLE_ON_THIS_PROFILE` verdict for `600B @ 100 tok/s`, estimated swarm node count & SVG analytic roofline chart |
 | Fourth Mode `5.00T` Swarm & Heatmap | ![Fourth Mode 5.00T Swarm](../screenshots/studio_05a_fourth_mode_swarm.png) | Grown `5.00T` scale, Shared-Trunk vs Naive RAM SVG Gauge (`734.6 MiB`), 20% Cortical Heatmap & `nxcert_` receipt |
 | Configurable Safeguards (Profiles) | ![Configurable Safeguards](../screenshots/studio_05b_safeguards.png) | `authorized_pentest_lab` preset, plain-English descriptions, ON/OFF examples & scopes |
 | Safeguards Core & Audit Receipt | ![Safeguards Dry-Run Evaluation](../screenshots/studio_05c_safeguards_eval.png) | Locked Immutable Core (`configurable: false`) + live `nxguard_` policy receipt |
-| Dual-Mode Wiki & Tutorials | ![Dual-Mode Wiki and Tutorials](../screenshots/studio_06_wiki_tutorials.png) | Offline Plain-English / In-Depth toggleable concepts (`11` topics incl. Auto-Tuner & Safeguards) + `7` tutorials |
-| Developer API Docs Playground | ![Developer API Docs](../screenshots/studio_07_api_docs.png) | Filterable `v2.4.0` contract catalog executing `HTTP 200` against loopback runtime |
+| Dual-Mode Wiki & Tutorials | ![Dual-Mode Wiki and Tutorials](../screenshots/studio_06_wiki_tutorials.png) | Offline Plain-English / In-Depth toggleable concepts (`12` topics incl. N9/M9 Device Tuner & Safeguards) + `8` tutorials |
+| Developer API Docs Playground | ![Developer API Docs](../screenshots/studio_07_api_docs.png) | Filterable `v2.5.0` contract catalog executing `HTTP 200` against loopback runtime |
 | Settings, Themes & Auto-Configurator | ![Settings and Control](../screenshots/studio_08_settings_control.png) | `6` Themes, `5` Accents, UI Scale, Universal `4-Mode × Low–Ultra` Auto-Tuner & Preflight Advisor |
-| Dev Control Plane (`Midnight Slate`) | ![Developer Control Plane Midnight Theme](../screenshots/studio_08b_dev_control_midnight.png) | Live `proxy: live synced` / `runtime: live synced` developer dials, SQLite SVG chart & diagnostics |
+| Dev Control Plane (`Midnight Slate`) & Config Diff | ![Developer Control Plane Midnight Theme](../screenshots/studio_08b_dev_control_midnight.png) | Live `proxy: live synced` / `runtime: live synced` dials, `Reset Backend Defaults`, and Live vs. Auto-Preset Config Diff |
 
 ### NEXUS Command Center (`desktop/electron`)
 
@@ -43,8 +44,9 @@ Captured from live headless Chromium (`1440×900`, zero console or network error
 |---|---|
 | Overview (`/health`, state summary, proxy logs) | ![Electron Overview](../screenshots/electron_01_overview.png) |
 | Swarm Graph Topology Editor (`16 GB`, `kv q8`) | ![Electron Swarm Graph](../screenshots/electron_02_graph.png) |
+| Chat — Persistent Quick `4-Mode × Low–Ultra` Auto-Run Bar | ![Electron Chat Quick Auto-Run](../screenshots/electron_02b_chat_quick_auto.png) |
 | Offline Dual-Mode Wiki & API Reference | ![Electron Wiki and API Docs](../screenshots/electron_03_docs.png) |
-| Settings — `Emerald Matrix` Theme, `4-Mode × Low–Ultra` Auto-Tuner & `/nexus/config` | ![Electron Settings and Auto-Configurator](../screenshots/electron_04_settings_auto.png) |
+| Settings — `Emerald Matrix`, Auto-Tuner & `/nexus/config` Reset | ![Electron Settings and Auto-Configurator](../screenshots/electron_04_settings_auto.png) |
 
 ---
 
@@ -157,30 +159,34 @@ Guarantees enforced in code and covered by tests:
 | --- | --- | --- |
 | `proxy-client.test.js` | 8 | defaults, loopback refusal, endpoints & `invokeWithHeaders` isolation, error mapping, timeout |
 | `supervisor.test.js` | 8 | backoff, spawn args, loopback `healthUrl`, readiness timeouts, ring buffer, secret scrubbing, restart-then-fail |
-| `ipc-guard.test.js` | 4 | channel/action allow-lists (incl. `configGet`, `configPost`), payload type and size limits |
+| `ipc-guard.test.js` | 4 | channel/action allow-lists (incl. `configGet`, `configPost`, `configReset`), payload type and size limits |
 | `main-wiring.test.js` | 2 | window/CSP/IPC wiring against a stubbed `electron`, preload surface |
 | `model-registry.test.js` | 8 | classification, `-A3B`/`-A2.7B` MoE tagging, symlink skipping, missing roots, totals |
 | `catalog.test.js` | 8 | source statuses, URL building, host allow-list, `.nxm`/`nexus-gguf` classification, plans |
 | `graph.test.js` | 14 | defaults, clamping, edge rules, cycles, `unlinkNode`, validation, round-trip |
 | `graph-session.test.js` | 5 | op dispatch, error non-destructiveness, persistence, corrupt file |
-| `renderer.test.js` (+ Auto-Tuner/Themes/Docs) | 24 (81 total suite) | id/HTML/preview parity, tabs, scan, filter, search, plan, board, ops, multi-turn Chat + `#generateBtn`, Overview `memories`/`failures`/`ps`/`v1/models`, offline Wiki/Tutorials/API Docs (`v2.4` incl. Configurable Safeguards & Auto-Tuner), Universal `4-Mode × Low–Ultra` Auto-Configurator + `configPost`, `5` themes, Fit Calculator, Safe Diagnostics Copy, `Ctrl+K` tab cycler |
+| `renderer.test.js` (+ Auto-Tuner/Themes/Docs) | 24 (81 total suite) | id/HTML/preview parity, tabs, scan, filter, search, plan, board, ops, multi-turn Chat + `#generateBtn` + `#quickAutoBar`, Overview `memories`/`failures`/`ps`/`v1/models`, offline Wiki/Tutorials/API Docs (incl. Configurable Safeguards & Auto-Tuner), Universal `4-Mode × Low–Ultra` Auto-Configurator + `configPost` + `configReset`, `5` themes, Fit Calculator, Safe Diagnostics Copy, `Ctrl+K` tab cycler |
 
 ## 7. F-27 — Parallel Studio/Tauri desktop surface
 
 `packages/nexus-desktop` is the parallel loopback Studio implementation in the
-integrated tree (`8` interactive views). It provides Chat/Vision + Context Packer X-Ray
-(with Per-Turn Sparkline, Hardware Envelope, and 6-Section Budget SVG visualizations),
-Model Library/Converter (incl. `.nxm` v2 discovery), Graphical MCP Toolkit/Airlock/Task Graph,
-Hardware/Benchmarks (with Storage/Media, GPU/WGPU, and CPU SIMD telemetry plus a 16-cell
-`4-Mode × Low–Ultra` Hardware Auto-Configurator Matrix), live Fourth Mode & 5.00T Swarm sweeps
+integrated tree (`8` interactive views). It provides a persistent Sidebar Active
+Mode Ribbon, Chat/Vision + Context Packer X-Ray (with Per-Turn Sparkline,
+Hardware Envelope, 5-Stage NEXUS Pipeline Flow SVG, and 6-Section Budget SVG
+visualizations), Model Library/Converter (incl. `.nxm` v2 discovery), Graphical
+MCP Toolkit/Airlock/Task Graph, Hardware/Benchmarks (with Storage/Media, GPU/WGPU,
+and CPU SIMD telemetry, Context Memory Scaling SVG comparison, a 16-cell
+`4-Mode × Low–Ultra` Hardware Auto-Configurator Matrix, and N9/M9 Analytic
+Roofline "Tune for My Device" preflight), live Fourth Mode & 5.00T Swarm sweeps
 (`/v1/nexus/sweeps/step`, Shared-Trunk vs Naive RAM SVG gauge) plus Configurable Domain Safeguards
 Console (`/v1/nexus/safeguards*` with `summary`/`description`/ON-OFF examples, presets incl.
 Authorized Pentest Lab Mode, scope allow-lists & locked sandbox core), Dual-Mode Wiki & Tutorials
-(`11` topics, `7` tutorials), Developer API Docs (`10` families, `v2.4.0`), and Day-One
+(`12` topics, `8` tutorials), Developer API Docs (`10` families, `v2.5.0`), and Day-One
 `Settings & Control` (Universal `Low–Ultra` Auto-Configurator across all 4 model modes,
 `6` themes + `5` accent swatches + UI Scale `90%/100%/110%`, full live Developer Control Plane
-syncing `GET/POST /nexus/config`, `GET/POST /v1/nexus/runtime/config`, and `POST /v1/nexus/auto-configure`,
-hardware presets, Preflight Advisor, Daemon Supervisor, SQLite WAL Pruner & SVG storage chart,
+syncing `GET/POST/reset` across `/nexus/config*`, `/v1/nexus/runtime/config*`,
+`/v1/nexus/auto-configure`, and Live Config Diff table, hardware presets, Preflight Advisor,
+Daemon Supervisor, SQLite WAL Pruner & SVG storage chart,
 Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette) through a local web server (`32/32` unit/HTTP tests).
 Its `src-tauri/` crate uses an optional `native-webview` Cargo feature (`--features native-webview`)
 so headless builds pass `cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` (`2/2`)
@@ -222,39 +228,32 @@ demonstration remains separate and is not a performance measurement. This live
 view is not the adaptive tuner below and is not yet in the separate Electron
 shell.
 
-## 8. Planned — “Tune for my device” workflow (N9 / M9)
+## 8. “Tune for my device” workflow (N9 / M9 — Analytic Preflight Implemented; Empirical Multi-Round Calibration Remaining)
 
-The desktop app is intended to let a user set a generation target such as 100
-output tokens/second for a selected model, including models ranging from 1B to
-600B parameters, then empirically find the best supported configuration for the
-user's actual hardware. This is a future workflow, **not a current capability**.
+The desktop Studio now includes the **N9 / M9 Analytic Roofline Feasibility Preflight**
+(`POST /v1/nexus/tune-for-device` via `crates/nexus-runtime/src/hardware.rs` and
+`POST /api/desktop/tune-for-device` in Studio). Given target parameters (`modelSizeB`,
+`targetTps`, `minContextTokens`, optional `preferredMode` and `maxRamBudgetMb`),
+it evaluates all `4 Model Modes × 4 Low–Ultra Tiers`, computes theoretical optimistic
+memory/storage bandwidth bounds, flags bottlenecks (`storage_streaming_bandwidth`,
+`ram_budget_exceeded`, etc.), explicitly returns `NOT_FEASIBLE_ON_THIS_PROFILE` with
+estimated swarm node count when single-host limits cannot meet a request (such as
+`600B @ 100 tok/s`), and requires explicit user action to apply any winning candidate.
 
-The tuner will collect an opt-in local hardware profile, inspect model topology
-and quantization, ask for context length / quality tolerance / memory and latency
-limits, and run progressively more expensive benchmark rounds. Candidate settings
-will be restricted to working runtime features (quantization, KV cache, context,
-batch, thread count, GPU offload; later MoE expert routing and cluster placement).
-It will report repeated measured tok/s and variance alongside quality, TTFT,
-resource use, model/runtime hashes and configuration details, then require an
-explicit user action before applying a recommendation.
-
-A target-rate request is an objective, not a guarantee: the app must identify
-resource or architecture bottlenecks and return “not feasible on this device”
-when trials cannot meet the target within the user's quality/resource budget. A
-600B / 100 tok/s request is an important infeasibility test case, not a claim that
-ordinary hardware can achieve it. Estimates must be labelled separately from
-measured trials; benchmarks are local by default, opt-in, cancellable and
-resource-aware. Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadmap/NXLLM-ROADMAP.md)
-§6, N9.
+**Honest distinction**: this preflight reports **analytic upper bounds** (`analytic_optimistic_tps_bound`)
+clearly labeled as estimates; automated multi-round empirical live model trials
+measuring real tok/s variance and quality under user-approved workloads remain
+separate from this analytic pass (use the opt-in live benchmark runner above for
+HTTP streaming measurements). Detailed phases and exit criteria: [`NXLLM-ROADMAP.md`](../roadmap/NXLLM-ROADMAP.md) §6, N9.
 
 ## 9. Verification status (honest)
 
 | Verify Check | Status |
 | --- | --- |
-| Electron logic + renderer tests | ✅ 81/81 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, Universal `4-Mode × Low–Ultra` Auto-Tuner + `configPost`, `5` themes, Overview `memories`/`failures`/`ps`/`v1/models`, Chat `#generateBtn` & `chatHistory`, `unlinkNode`, `invokeWithHeaders`, Fit Calculator `coreB`, Safe Diagnostics Copy, `Ctrl+K`) |
-| Studio Web UI + HTTP integration tests | ✅ 32/32 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Storage/GPU/CPU hardware detection, 16-cell `4-Mode × Low–Ultra` Matrix, `/api/desktop/auto-configure` + `/api/desktop/backend-config` live proxy/runtime sync, `6` themes / `5` accents / UI scale, CSRF guards, `//` SSRF collapse, sandbox env flags, daemon `/logs/clear`, `modelsDir` reset, Tab `08`, WAL Prune, X-Ray, `Ctrl+K`, API Catalog `v2.4.0`) |
+| Electron logic + renderer tests | ✅ 81/81 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, `#quickAutoBar` + Universal `4-Mode × Low–Ultra` Auto-Tuner + `configPost` + `configReset`, `5` themes, Overview `memories`/`failures`/`ps`/`v1/models`, Chat `#generateBtn` & `chatHistory`, `unlinkNode`, `invokeWithHeaders`, Fit Calculator `coreB`, Safe Diagnostics Copy, `Ctrl+K`) |
+| Studio Web UI + HTTP integration tests | ✅ 32/32 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Storage/GPU/CPU hardware detection, N9/M9 `/api/desktop/tune-for-device`, 16-cell `4-Mode × Low–Ultra` Matrix, `/api/desktop/auto-configure` + `/api/desktop/backend-config{,/reset}` live proxy/runtime sync, `6` themes / `5` accents / UI scale, CSRF guards, `//` SSRF collapse, sandbox env flags, daemon `/logs/clear`, `modelsDir` reset, Tab `08`, WAL Prune, X-Ray, `Ctrl+K`, API Catalog `v2.5.0`) |
 | Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with synced mock bridge |
-| `src-tauri` & `desktop/rust` headless crates | ✅ `12/12` `desktop/rust` unit tests (`models`, `catalog`, `graph`, `proxy_client` incl. `configPost`, `lib`) + `2/2` `src-tauri` headless tests pass locally without GTK (`desktop/rust/frontend` TS/React UI written w/ `5` themes & Universal `Low–Ultra` Auto-Tuner; esbuild bundle verified; `--features native-webview` requires `webkit2gtk-4.1`) |
+| `src-tauri` & `desktop/rust` headless crates | ✅ `12/12` `desktop/rust` unit tests (`models`, `catalog`, `graph`, `proxy_client` incl. `configPost`/`configReset`, `lib`) + `2/2` `src-tauri` headless tests pass locally without GTK (`desktop/rust/frontend` TS/React UI written w/ `5` themes, persistent Quick Auto-Run Strip & `/nexus/config` reset; esbuild bundle verified; `--features native-webview` requires `webkit2gtk-4.1`) |
 | Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
 | Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co |
@@ -285,8 +284,9 @@ optional catalog requires network access to its allow-listed service.
 
 ## Limitations
 
-Packaging and real-window verification are separate from headless tests; the
-Tauri implementation and automatic device tuning remain incomplete.
+Packaging, GTK/macOS real-window verification, full Vite bundle install for
+`desktop/rust/frontend`, and automated multi-round empirical live-model calibration
+for N9/M9 remain separate from headless verification and analytic roofline preflight.
 
 ## Troubleshooting
 

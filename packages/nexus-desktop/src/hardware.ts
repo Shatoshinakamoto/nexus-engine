@@ -21,6 +21,9 @@ import { execFileSync } from 'node:child_process';
 import type {
   AutoConfiguredModeProfile,
   CpuCapabilitySummary,
+  DeviceTuneCandidate,
+  DeviceTunePlan,
+  DeviceTuneRequest,
   GpuCapabilitySummary,
   HardwareProfile,
   HardwareTierRecommendation,
@@ -426,6 +429,7 @@ export function computeAutoConfiguredProfile(
   const airlockThreshold = tier === 'low' ? 160 : tier === 'medium' ? 250 : tier === 'high' ? 400 : 650;
   const topKTools = tier === 'low' ? 3 : tier === 'medium' ? 5 : tier === 'high' ? 8 : 12;
   const workingMemoryMaxWords = tier === 'low' ? 280 : tier === 'medium' ? 450 : tier === 'high' ? 900 : 1400;
+  const episodicRecallBudgetTokens = tier === 'low' ? 128 : tier === 'medium' ? 256 : tier === 'high' ? 512 : 768;
   const semanticCacheEnabled = tier !== 'ultra';
   const semanticCacheThreshold = tier === 'low' ? 0.85 : 0.9;
   const visionDedupEnabled = true;
@@ -490,6 +494,7 @@ export function computeAutoConfiguredProfile(
     airlockThreshold,
     topKTools,
     workingMemoryMaxWords,
+    episodicRecallBudgetTokens,
     semanticCacheEnabled,
     semanticCacheThreshold,
     visionDedupEnabled,
@@ -526,6 +531,179 @@ export function computeAllModesAutoMatrix(
     }
   }
   return matrix;
+}
+
+/**
+ * Evaluates all 16 `(modelMode, qualityTier)` candidates against physical host RAM,
+ * storage streaming throughput, CPU SIMD, and GPU capability using an honest
+ * analytic roofline model (`N9 / M9`).
+ */
+export function evaluateDeviceTune(
+  hardware: HardwareProfile,
+  req: DeviceTuneRequest
+): DeviceTunePlan {
+  const modelSizeB = Number.isFinite(req.modelSizeB) && req.modelSizeB > 0 ? req.modelSizeB : 7;
+  const targetTps = Number.isFinite(req.targetTps) && req.targetTps > 0 ? req.targetTps : 10;
+  const minContextTokens = Math.min(1_048_576, Math.max(256, Math.round(req.minContextTokens ?? 4096)));
+  const freeRamMb = Math.max(256, Math.floor(hardware.freeMemoryBytes / BYTES_PER_MB));
+  const ramCapMb =
+    typeof req.maxRamBudgetMb === 'number' && Number.isFinite(req.maxRamBudgetMb) && req.maxRamBudgetMb >= 256
+      ? Math.round(req.maxRamBudgetMb)
+      : freeRamMb;
+
+  const cores = Math.max(1, hardware.cpuCores);
+  const simd = hardware.cpuCapabilities.simdSupport;
+  const dramBwMbS =
+    simd.includes('AVX') || simd.includes('NEON')
+      ? Math.min(110_000, 36_000 + Math.min(cores, 16) * 3_500)
+      : 22_000;
+  const gpuBwMbS = hardware.gpu.wgpuAvailable ? 160_000 : dramBwMbS;
+  const storageBwMbS = Math.max(50, hardware.storage.estimatedReadMbS || 400);
+
+  const modes: ModelExecutionMode[] = ['standard_proxy', 'native_nexus', 'mamba_hybrid', 'fourth_mode'];
+  const tiers: QualityTier[] = ['low', 'medium', 'high', 'ultra'];
+  const candidates: DeviceTuneCandidate[] = [];
+
+  for (const mode of modes) {
+    for (const tier of tiers) {
+      const profile = computeAutoConfiguredProfile(hardware, mode, tier, modelSizeB);
+      const effectiveCtx = Math.max(profile.contextTokens, minContextTokens);
+      profile.contextTokens = effectiveCtx;
+
+      const bytesPerParam =
+        profile.quantPolicy === 'ternary-all'
+          ? 0.21
+          : profile.quantPolicy === 'ternary-hybrid'
+          ? 0.22
+          : profile.quantPolicy === 'q4_0'
+          ? 0.56
+          : profile.quantPolicy === 'q8_0'
+          ? 1.06
+          : 2.0;
+      const fullModelWeightMb = (modelSizeB * 1_000_000_000 * bytesPerParam) / BYTES_PER_MB;
+      const kvMbPerTok =
+        mode === 'mamba_hybrid'
+          ? 0.002
+          : profile.kvCacheDtype === 'q4_0'
+          ? 0.03
+          : profile.kvCacheDtype === 'q8_0'
+          ? 0.05
+          : 0.09;
+      const contextKvMb = effectiveCtx * kvMbPerTok;
+
+      const activeWindowMb =
+        mode === 'fourth_mode'
+          ? (Math.min(
+              modelSizeB,
+              profile.fourthModeCoreTrunkB + profile.fourthModeSliceB * profile.fourthModeConcurrencyM
+            ) *
+              1_000_000_000 *
+              0.21) /
+            BYTES_PER_MB
+          : fullModelWeightMb;
+
+      const requiredResidentMb = activeWindowMb + contextKvMb;
+      const fitsRamBudget = requiredResidentMb <= ramCapMb;
+      const fullModelFitsRam = fullModelWeightMb + contextKvMb <= ramCapMb;
+
+      const offloadFrac = profile.gpuOffloadPct / 100;
+      const inRamBwMbS = dramBwMbS * (1 - offloadFrac) + gpuBwMbS * offloadFrac;
+      const sparsityFactor = profile.zeroSkippingEnabled ? 0.72 : 1.0;
+      const effectiveWeightTrafficMb = fullModelFitsRam
+        ? Math.max(16, fullModelWeightMb * sparsityFactor + contextKvMb * 0.08)
+        : Math.max(32, fullModelWeightMb * sparsityFactor);
+
+      const effectiveBwMbS = fullModelFitsRam
+        ? inRamBwMbS * Math.max(0.45, Math.sqrt(profile.numThreads / cores))
+        : storageBwMbS;
+      const specBoost = profile.speculativeDecoding ? 1.35 : 1.0;
+      const analyticOptimisticTpsBound = Number(
+        ((effectiveBwMbS / effectiveWeightTrafficMb) * specBoost).toFixed(2)
+      );
+
+      const bottlenecks: string[] = [];
+      if (!fitsRamBudget) {
+        bottlenecks.push(
+          `Active working set (~${Math.round(requiredResidentMb)} MiB) exceeds host budget (${ramCapMb} MiB)`
+        );
+      } else if (!fullModelFitsRam) {
+        bottlenecks.push(
+          `Full ${modelSizeB.toFixed(1)}B weights (~${Math.round(fullModelWeightMb)} MiB) exceed RAM budget (${ramCapMb} MiB); streamed via ${hardware.storage.storageType} @ ~${storageBwMbS} MB/s`
+        );
+      }
+      if (analyticOptimisticTpsBound < targetTps) {
+        bottlenecks.push(
+          `Optimistic roofline ${analyticOptimisticTpsBound.toFixed(2)} tok/s < target ${targetTps.toFixed(2)} tok/s`
+        );
+      }
+
+      const feasible = fitsRamBudget && analyticOptimisticTpsBound >= targetTps;
+      let score = Math.min(2, analyticOptimisticTpsBound / targetTps) * 50;
+      if (fitsRamBudget) score += 30;
+      if (fullModelFitsRam) score += 10;
+      if (req.preferredMode === mode) score += 10;
+      if (mode === 'mamba_hybrid' && minContextTokens >= 16384) score += 6;
+
+      candidates.push({
+        mode,
+        tier,
+        feasible,
+        fits_ram_budget: fitsRamBudget,
+        full_model_fits_ram: fullModelFitsRam,
+        context_tokens: profile.contextTokens,
+        estimated_peak_ram_mb: Number(requiredResidentMb.toFixed(1)),
+        full_model_weight_mb: Number(fullModelWeightMb.toFixed(1)),
+        analytic_optimistic_tps_bound: analyticOptimisticTpsBound,
+        limiting_factor: !fitsRamBudget
+          ? 'ram_capacity'
+          : !fullModelFitsRam
+          ? 'storage_streaming_bandwidth'
+          : analyticOptimisticTpsBound < targetTps
+          ? 'memory_bandwidth'
+          : 'within_roofline',
+        score: Number(score.toFixed(1)),
+        bottlenecks,
+        profile: profile as unknown as Record<string, unknown>,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => {
+    if (a.feasible !== b.feasible) return a.feasible ? -1 : 1;
+    if (b.score !== a.score) return b.score - a.score;
+    return b.analytic_optimistic_tps_bound - a.analytic_optimistic_tps_bound;
+  });
+
+  const best = candidates[0] ?? null;
+  const anyFeasible = candidates.some((c) => c.feasible);
+  const bottlenecks: string[] = [];
+  if (!anyFeasible) {
+    const bestTps = best ? best.analytic_optimistic_tps_bound : 0;
+    const minFullMb = candidates.reduce((m, c) => Math.min(m, c.full_model_weight_mb), Infinity);
+    bottlenecks.push(
+      `NOT_FEASIBLE_ON_THIS_PROFILE: ${modelSizeB.toFixed(1)}B @ ${targetTps.toFixed(1)} tok/s exceeds single-host limits (best analytic bound: ${bestTps.toFixed(2)} tok/s; min packed weights: ${Math.round(minFullMb)} MiB vs ${ramCapMb} MiB budget).`
+    );
+    if (minFullMb > ramCapMb) {
+      const estHosts = Math.max(2, Math.ceil(minFullMb / Math.max(512, ramCapMb)));
+      bottlenecks.push(
+        `Single-host storage streaming (${hardware.storage.storageType} ~${storageBwMbS} MB/s) bottlenecks full passes; consider ~${estHosts} swarm nodes or a smaller model.`
+      );
+    }
+  }
+
+  return {
+    verdict: anyFeasible ? 'FEASIBLE' : 'NOT_FEASIBLE_ON_THIS_PROFILE',
+    feasible: anyFeasible,
+    model_size_b: modelSizeB,
+    target_tps: targetTps,
+    min_context_tokens: minContextTokens,
+    is_theoretical_roofline: true,
+    measurement_disclaimer:
+      'Analytic hardware memory/storage roofline upper bound only — run local benchmark calibration to measure actual tok/s.',
+    recommended: best,
+    bottlenecks,
+    candidates,
+  };
 }
 
 /**

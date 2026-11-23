@@ -148,6 +148,7 @@ function createProxyClient(options = {}) {
     embed: (payload) => ['/api/embed', { method: 'POST', body: payload }],
     configGet: () => ['/nexus/config'],
     configPost: (payload) => ['/nexus/config', { method: 'POST', body: payload }],
+    configReset: (payload = {}) => ['/nexus/config/reset', { method: 'POST', body: payload }],
   };
 
   const api = {

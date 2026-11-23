@@ -8,11 +8,11 @@
 | Milestone | Status |
 |---|---|
 | M1–M4 | ✅ DONE |
-| M5 – E2E and release hardening | ✅ DONE (`234/234` E2E, `97/97` Tier 5, `220` Cargo workspace + `4` WGPU ignored; Docker/`cargo-audit` open at release tag) |
-| M6 – Native compiler, `.nexus`/`.nxm` format, runtime & Fourth Mode | ✅ DONE (`16,860/16,860` capability checklist, Configurable Domain Safeguards, `72+1+13` `nexus-runtime` tests; `N9` real-model hardware sweeps open) |
-| M7 – Middleware parity, vision and MCP bridge | ✅ DONE (`11/11` `run_gateway_proxy_integration.mjs`, `32/32` `nexus-proxy`, `17/17` `nexus-store`, `14/14` `nexus-airlock`) |
-| M8 – Studio, Electron/Rust desktop, benchmarks and docs | 🔄 IN PROGRESS (Studio `30/30` + `src-tauri` `2/2`, Electron `80/80`, `desktop/rust` `12/12`; signed installer packaging, `desktop/rust/frontend` Vite bundle & `--features native-webview` build pending) |
-| M9 – Adaptive device benchmark and target-rate tuner | ⏳ PLANNED (N9); requires runnable inference and repeated trials |
+| M5 – E2E and release hardening | ✅ DONE (`234/234` E2E, `97/97` Tier 5, `226` Cargo workspace + `4` WGPU ignored; Docker/`cargo-audit` open at release tag) |
+| M6 – Native compiler, `.nexus`/`.nxm` format, runtime & Fourth Mode | ✅ DONE (`16,860/16,860` capability checklist, Configurable Domain Safeguards, `77+1+13` `nexus-runtime` tests; `N9` empirical multi-round hardware trials open) |
+| M7 – Middleware parity, vision and MCP bridge | ✅ DONE (`11/11` `run_gateway_proxy_integration.mjs`, `33/33` `nexus-proxy`, `17/17` `nexus-store`, `14/14` `nexus-airlock`) |
+| M8 – Studio, Electron/Rust desktop, benchmarks and docs | 🔄 IN PROGRESS (Studio `32/32` v2.5.0 + `src-tauri` `2/2`, Electron `81/81`, `desktop/rust` `12/12`; signed installer packaging, `desktop/rust/frontend` Vite bundle & `--features native-webview` build pending) |
+| M9 – Adaptive device benchmark and target-rate tuner | 🔄 PARTIAL (N9 analytic roofline preflight via `/v1/nexus/tune-for-device` & Studio `NOT_FEASIBLE_ON_THIS_PROFILE` gate implemented; multi-round live-model empirical calibration open) |
 | M10 – Persistent feasibility research loop | ⏳ PLANNED (N10); revisit as algorithms, models and hardware evolve |
 
 Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compiler/runtime, middleware parity, Studio, benchmarks and documentation. Keep both desktop surfaces cleanly synchronized.
@@ -21,7 +21,7 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 
 ## Roadmap additions
 
-- N9/M9 specifies the adaptive local benchmark tuner: target tok/s, device/model profiling, bounded repeated trials, quality/resource constraints, measured recommendations and honest infeasibility reporting. It is planned, not implemented.
+- N9/M9 specifies the adaptive local benchmark tuner: target tok/s, device/model profiling, bounded repeated trials, quality/resource constraints, measured recommendations and honest infeasibility reporting. Analytic roofline preflight (`/v1/nexus/tune-for-device`, `/api/desktop/tune-for-device`, `NOT_FEASIBLE_ON_THIS_PROFILE`) is implemented; automated multi-round empirical live-model calibration remains open.
 - The 600B at 100 tok/s example is a feasibility test, not a speed commitment. Begin with supported small/medium models; only validate very large and MoE cases once runtime and hardware support exist.
 - N10/M10 keeps the long-term large-model/low-resource goal alive. Review it each major milestone/release-planning cycle, date evidence, retain failed hypotheses and refresh experiments when model, algorithm, compiler or hardware advances shift assumptions. “Not feasible today” is not “never.”
 
@@ -56,12 +56,12 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 
 ## Current verified baseline (2026-11-22)
 
-- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**220 passed, 4 WGPU hardware ignored**) + `desktop/rust` (**12/12**) + `packages/nexus-desktop/src-tauri` (**2/2**).
+- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**226 passed, 4 WGPU hardware ignored**) + `desktop/rust` (**12/12**) + `packages/nexus-desktop/src-tauri` (**2/2**).
 - **MCP Gateway & Rust Bridge (`tests/security/run_gateway_proxy_integration.mjs`)**: **11/11 passed** end-to-end, including stdio discovery/calls, operator-enforced policy (`NEXUS_MCP_TOOL_POLICIES`), local `#/` `$ref`/composition/RE2 validation, timeout/cancellation, and redaction.
 - **Tier 5 Adversarial Runner (`tests/security/run_tier5.py`)**: **97/97 passed** (`mcp_gateway_http` **96/96** + `rust_proxy_policy` **1/1**).
 - **Tier 1–4 Opaque-Box E2E Suite (`tests/e2e/run_e2e.py --all`)**: **234/234 passed** (`100` Tier 1, `100` Tier 2, `22` Tier 3, `12` Tier 4).
-- **Desktop Surfaces**: `packages/nexus-desktop` Studio **30/30** (8 tabs incl. Fourth Mode `5.00T`, `12` Configurable Domain Safeguards, Dual-Mode Wiki, API Docs v2.3.0, and Settings) + `desktop/electron` **80/80** (6 tabs synced cleanly).
-- **Track 2 & Fourth Mode**: `verify-fourth-mode-checklist.py` **16,860/16,860** `[x]`; Python unit tests (`tests/test_*.py`) **111/114** passed (**3 GPU tests skipped**).
+- **Desktop Surfaces**: `packages/nexus-desktop` Studio **32/32** (`v2.5.0`: 8 tabs incl. Fourth Mode `5.00T`, `12` Configurable Domain Safeguards, N9/M9 Device Tuner, Pipeline Flow SVG, Live Config Diff, Dual-Mode Wiki, API Docs v2.5.0, and Settings) + `desktop/electron` **81/81** (6 tabs synced cleanly).
+- **Track 2 & Fourth Mode**: `verify-fourth-mode-checklist.py` **16,860/16,860** `[x]`; Python unit tests (`tests/test_*.py`) **111/114** passed (**2 Windows + 1 opt-in WGPU tests skipped**).
 
 ## Remaining release-tag actions
 

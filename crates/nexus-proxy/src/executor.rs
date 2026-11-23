@@ -62,7 +62,7 @@ pub struct ToolExecuteResponse {
 /// A tool may already have caused effects when its output cannot be archived.
 pub(crate) const TOOL_OUTPUT_ARCHIVAL_FAILED: &str = "Tool output archival failed after execution; the tool may have caused side effects. Reconcile before retrying.";
 
-/// Executes a tool request through the complete NEXUS pipeline.
+/// Executes a tool request through the complete NEXUS pipeline using default tuning.
 pub fn execute_tool_pipeline(
     req: ToolExecuteRequest,
     store: &Arc<NexusStore>,
@@ -70,6 +70,27 @@ pub fn execute_tool_pipeline(
     cache: &Arc<ToolCache>,
     failure_memory: &Arc<FailureMemory>,
     verifier: &Arc<Verifier>,
+) -> ToolExecuteResponse {
+    execute_tool_pipeline_tuned(
+        req,
+        store,
+        airlock,
+        cache,
+        failure_memory,
+        verifier,
+        &crate::ProxyRuntimeTuning::default(),
+    )
+}
+
+/// Executes a tool request through the complete NEXUS pipeline honoring live [`crate::ProxyRuntimeTuning`].
+pub fn execute_tool_pipeline_tuned(
+    req: ToolExecuteRequest,
+    store: &Arc<NexusStore>,
+    airlock: &Arc<Airlock>,
+    cache: &Arc<ToolCache>,
+    failure_memory: &Arc<FailureMemory>,
+    verifier: &Arc<Verifier>,
+    tuning: &crate::ProxyRuntimeTuning,
 ) -> ToolExecuteResponse {
     let now_ms = now_epoch_ms();
     let tool_call_id = req
@@ -115,8 +136,8 @@ pub fn execute_tool_pipeline(
         };
     }
 
-    // 2. Failure Memory Check: block repeated broken calls
-    if failure_memory.is_blocked(&session_id, &tool_name, &canonical_args_hash) {
+    // 2. Failure Memory Check: block repeated broken calls when loop guard is enabled
+    if tuning.failure_loop_guard && failure_memory.is_blocked(&session_id, &tool_name, &canonical_args_hash) {
         return ToolExecuteResponse {
             tool_call_id,
             success: false,
@@ -149,8 +170,13 @@ pub fn execute_tool_pipeline(
 
     // Stateful virtual tools must always read the current store. Explicit mock
     // output/failure controls must not be masked by an unrelated cache hit.
-    let cache_age_ms = req.ttl.unwrap_or(60_000).min(60_000);
-    let cache_allowed = side_effect_level == "readonly"
+    let tuned_max_ttl_ms = tuning.readonly_cache_ttl_ms.min(i64::MAX as u64) as i64;
+    let cache_age_ms = req
+        .ttl
+        .map(|v| v.min(tuned_max_ttl_ms))
+        .unwrap_or(tuned_max_ttl_ms);
+    let cache_allowed = tuning.semantic_cache_enabled
+        && side_effect_level == "readonly"
         && !is_builtin_virtual_tool(&tool_name)
         && req.mock_output.is_none()
         && req.simulate_failure != Some(true)
@@ -225,15 +251,32 @@ pub fn execute_tool_pipeline(
     let mut extracted_facts = Vec::new();
     let mut next_capabilities = Vec::new();
     let raw_output_text: String;
+    let tuned_airlock_holder;
+    let effective_airlock: &Airlock = if tuning.airlock_threshold == crate::ProxyRuntimeTuning::default().airlock_threshold {
+        airlock.as_ref()
+    } else {
+        tuned_airlock_holder = Airlock::with_threshold(tuning.airlock_threshold);
+        &tuned_airlock_holder
+    };
 
     if is_builtin_virtual_tool(&tool_name) {
-        let mut packer = ContextPacker::new(PackerConfig::default());
+        let mut packer_cfg = PackerConfig {
+            working_memory_word_budget: tuning.working_memory_max_words.max(48),
+            working_memory_token_budget: tuning.token_budget.clamp(64, 4096),
+            episodic_recall_budget_tokens: tuning.episodic_recall_budget_tokens,
+            top_k_tools: tuning.top_k_tools,
+            ..Default::default()
+        };
+        if let Some(ref sys) = tuning.system_instructions_override {
+            packer_cfg.system_instructions = sys.clone();
+        }
+        let mut packer = ContextPacker::new(packer_cfg);
         match packer.execute_virtual_tool(
             &session_id,
             &tool_name,
             &req.args,
             store,
-            airlock,
+            effective_airlock,
             now_ms,
         ) {
             Ok(resp) => {
@@ -303,12 +346,12 @@ pub fn execute_tool_pipeline(
         };
     }
 
-    // 7. Data Airlock Interception (intercept bulky domain tool outputs > 250 tokens)
+    // 7. Data Airlock Interception (intercept bulky domain tool outputs > threshold tokens)
     let (summary, raw_artifact_id) = if is_builtin_virtual_tool(&tool_name) {
         (raw_output_text.clone(), None)
     } else {
         let raw_payload_bytes = raw_output_text.as_bytes();
-        let airlock_outcome = match airlock.intercept(
+        let airlock_outcome = match effective_airlock.intercept(
             &tool_name,
             &canonical_args_str,
             raw_payload_bytes,
@@ -836,3 +879,192 @@ mod filesystem_sandbox_tests {
         assert!(eval_math_expression("").is_err());
     }
 }
+
+#[cfg(test)]
+mod tuning_honored_tests {
+    use super::{execute_tool_pipeline_tuned, ToolExecuteRequest};
+    use crate::cache::ToolCache;
+    use crate::failure_memory::FailureMemory;
+    use crate::verifier::Verifier;
+    use crate::ProxyRuntimeTuning;
+    use nexus_airlock::Airlock;
+    use nexus_store::NexusStore;
+    use serde_json::json;
+    use std::sync::Arc;
+
+    #[test]
+    fn execute_tool_pipeline_honors_cache_failure_guard_and_airlock_tuning() {
+        let store = Arc::new(NexusStore::open_in_memory().unwrap());
+        let airlock = Arc::new(Airlock::with_threshold(250));
+        let cache = Arc::new(ToolCache::default());
+        let fm = Arc::new(FailureMemory::default());
+        let verifier = Arc::new(Verifier::default());
+
+        let mut tuning = ProxyRuntimeTuning::default();
+
+        // 1. Readonly cache hit when enabled with TTL > 0
+        let first = execute_tool_pipeline_tuned(
+            ToolExecuteRequest {
+                tool_call_id: None,
+                session_id: Some("t-sess".into()),
+                tool_name: "math:calculate".into(),
+                args: json!({"expression": "6 * 7"}),
+                side_effect_level: None,
+                idempotency_key: None,
+                server_version: None,
+                approved: None,
+                allow_write: None,
+                allow_destructive: None,
+                ttl: None,
+                mock_output: None,
+                simulate_failure: None,
+            },
+            &store,
+            &airlock,
+            &cache,
+            &fm,
+            &verifier,
+            &tuning,
+        );
+        assert!(first.success);
+        assert!(!first.cache_hit);
+
+        let second = execute_tool_pipeline_tuned(
+            ToolExecuteRequest {
+                tool_call_id: None,
+                session_id: Some("t-sess".into()),
+                tool_name: "math:calculate".into(),
+                args: json!({"expression": "6 * 7"}),
+                side_effect_level: None,
+                idempotency_key: None,
+                server_version: None,
+                approved: None,
+                allow_write: None,
+                allow_destructive: None,
+                ttl: None,
+                mock_output: None,
+                simulate_failure: None,
+            },
+            &store,
+            &airlock,
+            &cache,
+            &fm,
+            &verifier,
+            &tuning,
+        );
+        assert!(second.cache_hit);
+
+        // Disabling semantic_cache_enabled or readonly_cache_ttl_ms=0 bypasses cache
+        tuning.semantic_cache_enabled = false;
+        let third = execute_tool_pipeline_tuned(
+            ToolExecuteRequest {
+                tool_call_id: None,
+                session_id: Some("t-sess".into()),
+                tool_name: "math:calculate".into(),
+                args: json!({"expression": "6 * 7"}),
+                side_effect_level: None,
+                idempotency_key: None,
+                server_version: None,
+                approved: None,
+                allow_write: None,
+                allow_destructive: None,
+                ttl: None,
+                mock_output: None,
+                simulate_failure: None,
+            },
+            &store,
+            &airlock,
+            &cache,
+            &fm,
+            &verifier,
+            &tuning,
+        );
+        assert!(!third.cache_hit);
+
+        // 2. Failure loop guard blocks repeated failing call unless toggled off
+        let fail_req = ToolExecuteRequest {
+            tool_call_id: None,
+            session_id: Some("t-sess".into()),
+            tool_name: "math:calculate".into(),
+            args: json!({"expression": "1 / 0"}),
+            side_effect_level: None,
+            idempotency_key: None,
+            server_version: None,
+            approved: None,
+            allow_write: None,
+            allow_destructive: None,
+            ttl: None,
+            mock_output: None,
+            simulate_failure: Some(true),
+        };
+        let _ = execute_tool_pipeline_tuned(
+            fail_req.clone(),
+            &store,
+            &airlock,
+            &cache,
+            &fm,
+            &verifier,
+            &tuning,
+        );
+        let blocked = execute_tool_pipeline_tuned(
+            fail_req.clone(),
+            &store,
+            &airlock,
+            &cache,
+            &fm,
+            &verifier,
+            &tuning,
+        );
+        assert!(blocked
+            .error
+            .as_deref()
+            .unwrap_or("")
+            .contains("Blocked by failure memory"));
+
+        tuning.failure_loop_guard = false;
+        let unblocked = execute_tool_pipeline_tuned(
+            fail_req,
+            &store,
+            &airlock,
+            &cache,
+            &fm,
+            &verifier,
+            &tuning,
+        );
+        assert!(unblocked
+            .error
+            .as_deref()
+            .unwrap_or("")
+            .contains("simulated or detected error"));
+
+        // 3. Lowered airlock_threshold intercepts medium payloads dynamically
+        tuning.airlock_threshold = 50;
+        let medium_out = "token ".repeat(80);
+        let intercepted = execute_tool_pipeline_tuned(
+            ToolExecuteRequest {
+                tool_call_id: None,
+                session_id: Some("t-sess".into()),
+                tool_name: "web:search".into(),
+                args: json!({"query": "hello"}),
+                side_effect_level: None,
+                idempotency_key: None,
+                server_version: None,
+                approved: None,
+                allow_write: None,
+                allow_destructive: None,
+                ttl: None,
+                mock_output: Some(medium_out),
+                simulate_failure: None,
+            },
+            &store,
+            &airlock,
+            &cache,
+            &fm,
+            &verifier,
+            &tuning,
+        );
+        assert!(intercepted.success);
+        assert!(intercepted.raw_artifact_id.is_some());
+    }
+}
+
