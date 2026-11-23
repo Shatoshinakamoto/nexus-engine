@@ -1,0 +1,307 @@
+# 02. Model format landscape and support plan
+
+**Status:** plan (docs only), 2026-11-23. Nothing here is implemented.
+
+Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
+
+This page answers: which model file formats exist, what each one can carry, how dangerous it is to open, how to recognise it, and how far NEXUS should go with it.
+
+Most format facts on this page are **[K]**: written from general knowledge and not re-checked byte by byte. Task `UNX-FMT-01` on page 09 is to verify every signature against the upstream specification before a single parser is written. The GGUF section (section 6) and the items marked **[L]** were checked live.
+
+---
+
+## 1. Two scales used for every format
+
+### 1.1 Safety class: what the format is able to carry
+
+| Class | Name | Meaning | Typical examples |
+|---|---|---|---|
+| **S0** | Data only | Numbers and declarative metadata. A correct parser cannot be told by the file to run code. Parser bugs are still possible, so parsers must be memory-safe, bounded and fuzzed. | safetensors, GGUF, `.npy` without object arrays, `.nexus`, `.nxm` |
+| **S1** | Data plus graph | The file also describes a computation that an interpreter executes. No arbitrary code by design, but the operator set is large, and files may point at external data or custom operators. | ONNX, TFLite, OpenVINO IR, Core ML, ExecuTorch |
+| **S2** | Code-carrying | Loading can run arbitrary code, by design or by normal practice. | Pickle-based checkpoints, joblib, Keras files with custom layers, repositories that need `trust_remote_code`, executable bundles, compiled engine libraries |
+
+The class belongs to the format, not to a particular file. A harmless pickle file is still S2, because nothing about the file proves it is harmless before it is loaded.
+
+### 1.2 Support tier: how far NEXUS goes
+
+| Tier | Name | What NEXUS does |
+|---|---|---|
+| **T1** | Native | Reads the file and runs the model with its own kernels. |
+| **T2** | Passthrough | Inspects, tags and stores the file, then hands the unchanged bytes to an isolated backend that runs it. |
+| **T3** | Inspect only | Recognises, tags and lists the file. It can be a linked component of a composite, shown with status "no runtime". |
+| **T4** | Refuse and explain | Recognises the file, does not open its contents, says why, and offers a safe conversion route where one exists. |
+
+Rules **[P]**:
+
+1. S0 formats may reach T1 or T2.
+2. S1 formats may reach T2, only inside an isolated backend, with external references confined to the model's own folder.
+3. S2 formats never go above T4 in the main process. A sandboxed, offline converter may turn them into an S0 format; the result is then treated as a new, unsigned, locally produced file (owner decision `UNX-D5`).
+4. A file whose bytes do not match its extension is treated by its bytes and the mismatch is reported.
+
+---
+
+## 2. Recognising a file by its bytes
+
+Extension is a hint. The table lists what to look at instead. All rows **[K]** unless marked.
+
+| Format | Signature to check | Notes |
+|---|---|---|
+| `.nexus` v1 | First 8 bytes `NEXUS\x00\x01\x00` **[R]** | |
+| `.nxm` v2 | First 8 bytes `NXM\x00\x02\x00\x00\x00` **[R]** | |
+| GGUF | First 4 bytes `GGUF`, then a 32-bit version | Version 3 is current **[L]** |
+| Legacy GGML family | 4-byte magics `ggml`, `ggmf`, `ggjt`, and `ggla` for adapters, stored little-endian so they appear reversed in a hex dump | Pre-GGUF. Also the container used by whisper.cpp model files |
+| safetensors | No magic. First 8 bytes are a little-endian length N, followed by N bytes of JSON starting with `{` | Reject an N above a fixed cap before allocating |
+| ZIP container | `PK\x03\x04` | Look at member names without extracting: `data.pkl` means a PyTorch checkpoint, `.npy` members mean `.npz`, `config.json` plus `model.weights.h5` means Keras v3 |
+| Pickle stream | First byte `0x80` followed by the protocol number for protocol 2 and later | Older protocols have no reliable signature |
+| HDF5 | `\x89HDF\r\n\x1a\n` | Legacy Keras `.h5` |
+| NumPy `.npy` | `\x93NUMPY` then a version | Object arrays inside are pickle and make the file S2 |
+| ONNX | No magic. It is a Protocol Buffers message | Identify by a strict, size-limited parse |
+| TFLite | FlatBuffers file identifier `TFL3` at bytes 4 to 7 | |
+| ONNX Runtime format | FlatBuffers identifier `ORTM` at bytes 4 to 7 | |
+| ExecuTorch `.pte` | FlatBuffers identifier beginning `ET` at bytes 4 to 7 | Verify the exact value upstream |
+| OpenVINO IR | XML file with root element `net` plus a sibling `.bin` | |
+| Core ML | `.mlmodel` is Protocol Buffers; `.mlpackage` is a folder with `Manifest.json` | |
+| TensorFlow SavedModel | Folder with `saved_model.pb` and `variables/` | |
+| CTranslate2 | Folder with `model.bin` and `config.json` | Used by faster-whisper |
+| SentencePiece model | Protocol Buffers `.model` | A tokenizer, not weights |
+| Ollama blob | File named `sha256-` plus hex digest. Its type comes from the manifest layer's media type **[R]**, its content is one of the formats above | |
+| TensorRT engine | Opaque. Tied to one TensorRT version and one GPU model | Cannot be tagged from content |
+| Executable bundle (llamafile) | Starts like a Windows executable and is also a ZIP | S2. Never run, never unpack |
+
+---
+
+## 3. Format fact tables
+
+Column **Carries**: W weights, G computation graph, C executable code, M descriptive metadata, T tokenizer or text template. Column **Tag signal** says how much the file tells us about itself: rich, medium, poor.
+
+### 3.1 Single-file weight containers
+
+| Format | Carries | Class | Tag signal | Planned tier | Notes |
+|---|---|---|---|---|---|
+| GGUF | W M T | S0 | Rich: architecture, sizes, tokenizer, template, licence, tags, base model | T3 in `UNX-P1`, then T1 for text decoders (already ingested **[R]**) and T2 for the rest | Also used for vision projectors, adapters, embedding models, speech models and quantised image and video models. Chat templates are Jinja text and must be treated as untrusted input (page 08). |
+| safetensors | W M | S0 | Medium: tensor names and shapes always; free-form string metadata sometimes | T3 in `UNX-P1`, then T1 or T2 | The universal exchange format on the Hub. One file may hold a whole image pipeline (denoiser, autoencoder and text encoders) or one part. |
+| SafeTensors-NX | W M | S0 | As safetensors plus Nexus keys | T1 **[R]** | Page-aligned variant written by this repository. |
+| `.nexus` v1 | W M T | S0 | Rich for what it covers (text decoders) | T1 **[R]** | |
+| `.nxm` v2 | W M and opaque slots | S0 | Poor today: free-form JSON **[R]** | T1 for inspection **[R]** | Page 05 plans the composite profile. |
+| NumPy `.npy`, `.npz` | W | S0 if no object arrays, else S2 | Poor: names only | T3 in wave 2 | Read with pickle loading forbidden. |
+| PyTorch `.pt`, `.pth`, `.ckpt`, `.bin` | W C M | **S2** | Medium, but only after unsafe loading | **T4** | The default container of a large part of older image, speech and voice-conversion models. |
+| PyTorch `.pt2` exported program | W G | S2 until proven otherwise | Medium | T4 | A live advisory exists for its loading path **[L]** (page 08). |
+| TorchScript `.pt` | W G C | S2 | Medium | T4 | Carries pickled constants. |
+| joblib, `.pkl` (scikit-learn and others) | W C | **S2** | Poor | T4 | Tabular models. |
+| Keras legacy `.h5` | W G C | S2 | Medium | T4 | Custom and Lambda layers execute code; several live advisories **[L]**. |
+| Keras v3 `.keras` | W G C | S2 | Medium | T4 now, T3 metadata later | ZIP with a JSON config. "Safe mode" has been bypassed repeatedly **[L]**. |
+| Gradient-boosting model files (XGBoost JSON or UBJSON, LightGBM text, CatBoost) | W G | S0 or S1 depending on the file | Medium | T3 in a late wave | Needed only for the tabular tasks in the taxonomy. |
+
+### 3.2 Graph and compiled formats
+
+| Format | Carries | Class | Tag signal | Planned tier | Notes |
+|---|---|---|---|---|---|
+| ONNX | W G M | S1 | Rich: typed inputs and outputs, operator sets, producer, free-form properties | T3 in wave 2, T2 with an isolated ONNX backend | Large models keep weights in external files referenced by path. Path traversal through those references has been exploited **[L]**. Custom operator libraries are native code and are never loaded. |
+| ONNX Runtime `.ort` | W G | S1 | Medium | T3 | Device-optimised form of ONNX. |
+| TFLite / LiteRT | W G M | S1 | Medium | T3 | Common for on-device vision and audio. |
+| TensorFlow SavedModel | W G | S1 with caution | Medium | T3 metadata only | Graph operators can read and write files. Never executed in the main process. |
+| OpenVINO IR | W G M | S1 | Medium | T3, T2 if an OpenVINO backend is ever added | |
+| Core ML | W G M | S1 | Medium | T3 | Apple only. |
+| ExecuTorch `.pte` | W G | S1 | Poor | T3 | Mobile and embedded. |
+| TensorRT engine | compiled | Opaque | None | T3 by name only | Not portable between machines. |
+| Qualcomm, MediaTek and similar device binaries | compiled | Opaque | None | T3 by name only | |
+| MLC-LLM package | W plus a compiled library | S2 | Poor | T4 | The library is native code. |
+| CTranslate2 folder | W M | S0 | Medium: `config.json` | T3 in wave 2, T2 later | faster-whisper, translation models. |
+
+### 3.3 Repository and folder layouts
+
+A "model" on a hub is usually a folder. The folder layout carries more tag signal than any single file.
+
+| Layout | Marker files | What they tell us | Class |
+|---|---|---|---|
+| Transformers repository | `config.json` (`architectures`, `model_type`), `generation_config.json`, `preprocessor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, weights as safetensors or pickle | Architecture class, hence task; modality from the processor config; chat support from the template | S0 with safetensors weights. S2 if `auto_map` points at custom code or the weights are pickle |
+| Diffusers pipeline | `model_index.json` (`_class_name` and one entry per component), subfolders such as `unet` or `transformer`, `vae`, `text_encoder`, `text_encoder_2`, `scheduler`, `tokenizer` | The complete pipeline, its component classes and scheduler: the richest source for image, video and audio generators | S0 with safetensors weights |
+| Sentence-Transformers | `modules.json`, `1_Pooling/config.json`, `config_sentence_transformers.json` | Embedding model, pooling mode, output size, prompts | S0 with safetensors weights |
+| PEFT adapter | `adapter_config.json` (`peft_type`, `base_model_name_or_path`, `task_type`), `adapter_model.safetensors` | Adapter kind and the base model it fits | S0 |
+| OpenCLIP, timm | `open_clip_config.json`; `config.json` with `pretrained_cfg` | Vision or vision-text encoder, input size, normalisation | S0 with safetensors weights |
+| MLX repository | `config.json` plus safetensors or `.npz` weights in MLX layout | Apple Silicon variant of a Transformers model | S0 |
+| Transformers.js repository | `onnx/` folder beside the usual config files | Browser or Node variant | S1 |
+| GGUF repository | One or more `.gguf` files, optional split shards, optional `mmproj` sidecar | File naming convention gives size label, fine-tune, version, encoding, type and shard **[L]** | S0 |
+| Ollama store | `manifests/` and `blobs/`; layers typed by media type **[R]** | Model, projector, template, system prompt, parameters, licence | S0 for the layers this repository reads |
+| LM Studio store | `publisher/model/file.gguf` folders | Publisher and model name from the path | S0 |
+| ComfyUI `models/` tree | Subfolders such as `checkpoints`, `diffusion_models`, `vae`, `text_encoders`, `loras`, `controlnet`, `upscale_models`, `embeddings`, `clip_vision` | The folder a user put a file in is a declared role, weak evidence but useful | Depends on the file |
+| Model card | `README.md` front matter: `pipeline_tag`, `library_name`, `license`, `language`, `base_model`, `tags`, `datasets` | The author's own tags. Declared, not verified. | Text |
+| Hub download cache | `models--org--name/snapshots/<revision>/` with links into `blobs/` | The repository id and revision, when a file was downloaded through a hub client | Depends on the files |
+
+### 3.4 Image-generation files
+
+Almost all are safetensors today, with pickle `.ckpt` and `.pt` for older files. What differs is the **role**, and the role decides which pipeline a file can join.
+
+| File kind | Usual container | How it is told apart (page 04) | Role tag (page 03) |
+|---|---|---|---|
+| All-in-one checkpoint (denoiser, autoencoder and text encoders together) | safetensors, `.ckpt` | Key prefixes for all three parts present | `checkpoint-bundle` holding `denoiser-unet` or `denoiser-dit`, `vae`, `text-encoder` |
+| Denoiser only (UNet or diffusion transformer) | safetensors, GGUF | Only denoiser keys | `denoiser-unet`, `denoiser-dit` |
+| Autoencoder | safetensors | Encoder and decoder keys, latent channel count | `vae` |
+| Tiny preview autoencoder | safetensors | Small size, distinct key layout | `vae-tiny` |
+| Text encoder (CLIP, T5 and newer language-model encoders) | safetensors, GGUF | Text-model keys without a vision tower | `text-encoder` |
+| Low-rank adapter and its variants (LoRA, LoHa, LoKr, DoRA) | safetensors | Paired up and down matrices, optional alpha, trainer metadata | `lora` |
+| Textual inversion embedding | safetensors, `.pt` | One or two tiny tensors | `textual-inversion` |
+| Hypernetwork (legacy) | `.pt` | Pickle only | `hypernetwork` (T4) |
+| ControlNet, T2I-Adapter | safetensors | Hint-block keys | `controlnet`, `t2i-adapter` |
+| Image-prompt adapter | safetensors | Projection and adapter key groups | `ip-adapter` |
+| Upscaler and restoration models | safetensors, `.pth` | Family-specific key layouts | `upscaler`, `face-restorer` |
+| Motion module | safetensors, `.ckpt` | Temporal attention keys | `motion-module` |
+| Vision encoder for image prompts | safetensors | Vision tower only | `vision-encoder` |
+
+Quantised variants seen in the wild **[L]** (from the Forge, Forge Neo and stable-diffusion.cpp pages, see page 06): GGUF quantisations of denoisers, 8-bit floating point files, mixed-precision files and 4-bit schemes. For NEXUS these are encodings of the same roles, not new roles.
+
+### 3.5 Speech and audio files
+
+| Model kind | Usual containers | Role tags | Notes |
+|---|---|---|---|
+| Speech recognition (Whisper family and others) | Pickle `.pt` (original release), safetensors (Transformers), legacy GGML `.bin` (whisper.cpp), CTranslate2 folder (faster-whisper), GGUF, ONNX | `asr` | Mel-bin count, width and vocabulary size identify the size class and whether the model is multilingual. |
+| Text to speech | ONNX with a JSON sidecar (Piper-style voices), ONNX or `.pth` (Kokoro-style), safetensors or pickle (larger models), GGUF for language-model based speech models | `tts-acoustic`, `vocoder`, `voice-pack`, `audio-codec` | Many are multi-part: text front end, acoustic model, vocoder or codec, voice vectors. |
+| Voice conversion | Pickle `.pth` plus a similarity index file | `voice-converter` | Pickle, so T4 until converted. Consent rules apply (page 08). |
+| Neural audio codecs | safetensors, pickle, ONNX | `audio-codec` | Needed by speech language models and music models. |
+| Voice activity detection | ONNX, TorchScript | `vad` | Small; ONNX variant preferred. |
+| Speaker embedding and diarisation | safetensors, pickle, ONNX | `speaker-encoder`, `diarizer` | |
+| Music and sound generation | safetensors, Diffusers layout | `denoiser-dit`, `vae`, `text-encoder`, `audio-codec` | Structurally the same pattern as image generation. |
+
+### 3.6 Video and 3D files
+
+| Model kind | Usual containers | Notes |
+|---|---|---|
+| Text or image to video | safetensors (single file or Diffusers layout), GGUF quantisations | Same roles as image generation with a video autoencoder and often a larger text encoder. Very large: tens of gigabytes before quantisation. |
+| Frame interpolation, video upscaling | `.pth`, safetensors, ONNX | Roles `frame-interpolator`, `upscaler`. |
+| Text or image to 3D | safetensors, pickle | Low priority; tagged, not run, in this plan. |
+
+### 3.7 Tokenizers, templates and sidecars
+
+| File | What it is | Class | Why it matters |
+|---|---|---|---|
+| `tokenizer.json` | Complete tokenizer definition | S0 | Needed to run any text model outside its original framework. |
+| SentencePiece `.model`, `vocab.json` plus `merges.txt` | Older tokenizer forms | S0 | |
+| `tokenizer_config.json`, `chat_template.jinja` | Special tokens and the chat template | S0 as data, **but the template is a program in a template language** | Template injection through model metadata has a live advisory **[L]** (page 08). Templates are rendered only by a sandboxed, non-extensible engine. |
+| `generation_config.json`, Ollama `params` layer | Default sampling settings | S0 | Become defaults, never overrides of user policy. |
+| `preprocessor_config.json`, `processor_config.json` | Image and audio preprocessing | S0 | Decide input size, normalisation, sample rate. |
+| `scheduler_config.json` | Sampler definition for diffusion | S0 | |
+| Trainer metadata inside safetensors | Free-form strings written by training tools | S0 | Useful for base-model detection. May contain local paths and data-set folder names from the author's machine: never shown raw, never logged (page 08). |
+| Hub sidecar files written by download tools | JSON with source ids and hashes | S0 | Declared evidence for lineage. |
+
+### 3.8 Engine-specific quantised formats
+
+| Format | Used by | Class | Planned tier | Note |
+|---|---|---|---|---|
+| EXL2, EXL3 | ExLlama engines | S0 container (safetensors) with a custom encoding | T3 | Recognise and tag; no runtime planned. |
+| AWQ, GPTQ, bitsandbytes 4-bit, HQQ | Transformers ecosystem | S0 container with a quantisation config | T3 | Recognise the scheme from `config.json`. |
+| MLX 4-bit and 8-bit | MLX on Apple Silicon | S0 | T3 | |
+| CTranslate2 int8 and float16 | faster-whisper | S0 | T3, later T2 | |
+| Nunchaku and similar 4-bit diffusion schemes | Image UIs | S0 container | T3 | Listed as deprecated by one UI **[L]** (page 06). |
+
+---
+
+## 4. Number encodings
+
+A container says where the numbers are. An encoding says what they mean. NEXUS v1 knows five tensor types **[R]**. The wider world uses many more. All rows **[K]** except the Nexus column.
+
+| Encoding family | Examples | In `.nexus` v1 today **[R]** | Plan **[P]** |
+|---|---|---|---|
+| Floating point | F64, F32, F16, BF16 | F32, F16 | Add BF16 and F64 as passthrough types. |
+| Integer and boolean | I8 to I64, U8, BOOL | none | Needed for token tables, masks and codec codebooks. Passthrough. |
+| GGML block quantisation | Q4_0, Q4_1, Q5_0, Q5_1, Q8_0 | Q4_0, Q8_0 | Decode the rest for conversion; store as passthrough otherwise. |
+| GGML K-quants and I-quants | Q2_K to Q6_K, IQ1 to IQ4 variants | none (the Python prototype reads Q4_K **[R]**) | Passthrough first. A decoder per type is a separate, tested task. |
+| GGML ternary types | TQ1_0, TQ2_0 | Nexus has its own `Ternary2BitGrouped` | Study a lossless bridge between the two ternary layouts. |
+| 8-bit floating point | fp8 variants, with or without per-tensor scale | none | Passthrough. Seen in image and video models **[L]**. |
+| 4-bit normal-float and similar | NF4 and related | none | Passthrough or refuse; needs its own decoder to run. |
+| Graph-level quantisation | ONNX quantise and dequantise node pairs | not applicable | Stays inside the ONNX graph. |
+| Nexus ternary | `Ternary2BitGrouped`, sparse ternary blocks | yes | Applies to new component kinds only after measurement (page 05, phase `UNX-P7`). |
+
+Rule **[P]**: NEXUS never re-quantises silently. A passthrough tensor is stored bit for bit and decoded by a named codec. Any conversion that changes numbers produces a new component with its own digest, a recorded lineage to the source and a fidelity report.
+
+---
+
+## 5. Where a model's bytes may live
+
+Three storage modes are planned for each component (page 05 has the detail):
+
+| Mode | Bytes | Good for | Cost |
+|---|---|---|---|
+| **Linked** | Stay in the original file. The `.nxm` records path hints and the SHA-256 digest. | Large third-party models, shared files, quick experiments | The composite is not self-contained. A moved or changed file is detected and reported. |
+| **Packed** | Copied unchanged into the `.nxm` at a page boundary. | Distribution, archiving, one-file hand-over | Disk space. A backend that needs a plain file path needs an unpack or a clone step. |
+| **Native** | Re-encoded into Nexus tensor types. | Native execution, low-bit encodings, cell-level operations | Conversion time, and a fidelity report is mandatory. |
+
+---
+
+## 6. GGUF in detail
+
+GGUF matters most: it is already ingested **[R]**, it is the format of Ollama, LM Studio, Jan, KoboldCpp and llama.cpp **[L]**, and it is spreading to speech, image and video models.
+
+Facts in this section are **[L]** from the specification page in the `ggml-org/ggml` repository, read on 2026-11-23. About two thirds of the page was read word for word; items marked "summary" came from a condensed reading of the rest and should be re-checked.
+
+**File structure.** Magic `GGUF`; 32-bit version, currently 3 (version 2 widened counts to 64 bits, version 3 added big-endian files); 64-bit tensor count and key-value count; key-value metadata; tensor descriptors; padding to `general.alignment` (a multiple of 8, default 32); tensor data. Little-endian by default. Metadata value types run from 8-bit integers through strings and arrays to 64-bit floats.
+
+**File naming convention.** `<BaseName>-<SizeLabel>-<FineTune>-<Version>-<Encoding>-<Type>-<Shard>.gguf`, with an optional sidecar prefix. Type is `LoRA` or `vocab`. Sidecar is `mmproj` or `mtp`. Shard is written like `00001-of-00009`. This lets a scanner group shards and pair sidecars before opening anything.
+
+**Required keys.** `general.architecture`, `general.quantization_version`, `general.alignment`.
+
+**Descriptive keys useful for tagging.**
+
+| Key | Becomes |
+|---|---|
+| `general.name`, `general.basename`, `general.finetune`, `general.version`, `general.size_label` | Display name and size label |
+| `general.author`, `general.organization`, `general.quantized_by` | Provenance tags |
+| `general.license`, `general.license.name`, `general.license.link` | Licence tag |
+| `general.tags` (string array) | Declared tags |
+| `general.languages` (string array) | Language tags |
+| `general.datasets` (string array) | Data-set tags |
+| `general.base_model.count`, `general.base_model.{n}.name`, `.author`, `.version`, `.organization`, `.url`, `.doi`, `.uuid`, `.repo_url` | Lineage |
+| `general.source.url`, `.doi`, `.uuid`, `.repo_url` | Lineage |
+| `general.url`, `general.doi`, `general.uuid`, `general.repo_url`, `general.description` | Identity and description |
+| `general.file_type` | Encoding tag. Enumerated values include all-F32, mostly-F16, Q4_0, Q4_1, Q8_0, Q5_0, Q5_1, Q2_K, Q3_K small, medium and large, Q4_K small and medium, Q5_K small and medium, Q6_K |
+
+**Architecture keys** (prefix is the architecture name): `context_length`, `embedding_length`, `block_count`, `feed_forward_length`, `expert_count`, `expert_used_count`, `attention.head_count`, `attention.head_count_kv`, `attention.layer_norm_epsilon`, `attention.layer_norm_rms_epsilon`, `attention.key_length`, `attention.value_length`, `rope.dimension_count`. From the summary reading: `rope.freq_base`, `rope.scaling.*` and state-space keys `ssm.conv_kernel`, `ssm.inner_size`, `ssm.state_size`, `ssm.time_step_rank`.
+
+**Architectures named on the page:** llama, mpt, gptneox, gptj, gpt2, bloom, falcon, mamba, rwkv. Whisper encoder and decoder key families are mentioned (summary).
+
+**Tokenizer keys** (summary): `tokenizer.ggml.model`, `tokens`, `scores`, `token_type`, `merges`, `added_tokens`, special token ids, `tokenizer.huggingface.json`, `tokenizer.chat_template`.
+
+**Not confirmed on that page:** `general.type` and `adapter.type`, which current llama.cpp tooling uses to mark adapters and projectors **[K]**. The same goes for the many architecture names newer than the list above. The detector must therefore treat an unknown `general.architecture` as unknown (`UNX-INV-10`) and fall back to tensor-name evidence.
+
+What the Hugging Face comparison of formats says **[L]** (blog post "Common AI Model Formats"): GGUF is the best fit for CPU inference, safetensors is the secure format with lazy loading and the one used with MLX on Apple Silicon, ONNX carries a graph plus tensors and is common on mobile, and PyTorch pickle files carry a code-execution risk.
+
+---
+
+## 7. Planned support, in waves
+
+The waves say in which order formats are learned. The tier a format ends up in depends on later phases.
+
+| Wave | Formats | Tier reached in that wave | Phase |
+|---|---|---|---|
+| **1** | `.nexus`, `.nxm`, GGUF including shards, projector sidecars and adapters, single-file safetensors, Transformers, Diffusers, Sentence-Transformers and PEFT folder layouts, Ollama store, tokenizer and template files, model-card front matter | T3 for everything; T1 remains for what runs today | `UNX-P1` |
+| **2** | ONNX with confined external data, `.npy` and `.npz`, legacy GGML speech files, CTranslate2 folders, MLX folders, voice pairs (ONNX plus JSON), OpenVINO IR, TFLite, Core ML metadata | T3 | `UNX-P1` (late) and `UNX-P3` |
+| **3** | Pickle family, legacy and v3 Keras files, TorchScript | T4 with a guided, sandboxed conversion to safetensors | `UNX-P2` onward, after `UNX-D5` |
+| **4** | Engine-specific quantised formats, compiled engines, executable bundles | T3 by name, or T4 | Opportunistic |
+| **Backends** | Each backend added in `UNX-P3` to `UNX-P6` lifts specific format and role pairs from T3 to T2 | T2 | `UNX-P3` to `UNX-P6` |
+| **Native** | Component kinds that pass the fidelity gate | T1 | `UNX-P7` |
+
+---
+
+## 8. What "supported" must mean before the word is used
+
+| Tier | Acceptance criteria **[P]** |
+|---|---|
+| T3 | The parser is memory-safe, bounded in time and memory, fuzzed, and never follows a path outside the model folder. The file gets a Tag Record. A test corpus of real public files and deliberately malformed files passes. |
+| T2 | T3, plus a named backend with a pinned version, a conformance test for each claimed task, an isolation profile, and a recorded advisory check for the backend. |
+| T1 | T2-level tests against the native kernels, plus a fidelity report against a reference implementation and a statement of what is not supported. |
+| T4 | The refusal message names the format, the reason and the safe alternative. Nothing in the file was parsed beyond its signature. |
+
+---
+
+## 9. Sources
+
+Live, 2026-11-23:
+
+- GGUF specification: `https://github.com/ggml-org/ggml/blob/master/docs/gguf.md`
+- Format comparison: `https://huggingface.co/blog/ngxson/common-ai-model-formats`
+- safetensors metadata parsing: `https://huggingface.co/docs/safetensors/en/metadata_parsing`
+- Ollama import and Modelfile pages (see page 06)
+- Forge, Forge Neo and stable-diffusion.cpp READMEs (see page 06)
+
+Repository, commit `9143454`: `crates/nexus-ollama/src/{nexus_format.rs,safetensors_nx.rs,gguf.rs,safetensors.rs,ollama.rs}`, `desktop/electron/src/lib/model-registry.js`, [`../NXLLM-ROADMAP.md`](../NXLLM-ROADMAP.md).
+
+Everything else on this page is **[K]** and is covered by task `UNX-FMT-01`.

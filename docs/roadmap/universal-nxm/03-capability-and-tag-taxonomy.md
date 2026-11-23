@@ -1,0 +1,404 @@
+# 03. Capability and tag taxonomy
+
+**Status:** plan (docs only), 2026-11-23. Nothing here is implemented.
+
+Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
+
+This page defines the vocabulary: what a tag is, which tags exist, how they line up with Hugging Face, and how much each one can be trusted. Page 04 explains how tags are found automatically. Page 05 explains how tags of a combined file are worked out from its parts.
+
+---
+
+## 1. Design rules
+
+All **[P]**.
+
+1. **Speak Hugging Face where Hugging Face has a word.** Task ids are the Hub's `pipeline_tag` values, unchanged. A model tagged by NEXUS can be searched for on the Hub with the same word, and a Hub tag can be imported without a translation table.
+2. **Extend only where there is a gap**, in a separate namespace (`nx:`), and record the nearest Hub id for each extension so the mapping back is never lost.
+3. **A tag is a claim with evidence.** Every tag records where it came from and how far it can be trusted. No tag is a bare string.
+4. **Tags describe the file; status describes this machine.** "This file can do text to image" and "this computer can run it now" are different facts and are stored apart.
+5. **Unknown stays unknown.** There is always a way to say "not recognised". Guessing a known tag to avoid an empty field is forbidden (`UNX-INV-10`).
+6. **Additive.** The existing capability strings stay valid (`UNX-INV-05`). They become derived tags.
+
+---
+
+## 2. The eight tag layers
+
+| Layer | Question it answers | Example values | Source of truth |
+|---|---|---|---|
+| 1. Modality | What goes in and what comes out? | in: `text`, `image`; out: `text` | Derived from the task and the component roles |
+| 2. Task | What job does it do, in Hub terms? | `text-generation`, `text-to-image`, `automatic-speech-recognition` | The 57 Hub task ids **[L]**, plus `nx:` extensions |
+| 3. Feature | Which extra abilities does it have? | `tools`, `thinking`, `vision`, `voice-cloning`, `control:depth` | This page, section 5 |
+| 4. Role | Which part of a pipeline can it be? | `llm`, `vae`, `mm-projector`, `lora`, `vocoder` | This page, section 6 |
+| 5. Architecture and lineage | What family is it, and what is it derived from or compatible with? | `arch:llama`, `base:sdxl`, `derived-from:<digest>` | Section 7 |
+| 6. Format and encoding | How is it stored, and how would it run? | `format:gguf`, `enc:q4_k_m`, `exec:passthrough` | Page 02 |
+| 7. Governance | What are the legal and safety facts? | `license:apache-2.0`, `gated`, `safety:S0`, `signed` | Section 8, page 08 |
+| 8. Resources | How big is it, and what does it need? | parameters, bytes, context length, native resolution, sample rate | Derived from headers; the "fits on this machine" verdict is environmental |
+
+### Modality values
+
+Inputs and outputs are sets drawn from: `text`, `image`, `audio`, `video`, `3d`, `vector` (an embedding), `score`, `labels`, `boxes`, `mask`, `depth`, `keypoints`, `table`, `timeseries`, `action`. The first four are the user-facing modalities, matching the Hub's groupings. The others describe structured results.
+
+---
+
+## 3. Trust levels
+
+Every tag carries exactly one trust level.
+
+| Level | Meaning | Example evidence | Shown to the user as |
+|---|---|---|---|
+| `verified` | A conformance run on this machine, with a named backend, succeeded for this task. | Probe id, backend and version, output digest, date | Solid badge |
+| `derived` | The structure of the bytes proves it: tensor names, shapes, graph inputs and outputs, component classes. | Rule id and the keys or shapes that matched | Normal badge |
+| `declared` | The file, its folder or its model card says so. Nobody checked. | The metadata key and value | Outlined badge, "according to the author" |
+| `guessed` | Inferred from a file name, a folder name or a weak pattern. | The pattern | Dimmed badge, "guess" |
+| `user` | Set by the user. Kept in a separate overlay. | Who and when | Marked as a user label |
+
+Rules **[P]**:
+
+1. When levels disagree, the order is `verified`, then `derived`, then `declared`, then `guessed`. The losing claim is kept and shown as a disagreement, not deleted. A file whose declared task contradicts its structure is worth noticing.
+2. A user label can hide, rename or add a tag for display and can ask the runtime to try a task. It can never produce `verified`.
+3. `verified` is tied to a backend version and expires when that backend changes.
+4. Trust is per tag, not per file.
+
+---
+
+## 4. Layer 2: tasks
+
+### 4.1 The Hugging Face task list
+
+**[L]** Read in full on 2026-11-23 from `src/pipelines.ts` of the `@huggingface/tasks` package, version 0.21.28. The package registry showed 0.22.26 as the newest version on that day; the difference between the two was not examined (task `UNX-TAX-02`). The Hub groups tasks under seven modalities: multimodal, nlp, cv, audio, tabular, rl, other. There are 57 task ids.
+
+The "in to out" column is this plan's reading of each task **[P]**. The "planned" column says when NEXUS intends to do more than tag it; "tag" means recognise and label only.
+
+**Multimodal (9)**
+
+| Task id | In to out | Planned |
+|---|---|---|
+| `audio-text-to-text` | audio and text to text | `UNX-P4` |
+| `image-text-to-text` | image and text to text | `UNX-P3` |
+| `image-text-to-image` | image and text to image | `UNX-P5` |
+| `image-text-to-video` | image and text to video | `UNX-P6` |
+| `visual-question-answering` | image and question to short answer | `UNX-P3`, served by image-text-to-text models |
+| `document-question-answering` | document image and question to answer | tag, later `UNX-P3` |
+| `video-text-to-text` | video and text to text | `UNX-P6` |
+| `visual-document-retrieval` | query and document images to ranking | tag |
+| `any-to-any` | any to any | tag; see the strict rule in section 9 |
+
+**Natural language (15)**
+
+| Task id | In to out | Planned |
+|---|---|---|
+| `text-generation` | text to text | Runs today for `.nexus` v1 **[R]** |
+| `feature-extraction` | text to vector | `UNX-P3` |
+| `sentence-similarity` | two texts to score | `UNX-P3` |
+| `text-ranking` | query and passages to scores | `UNX-P3` |
+| `text-retrieval` | query to documents | `UNX-P3`, as a pipeline of embedder and index |
+| `text-classification` | text to labels | tag, then `UNX-P3` for guard models |
+| `token-classification` | text to labelled spans | tag |
+| `question-answering` | context and question to span | tag |
+| `table-question-answering` | table and question to answer | tag |
+| `zero-shot-classification` | text and candidate labels to scores | tag |
+| `translation` | text to text | tag; generative models cover it |
+| `summarization` | text to text | tag; generative models cover it |
+| `fill-mask` | text with a gap to tokens | tag |
+| `table-to-text` | table to text | tag |
+| `multiple-choice` | question and options to choice | tag |
+
+**Computer vision (19)**
+
+| Task id | In to out | Planned |
+|---|---|---|
+| `text-to-image` | text to image | `UNX-P5` |
+| `image-to-image` | image, optionally with text, to image | `UNX-P5` |
+| `image-to-text` | image to text | `UNX-P3` |
+| `image-feature-extraction` | image to vector | `UNX-P3` |
+| `zero-shot-image-classification` | image and labels to scores | `UNX-P3` |
+| `depth-estimation` | image to depth map | `UNX-P5`, as a control preprocessor |
+| `keypoint-detection` | image to keypoints | `UNX-P5`, as a control preprocessor |
+| `mask-generation` | image and prompts to masks | `UNX-P5`, for inpainting |
+| `image-segmentation` | image to labelled masks | tag |
+| `object-detection` | image to boxes | tag |
+| `zero-shot-object-detection` | image and text labels to boxes | tag |
+| `image-classification` | image to labels | tag |
+| `unconditional-image-generation` | nothing to image | tag |
+| `text-to-video` | text to video | `UNX-P6` |
+| `image-to-video` | image to video | `UNX-P6` |
+| `video-to-video` | video to video | `UNX-P6` |
+| `video-classification` | video to labels | tag |
+| `text-to-3d` | text to 3D | tag |
+| `image-to-3d` | image to 3D | tag |
+
+**Audio (6)**
+
+| Task id | In to out | Planned |
+|---|---|---|
+| `automatic-speech-recognition` | speech to text | `UNX-P4` |
+| `text-to-speech` | text to speech | `UNX-P4` |
+| `voice-activity-detection` | audio to speech segments | `UNX-P4` |
+| `text-to-audio` | text to music or sound | `UNX-P6` |
+| `audio-to-audio` | audio to audio | `UNX-P6` |
+| `audio-classification` | audio to labels | tag |
+
+**Tabular (4):** `tabular-classification`, `tabular-regression`, `tabular-to-text`, `time-series-forecasting`. All tag only.
+
+**Reinforcement learning (2):** `reinforcement-learning`, `robotics`. Tag only.
+
+**Other (2):** `graph-ml`, `other`. Tag only.
+
+### 4.2 Hub subtasks
+
+**[L]** The same file lists subtasks under some tasks. NEXUS uses them as an optional second level written `task/subtask`.
+
+| Task | Subtasks |
+|---|---|
+| `text-classification` | acceptability-classification, entity-linking-classification, fact-checking, intent-classification, language-identification, multi-class-classification, multi-label-classification, multi-input-text-classification, natural-language-inference, semantic-similarity-classification, sentiment-classification, topic-classification, semantic-similarity-scoring, sentiment-scoring, sentiment-analysis, hate-speech-detection, text-scoring |
+| `token-classification` | named-entity-recognition, part-of-speech, parsing, lemmatization, word-sense-disambiguation, coreference-resolution |
+| `question-answering` | extractive-qa, open-domain-qa, closed-domain-qa |
+| `summarization` | news-articles-summarization, news-articles-headline-generation |
+| `text-generation` | dialogue-modeling, dialogue-generation, conversational, language-modeling, text-simplification, explanation-generation, abstractive-qa, open-domain-abstractive-qa, closed-domain-qa, open-book-qa, closed-book-qa, text2text-generation |
+| `fill-mask` | slot-filling, masked-language-modeling |
+| `multiple-choice` | multiple-choice-qa, multiple-choice-coreference-resolution |
+| `text-retrieval` | document-retrieval, utterance-retrieval, entity-linking-retrieval, fact-checking-retrieval |
+| `image-classification` | multi-label-image-classification, multi-class-image-classification |
+| `object-detection` | face-detection, vehicle-detection |
+| `image-segmentation` | instance-segmentation, semantic-segmentation, panoptic-segmentation |
+| `image-to-text` | image-captioning |
+| `image-to-image` | image-inpainting, image-colorization, super-resolution |
+| `keypoint-detection` | pose-estimation |
+| `audio-classification` | keyword-spotting, speaker-identification, audio-intent-classification, audio-emotion-recognition, audio-language-identification |
+| `tabular-classification` | tabular-multi-class-classification, tabular-multi-label-classification |
+| `tabular-regression` | tabular-single-column-regression |
+| `tabular-to-text` | rdf-to-text |
+| `time-series-forecasting` | univariate-time-series-forecasting, multivariate-time-series-forecasting |
+| `robotics` | grasping, task-planning |
+
+Two details worth knowing **[L]**: sequence-to-sequence text models are a subtask of `text-generation` (`text2text-generation`), and the same package lists `image-to-text`, `summarization` and `translation` as pipelines removed in version 5 of the Transformers library. They remain valid Hub task ids, so they remain valid tags here.
+
+### 4.3 NEXUS extensions
+
+**[P]** Each extension names its nearest Hub id. An extension is added only when no Hub task or subtask fits.
+
+| Extension id | Meaning | Nearest Hub id |
+|---|---|---|
+| `nx:voice-chat` | Speech in, speech out, through a language model. A pipeline, not a single model. | `audio-to-audio` |
+| `nx:image-outpainting` | Extend an image beyond its borders | `image-to-image` |
+| `nx:speaker-diarization` | Who spoke when | `voice-activity-detection` |
+| `nx:frame-interpolation` | Insert frames between frames | `video-to-video` |
+| `nx:ocr` | Read text out of an image or a page | `image-to-text` |
+| `nx:unknown` | Recognised as a model file, task not determined | `other` |
+
+Everything else that sounds like a task is modelled as a feature (section 5) or as a role (section 6). Examples: tool calling, inpainting-ready denoisers, upscaling by a dedicated upscaler, voice cloning.
+
+---
+
+## 5. Layer 3: features
+
+**[P]** A feature is an ability that cuts across tasks. Intrinsic features belong to the model. Environmental features belong to the runtime that happens to be serving it and are never stored in the file.
+
+| Feature | Kind | Meaning | How it is known |
+|---|---|---|---|
+| `tools` | intrinsic | Emits structured tool calls | Chat template contains tool sections (derived), or declared |
+| `thinking` | intrinsic | Emits a separate reasoning channel | Template or special tokens (derived), or declared |
+| `vision` | intrinsic | Accepts images. Alias of task `image-text-to-text` being available | Projector present and bound |
+| `audio-in`, `video-in` | intrinsic | Accepts audio or video as input | Encoder present and bound |
+| `insert` | intrinsic | Fill-in-the-middle completion | Infill special tokens present |
+| `embedding` | intrinsic | Alias of `feature-extraction` | Pooling configuration |
+| `rerank` | intrinsic | Alias of `text-ranking` | Single-score classification head or declared pooling type |
+| `multilingual` plus language list | intrinsic | Languages covered | Declared; for speech recognisers the vocabulary size is structural evidence |
+| `voice-cloning` | intrinsic | Speaks in a voice taken from a reference clip | Speaker-encoder input present. Governance-sensitive (page 08) |
+| `multi-speaker`, `voice-pack` | intrinsic | Selectable built-in voices | Speaker table or voice vectors present |
+| `inpaint-native` | intrinsic | Denoiser built for inpainting | Extra input channels on the first layer |
+| `control:<kind>` | intrinsic | Control input of a kind: `canny`, `depth`, `pose`, `tile`, `scribble`, `inpaint` | Declared; kind is rarely provable from weights |
+| `few-step` | intrinsic | Distilled for very few sampling steps | Declared; sometimes structural |
+| `prediction:<type>` | intrinsic | Noise prediction type | Declared. Not reliably provable from weights; if absent it stays unknown |
+| `context:<n>`, `resolution:<w>x<h>`, `frames:<n>`, `sample-rate:<hz>` | intrinsic | Native operating sizes | Header fields or configs |
+| `structured-output` | environmental | Output constrained by a grammar or schema | Backend handshake |
+| `streaming` | environmental | Partial results while generating | Backend handshake |
+| `lora-hot-swap` | environmental | Adapters applied without reloading | Backend handshake |
+| `speculative-draft` | environmental | Can use or act as a draft model | Backend handshake plus matching vocabulary |
+| `batching` | environmental | Parallel requests | Backend handshake |
+
+**How other tools name the same things [K]:** Ollama reports per-model capabilities named `completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`. LM Studio shows badges for vision, tool use and reasoning. Jan shows "Fits", "May be slow" and "Won't fit" **[L]**, which is a resource verdict, not a capability. The feature names above were chosen so these map one to one.
+
+---
+
+## 6. Layer 4: component roles
+
+**[P]** A role is the job a component can do inside a pipeline. One file can hold several roles (an all-in-one checkpoint), and one role can be filled by different files.
+
+| Group | Roles |
+|---|---|
+| Text | `llm`, `text-encoder`, `embedder`, `reranker`, `classifier`, `guard`, `draft-model`, `tokenizer`, `chat-template` |
+| Vision input | `vision-encoder`, `mm-projector`, `ocr-model`, `detector`, `segmenter`, `depth-estimator`, `pose-estimator` |
+| Image and video generation | `denoiser-unet`, `denoiser-dit`, `vae`, `vae-tiny`, `scheduler-config`, `controlnet`, `t2i-adapter`, `ip-adapter`, `lora`, `textual-inversion`, `hypernetwork`, `upscaler`, `face-restorer`, `motion-module`, `frame-interpolator`, `safety-checker` |
+| Speech and audio | `asr`, `audio-encoder`, `tts-acoustic`, `vocoder`, `audio-codec`, `voice-pack`, `speaker-encoder`, `voice-converter`, `vad`, `diarizer` |
+| Glue | `router`, `checkpoint-bundle` (a file that contains several roles), `adapter` (any low-rank or prefix adapter not covered above) |
+
+Every role has a short contract: what it takes, what it gives, and what must match its neighbours (page 05, bindings). For example `vae` takes latents with a channel count and gives pixels; `mm-projector` takes vision features of one width and gives language-model embeddings of another.
+
+---
+
+## 7. Layer 5: architecture and lineage
+
+**[P]**
+
+- `arch:<family>` names the network family: for example `arch:llama`, `arch:mamba`, `arch:bert`, `arch:t5`, `arch:clip`, `arch:whisper`, `arch:unet-ldm`, `arch:dit`. The list is a registry that grows; an unregistered family is recorded as `arch:unknown` with the raw evidence kept.
+- `base:<id>` names a **compatibility group**: adapters, control models and autoencoders only work with the base they were made for. Examples of groups in the image world are the first, second and extra-large Stable Diffusion generations and the newer transformer-based families. The id list is a registry (task `UNX-TAX-04`), and the detector must be able to say "base unknown".
+- `derived-from:<digest or hub id>` with a relation: `finetune`, `adapter`, `quantized`, `merge`, `distilled`, `converted`. The Hub records the same idea in model cards as a base-model relation **[K]**; GGUF has `general.base_model.*` keys **[L]**.
+- `param-count`, `layer-count`, `width`: plain numbers from headers.
+
+The existing four architecture kinds **[R]** map to `arch:` tags plus a structural class: `DenseTransformer`, `SparseMoe`, `MambaSsm`, `HybridAttentionSsm`. They are not removed.
+
+---
+
+## 8. Layer 7: governance tags
+
+**[P]**
+
+| Tag | Meaning | Source |
+|---|---|---|
+| `license:<id>` | Licence, using the Hub's licence ids where they exist | Declared (GGUF key, model card, Ollama licence layer **[R]**) |
+| `license-flags` | `non-commercial`, `share-alike`, `attribution`, `use-restrictions`, `unknown` | Looked up from a maintained table (task `UNX-SEC-09`) |
+| `gated` | The source requires accepting terms | Declared by the hub |
+| `content:<rating>` | Content rating where a source provides one | Declared |
+| `safety:S0`, `S1`, `S2` | Safety class of the format (page 02) | Derived |
+| `integrity:<state>` | `digest-verified`, `signature-verified`, `unsigned`, `mismatch` | Derived (page 05, page 08) |
+| `provenance:<state>` | `local-conversion`, `hub-download`, `imported`, `unknown` | Recorded at import |
+| `sensitive:<kind>` | `voice-cloning`, `face-identity`, `biometric` | Derived from features and roles |
+
+A composite inherits the **most restrictive** licence flags of its packed components and lists every licence. NEXUS shows this; it does not give legal advice.
+
+---
+
+## 9. From parts to capabilities
+
+A single component has tasks. A composite has **capabilities**: tasks that are possible because several components are present and fit together. The rules that produce capabilities are data, not code (page 04, section 6).
+
+### 9.1 Capability status
+
+| Status | Meaning |
+|---|---|
+| `available` | All required roles are present and bound, and a backend on this machine can run the pipeline. |
+| `incomplete` | Some required role is missing. The record says which. |
+| `no-runtime` | The parts are complete but no installed backend can run them. |
+| `blocked` | Policy forbids it: licence flag, safeguard preset, unsigned source, or safety class. |
+| `unverified` | Would be available, but the conformance check for it has not been run yet. |
+
+The first two depend only on the file (intrinsic). The last three depend on the machine and the policy (environmental) and are never written into a file that will be shared.
+
+### 9.2 Example emergence rules
+
+**[P]** Illustrative. The real rule pack is task `UNX-DET-05`.
+
+| Capability | Required roles | Must match | Notes |
+|---|---|---|---|
+| `text-generation` | `llm`, `tokenizer` | Vocabulary size | |
+| `image-text-to-text` | `llm`, `vision-encoder`, `mm-projector` | Projector output width equals language-model embedding width; projector family matches | Adds feature `vision`. This is exactly what the current converter loses **[R]** (`UNX-GAP-08`). |
+| `audio-text-to-text` | `llm`, `audio-encoder`, `mm-projector` | Widths as above | |
+| `feature-extraction`, `sentence-similarity` | `embedder`, `tokenizer` | | |
+| `text-retrieval` | `embedder`, optional `reranker` | Same language coverage | The index is user data, outside the model file. |
+| `text-to-image` | `text-encoder` (one or more), `denoiser-unet` or `denoiser-dit`, `vae`, `scheduler-config` | Encoder output width equals denoiser cross-attention width; latent channels equal; same `base:` group | |
+| `image-to-image` | As text to image | As above | The autoencoder must include its encoder half. |
+| `image-to-image/image-inpainting` | As above | Either `inpaint-native` or a mask-capable sampler | |
+| Control features | Text-to-image set plus `controlnet` | Same `base:` group | Adds `control:<kind>`. |
+| Style and subject adapters | Text-to-image set plus `lora` | Same `base:` group; target modules exist | Adds no task; listed as an applied modifier. |
+| `image-to-image/super-resolution` | `upscaler` alone | | |
+| `automatic-speech-recognition` | `asr` | | |
+| `text-to-speech` | `tts-acoustic`, `vocoder` or `audio-codec`, optional `voice-pack` | Sample rate; feature dimensions | |
+| `nx:voice-chat` | `asr`, `llm`, `text-to-speech` set, optional `vad` | Shared language | Marked as a cascade pipeline. |
+| `text-to-video`, `image-to-video` | Text encoder, video denoiser, video `vae` | As for image | |
+| `any-to-any` | A `router`, at least three input modalities and three output modalities each `available` | | Strict on purpose. If the parts are a cascade, the record says "orchestrated", so nobody mistakes it for a jointly trained model. |
+
+### 9.3 Growing
+
+When a component is added, removed or replaced, the capability list is recomputed and a **capability diff** is recorded: what appeared, what disappeared and why. Example: adding a matching projector to a text model yields "plus `image-text-to-text`, plus feature `vision`". Removing the autoencoder from an image kit yields "`text-to-image` is now incomplete: missing `vae`".
+
+---
+
+## 10. Mapping tables
+
+### 10.1 Hub library to tasks
+
+**[L]** From `src/library-to-tasks.ts` of `@huggingface/tasks` 0.21.28. Used as *declared* evidence: if a model card names a library and no task, these are the candidates.
+
+| Library | Tasks |
+|---|---|
+| adapter-transformers | question-answering, text-classification, token-classification |
+| allennlp | question-answering |
+| asteroid | audio-to-audio |
+| bertopic | text-classification |
+| diffusers | image-to-image, text-to-image |
+| doctr | object-detection |
+| espnet | text-to-speech, automatic-speech-recognition |
+| fairseq | text-to-speech, audio-to-audio |
+| fastai | image-classification |
+| fasttext | feature-extraction, text-classification |
+| flair | token-classification |
+| k2 | automatic-speech-recognition |
+| keras | image-classification |
+| mindspore | image-classification |
+| nemo | automatic-speech-recognition |
+| open_clip | zero-shot-classification, zero-shot-image-classification |
+| paddlenlp | fill-mask, summarization, zero-shot-classification |
+| peft | text-generation |
+| pyannote-audio | automatic-speech-recognition |
+| sentence-transformers | feature-extraction, sentence-similarity |
+| setfit | text-classification |
+| sklearn | tabular-classification, tabular-regression, text-classification |
+| spacy | token-classification, text-classification, sentence-similarity |
+| span-marker | token-classification |
+| speechbrain | audio-classification, audio-to-audio, automatic-speech-recognition, text-to-speech |
+| stanza | token-classification |
+| timm | image-classification, image-feature-extraction |
+| transformers | audio-classification, automatic-speech-recognition, depth-estimation, document-question-answering, feature-extraction, fill-mask, image-classification, image-feature-extraction, image-segmentation, image-to-image, image-to-text, image-text-to-text, mask-generation, object-detection, question-answering, summarization, table-question-answering, text-classification, text-generation, text-to-audio, text-to-speech, token-classification, translation, video-classification, visual-question-answering, zero-shot-classification, zero-shot-image-classification, zero-shot-object-detection |
+
+There is no MLX entry in that table. Many libraries used on the Hub are not in it, so it is a floor, not a full list.
+
+### 10.2 Existing NEXUS strings
+
+| Today's constant **[R]** | Becomes **[P]** | True when |
+|---|---|---|
+| `native-nexus` | `exec:nexus-native` | The component is stored in Nexus tensor types |
+| `1.58-bit-ternary` | `enc:ternary-grouped` | At least one tensor uses the ternary type |
+| `mmap-streaming` | `exec:mmap` | The reader maps the file instead of copying it |
+| `safetensors-nx` | `format:safetensors-nx` | A SafeTensors-NX region is present |
+| `mamba-ssm` | `arch:mamba` plus structural class | State-space layers are present |
+| `sliced-execution` | `exec:sliced` | The component is tiled into cells and the runtime supports slicing it |
+
+The old strings are still returned in `unified_capabilities`, now only when true.
+
+### 10.3 Other ecosystems
+
+**[K]** Not re-checked.
+
+| Source | Their term | Maps to |
+|---|---|---|
+| Model sharing sites for image models | Checkpoint, LoRA and its variants, Textual Inversion, Hypernetwork, ControlNet, VAE, Upscaler, Motion Module | Roles in section 6, with the site's base-model field mapped to `base:` |
+| ComfyUI model folders | `checkpoints`, `diffusion_models`, `vae`, `text_encoders`, `loras`, `controlnet`, `upscale_models`, `embeddings`, `clip_vision` | Declared roles |
+| Ollama | Capabilities `completion`, `tools`, `insert`, `vision`, `embedding`, `thinking` | Features in section 5 |
+| GGUF | `general.tags`, `general.languages`, `general.license` and the base-model keys **[L]** | Declared tags of layers 5 and 7 |
+
+---
+
+## 11. Keeping the taxonomy stable
+
+**[P]**
+
+1. The taxonomy has a version. A Tag Record names the taxonomy version and the Hub package version it was built against.
+2. Ids are never reused. A retired id stays readable and maps to its replacement.
+3. The Hub list is re-read at the start of each phase. New Hub ids are added as they appear; removed Hub ids stay valid for existing files.
+4. `nx:` extensions that later get a Hub id are aliased to it and marked deprecated.
+5. Registries (`arch:`, `base:`, licence flags) live in versioned data files with one owner and a review rule, and are documented under `docs/files/` when they exist.
+
+---
+
+## 12. Sources
+
+Live, 2026-11-23:
+
+- Task list: `https://app.unpkg.com/@huggingface/tasks@0.21.28/files/src/pipelines.ts`
+- Library to tasks: `https://app.unpkg.com/@huggingface/tasks@0.21.28/files/src/library-to-tasks.ts`
+- Hub documentation on tasks: `https://huggingface.co/docs/hub/models-tasks`
+- GGUF specification (page 02)
+- Jan model management page (page 06)
+
+Repository, commit `9143454`: `crates/nexus-runtime/src/server.rs`, `crates/nexus-ollama/src/{arch.rs,ollama.rs}`.

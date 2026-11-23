@@ -45,6 +45,23 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`desktop/README.md`](../desktop/README.md) | Desktop space: the shipping Electron shell and the Tauri port target. |
 | [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
 
+### 0.1 Unified multi-modal `.nxm` plan (planning only)
+
+Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and one combined `.nxm` for text, image, voice and video models. These pages describe intended work. Nothing in them is built yet.
+
+| Document | One-Line Description |
+|---|---|
+| [`docs/roadmap/universal-nxm/README.md`](./roadmap/universal-nxm/README.md) | Start here: the plan on one page, the evidence labels, goals `UNX-G1`–`UNX-G10` and the ten owner decisions `UNX-D1`–`UNX-D10`. |
+| [`docs/roadmap/universal-nxm/01-current-state-and-gaps.md`](./roadmap/universal-nxm/01-current-state-and-gaps.md) | What `.nexus` v1 and `.nxm` v2 do today as read from the code, the gaps (`UNX-GAP-01`–`UNX-GAP-16`) and the behaviours that must not break (`UNX-INV-01`–`UNX-INV-10`). |
+| [`docs/roadmap/universal-nxm/02-model-format-landscape.md`](./roadmap/universal-nxm/02-model-format-landscape.md) | Model file formats (GGUF, safetensors, ONNX, Diffusers folders, pickle checkpoints and more), each with a safety class, a way to recognise it and a planned support tier. |
+| [`docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md`](./roadmap/universal-nxm/03-capability-and-tag-taxonomy.md) | Tag vocabulary: the 57 Hugging Face task ids plus modality, feature, role, architecture, format, governance and resource tags, with a trust level on every tag. |
+| [`docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md`](./roadmap/universal-nxm/04-automatic-detection-and-tagging.md) | How a file gets its tags without being run: detection stages, signature tables, the Tag Record and accuracy targets. |
+| [`docs/roadmap/universal-nxm/05-composite-nxm-container.md`](./roadmap/universal-nxm/05-composite-nxm-container.md) | How many model types live in one `.nxm` that grows and works out its tags again on every change, three container options and the backward-compatibility rules. |
+| [`docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md`](./roadmap/universal-nxm/06-ecosystem-software-catalog.md) | Plain-text reference catalog of Ollama, LM Studio, AnythingLLM, Open WebUI, ComfyUI, the Stable Diffusion web UIs and other engines, apps and libraries. |
+| [`docs/roadmap/universal-nxm/07-nexus-parity-map.md`](./roadmap/universal-nxm/07-nexus-parity-map.md) | Feature-by-feature map (`PAR-A1`–`PAR-K7`) of what those tools do, what NEXUS has today, and what the backend (`BR-01`–`BR-32`) and the desktop app (`DR-01`–`DR-30`) need. |
+| [`docs/roadmap/universal-nxm/08-security-and-supply-chain.md`](./roadmap/universal-nxm/08-security-and-supply-chain.md) | Threat model, the published advisories that shaped the design (checked live on 2026-11-23) and security rules `UNX-SR-01`–`UNX-SR-18`. |
+| [`docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](./roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) | Goals with measures, non-goals, phases `UNX-P0`–`UNX-P8` with exit gates, a backlog of 120 tasks, risks and the owner decisions in detail. |
+
 ---
 
 ## 1. Core Project Logs
