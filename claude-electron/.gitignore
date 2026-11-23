@@ -1,0 +1,6 @@
+# Build output and installed packages (rebuilt from package-lock.json).
+node_modules/
+build/
+dist/
+# Local test output.
+test-output/
