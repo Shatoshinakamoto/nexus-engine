@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "faf5bcf4900d777ecc9f059d9101901c25176815a0ba5c19d655697bff332111",
+   "size": 3298
+  },
+  "command.txt": {
+   "sha256": "5c8b7284ca5c2930d0eef4d848b3a17945e7036f053a62aa7d008749403eb244",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "652cdd106e2b7da3897cfd0635b1601df498fded7578f4eb28222274625d2fb8",
+   "size": 204
+  },
+  "logs/main-process.log": {
+   "sha256": "fa4ffbbb148d23ba467038c519f11817a7c24ce15cf6ca4018d589fa6fb07bd9",
+   "size": 312
+  },
+  "logs/output.log": {
+   "sha256": "3ded053ef41a802c664e795c4e315357221bd4dd91e542dbdfabaad92fa22669",
+   "size": 1550
+  },
+  "results/nexus-smoke-out.fXsueB/claude-desktop.json": {
+   "sha256": "60e36402bc6b4f654e09430e7f690d557d86771d7cba023655eb6e68cc20ac37",
+   "size": 985
+  },
+  "results/nexus-smoke-out.fXsueB/main-process.log": {
+   "sha256": "fa4ffbbb148d23ba467038c519f11817a7c24ce15cf6ca4018d589fa6fb07bd9",
+   "size": 312
+  },
+  "results/nexus-smoke-out.fXsueB/netlog.json": {
+   "sha256": "9eb28b99f3c5ded4515d2905ccf509f4c6862fd6ee48cb721729cbfae77b123f",
+   "size": 61882
+  },
+  "results/nexus-smoke-out.fXsueB/results.json": {
+   "sha256": "68b4ecbbb322dcd4d74f7ebbed1067b4aff7e0934b39e61dd4340fc96189faa6",
+   "size": 6394
+  },
+  "results/nexus-smoke-out.fXsueB/summary.txt": {
+   "sha256": "62fe7a20827d3e7800a4cadfa62ab0ee48df560deb6555e3c229a55ec5d1253e",
+   "size": 1480
+  },
+  "results/summary.txt": {
+   "sha256": "3015b61f95b138177f3622d7b5f803ac8a69d5f8e71286720fffd7a60d975a01",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4fe332cc8d84b6f5023b6a58118768c0728c14afd41fe68caa950c5396683e70",
+  "run_id": "2026-11-23_151345Z_claude-electron_e5cadeb"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e5cadebc8c1661fcb8b243db2910c449aafb3c2f",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T15:13:46Z",
+  "dirty": false,
+  "duration_s": 3.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_151346Z_claude-electron_e5cadeb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron shell step)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Headless Electron smoke test of the built app (19 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

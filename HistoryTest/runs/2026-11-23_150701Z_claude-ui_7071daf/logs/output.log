@@ -1,0 +1,35 @@
+
+> @nexus-engine/claude-ui@1.0.0 build
+> npm run typecheck && vite build
+
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 72 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        1.43 kB │ gzip:  0.77 kB
+dist/assets/index-BCzjCFb7.css        28.50 kB │ gzip:  6.36 kB
+dist/assets/core-0_kFspMt.js           0.19 kB │ gzip:  0.14 kB
+dist/assets/links-BngnG14y.js          0.34 kB │ gzip:  0.22 kB
+dist/assets/redact-CF4bTjjV.js         0.68 kB │ gzip:  0.45 kB
+dist/assets/event-CfcUJN_e.js          1.06 kB │ gzip:  0.55 kB
+dist/assets/config-diff-3DKIetjo.js    4.18 kB │ gzip:  1.77 kB
+dist/assets/markdown-D_9x4Lf3.js       4.59 kB │ gzip:  1.91 kB
+dist/assets/Activity-Dm_iJz2B.js       8.51 kB │ gzip:  3.20 kB
+dist/assets/Chat-CCghMiV8.js           9.38 kB │ gzip:  3.52 kB
+dist/assets/Models-Bd92gmLP.js        10.05 kB │ gzip:  3.32 kB
+dist/assets/config-DvxLV2Ss.js        11.14 kB │ gzip:  4.28 kB
+dist/assets/Memory-BIdWujNE.js        14.77 kB │ gzip:  4.81 kB
+dist/assets/Workflows-sgrnqQmf.js     15.13 kB │ gzip:  5.43 kB
+dist/assets/Settings-BOgsfLXu.js      29.47 kB │ gzip:  9.44 kB
+dist/assets/Tools-C45Bjx_t.js         31.21 kB │ gzip:  9.11 kB
+dist/assets/Runtime-Bc_5YBNp.js       38.85 kB │ gzip: 11.37 kB
+dist/assets/mock-CDt0479w.js          56.38 kB │ gzip: 17.98 kB
+dist/assets/Help-B_ub1uCy.js         102.57 kB │ gzip: 37.83 kB
+dist/assets/index-CENuEGtI.js        268.42 kB │ gzip: 85.38 kB
+
+✓ built in 284ms

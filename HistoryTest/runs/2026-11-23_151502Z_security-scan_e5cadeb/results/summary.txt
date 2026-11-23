@@ -1,0 +1,11 @@
+id: 2026-11-23_151502Z_security-scan_e5cadeb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.4
+commit: e5cadebc8c1661fcb8b243db2910c449aafb3c2f
+machine: cloud

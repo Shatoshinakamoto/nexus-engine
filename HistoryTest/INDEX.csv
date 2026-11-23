@@ -8,3 +8,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_135802Z_security-scan_5900045,2026-11-23T13:58:02Z,security-scan,5900045,claude/project-thread-4nhwej,cloud container,pass,1,0,0,osv-scanner of claude-ui/package-lock.json against OSV.dev
 2026-11-23_135803Z_security-scan_5900045,2026-11-23T13:58:03Z,security-scan,5900045,claude/project-thread-4nhwej,cloud container,pass,1,0,0,gitleaks over the branch commits (origin/main..HEAD)
 2026-11-23_135803Z_security-scan_5900045-2,2026-11-23T13:58:03Z,security-scan,5900045,claude/project-thread-4nhwej,cloud container,pass,1,0,0,gitleaks over HistoryTest/ before committing the shared UI runs
+2026-11-23_144000Z_claude-electron_f244495,2026-11-23T14:40:00Z,claude-electron,f244495,claude/project-thread-4nhwej,cloud container,invalid,,,,Manual check: Chromium spell-check dictionary download at start-up (net log)
+2026-11-23_150638Z_claude-electron_7071daf,2026-11-23T15:06:38Z,claude-electron,7071daf,claude/project-thread-4nhwej,cloud container,pass,96,0,0,Electron main-process unit tests (96 tests)
+2026-11-23_150659Z_claude-ui_7071daf,2026-11-23T15:06:59Z,claude-ui,7071daf,claude/project-thread-4nhwej,cloud container,pass,88,0,0,Shared UI unit tests after the bridge follow-ups
+2026-11-23_150701Z_claude-ui_7071daf,2026-11-23T15:07:01Z,claude-ui,7071daf,claude/project-thread-4nhwej,cloud container,pass,,,,Shared UI type check and production build (for the Electron shell)
+2026-11-23_150702Z_claude-electron_7071daf,2026-11-23T15:07:02Z,claude-electron,7071daf,claude/project-thread-4nhwej,cloud container,pass,,,,Electron shell type check and bundle
+2026-11-23_151345Z_claude-electron_e5cadeb,2026-11-23T15:13:45Z,claude-electron,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,Electron shell type check and bundle (with umask 077)
+2026-11-23_151346Z_claude-electron_e5cadeb,2026-11-23T15:13:46Z,claude-electron,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,19,0,0,Headless Electron smoke test of the built app (19 checks)
+2026-11-23_151502Z_security-scan_e5cadeb,2026-11-23T15:15:02Z,security-scan,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,npm audit of claude-electron/package-lock.json (all severities)
+2026-11-23_151502Z_security-scan_e5cadeb-2,2026-11-23T15:15:02Z,security-scan,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,osv-scanner of claude-electron/package-lock.json against OSV.dev
+2026-11-23_151516Z_security-scan_e5cadeb,2026-11-23T15:15:16Z,security-scan,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch commits (origin/main..HEAD)
+2026-11-23_151517Z_security-scan_e5cadeb,2026-11-23T15:15:17Z,security-scan,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over HistoryTest/ before committing the Electron runs
