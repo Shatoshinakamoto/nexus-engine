@@ -8,10 +8,10 @@
 | Milestone | Status |
 |---|---|
 | M1–M4 | ✅ DONE |
-| M5 – E2E and release hardening | ✅ DONE (`234/234` E2E, `97/97` Tier 5, `228` Cargo workspace + `4` WGPU ignored; Docker/`cargo-audit` open at release tag) |
-| M6 – Native compiler, `.nexus`/`.nxm` format, runtime & Fourth Mode | ✅ DONE (`16,860/16,860` capability checklist, Configurable Domain Safeguards, Custom/Community Quorums `/v1/nexus/quorums*`, `79+1+13` `nexus-runtime` tests; `N9` empirical multi-round hardware trials open) |
+| M5 – E2E and release hardening | ✅ DONE (`234/234` E2E, `97/97` Tier 5, `231` Cargo workspace + `4` WGPU ignored; Docker/`cargo-audit` open at release tag) |
+| M6 – Native compiler, `.nexus`/`.nxm` format, runtime & Fourth Mode | ✅ DONE (`16,860/16,860` capability checklist, Autonomous 1B-Token Governor + Policy Pools, Multi-User P2P Sweep Planner, Unified `.nxm`/`.nexus` Format Verifier, Configurable Domain Safeguards, Custom/Community Quorums `/v1/nexus/quorums*`, `82+1+13` `nexus-runtime` tests; `N9` empirical multi-round hardware trials open) |
 | M7 – Middleware parity, vision and MCP bridge | ✅ DONE (`11/11` `run_gateway_proxy_integration.mjs`, `33/33` `nexus-proxy`, `17/17` `nexus-store`, `14/14` `nexus-airlock`) |
-| M8 – Studio, Electron/Rust desktop, public registry, benchmarks and docs | 🔄 IN PROGRESS (Studio `33/33` `v2.8.0` + `src-tauri` `2/2`, Electron `84/84`, `desktop/rust` `12/12` w/ Google Material 3 `Simple`/`Advanced` modes + Drag-and-Drop layout customizer, `registry/` `20` MCP toolkits + `8` quorums, `nexus-cli` `9/9`; signed installer packaging, `desktop/rust/frontend` Vite bundle & `--features native-webview` build pending) |
+| M8 – Studio, Electron/Rust desktop, public registry, benchmarks and docs | 🔄 IN PROGRESS (Studio `34/34` `v2.9.0` + `src-tauri` `2/2`, Electron `84/84`, `desktop/rust` `12/12` w/ Google Material 3 `Simple`/`Advanced` modes, Drag-and-Drop layout customizer, Unified `.nxm`/`.nexus` Collection & Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep, `registry/` `20` MCP toolkits + `8` quorums, `nexus-cli` `9/9`; signed installer packaging, `desktop/rust/frontend` Vite bundle & `--features native-webview` build pending) |
 | M9 – Adaptive device benchmark and target-rate tuner | 🔄 PARTIAL (N9 analytic roofline preflight via `/v1/nexus/tune-for-device` & Studio `NOT_FEASIBLE_ON_THIS_PROFILE` gate implemented; multi-round live-model empirical calibration open) |
 | M10 – Persistent feasibility research loop | ⏳ PLANNED (N10); revisit as algorithms, models and hardware evolve |
 
@@ -54,13 +54,13 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 
 ---
 
-## Current verified baseline (2026-11-22)
+## Current verified baseline (2026-11-23)
 
-- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**228 passed, 4 WGPU hardware ignored**) + `desktop/rust` (**12/12**) + `packages/nexus-desktop/src-tauri` (**2/2**).
+- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**231 passed, 4 WGPU hardware ignored**) + `desktop/rust` (**12/12**) + `packages/nexus-desktop/src-tauri` (**2/2**).
 - **MCP Gateway & Rust Bridge (`tests/security/run_gateway_proxy_integration.mjs`)**: **11/11 passed** end-to-end, including stdio discovery/calls, operator-enforced policy (`NEXUS_MCP_TOOL_POLICIES`), local `#/` `$ref`/composition/RE2 validation, timeout/cancellation, and redaction.
 - **Tier 5 Adversarial Runner (`tests/security/run_tier5.py`)**: **97/97 passed** (`mcp_gateway_http` **96/96** + `rust_proxy_policy` **1/1**).
 - **Tier 1–4 Opaque-Box E2E Suite (`tests/e2e/run_e2e.py --all`)**: **234/234 passed** (`100` Tier 1, `100` Tier 2, `22` Tier 3, `12` Tier 4).
-- **Desktop Surfaces & Public Registry**: `packages/nexus-desktop` Studio **33/33** (`v2.7.0`: 8 tabs incl. Tab 03 Multi-Runtime Public MCP Registry w/ `.nxmcp.json` import + `Publish Public MCP Package` & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **Community Quorums Hub** + Graphical Topology SVG Designer + per-seat score sliders + `.nxquorum.json` import + **Publish to Community Quorums** [4-point Readiness Checklist, SHA-256 bundles, `registry/` merge staging, GitHub Issue/PR Composer] + Fourth Mode `5.00T` + `12` Safeguards, N9/M9 Device Tuner, Pipeline Flow SVG, Live Config Diff, Dual-Mode Wiki [`15` topics, `11` tutorials], API Docs v2.7.0 [`12` families], and Settings) + `desktop/electron` **83/83** (`7` tabs incl. `Toolkits & Quorums` w/ Community Quorums Hub & Publish PR composer synced cleanly) + `registry/` (`node scripts/generate-registry.mjs --check`: `20` MCP toolkits, `8` quorums).
+- **Desktop Surfaces & Public Registry**: `packages/nexus-desktop` Studio **34/34** (`v2.9.0`: 8 tabs incl. Tab 02 **Unified Model Collection & `.nxm`/`.nexus` Format Verifier**, Tab 03 Multi-Runtime Public MCP Registry w/ `.nxmcp.json` import + `Publish Public MCP Package` & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **05 · Sliced Execution & P2P Swarm** w/ **Autonomous 1B-Token Resource Governor & Policy Pool**, **Multi-User P2P Full Audit Sweep Connector**, **Community Quorums Hub** + Graphical Topology SVG Designer + per-seat score sliders + `.nxquorum.json` import + **Publish to Community Quorums** [4-point Readiness Checklist, SHA-256 bundles, `registry/` merge staging, GitHub Issue/PR Composer] + Fourth Mode `5.00T` + `12` Safeguards, N9/M9 Device Tuner, Pipeline Flow SVG, Live Config Diff, Dual-Mode Wiki [`17` topics, `13` tutorials], API Docs v2.9.0 [`13` families], and Settings) + `desktop/electron` **84/84** (`7` tabs incl. `Unified Models`, `Sliced Execution, Toolkits & P2P` w/ 1B-Token Governor + P2P Audit Sweep + Community Quorums Hub & Publish PR composer synced cleanly) + `registry/` (`node scripts/generate-registry.mjs --check`: `20` MCP toolkits, `8` quorums).
 - **Track 2 & Fourth Mode**: `verify-fourth-mode-checklist.py` **16,860/16,860** `[x]`; Python unit tests (`test_gguf_reader.py` **12/12**, `test_compile_weights.py` **3/3**, `tests/test_*.py` **111/114** passed with **2 Windows + 1 opt-in WGPU tests skipped**).
 
 ## Remaining release-tag actions

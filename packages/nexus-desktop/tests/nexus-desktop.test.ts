@@ -1084,7 +1084,7 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
         version: string;
         endpoints: Array<{ id: string; path: string }>;
       };
-      assert.equal(cat.version, '2.7.0');
+      assert.equal(cat.version, '2.9.0');
       assert.equal(new Set(cat.endpoints.map((e) => e.id)).size, cat.endpoints.length);
       const paths = new Set(cat.endpoints.map((e) => e.path));
       assert.ok(paths.has('/nexus/state/details'));
@@ -2052,6 +2052,166 @@ rl.on('line', (line) => {
       const delCustomQBody = (await delCustomQRes.json()) as { ok: boolean; deleted: string };
       assert.equal(delCustomQBody.deleted, 'studio_sec_council');
       await fetch(`${srv.url}/api/desktop/quorums?id=imported_community_triad`, { method: 'DELETE' });
+    } finally {
+      await srv.close();
+      await Promise.all([mockProxy.close(), mockRuntime.close(), mockOllama.close()]);
+      fs.rmSync(isolatedDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI', () => {
+  it('supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM', async () => {
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-gov-test-'));
+    const dataDir = path.join(isolatedDir, 'data');
+    const modelsDir = path.join(isolatedDir, 'models');
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.mkdirSync(modelsDir, { recursive: true });
+    const mockProxy = await startMockBackend((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok' }));
+    });
+    const mockRuntime = await startMockBackend((_req, res) => {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'offline-test' }));
+    });
+    const mockOllama = await startMockBackend((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ models: [] }));
+    });
+
+    const srv = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      proxyUrl: mockProxy.url,
+      runtimeUrl: mockRuntime.url,
+      ollamaUrl: mockOllama.url,
+      dataDir,
+      modelsDir,
+    });
+
+    try {
+      // 1. Save Autonomous Governor config with 1B context & 5 policies (offline deterministic fallback).
+      const saveCfgRes = await fetch(`${srv.url}/api/desktop/governor/config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: true,
+          model_id: 'nexus-universal-600b',
+          total_model_b: 600,
+          target_cpu_pct: 70,
+          target_gpu_pct: 75,
+          target_ram_mb: 800,
+          project_context_tokens: 1_000_000_000,
+          mamba_spatial_graph_enabled: true,
+          overload_auto_trigger: true,
+          anti_hallucination_guard: true,
+          allowed_policies: [
+            'random_uniform',
+            'random_weighted_hotspot',
+            'random_stratified_bucket',
+            'random_paired_antithetic',
+            'incremental_round_robin',
+          ],
+        }),
+      });
+      assert.equal(saveCfgRes.status, 200);
+
+      // 2. Reject SSRF metadata/credential URLs when registering P2P peers (CWE-918).
+      const badPeerRes = await fetch(`${srv.url}/api/desktop/sweep/peers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          peer_id: 'evil-peer',
+          endpoint_url: 'http://169.254.169.254/latest/meta-data',
+          trust_tier: 'public',
+        }),
+      });
+      assert.equal(badPeerRes.status, 400);
+
+      for (const p of [
+        { peer_id: 'peer-coord', endpoint_url: 'http://127.0.0.1:11436', trust_tier: 'private', slice_size_b: 1.0, concurrency_m: 4 },
+        { peer_id: 'peer-teammate', endpoint_url: 'https://teammate.lan:8443', trust_tier: 'trusted', slice_size_b: 1.0, concurrency_m: 4 },
+      ]) {
+        const addPeerRes = await fetch(`${srv.url}/api/desktop/sweep/peers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(p),
+        });
+        assert.equal(addPeerRes.status, 200);
+      }
+
+      // 3. Evaluate overload & verify bounded active RAM + 1B context Mamba partitioning + policy selection.
+      const evalRes = await fetch(`${srv.url}/api/desktop/governor/evaluate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          observed_cpu_pct: 94,
+          observed_gpu_pct: 91,
+          observed_ram_mb: 1200,
+          active_context_tokens: 1_000_000_000,
+          model_growth_delta_b: 50,
+          turn_nonce: 5,
+        }),
+      });
+      assert.equal(evalRes.status, 200);
+      const evalBody = (await evalRes.json()) as {
+        ok: boolean;
+        decision: {
+          overload_detected: boolean;
+          context_tokens_requested: number;
+          context_window_partitions: number;
+          mamba_spatial_graph_active: boolean;
+          mamba_spatial_state_mb: number;
+          p2p_peer_offload_active: boolean;
+          selected_policy: string;
+          effective_allocation: { total_active_ram_mb: number };
+          receipt_id: string;
+        };
+      };
+      assert.equal(evalBody.ok, true);
+      assert.equal(evalBody.decision.overload_detected, true);
+      assert.equal(evalBody.decision.context_tokens_requested, 1_000_000_000);
+      assert.ok(evalBody.decision.context_window_partitions >= 7600);
+      assert.equal(evalBody.decision.mamba_spatial_graph_active, true);
+      assert.ok(evalBody.decision.mamba_spatial_state_mb < 256);
+      assert.ok(evalBody.decision.effective_allocation.total_active_ram_mb <= 800);
+      assert.equal(evalBody.decision.p2p_peer_offload_active, true);
+      assert.ok(evalBody.decision.receipt_id.startsWith('nxbal_'));
+
+      // 4. Plan collaborative P2P Full Audit Sweep and verify 2x speedup.
+      const planRes = await fetch(`${srv.url}/api/desktop/sweep/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ total_model_b: 600, context_tokens: 1_000_000_000, unit_quantum_b: 1.0 }),
+      });
+      assert.equal(planRes.status, 200);
+      const planBody = (await planRes.json()) as { online_peers_count: number; speedup_factor: number };
+      assert.equal(planBody.online_peers_count, 2);
+      assert.equal(planBody.speedup_factor, 2);
+
+      // 5. Verify HTML & Knowledge Wiki / API catalog include new unified & governor surfaces.
+      const htmlRes = await fetch(`${srv.url}/`);
+      const html = await htmlRes.text();
+      assert.ok(html.includes('id="fm-governor-card"'));
+      assert.ok(html.includes('id="fm-p2p-sweep-card"'));
+      assert.ok(html.includes('Sliced Execution &amp; P2P Swarm'));
+      assert.ok(html.includes('id="btn-format-verify-selfcheck"'));
+
+      const wikiRes = await fetch(`${srv.url}/api/desktop/wiki`);
+      const wiki = (await wikiRes.json()) as { articles: Array<{ id: string }>; tutorials: Array<{ id: string }> };
+      assert.ok(wiki.articles.some((a) => a.id === 'autonomous-1b-context-slicer'));
+      assert.ok(wiki.articles.some((a) => a.id === 'unified-nxm-and-p2p-orchestration'));
+      assert.ok(wiki.tutorials.some((t) => t.id === 'tut-12-autonomous-governor-policy-pool'));
+      assert.ok(wiki.tutorials.some((t) => t.id === 'tut-13-p2p-audit-sweep-network'));
+
+      // 6. Path traversal rejection on /api/desktop/format/verify (CWE-22).
+      const badFmtRes = await fetch(`${srv.url}/api/desktop/format/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: '../secret.nxm' }),
+      });
+      assert.equal(badFmtRes.status, 400);
     } finally {
       await srv.close();
       await Promise.all([mockProxy.close(), mockRuntime.close(), mockOllama.close()]);

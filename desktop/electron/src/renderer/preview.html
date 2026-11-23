@@ -45,12 +45,12 @@
 
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button id="tabOverview" class="tab active" type="button" role="tab" aria-selected="true"><span class="lbl-simple">Home</span><span class="lbl-advanced">Overview</span></button>
-    <button id="tabModels" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">AI Models</span><span class="lbl-advanced">Models</span></button>
+    <button id="tabModels" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">AI Models</span><span class="lbl-advanced">Unified Models</span></button>
     <button id="tabGraph" class="tab advanced-only" type="button" role="tab" aria-selected="false">Swarm graph</button>
     <button id="tabChat" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Ask AI</span><span class="lbl-advanced">Chat</span></button>
     <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Preferences</span><span class="lbl-advanced">Settings</span></button>
     <button id="tabDocs" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Learn</span><span class="lbl-advanced">Wiki &amp; API Docs</span></button>
-    <button id="tabToolkits" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Apps &amp; AI Councils</span><span class="lbl-advanced">Toolkits &amp; Quorums</span></button>
+    <button id="tabToolkits" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Apps, Councils &amp; P2P</span><span class="lbl-advanced">Sliced Execution, Toolkits &amp; P2P</span></button>
   </nav>
 
   <p class="preview-banner">Browser preview with demo data — the shipped app runs this same UI inside
@@ -83,7 +83,7 @@
           <div class="row">
             <button id="quickGoChatBtn" class="btn primary small" type="button">Ask AI</button>
             <button id="quickGoModelsBtn" class="btn small" type="button">AI Models</button>
-            <button id="quickGoToolkitsBtn" class="btn small" type="button">Apps &amp; AI Councils</button>
+            <button id="quickGoToolkitsBtn" class="btn small" type="button">Apps, Councils &amp; P2P</button>
             <button id="quickGoAdvBtn" class="btn small" type="button">Switch to Advanced →</button>
           </div>
         </section>
@@ -119,7 +119,7 @@
     <section id="viewModels" class="view" hidden>
       <div class="grid">
         <section class="card wide">
-          <h2>Local models</h2>
+          <h2>Unified Model Collection (SafeTensors-NX · 1.58-bit Ternary · Sliced .nxm)</h2>
           <div class="row">
             <label for="modelRoots" class="meta">Search roots</label>
             <input id="modelRoots" type="text" class="grow" value="" placeholder="~/.ollama/models, ~/models, …" />
@@ -129,10 +129,10 @@
           <div class="row">
             <label for="modelFilter" class="meta">Filter</label>
             <select id="modelFilter">
-              <option value="all">All formats</option>
+              <option value="all">All formats (Unified Collection)</option>
               <option value="convertible">Convertible to NEXUS</option>
-              <option value="nexus-ternary">Already NEXUS (.nexus)</option>
-              <option value="nxm-v2">Fourth Mode (.nxm)</option>
+              <option value="nexus-ternary">Native Ternary (.nexus)</option>
+              <option value="nxm-v2">Sliced Execution (.nxm)</option>
             </select>
             <span id="modelHint" class="meta"></span>
           </div>
@@ -219,7 +219,7 @@
               <option value="standard_proxy">1: Standard Proxy</option>
               <option value="native_nexus" selected>2: Native .nexus</option>
               <option value="mamba_hybrid">3: Mamba / SSM</option>
-              <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+              <option value="fourth_mode">4: Sliced Execution (.nxm)</option>
             </select>
             <label for="quickAutoTier" class="meta"><span class="lbl-simple">Performance</span><span class="lbl-advanced">Tier</span></label>
             <select id="quickAutoTier">
@@ -329,7 +329,7 @@
               <option value="standard_proxy">1: Standard Proxy</option>
               <option value="native_nexus" selected>2: Native .nexus</option>
               <option value="mamba_hybrid">3: Mamba / SSM</option>
-              <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+              <option value="fourth_mode">4: Sliced Execution (.nxm)</option>
             </select>
             <label for="autoTierSelect" class="meta"><span class="lbl-simple">Quality Tier</span><span class="lbl-advanced">Tier</span></label>
             <select id="autoTierSelect">
@@ -564,6 +564,41 @@
             <pre id="qPubOut" class="out">Run Verify &amp; Publish to package a secret-scrubbed .nxquorum.json bundle and GitHub PR Markdown.</pre>
           </div>
           <pre id="qOut" class="out">—</pre>
+        </section>
+
+        <section class="card wide">
+          <h2>Autonomous Resource Governor (<code>1B</code>-Token Mamba Slicer) &amp; Multi-User P2P Audit Sweep</h2>
+          <div class="row">
+            <label for="elGovCpu" class="meta">CPU %</label>
+            <input id="elGovCpu" type="number" min="5" max="100" value="75" />
+            <label for="elGovGpu" class="meta">GPU %</label>
+            <input id="elGovGpu" type="number" min="0" max="100" value="80" />
+            <label for="elGovRam" class="meta">RAM MiB</label>
+            <input id="elGovRam" type="number" min="128" max="2097152" value="1024" />
+            <label for="elGovCtx" class="meta">Context Tokens</label>
+            <input id="elGovCtx" type="number" min="1024" max="2000000000" value="1000000000" />
+            <label for="elGovModelB" class="meta">Model #B</label>
+            <input id="elGovModelB" type="number" min="0.5" max="50000" value="600" />
+          </div>
+          <div class="row">
+            <label class="badge"><input id="elGovMamba" type="checkbox" checked /> Mamba O(1) Graph</label>
+            <label class="badge"><input id="elGovAuto" type="checkbox" checked /> Overload Auto-Trigger</label>
+            <label class="badge"><input class="el-gov-pol" type="checkbox" value="exhaustive_sweep" /> Full Audit Sweep</label>
+            <label class="badge"><input class="el-gov-pol" type="checkbox" value="incremental_round_robin" checked /> Round Robin</label>
+            <label class="badge"><input class="el-gov-pol" type="checkbox" value="random_uniform" checked /> Random Uniform</label>
+            <label class="badge"><input class="el-gov-pol" type="checkbox" value="random_weighted_hotspot" checked /> Random Hotspot</label>
+            <label class="badge"><input class="el-gov-pol" type="checkbox" value="random_stratified_bucket" checked /> Random Stratified</label>
+            <label class="badge"><input class="el-gov-pol" type="checkbox" value="random_paired_antithetic" checked /> Random Antithetic</label>
+          </div>
+          <div class="row">
+            <input id="elP2pPeerId" type="text" value="peer-alice" placeholder="peer-id" />
+            <input id="elP2pEndpoint" class="grow" type="text" value="https://alice.lan:8443" placeholder="P2P endpoint URL" />
+            <input id="elP2pM" type="number" min="1" max="64" value="4" />
+            <input id="elP2pSliceB" type="number" min="0.25" max="64" step="0.25" value="1.0" />
+            <button id="elGovEvalBtn" class="btn primary small" type="button">Evaluate 1B-Token Auto-Slice</button>
+            <button id="elP2pAddPlanBtn" class="btn small" type="button">+ Connect Peer &amp; Plan P2P Sweep</button>
+          </div>
+          <pre id="elGovOut" class="out">Configure CPU/GPU/RAM budgets, 1B-token Mamba spatial context, and policy pool — then evaluate autonomous slicing or plan a P2P Full Audit Sweep.</pre>
         </section>
       </div>
     </section>

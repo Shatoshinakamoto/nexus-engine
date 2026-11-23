@@ -159,10 +159,10 @@ async function sha256Hex(arrayBuffer) {
 
 const SIMPLE_TAB_TITLES = {
   chat: 'Ask AI',
-  models: 'AI Models',
+  models: 'AI Models · Unified',
   mcp: 'Apps & Plugins',
   benchmarks: 'Hardware & Speed',
-  'fourth-mode': 'AI Councils',
+  'fourth-mode': 'AI Councils & Swarm',
   wiki: 'Learn',
   'api-docs': 'Developer API',
   settings: 'Preferences',
@@ -170,10 +170,10 @@ const SIMPLE_TAB_TITLES = {
 
 const ADV_TAB_TITLES = {
   chat: '01 · Chat Studio',
-  models: '02 · Models & Converter',
+  models: '02 · Unified Models & Converter',
   mcp: '03 · MCP Toolkit & State',
   benchmarks: '04 · Hardware & Benchmarks',
-  'fourth-mode': '05 · Fourth Mode & 5T Swarm',
+  'fourth-mode': '05 · Sliced Execution & P2P Swarm',
   wiki: '06 · Wiki & Tutorials',
   'api-docs': '07 · Developer API Docs',
   settings: '08 · Settings & Daemon Control',
@@ -1147,6 +1147,16 @@ async function refreshModels() {
     placeholderOpt.disabled = true;
     chatSelect.appendChild(placeholderOpt);
 
+    const govSelect = document.getElementById('gov-model-select');
+    const prevGovSel = govSelect?.value || '';
+    if (govSelect) {
+      clearChildren(govSelect);
+      const universalOpt = document.createElement('option');
+      universalOpt.value = 'nexus-universal-600b';
+      universalOpt.textContent = 'nexus-universal-600b (.nxm Universal)';
+      govSelect.appendChild(universalOpt);
+    }
+
     clearChildren(tbody);
     if (!data.models || data.models.length === 0) {
       placeholderOpt.selected = true;
@@ -1154,7 +1164,7 @@ async function refreshModels() {
       const td = el(
         'td',
         'muted',
-        'No models discovered yet. Start Ollama (:11434), nexus-runtime (:11436), or place compiled .nexus files in the models directory.'
+        'No models discovered yet. Start Ollama (:11434), nexus-runtime (:11436), or place compiled .nexus/.nxm files in the models directory.'
       );
       td.colSpan = 5;
       tr.appendChild(td);
@@ -1169,6 +1179,13 @@ async function refreshModels() {
       opt.textContent = `${model.name} [${model.source}]`;
       chatSelect.appendChild(opt);
 
+      if (govSelect) {
+        const gOpt = document.createElement('option');
+        gOpt.value = model.name;
+        gOpt.textContent = `${model.name} (${model.format || model.source})`;
+        govSelect.appendChild(gOpt);
+      }
+
       const tr = document.createElement('tr');
       const tdName = el('td', 'mono', model.name);
       const tdSource = document.createElement('td');
@@ -1179,6 +1196,13 @@ async function refreshModels() {
             ? 'badge badge-emerald'
             : 'badge badge-violet';
       tdSource.appendChild(el('span', badgeClass, model.source));
+      if (Array.isArray(model.capabilities) && model.capabilities.length > 0) {
+        const capWrap = el('div', 'cap-chip-wrap');
+        for (const cap of model.capabilities.slice(0, 5)) {
+          capWrap.appendChild(el('span', 'badge badge-muted', String(cap)));
+        }
+        tdSource.appendChild(capWrap);
+      }
 
       const tdFormat = el(
         'td',
@@ -1204,6 +1228,11 @@ async function refreshModels() {
         inspectBtn.type = 'button';
         inspectBtn.addEventListener('click', () => void inspectNativeModel(model.name));
         tdAction.appendChild(inspectBtn);
+
+        const verifyBtn = el('button', 'btn btn-ghost btn-xs', 'Verify');
+        verifyBtn.type = 'button';
+        verifyBtn.addEventListener('click', () => void verifyUniversalFormatLive(model.name));
+        tdAction.appendChild(verifyBtn);
       }
 
       tr.appendChild(tdName);
@@ -1212,6 +1241,10 @@ async function refreshModels() {
       tr.appendChild(tdSize);
       tr.appendChild(tdAction);
       tbody.appendChild(tr);
+    }
+
+    if (govSelect && prevGovSel && Array.from(govSelect.options).some((o) => o.value === prevGovSel)) {
+      govSelect.value = prevGovSel;
     }
 
     if (prevSelection && Array.from(chatSelect.options).some((o) => o.value === prevSelection)) {
@@ -2591,6 +2624,7 @@ function bootstrap() {
   );
   initToolkitsAndQuorumDesigner();
   initStudioUiModeAndLayout();
+  initGovernorAndP2pStudio();
   void Promise.all([
     refreshHealth(),
     refreshModels(),
@@ -2598,6 +2632,7 @@ function bootstrap() {
     refreshMcpState(),
     loadMcpToolkitsAndPublicRegistry(),
     loadQuorumsStudio(),
+    loadGovernorAndP2pPeers(),
     loadSafeguardsPanel(),
     loadStudioWikiData(),
     loadDeveloperApiCatalog(),
@@ -5454,10 +5489,10 @@ function setHealthPollInterval(intervalMs) {
 function getCommandPaletteEntries() {
   return [
     { id: 'tab-chat', label: 'Go to 01 Chat Studio', kbd: 'Tab 1', run: () => activateStudioTab('chat') },
-    { id: 'tab-models', label: 'Go to 02 Models & Converter', kbd: 'Tab 2', run: () => activateStudioTab('models') },
+    { id: 'tab-models', label: 'Go to 02 Unified Models & Converter', kbd: 'Tab 2', run: () => activateStudioTab('models') },
     { id: 'tab-mcp', label: 'Go to 03 MCP Toolkit & State', kbd: 'Tab 3', run: () => activateStudioTab('mcp') },
     { id: 'tab-bench', label: 'Go to 04 Hardware & Benchmarks', kbd: 'Tab 4', run: () => activateStudioTab('benchmarks') },
-    { id: 'tab-fourth', label: 'Go to 05 Fourth Mode & 5T Swarm', kbd: 'Tab 5', run: () => activateStudioTab('fourth-mode') },
+    { id: 'tab-fourth', label: 'Go to 05 Sliced Execution & P2P Swarm', kbd: 'Tab 5', run: () => activateStudioTab('fourth-mode') },
     { id: 'tab-wiki', label: 'Go to 06 Wiki & Tutorials', kbd: 'Tab 6', run: () => activateStudioTab('wiki') },
     { id: 'tab-api', label: 'Go to 07 Developer API Docs', kbd: 'Tab 7', run: () => activateStudioTab('api-docs') },
     { id: 'tab-settings', label: 'Go to 08 Settings & Control', kbd: 'Tab 8', run: () => activateStudioTab('settings') },
@@ -7738,6 +7773,290 @@ function initToolkitsAndQuorumDesigner() {
     }
   });
   document.getElementById('btn-qstudio-copy-pr-md')?.addEventListener('click', () => void copyQuorumPrMarkdown());
+}
+
+// =============================================================================
+// Autonomous Resource Governor, 1B-Token Mamba Slicer, P2P Audit Peers & Format Verify
+// =============================================================================
+
+function readGovernorConfigInputs() {
+  const checkedPolicies = Array.from(document.querySelectorAll('.gov-policy-chk:checked')).map((el) => el.value);
+  const pill = document.getElementById('gov-pool-count-pill');
+  if (pill) {
+    pill.textContent = checkedPolicies.length === 1 ? '1 fixed policy enabled' : `${checkedPolicies.length} policies in random/adaptive pool`;
+  }
+  return {
+    enabled: true,
+    model_id: document.getElementById('gov-model-select')?.value || 'nexus-universal-600b',
+    total_model_b: Math.max(0.5, Number(document.getElementById('gov-model-b')?.value) || 600),
+    core_trunk_b: Math.max(0.05, Number(document.getElementById('fm-core-b')?.value) || 0.5),
+    base_slice_size_b: Math.max(0.25, Number(document.getElementById('fm-slice-b')?.value) || 1.0),
+    base_concurrency_m: Math.max(1, Number(document.getElementById('fm-concurrency-m')?.value) || 4),
+    target_cpu_pct: Math.max(5, Math.min(100, Number(document.getElementById('gov-cpu-pct')?.value) || 75)),
+    target_gpu_pct: Math.max(0, Math.min(100, Number(document.getElementById('gov-gpu-pct')?.value) || 80)),
+    target_ram_mb: Math.max(128, Number(document.getElementById('gov-ram-mb')?.value) || 2048),
+    project_context_tokens: Math.max(1024, Math.min(2000000000, Math.round(Number(document.getElementById('gov-context-tokens')?.value) || 1000000000))),
+    mamba_spatial_graph_enabled: Boolean(document.getElementById('gov-mamba-graph')?.checked),
+    overload_auto_trigger: Boolean(document.getElementById('gov-auto-trigger')?.checked),
+    anti_hallucination_guard: Boolean(document.getElementById('gov-anti-hallucination')?.checked),
+    preferred_policy: checkedPolicies.length > 1 ? 'adaptive_hybrid' : checkedPolicies[0] || 'incremental_round_robin',
+    allowed_policies: checkedPolicies.length > 0 ? checkedPolicies : ['incremental_round_robin'],
+    allow_p2p_sweep_offload: Boolean(document.getElementById('gov-allow-p2p')?.checked),
+    quorum_mode: 'red_blue_verifier_judge',
+    round_robin_cursor: 0,
+  };
+}
+
+function applyGovernorConfigToInputs(cfg) {
+  if (!cfg || typeof cfg !== 'object') return;
+  const setVal = (id, v) => {
+    const node = document.getElementById(id);
+    if (node && v !== undefined && v !== null) node.value = String(v);
+  };
+  setVal('gov-cpu-pct', cfg.target_cpu_pct);
+  setVal('gov-gpu-pct', cfg.target_gpu_pct);
+  setVal('gov-ram-mb', cfg.target_ram_mb);
+  setVal('gov-context-tokens', cfg.project_context_tokens);
+  setVal('gov-model-b', cfg.total_model_b);
+  const sel = document.getElementById('gov-model-select');
+  if (sel && cfg.model_id && Array.from(sel.options).some((o) => o.value === cfg.model_id)) {
+    sel.value = cfg.model_id;
+  }
+  const setChk = (id, b) => {
+    const node = document.getElementById(id);
+    if (node && typeof b === 'boolean') node.checked = b;
+  };
+  setChk('gov-mamba-graph', cfg.mamba_spatial_graph_enabled);
+  setChk('gov-auto-trigger', cfg.overload_auto_trigger);
+  setChk('gov-anti-hallucination', cfg.anti_hallucination_guard);
+  setChk('gov-allow-p2p', cfg.allow_p2p_sweep_offload);
+  if (Array.isArray(cfg.allowed_policies)) {
+    const allowed = new Set(cfg.allowed_policies);
+    for (const chk of document.querySelectorAll('.gov-policy-chk')) {
+      chk.checked = allowed.has(chk.value);
+    }
+  }
+  readGovernorConfigInputs();
+}
+
+function renderP2pPeersTable(peers) {
+  const tbody = document.getElementById('p2p-peers-body');
+  const badge = document.getElementById('p2p-peers-badge');
+  const list = Array.isArray(peers) ? peers : [];
+  const onlineCount = list.filter((p) => p.online !== false).length;
+  if (badge) badge.textContent = `${onlineCount} Peer(s) Online`;
+  if (!tbody) return;
+  clearChildren(tbody);
+  if (list.length === 0) {
+    const tr = document.createElement('tr');
+    const td = el('td', 'muted small', 'No P2P sweep peers connected yet. Add localhost or LAN teammate peers above to parallelize Full Audit Sweeps.');
+    td.colSpan = 6;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  for (const peer of list) {
+    const tr = document.createElement('tr');
+    tr.appendChild(el('td', 'mono small', peer.peer_id));
+    tr.appendChild(el('td', 'mono small', peer.endpoint_url));
+    const tdTrust = document.createElement('td');
+    tdTrust.appendChild(el('span', peer.trust_tier === 'private' ? 'badge badge-emerald' : peer.trust_tier === 'trusted' ? 'badge badge-cyan' : 'badge badge-amber', peer.trust_tier));
+    tr.appendChild(tdTrust);
+    tr.appendChild(el('td', 'mono small', `${peer.concurrency_m} x ${peer.slice_size_b}B (${peer.target_ram_mb} MiB)`));
+    tr.appendChild(el('td', 'small', peer.online === false ? 'Offline' : 'Online'));
+    const tdAct = document.createElement('td');
+    const rmBtn = el('button', 'btn btn-danger btn-xs', 'Disconnect');
+    rmBtn.type = 'button';
+    rmBtn.addEventListener('click', () => void deleteP2pPeerLive(peer.peer_id));
+    tdAct.appendChild(rmBtn);
+    tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  }
+}
+
+async function loadGovernorAndP2pPeers() {
+  try {
+    const [govRes, peersRes] = await Promise.all([
+      fetch('/api/desktop/governor/config'),
+      fetch('/api/desktop/sweep/peers'),
+    ]);
+    if (govRes.ok) {
+      const govData = await govRes.json();
+      if (govData.governor_config) applyGovernorConfigToInputs(govData.governor_config);
+    }
+    if (peersRes.ok) {
+      const peersData = await peersRes.json();
+      renderP2pPeersTable(peersData.peers || []);
+    }
+  } catch {
+    // Ignore startup offline transient
+  }
+}
+
+async function saveGovernorConfigLive() {
+  const out = document.getElementById('gov-out');
+  const badge = document.getElementById('gov-status-badge');
+  const cfg = readGovernorConfigInputs();
+  if (out) out.textContent = 'Saving CPU/GPU/RAM budgets & allowed policy pool...';
+  try {
+    const resp = await fetch('/api/desktop/governor/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cfg),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    if (badge) {
+      badge.textContent = `Saved (${data.source === 'live-runtime' ? 'Live Runtime' : 'Local Policy'}) · ${cfg.allowed_policies.length} Policies`;
+    }
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast('Autonomous Governor budgets & policy pool saved', 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Save failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function evaluateGovernorLive(isBurstTest = false) {
+  const out = document.getElementById('gov-out');
+  const badge = document.getElementById('gov-status-badge');
+  const cfg = readGovernorConfigInputs();
+  if (isBurstTest) {
+    cfg.project_context_tokens = 1000000000;
+    const ctxEl = document.getElementById('gov-context-tokens');
+    if (ctxEl) ctxEl.value = '1000000000';
+  }
+  const samplePayload = {
+    config: cfg,
+    observed_cpu_pct: isBurstTest ? 94 : Math.max(45, cfg.target_cpu_pct + 12),
+    observed_gpu_pct: isBurstTest ? 93 : Math.max(50, cfg.target_gpu_pct + 8),
+    observed_ram_mb: isBurstTest ? Math.round(cfg.target_ram_mb * 1.25) : Math.round(cfg.target_ram_mb * 1.05),
+    active_context_tokens: cfg.project_context_tokens,
+    model_growth_delta_b: isBurstTest ? 25.0 : 0.0,
+    prompt: 'Autonomous slice & policy check under active project context pressure',
+    turn_nonce: (state.govTurnNonce = (state.govTurnNonce || 0) + 1),
+  };
+  if (out) out.textContent = 'Running Autonomous Overload Detector & Policy Pool Picker...';
+  try {
+    const resp = await fetch('/api/desktop/governor/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(samplePayload),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    const dec = data.decision;
+    if (badge && dec) {
+      badge.textContent = `${dec.autonomous_action} · Policy: ${dec.selected_policy} · ${dec.effective_allocation?.total_active_ram_mb} MiB`;
+    }
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast(`Governor picked ${dec?.selected_policy} (${dec?.receipt_id})`, 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Governor evaluation failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function addP2pPeerLive() {
+  const out = document.getElementById('p2p-plan-out');
+  const payload = {
+    peer_id: document.getElementById('p2p-peer-id')?.value.trim() || 'peer-workstation-1',
+    display_name: document.getElementById('p2p-peer-name')?.value.trim() || 'Teammate Audit Node',
+    endpoint_url: document.getElementById('p2p-peer-endpoint')?.value.trim() || 'http://127.0.0.1:11436',
+    trust_tier: document.getElementById('p2p-peer-trust')?.value || 'trusted',
+    slice_size_b: Number(document.getElementById('p2p-peer-slice-b')?.value) || 1.0,
+    concurrency_m: Number(document.getElementById('p2p-peer-m')?.value) || 4,
+    target_cpu_pct: Number(document.getElementById('p2p-peer-cpu')?.value) || 75,
+    target_gpu_pct: 85,
+    target_ram_mb: Number(document.getElementById('p2p-peer-ram')?.value) || 1024,
+    online: true,
+    role: 'audit_worker',
+  };
+  try {
+    const resp = await fetch('/api/desktop/sweep/peers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    renderP2pPeersTable(data.peers || []);
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast(`Connected P2P sweep peer '${payload.peer_id}'`, 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Peer registration blocked: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function deleteP2pPeerLive(peerId) {
+  try {
+    const resp = await fetch(`/api/desktop/sweep/peers?id=${encodeURIComponent(peerId)}`, { method: 'DELETE' });
+    const data = await resp.json();
+    if (resp.ok && data.ok) {
+      renderP2pPeersTable(data.peers || []);
+      showToast(`Disconnected P2P peer '${peerId}'`, 'ok');
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+async function planP2pSweepLive() {
+  const out = document.getElementById('p2p-plan-out');
+  const totalB = Math.max(0.5, Number(document.getElementById('gov-model-b')?.value) || 600);
+  const ctxTokens = Math.max(1024, Number(document.getElementById('gov-context-tokens')?.value) || 1000000000);
+  if (out) out.textContent = 'Planning collaborative disjoint slice & 1B-token context sweep across connected peers...';
+  try {
+    const resp = await fetch('/api/desktop/sweep/plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ total_model_b: totalB, context_tokens: ctxTokens, unit_quantum_b: 1.0 }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast(`Planned ${data.speedup_factor}x faster P2P sweep across ${data.online_peers_count} peer(s)`, 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Plan failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function verifyUniversalFormatLive(modelName = '') {
+  const out = document.getElementById('conv-verify-out');
+  const policy = document.getElementById('conv-policy')?.value || 'ternary-hybrid';
+  const groupSize = Number(document.getElementById('conv-group-size')?.value) || 128;
+  if (out) out.textContent = modelName ? `Verifying '${modelName}' universal container...` : 'Running GGUF -> .nexus v1 + 4K SafeTensors-NX + Neural RAID + .nxm v2 verification pipeline...';
+  try {
+    const resp = await fetch('/api/desktop/format/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(modelName ? { model: modelName } : { policy, group_size: groupSize }),
+    });
+    const data = await resp.json();
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    if (data.ok) showToast(modelName ? `Verified ${modelName}` : 'Universal .nexus + .nxm v2 self-check passed', 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Verification error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+function initGovernorAndP2pStudio() {
+  document.querySelectorAll('[data-ctx-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById('gov-context-tokens');
+      if (inp) inp.value = btn.dataset.ctxPreset;
+      readGovernorConfigInputs();
+    });
+  });
+  document.querySelectorAll('.gov-policy-chk').forEach((chk) => {
+    chk.addEventListener('change', () => readGovernorConfigInputs());
+  });
+  document.getElementById('btn-gov-save')?.addEventListener('click', () => void saveGovernorConfigLive());
+  document.getElementById('btn-gov-eval')?.addEventListener('click', () => void evaluateGovernorLive(false));
+  document.getElementById('btn-gov-burst-1b')?.addEventListener('click', () => void evaluateGovernorLive(true));
+  document.getElementById('btn-p2p-add-peer')?.addEventListener('click', () => void addP2pPeerLive());
+  document.getElementById('btn-p2p-plan-sweep')?.addEventListener('click', () => void planP2pSweepLive());
+  document.getElementById('btn-p2p-refresh')?.addEventListener('click', () => void loadGovernorAndP2pPeers());
+  document.getElementById('btn-format-verify-selfcheck')?.addEventListener('click', () => void verifyUniversalFormatLive(''));
+  readGovernorConfigInputs();
 }
 
 document.addEventListener('DOMContentLoaded', bootstrap);

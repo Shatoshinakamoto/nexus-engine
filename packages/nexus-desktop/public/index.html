@@ -52,8 +52,8 @@
         </button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="fourth-mode" id="tab-btn-fourth-mode" data-layout-tab="fourth-mode">
           <span class="tab-index">05</span>
-          <span class="lbl-simple">AI Councils</span>
-          <span class="lbl-advanced">Fourth Mode &amp; 5T Swarm</span>
+          <span class="lbl-simple">AI Councils &amp; Swarm</span>
+          <span class="lbl-advanced">Sliced Execution &amp; P2P Swarm</span>
         </button>
         <button class="nav-tab" role="tab" aria-selected="false" data-tab="wiki" id="tab-btn-wiki" data-layout-tab="wiki">
           <span class="tab-index">06</span>
@@ -241,7 +241,7 @@
               <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
               <button class="mode-pill-btn active" data-auto-mode="native_nexus" type="button">2 · Native .nexus</button>
               <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3 · Mamba / SSM</button>
-              <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4 · Fourth Mode (.nxm)</button>
+              <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4 · Sliced Execution (.nxm)</button>
             </div>
             <div class="tier-pill-group" role="group" aria-label="Auto Quality Preset">
               <span class="simple-only small muted" style="padding:0 6px;">Quality / Speed:</span>
@@ -396,15 +396,16 @@
         <header class="panel-header">
           <div>
             <h2>
-              <span class="lbl-simple">AI Models</span>
-              <span class="lbl-advanced">Model Library &amp; Unified <code>.nexus</code> Converter</span>
+              <span class="lbl-simple">AI Models · Unified Collection</span>
+              <span class="lbl-advanced">Unified Model Collection &amp; Universal <code>.nxm</code> / <code>.nexus</code> Studio</span>
             </h2>
             <p class="muted">
-              <span class="lbl-simple">View local models installed on your computer and copy one-click pull commands</span>
-              <span class="lbl-advanced">Discover Ollama, native <code>.nexus</code> runtime, and local models — convert to 1.58-bit ternary/hybrid <code>.nexus</code></span>
+              <span class="lbl-simple">All local models in one unified collection — auto-tuned across SafeTensors, 1.58-bit Ternary, and Sliced execution</span>
+              <span class="lbl-advanced">Single unified collection across Ollama, HuggingFace SafeTensors-NX, Native Ternary <code>.nexus</code>, and Sliced <code>.nxm</code> v2 — switch execution capability per device or verify container conversion live</span>
             </p>
           </div>
           <div class="bench-controls">
+            <button class="btn btn-ghost advanced-only" id="btn-format-verify-selfcheck" type="button">Verify &amp; Debug Universal Format</button>
             <button class="btn btn-ghost advanced-only" id="btn-conv-apply-hw-defaults" type="button">Apply Active Low–Ultra Policy</button>
             <button class="btn btn-primary" id="btn-refresh-models" type="button">Scan Models</button>
           </div>
@@ -416,7 +417,7 @@
               <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
               <button class="mode-pill-btn active" data-auto-mode="native_nexus" type="button">2 · Native .nexus</button>
               <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3 · Mamba / SSM</button>
-              <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4 · Fourth Mode (.nxm)</button>
+              <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4 · Sliced Execution (.nxm)</button>
             </div>
             <div class="tier-pill-group">
               <button class="tier-pill-btn" data-auto-tier="low" type="button">Low</button>
@@ -429,10 +430,10 @@
         </div>
 
         <div class="grid-two">
-          <!-- Discovered Models Table -->
+          <!-- Unified Discovered Models Table -->
           <div class="card">
             <div class="card-header">
-              <h3>Discovered Models</h3>
+              <h3>Unified Model Collection</h3>
               <span class="muted mono small" id="models-source-summary">Waiting for scan...</span>
             </div>
             <div class="table-wrap">
@@ -440,7 +441,7 @@
                 <thead>
                   <tr>
                     <th>Model</th>
-                    <th>Source</th>
+                    <th>Source &amp; Capabilities</th>
                     <th>Format / Quant</th>
                     <th>Size</th>
                     <th>Action</th>
@@ -454,7 +455,7 @@
           <!-- Interactive Converter Form -->
           <div class="card advanced-only">
             <div class="card-header">
-              <h3>Convert Model → <code>.nexus</code> v1</h3>
+              <h3>Universal <code>.nexus</code> / <code>.nxm</code> Converter &amp; Verifier</h3>
               <span class="badge badge-cyan">Track 2 Compiler</span>
             </div>
             <form id="convert-form" class="stack-form">
@@ -464,7 +465,7 @@
                   <option value="auto">Auto Detect</option>
                   <option value="ollama">Ollama Local Tag / Manifest</option>
                   <option value="gguf">GGUF Quantized File (.gguf)</option>
-                  <option value="safetensors">HuggingFace Checkpoint (.safetensors)</option>
+                  <option value="safetensors">HuggingFace Checkpoint (.safetensors / SafeTensors-NX)</option>
                   <option value="mamba">Mamba / State-Space Model (SSM)</option>
                 </select>
               </label>
@@ -474,7 +475,7 @@
               </label>
               <label>
                 <span>Output Filename (saved in models dir)</span>
-                <input id="conv-output" type="text" placeholder="e.g. llama3.2-ternary.nexus or model.nxm">
+                <input id="conv-output" type="text" placeholder="e.g. llama3.2-universal.nexus or model.nxm">
               </label>
               <div class="form-row">
                 <label>
@@ -508,6 +509,7 @@
               <button class="btn btn-primary" type="submit" id="btn-convert-run">Run Converter</button>
             </form>
             <div class="output-box mono" id="conv-output-log">Ready to validate or compile a model into unified .nexus format.</div>
+            <pre class="output-box mono" id="conv-verify-out">Click "Verify &amp; Debug Universal Format" above to test GGUF -&gt; .nexus v1 + 4K SafeTensors-NX + Neural RAID + .nxm v2 roundtrip integrity live.</pre>
           </div>
         </div>
 
@@ -1135,16 +1137,94 @@
         <header class="panel-header">
           <div>
             <h2>
-              <span class="lbl-simple">AI Councils &amp; Advisory Boards</span>
-              <span class="lbl-advanced">Fourth Mode (<code>.nxm</code> v2), Self-Growing Models &amp; <code>5.00T</code> Distributed Swarm</span>
+              <span class="lbl-simple">AI Councils &amp; P2P Swarm</span>
+              <span class="lbl-advanced">Sliced Execution (<code>.nxm</code>), Autonomous Governor &amp; P2P Audit Swarm</span>
             </h2>
             <p class="muted">
-              <span class="lbl-simple">Load community-verified AI advisory councils, preview voting roles, or design your own multi-perspective board</span>
-              <span class="lbl-advanced">Configure <em>M</em> &times; #B Shared-Trunk slices, compute live determined scale (<code>600B -&gt; 5.00T+</code>), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</span>
+              <span class="lbl-simple">Balance hardware CPU/GPU/RAM targets automatically across giant models &amp; projects, run community AI councils, or connect P2P audit teammates</span>
+              <span class="lbl-advanced">Dynamically slice active models inside CPU/GPU/RAM budgets up to <code>1B</code> context tokens via Mamba spatial graphs, select randomizable/round-robin/sweep policy pools, connect P2P audit peers, and manage Custom Quorums</span>
             </p>
           </div>
           <span class="badge badge-cyan advanced-only" id="fm-source-badge">Ready (Live Runtime + Local Math Mirror)</span>
         </header>
+
+        <!-- Card A0: Autonomous Resource Governor & 1B-Token Context Load Balancer -->
+        <div class="card" id="fm-governor-card" data-layout-card="fm-governor">
+          <div class="card-header">
+            <div>
+              <h3>Autonomous Resource Governor &amp; <code>1B</code>-Token Context Balancer</h3>
+              <p class="muted small">Keep any loaded model strictly under target CPU%, GPU%, and RAM budgets as context scales to <code>1,000,000,000</code> tokens — auto-re-slicing on overload and choosing from your allowed slice policies before each prompt.</p>
+            </div>
+            <span class="badge badge-emerald" id="gov-status-badge">Auto-Trigger Armed · Mamba Graph O(1)</span>
+          </div>
+
+          <div class="form-row-4">
+            <label>
+              <span>Active / Loaded Model</span>
+              <select id="gov-model-select" aria-label="Governor Target Model">
+                <option value="nexus-universal-600b">nexus-universal-600b (.nxm)</option>
+              </select>
+            </label>
+            <label>
+              <span>Target CPU (%)</span>
+              <input id="gov-cpu-pct" type="number" min="5" max="100" step="1" value="75">
+            </label>
+            <label>
+              <span>Target GPU (%)</span>
+              <input id="gov-gpu-pct" type="number" min="0" max="100" step="1" value="80">
+            </label>
+            <label>
+              <span>Target RAM (MiB)</span>
+              <input id="gov-ram-mb" type="number" min="128" max="2097152" step="64" value="2048">
+            </label>
+          </div>
+
+          <div class="form-row-3 advanced-only">
+            <label>
+              <span>Project Context Length (up to 1B Tokens)</span>
+              <input id="gov-context-tokens" type="number" min="1024" max="2000000000" step="1000000" value="1000000000">
+            </label>
+            <label>
+              <span>Total Model Capacity (#B)</span>
+              <input id="gov-model-b" type="number" min="0.5" max="50000" step="0.5" value="600">
+            </label>
+            <div class="bench-controls align-end">
+              <button class="btn btn-ghost btn-xs" data-ctx-preset="131072" type="button">128K</button>
+              <button class="btn btn-ghost btn-xs" data-ctx-preset="10000000" type="button">10M</button>
+              <button class="btn btn-ghost btn-xs" data-ctx-preset="100000000" type="button">100M</button>
+              <button class="btn btn-ghost btn-xs" data-ctx-preset="1000000000" type="button">1B Tokens</button>
+            </div>
+          </div>
+
+          <div class="form-row-4">
+            <label class="checkbox-inline"><input id="gov-mamba-graph" type="checkbox" checked><span>Mamba Spatial Graph (1B Context O(1))</span></label>
+            <label class="checkbox-inline"><input id="gov-auto-trigger" type="checkbox" checked><span>Overload Auto-Re-Slice Trigger</span></label>
+            <label class="checkbox-inline"><input id="gov-anti-hallucination" type="checkbox" checked><span>Anti-Hallucination Diversity Guard</span></label>
+            <label class="checkbox-inline"><input id="gov-allow-p2p" type="checkbox" checked><span>Allow P2P Sweep Offload</span></label>
+          </div>
+
+          <div class="gov-policy-pool-box" aria-label="Allowed Slice Execution Policy Pool">
+            <div class="toolkit-row-top">
+              <strong class="small">Allowed Execution Policy Pool (select one fixed method, or multiple so the governor picks autonomously before each prompt)</strong>
+              <span class="muted small mono" id="gov-pool-count-pill">5 policies enabled</span>
+            </div>
+            <div class="policy-chip-grid" id="gov-policy-pool-grid">
+              <label class="policy-check-chip"><input type="checkbox" class="gov-policy-chk" value="exhaustive_sweep"><span>Full Audit Sweep (100% Exhaustive)</span></label>
+              <label class="policy-check-chip"><input type="checkbox" class="gov-policy-chk" value="incremental_round_robin" checked><span>Incremental Round-Robin</span></label>
+              <label class="policy-check-chip"><input type="checkbox" class="gov-policy-chk" value="random_uniform" checked><span>Random Uniform Section</span></label>
+              <label class="policy-check-chip"><input type="checkbox" class="gov-policy-chk" value="random_weighted_hotspot" checked><span>Random Weighted Hotspot</span></label>
+              <label class="policy-check-chip"><input type="checkbox" class="gov-policy-chk" value="random_stratified_bucket" checked><span>Random Stratified Depth Band</span></label>
+              <label class="policy-check-chip"><input type="checkbox" class="gov-policy-chk" value="random_paired_antithetic" checked><span>Random Paired Antithetic Mirror</span></label>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary btn-sm" id="btn-gov-save" type="button">Save Budgets &amp; Policy Pool</button>
+            <button class="btn btn-ghost btn-sm" id="btn-gov-eval" type="button">Simulate Overload &amp; Pick Slice Policy</button>
+            <button class="btn btn-ghost btn-sm" id="btn-gov-burst-1b" type="button">Test 1B-Token +94% Load Burst</button>
+          </div>
+          <pre class="output-box mono" id="gov-out">Configure CPU/GPU/RAM targets, 1B-token Mamba spatial graph, and allowed execution policies — then test autonomous pre-prompt slicing &amp; load balancing.</pre>
+        </div>
 
         <!-- Live KPI Summary Strip -->
         <div class="kpi-grid-5 advanced-only">
@@ -1156,13 +1236,13 @@
         </div>
 
         <!-- Synced Low-Ultra Auto-Tuner Strip & Shared-Trunk Zero-Duplication Visual Gauge -->
-        <div class="auto-run-bar advanced-only" id="fm-auto-run-bar" aria-label="Fourth Mode Low-Ultra Quick Tuner">
+        <div class="auto-run-bar advanced-only" id="fm-auto-run-bar" aria-label="Sliced Execution Low-Ultra Quick Tuner">
           <div class="auto-run-top">
             <div class="mode-pill-group">
               <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
               <button class="mode-pill-btn" data-auto-mode="native_nexus" type="button">2 · Native .nexus</button>
               <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3 · Mamba / SSM</button>
-              <button class="mode-pill-btn active" data-auto-mode="fourth_mode" type="button">4 · Fourth Mode (.nxm)</button>
+              <button class="mode-pill-btn active" data-auto-mode="fourth_mode" type="button">4 · Sliced Execution (.nxm)</button>
             </div>
             <div class="tier-pill-group">
               <button class="tier-pill-btn" data-auto-tier="low" type="button">Low</button>
@@ -1492,6 +1572,82 @@
             </table>
           </div>
           <pre class="output-box mono" id="fm-dist-out">Configure 1,250 x 4x1.0B or heterogeneous clients to compute per-client extra runs.</pre>
+        </div>
+
+        <!-- Card C2: Multi-User Connected Network P2P Full Audit Sweep -->
+        <div class="card" id="fm-p2p-sweep-card" data-layout-card="fm-p2p-sweep">
+          <div class="card-header">
+            <div>
+              <h3>Multi-User P2P Full Audit Sweep Connector</h3>
+              <p class="muted small">Connect trusted remote or LAN workstations so multiple users evaluate disjoint model slices &amp; <code>1B</code>-token project partitions simultaneously (P2P-AI Ed25519 envelope &amp; CWE-918 SSRF hardened).</p>
+            </div>
+            <span class="badge badge-cyan" id="p2p-peers-badge">0 Peer(s) Online</span>
+          </div>
+
+          <div class="form-row-4">
+            <label>
+              <span>Peer Node ID</span>
+              <input id="p2p-peer-id" class="mono" type="text" value="peer-workstation-1" placeholder="peer-alice">
+            </label>
+            <label>
+              <span>Display Label</span>
+              <input id="p2p-peer-name" type="text" value="Teammate Audit Node" placeholder="Alice Rig">
+            </label>
+            <label>
+              <span>Endpoint URL (LAN / Tailscale / Loopback)</span>
+              <input id="p2p-peer-endpoint" class="mono" type="text" value="http://127.0.0.1:11436" placeholder="https://peer.lan:8443">
+            </label>
+            <label>
+              <span>Trust Tier</span>
+              <select id="p2p-peer-trust">
+                <option value="trusted" selected>trusted (LAN / Mutual Attested)</option>
+                <option value="private">private (Local Coordinator)</option>
+                <option value="public">public (Signed Mesh Only)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row-4 advanced-only">
+            <label>
+              <span>Peer Slice Size (#B)</span>
+              <input id="p2p-peer-slice-b" type="number" min="0.25" max="64" step="0.25" value="1.0">
+            </label>
+            <label>
+              <span>Peer Concurrency (<em>M</em>)</span>
+              <input id="p2p-peer-m" type="number" min="1" max="64" step="1" value="4">
+            </label>
+            <label>
+              <span>Peer CPU Ceiling (%)</span>
+              <input id="p2p-peer-cpu" type="number" min="5" max="100" step="1" value="75">
+            </label>
+            <label>
+              <span>Peer RAM Ceiling (MiB)</span>
+              <input id="p2p-peer-ram" type="number" min="128" max="2097152" step="64" value="1024">
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary btn-sm" id="btn-p2p-add-peer" type="button">+ Connect Peer to Audit Sweep</button>
+            <button class="btn btn-ghost btn-sm" id="btn-p2p-plan-sweep" type="button">Plan Parallel Full Audit Sweep</button>
+            <button class="btn btn-ghost btn-sm" id="btn-p2p-refresh" type="button">Refresh Peer Pool</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Peer ID</th>
+                  <th>Endpoint</th>
+                  <th>Trust</th>
+                  <th>Slice Budget</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="p2p-peers-body"></tbody>
+            </table>
+          </div>
+          <pre class="output-box mono" id="p2p-plan-out">Connect peer nodes above and click "Plan Parallel Full Audit Sweep" to partition slices &amp; 1B-token chunks for maximum speedup.</pre>
         </div>
 
         <!-- Card D: 6-Port Compute Trap & Cognitive Git Quick Workbench -->

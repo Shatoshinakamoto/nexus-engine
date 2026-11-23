@@ -37,7 +37,12 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use futures_util::stream;
-use nexus_ollama::{compile_auto, CompileOptions, NexusFile, NxmV2Container, QuantPolicy};
+use nexus_ollama::{
+    build_synthetic_transformer_gguf, compile_auto, compile_ffn_to_cell_major,
+    compute_cells_merkle_root, compute_neural_raid_xor_parity, is_safetensors_nx_page_aligned,
+    recover_corrupted_cell_from_raid_parity, write_safetensors_nx_page_aligned, CompileOptions,
+    NexusFile, NxmV2Container, QuantPolicy, SafetensorsNxEntry,
+};
 use nexus_ternary_kernels::active_simd_name;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -151,6 +156,10 @@ struct FourthModeSnapshot {
     runtime_config: RuntimeTuningConfig,
     #[serde(default)]
     quorum_registry: crate::fourth_mode::QuorumRegistry,
+    #[serde(default)]
+    governor_config: crate::fourth_mode::AutonomousGovernorConfig,
+    #[serde(default)]
+    p2p_sweep_peers: Vec<crate::fourth_mode::P2pSweepPeer>,
 }
 
 /// Shared runtime state held by the Axum router.
@@ -167,6 +176,8 @@ pub struct RuntimeAppState {
     pub safeguards: RwLock<crate::fourth_mode_safeguards::SafeguardPolicyRegistry>,
     pub runtime_config: RwLock<RuntimeTuningConfig>,
     pub quorum_registry: RwLock<crate::fourth_mode::QuorumRegistry>,
+    pub governor_config: RwLock<crate::fourth_mode::AutonomousGovernorConfig>,
+    pub p2p_sweep_peers: RwLock<Vec<crate::fourth_mode::P2pSweepPeer>>,
     pub state_file: Option<PathBuf>,
     persist_lock: tokio::sync::Mutex<()>,
 }
@@ -202,6 +213,8 @@ impl RuntimeAppState {
             safeguards,
             runtime_config,
             quorum_registry,
+            governor_config,
+            p2p_sweep_peers,
         ) = match loaded {
             Some(snap) => (
                 snap.cognitive_git,
@@ -211,11 +224,17 @@ impl RuntimeAppState {
                 snap.safeguards,
                 snap.runtime_config,
                 snap.quorum_registry,
+                snap.governor_config,
+                snap.p2p_sweep_peers,
             ),
             None => {
                 let mut cfg = RuntimeTuningConfig::default();
                 if let Some(budget) = ram_budget_mb {
                     cfg.ram_budget_mb = budget;
+                }
+                let mut gov = crate::fourth_mode::AutonomousGovernorConfig::default();
+                if let Some(budget) = ram_budget_mb {
+                    gov.target_ram_mb = (budget as f64).max(192.0);
                 }
                 (
                     crate::fourth_mode::CognitiveGitRepo::new(),
@@ -225,6 +244,8 @@ impl RuntimeAppState {
                     crate::fourth_mode_safeguards::SafeguardPolicyRegistry::new(),
                     cfg,
                     crate::fourth_mode::QuorumRegistry::new(),
+                    gov,
+                    Vec::new(),
                 )
             }
         };
@@ -240,12 +261,14 @@ impl RuntimeAppState {
             safeguards: RwLock::new(safeguards),
             runtime_config: RwLock::new(runtime_config),
             quorum_registry: RwLock::new(quorum_registry),
+            governor_config: RwLock::new(governor_config),
+            p2p_sweep_peers: RwLock::new(p2p_sweep_peers),
             state_file,
             persist_lock: tokio::sync::Mutex::new(()),
         }
     }
 
-    /// Atomically persists Fourth Mode Cognitive Git, `.nxdataset`, sweeps, clusters, safeguards, quorums, and runtime config if configured.
+    /// Atomically persists Fourth Mode Cognitive Git, `.nxdataset`, sweeps, clusters, safeguards, quorums, governor, P2P peers, and runtime config if configured.
     pub async fn persist_fourth_mode_state(&self) -> Result<Option<PathBuf>> {
         let Some(ref target) = self.state_file else {
             return Ok(None);
@@ -259,6 +282,8 @@ impl RuntimeAppState {
             safeguards: self.safeguards.read().await.clone(),
             runtime_config: self.runtime_config.read().await.clone(),
             quorum_registry: self.quorum_registry.read().await.clone(),
+            governor_config: self.governor_config.read().await.clone(),
+            p2p_sweep_peers: self.p2p_sweep_peers.read().await.clone(),
         };
         let json_bytes = serde_json::to_vec_pretty(&snap).map_err(|e| {
             RuntimeError::InvalidInput(format!("failed to serialize Fourth Mode state: {e}"))
@@ -675,6 +700,30 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/quorums/evaluate",
             post(handle_v1_nexus_quorums_evaluate),
+        )
+        .route(
+            "/v1/nexus/governor/config",
+            get(handle_v1_nexus_governor_config_get).post(handle_v1_nexus_governor_config_post),
+        )
+        .route(
+            "/v1/nexus/governor/evaluate",
+            post(handle_v1_nexus_governor_evaluate),
+        )
+        .route(
+            "/v1/nexus/distributed/sweep/peers",
+            get(handle_v1_nexus_sweep_peers_get).post(handle_v1_nexus_sweep_peers_post),
+        )
+        .route(
+            "/v1/nexus/distributed/sweep/peers/:peer_id",
+            delete(handle_v1_nexus_sweep_peer_delete),
+        )
+        .route(
+            "/v1/nexus/distributed/sweep/plan",
+            post(handle_v1_nexus_sweep_plan),
+        )
+        .route(
+            "/v1/nexus/format/verify",
+            post(handle_v1_nexus_format_verify),
         )
         .layer(DefaultBodyLimit::max(max_body_bytes))
         .layer(middleware::from_fn_with_state(
@@ -2876,6 +2925,421 @@ async fn handle_v1_nexus_quorums_evaluate(
     Ok(Json(report))
 }
 
+async fn handle_v1_nexus_governor_config_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> impl IntoResponse {
+    let cfg = state.governor_config.read().await.clone();
+    let policies: Vec<serde_json::Value> = crate::fourth_mode::SliceExecutionPolicy::all_policies()
+        .into_iter()
+        .map(|p| {
+            serde_json::json!({
+                "id": p,
+                "label": p.label(),
+                "is_randomized": p.is_randomized(),
+            })
+        })
+        .collect();
+    Json(serde_json::json!({
+        "ok": true,
+        "governor_config": cfg,
+        "available_policies": policies,
+    }))
+}
+
+async fn handle_v1_nexus_governor_config_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::fourth_mode::AutonomousGovernorConfig>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    req.validate()?;
+    {
+        let mut guard = state.governor_config.write().await;
+        *guard = req.clone();
+    }
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "persisted": persisted,
+        "governor_config": req,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct GovernorEvaluateHttpRequest {
+    #[serde(default)]
+    config: Option<crate::fourth_mode::AutonomousGovernorConfig>,
+    #[serde(default = "default_eval_cpu")]
+    observed_cpu_pct: f64,
+    #[serde(default = "default_eval_gpu")]
+    observed_gpu_pct: f64,
+    #[serde(default = "default_eval_ram")]
+    observed_ram_mb: f64,
+    #[serde(default)]
+    active_context_tokens: Option<u64>,
+    #[serde(default)]
+    model_growth_delta_b: f64,
+    #[serde(default = "default_eval_prompt")]
+    prompt: String,
+    #[serde(default)]
+    turn_nonce: u64,
+    #[serde(default)]
+    connected_peer_count: Option<usize>,
+}
+
+fn default_eval_cpu() -> f64 {
+    62.0
+}
+
+fn default_eval_gpu() -> f64 {
+    70.0
+}
+
+fn default_eval_ram() -> f64 {
+    1024.0
+}
+
+async fn handle_v1_nexus_governor_evaluate(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<GovernorEvaluateHttpRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if let Some(cfg_override) = req.config {
+        cfg_override.validate()?;
+        let mut guard = state.governor_config.write().await;
+        *guard = cfg_override;
+    }
+
+    let online_peers = state
+        .p2p_sweep_peers
+        .read()
+        .await
+        .iter()
+        .filter(|p| p.online)
+        .count();
+
+    let mut gov = state.governor_config.write().await;
+    let sample = crate::fourth_mode::RuntimeLoadSample {
+        observed_cpu_pct: req.observed_cpu_pct,
+        observed_gpu_pct: req.observed_gpu_pct,
+        observed_ram_mb: req.observed_ram_mb,
+        active_context_tokens: req
+            .active_context_tokens
+            .unwrap_or(gov.project_context_tokens),
+        model_growth_delta_b: req.model_growth_delta_b,
+        prompt: req.prompt,
+        turn_nonce: req.turn_nonce,
+        connected_peer_count: req.connected_peer_count.unwrap_or(online_peers),
+    };
+    let decision = gov.evaluate_and_balance(&sample)?;
+    let updated_cfg = gov.clone();
+    drop(gov);
+
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "persisted": persisted,
+        "governor_config": updated_cfg,
+        "decision": decision,
+    })))
+}
+
+async fn handle_v1_nexus_sweep_peers_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> impl IntoResponse {
+    let peers = state.p2p_sweep_peers.read().await.clone();
+    let online_count = peers.iter().filter(|p| p.online).count();
+    Json(serde_json::json!({
+        "ok": true,
+        "count": peers.len(),
+        "online_count": online_count,
+        "peers": peers,
+    }))
+}
+
+async fn handle_v1_nexus_sweep_peers_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(peer): Json<crate::fourth_mode::P2pSweepPeer>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    peer.validate()?;
+    let peers_snapshot = {
+        let mut peers = state.p2p_sweep_peers.write().await;
+        if let Some(existing) = peers.iter_mut().find(|p| p.peer_id == peer.peer_id) {
+            *existing = peer.clone();
+        } else {
+            if peers.len() >= 512 {
+                return Err(RuntimeError::InvalidInput(
+                    "Maximum connected P2P sweep peer count (512) reached".into(),
+                )
+                .into());
+            }
+            peers.push(peer.clone());
+        }
+        peers.clone()
+    };
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    let online_count = peers_snapshot.iter().filter(|p| p.online).count();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "persisted": persisted,
+        "peer": peer,
+        "count": peers_snapshot.len(),
+        "online_count": online_count,
+        "peers": peers_snapshot,
+    })))
+}
+
+async fn handle_v1_nexus_sweep_peer_delete(
+    State(state): State<Arc<RuntimeAppState>>,
+    axum::extract::Path(peer_id): axum::extract::Path<String>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let (removed, peers_snapshot) = {
+        let mut peers = state.p2p_sweep_peers.write().await;
+        let before = peers.len();
+        peers.retain(|p| p.peer_id != peer_id);
+        let removed = peers.len() < before;
+        (removed, peers.clone())
+    };
+    if !removed {
+        return Err(RuntimeError::InvalidInput(format!(
+            "P2P sweep peer '{peer_id}' not found"
+        ))
+        .into());
+    }
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "deleted": true,
+        "peer_id": peer_id,
+        "persisted": persisted,
+        "count": peers_snapshot.len(),
+        "peers": peers_snapshot,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct SweepPlanHttpRequest {
+    #[serde(default = "default_sweep_plan_b")]
+    total_model_b: f64,
+    #[serde(default = "default_sweep_plan_ctx")]
+    context_tokens: u64,
+    #[serde(default = "default_sweep_plan_quantum")]
+    unit_quantum_b: f64,
+    #[serde(default)]
+    peers: Option<Vec<crate::fourth_mode::P2pSweepPeer>>,
+}
+
+fn default_sweep_plan_b() -> f64 {
+    600.0
+}
+
+fn default_sweep_plan_ctx() -> u64 {
+    1_000_000_000
+}
+
+fn default_sweep_plan_quantum() -> f64 {
+    1.0
+}
+
+async fn handle_v1_nexus_sweep_plan(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SweepPlanHttpRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::P2pAuditSweepPlan>, ApiError> {
+    let stored = state.p2p_sweep_peers.read().await.clone();
+    let effective_peers = match req.peers {
+        Some(inline) if !inline.is_empty() => inline,
+        _ => stored,
+    };
+    let plan = crate::fourth_mode::compute_p2p_audit_sweep_plan(
+        &effective_peers,
+        req.total_model_b,
+        req.context_tokens,
+        req.unit_quantum_b,
+    )?;
+    Ok(Json(plan))
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct FormatVerifyRequest {
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    policy: Option<String>,
+    #[serde(default)]
+    group_size: Option<usize>,
+}
+
+async fn handle_v1_nexus_format_verify(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<FormatVerifyRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if let Some(ref model_name) = req.model.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let clean = validate_model_name(model_name)?;
+        let path = resolve_model_path(&state.models_dir, model_name)?;
+        let is_nxm = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+        if is_nxm {
+            let (file_size_bytes, container) = read_bounded_nxm_container(&path)?;
+            let roundtrip = container.to_page_aligned_bytes().map_err(RuntimeError::from)?;
+            let reparsed = NxmV2Container::from_page_aligned_bytes(&roundtrip)
+                .map_err(RuntimeError::from)?;
+            return Ok(Json(serde_json::json!({
+                "ok": true,
+                "mode": "disk_model_verify",
+                "model": clean,
+                "format": "nxm-v2",
+                "file_size_bytes": file_size_bytes,
+                "roundtrip_bytes": roundtrip.len(),
+                "page_aligned_4k": roundtrip.len() % 4096 == 0,
+                "global_merkle_root": hex::encode(reparsed.global_merkle_root),
+                "unified_capabilities": ["safetensors-nx", "1.58-bit-ternary", "mamba-ssm", "sliced-execution"],
+            })));
+        }
+        let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
+        return Ok(Json(serde_json::json!({
+            "ok": true,
+            "mode": "disk_model_verify",
+            "model": clean,
+            "format": "nexus-v1",
+            "file_size_bytes": nf.file_size(),
+            "architecture": format!("{:?}", nf.manifest().architecture),
+            "tensor_count": nf.manifest().tensors.len(),
+            "unified_capabilities": ["native-nexus", "1.58-bit-ternary", "mmap-streaming"],
+        })));
+    }
+
+    // Synthetic universal .nexus + SafeTensors-NX + .nxm v2 conversion & integrity pipeline self-check
+    let policy = match req.policy.as_deref() {
+        Some(p) => QuantPolicy::from_str(p).map_err(RuntimeError::from)?,
+        None => QuantPolicy::TernaryHybrid,
+    };
+    let group_size = req.group_size.unwrap_or(128).clamp(32, 256);
+
+    let report = tokio::task::spawn_blocking(move || -> Result<serde_json::Value> {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let work_dir = std::env::temp_dir().join(format!(
+            "nexus_format_verify_{}_{}",
+            std::process::id(),
+            nanos
+        ));
+        fs::create_dir_all(&work_dir)?;
+        let gguf_path = work_dir.join("verify_fixture.gguf");
+        let nexus_path = work_dir.join("verify_fixture.nexus");
+
+        build_synthetic_transformer_gguf(&gguf_path).map_err(RuntimeError::from)?;
+        let manifest = compile_auto(
+            gguf_path.to_str().unwrap_or_default(),
+            None,
+            &nexus_path,
+            &CompileOptions {
+                policy,
+                group_size,
+                verify_digest: false,
+            },
+        )
+        .map_err(RuntimeError::from)?;
+        let opened = NexusFile::open(&nexus_path).map_err(RuntimeError::from)?;
+
+        // Verify 4096-byte page-aligned SafeTensors-NX + Cell-Major + Neural RAID + NxmV2Container
+        let d_model = 64usize;
+        let d_ff = 16usize;
+        let gate_w: Vec<f32> = (0..d_ff * d_model)
+            .map(|i| ((i % 13) as f32 - 6.0) * 0.04)
+            .collect();
+        let up_w = gate_w.clone();
+        let down_w: Vec<f32> = (0..d_model * d_ff)
+            .map(|i| ((i % 11) as f32 - 5.0) * 0.04)
+            .collect();
+        let cells = compile_ffn_to_cell_major(
+            0,
+            d_model,
+            d_ff,
+            4,
+            &gate_w,
+            &up_w,
+            &down_w,
+            "nxverify_merkle_root",
+            "MIT OR Apache-2.0",
+        )
+        .map_err(RuntimeError::from)?;
+        let cells_ok = cells.iter().all(|c| c.verify_integrity());
+        let merkle_root = compute_cells_merkle_root(&cells);
+        let parity = compute_neural_raid_xor_parity(&cells);
+        let recovered = recover_corrupted_cell_from_raid_parity(&cells, 1, &parity);
+        let raid_ok = recovered == cells[1].gate_packed;
+
+        let mut st_bytes = Vec::with_capacity(gate_w.len() * 4);
+        for v in &gate_w {
+            st_bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        let mut st_meta = std::collections::BTreeMap::new();
+        st_meta.insert("nexus.format".to_string(), "universal-nxm-v2".to_string());
+        let st_nx = write_safetensors_nx_page_aligned(
+            &[SafetensorsNxEntry {
+                name: "model.layers.0.mlp.gate_proj.weight".to_string(),
+                dtype: "F32".to_string(),
+                shape: vec![d_ff, d_model],
+                data: st_bytes,
+            }],
+            &st_meta,
+        )
+        .map_err(RuntimeError::from)?;
+        let st_page_aligned = is_safetensors_nx_page_aligned(&st_nx).map_err(RuntimeError::from)?;
+
+        let container = NxmV2Container {
+            seg0_superblock_json: serde_json::json!({
+                "format": "nxm-v2-universal",
+                "quant_policy": policy.to_string(),
+                "source_gguf_tensors": manifest.tensors.len(),
+                "safetensors_nx_aligned": st_page_aligned,
+            })
+            .to_string(),
+            seg1_execution_dag_json: serde_json::json!({
+                "modes": ["native_nexus", "mamba_hybrid", "sliced_execution"],
+                "cells": cells.len(),
+            })
+            .to_string(),
+            seg2_tiled_weights: st_nx,
+            seg3_ssm_state_templates: vec![0u8; 64],
+            seg4_spatial_engram_index: vec![1u8; 64],
+            seg5_verifier_grammar_contracts: b"nxguard_v1".to_vec(),
+            seg6_multimodal_codecs: Vec::new(),
+            seg7_cow_episodic_adapter_ring: Vec::new(),
+            encrypted_segments_mask: 0,
+            global_merkle_root: merkle_root,
+        };
+        let nxm_bytes = container.to_page_aligned_bytes().map_err(RuntimeError::from)?;
+        let nxm_reparsed =
+            NxmV2Container::from_page_aligned_bytes(&nxm_bytes).map_err(RuntimeError::from)?;
+        let _ = fs::remove_dir_all(&work_dir);
+
+        Ok(serde_json::json!({
+            "ok": true,
+            "mode": "synthetic_pipeline_verify",
+            "policy": policy.to_string(),
+            "group_size": group_size,
+            "nexus_v1_bytes": opened.file_size(),
+            "nexus_v1_tensors": manifest.tensors.len(),
+            "nexus_v1_compression_ratio": manifest.conversion_report.compression_ratio,
+            "nexus_v1_mean_cosine_similarity": manifest.conversion_report.mean_cosine_similarity,
+            "safetensors_nx_4k_aligned": st_page_aligned,
+            "cell_major_cells_verified": cells.len(),
+            "all_cells_sha256_valid": cells_ok,
+            "neural_raid_parity_recovery_ok": raid_ok,
+            "nxm_v2_bytes": nxm_bytes.len(),
+            "nxm_v2_roundtrip_ok": nxm_reparsed.global_merkle_root == merkle_root,
+            "global_merkle_root": hex::encode(merkle_root),
+            "unified_capabilities": ["safetensors-nx", "1.58-bit-ternary", "mamba-ssm", "sliced-execution"],
+        }))
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("format verify task panicked: {e}")))??;
+
+    Ok(Json(report))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3791,6 +4255,179 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(del_custom.status(), reqwest::StatusCode::OK);
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_governor_p2p_sweep_and_format_verify_endpoints() {
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_gov_p2p_srv_{}_{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let snap_path = base_dir.join("gov_snapshot.json");
+        let state = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(4096),
+            Some(snap_path.clone()),
+        ));
+        let app = build_router(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let base_url = format!("http://{addr}");
+        let server_task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let client = reqwest::Client::new();
+
+        // 1. Configure & evaluate Autonomous Governor with 1B tokens & 4 randomized/RR policies
+        let gov_cfg = crate::fourth_mode::AutonomousGovernorConfig {
+            enabled: true,
+            model_id: "nexus-universal-600b".into(),
+            total_model_b: 600.0,
+            core_trunk_b: 0.5,
+            base_slice_size_b: 2.0,
+            base_concurrency_m: 8,
+            target_cpu_pct: 70.0,
+            target_gpu_pct: 75.0,
+            target_ram_mb: 800.0,
+            project_context_tokens: 1_000_000_000,
+            mamba_spatial_graph_enabled: true,
+            overload_auto_trigger: true,
+            anti_hallucination_guard: true,
+            preferred_policy: crate::fourth_mode::SliceExecutionPolicy::AdaptiveHybrid,
+            allowed_policies: vec![
+                crate::fourth_mode::SliceExecutionPolicy::RandomUniform,
+                crate::fourth_mode::SliceExecutionPolicy::RandomWeightedHotspot,
+                crate::fourth_mode::SliceExecutionPolicy::RandomStratifiedBucket,
+                crate::fourth_mode::SliceExecutionPolicy::RandomPairedAntithetic,
+                crate::fourth_mode::SliceExecutionPolicy::IncrementalRoundRobin,
+            ],
+            allow_p2p_sweep_offload: true,
+            quorum_mode: crate::fourth_mode::QuorumMode::RedBlueVerifierJudge,
+            round_robin_cursor: 0,
+        };
+        let cfg_resp = client
+            .post(format!("{base_url}/v1/nexus/governor/config"))
+            .json(&gov_cfg)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(cfg_resp.status(), reqwest::StatusCode::OK);
+
+        // 2. Register P2P sweep peers and verify SSRF metadata guard blocks 169.254.169.254
+        let ssrf_bad = client
+            .post(format!("{base_url}/v1/nexus/distributed/sweep/peers"))
+            .json(&serde_json::json!({
+                "peer_id": "bad-peer",
+                "display_name": "Evil Metadata",
+                "endpoint_url": "http://169.254.169.254/latest/meta-data",
+                "trust_tier": "public",
+                "slice_size_b": 1.0,
+                "concurrency_m": 4,
+                "target_cpu_pct": 80.0,
+                "target_gpu_pct": 80.0,
+                "target_ram_mb": 1024.0
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(ssrf_bad.status(), reqwest::StatusCode::BAD_REQUEST);
+        let ssrf_err: serde_json::Value = ssrf_bad.json().await.unwrap();
+        assert_eq!(ssrf_err["error"]["type"], serde_json::json!("security_error"));
+
+        for (pid, url) in [
+            ("node-local", "http://127.0.0.1:11436"),
+            ("node-alice", "https://alice.lan:8443"),
+        ] {
+            let add_peer = client
+                .post(format!("{base_url}/v1/nexus/distributed/sweep/peers"))
+                .json(&serde_json::json!({
+                    "peer_id": pid,
+                    "display_name": pid,
+                    "endpoint_url": url,
+                    "trust_tier": "trusted",
+                    "slice_size_b": 1.0,
+                    "concurrency_m": 4,
+                    "target_cpu_pct": 75.0,
+                    "target_gpu_pct": 85.0,
+                    "target_ram_mb": 1024.0
+                }))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(add_peer.status(), reqwest::StatusCode::OK);
+        }
+
+        // 3. Evaluate governor under CPU/GPU/RAM overload & 1B context + P2P peer offload
+        let eval_resp = client
+            .post(format!("{base_url}/v1/nexus/governor/evaluate"))
+            .json(&serde_json::json!({
+                "observed_cpu_pct": 92.0,
+                "observed_gpu_pct": 91.0,
+                "observed_ram_mb": 1200.0,
+                "active_context_tokens": 1000000000u64,
+                "model_growth_delta_b": 25.0,
+                "prompt": "Full codebase sweep",
+                "turn_nonce": 3
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(eval_resp.status(), reqwest::StatusCode::OK);
+        let eval_json: serde_json::Value = eval_resp.json().await.unwrap();
+        assert_eq!(eval_json["decision"]["overload_detected"], true);
+        assert_eq!(eval_json["decision"]["p2p_peer_offload_active"], true);
+        assert!(
+            eval_json["decision"]["effective_allocation"]["total_active_ram_mb"]
+                .as_f64()
+                .unwrap()
+                <= 800.0
+        );
+
+        // 4. Plan collaborative P2P Full Audit Sweep
+        let plan_resp = client
+            .post(format!("{base_url}/v1/nexus/distributed/sweep/plan"))
+            .json(&serde_json::json!({
+                "total_model_b": 600.0,
+                "context_tokens": 1000000000u64,
+                "unit_quantum_b": 1.0
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(plan_resp.status(), reqwest::StatusCode::OK);
+        let plan_json: serde_json::Value = plan_resp.json().await.unwrap();
+        assert_eq!(plan_json["online_peers_count"], 2);
+        assert_eq!(plan_json["speedup_factor"], 2.0);
+
+        // 5. Verify synthetic universal .nexus + SafeTensors-NX + .nxm v2 roundtrip integrity
+        let fmt_resp = client
+            .post(format!("{base_url}/v1/nexus/format/verify"))
+            .json(&serde_json::json!({ "policy": "ternary-hybrid", "group_size": 128 }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(fmt_resp.status(), reqwest::StatusCode::OK);
+        let fmt_json: serde_json::Value = fmt_resp.json().await.unwrap();
+        assert_eq!(fmt_json["safetensors_nx_4k_aligned"], true);
+        assert_eq!(fmt_json["all_cells_sha256_valid"], true);
+        assert_eq!(fmt_json["neural_raid_parity_recovery_ok"], true);
+        assert_eq!(fmt_json["nxm_v2_roundtrip_ok"], true);
+
+        // Snapshot persisted across restart cleanly
+        let restored = RuntimeAppState::with_persistence(&base_dir, Some(4096), Some(snap_path));
+        assert_eq!(restored.p2p_sweep_peers.read().await.len(), 2);
+        assert_eq!(
+            restored.governor_config.read().await.total_model_b,
+            625.0
+        );
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);

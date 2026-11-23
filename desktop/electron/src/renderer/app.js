@@ -352,6 +352,7 @@
               badge(`${(model.bytes / 1024 ** 3).toFixed(2)} GB`, 'muted'),
               badge(model.arch, 'muted'),
               model.convertible ? badge('convertible', 'teal') : badge('native', 'muted'),
+              badge(model.format === 'nxm-v2' ? 'SafeTensors-NX + Sliced' : 'Ternary + Sliced Ready', 'muted'),
             ]),
             el('span', { class: 'path mono', text: model.path }),
           ]),
@@ -2738,6 +2739,91 @@
 
     void refreshToolkits();
     void refreshQuorums();
+
+    const elPeers = [];
+    let elTurnNonce = 0;
+    const calcTrunkRamMb = (sliceB, m, coreB = 0.5) => {
+      const effCore = Math.min(coreB, sliceB);
+      const bToMb = (b) => (b * 1_000_000_000 * 2.25) / (8 * 1024 * 1024);
+      return Math.round((bToMb(effCore) + m * bToMb(Math.max(0.05, sliceB - effCore)) + m * 16) * 10) / 10;
+    };
+    if ($('elGovEvalBtn')) {
+      $('elGovEvalBtn').addEventListener('click', () => {
+        elTurnNonce += 1;
+        const cpu = Math.max(5, Math.min(100, Number($('elGovCpu')?.value) || 75));
+        const gpu = Math.max(0, Math.min(100, Number($('elGovGpu')?.value) || 80));
+        const ramTarget = Math.max(128, Number($('elGovRam')?.value) || 1024);
+        const ctx = Math.max(1024, Math.min(2000000000, Number($('elGovCtx')?.value) || 1000000000));
+        const modelB = Math.max(0.5, Number($('elGovModelB')?.value) || 600);
+        const mamba = Boolean($('elGovMamba')?.checked);
+        const autoTrig = Boolean($('elGovAuto')?.checked);
+        const pool = Array.from(document.querySelectorAll('.el-gov-pol:checked')).map((c) => c.value);
+        const allowed = pool.length ? pool : ['incremental_round_robin'];
+        const chosen = allowed[(elTurnNonce + ctx) % allowed.length];
+        let effSlice = 1.0;
+        let effM = 4;
+        if (autoTrig) {
+          for (const s of [2.0, 1.0, 0.5, 0.25]) {
+            let picked = false;
+            for (const m of [8, 4, 2, 1]) {
+              if (calcTrunkRamMb(s, m) <= ramTarget) {
+                effSlice = s;
+                effM = m;
+                picked = true;
+                break;
+              }
+            }
+            if (picked) break;
+          }
+        }
+        const totalSlices = Math.ceil(modelB / effSlice);
+        const ctxChunks = Math.ceil(ctx / 131072);
+        render($('elGovOut'), {
+          autonomous_action: ctx >= 1000000 && autoTrig ? 'dynamically_resliced_and_balanced' : 'steady_state',
+          targets: { cpu_pct: cpu, gpu_pct: gpu, ram_mb: ramTarget },
+          project_context_tokens: ctx,
+          mamba_spatial_graph_active: mamba,
+          mamba_spatial_state_mb: mamba ? Math.round((effM * 16 + Math.min(64, (ctx / 1000000) * 0.04)) * 10) / 10 : ctxChunks * 48,
+          context_window_partitions: ctxChunks,
+          allowed_policies: allowed,
+          selected_policy: chosen,
+          effective_slice: `${effM} x ${effSlice}B (total ${totalSlices} slices)`,
+          effective_active_ram_mb: calcTrunkRamMb(effSlice, effM),
+          connected_p2p_peers: elPeers.length,
+        });
+      });
+    }
+    if ($('elP2pAddPlanBtn')) {
+      $('elP2pAddPlanBtn').addEventListener('click', () => {
+        const peerId = String($('elP2pPeerId')?.value || '').trim();
+        const ep = String($('elP2pEndpoint')?.value || '').trim();
+        const m = Math.max(1, Math.min(64, Number($('elP2pM')?.value) || 4));
+        const sb = Math.max(0.25, Math.min(64, Number($('elP2pSliceB')?.value) || 1.0));
+        if (!peerId || !/^https?:\/\/[^@]+$/.test(ep) || /169\.254\.|0\.0\.0\.0/.test(ep)) {
+          render($('elGovOut'), 'Security validation failed (CWE-918): invalid peer_id or blocked endpoint URL.', true);
+          return;
+        }
+        const idx = elPeers.findIndex((p) => p.peer_id === peerId);
+        const peerObj = { peer_id: peerId, endpoint_url: ep, concurrency_m: m, slice_size_b: sb };
+        if (idx >= 0) elPeers[idx] = peerObj;
+        else elPeers.push(peerObj);
+        const modelB = Math.max(0.5, Number($('elGovModelB')?.value) || 600);
+        const ctx = Math.max(1024, Number($('elGovCtx')?.value) || 1000000000);
+        const aggCap = elPeers.reduce((s, p) => s + p.concurrency_m * p.slice_size_b, 0);
+        const soloSteps = Math.ceil(modelB / Math.max(0.25, elPeers[0].concurrency_m * elPeers[0].slice_size_b));
+        const netWaves = Math.ceil(modelB / Math.max(0.25, aggCap));
+        const ctxChunks = Math.ceil(ctx / 131072);
+        render($('elGovOut'), {
+          p2p_peers_connected: elPeers,
+          aggregate_wave_capacity_b: aggCap,
+          solo_steps_without_network: soloSteps,
+          network_waves_required: netWaves,
+          speedup_factor: Math.round((soloSteps / Math.max(1, netWaves)) * 100) / 100,
+          context_chunks_total: ctxChunks,
+          context_chunks_per_peer: Math.ceil(ctxChunks / elPeers.length),
+        });
+      });
+    }
   }
 
   boot();

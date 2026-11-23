@@ -30,7 +30,7 @@ body {
 .bar {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--line);
-  background: rgba(8, 12, 23, 0.85); position: sticky; top: 0; z-index: 5;
+  background: var(--bg); position: sticky; top: 0; z-index: 40;
 }
 
 .identity { display: flex; align-items: center; gap: 0.75rem; }
@@ -93,8 +93,8 @@ input:focus, textarea:focus, .btn:focus-visible { outline: 2px solid var(--teal)
 /* ---------- section tabs ---------- */
 .tabs {
   display: flex; gap: 0.25rem; padding: 0.5rem 1.1rem 0;
-  border-bottom: 1px solid var(--line); background: rgba(8, 12, 23, 0.6);
-  position: sticky; top: 61px; z-index: 4; overflow-x: auto;
+  border-bottom: 1px solid var(--line); background: var(--panel);
+  position: relative; z-index: 2; overflow-x: auto;
 }
 .tab {
   appearance: none; background: none; border: 0; border-bottom: 2px solid transparent;

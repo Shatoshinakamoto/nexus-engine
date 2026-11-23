@@ -72,7 +72,7 @@ function computeTauriAutoProfile(opts: {
     standard_proxy: { label: 'Mode 1: Standard Proxy (GGUF/Ollama)', modelB: safeRamGb >= 32 ? 32 : safeRamGb >= 16 ? 14 : 7, m: Math.min(cpuM, 4), quant: opts.tier === 'low' ? 'Q4_K_M' : opts.tier === 'ultra' ? 'Q8_0' : 'Q5_K_M', budget: ts.budget + (safeRamGb >= 32 ? 1024 : 0), airlock: ts.airlock, topK: ts.topK },
     native_nexus:   { label: 'Mode 2: Native .nexus (1.58-bit)',      modelB: safeRamGb >= 32 ? 70 : safeRamGb >= 16 ? 32 : 14, m: cpuM,                 quant: 'I2_S_1.58bit',           budget: ts.budget,                                  airlock: ts.airlock, topK: ts.topK },
     mamba_hybrid:   { label: 'Mode 3: Mamba / SSM Hybrid',            modelB: safeRamGb >= 32 ? 120 : safeRamGb >= 16 ? 70 : 14, m: cpuM,                 quant: 'I2_S_SSM_Hybrid',        budget: Math.round(ts.budget * 1.25),               airlock: Math.round(ts.airlock * 1.2), topK: Math.min(12, ts.topK + 1) },
-    fourth_mode:    { label: 'Mode 4: Fourth Mode (.nxm)',            modelB: opts.tier === 'ultra' || safeRamGb >= 16 ? 600 : 70, m: cpuM,                quant: 'NXM_2.25bit_SharedTrunk', budget: Math.round(ts.budget * 1.5),               airlock: ts.airlock, topK: Math.min(12, ts.topK + 2) },
+    fourth_mode:    { label: 'Mode 4: Sliced Execution (.nxm)',     modelB: opts.tier === 'ultra' || safeRamGb >= 16 ? 600 : 70, m: cpuM,                quant: 'NXM_2.25bit_SharedTrunk', budget: Math.round(ts.budget * 1.5),               airlock: ts.airlock, topK: Math.min(12, ts.topK + 2) },
   };
   const ms = modeSpec[opts.mode];
 
@@ -112,11 +112,11 @@ function computeTauriAutoProfile(opts: {
 
 const TABS: Array<{ id: Tab; label: string; simpleLabel: string; advOnly?: boolean }> = [
   { id: 'overview', label: 'Overview', simpleLabel: 'Home' },
-  { id: 'models', label: 'Models', simpleLabel: 'AI Models' },
+  { id: 'models', label: 'Unified Models', simpleLabel: 'AI Models' },
   { id: 'graph', label: 'Swarm graph', simpleLabel: 'Swarm graph', advOnly: true },
   { id: 'chat', label: 'Chat & Tools', simpleLabel: 'Ask AI' },
   { id: 'fit', label: 'Fit & Settings', simpleLabel: 'Performance' },
-  { id: 'toolkits', label: 'Toolkits & Quorums', simpleLabel: 'Apps & AI Councils' },
+  { id: 'toolkits', label: 'Sliced Execution, Toolkits & P2P', simpleLabel: 'Apps, Councils & P2P' },
   { id: 'docs', label: 'Wiki & API Docs', simpleLabel: 'Learn' },
 ];
 
@@ -248,6 +248,16 @@ export default function App() {
       return 'simple';
     }
   });
+  const [govCpu, setGovCpu] = useState(75);
+  const [govGpu, setGovGpu] = useState(80);
+  const [govRam, setGovRam] = useState(1024);
+  const [govCtx, setGovCtx] = useState(1_000_000_000);
+  const [govModelB, setGovModelB] = useState(600);
+  const [govPolicies, setGovPolicies] = useState<string[]>(['incremental_round_robin', 'random_uniform', 'random_weighted_hotspot', 'random_stratified_bucket', 'random_paired_antithetic']);
+  const [govNonce, setGovNonce] = useState(1);
+  const [govOut, setGovOut] = useState('Ready: configure target CPU/GPU/RAM + 1B context Mamba slicing.');
+  const [p2pPeerId, setP2pPeerId] = useState('peer-alice');
+  const [p2pEndpoint, setP2pEndpoint] = useState('https://alice.lan:8443');
   const [layoutEditMode, setLayoutEditMode] = useState(false);
   const [dragCardId, setDragCardId] = useState<string | null>(null);
   const [dragOverCardId, setDragOverCardId] = useState<string | null>(null);
@@ -972,6 +982,9 @@ export default function App() {
                             <span className="badge muted">{formatBytes(model.bytes)}</span>
                             <span className="badge muted">{model.arch}</span>
                             {model.convertible && <span className="badge teal">convertible</span>}
+                            <span className="badge muted">
+                              {model.format === 'nxm-v2' ? 'SafeTensors-NX + Sliced' : 'Ternary + Sliced Ready'}
+                            </span>
                           </span>
                         </div>
                       </li>
@@ -1733,6 +1746,86 @@ export default function App() {
                 ))}
               </ul>
               <pre className="out">{quorumOut}</pre>
+            </section>
+
+            <section className="card wide">
+              <h2>Autonomous Resource Governor (1B-Token Mamba Slicer) &amp; P2P Audit Sweep</h2>
+              <div className="row wrap">
+                <label>CPU % <input type="number" min={5} max={100} value={govCpu} onChange={(e) => setGovCpu(Number(e.target.value))} /></label>
+                <label>GPU % <input type="number" min={0} max={100} value={govGpu} onChange={(e) => setGovGpu(Number(e.target.value))} /></label>
+                <label>RAM MiB <input type="number" min={128} max={2097152} value={govRam} onChange={(e) => setGovRam(Number(e.target.value))} /></label>
+                <label>Context Tokens <input type="number" min={1024} max={2000000000} value={govCtx} onChange={(e) => setGovCtx(Number(e.target.value))} /></label>
+                <label>Model #B <input type="number" min={0.5} max={50000} value={govModelB} onChange={(e) => setGovModelB(Number(e.target.value))} /></label>
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.45rem' }}>
+                {['exhaustive_sweep', 'incremental_round_robin', 'random_uniform', 'random_weighted_hotspot', 'random_stratified_bucket', 'random_paired_antithetic'].map((pol) => (
+                  <label key={pol} className="badge">
+                    <input
+                      type="checkbox"
+                      checked={govPolicies.includes(pol)}
+                      onChange={(e) =>
+                        setGovPolicies(
+                          e.target.checked
+                            ? Array.from(new Set([...govPolicies, pol]))
+                            : govPolicies.filter((x) => x !== pol),
+                        )
+                      }
+                    />{' '}
+                    {pol}
+                  </label>
+                ))}
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                <input type="text" value={p2pPeerId} onChange={(e) => setP2pPeerId(e.target.value)} placeholder="peer-id" />
+                <input type="text" className="grow" value={p2pEndpoint} onChange={(e) => setP2pEndpoint(e.target.value)} placeholder="https://alice.lan:8443" />
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={() => {
+                    const pool = govPolicies.length ? govPolicies : ['incremental_round_robin'];
+                    const selected = pool[(govNonce + govCtx) % pool.length];
+                    setGovNonce((n) => n + 1);
+                    const bToMb = (b: number) => (b * 1_000_000_000 * 2.25) / (8 * 1024 * 1024);
+                    let effSlice = 1.0;
+                    let effM = 4;
+                    for (const s of [2.0, 1.0, 0.5, 0.25]) {
+                      let picked = false;
+                      for (const m of [8, 4, 2, 1]) {
+                        const core = Math.min(0.5, s);
+                        const ram = bToMb(core) + m * bToMb(Math.max(0.05, s - core)) + m * 16;
+                        if (ram <= govRam) {
+                          effSlice = s;
+                          effM = m;
+                          picked = true;
+                          break;
+                        }
+                      }
+                      if (picked) break;
+                    }
+                    const chunks = Math.ceil(govCtx / 131072);
+                    setGovOut(
+                      JSON.stringify(
+                        {
+                          autonomous_action: govCtx >= 1_000_000 ? 'dynamically_resliced_and_balanced' : 'steady_state',
+                          targets: { cpu_pct: govCpu, gpu_pct: govGpu, ram_mb: govRam },
+                          context_tokens: govCtx,
+                          context_window_partitions: chunks,
+                          mamba_spatial_graph_mb: Math.round((effM * 16 + Math.min(64, (govCtx / 1_000_000) * 0.04)) * 10) / 10,
+                          allowed_policies: pool,
+                          selected_policy: selected,
+                          effective_slice: `${effM} x ${effSlice}B / ${govModelB}B`,
+                          p2p_peer: { peer_id: p2pPeerId, endpoint_url: p2pEndpoint },
+                        },
+                        null,
+                        2,
+                      ),
+                    );
+                  }}
+                >
+                  Evaluate 1B-Token Auto-Slice &amp; Policy Pool
+                </button>
+              </div>
+              <pre className="out">{govOut}</pre>
             </section>
           </div>
         )}

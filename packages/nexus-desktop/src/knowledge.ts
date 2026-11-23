@@ -617,6 +617,81 @@ export function getStudioWikiData(): {
         cli_or_api_example: 'POST /api/desktop/quorums/publish {"quorum":{...},"authorHandle":"@contributor","targetRepo":"Shatoshinakamoto/nexus-engine"}',
         try_in_tab: 'fourth-mode',
       },
+      {
+        id: 'autonomous-1b-context-slicer',
+        category: 'Sliced Execution & Load Balancing',
+        title: 'Autonomous Resource Governor, 1B-Token Mamba Graphs & Policy Pools',
+        tagline: 'Set target CPU%, GPU%, and RAM budgets so any running model dynamically re-slices itself up to 1B context tokens and rotates user-approved execution policies.',
+        simplified: {
+          eli_summary:
+            'Huge codebases (10M to 1 Billion tokens) normally blow past RAM limits or cause hallucinations when a model gets overloaded. The NEXUS Autonomous Governor watches CPU, GPU, RAM, and project size in real time, re-slices the model before answering, pairs Mamba O(1) spatial graphs to index billions of tokens in megabytes, and randomly or rotationally selects slices from your approved checklist (Full Audit Sweep, Round Robin, or 4 randomized sampling methods) to curb blind spots.',
+          analogy:
+            'Like a smart cruise control + spotlight scheduler for an AI brain: it never exceeds your hardware speed limits and shines different randomized or sequential spotlights across massive blueprints.',
+          key_takeaways: [
+            'Supports up to 1,000,000,000+ (1B) context tokens using hierarchical Mamba O(1) spatial graph chunks (`128K` quanta) in `< 64 MiB` graph metadata.',
+            'Detects CPU%, GPU%, RAM MiB overload or live model parameter growth automatically before each prompt and computes bounded `M x #B` slices.',
+            'Users pick a specific method OR multi-select an Allowed Policy Pool (e.g. 4 random samplers + Incremental Round Robin) for adaptive anti-hallucination diversity.',
+          ],
+          when_to_use:
+            'Enable in Tab 05 -> Autonomous Resource Governor whenever working on massive monorepos or multitasking on shared consumer hardware.',
+        },
+        in_depth: {
+          architecture_summary:
+            'AutonomousGovernorConfig (`crates/nexus-runtime/src/fourth_mode.rs`) evaluates RuntimeLoadSample telemetry against target_cpu_pct, target_gpu_pct, target_ram_mb, and MAX_GOVERNOR_CONTEXT_TOKENS (2B), dynamically solving a constrained M x #B Shared-Trunk lattice and emitting nxbal_<sha256> receipts.',
+          math_and_invariants: [
+            'Mamba Spatial Index Bound: O(1) SSM state (`M * 16 MiB`) + sparse hierarchical spatial graph (`<= 64 MiB` cap even at 1B tokens).',
+            'Randomizable Diversity Pool: deterministic SHA-256 entropy over turn_nonce & prompt picks from user-permitted policies (`random_uniform`, `random_weighted_hotspot`, `random_stratified_bucket`, `random_paired_antithetic`, `incremental_round_robin`, `exhaustive_sweep`).',
+            'Antithetic Mirror Guard: pairs complementary near + far slices `(s, N - 1 - s)` during high context overload to minimize positional amnesia.',
+          ],
+          binary_and_runtime_contract:
+            'GET/POST /v1/nexus/governor/config, POST /v1/nexus/governor/evaluate, POST /api/desktop/governor/evaluate.',
+          source_modules: [
+            'crates/nexus-runtime/src/fourth_mode.rs',
+            'crates/nexus-runtime/src/server.rs',
+            'packages/nexus-desktop/src/server.ts',
+          ],
+        },
+        cli_or_api_example: 'POST /v1/nexus/governor/evaluate {"observed_cpu_pct":92,"observed_ram_mb":1200,"active_context_tokens":1000000000}',
+        try_in_tab: 'fourth-mode',
+      },
+      {
+        id: 'unified-nxm-and-p2p-orchestration',
+        category: 'Unified Format & P2P Network',
+        title: 'Unified .nxm / .nexus Format Consolidation & P2P-AI Audit Sweeps',
+        tagline: 'One unified model collection across SafeTensors-NX, 1.58-bit Ternary, and Sliced Execution — plus multi-user P2P Audit Sweep peers.',
+        simplified: {
+          eli_summary:
+            'Instead of treating SafeTensors, Ternary .nexus, and Fourth Mode as three separate worlds, NEXUS is unifying them into a single universal .nxm / .nexus container where one model supports multiple execution styles depending on your device. In addition, you can connect trusted P2P workstations so multiple users run disjoint slices of an Exhaustive Full Audit Sweep simultaneously.',
+          analogy:
+            'Like having one universal Blu-ray disc that auto-switches playback quality for phones, laptops, or theater clusters — and lets teammates scan chapters in parallel.',
+          key_takeaways: [
+            'Tab 02 merges SafeTensors-NX, 1.58-bit Ternary, Mamba SSM, and Sliced .nxm capabilities into one Unified Collection + live container verifier.',
+            'Tab 05 connects multi-user P2P peers (`POST /v1/nexus/distributed/sweep/peers`) to accelerate Full Audit Sweeps across large models & 1B-token workspaces.',
+            'SSRF-hardened peer registration blocks wildcard/cloud-metadata hosts (`CWE-918`) and prepares integration with P2P-AI Ed25519 signed envelopes.',
+          ],
+          when_to_use:
+            'Use Tab 02 to inspect/verify universal model conversion fidelity and Tab 05 to coordinate multi-user P2P audit sweeps.',
+        },
+        in_depth: {
+          architecture_summary:
+            'Format consolidation (`docs/track2/unified-nxm-format-consolidation-plan.md`) bridges `.nexus` v1 and 8-segment 4K-aligned `.nxm` v2 containers with Neural RAID XOR parity recovery; P2P orchestration (`docs/architecture/p2p-ai-porting-and-orchestration-plan.md`) maps P2P-AI gateway/node security primitives into NEXUS Desktop.',
+          math_and_invariants: [
+            'Polyglot Dual Container: 4096-byte padded SafeTensors-NX headers allow HuggingFace tooling compatibility alongside Cell-Major 1.58-bit ternary cells.',
+            'P2P Full-Audit Speedup: `speedup_factor = solo_steps / network_waves_required` with disjoint slice range assignments.',
+            'Security Boundary: `validate_p2p_peer_endpoint` rejects embedded credentials, control chars, `0.0.0.0`, and `169.254.*` (`CWE-918`).',
+          ],
+          binary_and_runtime_contract:
+            'POST /v1/nexus/format/verify, GET/POST /v1/nexus/distributed/sweep/peers, POST /v1/nexus/distributed/sweep/plan.',
+          source_modules: [
+            'docs/track2/unified-nxm-format-consolidation-plan.md',
+            'docs/architecture/p2p-ai-porting-and-orchestration-plan.md',
+            'crates/nexus-ollama/src/safetensors_nx.rs',
+            'crates/nexus-runtime/src/fourth_mode.rs',
+          ],
+        },
+        cli_or_api_example: 'POST /v1/nexus/format/verify {"policy":"ternary-hybrid","group_size":128}',
+        try_in_tab: 'models',
+      },
     ],
     tutorials: [
       {
@@ -786,6 +861,36 @@ export function getStudioWikiData(): {
         verify_command: 'curl -s http://127.0.0.1:3842/api/desktop/quorums | head -c 400',
         target_tab: 'fourth-mode',
         preset_action: 'open-quorum-designer',
+      },
+      {
+        id: 'tut-12-autonomous-governor-policy-pool',
+        title: 'Tutorial 12: Set CPU/GPU/RAM Budgets & Policy Pools for 1B-Token Projects',
+        level: 'Intermediate',
+        estimated_minutes: 4,
+        goal: 'Keep any loaded model strictly under target CPU/GPU/RAM limits while dynamically re-slicing up to 1B context tokens and rotating randomizable execution strategies.',
+        steps: [
+          'Open Tab 05 (Sliced Execution & P2P Swarm) -> Autonomous Resource Governor & 1B-Token Balancer.',
+          'Pick your loaded model, set Target CPU %, Target GPU %, Target RAM MiB, and set Project Context to 1,000,000,000 (1B Tokens) with Mamba Spatial Graph ON.',
+          'Check multiple strategies in Allowed Policy Pool (e.g. Random Uniform, Random Weighted Hotspot, Random Stratified Band, Random Paired Antithetic, Incremental Round-Robin) and click Save & Evaluate Load Trigger.',
+        ],
+        verify_command: 'curl -s http://127.0.0.1:11436/v1/nexus/governor/config | head -c 400',
+        target_tab: 'fourth-mode',
+        preset_action: 'preset-grow-5t',
+      },
+      {
+        id: 'tut-13-p2p-audit-sweep-network',
+        title: 'Tutorial 13: Connect P2P Peers for Faster Full Audit Sweeps & Format Debugging',
+        level: 'Systems Engineer',
+        estimated_minutes: 5,
+        goal: 'Connect trusted LAN/P2P peers to execute disjoint model slices concurrently for faster 100% Full Audit Sweeps and verify .nxm/.nexus dual container integrity.',
+        steps: [
+          'Open Tab 02 (Models) and click Verify Unified .nxm/.nexus Container to confirm 4K SafeTensors-NX alignment, Neural RAID parity, and .nxm v2 Merkle integrity.',
+          'Open Tab 05 -> Multi-User P2P Audit Sweep Network and connect additional peer nodes with their local M x #B budget.',
+          'Click Plan Collaborative Full Audit Sweep to inspect Wave Speedup Factor and per-peer context chunks.',
+        ],
+        verify_command: 'curl -s http://127.0.0.1:11436/v1/nexus/distributed/sweep/peers',
+        target_tab: 'fourth-mode',
+        preset_action: 'preset-5t',
       },
     ],
   };
@@ -2174,11 +2279,104 @@ export function getDeveloperApiCatalog(): {
       sample_payload: { toolkit_id: 'filesystem-npx', authorHandle: '@alice' },
       sample_response: { ok: true, kind: 'toolkit', sha256: 'abc...', githubIssueUrl: 'https://github.com/...' },
     },
+    {
+      id: 'governor-config-get',
+      family: '13. Autonomous Governor, P2P Audit Sweep & Format Verifier',
+      method: 'GET',
+      path: '/v1/nexus/governor/config',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/desktop/governor/config',
+      summary: 'Reads active Autonomous Governor CPU/GPU/RAM budgets, 1B-token Mamba spatial context target, and allowed SliceExecutionPolicy pool.',
+      capabilities_covered: 'CAP-011, CAP-407, CAP-521',
+      sample_payload: null,
+      sample_response: { ok: true, governor_config: { target_cpu_pct: 75, target_ram_mb: 2048, project_context_tokens: 1000000 } },
+    },
+    {
+      id: 'governor-config-post',
+      family: '13. Autonomous Governor, P2P Audit Sweep & Format Verifier',
+      method: 'POST',
+      path: '/v1/nexus/governor/config',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/desktop/governor/config',
+      summary: 'Configures target CPU%, GPU%, RAM MiB, up to 1B+ token Mamba spatial graph indexing, overload auto-trigger, and allowed execution policies.',
+      capabilities_covered: 'CAP-011, CAP-041, CAP-407',
+      sample_payload: {
+        enabled: true,
+        model_id: 'nexus-universal-600b',
+        total_model_b: 600.0,
+        target_cpu_pct: 70.0,
+        target_gpu_pct: 75.0,
+        target_ram_mb: 1024.0,
+        project_context_tokens: 1000000000,
+        mamba_spatial_graph_enabled: true,
+        overload_auto_trigger: true,
+        allowed_policies: ['random_uniform', 'random_weighted_hotspot', 'random_stratified_bucket', 'random_paired_antithetic', 'incremental_round_robin'],
+      },
+      sample_response: { ok: true, persisted: true },
+    },
+    {
+      id: 'governor-evaluate',
+      family: '13. Autonomous Governor, P2P Audit Sweep & Format Verifier',
+      method: 'POST',
+      path: '/v1/nexus/governor/evaluate',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/desktop/governor/evaluate',
+      summary: 'Detects host overload & runtime model growth, autonomously re-slices M x #B, randomly picks a policy from allowed_policies, and emits an nxbal_* receipt.',
+      capabilities_covered: 'CAP-011, CAP-041, CAP-407, CAP-521',
+      sample_payload: { observed_cpu_pct: 92, observed_gpu_pct: 91, observed_ram_mb: 1200, active_context_tokens: 1000000000, turn_nonce: 3 },
+      sample_response: { ok: true, decision: { overload_detected: true, autonomous_action: 'dynamically_resliced_and_balanced', receipt_id: 'nxbal_...' } },
+    },
+    {
+      id: 'distributed-sweep-peers-post',
+      family: '13. Autonomous Governor, P2P Audit Sweep & Format Verifier',
+      method: 'POST',
+      path: '/v1/nexus/distributed/sweep/peers',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/desktop/sweep/peers',
+      summary: 'Registers an SSRF-validated connected P2P/LAN user workstation for parallel joint Full Audit Sweep slice execution.',
+      capabilities_covered: 'CAP-012, CAP-201, CAP-212',
+      sample_payload: {
+        peer_id: 'peer-alice',
+        display_name: 'Alice Rig',
+        endpoint_url: 'https://alice.lan:8443',
+        trust_tier: 'trusted',
+        slice_size_b: 1.0,
+        concurrency_m: 4,
+        target_cpu_pct: 75,
+        target_gpu_pct: 85,
+        target_ram_mb: 1024,
+      },
+      sample_response: { ok: true, count: 2, online_count: 2 },
+    },
+    {
+      id: 'distributed-sweep-plan',
+      family: '13. Autonomous Governor, P2P Audit Sweep & Format Verifier',
+      method: 'POST',
+      path: '/v1/nexus/distributed/sweep/plan',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/desktop/sweep/plan',
+      summary: 'Plans disjoint model slices and 1B-token context partitions across connected P2P sweep peers and reports speedup factor.',
+      capabilities_covered: 'CAP-041, CAP-071, CAP-212',
+      sample_payload: { total_model_b: 600.0, context_tokens: 1000000000, unit_quantum_b: 1.0 },
+      sample_response: { online_peers_count: 2, speedup_factor: 2.0, context_chunks_total: 7630 },
+    },
+    {
+      id: 'format-verify',
+      family: '13. Autonomous Governor, P2P Audit Sweep & Format Verifier',
+      method: 'POST',
+      path: '/v1/nexus/format/verify',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/desktop/format/verify',
+      summary: 'Verifies on-disk .nexus/.nxm models or runs synthetic GGUF -> .nexus v1 + 4K SafeTensors-NX + Neural RAID + NxmV2Container roundtrip diagnostics.',
+      capabilities_covered: 'CAP-001, CAP-007, CAP-027, CAP-029',
+      sample_payload: { policy: 'ternary-hybrid', group_size: 128 },
+      sample_response: { ok: true, safetensors_nx_4k_aligned: true, neural_raid_parity_recovery_ok: true, nxm_v2_roundtrip_ok: true },
+    },
   ];
 
   const families = Array.from(new Set(endpoints.map((e) => e.family)));
   return {
-    version: '2.7.0',
+    version: '2.9.0',
     families,
     endpoints,
   };

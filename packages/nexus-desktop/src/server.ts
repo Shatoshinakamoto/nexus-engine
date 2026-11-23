@@ -29,6 +29,7 @@ import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import { execFile, spawn, type ChildProcess, type ExecFileException } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -640,11 +641,11 @@ function scanLocalNexusModels(modelsDir: string): { models: DiscoveredModel[]; s
       sizeBytes: stat.size,
       modifiedAt: stat.mtime.toISOString(),
       path: realPath,
-      architecture: isNxm ? 'fourth-mode-cell-major' : 'unified-nexus',
+      architecture: isNxm ? 'universal-nxm-v2 (dual safetensors-nx + cell-major)' : 'unified-nexus',
       quantization: 'ternary-hybrid',
       capabilities: isNxm
-        ? ['text', 'mmap-streaming', 'self-growing', 'cell-major']
-        : ['text', 'mmap-streaming'],
+        ? ['text', 'mmap-streaming', 'self-growing', 'cell-major', 'safetensors-nx', '1.58-bit-ternary', 'sliced-execution']
+        : ['text', 'mmap-streaming', 'native-nexus', '1.58-bit-ternary', 'mamba-ssm', 'sliced-execution'],
     });
   }
 
@@ -766,8 +767,8 @@ async function aggregateModels(config: ResolvedDesktopConfig): Promise<ModelsRes
             : '1.58-bit ternary';
     const capabilities =
       format === 'nxm-v2'
-        ? ['text', 'native-nexus', 'self-growing', 'cell-major']
-        : ['text', 'native-nexus', 'streaming'];
+        ? ['text', 'native-nexus', 'self-growing', 'cell-major', 'safetensors-nx', '1.58-bit-ternary', 'sliced-execution']
+        : ['text', 'native-nexus', 'streaming', '1.58-bit-ternary', 'sliced-execution'];
 
     const existing = discovered.find((m) => m.id === id);
     if (existing) {
@@ -2201,6 +2202,351 @@ async function pushLiveBackendTuning(
   return {
     proxySynced: proxyRes.online,
     runtimeSynced: runtimeRes.online,
+  };
+}
+
+interface DesktopGovernorConfig {
+  enabled: boolean;
+  model_id: string;
+  total_model_b: number;
+  core_trunk_b: number;
+  base_slice_size_b: number;
+  base_concurrency_m: number;
+  target_cpu_pct: number;
+  target_gpu_pct: number;
+  target_ram_mb: number;
+  project_context_tokens: number;
+  mamba_spatial_graph_enabled: boolean;
+  overload_auto_trigger: boolean;
+  anti_hallucination_guard: boolean;
+  preferred_policy: string;
+  allowed_policies: string[];
+  allow_p2p_sweep_offload: boolean;
+  quorum_mode: string;
+  round_robin_cursor: number;
+}
+
+interface DesktopP2pSweepPeer {
+  peer_id: string;
+  display_name: string;
+  endpoint_url: string;
+  trust_tier: 'private' | 'trusted' | 'public';
+  slice_size_b: number;
+  concurrency_m: number;
+  target_cpu_pct: number;
+  target_gpu_pct: number;
+  target_ram_mb: number;
+  online: boolean;
+  role: string;
+}
+
+const VALID_GOVERNOR_POLICIES = new Set([
+  'exhaustive_sweep',
+  'incremental_round_robin',
+  'random_uniform',
+  'random_weighted_hotspot',
+  'random_stratified_bucket',
+  'random_paired_antithetic',
+  'adaptive_hybrid',
+]);
+
+const AVAILABLE_GOVERNOR_POLICIES = [
+  { id: 'exhaustive_sweep', label: 'Full Audit Sweep (Exhaustive 100%)', is_randomized: false },
+  { id: 'incremental_round_robin', label: 'Incremental Round-Robin Cursor', is_randomized: false },
+  { id: 'random_uniform', label: 'Random Uniform Section', is_randomized: true },
+  { id: 'random_weighted_hotspot', label: 'Random Weighted Hotspot', is_randomized: true },
+  { id: 'random_stratified_bucket', label: 'Random Stratified Depth Band', is_randomized: true },
+  { id: 'random_paired_antithetic', label: 'Random Paired Antithetic Mirror', is_randomized: true },
+  { id: 'adaptive_hybrid', label: 'Adaptive Hybrid Pool Selector', is_randomized: false },
+];
+
+function defaultDesktopGovernorConfig(): DesktopGovernorConfig {
+  return {
+    enabled: true,
+    model_id: 'nexus-universal-600b',
+    total_model_b: 600,
+    core_trunk_b: 0.5,
+    base_slice_size_b: 1.0,
+    base_concurrency_m: 4,
+    target_cpu_pct: 75,
+    target_gpu_pct: 80,
+    target_ram_mb: 2048,
+    project_context_tokens: 1_000_000,
+    mamba_spatial_graph_enabled: true,
+    overload_auto_trigger: true,
+    anti_hallucination_guard: true,
+    preferred_policy: 'adaptive_hybrid',
+    allowed_policies: [
+      'random_uniform',
+      'random_weighted_hotspot',
+      'random_stratified_bucket',
+      'random_paired_antithetic',
+      'incremental_round_robin',
+    ],
+    allow_p2p_sweep_offload: true,
+    quorum_mode: 'red_blue_verifier_judge',
+    round_robin_cursor: 0,
+  };
+}
+
+function loadDesktopGovernorState(dataDir: string): {
+  governorConfig: DesktopGovernorConfig;
+  peers: DesktopP2pSweepPeer[];
+} {
+  const filePath = path.join(dataDir, 'governor-p2p-state.json');
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const govRaw = (parsed['governorConfig'] ?? {}) as Partial<DesktopGovernorConfig>;
+    const merged: DesktopGovernorConfig = {
+      ...defaultDesktopGovernorConfig(),
+      ...govRaw,
+      allowed_policies: Array.isArray(govRaw.allowed_policies)
+        ? govRaw.allowed_policies.filter((p): p is string => typeof p === 'string' && VALID_GOVERNOR_POLICIES.has(p))
+        : defaultDesktopGovernorConfig().allowed_policies,
+    };
+    const peers = Array.isArray(parsed['peers']) ? (parsed['peers'] as DesktopP2pSweepPeer[]) : [];
+    return { governorConfig: merged, peers };
+  } catch {
+    return { governorConfig: defaultDesktopGovernorConfig(), peers: [] };
+  }
+}
+
+function saveDesktopGovernorState(
+  dataDir: string,
+  state: { governorConfig: DesktopGovernorConfig; peers: DesktopP2pSweepPeer[] }
+): void {
+  fs.mkdirSync(dataDir, { recursive: true });
+  const target = path.join(dataDir, 'governor-p2p-state.json');
+  const tmp = path.join(dataDir, `.governor-p2p-state.${process.pid}.tmp`);
+  fs.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
+  fs.renameSync(tmp, target);
+}
+
+function validateAndSanitizeGovernorConfig(raw: Record<string, unknown>, base: DesktopGovernorConfig): DesktopGovernorConfig {
+  const num = (k: string, def: number, min: number, max: number): number => {
+    const v = raw[k];
+    if (typeof v !== 'number' || !Number.isFinite(v)) return def;
+    return Math.min(max, Math.max(min, v));
+  };
+  const modelId = typeof raw['model_id'] === 'string' && raw['model_id'].trim() ? raw['model_id'].trim().slice(0, 160) : base.model_id;
+  if (/[\0\r\n]/.test(modelId)) {
+    throw new Error('Invalid control characters in model_id');
+  }
+  const preferredPolicy =
+    typeof raw['preferred_policy'] === 'string' && VALID_GOVERNOR_POLICIES.has(raw['preferred_policy'])
+      ? raw['preferred_policy']
+      : base.preferred_policy;
+  const rawAllowed = Array.isArray(raw['allowed_policies'])
+    ? raw['allowed_policies'].filter((p): p is string => typeof p === 'string' && VALID_GOVERNOR_POLICIES.has(p))
+    : base.allowed_policies;
+  return {
+    enabled: typeof raw['enabled'] === 'boolean' ? raw['enabled'] : base.enabled,
+    model_id: modelId,
+    total_model_b: num('total_model_b', base.total_model_b, 0.25, 50_000),
+    core_trunk_b: num('core_trunk_b', base.core_trunk_b, 0.05, 8),
+    base_slice_size_b: num('base_slice_size_b', base.base_slice_size_b, 0.1, 64),
+    base_concurrency_m: Math.round(num('base_concurrency_m', base.base_concurrency_m, 1, 64)),
+    target_cpu_pct: num('target_cpu_pct', base.target_cpu_pct, 5, 100),
+    target_gpu_pct: num('target_gpu_pct', base.target_gpu_pct, 0, 100),
+    target_ram_mb: num('target_ram_mb', base.target_ram_mb, 128, 2_097_152),
+    project_context_tokens: Math.round(num('project_context_tokens', base.project_context_tokens, 1, 2_000_000_000)),
+    mamba_spatial_graph_enabled:
+      typeof raw['mamba_spatial_graph_enabled'] === 'boolean'
+        ? raw['mamba_spatial_graph_enabled']
+        : base.mamba_spatial_graph_enabled,
+    overload_auto_trigger:
+      typeof raw['overload_auto_trigger'] === 'boolean' ? raw['overload_auto_trigger'] : base.overload_auto_trigger,
+    anti_hallucination_guard:
+      typeof raw['anti_hallucination_guard'] === 'boolean'
+        ? raw['anti_hallucination_guard']
+        : base.anti_hallucination_guard,
+    preferred_policy: preferredPolicy,
+    allowed_policies: rawAllowed.length > 0 ? Array.from(new Set(rawAllowed)) : [preferredPolicy],
+    allow_p2p_sweep_offload:
+      typeof raw['allow_p2p_sweep_offload'] === 'boolean'
+        ? raw['allow_p2p_sweep_offload']
+        : base.allow_p2p_sweep_offload,
+    quorum_mode: typeof raw['quorum_mode'] === 'string' && raw['quorum_mode'].trim() ? raw['quorum_mode'].trim().slice(0, 64) : base.quorum_mode,
+    round_robin_cursor: Math.max(0, Math.round(num('round_robin_cursor', base.round_robin_cursor, 0, 200_000))),
+  };
+}
+
+function validateAndNormalizeP2pPeer(raw: Record<string, unknown>): DesktopP2pSweepPeer {
+  const peerId = typeof raw['peer_id'] === 'string' ? raw['peer_id'].trim() : '';
+  if (!peerId || peerId.length > 64 || !/^[A-Za-z0-9._-]+$/.test(peerId)) {
+    throw new Error('peer_id must be 1..=64 chars in [A-Za-z0-9._-]');
+  }
+  const ep = typeof raw['endpoint_url'] === 'string' ? raw['endpoint_url'].trim() : '';
+  if (!ep || ep.length > 256 || /[\0\r\n]/.test(ep)) {
+    throw new Error('Invalid P2P peer endpoint URL');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(ep);
+  } catch {
+    throw new Error('P2P peer endpoint_url must be a valid URL');
+  }
+  if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
+    throw new Error('P2P peer endpoint must use http/https without embedded credentials (CWE-918)');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (!host || host === '0.0.0.0' || host === '::' || host.startsWith('169.254.') || host === 'metadata.google.internal') {
+    throw new Error(`Blocked P2P peer host '${host}' (CWE-918 metadata/wildcard guard)`);
+  }
+  const tierRaw = typeof raw['trust_tier'] === 'string' ? raw['trust_tier'] : 'trusted';
+  if (tierRaw !== 'private' && tierRaw !== 'trusted' && tierRaw !== 'public') {
+    throw new Error('trust_tier must be private, trusted, or public');
+  }
+  const num = (v: unknown, def: number, min: number, max: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+  return {
+    peer_id: peerId,
+    display_name: typeof raw['display_name'] === 'string' && raw['display_name'].trim() ? raw['display_name'].trim().slice(0, 96) : peerId,
+    endpoint_url: parsed.origin,
+    trust_tier: tierRaw,
+    slice_size_b: num(raw['slice_size_b'], 1.0, 0.1, 64),
+    concurrency_m: Math.round(num(raw['concurrency_m'], 4, 1, 64)),
+    target_cpu_pct: num(raw['target_cpu_pct'], 75, 5, 100),
+    target_gpu_pct: num(raw['target_gpu_pct'], 80, 0, 100),
+    target_ram_mb: num(raw['target_ram_mb'], 1024, 128, 2_097_152),
+    online: raw['online'] === false ? false : true,
+    role: typeof raw['role'] === 'string' && raw['role'].trim() ? raw['role'].trim().slice(0, 48) : 'audit_worker',
+  };
+}
+
+function bParamsToTernaryMb(paramsB: number): number {
+  return (paramsB * 1_000_000_000 * 2.25) / (8 * 1024 * 1024);
+}
+
+function evaluateGovernorLocally(
+  cfg: DesktopGovernorConfig,
+  sample: Record<string, unknown>,
+  onlinePeerCount: number
+): Record<string, unknown> {
+  const num = (k: string, def: number, min: number, max: number) => {
+    const v = sample[k];
+    return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+  };
+  const observedCpu = num('observed_cpu_pct', 62, 0, 100);
+  const observedGpu = num('observed_gpu_pct', 70, 0, 100);
+  const observedRam = num('observed_ram_mb', 1024, 0, 2_097_152);
+  const growthDelta = num('model_growth_delta_b', 0, 0, 10_000);
+  if (growthDelta > 0) {
+    cfg.total_model_b = Math.min(50_000, cfg.total_model_b + growthDelta);
+  }
+  const activeCtx = Math.round(num('active_context_tokens', cfg.project_context_tokens, 1, 2_000_000_000));
+  cfg.project_context_tokens = Math.max(cfg.project_context_tokens, activeCtx);
+  const turnNonce = Math.max(0, Math.round(num('turn_nonce', 1, 0, 1_000_000)));
+  const promptText = typeof sample['prompt'] === 'string' ? sample['prompt'] : 'Audit sweep prompt';
+
+  const calcRamMb = (sliceB: number, m: number, coreB: number): number => {
+    const effCore = Math.min(coreB, sliceB);
+    const trunkMb = bParamsToTernaryMb(effCore);
+    const specMb = bParamsToTernaryMb(Math.max(0.05, sliceB - effCore));
+    const ssmMb = m * 16;
+    return Math.round((trunkMb + m * specMb + ssmMb) * 10) / 10;
+  };
+
+  const baseRam = calcRamMb(cfg.base_slice_size_b, cfg.base_concurrency_m, cfg.core_trunk_b);
+  const reasons: string[] = [];
+  if (observedCpu > cfg.target_cpu_pct) reasons.push(`cpu_usage (${observedCpu.toFixed(1)}% > ${cfg.target_cpu_pct.toFixed(1)}%)`);
+  if (cfg.target_gpu_pct > 0 && observedGpu > cfg.target_gpu_pct) reasons.push(`gpu_usage (${observedGpu.toFixed(1)}% > ${cfg.target_gpu_pct.toFixed(1)}%)`);
+  if (observedRam > cfg.target_ram_mb || baseRam > cfg.target_ram_mb) reasons.push(`ram_budget (${observedRam.toFixed(0)} MiB load / ${baseRam.toFixed(0)} MiB slice window > ${cfg.target_ram_mb.toFixed(0)} MiB)`);
+  if (cfg.project_context_tokens >= 1_000_000) reasons.push(`massive_context_window (${cfg.project_context_tokens.toLocaleString()} tokens routed via Mamba spatial graph)`);
+  if (growthDelta > 0) reasons.push(`runtime_model_growth (+${growthDelta.toFixed(2)}B -> ${cfg.total_model_b.toFixed(2)}B)`);
+
+  const overloadDetected = reasons.length > 0;
+  let effSliceB = Math.min(cfg.base_slice_size_b, cfg.total_model_b);
+  let effM = cfg.base_concurrency_m;
+  let effRam = baseRam;
+
+  if (cfg.enabled && ((overloadDetected && cfg.overload_auto_trigger) || baseRam > cfg.target_ram_mb)) {
+    const cpuRatio = observedCpu > cfg.target_cpu_pct && observedCpu > 1 ? Math.max(0.25, cfg.target_cpu_pct / observedCpu) : 1;
+    const gpuRatio = cfg.target_gpu_pct > 0 && observedGpu > cfg.target_gpu_pct && observedGpu > 1 ? Math.max(0.25, cfg.target_gpu_pct / observedGpu) : 1;
+    const maxM = Math.max(1, Math.floor(cfg.base_concurrency_m * Math.min(cpuRatio, gpuRatio)));
+    let picked = false;
+    for (const sb of [cfg.base_slice_size_b, 2.0, 1.0, 0.5, 0.25]) {
+      const bnd = Math.max(0.1, Math.min(sb, cfg.total_model_b));
+      let mTry = Math.min(maxM, cfg.base_concurrency_m);
+      while (mTry >= 1) {
+        const ram = calcRamMb(bnd, mTry, cfg.core_trunk_b);
+        if (ram <= cfg.target_ram_mb) {
+          effSliceB = bnd;
+          effM = mTry;
+          effRam = ram;
+          picked = true;
+          break;
+        }
+        if (mTry === 1) break;
+        mTry = Math.max(1, Math.floor(mTry / 2));
+      }
+      if (picked) break;
+    }
+    if (!picked) {
+      effSliceB = Math.min(0.25, cfg.total_model_b);
+      effM = 1;
+      effRam = calcRamMb(effSliceB, 1, cfg.core_trunk_b);
+    }
+  }
+
+  const nSlices = Math.max(1, Math.ceil(cfg.total_model_b / effSliceB));
+  const pool = cfg.allowed_policies.length > 0 ? cfg.allowed_policies : [cfg.preferred_policy];
+  const digest = crypto.createHash('sha256').update(`NXBAL:${cfg.model_id}:${turnNonce}:${cfg.project_context_tokens}:${promptText}`).digest();
+  const seed = digest.readUInt32LE(0);
+  const selectedPolicy = pool[seed % pool.length]!;
+  const indicesSet = new Set<number>();
+  if (selectedPolicy === 'exhaustive_sweep') {
+    for (let i = 0; i < Math.min(effM, nSlices); i += 1) indicesSet.add(i);
+  } else if (selectedPolicy === 'incremental_round_robin') {
+    const start = cfg.round_robin_cursor % nSlices;
+    for (let off = 0; off < effM; off += 1) indicesSet.add((start + off) % nSlices);
+    cfg.round_robin_cursor = (start + effM) % nSlices;
+  } else if (selectedPolicy === 'random_paired_antithetic') {
+    for (let step = 0; indicesSet.size < Math.min(effM, nSlices) && step < effM * 2; step += 1) {
+      const p = (seed + step * 73) % nSlices;
+      indicesSet.add(p);
+      if (indicesSet.size < Math.min(effM, nSlices)) indicesSet.add(Math.max(0, nSlices - 1 - p));
+    }
+  } else {
+    for (let step = 0; indicesSet.size < Math.min(effM, nSlices) && step < effM * 3; step += 1) {
+      indicesSet.add((seed + step * 97 + turnNonce * 17) % nSlices);
+    }
+  }
+
+  const ctxChunks = Math.max(1, Math.ceil(cfg.project_context_tokens / 131_072));
+  const mambaMb = cfg.mamba_spatial_graph_enabled
+    ? Math.round((effM * 16 + Math.min(64, (cfg.project_context_tokens / 1_000_000) * 0.04)) * 10) / 10
+    : Math.min(1_048_576, Math.round(ctxChunks * 48));
+  const p2pOffload = cfg.allow_p2p_sweep_offload && onlinePeerCount > 0 && (overloadDetected || selectedPolicy === 'exhaustive_sweep');
+
+  return {
+    overload_detected: overloadDetected,
+    overload_reasons: reasons,
+    autonomous_action: p2pOffload ? 'distributed_p2p_offload' : overloadDetected && cfg.overload_auto_trigger ? 'dynamically_resliced_and_balanced' : 'steady_state',
+    selected_policy: selectedPolicy,
+    chosen_from_pool: pool,
+    effective_slice_config: {
+      total_model_b: cfg.total_model_b,
+      core_trunk_b: Math.min(cfg.core_trunk_b, effSliceB),
+      slice_size_b: effSliceB,
+      concurrency_m: effM,
+      quorum_mode: effM >= 4 ? cfg.quorum_mode : effM >= 2 ? 'parallel_sweep' : 'single_slice',
+    },
+    effective_allocation: {
+      total_active_ram_mb: effRam,
+      total_slices_count: nSlices,
+      steps_for_full_cycle: Math.ceil(nSlices / effM),
+    },
+    context_tokens_requested: cfg.project_context_tokens,
+    context_window_partitions: ctxChunks,
+    mamba_spatial_graph_active: cfg.mamba_spatial_graph_enabled,
+    mamba_spatial_state_mb: mambaMb,
+    active_slice_indices: Array.from(indicesSet).sort((a, b) => a - b),
+    hallucination_risk_mitigation: `Executed '${selectedPolicy}' across ${indicesSet.size} slice(s) + ${ctxChunks.toLocaleString()} Mamba spatial windows.`,
+    p2p_peer_offload_active: p2pOffload,
+    recommended_peer_batches: Math.ceil(nSlices / ((onlinePeerCount + 1) * effM)),
+    receipt_id: `nxbal_${digest.toString('hex').slice(0, 24)}`,
   };
 }
 
@@ -3776,6 +4122,342 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           sendJson(res, 200, pkg);
         } catch (err) {
           sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Toolkit publish failed' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/governor/config' && method === 'GET') {
+        const timeoutMs = Math.min(1200, config.probeTimeoutMs);
+        const rt = await loopbackJsonRequest(config.runtimeUrl, '/v1/nexus/governor/config', 'GET', null, timeoutMs);
+        const localState = loadDesktopGovernorState(config.dataDir);
+        if (rt.online && rt.statusCode && rt.statusCode < 400 && rt.body) {
+          sendJson(res, 200, {
+            ...rt.body,
+            source: 'live-runtime',
+            runtimeOnline: true,
+            available_policies: rt.body['available_policies'] ?? AVAILABLE_GOVERNOR_POLICIES,
+          });
+        } else {
+          sendJson(res, 200, {
+            ok: true,
+            source: 'local-fallback',
+            runtimeOnline: false,
+            governor_config: localState.governorConfig,
+            available_policies: AVAILABLE_GOVERNOR_POLICIES,
+          });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/governor/config' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
+          const localState = loadDesktopGovernorState(config.dataDir);
+          const sanitized = validateAndSanitizeGovernorConfig(body, localState.governorConfig);
+          saveDesktopGovernorState(config.dataDir, { ...localState, governorConfig: sanitized });
+          const rt = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/governor/config',
+            'POST',
+            sanitized as unknown as Record<string, unknown>,
+            Math.min(1500, config.probeTimeoutMs)
+          );
+          if (rt.online && rt.statusCode && rt.statusCode >= 400) {
+            sendJson(res, rt.statusCode, rt.body ?? { ok: false, error: 'Runtime rejected governor config' });
+            return;
+          }
+          sendJson(res, 200, {
+            ok: true,
+            persisted: true,
+            runtimeOnline: rt.online,
+            source: rt.online ? 'live-runtime' : 'local-fallback',
+            governor_config: rt.body?.['governor_config'] ?? sanitized,
+            available_policies: AVAILABLE_GOVERNOR_POLICIES,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid governor config' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/governor/evaluate' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
+          const localState = loadDesktopGovernorState(config.dataDir);
+          const cfgInput =
+            body['config'] && typeof body['config'] === 'object' && !Array.isArray(body['config'])
+              ? validateAndSanitizeGovernorConfig(body['config'] as Record<string, unknown>, localState.governorConfig)
+              : localState.governorConfig;
+          const payload = { ...body, config: cfgInput };
+          const rt = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/governor/evaluate',
+            'POST',
+            payload,
+            Math.min(2000, config.probeTimeoutMs)
+          );
+          if (rt.online && rt.statusCode && rt.statusCode < 400 && rt.body) {
+            const nextCfg = (rt.body['governor_config'] as DesktopGovernorConfig | undefined) ?? cfgInput;
+            saveDesktopGovernorState(config.dataDir, { ...localState, governorConfig: nextCfg });
+            sendJson(res, 200, {
+              ...rt.body,
+              source: 'live-runtime',
+              runtimeOnline: true,
+            });
+            return;
+          }
+          if (rt.online && rt.statusCode && rt.statusCode >= 400) {
+            sendJson(res, rt.statusCode, rt.body ?? { ok: false, error: 'Runtime governor evaluate failed' });
+            return;
+          }
+          const onlinePeers = localState.peers.filter((p) => p.online).length;
+          const decision = evaluateGovernorLocally(cfgInput, body, onlinePeers);
+          saveDesktopGovernorState(config.dataDir, { ...localState, governorConfig: cfgInput });
+          sendJson(res, 200, {
+            ok: true,
+            persisted: true,
+            runtimeOnline: false,
+            source: 'local-fallback',
+            governor_config: cfgInput,
+            decision,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Governor evaluation failed' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/sweep/peers' && method === 'GET') {
+        const timeoutMs = Math.min(1200, config.probeTimeoutMs);
+        const rt = await loopbackJsonRequest(config.runtimeUrl, '/v1/nexus/distributed/sweep/peers', 'GET', null, timeoutMs);
+        const localState = loadDesktopGovernorState(config.dataDir);
+        if (rt.online && rt.statusCode && rt.statusCode < 400 && rt.body) {
+          sendJson(res, 200, { ...rt.body, source: 'live-runtime', runtimeOnline: true });
+        } else {
+          const onlineCount = localState.peers.filter((p) => p.online).length;
+          sendJson(res, 200, {
+            ok: true,
+            source: 'local-fallback',
+            runtimeOnline: false,
+            count: localState.peers.length,
+            online_count: onlineCount,
+            peers: localState.peers,
+          });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/sweep/peers' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 128 * 1024);
+          const peer = validateAndNormalizeP2pPeer(body);
+          const localState = loadDesktopGovernorState(config.dataDir);
+          const nextPeers = [...localState.peers.filter((p) => p.peer_id !== peer.peer_id), peer].slice(0, 512);
+          saveDesktopGovernorState(config.dataDir, { ...localState, peers: nextPeers });
+          const rt = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/distributed/sweep/peers',
+            'POST',
+            peer as unknown as Record<string, unknown>,
+            Math.min(1500, config.probeTimeoutMs)
+          );
+          if (rt.online && rt.statusCode && rt.statusCode >= 400) {
+            sendJson(res, rt.statusCode, rt.body ?? { ok: false, error: 'Runtime rejected P2P peer' });
+            return;
+          }
+          sendJson(res, 200, {
+            ok: true,
+            persisted: true,
+            runtimeOnline: rt.online,
+            source: rt.online ? 'live-runtime' : 'local-fallback',
+            peer,
+            count: (rt.body?.['count'] as number | undefined) ?? nextPeers.length,
+            online_count: (rt.body?.['online_count'] as number | undefined) ?? nextPeers.filter((p) => p.online).length,
+            peers: (rt.body?.['peers'] as DesktopP2pSweepPeer[] | undefined) ?? nextPeers,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid P2P peer' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/sweep/peers' && method === 'DELETE') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin DELETE request required (NIST SC-7).' });
+          return;
+        }
+        const targetId = (new URLSearchParams(search).get('id') ?? '').trim();
+        if (!targetId || !/^[A-Za-z0-9._-]{1,64}$/.test(targetId)) {
+          sendJson(res, 400, { ok: false, error: 'Specify valid peer id query parameter (?id=...)' });
+          return;
+        }
+        const localState = loadDesktopGovernorState(config.dataDir);
+        const nextPeers = localState.peers.filter((p) => p.peer_id !== targetId);
+        saveDesktopGovernorState(config.dataDir, { ...localState, peers: nextPeers });
+        const rt = await loopbackJsonRequest(
+          config.runtimeUrl,
+          `/v1/nexus/distributed/sweep/peers/${encodeURIComponent(targetId)}`,
+          'DELETE',
+          null,
+          Math.min(1200, config.probeTimeoutMs)
+        );
+        sendJson(res, 200, {
+          ok: true,
+          deleted: true,
+          peer_id: targetId,
+          runtimeOnline: rt.online,
+          count: nextPeers.length,
+          peers: (rt.body?.['peers'] as DesktopP2pSweepPeer[] | undefined) ?? nextPeers,
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/sweep/plan' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
+          const localState = loadDesktopGovernorState(config.dataDir);
+          const totalModelB =
+            typeof body['total_model_b'] === 'number' && Number.isFinite(body['total_model_b'])
+              ? Math.max(0.5, Math.min(50_000, body['total_model_b']))
+              : localState.governorConfig.total_model_b;
+          const contextTokens =
+            typeof body['context_tokens'] === 'number' && Number.isFinite(body['context_tokens'])
+              ? Math.max(1, Math.min(2_000_000_000, Math.round(body['context_tokens'])))
+              : localState.governorConfig.project_context_tokens;
+          const unitQuantumB =
+            typeof body['unit_quantum_b'] === 'number' && Number.isFinite(body['unit_quantum_b'])
+              ? Math.max(0.25, Math.min(64, body['unit_quantum_b']))
+              : 1.0;
+          const peersInput = Array.isArray(body['peers'])
+            ? (body['peers'] as Record<string, unknown>[]).map(validateAndNormalizeP2pPeer)
+            : localState.peers;
+          const activePeers = peersInput.filter((p) => p.online);
+          const rt = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/distributed/sweep/plan',
+            'POST',
+            { total_model_b: totalModelB, context_tokens: contextTokens, unit_quantum_b: unitQuantumB, peers: peersInput },
+            Math.min(2000, config.probeTimeoutMs)
+          );
+          if (rt.online && rt.statusCode && rt.statusCode < 400 && rt.body) {
+            sendJson(res, 200, { ok: true, source: 'live-runtime', runtimeOnline: true, ...rt.body });
+            return;
+          }
+          if (activePeers.length === 0) {
+            sendJson(res, 400, { ok: false, error: 'Add at least one online P2P peer before computing a collaborative sweep plan.' });
+            return;
+          }
+          const aggCap = activePeers.reduce((s, p) => s + p.concurrency_m * p.slice_size_b, 0);
+          const fastestSolo = activePeers.reduce((m, p) => Math.max(m, p.concurrency_m * p.slice_size_b), 0.25);
+          const totalSlices = Math.ceil(totalModelB / unitQuantumB);
+          const networkWaves = Math.max(1, Math.ceil(totalModelB / aggCap));
+          const soloSteps = Math.max(1, Math.ceil(totalModelB / fastestSolo));
+          const ctxChunks = Math.max(1, Math.ceil(contextTokens / 131_072));
+          sendJson(res, 200, {
+            ok: true,
+            source: 'local-fallback',
+            runtimeOnline: false,
+            session_id: `nxsweep_p2p_${crypto.createHash('sha256').update(`${totalModelB}:${contextTokens}:${activePeers.length}`).digest('hex').slice(0, 16)}`,
+            total_model_b: totalModelB,
+            context_tokens: contextTokens,
+            online_peers_count: activePeers.length,
+            aggregate_wave_capacity_b: Math.round(aggCap * 100) / 100,
+            solo_steps_without_network: soloSteps,
+            network_waves_required: networkWaves,
+            speedup_factor: Math.round((soloSteps / networkWaves) * 100) / 100,
+            context_chunks_total: ctxChunks,
+            context_chunks_per_peer: Math.ceil(ctxChunks / activePeers.length),
+            total_unit_slices: totalSlices,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Failed to plan P2P sweep' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/format/verify' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 128 * 1024);
+          const rt = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/format/verify',
+            'POST',
+            body,
+            Math.min(5000, config.probeTimeoutMs * 2)
+          );
+          if (rt.online && rt.statusCode && rt.statusCode < 400 && rt.body) {
+            sendJson(res, 200, { ...rt.body, source: 'live-runtime', runtimeOnline: true });
+            return;
+          }
+          if (rt.online && rt.statusCode && rt.statusCode >= 400) {
+            sendJson(res, rt.statusCode, rt.body ?? { ok: false, error: 'Format verify failed' });
+            return;
+          }
+          const targetModel = typeof body['model'] === 'string' ? body['model'].trim() : '';
+          if (targetModel) {
+            if (targetModel.includes('..') || /[\\/\0\r\n]/.test(targetModel)) {
+              sendJson(res, 400, { ok: false, error: 'Invalid model identifier (CWE-22)' });
+              return;
+            }
+            const scan = scanLocalNexusModels(config.modelsDir).models.find(
+              (m) => m.name === targetModel || m.name === targetModel.replace(/\.(nexus|nxm)$/i, '')
+            );
+            if (!scan || !scan.path) {
+              sendJson(res, 404, { ok: false, error: `Model '${targetModel}' not found locally and nexus-runtime is offline.` });
+              return;
+            }
+            const fd = fs.openSync(scan.path, 'r');
+            try {
+              const hdr = Buffer.alloc(64);
+              const bytesRead = fs.readSync(fd, hdr, 0, 64, 0);
+              const magicStr = hdr.subarray(0, 8).toString('latin1');
+              const isNexus = magicStr.startsWith('NEXUS');
+              const isNxm = magicStr.startsWith('NXM');
+              sendJson(res, 200, {
+                ok: isNexus || isNxm,
+                source: 'local-fallback',
+                runtimeOnline: false,
+                mode: 'disk_header_inspect',
+                model: scan.name,
+                format: scan.format,
+                file_size_bytes: scan.sizeBytes,
+                header_bytes_checked: bytesRead,
+                magic_valid: isNexus || isNxm,
+                unified_capabilities: scan.capabilities,
+              });
+            } finally {
+              fs.closeSync(fd);
+            }
+            return;
+          }
+          sendJson(res, 200, {
+            ok: false,
+            runtimeOnline: false,
+            source: 'local-fallback',
+            error: 'nexus-runtime (:11436) is offline; start nexus-runtime in Tab 08 (Settings) or pass an on-disk .nexus/.nxm model name to verify.',
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Format verify failed' });
         }
         return;
       }
