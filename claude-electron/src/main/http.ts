@@ -31,6 +31,11 @@ export interface HttpRequest {
   body?: unknown;
   timeoutMs?: number;
   maxBytes?: number;
+  /**
+   * Cap on the encoded request body; MAX_BODY_BYTES (256 KiB) when absent. Only the shell sets a larger one: chat
+   * requests, which are validated against MAX_CHAT_REQUEST_BYTES (2 MiB) before they get here.
+   */
+  bodyMaxBytes?: number;
   /** Extra request headers set by the shell (never by the renderer), e.g. the gateway token. */
   headers?: Record<string, string>;
   signal?: AbortSignal;
@@ -88,7 +93,9 @@ function checkTarget(port: number, path: string): void {
  */
 export function openRequest(req: HttpRequest): Promise<{ res: http.IncomingMessage; abort: () => void; timedOut: () => boolean }> {
   checkTarget(req.port, req.path);
-  const payload = req.body === undefined ? undefined : encodeBody(req.body);
+  // SECURITY: the body is re-checked here with the caller's cap (256 KiB unless the shell chose another), so no
+  // path can send an unchecked body (CWE-400).
+  const payload = req.body === undefined ? undefined : encodeBody(req.body, req.bodyMaxBytes ?? MAX_BODY_BYTES);
   return new Promise((resolve, reject) => {
     let timedOut = false;
     const r = http.request(

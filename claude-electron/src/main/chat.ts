@@ -125,7 +125,9 @@ export class ChatStreams {
     try {
       touch();
       // The socket timeout sits a little after the idle timer, so a silent proxy always ends with the idle message.
-      const { res } = await openRequest({ port: this.proxyPort(), method: "POST", path: "/api/chat", body, timeoutMs: this.limits.idleMs + 5_000, signal: controller.signal });
+      // The body was validated against the 2 MiB chat cap, so the same cap applies when it is sent; the default
+      // 256 KiB service-call cap would refuse long conversations that passed validation.
+      const { res } = await openRequest({ port: this.proxyPort(), method: "POST", path: "/api/chat", body, bodyMaxBytes: MAX_CHAT_REQUEST_BYTES, timeoutMs: this.limits.idleMs + 5_000, signal: controller.signal });
       if (stream.ended) return;
       const status = res.statusCode ?? 0;
       if (status < 200 || status >= 300) {

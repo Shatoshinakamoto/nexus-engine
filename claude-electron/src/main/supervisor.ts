@@ -235,6 +235,8 @@ export class Supervisor {
       const handle = record && this.deps.adopt ? await this.deps.adopt(id, record) : null;
       if (handle) {
         this.attach(s, handle);
+        // Keep the record, so pids.json still lets a later launch adopt the same process again.
+        this.pidCache[id] = record!;
         this.set(s, { state: "running", managed: true, pid: handle.pid, startedAt: record!.startedAt, lastError: null });
         this.log(s, "system", `Left running from the last session (PID ${handle.pid}); NEXUS Desktop manages it again.`);
         await this.deps.audit({ action: "services.adopt", target: id, decision: "auto", detail: `Re-attached to PID ${handle.pid} after matching its program and start time`, digest: "0".repeat(64) });
@@ -360,6 +362,9 @@ export class Supervisor {
       return { ...s.status };
     }
     const plan: LaunchPlan = planned.plan;
+    // The app may have started quitting while this start looked up the program and keys: start nothing then, so
+    // no child outlives the app's shutdown.
+    if (this.disposed) return { ...s.status };
 
     let child: ChildHandle;
     try {
@@ -385,6 +390,9 @@ export class Supervisor {
     const healthy = await this.waitHealthy(s, port);
     if (healthy) {
       const version = await this.versionOf(s.id === "gateway" ? null : program);
+      // The child may have ended, or been stopped and replaced, while its version was read (up to 3 s): only a
+      // service that is still starting with this same child becomes Running, so a crash is never hidden.
+      if (s.status.state !== "starting" || s.child !== child) return { ...s.status };
       this.set(s, { state: "running", version, lastError: null });
       this.log(s, "system", `Running on 127.0.0.1:${port}`);
       this.watchHealth(s);

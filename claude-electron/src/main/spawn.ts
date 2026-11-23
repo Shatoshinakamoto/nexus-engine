@@ -13,7 +13,8 @@
  *    must point at a regular executable file.
  *  - Children get the parent's environment minus `NODE_OPTIONS`, `ELECTRON_*` and every inherited `NEXUS_*`
  *    variable, then exactly the variables of the launch plan, so settings outside the app cannot change a
- *    service's bind address, database or upstream (CWE-15, CWE-454).
+ *    service's bind address, database or upstream (CWE-15, CWE-454). On Windows the names are compared without
+ *    case, as Windows itself does, so "node_options" cannot slip past the check (CWE-178).
  *  - The loopback names are always added to `NO_PROXY`/`no_proxy`, so an HTTP proxy configured in the environment
  *    never receives the traffic the services send each other on 127.0.0.1 (prompts, tool results), while it still
  *    applies to internet hosts (CWE-668, CWE-200, NIST SC-7).
@@ -45,17 +46,32 @@ export interface Spawner {
   spawn(plan: LaunchPlan, program: string): ChildHandle;
 }
 
-/** Environment variables a child must not inherit from the app's own environment. */
-export function childEnv(base: NodeJS.ProcessEnv, plan: LaunchPlan): Record<string, string> {
+/**
+ * The environment of a service process: the app's own variables without the ones a child must not inherit, then
+ * the launch plan's variables, then `NO_PROXY` with the loopback names.
+ * @param base the app's environment (`process.env`).
+ * @param plan the launch plan; its variables replace inherited ones of the same name.
+ * @param windows compare names without case, as Windows does (defaults to the current platform).
+ * @returns a plain object for `spawn({ env })`.
+ */
+export function childEnv(base: NodeJS.ProcessEnv, plan: LaunchPlan, windows = process.platform === "win32"): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(base)) {
     if (v === undefined) continue;
     // SECURITY: NODE_OPTIONS could preload code into a Node child; ELECTRON_RUN_AS_NODE changes what an Electron
-    // binary does; inherited NEXUS_* settings would override the launch plan's choices (CWE-15, CWE-454).
-    if (k === "NODE_OPTIONS" || k.startsWith("ELECTRON_") || k.startsWith("NEXUS_")) continue;
-    env[k] = v;
+    // binary does; inherited NEXUS_* settings would override the launch plan's choices (CWE-15, CWE-454). Windows
+    // treats names without regard to case, so there "node_options" is NODE_OPTIONS and is dropped too (CWE-178).
+    const name = windows ? k.toUpperCase() : k;
+    if (name === "NODE_OPTIONS" || name.startsWith("ELECTRON_") || name.startsWith("NEXUS_")) continue;
+    // Windows: one spelling for the proxy bypass list, so the merge below keeps the person's own entries.
+    env[windows && name === "NO_PROXY" && k !== "no_proxy" ? "NO_PROXY" : k] = v;
   }
-  for (const e of plan.env) env[e.name] = e.value;
+  for (const e of plan.env) {
+    // Windows: Node passes only the first of several spellings (in sort order), so an inherited variant of a plan
+    // variable is removed rather than left to compete with the plan's value.
+    if (windows) for (const k of Object.keys(env)) if (k !== e.name && k.toUpperCase() === e.name.toUpperCase()) delete env[k];
+    env[e.name] = e.value;
+  }
   // SECURITY: loopback traffic between the services must never reach an HTTP proxy from the environment (Node 24
   // honours HTTP_PROXY when NODE_USE_ENV_PROXY is set; Rust HTTP clients read it by default). Both spellings are
   // set because programs differ in which one they read (CWE-668, NIST SC-7).

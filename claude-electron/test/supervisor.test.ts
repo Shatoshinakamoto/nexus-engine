@@ -12,7 +12,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DesktopConfig, LogEntry, ServiceStatus } from "../../claude-ui/src/bridge/types.ts";
 import type { NewAuditEntry } from "../../claude-ui/src/shared/audit.ts";
@@ -26,7 +26,7 @@ import { fakeSpawner, flush, ManualClock, tempDir } from "./support/fakes.ts";
 /** Lets real file writes (pids.json) finish between steps of the manual clock. */
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
-function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopConfig; healthy?: Set<number>; taken?: Set<number>; programs?: Record<string, string | null>; adopt?: (id: string, r: PidRecord) => Promise<ChildHandle | null>; dieOnTerm?: boolean; gatewayScript?: string | null; secrets?: () => Promise<Map<string, string | null>> } = {}) {
+function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopConfig; healthy?: Set<number>; taken?: Set<number>; programs?: Record<string, string | null>; adopt?: (id: string, r: PidRecord) => Promise<ChildHandle | null>; dieOnTerm?: boolean; gatewayScript?: string | null; secrets?: () => Promise<Map<string, string | null>>; version?: (program: string) => Promise<string | null> } = {}) {
   const { dir, cleanup } = tempDir();
   t.after(cleanup);
   mkdirSync(join(dir, "services"));
@@ -47,7 +47,7 @@ function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopCon
     probe: async (port) => ({ ok: healthy.has(port), body: healthy.has(port) ? { status: "ok", version: "2.9.0" } : null }),
     portInUse: async (port) => taken.has(port),
     resolveProgram: async (name) => (opts.programs && name in opts.programs ? opts.programs[name] : `/usr/bin/${name}`),
-    programVersion: async () => "nexus 2.9.0",
+    programVersion: opts.version ?? (async () => "nexus 2.9.0"),
     resolveSecrets: opts.secrets ?? (async () => new Map()),
     audit: async (f) => void audits.push(f),
     emitStatus: (s) => void statuses.push(s),
@@ -206,7 +206,48 @@ test("a service left running is adopted only when the orphan check matches", asy
   assert.equal(state(h.sup, "proxy").managed, true);
   assert.equal(state(h.sup, "runtime").state, "external", "no match: left alone");
   assert.ok(h.audits.some((a) => a.action === "services.adopt" && a.target === "proxy"));
+  await settle();
+  const pids = JSON.parse(readFileSync(join(h.dir, "services", "pids.json"), "utf8"));
+  assert.deepEqual(pids.services.proxy, record, "the adopted record is kept, so the next launch can adopt it again");
+  assert.equal(pids.services.runtime, undefined, "a record that did not match is dropped");
   await h.sup.shutdown();
+});
+
+test("a child that ends while its version is read is shown as crashed, never as Running", async (t) => {
+  let release: (v: string) => void = () => undefined;
+  const h = harness(t, { version: () => new Promise<string>((r) => (release = r)) });
+  const pending = h.sup.start("proxy");
+  await flush();
+  h.healthy.add(11435);
+  await h.clock.advance(250);
+  // Healthy, and now waiting for `--version`: the child ends in that window.
+  h.healthy.delete(11435);
+  h.spawner.children[0].exit(1, null);
+  await flush();
+  release("nexus 2.9.0");
+  const s = await pending;
+  assert.equal(s.state, "crashed");
+  assert.equal(state(h.sup, "proxy").state, "crashed");
+  assert.deepEqual(h.running, [], "a service that ended is not reported as running");
+  await h.sup.shutdown();
+});
+
+test("a start still looking up keys when the app quits starts nothing", async (t) => {
+  let release: (m: Map<string, string | null>) => void = () => undefined;
+  const h = harness(t, { secrets: () => new Promise((r) => (release = r)) });
+  const cfg = defaultConfig();
+  cfg.services.gateway.enabled = true;
+  cfg.mcp.servers = [{ name: "github", type: "stdio", command: "/usr/bin/gh-mcp", args: [], env: { GITHUB_TOKEN: "${secret:GH_TOKEN}" } }];
+  cfg.mcp.allowedTools = ["github:list_issues"];
+  h.setConfig(cfg);
+  const pending = h.sup.start("gateway");
+  await flush();
+  const quit = h.sup.shutdown();
+  release(new Map([["GH_TOKEN", "ghp_supersecret1234567890"]]));
+  const s = await pending;
+  await quit;
+  assert.equal(h.spawner.children.length, 0, "no child outlives the shutdown");
+  assert.equal(s.state, "stopped");
 });
 
 test("the gateway needs its bundled script, a server and a tool; secrets never reach the log", async (t) => {
@@ -242,6 +283,16 @@ test("children never inherit NODE_OPTIONS, ELECTRON_* or NEXUS_* from the app", 
   const env = childEnv({ PATH: "/usr/bin", HOME: "/home/u", NODE_OPTIONS: "--require /tmp/evil.js", ELECTRON_RUN_AS_NODE: "1", NEXUS_PROXY_HOST: "0.0.0.0", LANG: "C" }, { service: "proxy", program: "p", args: [], env: [{ name: "NEXUS_MCP_GATEWAY_URL", value: "http://127.0.0.1:11437", secret: false }], cwd: "/", port: 1, healthUrl: "" });
   const loopback = "127.0.0.1,localhost,::1";
   assert.deepEqual(env, { PATH: "/usr/bin", HOME: "/home/u", LANG: "C", NEXUS_MCP_GATEWAY_URL: "http://127.0.0.1:11437", NO_PROXY: loopback, no_proxy: loopback });
+});
+
+test("on Windows names are compared without case, so other spellings of dropped variables are dropped too", () => {
+  const plan = { service: "proxy" as const, program: "p", args: [], env: [{ name: "NEXUS_MCP_GATEWAY_URL", value: "http://127.0.0.1:11437", secret: false }, { name: "RUST_LOG", value: "info", secret: false }], cwd: "C:\\", port: 1, healthUrl: "" };
+  const base = { Path: "C:\\Windows", node_options: "--require evil.js", Electron_Run_As_Node: "1", Nexus_Proxy_Host: "0.0.0.0", No_Proxy: "corp.example", Rust_Log: "trace" };
+  const env = childEnv(base, plan, true);
+  const loopback = "corp.example,127.0.0.1,localhost,::1";
+  assert.deepEqual(env, { Path: "C:\\Windows", NO_PROXY: loopback, NEXUS_MCP_GATEWAY_URL: "http://127.0.0.1:11437", RUST_LOG: "info", no_proxy: loopback }, "the person's bypass entries are kept, the plan's value is the only spelling left");
+  // POSIX names are case-sensitive: a lower-case variant is another variable, which Node and Electron never read.
+  assert.equal(childEnv({ node_options: "x" }, plan, false).node_options, "x");
 });
 
 test("an HTTP proxy from the environment is kept for internet hosts but never gets loopback traffic", () => {

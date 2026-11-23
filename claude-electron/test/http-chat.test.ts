@@ -284,6 +284,26 @@ test("a reply streams as meta (x-nexus-* headers only), deltas split across chun
   assert.equal(chats.open, 0);
 });
 
+test("a conversation larger than the 256 KiB call cap still reaches the proxy, up to the 2 MiB chat cap", async (t) => {
+  const server = await loopbackServer((_req, res) => {
+    res.writeHead(200, { "content-type": "application/x-ndjson" });
+    res.end(`${JSON.stringify({ done: true })}\n`);
+  });
+  t.after(server.close);
+  const c = collector();
+  const chats = new ChatStreams(() => server.port, c.emit);
+  const long = "x".repeat(90_000);
+  const started = chats.start({ model: "llama3.2", messages: [0, 1, 2, 3].map((i) => ({ role: i % 2 ? "assistant" : "user", content: long })) });
+  assert.equal(started.ok, true);
+  const id = (started as { streamId: string }).streamId;
+  await waitFor(() => !!c.final(id), 3000, "done");
+  assert.equal(c.final(id)?.type, "done", JSON.stringify(c.final(id)));
+  assert.ok(Buffer.byteLength(server.requests[0].body) > 256 * 1024, "the body was over the normal call cap");
+  const tooLong = chats.start({ model: "llama3.2", messages: Array.from({ length: 24 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: long })) });
+  assert.equal(tooLong.ok, false, "over 2 MiB is still refused before anything is sent");
+  assert.equal(server.requests.length, 1);
+});
+
 test("stream ids are unique, unguessable and checked on cancel", async (t) => {
   const server = await loopbackServer((_req, res) => res.end('{"done":true}\n'));
   t.after(server.close);
