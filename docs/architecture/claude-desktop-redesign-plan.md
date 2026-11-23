@@ -1,9 +1,11 @@
 # NEXUS Desktop redesign plan: `claude-electron/` and `claude-rust/`
 
-**Status:** proposal for review, second pass (2026-11-23). The second pass (sections 2.3, 5.1–5.3, 7 rows P15–P36,
-8 ideas 16–34, 9.1, 11.1 and 13) and the third pass (sections 2.4, 4.2–4.5, 5.4, 7 rows P37–P44, 8 ideas 35–44,
-9.2, 10.1–10.2 and 12.1) were added at the owner's request to go deeper before building. Nothing in `desktop/`, `packages/nexus-desktop/` or the crates is changed
-by this plan; the new apps live in new top-level folders and talk to the existing services over their HTTP APIs.
+**Status:** proposal for review, fourth pass (2026-11-23). The second pass (sections 2.3, 5.1–5.3, 7 rows P15–P36,
+8 ideas 16–34, 9.1, 11.1 and 13), the third pass (sections 2.4, 4.2–4.5, 5.4, 7 rows P37–P44, 8 ideas 35–44,
+9.2, 10.1–10.2 and 12.1) and the fourth pass (sections 2.5, 4.6–4.9, 5.5–5.7, 7 rows P45–P52, 8 ideas 45–60,
+9.3–9.5, 10.3–10.6, and corrections to 4.2, 11 and 12.1) were added at the owner's request to go deeper before
+building. Nothing in `desktop/`, `packages/nexus-desktop/` or the crates is changed by this plan; the new apps live in
+new top-level folders and talk to the existing services over their HTTP APIs.
 
 **Requested by:** the project owner, in the NexusEngine project thread "Rebuild desktop apps as claude-electron and
 claude-rust".
@@ -86,6 +88,22 @@ No code is copied verbatim from the other repos; patterns are re-implemented her
 | `docker-compose.yml` publishes the proxy on `127.0.0.1:11435` | A proxy started by Docker shows as **External** (running, not managed); Start is disabled rather than failing on a busy port |
 | `desktop/electron` keeps a swarm graph in `swarm-graph.json` that no service reads | Not ported (section 13); the Runtime view shows the runtime's real distributed endpoints instead |
 
+### 2.5 Fourth pass: facts that correct or sharpen the design
+
+| Fact (checked in source or against a running proxy, 2026-11-23) | Consequence |
+|---|---|
+| The old Electron app is named `nexus-desktop` in its `package.json`, so in development its data folder is `~/.config/nexus-desktop/`, the folder section 4.2 had chosen | **Corrected:** each new app uses its own folder named after its bundle id (section 4.2), so nothing is shared with the old app by accident |
+| The Studio Tauri wrapper (`packages/nexus-desktop/src-tauri`) already uses the identifier `dev.nexusengine.desktop`; the old Electron and Tauri apps both use `dev.nexusengine.commandcenter` | **Corrected:** the new ids are `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust` (section 12.1) |
+| Studio keeps settings in `~/.nexus-studio/studio-settings.json` (proxy/runtime/Ollama URLs, models folder, database path, theme, budgets, 40+ tuning keys) | A first-run **Import from NEXUS Studio** maps the safe subset (section 5.6); security-relevant switches such as `allowWriteTools` are never imported |
+| The proxy's live tuning (`POST /nexus/config`: token budget 64–32,768, Airlock threshold 50–8,192, top-k tools 1–50, working memory 100–4,096 words, recall budget 32–8,192, cache threshold 0.50–1.00, cache TTL ≤ 24 h, system override ≤ 16,384 chars, model mode and quality tier enums) lives **in memory only** and resets on restart | The desktop keeps the person's tuning in its own config, validates it with the proxy's exact ranges, and re-applies it after every proxy start (idea 45); backend idea 57 makes the proxy persist it |
+| Built-in filesystem tools in the proxy read only inside `NEXUS_FS_ROOT`, an environment variable for the whole process | Attaching a chat Workspace (P22) means restarting the proxy with that root, behind an approval; backend idea 58 adds a per-session root so no restart is needed |
+| The proxy calls `axum::serve` without a graceful-shutdown hook, so `SIGTERM` ends it at once; on Windows every stop is a hard stop | The supervisor still sends `SIGTERM` first, and relies on SQLite's atomic transactions for safety; backend idea 59 adds graceful shutdown |
+| `packages/mcp-gateway` is a Node program (`@modelcontextprotocol/sdk`, `ajv`, `re2-wasm`, `zod`) that stores state with the built-in `node:sqlite`, has no build output in the repo and reads `NEXUS_MCP_GATEWAY_PORT` (default `11436`) | The gateway is bundled to one file at build time; Electron runs it with `utilityProcess`, Tauri with a detected Node.js 22.13 or newer, and both pass port `11437` (section 4.9) |
+| Service binaries report `nexus-proxy 0.1.0` and `nexus-runtime 0.1.0` from `--version`; all crates and the gateway are `0.1.0` | A compatibility table accepts `0.1.x` and warns on anything else (section 10.3) |
+| A person installing a release will not have `target/release` | Installers **bundle** `nexus-proxy` and `nexus-runtime` built in the same CI run for the same platform, with their SHA-256 recorded; a binary path chosen in Settings still wins (section 5.5) |
+| Electron's `safeStorage` on Linux silently falls back to a fixed built-in password (`basic_text` backend) when no keyring is running | The Electron app checks `safeStorage.getSelectedStorageBackend()` and treats `basic_text` as "Keys unavailable" instead of storing secrets weakly (section 9.3) |
+| A renderer that can change a service's `binary` or `args`, or an MCP server's `command`, can run any program at the next start | Those fields become **sensitive config**: the shell shows the new command line in a native approval dialog before saving (section 4.6) |
+
 ---
 
 ## 3. Design goals
@@ -121,9 +139,11 @@ flowchart LR
   SUP1 & SUP2 -. detect only .-> O[Ollama :11434]
 ```
 
-- **Bridge interface** (`Bridge` in TypeScript): `services.*`, `proxy.call`, `proxy.stream`, `runtime.call`,
-  `models.scan`, `catalog.*`, `config.*`, `secrets.*`, `approvals.*`, `events.on`, `app.*`. Each shell implements
-  it; the UI never touches Node or Tauri directly. A `MockBridge` drives the browser preview, screenshots and UI
+- **Bridge interface** (`Bridge` in TypeScript, `claude-ui/src/bridge/types.ts`): `app.*`, `services.*`,
+  `proxy.call`, `runtime.call`, `chat.start`/`chat.cancel` (streamed back as events), `models.scan`/`models.pull`,
+  `catalog.search`, `config.*`, `secrets.*` (write-only), `audit.*`, `vault.*`, `events.on`; limits and error codes in
+  section 4.6. There is no renderer method for approvals: the shell raises them itself (fourth-pass sync with the
+  code). Each shell implements it; the UI never touches Node or Tauri directly. A `MockBridge` drives the browser preview, screenshots and UI
   tests.
 - **Streaming chat**: the shell opens the NDJSON/SSE stream and forwards chunks as events with a request id, so the
   renderer never gets a raw socket and cancellation is one call.
@@ -144,15 +164,22 @@ Electron folder. Third option: two fully independent copies, which is the drift 
 
 ### 4.2 Files on disk
 
+Corrected in the fourth pass: the folder `nexus-desktop` is already the old Electron app's development data folder, so
+each new app uses a folder named after its own bundle id (`<id>` below is `dev.nexusengine.claude-electron` or
+`dev.nexusengine.claude-rust`). The two variants never share a data folder; the first-run wizard offers to import from
+the other one instead, which avoids two apps appending to one hash-chained audit log at the same time.
+
 | Item | Linux | macOS | Windows | Notes |
 |---|---|---|---|---|
-| App data root | `~/.config/nexus-desktop/` | `~/Library/Application Support/nexus-desktop/` | `%APPDATA%\nexus-desktop\` | Created with owner-only permissions (`0700` / user ACL) |
+| App data root | `~/.config/<id>/` | `~/Library/Application Support/<id>/` | `%APPDATA%\<id>\` | Created with owner-only permissions (`0700` / user ACL) |
 | Config | `<root>/claude-desktop.json` | same | same | Schema-validated, written atomically (temp file + rename) |
 | Audit log | `<root>/audit.jsonl` | same | same | Append-only, hash-chained, rotated at 5 MB, keeps 5 files |
 | Conversations | `<root>/conversations/*.json.enc` | same | same | AES-256-GCM, key in the OS keychain; off switch keeps nothing |
 | Service state | `<root>/services/nexus_state.db` | same | same | Passed to the proxy with `--db-path` |
 | Logs | `<root>/logs/<service>.log` | same | same | Redacted on write, rotated, 7 days |
-| Keychain | Secret Service | Keychain | Credential Manager | Service name `nexus-desktop`; values never leave the shell |
+| Keychain | Secret Service | Keychain | Credential Manager | Service name `<id>`; values never leave the shell |
+| Running services | `<root>/services/pids.json` | same | same | PID, start time and executable path of each child, for orphan checks (section 4.8) |
+| Config history | `<root>/config-history/` | same | same | Last 10 saved configs (idea 35) |
 
 ### 4.3 Streaming chat and approvals
 
@@ -212,6 +239,92 @@ stateDiagram-v2
 | Health polling | 2 s while a view shows it, 10 s in background, paused when minimised | Unit test on the scheduler |
 | Chat streaming | Each delta painted within one frame; no re-render of older messages | React profiler check in smoke |
 | Log window | Last 4,000 lines per service, virtualised list | Unit test |
+
+### 4.6 Bridge contract: limits, approvals and error codes (fourth pass)
+
+The shell checks every call against this table before doing anything; the renderer's own checks are only for quick
+feedback. Anything over a limit fails with `E_TOO_LARGE` and nothing is sent on.
+
+| Method | Request limits | Response and run limits | Shell approval |
+|---|---|---|---|
+| `app.info`, `services.list`, `secrets.list`, `audit.verify` | No payload | Names and states only; never secret values | No |
+| `app.openExternal` | `https:` only, ≤ 2,048 chars, host on the allow-list | 5 per minute | No (allow-listed hosts only; others refused) |
+| `app.diagnostics` | No payload | ≤ 2 MiB, redacted in the shell | No |
+| `services.start/stop/restart` | `id` from the enum | One action per service at a time (`E_BUSY`) | No for a click; the tray asks first |
+| `services.logs` | `limit` ≤ 4,000 | Lines already redacted | No |
+| `proxy.call`, `runtime.call` | `action` from the allow-list; body ≤ 256 KiB JSON, depth ≤ 32 | Reply ≤ 8 MiB; 30 s timeout (tool and workflow runs 120 s) | For the sensitive actions in `types.ts` |
+| `chat.start` | ≤ 500 messages, each ≤ 100,000 chars, ≤ 2 MiB in all; model name pattern | Stream ≤ 16 MiB; 120 s without a byte ends it; 4 streams at once | No |
+| `chat.cancel` | Stream id pattern | — | No |
+| `models.scan` | ≤ 16 absolute roots, each ≤ 4,096 chars | Depth 6, 20,000 entries, 10 s; symlinks not followed out of a root | No |
+| `models.pull` | Name matches `OLLAMA_PULL_REF` | 2 pulls at once; free-disk check first | **Yes** |
+| `catalog.search` | Source enum, query ≤ 200 chars | ≤ 2 MiB, 10 s, no redirects; refused under privacy lock (`E_PRIVACY_LOCK`) | No |
+| `config.set` | Whole config ≤ 64 KiB, `validateConfig` | Atomic write, keeps history | **Yes when** a service `binary`/`args`/`env`, an MCP server `command`/`args`/`env`/`url`, or the tool policies change; the dialog shows the old and new command line |
+| `config.reset`, `config.importJson` | Import ≤ 64 KiB | Secrets never exported | **Yes** (an import can change what runs) |
+| `secrets.set` | Name `^[A-Za-z0-9_.-]{1,64}$`, value ≤ 16 KiB | Write-only, no echo | No |
+| `secrets.remove` | Name | — | **Yes** |
+| `audit.list` | `limit` ≤ 1,000 | — | No |
+| `vault.read`, `vault.write` | Name in `VAULT_NAMES`; value ≤ 8 MiB serialised | Writes debounced | No |
+
+Failures carry a stable `code` next to the plain-English `error`, so every view can show one next step:
+
+| Code | Meaning | What the UI offers |
+|---|---|---|
+| `E_BAD_REQUEST` | Input failed validation | Highlights the field |
+| `E_NOT_ALLOWED` | Method or action is not on the allow-list | Nothing to retry; logged |
+| `E_DECLINED` | The person declined, or the approval expired after 120 s | "Cancelled" toast, no error styling |
+| `E_UNAVAILABLE` | The service is not running or not installed | "Start the proxy" / "Set up" |
+| `E_BUSY` | Port in use, or the service is already changing state | "Port doctor" (idea 37) |
+| `E_TIMEOUT` | No answer in time | Retry |
+| `E_TOO_LARGE` | Over a limit in the table above | Says which limit |
+| `E_UPSTREAM` | The service answered with an error (status kept) | Shows the service's message |
+| `E_KEYCHAIN` | Keychain locked, missing, or only a weak fallback is available | "Unlock or install a keyring" |
+| `E_VAULT` | Stored data could not be decrypted | "Restore from backup" or start fresh; never shows ciphertext |
+| `E_PRIVACY_LOCK` | Blocked by the privacy lock | "Turn off privacy lock" |
+| `E_INTERNAL` | Anything else | Generic text; detail only in the redacted log |
+
+### 4.7 Stored data (fourth pass)
+
+| Store | Shape | Limits and rules |
+|---|---|---|
+| `claude-desktop.json` | `{version: 1, services, mockUpstream, modelRoots, appearance, chat, privacy, shortcuts, mcp, tuning}` | A file with a newer `version` opens **read only** with a warning and is never overwritten, so a downgrade cannot destroy settings; migrations are pure functions `vN → vN+1` tested with fixtures |
+| Vault envelope (every `*.enc` file) | `{v: 1, alg: "A256GCM", iv, ct}` | Random 96-bit IV per write; the vault name and schema version are bound as additional authenticated data, so a file copied into another slot fails to open; key is 32 CSPRNG bytes held in the keychain |
+| Conversations | `{schema: 1, items: Conversation[]}`; `Conversation {id, title, model, sessionId, pinned, createdAt, updatedAt, system?, turns[]}`; `Turn {id, role, content, ts, status, receipt?, stats?, error?}` | 500 conversations, 2,000 turns each; at the 8 MiB slot cap the oldest unpinned conversation is dropped with a notice. One slot in PR 1; one file per conversation when search arrives (idea 20) |
+| Ledger | `{schema: 1, days: [{day, saved, original, packed, requests}]}` | 30 days; counts only, never content |
+| Workflows, prompts | `{schema: 1, items: [...]}` | 200 items each |
+| Audit log | One JSON object per line, `prev` is the SHA-256 of the previous line | Rotation starts the new file with the last digest of the old one, so the chain continues across files |
+
+### 4.8 Process lifetime (fourth pass)
+
+Services must never outlive the app by accident, and the app must never kill a process it did not start.
+
+| Platform | How children are tied to the app | If the app itself crashes |
+|---|---|---|
+| Linux (Rust) | `process_group(0)` so stop signals the whole group; `PR_SET_PDEATHSIG(SIGTERM)` set in `pre_exec`, from one long-lived supervisor thread (the signal fires when the *spawning thread* exits) | Children get `SIGTERM` from the kernel |
+| macOS (Rust), Linux and macOS (Electron) | Own process group (`process_group(0)` / `detached: true`), group signal on stop | Next launch runs the orphan check below |
+| Windows (Rust) | Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, the pattern in TandemForge `backend.rs` | Windows ends the job's processes when the app's handle closes |
+| Windows (Electron) | `windowsHide: true`; Node has no Job Object API | Next launch runs the orphan check below |
+
+**Orphan check.** `pids.json` records each child's PID, start time and executable path. At launch, a service that still
+answers on its port is matched against that record (PID alive, same start time, same executable); only a full match is
+offered as "Left running from last session: Stop / Keep". Anything else is shown as External and left alone, because a
+reused PID could belong to another program (CWE-283).
+
+**Single instance.** A second launch focuses the existing window and forwards a deep link if it carried one (Electron
+`requestSingleInstanceLock`; Tauri `tauri-plugin-single-instance` with its `deep-link` feature, as in TandemForge).
+
+### 4.9 Running the MCP gateway (fourth pass)
+
+The gateway is a Node program, so each shell runs it differently, from the same single-file bundle built with
+`esbuild` from `packages/mcp-gateway` (its dependencies are pure JavaScript or WebAssembly, so no native rebuild).
+
+| Shell | How it runs | Why |
+|---|---|---|
+| Electron | `utilityProcess.fork(gateway.js)` from inside the signed app | Works with the `RunAsNode` fuse turned off; no separate Node.js needed. The smoke test checks that `node:sqlite` loads there; if it does not, the Electron app falls back to the Tauri rule |
+| Tauri | System `node` found on `PATH` (absolute path resolved, version 22.13 or newer for `node:sqlite` without a flag) | Without it the gateway card shows **Unavailable: needs Node.js 22.13+** with a download link; a Node single-executable build can replace this at release time |
+
+Both pass `NEXUS_MCP_GATEWAY_PORT=11437`, `NEXUS_MCP_GATEWAY_HOST=127.0.0.1`, a fresh 32-byte token (never written
+to disk), `NEXUS_DB_PATH` inside the app data folder, and the server list, allowed tools and policies from the
+validated config, with `${secret:NAME}` references resolved from the keychain only at spawn time.
 
 ---
 
@@ -325,6 +438,66 @@ of app, shell, services).
 port, args, auto-start, "Check a change"), Models (folders), Chat (default model, temperature, receipts, history on/off),
 Privacy (catalog search, update checks, privacy lock), Keys (keychain list, add, remove), Appearance (theme, density,
 reduce motion), Shortcuts, Profiles, Backup (export/import settings), Advanced (reset, open data folder).
+Fourth pass adds: **Engine tuning** (the 15 live proxy settings with the proxy's own ranges, re-applied after each
+restart, idea 45) and **Your data** (size of each store, export, "Delete all local data", idea 48).
+
+### 5.5 First-run wizard (fourth pass)
+
+Shown once, skippable at every step, and it writes the config only at the end, through the same validator and atomic
+write as Settings.
+
+| Step | What happens | Checks and safety |
+|---|---|---|
+| 1. Welcome | What the app does; "nothing leaves this computer unless you turn it on" | — |
+| 2. Find NEXUS | Looks for `nexus-proxy` and `nexus-runtime`: bundled copy first, then `target/release` of a chosen checkout, then `PATH`; shows each absolute path | `PATH` entries that are relative or `.` are skipped (CWE-427); `--version` runs only after the person confirms that path |
+| 3. Ollama | `GET 127.0.0.1:11434/api/version`; if absent: "Get Ollama" or **Use demo upstream** (`--mock-ollama`, labelled Simulated) | Loopback only |
+| 4. Models | Lists installed models; suggests one small model to pull | Pull goes through the approval dialog with size shown |
+| 5. Import | Offers **NEXUS Studio** settings if `~/.nexus-studio/studio-settings.json` exists, and the other variant's data if found | Shows what will and will not be imported (section 5.6) |
+| 6. Privacy | Catalog search, update checks (off), notifications (off), history on/off | Defaults are the private choice |
+| 7. Done | Starts the proxy, opens a first chat | The Home checklist carries on from here |
+
+### 5.6 Living beside the old apps (fourth pass)
+
+- **Separate identities.** New bundle ids and data folders (sections 4.2 and 12.1), so installing or removing the new
+  apps never touches "NEXUS Command Center" or Studio.
+- **Shared services.** If the old app, Studio or Docker already runs the proxy, the new app shows it as External and
+  uses it; it never stops a service it did not start.
+- **Import from Studio** (read once, never written back):
+
+| Studio key | Becomes | Rule |
+|---|---|---|
+| `proxyUrl`, `runtimeUrl`, `ollamaUrl` | Service ports | Loopback URLs only; anything else is skipped |
+| `modelsDir` | First entry of `modelRoots` | Must exist and be a folder |
+| `dbPath` | Offer: "Keep using your existing engine state" (`--db-path`) | Must be a file the person owns |
+| `tokenBudget`, `airlockThreshold`, `topKTools`, middleware keys (`workingMemoryMaxWords`, `semanticCacheEnabled`, …) | Engine tuning | Clamped to the proxy's ranges; out-of-range values are reported, not guessed |
+| `mockOllama` | `mockUpstream` | — |
+| `theme` (`light`, `dark`; others map to the nearest) and `compactMode` | Appearance | — |
+| `allowWriteTools`, `fsRoot`, `mockTools` | **Not imported** | Security-relevant; the person turns them on again in the new app |
+| `uiMode`, `layoutConfig`, `accentColor`, `uiScale`, runtime kernel and Fourth Mode keys | Not imported | No equivalent, or Experimental runtime settings that should be set on purpose |
+
+- **The old Electron app** keeps only `swarm-graph.json`, which is not carried over (section 13).
+- **Uninstall** removes the app and leaves the data folder; "Delete all local data" in Settings removes the folder
+  and the app's keychain entries after an approval.
+
+### 5.7 Help center and client snippets (fourth pass)
+
+The Help view is built at build time from these repo files (hashed into the bundle, rendered by the safe Markdown
+renderer, links between them stay inside the app):
+
+- User guide: `docs/user-guide/getting-started.md`, `using-with-clients.md`, `deployment-and-security.md`
+- Features: `docs/features/nexus-proxy.md`, `nexus-packer.md`, `nexus-airlock.md`, `nexus-store.md`,
+  `mcp-gateway.md`, `nexus-ollama.md`, `baseline-runner.md`, `nexus-runtime.md` (shown with the Experimental badge)
+- Configuration: `docs/configuration/environment-variables.md`, `mcp-servers.md`; commands: `docs/commands/nexus-proxy.md`
+- The new pages for the desktop apps themselves (`docs/features/claude-desktop.md` and its configuration page)
+
+Left out on purpose: `docs/track2/`, `docs/reports/`, `docs/roadmap/` and brainstorms, because they describe research
+targets and would read as features.
+
+**Connect a client** (idea 5) fills in the real port and offers *Test connection* (`/health` and `/v1/models` through
+the shell): Continue (`apiBase` `http://127.0.0.1:11435` for the Ollama provider, `/v1` for the OpenAI provider),
+Open WebUI, curl, the OpenAI Python SDK (`base_url=".../v1"`), LangChain and LlamaIndex, all taken from
+`docs/user-guide/using-with-clients.md`. For clients inside Docker it explains that the proxy listens on loopback only
+and does **not** suggest binding to `0.0.0.0`.
 
 ---
 
@@ -390,6 +563,14 @@ reduce motion), Shortcuts, Profiles, Backup (export/import settings), Advanced (
 | P42 | Atomic config writes with owner-only permissions | P2P-AI `node-key-file.md` pattern | Temp file + fsync + rename; `0600` |
 | P43 | Containers awareness (Docker/Podman) for the NEXUS compose stack | P2P-AI containers page | Read-only status first; Start/Stop later |
 | P44 | Mission dossier-style "evidence record" for workflow runs | P2P-AI Missions dossier | Steps, outputs (redacted), versions, timestamps; exportable |
+| P45 | Children die with the app: Job Object on Windows, process groups elsewhere | TandemForge `backend.rs` | Plus the orphan check (section 4.8) |
+| P46 | Single instance that forwards deep links to the open window | TandemForge `lib.rs`, `deep_link.rs` | Deep links only open views (idea 30) |
+| P47 | Webview may call only the app's own command; no plugin permissions in the webview | P2P-AI-IDE `capabilities/default.json` | Tauri: `allow-bridge-call` plus event listen only (section 9.4) |
+| P48 | Import NEXUS Studio settings | NEXUS Studio `studio-settings.json` | Safe subset, mapping in section 5.6 |
+| P49 | Live engine tuning editor with the proxy's own ranges | NEXUS Studio middleware tuning | Re-applied after each restart because the proxy keeps it in memory |
+| P50 | Model mode and quality tier presets | NEXUS Studio | `standard_proxy` is the only mode not labelled Experimental |
+| P51 | Workspace through `NEXUS_FS_ROOT` for the proxy's built-in file tools | NEXUS proxy `executor.rs` | Restart with approval until backend idea 58 lands |
+| P52 | Bundled, checksummed service binaries in installers | TandemForge bundles its backend as resources | Same CI run, same platform, SHA-256 in the release notes |
 
 ## 8. New ideas (not in any repo yet)
 
@@ -426,7 +607,8 @@ reduce motion), Shortcuts, Profiles, Backup (export/import settings), Advanced (
 27. **Embeddings playground**: embed two texts and see similarity; semantic search over memories.
 28. **Workflow templates** for common multi-step tool runs.
 29. **Local crash log** (never uploaded) that the diagnostics bundle can include after redaction.
-30. **Safe deep links** `nexus://view/<name>` that can only open a view, never run an action.
+30. **Safe deep links** `nexus-desktop://view/<name>` that can only open a view, never run an action (scheme renamed
+    in the fourth pass, section 10.3).
 31. **Command-line launcher** `claude-nexus --view chat` for scripts and docks.
 32. **Model pull queue** with progress, pause/cancel, and disk-space check before starting.
 33. **Session-aware memory**: pick the proxy `session_id` per conversation so memories and failures stay scoped.
@@ -448,6 +630,24 @@ reduce motion), Shortcuts, Profiles, Backup (export/import settings), Advanced (
 44. **Session handoff file**: export a conversation plus its receipts as a self-contained Markdown report for
     sharing, redacted by default.
 
+**Desktop, fourth pass**
+45. **Engine tuning that survives restarts**: the desktop stores the tuning, checks it against the proxy's ranges
+    ("Check a change"), and sends it with `POST /nexus/config` each time the proxy reaches Running.
+46. **One next step per error**: every error code in section 4.6 maps to plain words and a single button.
+47. **Keychain health**: Settings shows which keychain backend is in use and refuses weak fallbacks.
+48. **Your data**: size of conversations, logs, audit and engine state; export; "Delete all local data" with approval.
+49. **Launch self-check** under 300 ms (data folder permissions, config schema, keychain, binaries), shown only when
+    something fails.
+50. **Conversation search** in memory over decrypted conversations; the index is never written to disk.
+51. **Message actions**: copy, quote into the composer, regenerate with another model, save as prompt.
+52. **Text attachments** by drag and drop (read in the shell, text only, 256 KiB each, shown as a collapsible block);
+    images for vision models later, since the proxy already de-duplicates them (`x-nexus-vision-images-deduped`).
+53. **Composer slash commands** handled locally and never sent to the model: `/model`, `/temp`, `/system`, `/clear`.
+54. **Status bar**: proxy URL (copy), current model, tokens saved this session, privacy-lock badge.
+55. **Offline guarantee test**: the UI smoke also runs with all non-loopback traffic blocked, to prove the app works
+    offline.
+56. **Crash-safe drafts**: composer drafts saved to the vault every 2 s while typing.
+
 **Backend and APIs (small, additive, in later PRs and only with review)**
 9. **Event stream** `GET /nexus/events` (SSE) from the proxy: tool executed, airlock captured, failure recorded, so
    the UI stops polling.
@@ -460,13 +660,21 @@ reduce motion), Shortcuts, Profiles, Backup (export/import settings), Advanced (
     (the desktop already passes `NEXUS_MCP_GATEWAY_PORT=11437`).
 15. **Proxy bypass flag for A/B** (idea 17) only if Ollama is not reachable directly; otherwise not needed.
 
-**Configuration**
-13. One `claude-desktop.json` schema (version, services, connections, appearance, privacy, updates), documented
-    key by key in `docs/configuration/`.
-14. Per-service environment overrides shown in the UI, so people see what is actually in effect.
+**Backend and APIs, fourth pass** (same rule: additive, separate review)
+57. **Persist proxy tuning** in the state database, so `POST /nexus/config` survives a restart.
+58. **Per-session filesystem root** in the proxy instead of the process-wide `NEXUS_FS_ROOT`, so each chat Workspace
+    gets its own folder without a restart.
+59. **Graceful shutdown** for the proxy and runtime (`with_graceful_shutdown` on `SIGTERM`/Ctrl-C), so in-flight
+    requests finish before exit.
+60. **`--version` for the gateway**, so all three services report versions the same way.
 
-**Release**
-15. Signed builds (Windows Authenticode, macOS notarisation, Linux AppImage + `.deb`/`.rpm`), SBOM (CycloneDX) per
+**Configuration** (renumbered C1–C2 in the fourth pass; they had reused numbers 13–14)
+C1. One `claude-desktop.json` schema (version, services, connections, appearance, privacy, updates), documented
+    key by key in `docs/configuration/`.
+C2. Per-service environment overrides shown in the UI, so people see what is actually in effect.
+
+**Release** (renumbered R1)
+R1. Signed builds (Windows Authenticode, macOS notarisation, Linux AppImage + `.deb`/`.rpm`), SBOM (CycloneDX) per
     release, checksums, auto-update that verifies signatures (Electron `electron-updater` with signed feed; Tauri
     updater with minisign key). Code-signing certificates and keys must come from the owner.
 
@@ -486,23 +694,13 @@ reduce motion), Shortcuts, Profiles, Backup (export/import settings), Advanced (
 | Resource exhaustion | Bounded log buffers, stream size caps, request timeouts, restart backoff | CWE-400 |
 | Tampered updates or registries | Signature verification before use | SLSA, NIST SP 800-161 |
 | Unaudited actions | Every approval decision written to the local audit log with timestamp | NIST AU-2, AU-3 |
+| Renderer rewrites what the app will run (fourth pass) | `config.set`/`importJson` changes to service `binary`/`args`/`env` or MCP `command`/`args`/`env`/`url` need a native approval showing the new command line | CWE-78, CWE-15 |
+| Planted binary on `PATH` (fourth pass) | Absolute paths only; relative and `.` entries skipped; path shown and confirmed before first run | CWE-427 |
+| Weak secret storage fallback (fourth pass) | Electron refuses `safeStorage`'s `basic_text` backend; Rust `keyring` errors are shown, never bypassed | CWE-312, CWE-522 |
+| Stopping a stranger's process (fourth pass) | Orphan check matches PID, start time and executable before offering Stop | CWE-283 |
+| Settings downgrade or tampering (fourth pass) | Unknown future config versions open read only; vault slots bound by authenticated data | CWE-345 |
 
 This is design intent; formal compliance would need an assessment.
-
-### 9.2 Risk register
-
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|
-| Electron or Chromium CVE between releases | High | High | Track Electron stable, monthly update cadence, `npm audit` gate, auto-update |
-| WebKitGTK differences break the Tauri UI on Linux | Medium | Medium | Same Playwright smoke against WebKit engine; avoid bleeding-edge CSS |
-| Keychain unavailable (headless Linux, locked keyring) | Medium | Medium | Clear "Keys unavailable" state; never fall back to plain-text storage |
-| Services change routes or payloads | Medium | Medium | Endpoint table parity test; contract test against a real proxy in CI |
-| Runtime features fail on real models | High (77/156 failed on 2026-11-21) | Medium | Experimental label, link to report, no default auto-start |
-| Code signing not available at release time | Medium | High | Ship "unsigned preview" builds with checksums; block "stable" label until signed |
-| Supply-chain compromise of an npm/crate dependency | Low | High | Exact pins, lockfiles, minimal dependency set (React only at run time), SBOM, audit in CI |
-| Model output used to attack the UI (XSS, prompt-driven actions) | Medium | High | Text-only rendering, CSP, approvals in shell, no auto-execution of tool calls from chat |
-
----
 
 ### 9.1 Definition of "ready for production release"
 
@@ -520,6 +718,74 @@ The apps are called release-ready only when every line below has archived eviden
       owner's certificates (until then: "unsigned preview" label).
 - [ ] Config migration from version to version, clean uninstall, and update path tested.
 - [ ] Docs complete: feature, command and configuration pages, changelog, security log.
+- [ ] (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
+      checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes.
+
+### 9.2 Risk register
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Electron or Chromium CVE between releases | High | High | Track Electron stable, monthly update cadence, `npm audit` gate, auto-update |
+| WebKitGTK differences break the Tauri UI on Linux | Medium | Medium | Same Playwright smoke against WebKit engine; avoid bleeding-edge CSS |
+| Keychain unavailable (headless Linux, locked keyring) | Medium | Medium | Clear "Keys unavailable" state; never fall back to plain-text storage |
+| Services change routes or payloads | Medium | Medium | Endpoint table parity test; contract test against a real proxy in CI |
+| Runtime features fail on real models | High (77/156 failed on 2026-11-21) | Medium | Experimental label, link to report, no default auto-start |
+| Code signing not available at release time | Medium | High | Ship "unsigned preview" builds with checksums; block "stable" label until signed |
+| Supply-chain compromise of an npm/crate dependency | Low | High | Exact pins, lockfiles, minimal dependency set (React only at run time), SBOM, audit in CI |
+| Model output used to attack the UI (XSS, prompt-driven actions) | Medium | High | Text-only rendering, CSP, approvals in shell, no auto-execution of tool calls from chat |
+| `node:sqlite` missing inside Electron's `utilityProcess` (fourth pass) | Medium | Medium | Smoke test checks it; fall back to system Node.js 22.13+ (section 4.9) |
+| Tray icon invisible on GNOME without the AppIndicator extension (fourth pass) | High on GNOME | Low | Close-to-tray off by default on Linux; turning it on checks for a tray first (section 10.5) |
+| Proxy tuning lost on restart (fourth pass) | Certain today | Low | Desktop re-applies it (idea 45) until backend idea 57 |
+
+### 9.3 Electron hardening checklist (fourth pass)
+
+- **Fuses** set at package time with `@electron/fuses` 2.1.3: `RunAsNode` off, `EnableNodeOptionsEnvironmentVariable`
+  off, `EnableNodeCliInspectArguments` off, `EnableEmbeddedAsarIntegrityValidation` on and `OnlyLoadAppFromAsar` on
+  (integrity checking is enforced on macOS and Windows), `EnableCookieEncryption` on,
+  `GrantFileProtocolExtraPrivileges` off.
+- **No `file://`**: the UI loads from a privileged `app://nexus/` scheme (`registerSchemesAsPrivileged`, `standard`
+  and `secure`) whose handler serves only files inside the bundled `ui/` folder and adds the CSP header itself.
+- `app.enableSandbox()` before ready; every window: `contextIsolation`, `sandbox`, `nodeIntegration:false`,
+  `webviewTag:false`, `navigateOnDragDrop:false`, DevTools only in development builds.
+- **Deny by default**: `setPermissionRequestHandler` and `setPermissionCheckHandler` refuse everything (camera,
+  microphone, notifications from the page, clipboard read, and so on); `will-attach-webview`, `will-navigate`,
+  `will-redirect` and `setWindowOpenHandler` refuse, with allow-listed `https` links passed to `shell.openExternal`.
+- **IPC sender check**: every `ipcMain.handle` confirms `event.senderFrame` is the main frame at `app://nexus/` before
+  reading the payload, so no other frame can call the shell.
+- **Keys**: `safeStorage` only when `isEncryptionAvailable()` is true and, on Linux, the backend is not `basic_text`.
+- **Single instance** with `requestSingleInstanceLock()`.
+
+### 9.4 Tauri hardening checklist (fourth pass)
+
+- **One command**: `bridge_call` is declared with `tauri_build`'s app manifest, so it needs the explicit permission
+  `allow-bridge-call`; the capability file for window `main` grants only that plus `core:event:allow-listen` and
+  `core:event:allow-unlisten` (not `core:default`).
+- No `shell`, `fs` or `http` plugin in the webview; the dialog, notification, single-instance, deep-link, autostart,
+  updater and window-state plugins are used from Rust only, with no JavaScript permissions granted.
+- `app.security.freezePrototype: true` (possible because the UI does not use Monaco or other code that patches
+  built-in prototypes); `withGlobalTauri: false`; the same CSP as `index.html` for both `csp` and `devCsp`.
+- The isolation pattern is tried in PR 3; if it conflicts with the CSP or WebKitGTK, it is recorded as an accepted
+  risk with the reason, rather than loosening the CSP.
+- Remote content is never loaded in the app window, so no remote-domain capability exists.
+
+### 9.5 Accessibility: WCAG 2.2 AA mapping (fourth pass)
+
+| Success criterion | How the apps meet it | Checked by |
+|---|---|---|
+| 1.3.1 Info and relationships | Real headings, labelled fields, table headers with scope | `axe-core` |
+| 1.4.3 Contrast (minimum), 1.4.11 Non-text contrast | Tokens at 4.5:1 for text and 3:1 for borders, focus rings and icons, both themes | `scripts/contrast-check.mjs` |
+| 1.4.4 Resize text, 1.4.10 Reflow | Works at 200% zoom and in the 720 px narrow mode (idea 42) | Playwright at two widths |
+| 2.1.1 Keyboard, 2.1.2 No keyboard trap | Every action reachable; dialogs trap focus only while open and close on Esc | Keyboard smoke |
+| 2.2.2 Pause, stop, hide | Streaming can be stopped; no auto-moving content; spinners follow reduced motion | Manual + smoke |
+| 2.4.1 Bypass blocks | Skip link to the main content | Smoke |
+| 2.4.3 Focus order, 2.4.7 Focus visible, 2.4.11 Focus not obscured | Logical order, visible rings, sticky bars use scroll margins | Smoke + manual |
+| 2.5.8 Target size (minimum) | Controls at least 24 × 24 px, including small buttons | CSS check in smoke |
+| 3.3.1 Error identification, 3.3.3 Error suggestion | Field errors in words with the fix (section 4.6 codes) | Unit + smoke |
+| 3.3.8 Accessible authentication | No puzzles; paste allowed in key fields | Manual |
+| 4.1.2 Name, role, value | Native elements first, ARIA only where needed | `axe-core` |
+| 4.1.3 Status messages | Toasts in a polite live region, errors in an assertive one | Smoke |
+
+This mapping is the design target; a formal WCAG conformance claim would need an audit.
 
 ## 10. Tech stack (pinned exactly, lockfiles committed, audited before each PR)
 
@@ -555,24 +821,88 @@ The apps are called release-ready only when every line below has archived eviden
 | UI | Playwright + mock bridge | Every view renders, keyboard navigation, palette, dialogs, no console errors, `axe-core` |
 | Live | Playwright + real `nexus-proxy` (mock upstream) | Chat stream, tools list/route, memories, services |
 
+### 10.3 Versions checked and compatibility (fourth pass)
+
+Latest stable versions looked up on npm and crates.io on 2026-11-23, to be pinned exactly when each one is added (the
+crates.io "newest" entries are Tauri 3 alphas, which are not used). Each is audited with `npm audit` / `cargo audit`
+in the PR that adds it; no advisory status is claimed here before that run.
+
+| Package | Version | Used for |
+|---|---|---|
+| `electron` | 45.4.1 | Electron shell |
+| `@electron/fuses` | 2.1.3 | Fuses at package time (section 9.3) |
+| `electron-updater` | 6.8.11 | Update checks, off by default (section 10.4) |
+| `esbuild` | 0.28.2 | Bundling Electron main/preload and the gateway |
+| `tauri` / `tauri-build` | 2.12.7 / 2.7.6 | Tauri shell (matches `@tauri-apps/api` 2.12.x already in `claude-ui`) |
+| `tauri-plugin-single-instance` | 2.5.5 | Single instance + deep-link forwarding |
+| `tauri-plugin-deep-link` | 2.6.3 | `nexus-desktop://view/<name>` links |
+| `tauri-plugin-dialog` / `-notification` | 2.8.4 / 2.8.1 | Native approvals and opt-in notifications, from Rust only |
+| `tauri-plugin-updater` / `-autostart` / `-window-state` | 2.14.1 / 2.7.0 / 2.5.0 | Updates, start at login, remembered window size |
+| `keyring` | 4.2.0 | OS keychain from Rust |
+
+The deep-link scheme is `nexus-desktop://` rather than `nexus://` (idea 30), so it cannot be confused with model file
+names or other NEXUS tools.
+
+| Component | Version today | The desktop accepts | On a mismatch |
+|---|---|---|---|
+| `nexus-proxy` | 0.1.0 (`--version`) | 0.1.x | Warning badge with a Help link; still usable |
+| `nexus-runtime` | 0.1.0 (`--version`) | 0.1.x, Experimental | Warning badge |
+| `mcp-gateway` | 0.1.0 (bundled `package.json`) | 0.1.x | Warning badge |
+| Ollama | `GET /api/version` | Any version that serves the routes used | Version shown, not enforced |
+| Node.js (Tauri gateway only) | `node --version` | 22.13 or newer | Gateway Unavailable, with the reason |
+
+The new apps start at **0.1.0** with a "Preview" label and move to 1.0.0 only when every line of section 9.1 has
+evidence.
+
+### 10.4 Updates and signing keys (fourth pass)
+
+- **Channels:** Stable and Beta (opt-in). Update checks are off by default (privacy); when on, the app asks before
+  downloading and before installing.
+- **Electron:** `electron-updater` from GitHub Releases. It checks the SHA-512 listed in `latest*.yml`, which proves
+  integrity but not who published it, so the app also checks an Ed25519 signature over that file with a public key
+  built into the app; Windows and macOS additionally verify the OS code signature.
+- **Tauri:** the updater's mandatory minisign signature, public key in `tauri.conf.json`.
+- **Keys:** the owner holds the update-signing private keys and code-signing certificates; CI reads them as secrets
+  only in tag builds from the protected branch. Losing the update key means shipping a manual-install release with a
+  new key, so the owner should keep an offline backup.
+
+### 10.5 Tray and start at login, per OS (fourth pass)
+
+| OS | Tray | Start at login |
+|---|---|---|
+| Windows | Notification-area icon | Electron `setLoginItemSettings`; Tauri autostart plugin (registry) |
+| macOS | Menu-bar icon (template image, follows light/dark) | Electron `setLoginItemSettings`; Tauri autostart plugin (LaunchAgent) |
+| Linux | AppIndicator; needs an extension on GNOME | Electron writes `~/.config/autostart/<id>.desktop` itself (no built-in API); Tauri autostart plugin |
+
+All three are off by default. On Linux, turning on close-to-tray first checks that a tray is available, otherwise
+closing the window would leave an invisible app running.
+
+### 10.6 Language and wording (fourth pass)
+
+English only at first, but every visible string moves into `claude-ui/src/strings/en.ts` behind a `t(key)` helper,
+with a check script that fails on missing or unused keys (P36). Numbers, sizes and dates already go through `Intl`;
+plurals use `Intl.PluralRules`; layout uses logical CSS properties so a right-to-left language needs no rework.
+Wording rules: plain verbs on buttons ("Start", "Allow once"), no internal names in messages, and every error says
+what to do next.
+
 ---
 
 ## 11. Delivery plan (reviewable PRs)
 
 | PR | Content | Done when |
 |---|---|---|
-| **1** | This plan, shared UI skeleton (design system, layout, command palette, mock bridge), browser preview, screenshots | Builds, UI smoke + a11y pass, screenshots in `docs/screenshots/claude-desktop/` |
+| **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/` |
 | **2** | `claude-electron`: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain | Electron unit tests + headless Electron smoke under Xvfb |
 | **3** | `claude-rust`: Tauri commands mirroring the bridge, supervisor, scanner, keychain, config | `cargo test`, `cargo clippy -D warnings`, Tauri build on Linux |
-| **4** | Remaining views (Tools, Workflows, Memory, Runtime, Activity/Approvals), diagnostics, settings transfer | Feature tests per view |
-| **5** | Packaging and release: icons, installers, SBOM, signing hooks, update feed, release workflow | Unsigned installers build in CI; signing waits for the owner's certificates |
+| **4** | Features that need the shells: approvals inbox wiring, diagnostics bundle, settings transfer, Studio import (P48), first-run wizard (section 5.5), engine tuning re-apply (idea 45), orphan check (section 4.8) | Feature tests per item, in both shells |
+| **5** | Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow | Unsigned installers build in CI; signing waits for the owner's certificates |
 | **6 (optional)** | Additive backend APIs from §8 (event stream, token ledger, approval hook) | Proxy/gateway tests, reviewed separately |
 
 ### 11.1 Later phases (after the first release)
 
 | Phase | Content |
 |---|---|
-| **7** | Chat Workspace with read tools and diff-reviewed edits (P22), Help center (P29), API playground (P30) |
+| **7** | Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30) |
 | **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27) |
 | **9** | Missions with acceptance checks (P24) and sandboxed runs (P23) |
 | **10** | Tool-share connector (P28) once the P2P-AI gateway side lands |
@@ -580,17 +910,23 @@ The apps are called release-ready only when every line below has archived eviden
 Each PR updates `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`, the feature/command/configuration pages, and archives its
 test runs under `HistoryTest/runs/`.
 
+Fourth pass: this project's work goes to one branch, so PRs 1–5 arrive as one pull request with one commit (or a
+small group of commits) per row, each reviewable on its own. The Help center moved from phase 7 into PR 1 because the
+bundled docs need only a build step.
+
 ## 12. What needs the owner
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
   build unsigned until then.
 - Whether the new apps should eventually replace `desktop/` and `packages/nexus-desktop` (not part of this work).
+- An offline backup of the update-signing key (section 10.4).
 
 ### 12.1 Names (proposal, easy to change later)
 
-Both apps ship as **NEXUS Desktop**; About shows the variant ("Electron" or "Rust"). Bundle ids
-`dev.nexusengine.desktop` and `dev.nexusengine.desktop.rust`, so they install beside the existing "NEXUS Command
-Center" without clashing.
+Both apps ship as **NEXUS Desktop**; About shows the variant ("Electron" or "Rust"). Corrected in the fourth pass:
+the bundle ids are `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust`. The earlier proposal,
+`dev.nexusengine.desktop`, is already used by the Studio Tauri wrapper, and the old apps use
+`dev.nexusengine.commandcenter`, so the new ids clash with neither.
 
 ## 13. Deliberately not carried over
 
