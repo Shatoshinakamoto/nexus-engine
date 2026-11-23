@@ -83,3 +83,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_200818Z_security-scan_0a5d877,2026-11-23T20:08:18Z,security-scan,0a5d877,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters, fixed scanner with controls, four archived scanner copies known"
 2026-11-23_201231Z_security-scan_0a5d877,2026-11-23T20:12:31Z,security-scan,0a5d877,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits with and without the ignore list: only the reviewed finding?
 2026-11-23_201636Z_history-test_0a5d877,2026-11-23T20:16:36Z,history-test,0a5d877,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check before the commit
+2026-11-23_201735Z_security-scan_f28c843,2026-11-23T20:17:35Z,security-scan,f28c843,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters after the doc fixes, with controls"
+2026-11-23_201735Z_security-scan_f28c843-2,2026-11-23T20:17:35Z,security-scan,f28c843,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits after the doc fixes
+2026-11-23_201740Z_history-test_f28c843,2026-11-23T20:17:40Z,history-test,f28c843,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check before the push
+2026-11-23_201807Z_history-test_f28c843,2026-11-23T20:18:07Z,history-test,f28c843,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive check after the last note, before the push"
