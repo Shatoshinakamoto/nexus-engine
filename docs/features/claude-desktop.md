@@ -1,9 +1,11 @@
 # NEXUS Desktop (redesign): shared interface, Electron and Tauri shells
 
 Status: in development on branch `claude/project-thread-4nhwej`. The shared interface (`claude-ui/`), the Electron
-shell (`claude-electron/`) and the Tauri shell (`claude-rust/`) are built and tested. The remaining shell features,
-installers and signed packages come next (plan PRs 4 and 5). The current desktop apps in `desktop/electron`,
-`desktop/rust` and `packages/nexus-desktop` are unchanged and keep working side by side.
+shell (`claude-electron/`) and the Tauri shell (`claude-rust/`) are built and tested, with the MCP gateway (PR 4a) and
+the first-run setup wizard with the NEXUS Studio import (PR 4b). The approvals inbox (PR 4c), installers and signed
+packages (PR 5) come next; after that the two shells are planned to become one universal app (plan section 11.2).
+The current desktop apps in `desktop/electron`, `desktop/rust` and `packages/nexus-desktop` are unchanged and keep
+working side by side.
 
 Plan: [`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md).
 Settings file: [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md); the Tauri
@@ -23,9 +25,9 @@ change settings with a review step. One React interface (`claude-ui/`) is shared
 
 | Folder | What it is | State |
 |---|---|---|
-| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 88 unit tests, browser smoke test |
-| `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services (the MCP gateway from its own bundle, in a utility process), asks for confirmations, keeps the stores | Built, 104 unit tests, 20-check headless smoke test with the MCP gateway |
-| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 27 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 101 core, 10 parity and 11 app unit tests and a 27-check end-to-end test of the real window on Linux with the MCP gateway; on Windows (at 6845144) the release build, 112 unit and parity tests, clippy and the fixtures check pass |
+| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 117 unit tests, a 149-check browser smoke test (every view and the setup wizard in both themes, with axe) |
+| `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services (the MCP gateway from its own bundle, in a utility process), asks for confirmations, keeps the stores | Built, 125 unit tests, a 23-check headless smoke test with the MCP gateway and a fresh install |
+| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 31 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 129 core, 12 parity and 11 app unit tests and a 30-check end-to-end test of the real window on Linux with the MCP gateway and a fresh install; on Windows (at 6845144, before the setup wizard) the release build, 112 unit and parity tests, clippy and the fixtures check pass |
 
 ## 2. How it works
 
@@ -57,7 +59,7 @@ flowchart LR
 1. The window loads `app://nexus/index.html`. The `app` scheme is handled by the shell itself from the bundled
    `build/ui/` folder; there is no `file://` and no web server.
 2. The interface calls `window.nexusTransport.call(method, payload)`. The preload checks the method name against
-   the 27 names in `claude-ui/src/bridge/methods.ts`, re-encodes the payload as JSON and sends it on the one IPC
+   the 31 names in `claude-ui/src/bridge/methods.ts`, re-encodes the payload as JSON and sends it on the one IPC
    channel `nexus:call`.
 3. The main process (`ipc.ts`) checks that the call came from the top frame of the app's own window showing
    `app://nexus/`, checks the method again, caps the payload per method, turns it into plain JSON and runs the
@@ -112,7 +114,7 @@ flowchart LR
    ([`capabilities/main.json`](../files/claude-rust-capabilities.md): the one command and event listening, for the
    `main` window's own pages only) and refuses every other Tauri or plugin command.
 3. `bridge_call` checks again that the caller is the `main` window showing the app's own origin, then the core's
-   bridge (`core/src/bridge.rs`) checks the method against the same 27 names, caps the payload per method and
+   bridge (`core/src/bridge.rs`) checks the method against the same 31 names, caps the payload per method and
    validates it, as the Electron main process does. Results and errors have the same shape.
 4. Sensitive actions ask through a native dialog (GTK 3 on Linux, NSAlert on macOS, TaskDialog on Windows) whose
    keyboard default is Cancel; the decision is bound to the SHA-256 digest of the request and written to the
@@ -130,6 +132,41 @@ flowchart LR
 7. Quitting (Cmd+Q on macOS, closing the window on Linux and Windows, SIGTERM, SIGINT) runs one sequence: cancel
    chats and downloads, stop the services the app started (at most 9 s), flush the logs, exit. On macOS closing the
    window only hides it.
+
+### First-run setup and import (both shells, plan sections 5.5 and 5.6)
+
+```mermaid
+flowchart LR
+  W["Welcome"] --> I["Import\n(only when found)"] --> F["Find NEXUS"] --> O["Ollama"] --> M["Models"] --> P["Privacy"] --> D["Done"]
+  F -- "setup.find" --> SH["shell: bundled bin/, target/release of a named checkout, absolute PATH entries"]
+  F -- "setup.checkProgram\n(native confirmation)" --> V["path --version\n(no shell, 3 s, 4 KiB)"]
+  I -- "setup.importPreview" --> R["~/.nexus-studio/studio-settings.json\nor the other variant's settings\n(read once, never written)"]
+  O -- "setup.ollama" --> OL["Ollama on the saved loopback port"]
+  D -- "config.set (draft + setupDone)" --> CS["validator, change list, confirmation, atomic write"]
+```
+
+1. While the saved settings say `setupDone: false`, the app shows the wizard (`claude-ui/src/views/Setup.tsx`)
+   instead of its frame, and **neither shell starts a service by itself**: each one logs "Not started automatically:
+   the first-run setup is not finished yet." (`supervisor.ts` `init`, `core/src/supervisor.rs`).
+2. Every choice goes into a draft. Nothing is saved until **Finish setup**, which sends the draft with
+   `setupDone: true` through `config.set`: the same validator, change list (`claude-ui/src/shared/config-diff.ts`)
+   and native confirmation as Settings. Then the services that start with the app start, a running one whose launch
+   settings changed restarts, and a first chat opens with the chosen model.
+3. **Import** (`setup.importPreview`): the shell reads NEXUS Studio's `studio-settings.json` or the other variant's
+   `claude-desktop.json` from a fixed path it builds itself, maps them with `claude-ui/src/shared/studio-import.ts`
+   (Rust: `core/src/studio_import.rs`), and returns the settings they would give plus every key that is left out and
+   why. Security-relevant Studio keys (`allowWriteTools`, `fsRoot`, `mockTools`) are never imported. Studio's
+   engine state file is offered separately ("Keep using your existing engine state", off by default) and only after
+   the file checks in section 3.
+4. **Find NEXUS** (`setup.find`, `setup.checkProgram`): the shell lists `nexus-proxy` and `nexus-runtime` in the
+   bundled `bin/` folder (packaged builds), the `target/release` folder of a checkout the person names, and the
+   absolute entries of `PATH`. "Check and use" runs `<path> --version` only after a native confirmation that names
+   the exact path, and keeps the path only when the answer names that program.
+5. **Ollama and Models** (`setup.ollama`, `models.pull`): the shell asks the person's Ollama on the saved loopback
+   port; the wizard picks a default model and offers to pull `llama3.2:1b` through the usual confirmed download.
+6. **Skip setup** (first run) saves only `setupDone: true` and then starts what starts with the app. The wizard can
+   be opened again from Home and Settings › Advanced ("Run setup again"); **Close setup** there saves nothing and asks
+   first when something was changed.
 
 ## 3. How it is secure
 
@@ -157,6 +194,13 @@ still bounded and cleaned. Other local users must not read the app's data.
 | Logs and diagnostics redacted (tokens, keys, emails, home folder names, private addresses), terminal escapes removed, bounded | `service-logs.ts`, `diagnostics.ts`, `claude-ui/src/shared/redact.ts` | CWE-532, CWE-117, CWE-150, NIST AU-9 |
 | MCP gateway bundle (both shells): only gateway source and packages installed at the versions the root `package-lock.json` records (whose integrity hashes `npm ci` checked), compiled only by the locked esbuild (`ESBUILD_BINARY_PATH` refused), only `node:` built-ins left external, no source maps; the bundled packages, their licences and integrity hashes ship beside it | `scripts/build-gateway-bundle.mjs`, `claude-electron/scripts/build.mjs` | SLSA build integrity, NIST SI-7, SP 800-161, CWE-114, CWE-1357 |
 | The gateway's PID is recorded only once its utility process exists, and a gateway that ended during that wait stays a crash (with its restart) instead of showing as Starting | `supervisor.ts`, `electron-adapters.ts`, `spawn.ts` | CWE-283, NIST SI-17 |
+| First run (both shells): no service starts by itself before the setup wizard is finished or skipped, because a fresh install's settings can name a program on `PATH` the person has not seen | `supervisor.ts` `init`, `core/src/supervisor.rs` | CWE-427, CWE-829 |
+| First run: `--version` of a found program runs only after a native confirmation naming the exact path (a copy bundled inside a packaged release build excepted), without a shell, with only `PATH` (and `SystemRoot` on Windows) in its environment, killed with SIGKILL after 3 s, at most 4 KiB of output, and its answer must name the program | `bridge.ts` `setup.checkProgram`, `spawn.ts` `versionOutput`, `claude-ui/src/shared/setup.ts` | CWE-78, CWE-200, CWE-345, CWE-400, CWE-829 |
+| First run: program search skips relative, empty, network-share and repeated `PATH` entries and says how many | `claude-ui/src/shared/setup.ts` `searchPathEntries` | CWE-427 |
+| Import: fixed source paths built by the shell, size caps, read once and never written back; an allow-list of mapped keys with ranges, security-relevant Studio keys never imported | `setup.ts` `importPreview`, `claude-ui/src/shared/studio-import.ts` | CWE-20, CWE-22, CWE-73, NIST CM-6 |
+| Engine state file (`engineStatePath`): checked when offered, before the save dialog and before every proxy start: a SQLite file (header checked), not a symbolic link, opened without following links and compared with what was checked; on Linux and macOS owned by the person and not writable by others, in a folder others cannot change; on Windows inside the person's own user folder. Choosing one asks first | `setup.ts` `engineStateProblem`, `config-store.ts`, `supervisor.ts`, `claude-ui/src/shared/config-diff.ts` | CWE-59, CWE-367, CWE-73, CWE-732, NIST CM-5 |
+| `pids.json` is written one save at a time, each with the newest records, and a stop or quit returns only after it is up to date; a process whose exit never came keeps its record, so the next launch's orphan check can take it over | `supervisor.ts` `writePids`, `pidWritesDone`; `core/src/supervisor.rs` | CWE-362, CWE-459 |
+| Private defaults: catalog search and update checks start off | `claude-ui/src/shared/config.ts` `defaultConfig` | CWE-359, CISA Secure by Design |
 
 The Tauri shell keeps the same threat model and the same bridge rules (ported and parity-tested). Its own controls:
 
@@ -198,10 +242,14 @@ npm start                                  # uses <app data>/dev.nexusengine.cla
 npx electron . --nexus-data-dir="$HOME/nexus-desktop-test"
 ```
 
-On first start the app writes `claude-desktop.json` with defaults: the proxy starts automatically in mock-upstream
-mode (no model needed), the runtime and gateway are off. Switch `mockUpstream` off in Settings › Services once
-Ollama runs. To use MCP tools, add a server and allow its tools in Tools › Toolkits, then turn the gateway on in
-Settings › Services › MCP Gateway. Unpackaged builds look for `nexus-proxy` and `nexus-runtime` in `target/release/` first, then `PATH`.
+On first start the setup wizard opens and nothing starts until it is finished or skipped. It offers NEXUS Studio's
+settings when `~/.nexus-studio/studio-settings.json` exists, finds `nexus-proxy` and `nexus-runtime`, connects
+Ollama (or demo replies, `mockUpstream`), picks a default model and sets the privacy switches; Finish saves it all
+and starts the proxy. Skipping keeps the defaults: the proxy starts in mock-upstream mode (no model needed), the
+runtime and gateway are off, nothing is sent off the computer. "Run setup again" on Home or in Settings › Advanced
+opens the wizard later. To use MCP tools, add a server and allow its tools in Tools › Toolkits, then turn the gateway
+on in Settings › Services › MCP Gateway. Unpackaged builds look for `nexus-proxy` and `nexus-runtime` in
+`target/release/` first, then `PATH`.
 
 Development: `cd claude-ui && npm run dev` runs the interface in a browser with the demo bridge (a "Demo data"
 banner shows). `NEXUS_DESKTOP_DEV=1 npm start` enables reload and DevTools in an unpackaged build only.
@@ -317,7 +365,18 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 - Tauri shell dependencies: glib 0.18.5 has an advisory for a function nothing in the build calls, and five crates
   carry unmaintained notices; both are accepted until Tauri moves to newer GTK bindings (security log).
 - Both shells share the settings format but keep separate data folders (`dev.nexusengine.claude-electron`,
-  `dev.nexusengine.claude-rust`), so they never write the same files.
+  `dev.nexusengine.claude-rust`), so they never write the same files. The setup wizard can import one from the other.
+- First-run setup: settings files written before 2026-11-23 have no `setupDone`, so the wizard opens once (and nothing
+  starts by itself until it is finished or skipped). The import reads only Studio's default settings file
+  (`~/.nexus-studio/studio-settings.json`); a Studio that kept its settings elsewhere is not found. On Windows the
+  engine state file must lie inside the person's user folder, because its access list cannot be judged reliably.
+  The wizard has been driven end to end in both shells on Linux only (skip path); its other steps are covered by the
+  browser smoke test with the demo bridge and by unit tests.
+- First-run checks, two accepted differences between the shells (security log): the Tauri shell's `--version` check
+  discards standard error, while the Electron shell also counts it toward the 4 KiB limit, so a program that writes
+  more than 4 KiB there is refused only by Electron; and on Windows the Tauri shell confirms that the opened engine
+  state file is the checked one by its creation time and size, because stable Rust does not expose the file index
+  that Node.js compares.
 
 ## 7. Troubleshooting
 
@@ -336,6 +395,11 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 | MCP Gateway: "This build does not include the MCP gateway." | `gateway/gateway.js` is missing: the Electron app was built with `--no-gateway`, or the bundle was not built beside the Tauri binary | `npm run build` in `claude-electron/`, or `node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway` |
 | Tauri shell: "The MCP gateway needs Node.js 22.13 or newer (found …)" or "… and node was not found" | The `node` the app found is too old, or its version could not be read, or there is none | Install Node.js 22.13 or newer, or enter the full path of a newer `node` in Settings › Services › MCP Gateway › Node.js program |
 | MCP Gateway: "Add at least one MCP server …" | The gateway was turned on without a server or an allowed tool | Add a server and allow at least one of its tools in Tools › Toolkits |
+| A service log says "Not started automatically: the first-run setup is not finished yet." | The setup wizard was neither finished nor skipped (`setupDone` is `false`) | Finish or skip the setup; or start the service by hand on Home |
+| Setup: "You said no, so nothing was run." | The confirmation for running `<path> --version` was declined | Choose "Check and use" again and allow it, or pick another copy |
+| Setup: "That program did not answer within 3 seconds." or "… printed far more than a version …" | The path is not a NEXUS program, or it hangs | Pick the copy built from this repository (`cargo build --release -p nexus-proxy`) |
+| Engine state: "The file belongs to another user.", "Other users can change the file …" or "… is a symbolic link …" | The engine state file fails the ownership, permission or link check | `chmod go-w` the file and its folder, use the file itself rather than a link, or keep the app's own file |
+| Engine state: "The file is outside your user folder." (Windows) | The chosen file is not under the account's own profile folder | Move it into your user folder, or keep the app's own file |
 | `build: the MCP gateway bundle could not be built` | The repository root's packages are missing or not the locked ones | `npm ci --ignore-scripts` in the repository root, then build again ([details](../commands/build-gateway-bundle.md#troubleshooting)) |
 
 ## 8. Test evidence

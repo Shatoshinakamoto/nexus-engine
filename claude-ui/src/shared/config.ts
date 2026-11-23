@@ -16,6 +16,7 @@
  */
 
 import type { DesktopConfig, McpServerConfig, ProxyTuning, ThemePref, ToolRisk } from "../bridge/types";
+import { isHiddenOrControl } from "./setup";
 
 export const CONFIG_VERSION = 1 as const;
 /** Largest accepted config document (bytes of JSON). */
@@ -33,10 +34,13 @@ export function defaultConfig(): DesktopConfig {
       ollama: { port: 11434 },
     },
     mockUpstream: true,
+    engineStatePath: null,
+    setupDone: false,
     modelRoots: [],
     appearance: { theme: "system", density: "comfortable", reduceMotion: false },
     chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
-    privacy: { allowCatalogSearch: true, allowUpdateChecks: false },
+    // Both internet switches start off: the private choice is the default (plan section 5.5, CISA Secure by Design).
+    privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
     shortcuts: { quickAsk: null },
     mcp: { servers: [], allowedTools: [], toolPolicies: {} },
     tuning: {},
@@ -120,6 +124,40 @@ function modelRoots(v: unknown): string[] {
     seen.add(p);
   }
   return [...seen];
+}
+
+/** File name endings accepted for an engine state file (SQLite databases). */
+export const ENGINE_STATE_EXTENSIONS = [".db", ".sqlite", ".sqlite3"] as const;
+
+/**
+ * The proxy's engine state file when the person keeps the one NEXUS Studio used (plan section 5.6), or null for
+ * the app's own `<data folder>/services/nexus_state.db`. An empty value means null.
+ * SECURITY: an absolute path to a SQLite file name, without `..` and without control, bidirectional or zero-width
+ * characters (CWE-22, CWE-73 external control of file name, CWE-451). The shells also check, before every proxy
+ * start, that it is a SQLite database of the person's that other users cannot change (plan section 5.6).
+ */
+function engineStatePath(v: unknown): string | null {
+  if (v === undefined || v === null || v === "") return null;
+  if (typeof v !== "string" || v.length > 1024) fail("engineStatePath", "must be text up to 1024 characters");
+  for (const ch of v) if (isHiddenOrControl(ch.codePointAt(0) ?? 0)) fail("engineStatePath", "must not contain control or invisible characters");
+  if (!/^(?:\/|[A-Za-z]:[\\/])/.test(v) || /(^|[\\/])\.\.([\\/]|$)/.test(v)) fail("engineStatePath", "must be an absolute file path");
+  // ASCII-only lower case, so no other script's letter can stand in for one of the endings.
+  const lower = v.replace(/[A-Z]+/g, (m) => m.toLowerCase());
+  if (!ENGINE_STATE_EXTENSIONS.some((ext) => lower.endsWith(ext))) fail("engineStatePath", "must end in .db, .sqlite or .sqlite3");
+  return v;
+}
+
+/**
+ * Checks an engine state path without throwing: for Studio's `dbPath` and the Settings field.
+ * @returns the cleaned value (null for empty), or the reason it is refused.
+ */
+export function checkEngineStatePath(v: unknown): { ok: true; path: string | null } | { ok: false; error: string } {
+  try {
+    return { ok: true, path: engineStatePath(v) };
+  } catch (error) {
+    if (error instanceof ConfigError) return { ok: false, error: error.message };
+    throw error;
+  }
 }
 
 /** Accelerator syntax accepted for the optional global shortcut (e.g. "CommandOrControl+Shift+Space"). */
@@ -328,6 +366,8 @@ export function validateConfig(input: unknown): ValidateResult {
       version: CONFIG_VERSION,
       services,
       mockUpstream: bool(input.mockUpstream, "mockUpstream", d.mockUpstream),
+      engineStatePath: engineStatePath(input.engineStatePath),
+      setupDone: bool(input.setupDone, "setupDone", d.setupDone),
       modelRoots: modelRoots(input.modelRoots),
       appearance: {
         theme: oneOf<ThemePref>(a.theme, "appearance.theme", d.appearance.theme, ["system", "light", "dark"]),

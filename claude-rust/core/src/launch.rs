@@ -204,13 +204,20 @@ pub fn build_launch_plan(
     let cwd = paths.data_dir.clone();
     match service {
         ServiceKind::Proxy => {
+            // The engine state file is the app's own unless the person chose to keep NEXUS Studio's (plan section
+            // 5.6); the shell checks a chosen file before every start (it must be a SQLite database of the
+            // person's).
+            let db_path = config
+                .engine_state_path
+                .clone()
+                .unwrap_or_else(|| join(paths, &["services", "nexus_state.db"]));
             let mut args: Vec<String> = vec![
                 "--host".into(),
                 "127.0.0.1".into(),
                 "--port".into(),
                 port.to_string(),
                 "--db-path".into(),
-                join(paths, &["services", "nexus_state.db"]),
+                db_path,
                 "--ollama-url".into(),
                 format!("http://127.0.0.1:{}", config.services.ollama_port),
             ];

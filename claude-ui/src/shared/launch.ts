@@ -140,7 +140,10 @@ export function buildLaunchPlan(
   const healthUrl = `http://127.0.0.1:${port}/health`;
 
   if (service === "proxy") {
-    const args = ["--host", "127.0.0.1", "--port", String(port), "--db-path", join(paths, "services", "nexus_state.db"), "--ollama-url", `http://127.0.0.1:${config.services.ollama.port}`];
+    // The engine state file is the app's own unless the person chose to keep NEXUS Studio's (plan section 5.6); the
+    // shell checks a chosen file before every start (it must be a SQLite database of the person's).
+    const dbPath = config.engineStatePath ?? join(paths, "services", "nexus_state.db");
+    const args = ["--host", "127.0.0.1", "--port", String(port), "--db-path", dbPath, "--ollama-url", `http://127.0.0.1:${config.services.ollama.port}`];
     if (config.mockUpstream) args.push("--mock-ollama");
     args.push(...svc.args);
     const env: LaunchEnv[] = [];

@@ -77,6 +77,8 @@ export interface AppState {
   vaultAvailable: boolean;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
   routeQuery: string | null;
+  /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
+  setupOpen: boolean;
 }
 
 const MAX_LOGS = 4000;
@@ -106,6 +108,7 @@ let state: AppState = {
   sidebarCollapsed: typeof window === "undefined" ? false : readCollapsed(),
   vaultAvailable: true,
   routeQuery: null,
+  setupOpen: false,
 };
 
 const listeners = new Set<() => void>();
@@ -149,6 +152,11 @@ export function dismissToast(id: number): void {
 
 export function navigate(view: ViewId): void {
   setState({ view, paletteOpen: false });
+}
+
+/** Shows the first-run wizard again (it saves nothing until its last step). */
+export function openSetup(): void {
+  setState({ setupOpen: true, paletteOpen: false, shortcutsOpen: false });
 }
 
 export function setSidebarCollapsed(collapsed: boolean): void {

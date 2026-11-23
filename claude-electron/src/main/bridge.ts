@@ -20,9 +20,13 @@
  *    writes while "Keep chat history" is off, so the privacy switch holds even if the renderer ignores it.
  *  - External links: https on the allow-listed hosts only, 5 per minute, logged without query strings (CWE-601,
  *    CWE-532).
- * Dependencies: claude-ui shared modules (endpoints, config, config-diff, links, stream, audit); ./approvals,
- *               ./describe, ./http, ./models, ./catalog-search and the stores, all injected so tests can run
- *               without Electron.
+ *  - First-run wizard (plan section 5.5): a program is run with `--version` only when its path passes the shared
+ *    checks, is a regular executable file, and the person allowed that exact path in a native dialog (the copy
+ *    bundled with the app excepted); failures after the check are audited. An engine state file is checked on disk
+ *    before the settings dialog, so nobody is asked about a file the proxy would refuse (CWE-73, CWE-427, CWE-862).
+ * Dependencies: claude-ui shared modules (endpoints, config, config-diff, links, stream, audit, setup); ./approvals,
+ *               ./describe, ./http, ./models, ./catalog-search, ./setup and the stores, all injected so tests can
+ *               run without Electron.
  */
 
 import type { BridgeMethod } from "../../../claude-ui/src/bridge/methods.ts";
@@ -34,15 +38,17 @@ import { configChanges } from "../../../claude-ui/src/shared/config-diff.ts";
 import { PROXY_ENDPOINTS, resolveEndpoint, RUNTIME_ENDPOINTS, type EndpointCall } from "../../../claude-ui/src/shared/endpoints.ts";
 import { isAllowedExternal } from "../../../claude-ui/src/shared/links.ts";
 import { redact } from "../../../claude-ui/src/shared/redact.ts";
+import { checkProgramPath, joinPath, parseVersionOutput, programFileName, type SetupService } from "../../../claude-ui/src/shared/setup.ts";
 import { filterNexusHeaders } from "../../../claude-ui/src/shared/stream.ts";
 import type { ApprovalRequest, Decision } from "./approvals.ts";
 import { nodeSha256Hex } from "./audit-log.ts";
 import { searchCatalog, type Fetcher } from "./catalog-search.ts";
-import { describeConfigSave, describeImport, describeProxy, describePull, describeReset, describeRuntime, describeSecretRemove } from "./describe.ts";
+import { describeCheckProgram, describeConfigSave, describeImport, describeProxy, describePull, describeReset, describeRuntime, describeSecretRemove } from "./describe.ts";
 import { BridgeError, cleanText, fail, INTERNAL_MESSAGE, toBridgeError } from "./errors.ts";
 import { encodeBody, replyData, replyError, request as httpRequest, type HttpReply, type HttpRequest } from "./http.ts";
 import { CALL_TIMEOUT_MS, LONG_CALL_TIMEOUT_MS, MAX_AUDIT_LIST, MAX_BODY_BYTES, MAX_LOG_LINES, OPEN_EXTERNAL_PER_MINUTE, SECRET_NAME } from "./limits.ts";
 import { Pulls, scanModels } from "./models.ts";
+import type { SetupHost } from "./setup.ts";
 
 const NO_DIGEST = "0".repeat(64);
 /** Proxy/runtime actions that may run longer than the normal 30 s (tool and workflow runs, model file checks). */
@@ -87,6 +93,8 @@ export interface BridgeDeps {
   openExternal: (url: string) => Promise<void>;
   /** Writes the redacted support bundle and returns its path. */
   writeDiagnostics: () => Promise<string>;
+  /** The first-run wizard's disk and network helpers (./setup createSetupHost). */
+  setup: SetupHost;
   /** HTTP client for the local services (./http request); replaced by a fake in tests. */
   http?: (req: HttpRequest) => Promise<HttpReply>;
   /** Folder home for `~/` in model roots (tests). */
@@ -215,6 +223,12 @@ export function createHandlers(deps: BridgeDeps): Record<BridgeMethod, Handler> 
       const sensitive = changes.some((c) => c.sensitive);
       // Nothing to change: no dialog and no write (an import of the current settings, a reset of defaults).
       if (changes.length === 0) return { ok: true as const, config: prev };
+      // SECURITY: a new engine state file is checked on disk before the dialog, so the person is never asked about a
+      // file the proxy start would refuse (owner, permissions, SQLite header; CWE-73, CWE-732).
+      if (next.engineStatePath !== null && next.engineStatePath !== prev.engineStatePath) {
+        const problem = await deps.setup.engineStateProblem(next.engineStatePath);
+        if (problem !== null) return { ok: false as const, error: `That engine state file cannot be used. ${problem}`, code: "E_BAD_REQUEST" as const };
+      }
       let approval: ApprovalRequest | null = null;
       if (action === "config.reset") approval = describeReset();
       else if (sensitive) approval = describeConfigSave(prev, next, changes, action);
@@ -386,6 +400,59 @@ export function createHandlers(deps: BridgeDeps): Record<BridgeMethod, Handler> 
         return failure(error);
       }
     },
+
+    "setup.find": async (payload) => {
+      try {
+        return await deps.setup.find(obj(payload).checkout);
+      } catch (error) {
+        deps.logError?.("setup.find", error);
+        return failure(error);
+      }
+    },
+    "setup.checkProgram": async (payload) => {
+      const p = obj(payload);
+      if (p.service !== "proxy" && p.service !== "runtime") return { ok: false, error: "Only nexus-proxy and nexus-runtime can be checked here.", code: "E_BAD_REQUEST" };
+      const service: SetupService = p.service;
+      const windows = deps.setup.windows;
+      // SECURITY: absolute, plain, named exactly like the program, no network folder (CWE-73, CWE-427).
+      const checked = checkProgramPath(p.path, service, windows);
+      if (!checked.ok) return { ok: false, error: checked.error, code: "E_BAD_REQUEST" };
+      const path = checked.path;
+      if (!(await deps.setup.isProgramFile(path))) return { ok: false, error: "No program file was found at that path, or it cannot be run.", code: "E_UNAVAILABLE" };
+      // The copy bundled with the app ships inside it (signed with it in release builds), so it needs no dialog.
+      const bundledPath = deps.setup.bundledDir === null ? null : joinPath(deps.setup.bundledDir, programFileName(service, windows), windows);
+      const bundled = bundledPath !== null && (windows ? bundledPath.toLowerCase() === path.toLowerCase() : bundledPath === path);
+      let digest = NO_DIGEST;
+      if (!bundled) {
+        // SECURITY: nothing runs without an "allowed" decision bound to this exact path (CWE-862, CWE-829).
+        const answer = await deps.approvals.request(describeCheckProgram(service, path));
+        digest = answer.digest;
+        if (answer.decision !== "allowed") return declined(answer.decision, "Nothing was run.");
+      } else {
+        digest = await requestDigest("setup.checkProgram", { service, path }, nodeSha256Hex);
+      }
+      const target = path.slice(0, 200);
+      const failed = async (message: string) => {
+        await audit({ action: "setup.checkProgram", target, decision: "failed", detail: `${bundled ? "Bundled program" : "Allowed"}, but the check failed: ${message}`.slice(0, 300), digest });
+        return { ok: false as const, error: message };
+      };
+      const run = await deps.setup.runVersion(path);
+      if (!run.ok) return failed(run.error);
+      // SECURITY: the answer must name the expected program (CWE-345); it is shown only after this check.
+      const parsed = parseVersionOutput(run.stdout, service);
+      if (!parsed.ok) return failed(parsed.error);
+      if (bundled) await audit({ action: "setup.checkProgram", target, decision: "auto", detail: `Checked the copy bundled with the app: version ${parsed.version}`, digest });
+      return { ok: true, version: parsed.version };
+    },
+    "setup.importPreview": async (payload) => {
+      try {
+        return await deps.setup.importPreview(obj(payload).source, deps.config.get());
+      } catch (error) {
+        deps.logError?.("setup.importPreview", error);
+        return failure(error);
+      }
+    },
+    "setup.ollama": async () => deps.setup.ollama(deps.config.get().services.ollama.port),
   };
   return handlers;
 }

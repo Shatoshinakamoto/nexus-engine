@@ -3,8 +3,10 @@
  * File: claude-ui/tests/ui-smoke.mjs
  * Purpose: End-to-end smoke test of the built shared UI in a real Chromium, against the demo bridge: opens every
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
- *          settings draft), and fails on console errors, page errors, Content-Security-Policy violations or
- *          serious/critical axe-core accessibility findings (WCAG 2.2 A/AA rule tags).
+ *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
+ *          wizard opened again without saving), and fails on console errors, page errors,
+ *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
+ *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
  *          --out <dir>  where to write report.json (and screenshots with --shots); default: a new temp folder.
  *          --shots      also save one screenshot per view and theme.
@@ -81,9 +83,15 @@ async function openView(page, name) {
   await page.getByRole("heading", { level: 1, name, exact: true }).waitFor({ timeout: 5000 });
 }
 
-async function run(theme) {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1, colorScheme: theme });
+/** Resolves true once the locator is visible, false after `timeout` ms. */
+const shows = (locator, timeout = 4000) => locator.waitFor({ timeout }).then(() => true, () => false);
+
+/**
+ * Opens a page in its own browser context that records console errors, page errors and CSP violations.
+ * Each context starts with fresh demo data, so flows do not depend on each other.
+ */
+async function newPage(browser, theme, viewport = { width: 1280, height: 860 }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: theme });
   const page = await context.newPage();
   await page.addInitScript(() => {
     window.__csp = [];
@@ -91,6 +99,18 @@ async function run(theme) {
   });
   page.on("console", (m) => m.type() === "error" && report.consoleErrors.push(`[${theme}] ${m.text()}`));
   page.on("pageerror", (e) => report.pageErrors.push(`[${theme}] ${e.message}`));
+  return page;
+}
+
+/** Adds the page's recorded CSP violations to the report. */
+async function collectCsp(page, theme) {
+  const csp = await page.evaluate(() => window.__csp);
+  report.cspViolations.push(...csp.map((c) => `[${theme}] ${c}`));
+}
+
+async function run(theme) {
+  const browser = await chromium.launch();
+  const page = await newPage(browser, theme);
 
   await page.goto(URL_BASE);
   await page.getByText("Demo data").first().waitFor();
@@ -155,15 +175,150 @@ async function run(theme) {
   await axe(page, `[${theme}] Settings with draft`);
   await page.getByRole("button", { name: "Discard" }).click();
 
-  const csp = await page.evaluate(() => window.__csp);
-  report.cspViolations.push(...csp.map((c) => `[${theme}] ${c}`));
+  await collectCsp(page, theme);
   await browser.close();
+}
+
+/**
+ * The first-run setup wizard (plan section 5.5), as a fresh install shows it (`?first-run` in the demo):
+ * every step with axe, the NEXUS Studio import with the engine-state opt-in, choosing a program, the model
+ * download, the private defaults, and Finish landing in a new chat with the proxy started.
+ */
+async function setupFinish(browser, theme) {
+  const page = await newPage(browser, theme);
+  const name = (s) => `[${theme}] Setup › ${s}`;
+  /** Waits for a step's heading, checks it holds the focus (WCAG 2.4.3), then waits for `ready` and runs axe. */
+  const step = async (heading, label, ready) => {
+    const shown = await shows(page.getByRole("heading", { level: 2, name: heading, exact: true }), 5000);
+    const focused = shown && (await page.evaluate((h) => document.activeElement?.tagName === "H2" && document.activeElement.textContent === h, heading));
+    check(`${name(label)} shows, with focus on its heading`, focused);
+    if (ready) check(`${name(label)} is ready`, await shows(ready, 5000));
+    await page.waitForTimeout(250);
+    if (shots) await page.screenshot({ path: join(out, `${theme}-setup-${label.toLowerCase().replace(/\s+/g, "-")}.png`), fullPage: true });
+    await axe(page, name(label));
+  };
+  const next = () => page.getByRole("button", { name: "Next", exact: true }).click();
+
+  await page.goto(`${URL_BASE}?first-run`);
+  await step("Welcome to NEXUS Desktop", "Welcome");
+  await page.getByRole("button", { name: "Get started" }).click();
+
+  await step("Bring your settings over", "Import");
+  await page.getByRole("button", { name: /NEXUS Studio/ }).click();
+  check(`${name("Import")} previews the Studio settings`, await shows(page.getByText("What would come over")));
+  const engine = page.getByRole("switch", { name: "Keep using your existing engine state" });
+  check(`${name("Import")}: the engine state is not kept unless asked`, (await engine.getAttribute("aria-checked")) === "false");
+  await engine.click();
+  check(`${name("Import")}: the engine-state switch turns on`, (await engine.getAttribute("aria-checked")) === "true");
+  await axe(page, name("Import preview"));
+  await page.getByRole("button", { name: "Use these settings" }).click();
+
+  await step("Find the NEXUS programs", "Find NEXUS");
+  await page.getByRole("button", { name: "Check and use" }).first().click();
+  check(`${name("Find NEXUS")}: a checked program is chosen`, await shows(page.getByText("Chosen").first()));
+  await next();
+
+  await step("Connect Ollama", "Ollama", page.getByText(/is running on port/));
+  await next();
+
+  await step("Choose a model", "Models", page.getByRole("button", { name: /Download llama3\.2:1b/ }));
+  await page.getByRole("button", { name: /Download llama3\.2:1b/ }).click();
+  check(`${name("Models")}: the download finishes`, await shows(page.getByText("Downloaded."), 10000));
+  const pulled = page.getByRole("radio", { name: /^llama3\.2:1b/ });
+  check(`${name("Models")}: the downloaded model becomes the default`, await pulled.isChecked().catch(() => false));
+  await axe(page, name("Models after the download"));
+  await next();
+
+  await step("Decide what may leave this computer", "Privacy");
+  for (const sw of ["Search model catalogs", "Check for updates"]) {
+    check(`${name("Privacy")}: "${sw}" starts off`, (await page.getByRole("switch", { name: sw }).getAttribute("aria-checked")) === "false");
+  }
+  await next();
+
+  await step("Check and finish", "Done");
+  check(`${name("Done")} marks the program and the engine state as asking first`, (await page.getByText("Asks you").count()) >= 2 && (await shows(page.getByText(/^Engine state file:/))));
+  // Nothing started by itself before setup (plan section 5.5), so finishing is what starts the proxy.
+  check(`${name("Done")} says the proxy starts when setup finishes`, await shows(page.getByText("NEXUS Proxy starts.")));
+  await page.getByRole("button", { name: "Finish setup" }).click();
+  check(`[${theme}] Setup › Finish opens a chat`, await shows(page.getByRole("heading", { level: 1, name: "Chat", exact: true }), 6000));
+  check(`[${theme}] Setup › Finish confirms`, await shows(page.getByText("Setup finished")));
+  check(`[${theme}] Setup › Finish uses the downloaded model`, (await page.getByLabel("Model", { exact: true }).inputValue().catch(() => "")) === "llama3.2:1b");
+  check(`[${theme}] Setup › Finish starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  await axe(page, `[${theme}] Chat after setup`);
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+/**
+ * Skipping the first-run setup, at a narrow window: the wizard must fit without sideways scrolling, the
+ * Skip dialog passes axe, and skipping saves only "setup done" and then starts what starts with the app.
+ */
+async function setupSkip(browser, theme) {
+  const page = await newPage(browser, theme, { width: 560, height: 860 });
+  await page.goto(`${URL_BASE}?first-run`);
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: /NEXUS Studio/ }).click();
+  // The preview's rows (long setting names and paths) are the widest content, so wait until they are in.
+  check(`[${theme}] Setup at 560px shows the Studio preview`, await shows(page.getByText(/^Comes over/)));
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(`[${theme}] Setup fits a 560px window without sideways scrolling`, overflow <= 0, `${overflow}px wider`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-setup-narrow.png`), fullPage: true });
+  await axe(page, `[${theme}] Setup at 560px`);
+  await page.getByRole("button", { name: "Skip setup" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Skip setup?" });
+  check(`[${theme}] Setup › Skip asks first`, await shows(dialog));
+  await page.waitForTimeout(300); // the dialog fades in; axe would measure contrast mid-fade
+  await axe(page, `[${theme}] Setup › Skip dialog`);
+  await dialog.getByRole("button", { name: "Skip setup" }).click();
+  await page.setViewportSize({ width: 1280, height: 860 });
+  check(`[${theme}] Setup › Skip lands on Home`, await shows(page.getByRole("heading", { level: 1, name: "Home", exact: true }), 6000));
+  check(`[${theme}] Setup › Skip keeps the default density (nothing imported)`, (await page.evaluate(() => document.documentElement.dataset.density)) === "comfortable");
+  check(`[${theme}] Setup › Skip then starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+/** Setup opened again from Home: changes made there are dropped when it is closed without saving. */
+async function setupAgain(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(URL_BASE);
+  await page.getByRole("heading", { level: 1, name: "Home", exact: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Run setup again" }).click();
+  check(`[${theme}] Setup again opens from Home`, await shows(page.getByText("You are running setup again.")));
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: /NEXUS Studio/ }).click();
+  await shows(page.getByText("What would come over"));
+  await page.getByRole("button", { name: "Use these settings" }).click();
+  await shows(page.getByRole("heading", { level: 2, name: "Find the NEXUS programs" }));
+  await page.getByRole("button", { name: "Close setup" }).click();
+  const dialog = page.getByRole("dialog", { name: "Close setup without saving?" });
+  check(`[${theme}] Setup again › Close asks first when something changed`, await shows(dialog));
+  await page.waitForTimeout(300); // the dialog fades in; axe would measure contrast mid-fade
+  await axe(page, `[${theme}] Setup again › Close dialog`);
+  await dialog.getByRole("button", { name: "Close without saving" }).click();
+  check(`[${theme}] Setup again › Close returns to Home`, await shows(page.getByRole("heading", { level: 1, name: "Home", exact: true }), 5000));
+  check(`[${theme}] Setup again › Close saves nothing`, (await page.evaluate(() => document.documentElement.dataset.density)) === "comfortable");
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+async function setupFlows(theme) {
+  const browser = await chromium.launch();
+  try {
+    await setupFinish(browser, theme);
+    await setupSkip(browser, theme);
+    await setupAgain(browser, theme);
+  } finally {
+    await browser.close();
+  }
 }
 
 const preview = await startPreview();
 try {
   await run("light");
   await run("dark");
+  await setupFlows("light");
+  await setupFlows("dark");
 } catch (e) {
   check("smoke run completed", false, e instanceof Error ? e.message.split("\n")[0] : String(e));
 } finally {

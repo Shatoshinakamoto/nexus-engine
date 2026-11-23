@@ -21,6 +21,8 @@
  *  - umask 077 on Linux and macOS, so every file the app or a service creates is owner-only (CWE-276).
  *  - Children are stopped on quit (SIGTERM, then SIGKILL after 5 s) and recorded for the orphan check.
  *  - Fuses (RunAsNode off, NODE_OPTIONS off, inspect flags off, asar integrity on) are set at package time (PR 5).
+ *  - The first-run wizard's helpers (./setup) get fixed paths from here (Studio's settings, the other variant's
+ *    settings, the bundled bin folder), never from the renderer; the proxy start checks a chosen engine state file.
  * Dependencies: electron 45.4.1; the modules in this folder; claude-ui shared code bundled by esbuild.
  */
 
@@ -42,9 +44,10 @@ import { probeHealth, request } from "./http.ts";
 import { IpcDispatcher } from "./ipc.ts";
 import { SecretStore } from "./keychain.ts";
 import { Pulls } from "./models.ts";
-import { BUNDLE_ID, ensureLayout, layout, PRODUCT_NAME, type DataLayout } from "./paths.ts";
+import { BUNDLE_ID, ensureLayout, layout, OTHER_APP_NAME, OTHER_BUNDLE_ID, PRODUCT_NAME, type DataLayout } from "./paths.ts";
 import { LogFiles } from "./service-logs.ts";
-import { adoptedHandle, nodeSpawner, portInUse, procIdentity, programVersion, resolveProgram } from "./spawn.ts";
+import { createSetupHost, importPaths } from "./setup.ts";
+import { adoptedHandle, nodeSpawner, portInUse, procIdentity, programVersion, resolveProgram, versionOutput } from "./spawn.ts";
 import { Supervisor } from "./supervisor.ts";
 import { APP_ENTRY, APP_SCHEME, isAppUrl, rendererRequestAllowed, resolveUiFile, safeDownloadName, securityHeaders, shellRequestAllowed } from "./ui-files.ts";
 import { Vault } from "./vault.ts";
@@ -124,6 +127,23 @@ async function main(): Promise<void> {
   const logFiles = new LogFiles(l.logsDir);
   await logFiles.prune();
 
+  // First-run wizard helpers (plan section 5.5): every path here is fixed by the shell.
+  const home = app.getPath("home");
+  const importFiles = importPaths(process.platform, home, process.env, OTHER_BUNDLE_ID);
+  const setup = createSetupHost(
+    {
+      windows: process.platform === "win32",
+      pathValue: process.env.PATH ?? "",
+      bundledDir: app.isPackaged ? join(process.resourcesPath, "bin") : null,
+      home,
+      studioSettings: importFiles.studioSettings,
+      other: { path: importFiles.other, app: OTHER_APP_NAME },
+      uid: typeof process.getuid === "function" ? process.getuid() : null,
+    },
+    request,
+    versionOutput,
+  );
+
   // Services.
   const extraDirs = app.isPackaged ? [join(process.resourcesPath, "bin")] : [resolve(__dirname, "..", "..", "target", "release")];
   const supervisor = new Supervisor({
@@ -137,6 +157,7 @@ async function main(): Promise<void> {
     resolveProgram: (name) => resolveProgram(name, extraDirs),
     programVersion,
     resolveSecrets: (names) => secrets.resolveMany(names),
+    checkEngineState: (path) => setup.engineStateProblem(path),
     audit: (fields) => audit.append(fields),
     emitStatus: (status) => emit({ type: "service", status }),
     emitLog: (entry) => emit({ type: "log", entry }),
@@ -169,6 +190,7 @@ async function main(): Promise<void> {
     catalogFetcher: electronFetcher,
     openExternal: (url) => shell.openExternal(url, { activate: true }),
     writeDiagnostics: () => diagnostics(l, config, supervisor, audit, cipher),
+    setup,
     logError: logLine,
   });
   const dispatcher = new IpcDispatcher(handlers, windowIds, logLine);

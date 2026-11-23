@@ -7,7 +7,9 @@
  *          key presses, the page's isolation, the CSP, navigation and permission rules, WebKit's page sandbox,
  *          single-instance hand-over, the bundled MCP gateway run with the system Node.js (with the echo MCP server
  *          from claude-ui/tests/support/mcp-echo-server.mjs), owner-only data, and a clean quit by window close
- *          and by SIGTERM.
+ *          and by SIGTERM. A last launch with fresh data, as on a new install, checks that the first-run wizard
+ *          opens, that nothing starts by itself before setup is finished or skipped (plan section 5.5), and that
+ *          skipping it starts the services.
  * Inputs: --app <binary> (default target/debug/claude-rust), --services <folder holding nexus-proxy> (default
  *         <repo>/target/release), --out <folder> (default test-output/tauri-smoke), --driver <WebKitWebDriver>.
  *         The MCP gateway bundle must be in `gateway/` beside the binary, where a build without an installer
@@ -28,8 +30,9 @@
  *    even to the local services or Tauri's Windows IPC origin (CWE-918), blocked navigation, windows and frames
  *    (CWE-601, CWE-1021), denied web permissions (CWE-250), the method allow-list, payload caps and Tauri's
  *    capability (CWE-749, CWE-400), confirmations whose keyboard default is Cancel (CWE-1188, CWE-451),
- *    WebKit's bubblewrap and seccomp sandbox around the page (NIST SC-39), owner-only data files (CWE-276), and
- *    a quit that stops every service the app started.
+ *    WebKit's bubblewrap and seccomp sandbox around the page (NIST SC-39), owner-only data files (CWE-276), a
+ *    quit that stops every service the app started, and no program started before the first-run setup is done
+ *    (CWE-427, CWE-829).
  *  - Privacy: every proxy variable points at a local canary server; the run fails if anything sends a request
  *    to it, if a process of the app holds a socket to a non-loopback address, or if one listens on a
  *    non-loopback address (NIST SC-7, CWE-359).
@@ -310,36 +313,45 @@ if (!existsSync(join(dirname(appBinary), "gateway", "gateway.js"))) {
   console.error(`${join(dirname(appBinary), "gateway", "gateway.js")} is missing: node scripts/build-gateway-bundle.mjs ${join(dirname(appBinary), "gateway")}`);
   process.exit(2);
 }
-writeFileSync(
-  join(data, "claude-desktop.json"),
-  JSON.stringify(
-    {
-      version: 1,
-      services: {
-        proxy: { enabled: true, autoStart: true, binary: "nexus-proxy", port: ports.proxy, args: [] },
-        runtime: { enabled: true, autoStart: false, binary: "nexus-runtime", port: ports.runtime, args: [] },
-        gateway: { enabled: true, autoStart: true, binary: "node", port: ports.gateway, args: [] },
-        ollama: { port: ports.ollama },
+/**
+ * Writes a settings file on the given free ports, with the mock upstream so no model is needed. Catalog search
+ * stays off. `setupDone` says whether the first-run wizard was finished (plan section 5.5).
+ */
+function writeSettings(folder, p, setupDone) {
+  writeFileSync(
+    join(folder, "claude-desktop.json"),
+    JSON.stringify(
+      {
+        version: 1,
+        services: {
+          proxy: { enabled: true, autoStart: true, binary: "nexus-proxy", port: p.proxy, args: [] },
+          runtime: { enabled: true, autoStart: false, binary: "nexus-runtime", port: p.runtime, args: [] },
+          gateway: { enabled: true, autoStart: true, binary: "node", port: p.gateway, args: [] },
+          ollama: { port: p.ollama },
+        },
+        mockUpstream: true,
+        setupDone,
+        modelRoots: [],
+        appearance: { theme: "system", density: "comfortable", reduceMotion: true },
+        chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
+        privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
+        shortcuts: { quickAsk: null },
+        // The echo fixture: the gateway runs it with this test's Node.js and allows its one read-only tool.
+        mcp: {
+          servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
+          allowedTools: ["fixture:echo"],
+          toolPolicies: { "fixture:echo": "readonly" },
+        },
+        tuning: {},
       },
-      mockUpstream: true,
-      modelRoots: [],
-      appearance: { theme: "system", density: "comfortable", reduceMotion: true },
-      chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
-      privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
-      shortcuts: { quickAsk: null },
-      // The echo fixture: the gateway runs it with this test's Node.js and allows its one read-only tool.
-      mcp: {
-        servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
-        allowedTools: ["fixture:echo"],
-        toolPolicies: { "fixture:echo": "readonly" },
-      },
-      tuning: {},
-    },
-    null,
-    2,
-  ),
-  { mode: 0o600 },
-);
+      null,
+      2,
+    ),
+    { mode: 0o600 },
+  );
+}
+// Setup counts as done here, so the services auto-start as they do after the first-run wizard.
+writeSettings(data, ports, true);
 
 // Canary: every proxy variable points here; any request it receives is a privacy failure.
 const canaryHits = [];
@@ -448,19 +460,24 @@ function finish(code) {
 
 /* ------------------------------------------------------------------ WebDriver */
 
-const driverPort = await freePort();
-driver = spawn(driverProgram, [`--port=${driverPort}`, "--host=127.0.0.1"], {
-  // SECURITY: automation is allowed for this run only, through the driver's environment.
-  env: driverEnv,
-  stdio: ["ignore", "pipe", "pipe"],
-});
-driver.stdout.on("data", (c) => driverLog.push(c.toString("utf8")));
-driver.stderr.on("data", (c) => driverLog.push(c.toString("utf8")));
-watchedRoots.add(driver.pid);
+/** Starts WebKitWebDriver on a free loopback port and points the client below at it. */
+async function startDriver() {
+  const driverPort = await freePort();
+  driver = spawn(driverProgram, [`--port=${driverPort}`, "--host=127.0.0.1"], {
+    // SECURITY: automation is allowed for this run only, through the driver's environment.
+    env: driverEnv,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  driver.stdout.on("data", (c) => driverLog.push(c.toString("utf8")));
+  driver.stderr.on("data", (c) => driverLog.push(c.toString("utf8")));
+  watchedRoots.add(driver.pid);
+  wd.base = `http://127.0.0.1:${driverPort}`;
+  wd.id = null;
+}
 
 /** A minimal W3C WebDriver client over fetch. */
 const wd = {
-  base: `http://127.0.0.1:${driverPort}`,
+  base: "",
   id: null,
   async send(method, path, body, timeoutMs = 90_000) {
     const res = await fetch(this.base + path, {
@@ -503,7 +520,8 @@ const wd = {
   },
 };
 
-try {
+/** Starts the app with data folder `folder` in a new WebDriver session (the driver must be up). */
+async function startSession(folder) {
   await waitFor(async () => (await wd.send("GET", "/status", undefined, 2_000).catch(() => null))?.ready, 15_000, "WebKitWebDriver did not start");
   const session = await wd.send(
     "POST",
@@ -511,7 +529,7 @@ try {
     {
       capabilities: {
         alwaysMatch: {
-          "webkitgtk:browserOptions": { binary: launcher, args: [`--nexus-data-dir=${data}`] },
+          "webkitgtk:browserOptions": { binary: launcher, args: [`--nexus-data-dir=${folder}`] },
           timeouts: { script: 60_000, pageLoad: 60_000, implicit: 0 },
         },
       },
@@ -519,6 +537,12 @@ try {
     120_000,
   );
   wd.id = session.sessionId;
+  return session;
+}
+
+try {
+  await startDriver();
+  const session = await startSession(data);
   tools.session = { browserName: session.capabilities?.browserName, browserVersion: session.capabilities?.browserVersion };
 } catch (error) {
   say(`# the app did not start under WebKitWebDriver: ${error?.message ?? error}`);
@@ -554,6 +578,19 @@ const startPending = (method, payload) =>
 const pending = () => wd.exec("return window.__e2ePending;");
 /** Errors, rejections and CSP violations the page reported since the collector was installed. */
 const pageErrors = async () => (await wd.exec("return window.__e2e ? window.__e2e.errors.slice() : null;")) ?? [];
+/** Installs the collector that `pageErrors` reads: errors, rejections, CSP violations and console.error. */
+const collectPageErrors = () =>
+  wd.exec(`
+    if (!window.__e2e) {
+      const errors = [];
+      window.__e2e = { errors };
+      window.addEventListener("error", (e) => errors.push("error: " + (e.message || e.type)));
+      window.addEventListener("unhandledrejection", (e) => errors.push("unhandledrejection: " + String(e.reason)));
+      document.addEventListener("securitypolicyviolation", (e) => errors.push("csp: " + e.effectiveDirective + " " + e.blockedURI));
+      const original = console.error.bind(console);
+      console.error = (...a) => { errors.push("console.error: " + a.map(String).join(" ")); original(...a); };
+    }
+    return true;`);
 
 /* ------------------------------------------------------------------ X11: windows and keys */
 
@@ -600,17 +637,7 @@ await check("the window shows the shared UI from tauri://localhost", async () =>
   expect(/^tauri:\/\/localhost\/?$/.test(url), `unexpected URL ${url}`);
   expect(title === "NEXUS Desktop", `unexpected title ${title}`);
   // Catch errors, rejections and CSP violations from here on.
-  await wd.exec(`
-    if (!window.__e2e) {
-      const errors = [];
-      window.__e2e = { errors };
-      window.addEventListener("error", (e) => errors.push("error: " + (e.message || e.type)));
-      window.addEventListener("unhandledrejection", (e) => errors.push("unhandledrejection: " + String(e.reason)));
-      document.addEventListener("securitypolicyviolation", (e) => errors.push("csp: " + e.effectiveDirective + " " + e.blockedURI));
-      const original = console.error.bind(console);
-      console.error = (...a) => { errors.push("console.error: " + a.map(String).join(" ")); original(...a); };
-    }
-    return true;`);
+  await collectPageErrors();
   const windows = await waitFor(() => {
     const named = visibleWindows().filter((w) => w.name === "NEXUS Desktop");
     return named.length === 1 ? named : null;
@@ -1077,6 +1104,85 @@ await check("SIGTERM quits through the same stop sequence", async () => {
   expect(result.code === 0 && !result.signal, `after SIGTERM the app ended with ${JSON.stringify(result)}: ${termOutput.join("").slice(-500)}`);
   const stops = await expectServicesStopped(pid, 1, gatewayPid);
   return { pid, gatewayPid, exitCode: result.code, quitMs: Date.now() - sentAt, gracefulStops: stops };
+}, 90_000);
+
+/* ------------------------------------------------------------------ checks: a fresh install (plan section 5.5) */
+
+// A last launch under automation, with its own data folder whose settings say setup is not done, as on a new
+// install. Nothing may start by itself before the person finishes or skips the wizard (CWE-427, CWE-829).
+const firstRunData = join(work, "first-run-data");
+mkdirSync(firstRunData, { mode: 0o700 });
+const firstRunPorts = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
+writeSettings(firstRunData, firstRunPorts, false);
+let firstRunProxy = null;
+let firstRunGateway = null;
+
+await check("a fresh install opens the setup wizard and starts nothing by itself", async () => {
+  rmSync(exitFile, { force: true });
+  await startDriver();
+  await startSession(firstRunData);
+  await waitFor(() => wd.exec(`const h = document.querySelector("h2"); return !!h && h.textContent === "Welcome to NEXUS Desktop";`), 60_000, "the setup wizard did not open");
+  await collectPageErrors();
+  // Give a wrongly started service time to show, then look from the bridge, the ports and the log.
+  await sleep(2_000);
+  const list = await call("services.list");
+  const state = (id) => list.value?.find?.((s) => s.id === id)?.state;
+  expect(state("proxy") === "stopped" && state("gateway") === "stopped", `services before setup: ${JSON.stringify(list).slice(0, 600)}`);
+  expect(!(await portOpen(firstRunPorts.proxy)) && !(await portOpen(firstRunPorts.gateway)), "a service port answers before setup is done");
+  const log = await call("services.logs", { id: "proxy" });
+  expect(/Not started automatically: the first-run setup is not finished yet\./.test(JSON.stringify(log.value ?? log.error)), "the proxy log does not say why it did not start");
+  await wd.screenshot("20-first-run.png");
+  return { proxy: state("proxy"), gateway: state("gateway") };
+}, 120_000);
+
+await check("skipping the setup saves only that it is done, then starts the proxy and the gateway", async () => {
+  expect(wd.id, "the fresh-install session did not start");
+  await wd.click(`//header//button[normalize-space(.)="Skip setup"]`);
+  await waitFor(() => wd.exec(`return !!document.querySelector('div[role="dialog"]');`), 10_000, "the Skip setup dialog did not open");
+  await sleep(300); // the dialog rises into place; its button is clicked once it stopped moving
+  await wd.screenshot("21-skip-dialog.png");
+  await wd.click(`//div[@role="dialog"]//button[normalize-space(.)="Skip setup"]`);
+  try {
+    await waitFor(() => wd.exec(`return document.querySelector("header.topbar h1")?.textContent === "Home";`), 15_000, "Home did not open after skipping the setup");
+  } catch (error) {
+    // Keep what the window showed, so a failure can be read without running the test again.
+    await wd.screenshot("21-skip-failed.png").catch(() => null);
+    const text = await wd.exec(`return document.body.innerText.slice(0, 800);`).catch(() => "(unreadable)");
+    throw new Error(`${error.message}; the window shows: ${String(text).replace(/\s+/g, " ")}`);
+  }
+  await waitFor(async () => {
+    const r = await call("services.list");
+    firstRunProxy = r.value?.find?.((s) => s.id === "proxy") ?? null;
+    firstRunGateway = r.value?.find?.((s) => s.id === "gateway") ?? null;
+    return firstRunProxy?.state === "running" && firstRunGateway?.state === "running";
+  }, 45_000, `the services did not start after the setup was skipped: ${JSON.stringify([firstRunProxy, firstRunGateway])}`);
+  expect(firstRunProxy.port === firstRunPorts.proxy && Number.isInteger(firstRunProxy.pid), JSON.stringify(firstRunProxy));
+  const saved = JSON.parse(readFileSync(join(firstRunData, "claude-desktop.json"), "utf8"));
+  expect(saved.setupDone === true, "the settings file does not say the setup is done");
+  expect(saved.mockUpstream === true && saved.services.proxy.port === firstRunPorts.proxy && saved.privacy.allowCatalogSearch === false, "skipping changed other settings");
+  await wd.screenshot("21-after-skip.png");
+  return { proxyPid: firstRunProxy.pid, gatewayPid: firstRunGateway.pid };
+}, 90_000);
+
+await check("closing the window after the setup stops what it started, with no page errors", async () => {
+  const errors = await pageErrors().catch((e) => [`collector unreadable: ${e.message}`]);
+  const windows = await waitFor(() => {
+    const named = visibleWindows().filter((w) => w.name === "NEXUS Desktop");
+    return named.length === 1 ? named : null;
+  }, 15_000, "the fresh-install window is not visible on the X screen");
+  const closed = spawnSync("python3", ["-I", join(here, "x11_close.py"), windows[0].id], { encoding: "utf8", timeout: 10_000 });
+  expect(closed.status === 0, `x11_close.py: ${closed.stderr}`);
+  await waitFor(() => existsSync(exitFile) && readFileSync(exitFile, "utf8").trim() !== "", 25_000, "the app did not exit after its window closed");
+  const exitCode = Number(readFileSync(exitFile, "utf8").trim());
+  expect(exitCode === 0, `the app exited with ${exitCode}`);
+  for (const s of [firstRunProxy, firstRunGateway]) if (Number.isInteger(s?.pid)) await waitFor(() => !alive(s.pid), 15_000, `${s.id} (pid ${s.pid}) still runs`);
+  expect(!(await portOpen(firstRunPorts.proxy)) && !(await portOpen(firstRunPorts.gateway)), "a service port still answers");
+  const left = JSON.parse(readFileSync(join(firstRunData, "services", "pids.json"), "utf8"));
+  expect(Object.keys(left.services ?? {}).length === 0, `pids.json still lists ${JSON.stringify(left.services)}`);
+  expect(errors.length === 0, errors.join("\n"));
+  await wd.send("DELETE", wd.at(""), undefined, 10_000).catch(() => null);
+  driver.kill("SIGTERM");
+  return { exitCode, stopped: [firstRunProxy?.pid, firstRunGateway?.pid] };
 }, 90_000);
 
 await check("nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback", async () => {

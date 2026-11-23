@@ -25,6 +25,10 @@ use crate::fsutil::{ensure_private_dir, lexical_normalize};
 pub const BUNDLE_ID: &str = "dev.nexusengine.claude-rust";
 /// Name shown in titles and dialogs.
 pub const PRODUCT_NAME: &str = "NEXUS Desktop";
+/// The Electron variant: its data folder name, and how the first-run wizard names it when offering to import its
+/// settings (plan section 5.5). Both variants are called NEXUS Desktop, so the wizard adds which one.
+pub const OTHER_BUNDLE_ID: &str = "dev.nexusengine.claude-electron";
+pub const OTHER_APP_NAME: &str = "NEXUS Desktop (Electron version)";
 /// Command-line switch for a portable or test data folder.
 pub const DATA_DIR_SWITCH: &str = "--nexus-data-dir=";
 

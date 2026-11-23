@@ -1,7 +1,8 @@
 /**
  * File: claude-ui/src/App.tsx
  * Purpose: Root component: loads app info, config, services, audit and vault data from the bridge, subscribes to
- *          shell events, applies the theme, and renders the current view inside the Shell.
+ *          shell events, applies the theme, and renders the current view inside the Shell, or the first-run wizard
+ *          (views/Setup.tsx) in place of the Shell while setup is not done or was opened again.
  * Inputs: Bridge events (service, log, chat, audit, pull, navigate).
  * Security: events are shape-checked in transport.ts; navigation events may only select a known view id
  *          (allow-list), so a shell deep link cannot inject arbitrary UI state (plan idea 30).
@@ -29,6 +30,8 @@ const RuntimeView = lazy(() => import("./views/Runtime").then((m) => ({ default:
 const ActivityView = lazy(() => import("./views/Activity").then((m) => ({ default: m.ActivityView })));
 const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
 const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
+// The first-run wizard is shown once, so it loads only when needed.
+const SetupWizard = lazy(() => import("./views/Setup"));
 
 const VIEWS: Record<ViewId, ComponentType> = {
   home: HomeView,
@@ -66,6 +69,8 @@ function useTheme() {
 export function App() {
   const bridge = useBridge();
   const view = useApp((s) => s.view);
+  const setupDone = useApp((s) => s.config?.setupDone);
+  const setupOpen = useApp((s) => s.setupOpen);
   useTheme();
 
   useEffect(() => {
@@ -133,6 +138,16 @@ export function App() {
     },
     [bridge],
   );
+
+  // The wizard replaces the frame (no sidebar, palette or shortcuts) until setup is finished or skipped; the
+  // events above keep flowing, so service and download updates still reach the store.
+  if (setupDone === false || (setupOpen && setupDone !== undefined)) {
+    return (
+      <Suspense fallback={<Skeleton lines={6} />}>
+        <SetupWizard />
+      </Suspense>
+    );
+  }
 
   const View = VIEWS[view] ?? HomeView;
   return (

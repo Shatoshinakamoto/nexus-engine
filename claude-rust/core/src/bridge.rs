@@ -30,10 +30,16 @@
 //!    becomes the generic E_INTERNAL message with details only in the app log (CWE-209, CWE-755).
 //!  - Writes to one vault slot are applied in the order the calls arrived; a write that arrives after a newer one
 //!    has been saved is dropped, so a slow write cannot replace newer data with older data.
+//!  - First-run wizard (plan section 5.5): a program is run with `--version` only when its path passes the shared
+//!    checks, is a regular executable file, and the person allowed that exact path in a native dialog (the copy
+//!    bundled with the app excepted); failures after the check are audited. An engine state file is checked on
+//!    disk before the settings dialog, so nobody is asked about a file the proxy would refuse (CWE-73, CWE-427,
+//!    CWE-862).
 //!
 //! Dependencies: the shared rule modules (endpoints, config, config_diff, describe, links, stream, audit, redact),
 //! the stores (config_store, audit_log, secrets, vault), crate::approvals, crate::http, crate::models,
-//! crate::catalog_search, crate::chat, crate::supervisor; url for link targets.
+//! crate::catalog_search, crate::chat, crate::supervisor, crate::setup and crate::setup_host; url for link
+//! targets.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -55,8 +61,8 @@ use crate::config::{
 use crate::config_diff::config_changes;
 use crate::config_store::ConfigStore;
 use crate::describe::{
-    describe_config_save, describe_import, describe_proxy, describe_pull, describe_reset,
-    describe_runtime, describe_secret_remove, ApprovalRequest,
+    describe_check_program, describe_config_save, describe_import, describe_proxy, describe_pull,
+    describe_reset, describe_runtime, describe_secret_remove, ApprovalRequest,
 };
 use crate::endpoints::{resolve_endpoint, Table};
 use crate::errors::{clean_text, BridgeError, ErrorCode};
@@ -75,6 +81,10 @@ use crate::models::{scan_models, Pulls, ScanLimits};
 use crate::redact::redact;
 use crate::secrets::{SecretStore, SECRET_NAME_RE};
 use crate::service_logs::LogEntry;
+use crate::setup::{
+    check_program_path, join_path, parse_version_output, program_file_name, SetupService,
+};
+use crate::setup_host::{ollama_info, SetupHost};
 use crate::stream::filter_nexus_headers;
 use crate::supervisor::{ServiceId, ServiceStatus, Supervisor};
 use crate::vault::{vault_name, Vault};
@@ -183,6 +193,8 @@ pub struct BridgeDeps {
     pub catalog: Arc<dyn Fetcher>,
     pub http: Arc<dyn HttpPort>,
     pub shell: Arc<dyn ShellPort>,
+    /// The first-run wizard's file, program and Ollama helpers (crate::setup_host).
+    pub setup: Arc<SetupHost>,
     /// Folder that `~/` means in model folders.
     pub home: PathBuf,
     pub now: NowFn,
@@ -557,6 +569,22 @@ impl Bridge {
                     .await
             }
 
+            "setup.find" => {
+                let host = Arc::clone(&d.setup);
+                let checkout = field(&p, "checkout").cloned();
+                blocking(move || Ok(host.find(checkout.as_ref()))).await
+            }
+            "setup.checkProgram" => self.check_program(&p).await,
+            "setup.importPreview" => {
+                let host = Arc::clone(&d.setup);
+                let source = field(&p, "source").cloned();
+                let base = d.config.get();
+                blocking(move || Ok(host.import_preview(source.as_ref(), &base))).await
+            }
+            "setup.ollama" => {
+                Ok(ollama_info(d.config.get().services.ollama_port, d.http.as_ref()).await)
+            }
+
             // Every name on BRIDGE_METHODS has an arm above; this is unreachable after the allow-list check.
             _ => Err(BridgeError::new(
                 ErrorCode::NotAllowed,
@@ -762,6 +790,102 @@ impl Bridge {
         }
     }
 
+    /// Bridge `setup.checkProgram`: runs a NEXUS program the wizard found with `--version`, after the checks and the
+    /// person's confirmation, and returns the version it reports.
+    async fn check_program(&self, p: &Value) -> Result<Value, BridgeError> {
+        let Some(service) = field(p, "service")
+            .and_then(Value::as_str)
+            .and_then(SetupService::parse)
+        else {
+            return Ok(
+                json!({ "ok": false, "error": "Only nexus-proxy and nexus-runtime can be checked here.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let setup = &self.deps.setup;
+        let windows = setup.env.windows;
+        // SECURITY: absolute, plain, named exactly like the program, no network folder (CWE-73, CWE-427).
+        let path =
+            match check_program_path(field(p, "path").unwrap_or(&Value::Null), service, windows) {
+                Ok(path) => path,
+                Err(e) => return Ok(json!({ "ok": false, "error": e, "code": "E_BAD_REQUEST" })),
+            };
+        let host = Arc::clone(setup);
+        let looked_at = path.clone();
+        if !blocking(move || Ok(host.is_program_file(&looked_at))).await? {
+            return Ok(
+                json!({ "ok": false, "error": "No program file was found at that path, or it cannot be run.", "code": "E_UNAVAILABLE" }),
+            );
+        }
+        // The copy bundled with the app ships inside it (signed with it in release builds), so it needs no dialog.
+        let bundled = setup
+            .env
+            .bundled_dir
+            .as_deref()
+            .map(|dir| join_path(dir, &program_file_name(service, windows), windows))
+            .is_some_and(|b| {
+                if windows {
+                    b.to_lowercase() == path.to_lowercase()
+                } else {
+                    b == path
+                }
+            });
+        let digest = if bundled {
+            request_digest(
+                "setup.checkProgram",
+                Some(&json!({ "service": service.as_str(), "path": path })),
+            )
+            .unwrap_or_else(|_| NO_DIGEST.into())
+        } else {
+            // SECURITY: nothing runs without an "allowed" decision bound to this exact path (CWE-862, CWE-829).
+            let answer = self
+                .deps
+                .approvals
+                .request(&describe_check_program(service, &path))
+                .await?;
+            if answer.decision != Decision::Allowed {
+                return Ok(declined(answer.decision, "Nothing was run."));
+            }
+            answer.digest
+        };
+        let target = utf16_prefix(&path, 200);
+        let checked = match setup.run_version(path).await {
+            // SECURITY: the answer must name the expected program (CWE-345); it is shown only after this check.
+            Ok(stdout) => parse_version_output(&stdout, service),
+            Err(message) => Err(message),
+        };
+        match checked {
+            Ok(version) => {
+                if bundled {
+                    self.audit(NewAuditEntry {
+                        action: "setup.checkProgram".into(),
+                        target,
+                        decision: "auto".into(),
+                        detail: format!("Checked the copy bundled with the app: version {version}"),
+                        digest,
+                    })
+                    .await;
+                }
+                Ok(json!({ "ok": true, "version": version }))
+            }
+            Err(message) => {
+                let who = if bundled {
+                    "Bundled program"
+                } else {
+                    "Allowed"
+                };
+                self.audit(NewAuditEntry {
+                    action: "setup.checkProgram".into(),
+                    target,
+                    decision: "failed".into(),
+                    detail: utf16_prefix(&format!("{who}, but the check failed: {message}"), 300),
+                    digest,
+                })
+                .await;
+                Ok(json!({ "ok": false, "error": message }))
+            }
+        }
+    }
+
     async fn remove_secret(&self, name: Option<&Value>) -> Result<Value, BridgeError> {
         let Some(name) = name
             .and_then(Value::as_str)
@@ -844,6 +968,20 @@ impl Bridge {
         if changes.is_empty() {
             return Ok(json!({ "ok": true, "config": prev.to_value() }));
         }
+        // SECURITY: a new engine state file is checked on disk before the dialog, so the person is never asked about
+        // a file the proxy start would refuse (owner, permissions, SQLite header; CWE-73, CWE-732).
+        if let Some(path) = next
+            .engine_state_path
+            .clone()
+            .filter(|p| prev.engine_state_path.as_deref() != Some(p.as_str()))
+        {
+            let host = Arc::clone(&self.deps.setup);
+            if let Some(problem) = blocking(move || Ok(host.engine_state_problem(&path))).await? {
+                return Ok(
+                    json!({ "ok": false, "error": format!("That engine state file cannot be used. {problem}"), "code": "E_BAD_REQUEST" }),
+                );
+            }
+        }
         let sensitive = changes.iter().any(|c| c.sensitive);
         let approval: Option<ApprovalRequest> = if action == "config.reset" {
             Some(describe_reset())
@@ -920,6 +1058,7 @@ mod tests {
     use crate::catalog_search::{FetchError, FetchReply};
     use crate::fsutil::test_dir;
     use crate::keystore::MemoryKeyStore;
+    use crate::setup_host::{current_uid, SetupEnv, VersionRunner};
     use crate::supervisor::ServiceState;
 
     fn svc(id: ServiceId, state: ServiceState, port: u16) -> ServiceStatus {
@@ -1054,8 +1193,28 @@ mod tests {
         }
     }
 
+    /// `--version` runs with scripted answers (the default answer names nexus-proxy 0.1.0).
+    #[derive(Default)]
+    struct ScriptedRunner {
+        results: Mutex<VecDeque<Result<String, String>>>,
+        ran: Mutex<Vec<String>>,
+    }
+    impl VersionRunner for ScriptedRunner {
+        fn run(&self, program: String) -> BoxFuture<Result<String, String>> {
+            self.ran.lock().unwrap().push(program);
+            let next = self
+                .results
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_else(|| Ok("nexus-proxy 0.1.0\n".into()));
+            Box::pin(async move { next })
+        }
+    }
+
     struct Setup {
         bridge: Arc<Bridge>,
+        runner: Arc<ScriptedRunner>,
         dir: PathBuf,
         dialog: Arc<ScriptedDialog>,
         audit: Arc<AuditLog>,
@@ -1123,6 +1282,22 @@ mod tests {
             replies: Mutex::new(replies.into()),
         });
         let shell = Arc::new(FakeShell::default());
+        // The wizard's helpers run for real on the temporary folder; only `--version` is scripted.
+        let runner = Arc::new(ScriptedRunner::default());
+        let d = dir.to_string_lossy().into_owned();
+        let setup_host = Arc::new(SetupHost::new(
+            SetupEnv {
+                windows: false,
+                path_value: String::new(),
+                bundled_dir: Some(format!("{d}/bin")),
+                home: d.clone(),
+                studio_settings: format!("{d}/studio/studio-settings.json"),
+                other_path: format!("{d}/other/claude-desktop.json"),
+                other_app: "NEXUS Desktop (Electron version)".into(),
+                uid: current_uid(),
+            },
+            runner.clone(),
+        ));
         let deps = BridgeDeps {
             info: json!({"name": "NEXUS Desktop", "shell": "tauri"}),
             config: Arc::clone(&config),
@@ -1140,11 +1315,13 @@ mod tests {
             catalog: Arc::new(FakeFetcher),
             http: http.clone(),
             shell: shell.clone(),
+            setup: setup_host,
             home: dir.clone(),
             now,
         };
         Setup {
             bridge: Bridge::new(deps),
+            runner,
             dir,
             dialog,
             audit,
@@ -1760,6 +1937,10 @@ mod tests {
         );
         s.ok("services.start", json!({"id": "proxy"})).await;
         assert_eq!(*s.services.calls.lock().unwrap(), ["start:proxy"]);
+        // Catalog search starts off (the private default); the person turns it on in Settings › Privacy.
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        s.config.save(&on.to_value()).unwrap();
         assert_eq!(
             s.ok(
                 "catalog.search",
@@ -1810,5 +1991,272 @@ mod tests {
             .unwrap()
             .iter()
             .all(|e| !e.contains("hf_")));
+    }
+
+    /* ------------------------------------------------------------ first-run wizard (plan section 5.5) */
+
+    /// An executable file with the program's name in `folder` (created).
+    #[cfg(unix)]
+    fn program_file(folder: &std::path::Path, name: &str) -> String {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::create_dir_all(folder).unwrap();
+        let path = folder.join(name);
+        std::fs::write(&path, "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path.to_string_lossy().into_owned()
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn check_program_runs_only_a_plain_existing_path_the_person_allowed() {
+        let s = setup("bridge-check-program", vec![]);
+        let proxy = program_file(&s.dir.join("tools"), "nexus-proxy");
+        let d = s.dir.to_string_lossy().into_owned();
+        for (payload, want) in [
+            (
+                json!({ "service": "gateway", "path": proxy }),
+                "E_BAD_REQUEST",
+            ),
+            (
+                json!({ "service": "proxy", "path": "nexus-proxy" }),
+                "E_BAD_REQUEST",
+            ),
+            (
+                json!({ "service": "proxy", "path": format!("{d}/tools/../tools/nexus-proxy") }),
+                "E_BAD_REQUEST",
+            ),
+            (
+                json!({ "service": "runtime", "path": proxy }),
+                "E_BAD_REQUEST",
+            ),
+            (
+                json!({ "service": "proxy", "path": format!("{d}/missing/nexus-proxy") }),
+                "E_UNAVAILABLE",
+            ),
+        ] {
+            let r = s.ok("setup.checkProgram", payload.clone()).await;
+            assert_eq!(r["ok"], false, "{payload}");
+            assert_eq!(code(&r), want, "{payload}");
+        }
+        assert_eq!(s.asked(), 0, "refused paths never reach a dialog");
+        s.answers(Some(false));
+        let no = s
+            .ok(
+                "setup.checkProgram",
+                json!({ "service": "proxy", "path": proxy }),
+            )
+            .await;
+        assert_eq!(
+            no,
+            json!({ "ok": false, "error": "Cancelled. Nothing was run.", "code": "E_DECLINED", "declined": true })
+        );
+        assert!(
+            s.runner.ran.lock().unwrap().is_empty(),
+            "a decline runs nothing"
+        );
+        {
+            let asked = s.dialog.asked.lock().unwrap();
+            assert!(asked[0]
+                .message
+                .starts_with("Run nexus-proxy once to check its version?"));
+            assert!(asked[0]
+                .detail
+                .contains("Allow this only if you know where this program came from."));
+            assert!(
+                asked[0].detail.contains(&proxy),
+                "the dialog names the exact path"
+            );
+            assert_eq!(asked[0].allow_label, "Run --version");
+        }
+        s.answers(Some(true));
+        s.runner.results.lock().unwrap().extend([
+            Ok("nexus-proxy 0.1.0\n".to_string()),
+            Ok("nexus-runtime 0.1.0\n".to_string()),
+        ]);
+        let yes = s
+            .ok(
+                "setup.checkProgram",
+                json!({ "service": "proxy", "path": format!(" {proxy} ") }),
+            )
+            .await;
+        assert_eq!(yes, json!({ "ok": true, "version": "0.1.0" }));
+        assert_eq!(*s.runner.ran.lock().unwrap(), std::slice::from_ref(&proxy));
+        // A program that answers as the other NEXUS program is refused, and the failure is recorded (CWE-345).
+        let other = s
+            .ok(
+                "setup.checkProgram",
+                json!({ "service": "proxy", "path": proxy }),
+            )
+            .await;
+        assert_eq!(
+            other,
+            json!({ "ok": false, "error": "That program says it is nexus-runtime, not nexus-proxy." })
+        );
+        let mut entries = s.audit.list(20).await.unwrap();
+        entries.reverse();
+        assert_eq!(
+            entries
+                .iter()
+                .map(|e| e.decision.as_str())
+                .collect::<Vec<_>>(),
+            ["declined", "allowed", "allowed", "failed"]
+        );
+        assert!(entries.iter().all(|e| e.action == "setup.checkProgram"));
+        assert!(entries[3]
+            .detail
+            .starts_with("Allowed, but the check failed: That program says it is nexus-runtime"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_bundled_copy_is_checked_without_a_dialog_and_recorded() {
+        let s = setup("bridge-check-bundled", vec![]);
+        let runtime = program_file(&s.dir.join("bin"), "nexus-runtime");
+        s.runner.results.lock().unwrap().extend([
+            Err("That program did not answer within 3 seconds.".to_string()),
+            Ok("nexus-runtime 0.2.0\n".to_string()),
+        ]);
+        let slow = s
+            .ok(
+                "setup.checkProgram",
+                json!({ "service": "runtime", "path": runtime }),
+            )
+            .await;
+        assert_eq!(
+            slow,
+            json!({ "ok": false, "error": "That program did not answer within 3 seconds." })
+        );
+        let ok = s
+            .ok(
+                "setup.checkProgram",
+                json!({ "service": "runtime", "path": runtime }),
+            )
+            .await;
+        assert_eq!(ok, json!({ "ok": true, "version": "0.2.0" }));
+        assert_eq!(s.asked(), 0);
+        let mut entries = s.audit.list(20).await.unwrap();
+        entries.reverse();
+        assert_eq!(
+            entries.iter().map(|e| (e.decision.as_str(), e.detail.as_str())).collect::<Vec<_>>(),
+            [
+                ("failed", "Bundled program, but the check failed: That program did not answer within 3 seconds."),
+                ("auto", "Checked the copy bundled with the app: version 0.2.0"),
+            ]
+        );
+        assert!(
+            entries.iter().all(|e| e.digest != NO_DIGEST),
+            "bound to the request, like an approval"
+        );
+    }
+
+    #[tokio::test]
+    async fn setup_find_import_and_ollama_use_the_apps_own_paths() {
+        let s = setup(
+            "bridge-setup-paths",
+            vec![
+                (200, "application/json", r#"{"version":"0.13.0"}"#, vec![]),
+                (
+                    200,
+                    "application/json",
+                    r#"{"models":[{"name":"llama3.2:1b","size":1321098329}]}"#,
+                    vec![],
+                ),
+            ],
+        );
+        let d = s.dir.to_string_lossy().into_owned();
+        let found = s
+            .ok(
+                "setup.find",
+                json!({ "checkout": format!("{d}/nexus-engine") }),
+            )
+            .await;
+        assert_eq!(
+            found["checkout"],
+            json!({ "path": format!("{d}/nexus-engine"), "exists": false })
+        );
+        assert_eq!(found["imports"], json!({ "studio": null, "other": null }));
+        assert_eq!(
+            code(&s.ok("setup.find", json!({ "checkout": "relative" })).await),
+            "E_BAD_REQUEST"
+        );
+        // The window names a source, never a path: only the two fixed files can be read (CWE-22, CWE-73).
+        for (source, want) in [
+            (json!("studio"), "E_UNAVAILABLE"),
+            (json!("other"), "E_UNAVAILABLE"),
+            (json!("/etc/passwd"), "E_BAD_REQUEST"),
+            (json!({ "path": "/etc/passwd" }), "E_BAD_REQUEST"),
+        ] {
+            let r = s
+                .ok("setup.importPreview", json!({ "source": source }))
+                .await;
+            assert_eq!(r["ok"], false);
+            assert_eq!(code(&r), want, "{source}");
+        }
+        let ollama = s.ok("setup.ollama", json!({ "port": 1 })).await;
+        assert_eq!(
+            ollama,
+            json!({ "running": true, "version": "0.13.0", "port": 11434, "models": [{ "name": "llama3.2:1b", "sizeBytes": 1321098329u64 }], "error": null }),
+            "the configured port is used, never one from the page"
+        );
+        assert_eq!(
+            s.http
+                .sent
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|r| r.port)
+                .collect::<Vec<_>>(),
+            [11434, 11434]
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_engine_state_file_the_proxy_would_refuse_is_refused_before_the_dialog() {
+        use std::os::unix::fs::PermissionsExt;
+        let s = setup("bridge-engine-state", vec![]);
+        let folder = s.dir.join("state");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let db = folder.join("nexus_state.db");
+        std::fs::write(&db, "plain text, not SQLite").unwrap();
+        std::fs::set_permissions(&db, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let mut next = s.config.get();
+        next.engine_state_path = Some(db.to_string_lossy().into_owned());
+        s.answers(Some(true));
+        let refused = s
+            .ok("config.set", json!({ "config": next.to_value() }))
+            .await;
+        assert_eq!(
+            refused,
+            json!({ "ok": false, "error": "That engine state file cannot be used. The file is not a SQLite database.", "code": "E_BAD_REQUEST" })
+        );
+        assert_eq!(s.asked(), 0);
+        let mut bytes = b"SQLite format 3\0".to_vec();
+        bytes.extend_from_slice(&[0u8; 84]);
+        std::fs::write(&db, bytes).unwrap();
+        let saved = s
+            .ok("config.set", json!({ "config": next.to_value() }))
+            .await;
+        assert_eq!(saved["ok"], true, "{saved}");
+        assert_eq!(
+            saved["config"]["engineStatePath"],
+            json!(db.to_string_lossy())
+        );
+        assert_eq!(
+            s.asked(),
+            1,
+            "choosing the file is confirmed as a sensitive change"
+        );
+        assert!(s.dialog.asked.lock().unwrap()[0].detail.contains(
+            "The proxy will read and write its memories, tool cards and artifacts in that file."
+        ));
+        // Clearing it again needs no disk check and no dialog.
+        next.engine_state_path = None;
+        let cleared = s
+            .ok("config.set", json!({ "config": next.to_value() }))
+            .await;
+        assert_eq!(cleared["ok"], true);
+        assert_eq!(s.asked(), 1);
     }
 }

@@ -34,7 +34,7 @@ needed to build; the built app brings its own Node.js inside Electron.
 | `typecheck` | `tsc -p tsconfig.json --noEmit` | Strict TypeScript check of `src/`, `test/` and the shared `claude-ui` code the shell imports. Writes nothing. | 0 clean, non-zero on errors |
 | `test` | `tsx --test test/*.test.ts` | The unit tests (Node's built-in test runner). They run without Electron, a display or the services: Electron parts are injected fakes, HTTP tests use servers on 127.0.0.1. | 0 when all pass, 1 otherwise |
 | `start` | `electron .` | Starts the app from `build/` (the `main` field is `build/main.cjs`). Run `build` first. | the app's exit code |
-| `smoke` | `node test/electron-smoke.mjs` | Headless end-to-end test of the built app with Playwright, against the real `nexus-proxy` from `../target/release/` in mock-upstream mode. See [Smoke test](#smoke-test). | 0 pass, 1 a check failed, 2 could not start or took longer than 180 s |
+| `smoke` | `node test/electron-smoke.mjs` | Headless end-to-end test of the built app with Playwright, against the real `nexus-proxy` from `../target/release/` in mock-upstream mode. See [Smoke test](#smoke-test). | 0 pass, 1 a check failed, 2 could not start or took longer than 240 s |
 
 `build/`, `node_modules/` and `test-output/` are git-ignored. `build/` is the whole app: nothing in it loads code
 from `node_modules` at run time except `electron` itself. The gateway in `build/gateway/gateway.js` runs in an
@@ -90,7 +90,7 @@ browsers are not needed, because the test drives Electron's Chromium).
 
 What it does: picks free ports, writes a fresh `claude-desktop.json` into a new temporary data folder, points every
 proxy variable at a local canary server with `NODE_USE_ENV_PROXY=1` and an empty `NO_PROXY`, removes
-`NODE_OPTIONS`, `NEXUS_*` and `ELECTRON_*`, starts the app with Chromium's network log on, and runs 20 checks: the
+`NODE_OPTIONS`, `NEXUS_*` and `ELECTRON_*`, starts the app with Chromium's network log on, and runs 23 checks: the
 window and the interface; no Node.js in the page; renderer sandbox (seccomp and no-new-privileges) and DevTools off;
 the CSP and no `eval`; the proxy starts and answers; the bundled MCP gateway runs in a utility process and answers
 on loopback (running and managed with a PID, `/health` answers as `nexus-mcp-gateway`, `/v1/tools` refuses a call
@@ -98,14 +98,18 @@ without the token, its log shows the one configured server); a streamed chat rep
 approval with the audit chain checked; the method allow-list; payload caps; catalog privacy lock; no network, local
 service or file access from the page; navigation, new windows and frames refused; permissions refused; no console
 errors; owner-only files (including the proxy and gateway databases and logs); a clean quit that stops the proxy and
-the gateway and closes their ports; and a network log with only loopback and zero canary hits. The gateway is
+the gateway and closes their ports; a second launch with a fresh data folder whose settings say the first-run setup
+is not done, where the setup wizard opens, nothing starts by itself (both services Stopped, their ports closed, the
+proxy log saying why), skipping the setup saves only `setupDone: true` and then starts the proxy and the gateway,
+and quitting stops both; and network logs of both launches with only loopback and zero canary hits. The gateway is
 turned on with one stdio MCP server, `claude-ui/tests/support/mcp-echo-server.mjs` (a dependency-free test fixture
 with one read-only tool, `echo`), run with the test's own Node.js. The approval dialog is answered by replacing `dialog.showMessageBox` through
 Playwright, so the product has no test hook.
 
 Output in `--out`: TAP lines on stdout (`ok 3 - ...`), `results.json` (one entry per check with its detail),
-`summary.txt`, `main-process.log` (the app's stderr), `netlog.json` (Chromium's network log) and the run's
-`claude-desktop.json`. The temporary data folder is deleted only when every check passed, so a failure can be
+`summary.txt`, `main-process.log` (the app's stderr), `netlog.json` and `netlog-first-run.json` (Chromium's network
+logs of the two launches) and the run's
+`claude-desktop.json`. The temporary data folders are deleted only when every check passed, so a failure can be
 examined.
 
 Playwright adds `--remote-debugging-port` and `--inspect` to drive the app. That is acceptable for the test with a
@@ -147,6 +151,6 @@ python3 ../scripts/history_test.py add --area claude-electron --kind e2e --title
 | `build: unknown argument ...` | The only flag is `--no-gateway`. |
 | The app starts with an empty window | `build/ui/` is missing or old. Run `npm run build:ui && npm run build`. |
 | `Run the smoke test as a normal user` | You ran it as root. Use a normal account (for example `sudo -u <user>` with a folder that user owns). |
-| `watchdog: the smoke test took longer than 180 s` | The app or the proxy did not start. Read `main-process.log` in the output folder. |
+| `watchdog: the smoke test took longer than 240 s` | The app or the proxy did not start. Read `main-process.log` in the output folder. |
 | `build/gateway/gateway.js is missing` (smoke test, exit code 2) | The app was built with `--no-gateway` or before the gateway bundle existed. Run `npm run build`. |
 | Keys and the vault are unavailable on Linux | No keyring runs, or `--password-store=basic` was passed. Start GNOME Keyring or KWallet. |

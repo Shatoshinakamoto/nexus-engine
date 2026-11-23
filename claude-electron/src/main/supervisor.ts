@@ -14,7 +14,15 @@
  *  - Never stops a process it did not start: services already answering on their port are "external" unless
  *    the orphan check proves they are this app's own children from the last session (CWE-283).
  *  - Bounded restarts (crash-loop guard), bounded logs, fixed timeouts (CWE-400).
+ *  - No service starts by itself before the first-run setup was finished or skipped (plan section 5.5), so a
+ *    program the person has not seen is never run unasked at the first launch (CWE-427, CWE-829).
+ *  - An engine state file chosen in the settings (plan section 5.6) is checked before every proxy start: it must
+ *    still be the person's own SQLite file that no other user can change; otherwise the proxy is not started and
+ *    the refusal is audited (CWE-73, CWE-367, CWE-732; NIST AU-2).
  *  - Starts, stops, crash-loop trips and adoptions are written to the audit log (NIST AU-2, AU-12).
+ *  - pids.json is written one write at a time, each with the newest records, and a shutdown returns only after
+ *    the last write has finished, so quitting never leaves a half-written temporary file or an older list behind
+ *    (CWE-362, CWE-459).
  * Dependencies: claude-ui shared/launch.ts, config.ts (SECRET_REF), audit.ts types; ./spawn, ./service-logs,
  *               ./http (probes), ./fsutil.
  */
@@ -64,6 +72,11 @@ export interface SupervisorDeps {
   resolveProgram: (name: string) => Promise<string | null>;
   programVersion: (program: string) => Promise<string | null>;
   resolveSecrets: (names: readonly string[]) => Promise<Map<string, string | null>>;
+  /**
+   * Checks a chosen engine state file before the proxy starts (./setup engineStateProblem): null when it can be
+   * used, otherwise the plain-English reason. Required, so no build can start the proxy on an unchecked file.
+   */
+  checkEngineState: (path: string) => Promise<string | null>;
   audit: (fields: NewAuditEntry) => Promise<unknown>;
   emitStatus: (status: ServiceStatus) => void;
   emitLog: (entry: LogEntry) => void;
@@ -223,7 +236,7 @@ export class Supervisor {
 
   /**
    * First look at every service at app start: adopts or marks external what already runs, then auto-starts
-   * enabled services that have autoStart on.
+   * enabled services that have autoStart on, once the first-run setup was finished or skipped.
    */
   async init(): Promise<void> {
     const records = await this.readPids();
@@ -251,9 +264,15 @@ export class Supervisor {
     for (const id of MANAGED) {
       const c = cfg.services[id];
       const s = this.slot(id);
-      if (c.enabled && c.autoStart && s.status.state === "stopped") {
-        await this.start(id, "Auto-start at launch").catch(() => undefined);
+      if (!(c.enabled && c.autoStart && s.status.state === "stopped")) continue;
+      // SECURITY: nothing starts by itself before the first-run setup was finished or skipped. Until then the person
+      // has not seen which programs the settings point at, so a program found on PATH is never run unasked
+      // (plan section 5.5; CWE-427, CWE-829). The wizard starts the proxy itself when it finishes.
+      if (!cfg.setupDone) {
+        this.log(s, "system", "Not started automatically: the first-run setup is not finished yet.");
+        continue;
       }
+      await this.start(id, "Auto-start at launch").catch(() => undefined);
     }
   }
 
@@ -352,6 +371,18 @@ export class Supervisor {
         secrets = await this.deps.resolveSecrets(secretRefs(cfg));
       } catch (error) {
         this.set(s, { state: "stopped", lastError: (error as Error).message });
+        return { ...s.status };
+      }
+    }
+    // SECURITY: the proxy's engine state file, when the person chose one, is checked again before every start: it
+    // may have been replaced or opened up since it was confirmed (CWE-73, CWE-367; plan section 5.6).
+    if (s.id === "proxy" && cfg.engineStatePath !== null) {
+      const problem = await this.deps.checkEngineState(cfg.engineStatePath);
+      if (problem !== null) {
+        const message = `The engine state file was not used: ${problem} Choose another file in Settings › Services, or clear it to use this app's own.`;
+        this.set(s, { state: "stopped", lastError: message });
+        this.log(s, "system", message);
+        await this.deps.audit({ action: "services.start", target: s.id, decision: "failed", detail: `Not started: the engine state file was refused (${problem})`.slice(0, 300), digest: "0".repeat(64) });
         return { ...s.status };
       }
     }
@@ -542,10 +573,14 @@ export class Supervisor {
       await this.race(exited, this.t.killWaitMs);
     }
     if (s.child === child) {
-      // The exit event never came; treat the process as gone.
+      // The exit event never came; treat the process as gone. Its pids.json record is kept, so if it is in fact
+      // still running, the next launch's orphan check can take it over instead of calling it external.
       s.child = null;
       this.set(s, { state: "stopped", pid: null, startedAt: null });
     }
+    // pids.json is up to date before the stop is reported: the exit queued its write before this point (as in
+    // the Rust supervisor, where the exit task writes before it signals the stop).
+    await this.pidWritesDone();
     await this.deps.audit({ action: "services.stop", target: s.id, decision: "auto", detail: reason, digest: "0".repeat(64) });
     return { ...s.status };
   }
@@ -565,7 +600,7 @@ export class Supervisor {
     });
   }
 
-  /** Stops every service this app started (app quit). */
+  /** Stops every service this app started (app quit). Returns once pids.json holds the final list. */
   async shutdown(): Promise<void> {
     this.disposed = true;
     if (this.ollamaTimer) this.clock.clearTimeout(this.ollamaTimer);
@@ -574,10 +609,15 @@ export class Supervisor {
       this.clearRestart(s);
       if (s.child) await this.stop(id, "App closed").catch(() => undefined);
     }));
+    // SECURITY: the app exits right after this; a pids.json write still in progress would be cut off and leave a
+    // temporary file in the services folder (CWE-459). Each exit queues its write before a stop hears of it.
+    await this.pidWritesDone();
   }
 
   // pids.json: what the orphan check needs at the next launch (plan section 4.8).
   private pidCache: Partial<Record<ManagedId, PidRecord>> = {};
+  /** The queue of pids.json writes (see writePids). */
+  private pidWrites: Promise<void> = Promise.resolve();
 
   private async readPids(): Promise<Partial<Record<ManagedId, PidRecord>>> {
     try {
@@ -601,11 +641,29 @@ export class Supervisor {
     await this.writePids();
   }
 
-  private async writePids(): Promise<void> {
-    try {
-      await writeFileAtomic(this.deps.pidsFile, JSON.stringify({ v: 1, services: this.pidCache }, null, 2));
-    } catch {
-      // The orphan check is a convenience; failing to record never blocks a service.
-    }
+  /**
+   * Queues a write of pids.json. Writes run one at a time and each one reads the records when its turn comes, so
+   * two exits close together can never leave the older list in the file (CWE-362); the Rust supervisor's
+   * `pid_writes` turn does the same.
+   */
+  private writePids(): Promise<void> {
+    const next = this.pidWrites.then(async () => {
+      try {
+        await writeFileAtomic(this.deps.pidsFile, JSON.stringify({ v: 1, services: this.pidCache }, null, 2));
+      } catch {
+        // The orphan check is a convenience; failing to record never blocks a service.
+      }
+    });
+    this.pidWrites = next;
+    return next;
+  }
+
+  /** Waits until every queued pids.json write has finished, including writes queued while waiting. */
+  private async pidWritesDone(): Promise<void> {
+    let last: Promise<void>;
+    do {
+      last = this.pidWrites;
+      await last;
+    } while (last !== this.pidWrites);
   }
 }

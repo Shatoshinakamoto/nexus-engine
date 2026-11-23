@@ -4,7 +4,8 @@
 8 ideas 16–34, 9.1, 11.1 and 13), the third pass (sections 2.4, 4.2–4.5, 5.4, 7 rows P37–P44, 8 ideas 35–44,
 9.2, 10.1–10.2 and 12.1) and the fourth pass (sections 2.5, 4.6–4.9, 5.5–5.7, 7 rows P45–P52, 8 ideas 45–60,
 9.3–9.5, 10.3–10.6, and corrections to 4.2, 11 and 12.1) were added at the owner's request to go deeper before
-building. Nothing in `desktop/`, `packages/nexus-desktop/` or the crates is changed by this plan; the new apps live in
+building. Section 11.2 (one universal app once the current work is finished) was added at the owner's request on
+2026-11-23, while PR 4 was being built. Nothing in `desktop/`, `packages/nexus-desktop/` or the crates is changed by this plan; the new apps live in
 new top-level folders and talk to the existing services over their HTTP APIs.
 
 **Requested by:** the project owner, in the NexusEngine project thread "Rebuild desktop apps as claude-electron and
@@ -25,6 +26,10 @@ Both apps show the **same redesigned interface**, built once in React + TypeScri
 "bridge" layer that reaches the operating system. The redesign replaces the current tab-per-feature layout (one
 2,800-line `app.js`, one 1,900-line `App.tsx`, three shells drifting apart) with a task-centred sidebar, a command
 palette, a real streaming chat, an approvals inbox, and a single place that starts and watches every NEXUS service.
+
+The two variants are a starting point, not the end state: once PRs 1–5 and the pull request are finished, they are
+planned to become **one universal NEXUS Desktop** on the Tauri shell and the Rust core, with the Electron build kept
+only where a system fails the checks in section 11.2.
 
 ---
 
@@ -443,18 +448,33 @@ restart, idea 45) and **Your data** (size of each store, export, "Delete all loc
 
 ### 5.5 First-run wizard (fourth pass)
 
-Shown once, skippable at every step, and it writes the config only at the end, through the same validator and atomic
-write as Settings.
+Shown once, skippable at every step, and it writes the config only at the end, through the same validator, change
+list, confirmation and atomic write as Settings. It can be opened again from Home ("Run setup again") and from
+Settings › Advanced.
 
 | Step | What happens | Checks and safety |
 |---|---|---|
-| 1. Welcome | What the app does; "nothing leaves this computer unless you turn it on" | — |
-| 2. Find NEXUS | Looks for `nexus-proxy` and `nexus-runtime`: bundled copy first, then `target/release` of a chosen checkout, then `PATH`; shows each absolute path | `PATH` entries that are relative or `.` are skipped (CWE-427); `--version` runs only after the person confirms that path |
-| 3. Ollama | `GET 127.0.0.1:11434/api/version`; if absent: "Get Ollama" or **Use demo upstream** (`--mock-ollama`, labelled Simulated) | Loopback only |
-| 4. Models | Lists installed models; suggests one small model to pull | Pull goes through the approval dialog with size shown |
-| 5. Import | Offers **NEXUS Studio** settings if `~/.nexus-studio/studio-settings.json` exists, and the other variant's data if found | Shows what will and will not be imported (section 5.6) |
-| 6. Privacy | Catalog search, update checks (off), notifications (off), history on/off | Defaults are the private choice |
-| 7. Done | Starts the proxy, opens a first chat | The Home checklist carries on from here |
+| 1. Welcome | What the app does; "nothing leaves this computer unless you turn it on". The program search starts in the background | — |
+| 2. Import (only when something was found) | Offers **NEXUS Studio** settings if `~/.nexus-studio/studio-settings.json` exists, and the other variant's settings if found, each with a preview of what comes over and what is left out on purpose. "Keep using your existing engine state" is its own switch, off by default | Read once, never written back (section 5.6). The engine state file is checked before it is offered, when the settings are saved and before every proxy start: a regular file (not a link) that the person owns and others cannot change (CWE-59, CWE-732) |
+| 3. Find NEXUS | Looks for `nexus-proxy` and `nexus-runtime`: bundled copy first, then `target/release` of a chosen checkout, then `PATH`; shows each absolute path with "Check and use" | `PATH` entries that are relative, empty, on a network share or repeated are skipped and counted (CWE-427); `--version` runs only after the person confirms that exact path in a system dialog. Only the copy bundled inside a packaged release build is checked without asking (CWE-829) |
+| 4. Ollama | Asks Ollama on the saved port (`/api/version`, `/api/tags`); if absent: "Get Ollama" or **Demo replies** (`--mock-ollama`, labelled Simulated) | Loopback only; the page cannot choose which port is probed |
+| 5. Models | Lists installed models and picks a default (the current one, else `llama3.2:1b` when installed, else the first model that is not for embeddings); offers to pull `llama3.2:1b` | Pull goes through the approval dialog with size shown |
+| 6. Privacy | Catalog search and update checks (both off), history on/off. No usage statistics, crash reports or notifications exist to turn on | Defaults are the private choice |
+| 7. Done | Lists every change, marking those that ask in a system dialog; "Start NEXUS Proxy with the app" and "Open a chat". Finish saves, then starts what starts with the app (restarting a running service whose launch settings changed) and opens a first chat | The Home checklist carries on from here |
+
+**Order changed while building (2026-11-23).** Import moved from step 5 to step 2. The shell builds the import preview
+from the saved settings, so importing first lets the later steps show and adjust what came over (the programs, the
+Ollama port, demo replies, the default model) instead of an import at step 5 silently replacing choices made in steps
+2 to 4.
+
+**Nothing starts before setup (security rule, both shells).** Until `setupDone` is true, neither shell starts any
+service by itself at launch; each skipped service logs "Not started automatically: the first-run setup is not
+finished yet." The settings of a fresh install can name a program found on `PATH` that the person has not seen yet,
+so it is never run unasked (CWE-427, CWE-829).
+
+**Leaving the wizard.** Finish saves the draft with `setupDone: true` in one `config.set`, so every sensitive change
+gets the usual confirmation. **Skip** on the first run saves only `setupDone: true` and then starts the services that
+start with the app. **Close** on a wizard opened again saves nothing; it asks first only when something was changed.
 
 ### 5.6 Living beside the old apps (fourth pass)
 
@@ -914,12 +934,57 @@ Fourth pass: this project's work goes to one branch, so PRs 1–5 arrive as one 
 small group of commits) per row, each reviewable on its own. The Help center moved from phase 7 into PR 1 because the
 bundled docs need only a build step.
 
+### 11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+
+The owner asked for the two variants to become **one universal NEXUS Desktop** once the current goals (PRs 1–5 and
+the pull request) are finished, instead of two separate desktop apps. Two variants were a sound way to start: they
+share one interface (`claude-ui/`), and building the privileged side twice, kept equal by the parity fixtures, shows
+which shell holds up on each system. They are not a good end state: every feature is built, tested, documented and
+released twice.
+
+**Recommendation: one app on the Tauri shell and the Rust core** (`claude-rust/`), with `claude-ui/` unchanged.
+
+| Reason | Detail |
+|---|---|
+| Patching | The system's own webview gets security fixes with system updates. An Electron app ships its own Chromium and Node.js, so every Chromium security fix needs a new app release. |
+| Attack surface | No Node.js inside the app; the privileged code is one Rust crate that is already reviewed and parity-tested. |
+| Size and memory | Smaller installers and lower memory use, measured on the release builds at the gate below rather than assumed. |
+| Same language as the services | `nexus-proxy` and `nexus-runtime` are Rust, so the core can later share their crates instead of re-declaring their types. |
+| Less code | The merge removes `claude-electron/src/main` rather than adding anything new. |
+
+**Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):
+
+1. The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
+   (WebView2), macOS (WKWebView) and Linux (WebKitGTK), with the screenshots compared.
+2. The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
+   each system (section 4.9), or a Rust gateway once a maintained Rust MCP SDK covers what `packages/mcp-gateway`
+   does.
+3. Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4).
+4. Nothing is left that only the Electron variant can do.
+5. Install size, memory after an hour of use and cold start are measured for both variants and recorded.
+
+If a check fails on one system only (for example an old WebKitGTK on some Linux distribution), the Electron build
+stays for that system alone until the gap closes. It keeps using `claude-ui/`, so nothing else changes.
+
+| Step | What happens | Done when |
+|---|---|---|
+| U1 | Until the gate: both variants as now, kept equal by the parity fixtures. The first-run wizard's "import from the other app" (PR 4) is already the path that will carry settings over. | The gate's checks pass |
+| U2 | The Tauri app becomes **NEXUS Desktop** with its final bundle id (section 12). Its first run imports from both `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust`. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed. | Import tested from both variants on all three systems |
+| U3 | A last Electron release shows an in-app notice and points its update feed at the universal app; then Electron builds stop. | Update path tested |
+| U4 | One release later: `claude-electron/` leaves the build and CI (it stays in git history), the CI matrix drops to one shell and the docs drop the variant pages. The parity fixtures stay, now checking the window's previews (`claude-ui/src/shared`) against the core; later those previews can ask the core over the bridge, so each rule exists once. | One app, one installer per system, one set of docs |
+
+After the merge the repository keeps `claude-ui/` (the interface) and `claude-rust/` (the app: core and shell). A
+rename of `claude-rust/` to a neutral name can happen in U4 if the owner wants one.
+
 ## 12. What needs the owner
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
   build unsigned until then.
 - Whether the new apps should eventually replace `desktop/` and `packages/nexus-desktop` (not part of this work).
 - An offline backup of the update-signing key (section 10.4).
+- For the universal app (section 11.2): its final bundle id (keeping `dev.nexusengine.claude-rust` means Tauri users
+  need no import at all; a new neutral id means both variants are imported), and whether an Electron build stays for
+  any system that fails the gate.
 
 ### 12.1 Names (proposal, easy to change later)
 

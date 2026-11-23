@@ -15,10 +15,18 @@
 //!  - Never stops a process it did not start: a service that already answers on its port is "external" unless
 //!    the orphan check proves it is this app's own child from the last session (CWE-283).
 //!  - Bounded restarts (crash-loop guard), bounded logs, fixed timeouts (CWE-400).
+//!  - No service starts by itself before the first-run setup was finished or skipped (plan section 5.5), so a
+//!    program the person has not seen is never run unasked at the first launch (CWE-427, CWE-829).
+//!  - An engine state file chosen in the settings (plan section 5.6) is checked before every proxy start: it must
+//!    still be the person's own SQLite file that no other user can change; otherwise the proxy is not started and
+//!    the refusal is audited (CWE-73, CWE-367, CWE-732; NIST AU-2).
 //!  - Starts, stops, crash-loop trips and adoptions are written to the activity log (NIST AU-2, AU-12).
 //!  - One state change at a time per service (E_BUSY). The work of a start runs in its own task, so a caller
 //!    that goes away cannot leave a service half started, and every step checks the state again after waiting,
 //!    so a late health answer or exit never brings back a service that was stopped.
+//!  - pids.json is written one write at a time, each with the newest records, and an exit updates it before a
+//!    waiting stop returns, so quitting never leaves a half-written temporary file or an older list behind
+//!    (CWE-362, CWE-459).
 //!
 //! Concurrency: all service state sits behind one mutex that is never held across an `.await`. Status and log
 //! events are emitted while it is held, so the window receives them in the order the state changed; the host's
@@ -297,6 +305,10 @@ pub trait SupervisorHost: Send + Sync + 'static {
     fn resolve_program(&self, name: String) -> BoxFuture<Option<String>>;
     /// `<program> --version`.
     fn program_version(&self, program: String) -> BoxFuture<Option<String>>;
+    /// Checks a chosen engine state file before the proxy starts (crate::setup_host::engine_state_problem): None
+    /// when it can be used, otherwise the plain-English reason. Required, so no host can start the proxy on an
+    /// unchecked file.
+    fn check_engine_state(&self, path: String) -> BoxFuture<Option<String>>;
     /// Key-store values for `${secret:NAME}` references (None for a missing entry).
     fn resolve_secrets(
         &self,
@@ -591,7 +603,7 @@ impl Supervisor {
     }
 
     /// First look at every service at app start: adopts or marks external what already runs, then auto-starts
-    /// enabled services that have auto-start on.
+    /// enabled services that have auto-start on, once the first-run setup was finished or skipped.
     pub async fn init(self: &Arc<Self>) {
         let records = self.read_pids().await;
         for kind in ServiceKind::ALL {
@@ -638,10 +650,26 @@ impl Supervisor {
         let cfg = self.host.config();
         for kind in ServiceKind::ALL {
             let c = cfg.services.get(kind);
-            if c.enabled && c.auto_start && self.status(kind.into()).state == ServiceState::Stopped
+            if !(c.enabled
+                && c.auto_start
+                && self.status(kind.into()).state == ServiceState::Stopped)
             {
-                let _ = self.start_id(kind.into(), "Auto-start at launch").await;
+                continue;
             }
+            // SECURITY: nothing starts by itself before the first-run setup was finished or skipped. Until then the
+            // person has not seen which programs the settings point at, so a program found on PATH is never run
+            // unasked (plan section 5.5; CWE-427, CWE-829). The wizard starts the proxy itself when it finishes.
+            if !cfg.setup_done {
+                self.with(kind.into(), |s| {
+                    self.log(
+                        s,
+                        LogStream::System,
+                        "Not started automatically: the first-run setup is not finished yet.",
+                    )
+                });
+                continue;
+            }
+            let _ = self.start_id(kind.into(), "Auto-start at launch").await;
         }
     }
 
@@ -851,6 +879,32 @@ impl Supervisor {
             }
         }
 
+        // SECURITY: the proxy's engine state file, when the person chose one, is checked again before every start:
+        // it may have been replaced or opened up since it was confirmed (CWE-73, CWE-367; plan section 5.6).
+        if kind == ServiceKind::Proxy {
+            if let Some(path) = cfg.engine_state_path.clone() {
+                if let Some(problem) = self.host.check_engine_state(path).await {
+                    let message = format!("The engine state file was not used: {problem} Choose another file in Settings › Services, or clear it to use this app's own.");
+                    let status =
+                        self.give_up(id, ServiceState::Stopped, message.clone(), Some(message));
+                    self.host
+                        .audit(entry(
+                            "services.start",
+                            kind.as_str(),
+                            "failed",
+                            &utf16_prefix(
+                                &format!(
+                                    "Not started: the engine state file was refused ({problem})"
+                                ),
+                                300,
+                            ),
+                        ))
+                        .await;
+                    return status;
+                }
+            }
+        }
+
         // Key-store references are resolved just before the start; values stay in memory only.
         let mut secrets: BTreeMap<String, Option<String>> = BTreeMap::new();
         if kind == ServiceKind::Gateway {
@@ -1009,8 +1063,11 @@ impl Supervisor {
             match weak.upgrade() {
                 Some(sup) => {
                     let after = sup.exited(id, gen, code, signal.as_deref());
-                    let _ = tx.send(true);
+                    // SECURITY: pids.json is brought up to date before a waiting stop hears of the exit, so a
+                    // shutdown that awaited its stops never leaves a write behind that the app's exit would cut
+                    // off, leaving a temporary file (CWE-459). The state itself changed above, synchronously.
                     sup.after_exit(id, after).await;
+                    let _ = tx.send(true);
                 }
                 None => {
                     let _ = tx.send(true);
@@ -1328,22 +1385,19 @@ impl Supervisor {
             handle.kill(Signal::Kill);
             let _ = tokio::time::timeout(t.kill_wait, exited.wait_for(|done| *done)).await;
         }
-        let vanished = self.with(id, |s| {
+        self.with(id, |s| {
             if s.child_gen() != Some(gen) {
-                return false;
+                return;
             }
-            // The exit report never came; treat the process as gone.
+            // The exit report never came; treat the process as gone. Its pids.json record is kept, so if it is in
+            // fact still running, the next launch's orphan check can take it over instead of calling it external.
             s.child = None;
             self.set(s, |st| {
                 st.state = ServiceState::Stopped;
                 st.pid = None;
                 st.started_at = None;
             });
-            true
         });
-        if vanished {
-            self.record_pid(kind, None).await;
-        }
         self.host
             .audit(entry("services.stop", kind.as_str(), "auto", reason))
             .await;
@@ -1360,7 +1414,8 @@ impl Supervisor {
         self.start_id(id, "Restart requested").await
     }
 
-    /// Stops every service this app started (app quit). No restarts or new starts happen afterwards.
+    /// Stops every service this app started (app quit). No restarts or new starts happen afterwards. Returns once
+    /// pids.json holds the final list.
     pub async fn shutdown(self: &Arc<Self>) {
         self.disposed.store(true, Ordering::SeqCst);
         if let Some(h) = self.ollama.lock().unwrap_or_else(|p| p.into_inner()).take() {
@@ -1384,6 +1439,8 @@ impl Supervisor {
             stop(ServiceKind::Runtime),
             stop(ServiceKind::Gateway)
         );
+        // A child that crashed during the shutdown may still be writing pids.json: wait for that turn to end.
+        drop(self.pid_writes.lock().await);
     }
 
     // pids.json: what the orphan check needs at the next launch (plan section 4.8).
@@ -1467,8 +1524,13 @@ mod tests {
         node_version: Mutex<Option<String>>,
         secrets: BTreeMap<String, Option<String>>,
         spawner: Arc<FakeSpawner>,
-        rec: Mutex<Record>,
+        rec: Arc<Mutex<Record>>,
+        /// When set, a pids.json save completes only after a few scheduler turns, like a real disk write.
+        slow_pid_saves: AtomicBool,
         adopt: Option<AdoptFn>,
+        /// What the engine state check answers (None: the file can be used), and the paths it was asked about.
+        engine_state: Mutex<Option<String>>,
+        engine_checked: Mutex<Vec<String>>,
     }
 
     impl SupervisorHost for TestHost {
@@ -1505,6 +1567,11 @@ mod tests {
             };
             Box::pin(async move { version })
         }
+        fn check_engine_state(&self, path: String) -> BoxFuture<Option<String>> {
+            self.engine_checked.lock().unwrap().push(path);
+            let answer = self.engine_state.lock().unwrap().clone();
+            Box::pin(async move { answer })
+        }
         fn resolve_secrets(
             &self,
             names: Vec<String>,
@@ -1540,8 +1607,17 @@ mod tests {
             Box::pin(async move { text })
         }
         fn save_pids(&self, text: String) -> BoxFuture<()> {
-            self.rec.lock().unwrap().pids = Some(text);
-            Box::pin(async {})
+            if !self.slow_pid_saves.load(Ordering::SeqCst) {
+                self.rec.lock().unwrap().pids = Some(text);
+                return Box::pin(async {});
+            }
+            let rec = Arc::clone(&self.rec);
+            Box::pin(async move {
+                for _ in 0..5 {
+                    tokio::task::yield_now().await;
+                }
+                rec.lock().unwrap().pids = Some(text);
+            })
         }
         fn now(&self) -> f64 {
             1_800_000_000_000.0
@@ -1565,8 +1641,11 @@ mod tests {
                 Some("ghp_supersecret1234567890".to_string()),
             )]),
             spawner: FakeSpawner::new(die_on_term),
-            rec: Mutex::new(Record::default()),
+            rec: Arc::new(Mutex::new(Record::default())),
+            slow_pid_saves: AtomicBool::new(false),
             adopt,
+            engine_state: Mutex::new(None),
+            engine_checked: Mutex::new(Vec::new()),
         });
         let opts = SupervisorOptions {
             data_dir: "/data".into(),
@@ -1696,6 +1775,60 @@ mod tests {
             )
         );
         assert_eq!(h.host.spawner.count(), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn nothing_starts_by_itself_before_the_first_run_setup_is_done() {
+        let fresh = harness(true, None, None);
+        fresh.sup.init().await;
+        assert_eq!(
+            fresh.host.spawner.count(),
+            0,
+            "a program the person has not seen is never run at the first launch"
+        );
+        assert_eq!(state(&fresh, ServiceId::Proxy).state, ServiceState::Stopped);
+        {
+            let rec = fresh.host.rec.lock().unwrap();
+            assert!(rec.logs.iter().any(|l| l.service == "proxy"
+                && l.line
+                    == "Not started automatically: the first-run setup is not finished yet."));
+            assert!(
+                !rec.logs.iter().any(|l| l.service == "runtime"),
+                "a service without auto-start says nothing"
+            );
+        }
+        fresh.sup.shutdown().await;
+
+        let done = harness(true, None, None);
+        done.host.config.lock().unwrap().setup_done = true;
+        done.host.healthy.lock().unwrap().insert(11435);
+        let sup = Arc::clone(&done.sup);
+        let init = tokio::spawn(async move { sup.init().await });
+        flush().await;
+        assert_eq!(
+            done.host.spawner.count(),
+            0,
+            "the port already answers: external, nothing started"
+        );
+        init.await.unwrap();
+        done.sup.shutdown().await;
+
+        let done = harness(true, None, None);
+        done.host.config.lock().unwrap().setup_done = true;
+        let sup = Arc::clone(&done.sup);
+        let init = tokio::spawn(async move { sup.init().await });
+        flush().await;
+        assert_eq!(
+            done.host.spawner.count(),
+            1,
+            "only the proxy has auto-start on by default"
+        );
+        assert_eq!(done.host.spawner.last().program, "/usr/bin/nexus-proxy");
+        done.host.healthy.lock().unwrap().insert(11435);
+        advance(250).await;
+        init.await.unwrap();
+        assert_eq!(state(&done, ServiceId::Proxy).state, ServiceState::Running);
+        done.sup.shutdown().await;
     }
 
     #[tokio::test(start_paused = true)]
@@ -1901,6 +2034,84 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn a_stop_or_shutdown_returns_only_after_pids_json_is_up_to_date() {
+        let h = harness(true, None, None);
+        h.host.slow_pid_saves.store(true, Ordering::SeqCst);
+        assert_eq!(
+            start_running(&h, "proxy", 11435).await.state,
+            ServiceState::Running
+        );
+        assert_eq!(
+            start_running(&h, "runtime", 11436).await.state,
+            ServiceState::Running
+        );
+        flush().await;
+        let saved = || -> Value {
+            serde_json::from_str(h.host.rec.lock().unwrap().pids.as_deref().unwrap()).unwrap()
+        };
+        assert!(saved()["services"].get("proxy").is_some());
+        assert!(saved()["services"].get("runtime").is_some());
+        // Read at once after each call: a stop returns only after pids.json is up to date, and the app exits right
+        // after a shutdown, so no write may still be in progress then (CWE-459).
+        let s = h.sup.stop(Some(&id("proxy")), "x").await.unwrap();
+        assert_eq!(s.state, ServiceState::Stopped);
+        assert!(
+            saved()["services"].get("proxy").is_none(),
+            "the stopped proxy is forgotten"
+        );
+        assert!(saved()["services"].get("runtime").is_some());
+        h.sup.shutdown().await;
+        assert_eq!(
+            saved()["services"],
+            json!({}),
+            "both stopped services are forgotten"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_stop_whose_exit_never_comes_keeps_the_record_for_the_next_launch() {
+        let (tx, rx) = mpsc::channel(1);
+        let slot = Mutex::new(Some(rx));
+        /// A taken-over process that ignores every signal and never reports an exit.
+        struct Stuck;
+        impl ChildHandle for Stuck {
+            fn pid(&self) -> Option<u32> {
+                Some(4242)
+            }
+            fn kill(&self, _signal: Signal) {}
+        }
+        let adopt: AdoptFn = Box::new(move |kind, _record| {
+            (kind == ServiceKind::Proxy)
+                .then(|| {
+                    slot.lock().unwrap().take().map(|events| Spawned {
+                        handle: Arc::new(Stuck),
+                        events,
+                    })
+                })
+                .flatten()
+        });
+        let h = harness(true, None, Some(adopt));
+        h.host.healthy.lock().unwrap().insert(11435);
+        let record = json!({"pid": 4242, "startedAt": 1, "exe": "/usr/bin/nexus-proxy", "startTicks": "777"});
+        h.host.rec.lock().unwrap().pids =
+            Some(json!({"v": 1, "services": {"proxy": record}}).to_string());
+        h.sup.init().await;
+        assert_eq!(state(&h, ServiceId::Proxy).state, ServiceState::Running);
+        let s = h.sup.stop(Some(&id("proxy")), "x").await.unwrap();
+        assert_eq!((s.state, s.pid), (ServiceState::Stopped, None));
+        {
+            let rec = h.host.rec.lock().unwrap();
+            let pids: Value = serde_json::from_str(rec.pids.as_deref().unwrap()).unwrap();
+            assert_eq!(
+                pids["services"]["proxy"], record,
+                "kept, so a process that is in fact still running can be taken over at the next launch"
+            );
+        }
+        h.sup.shutdown().await;
+        drop(tx);
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn the_gateway_needs_a_server_and_a_tool_and_secrets_never_reach_the_log() {
         let h = harness(true, Some("/app/gateway/gateway.js"), None);
         let mut cfg = default_config();
@@ -2065,5 +2276,78 @@ mod tests {
             ServiceState::Crashed,
             "no restart after quit"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_refused_engine_state_file_keeps_the_proxy_stopped() {
+        let h = harness(true, None, None);
+        let mut cfg = default_config();
+        cfg.engine_state_path = Some("/home/me/.nexus-studio/nexus_state.db".into());
+        *h.host.config.lock().unwrap() = cfg;
+        *h.host.engine_state.lock().unwrap() = Some("The file belongs to another user.".into());
+        let refused = h.sup.start(Some(&id("proxy")), "x").await.unwrap();
+        assert_eq!(refused.state, ServiceState::Stopped);
+        assert!(refused
+            .last_error
+            .as_deref()
+            .unwrap()
+            .starts_with("The engine state file was not used: The file belongs to another user. Choose another file in Settings › Services"));
+        assert_eq!(h.host.spawner.count(), 0, "nothing was started");
+        {
+            let rec = h.host.rec.lock().unwrap();
+            assert_eq!(
+                rec.audits
+                    .iter()
+                    .map(|a| (a.action.as_str(), a.decision.as_str()))
+                    .collect::<Vec<_>>(),
+                [("services.start", "failed")],
+                "the refusal is audited (NIST AU-2)"
+            );
+            assert!(rec
+                .logs
+                .iter()
+                .any(|l| l.line.starts_with("The engine state file was not used")));
+        }
+        // The runtime does not use the file, so it is not checked for it.
+        start_running(&h, "runtime", 11436).await;
+        assert_eq!(
+            *h.host.engine_checked.lock().unwrap(),
+            ["/home/me/.nexus-studio/nexus_state.db"]
+        );
+        // Once the file passes, the proxy runs with it as --db-path.
+        *h.host.engine_state.lock().unwrap() = None;
+        let s = start_running(&h, "proxy", 11435).await;
+        assert_eq!(s.state, ServiceState::Running);
+        let child = h.host.spawner.last();
+        let i = child
+            .plan
+            .args
+            .iter()
+            .position(|a| a == "--db-path")
+            .unwrap();
+        assert_eq!(
+            child.plan.args[i + 1],
+            "/home/me/.nexus-studio/nexus_state.db"
+        );
+        assert_eq!(h.host.engine_checked.lock().unwrap().len(), 2);
+        h.sup.shutdown().await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn without_a_chosen_file_nothing_is_checked() {
+        let h = harness(true, None, None);
+        *h.host.engine_state.lock().unwrap() = Some("never used".into());
+        let s = start_running(&h, "proxy", 11435).await;
+        assert_eq!(s.state, ServiceState::Running);
+        let child = h.host.spawner.last();
+        let i = child
+            .plan
+            .args
+            .iter()
+            .position(|a| a == "--db-path")
+            .unwrap();
+        assert!(child.plan.args[i + 1].ends_with("nexus_state.db"));
+        assert!(h.host.engine_checked.lock().unwrap().is_empty());
+        h.sup.shutdown().await;
     }
 }

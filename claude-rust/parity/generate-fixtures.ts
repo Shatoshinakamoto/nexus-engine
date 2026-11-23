@@ -1,7 +1,8 @@
 /**
  * File: claude-rust/parity/generate-fixtures.ts
  * Purpose: Writes `fixtures.json`: inputs and the answers the TypeScript code gives for them (claude-ui
- *          `src/shared/*`, claude-electron `src/main/{describe,approvals,errors,spawn,limits}.ts`). The Rust test
+ *          `src/shared/*` including the first-run wizard's `setup.ts` and `studio-import.ts`, claude-electron
+ *          `src/main/{describe,approvals,errors,spawn,limits}.ts`). The Rust test
  *          `claude-rust/core/tests/parity.rs` feeds the same inputs to claude-rust-core and must get the same
  *          answers, so the two desktop variants accept, refuse, describe and hash every request identically.
  * Inputs: the TypeScript modules above; a fixed PRNG seed (the output is deterministic).
@@ -36,15 +37,47 @@ import { chainEntry, cleanField, requestDigest, verifyChain } from "../../claude
 import { canonicalJson } from "../../claude-ui/src/shared/canonical.ts";
 import { assertCatalogUrl, catalogRequest, installedNames, normalizeCatalog, OLLAMA_PULL_REF } from "../../claude-ui/src/shared/catalog.ts";
 import { configChanges } from "../../claude-ui/src/shared/config-diff.ts";
-import { defaultConfig, parseConfigJson, TUNING_FIELDS, validateConfig } from "../../claude-ui/src/shared/config.ts";
+import { checkEngineStatePath, defaultConfig, parseConfigJson, TUNING_FIELDS, validateConfig } from "../../claude-ui/src/shared/config.ts";
 import { STRICT_CSP } from "../../claude-ui/src/shared/csp.ts";
 import { GOVERNOR_SAMPLE_KEYS, PROXY_ENDPOINTS, resolveEndpoint, RUNTIME_ENDPOINTS } from "../../claude-ui/src/shared/endpoints.ts";
 import { buildLaunchPlan } from "../../claude-ui/src/shared/launch.ts";
 import { EXTERNAL_HOSTS, isAllowedExternal, LINKS } from "../../claude-ui/src/shared/links.ts";
 import { redact } from "../../claude-ui/src/shared/redact.ts";
+import {
+  approxSize,
+  candidatePaths,
+  checkFolder,
+  checkProgramPath,
+  downloadBytes,
+  isHiddenOrControl,
+  isProgramPath,
+  joinPath,
+  MAX_FOLDER_CHARS,
+  MAX_OLLAMA_MODELS,
+  MAX_PATH_ENTRIES,
+  MAX_VERSION_OUTPUT,
+  MODEL_DOWNLOAD_BYTES,
+  parseOllamaTags,
+  parseOllamaVersion,
+  parseVersionOutput,
+  PROGRAM_NAMES,
+  searchPathEntries,
+  SETUP_SERVICES,
+  SUGGESTED_MODEL,
+} from "../../claude-ui/src/shared/setup.ts";
 import { chunkStats, chunkText, filterNexusHeaders, NdjsonDecoder, parseReceipt } from "../../claude-ui/src/shared/stream.ts";
+import {
+  MAX_STUDIO_SETTINGS_BYTES,
+  mapOtherVariant,
+  mapStudioSettings,
+  OTHER_VARIANT_LEFT_OUT,
+  parseStudioJson,
+  STUDIO_KEYS,
+  studioPaths,
+} from "../../claude-ui/src/shared/studio-import.ts";
 import { quote } from "../../claude-electron/src/main/approvals.ts";
 import {
+  describeCheckProgram,
   describeConfigSave,
   describeImport,
   describeProxy,
@@ -114,6 +147,12 @@ function anyValue(depth = 0): unknown {
 // ---------------------------------------------------------------------------------------------------------------
 // Settings inputs: partial documents (validateConfig fills the defaults), mostly valid, some deliberately not.
 // ---------------------------------------------------------------------------------------------------------------
+/** One character from its code point, so this file holds no invisible or reordering character itself. */
+const cp = (n: number) => String.fromCodePoint(n);
+const ENGINE_PATHS: unknown[] = [
+  null, "", "/home/me/.nexus-studio/nexus_state.db", "C:\\Users\\me\\.nexus-studio\\nexus_state.DB", "/x/state.sqlite3", "/x/state.SQLITE",
+  "relative.db", "/a/../x.db", "/x/state.json", `/x/${cp(0x202e)}bd.txt`, 5,
+];
 const BINARIES = ["nexus-proxy", "nexus-runtime", "node", "/opt/nexus/bin/nexus-proxy", "C:\\Program Files\\NEXUS\\nexus-proxy.exe", "../evil", "/a/../b", "a b", "rm;x", "", "x".repeat(65), "/usr/bin/env"];
 const ARGS = ["--verbose", "--log-level=debug", "--host", "--port=1", "--db-path", "--models-dir=/x", "--mock-ollama", "--threads", "8", "a\u0000b", "x".repeat(513)];
 const ROOTS = ["/models", "~/models", "~", "C:\\models", "relative/x", " /padded ", "", "/models", "\ufeff/bom"];
@@ -149,6 +188,8 @@ function partialConfig(invalid: number): Record<string, unknown> {
   if (chance(0.2)) services.ollama = { port: pick([11434, 11435, 9999, 0]) };
   if (Object.keys(services).length) c.services = services;
   if (chance(0.2)) c.mockUpstream = chance(0.5);
+  if (chance(0.15)) c.engineStatePath = pick(ENGINE_PATHS);
+  if (chance(0.2)) c.setupDone = chance(0.5);
   if (chance(0.2)) c.modelRoots = Array.from({ length: int(4) }, () => pick(ROOTS));
   if (chance(0.2)) c.appearance = { theme: pick(["system", "light", "dark", "blue"]), density: pick(["comfortable", "compact"]), reduceMotion: chance(0.5) };
   if (chance(0.3)) c.chat = { defaultModel: pick(MODELS), temperature: pick([0, 0.7, 1, 2, 1.25, 2.5, -1]), showReceipts: chance(0.5), keepHistory: chance(0.5) };
@@ -177,7 +218,7 @@ function partialConfig(invalid: number): Record<string, unknown> {
   }
   // Deliberate damage: replace a random section with a random value.
   for (let i = 0; i < invalid; i++) {
-    const key = pick(["version", "services", "mockUpstream", "modelRoots", "appearance", "chat", "privacy", "shortcuts", "mcp", "tuning"]);
+    const key = pick(["version", "services", "mockUpstream", "engineStatePath", "setupDone", "modelRoots", "appearance", "chat", "privacy", "shortcuts", "mcp", "tuning"]);
     c[key] = key === "version" ? pick([1, 2, "1", 1.0]) : anyValue(1);
   }
   return c;
@@ -293,6 +334,8 @@ const configInputs: unknown[] = [
   { mcp: { servers: [{ name: "e", type: "stdio", command: "x", env: { "1": "a", B: "b", "0": 5 } }] } },
   { shortcuts: { quickAsk: "CommandOrControl+Shift+Space" } }, { shortcuts: { quickAsk: "Space" } }, { tuning: { system_instructions_override: "  " } },
   { tuning: { system_instructions_override: "a\u000bb" } }, { tuning: { token_budget: 64.0, readonly_cache_ttl_ms: 86400000 } },
+  { engineStatePath: "/home/me/state.db" }, { engineStatePath: "" }, { engineStatePath: null }, { engineStatePath: 7 }, { engineStatePath: "state.db" },
+  { engineStatePath: `/x.${cp(0x017f)}qlite` }, { engineStatePath: "/x.db", setupDone: true }, { setupDone: "yes" },
 ];
 for (let i = 0; i < 220; i++) configInputs.push(partialConfig(chance(0.25) ? 1 : 0));
 out.validateConfig = configInputs.map((input) => {
@@ -391,7 +434,14 @@ for (const [prev, next] of pairs.slice(0, 40)) {
 }
 describeCases.push({ kind: "reset", request: describeReset() });
 for (const name of ["gh", "API_KEY", "a.b-c_d", "x".repeat(64)]) describeCases.push({ kind: "secretRemove", name, request: describeSecretRemove(name) });
-for (const model of ["llama3.2", "qwen2.5:7b", "x".repeat(130)]) describeCases.push({ kind: "pull", model, request: describePull(model) });
+for (const model of ["llama3.2", "qwen2.5:7b", "x".repeat(130), "llama3.2:1b", "llama3.2:latest"]) describeCases.push({ kind: "pull", model, request: describePull(model) });
+const CHECK_PROGRAMS = [
+  ["proxy", "/usr/local/bin/nexus-proxy"],
+  ["runtime", "C:\\Program Files\\NEXUS\\nexus-runtime.exe"],
+  ["proxy", `/x/${cp(0x202e)}yxorp-suxen/nexus-proxy`],
+  ["runtime", "/" + "d/".repeat(200) + "nexus-runtime"],
+] as const;
+for (const [service, path] of CHECK_PROGRAMS) describeCases.push({ kind: "checkProgram", service, path, request: describeCheckProgram(service, path) });
 out.describe = describeCases;
 out.policyConfig = policyConfig;
 
@@ -532,6 +582,261 @@ out.audit = {
   ],
   hashes: auditEntries.map((e) => sha256(canonicalJson(e))),
 };
+
+// ---------------------------------------------------------------------------------------------------------------
+// First-run wizard (shared/setup.ts) and imports (shared/studio-import.ts), plan sections 5.5 and 5.6.
+// ---------------------------------------------------------------------------------------------------------------
+const setupOut: Record<string, unknown> = {};
+setupOut.constants = {
+  programNames: PROGRAM_NAMES,
+  suggestedModel: SUGGESTED_MODEL,
+  modelDownloadBytes: MODEL_DOWNLOAD_BYTES,
+  maxFolderChars: MAX_FOLDER_CHARS,
+  maxPathEntries: MAX_PATH_ENTRIES,
+  maxOllamaModels: MAX_OLLAMA_MODELS,
+  maxVersionOutput: MAX_VERSION_OUTPUT,
+};
+const HIDDEN_CODE_POINTS = [
+  0x00, 0x09, 0x0a, 0x1f, 0x20, 0x7e, 0x7f, 0x80, 0x85, 0x9f, 0xa0, 0xad, 0x200a, 0x200b, 0x200d, 0x200f, 0x2010, 0x2027, 0x2028, 0x2029,
+  0x202a, 0x202e, 0x202f, 0x205f, 0x2060, 0x2066, 0x2069, 0x206a, 0xfeff, 0xfffd, 0xffff, 0x1f600,
+];
+setupOut.isHiddenOrControl = HIDDEN_CODE_POINTS.map((point) => ({ cp: point, hidden: isHiddenOrControl(point) }));
+const FOLDERS: unknown[] = [
+  "/opt/nexus", "/opt/nexus/", "///", "/", " /padded/ ", "", "   ", "relative/bin", ".", "./bin", "~/bin", "/a/../b", "/a/..b/c", "/a/b/..",
+  "C:\\Tools", "C:/Tools/", "c:\\", "C:", "C:relative", "\\\\server\\share", "//server/share", "C:\\a\\..\\b", "C:\\Program Files\\NEXUS\\bin\\",
+  `/a${cp(0x200b)}b`, `/a${cp(0x202e)}b`, `/a${cp(0xfeff)}`, `${cp(0xfeff)}/a`, "/a\tb", `/${"x".repeat(1023)}`, `/${"x".repeat(1024)}`,
+  `/${cp(0x1f600).repeat(512)}`, "/é/漢/" + cp(0x1f600), `/a${cp(0x85)}`, `/a${cp(0xa0)}`, 5, null, ["x"], { path: "/x" }, true,
+  ...Array.from({ length: 50 }, () => pick(["/", "C:\\", "", "\\\\", "C:/"]) + rstr(6)),
+];
+setupOut.checkFolder = [false, true].flatMap((windows) => FOLDERS.map((raw) => ({ raw, windows, result: checkFolder(raw, windows) })));
+const JOINS: [string, string][] = [["/a", "b"], ["/a/", "b"], ["/", "b"], ["///", "b"], ["C:\\", "b"], ["C:", "b"], ["C:\\a\\", "b"], ["C:/a/", "b"], ["", "b"], ["\\", "b"], ["C:\\a//\\", "b.exe"]];
+setupOut.joinPath = [false, true].flatMap((windows) => JOINS.map(([dir, name]) => ({ dir, name, windows, path: joinPath(dir, name, windows) })));
+const PATH_VALUES = [
+  "/usr/local/bin:/usr/bin:/bin", "", ":", "::", ".:/bin", "/bin:/bin/:/bin//", "relative:~/bin:/ok", `/a${cp(0x202e)}:/b`,
+  "C:\\Windows;C:\\Windows\\System32;\"C:\\Program Files\\NEXUS\";;.;relative;\\\\server\\share;c:\\windows\;C:/Tools/",
+  "\"\";\"C:\\x\";\" C:\\y \";\"C:\\z;\"", `C:\\${cp(0x130)}x;c:\\i${cp(0x307)}x`,
+  Array.from({ length: 70 }, (_, i) => `/p${i}`).join(":"),
+  Array.from({ length: 70 }, (_, i) => `C:\\p${i % 66}`).join(";"),
+  ...Array.from({ length: 30 }, () => Array.from({ length: int(6) }, () => pick(["/usr/bin", "C:\\bin", "", ".", "rel", "/a/../b", rstr(3), "\"C:\\q\""])).join(pick([":", ";"]))),
+];
+setupOut.searchPathEntries = [false, true].flatMap((windows) => PATH_VALUES.map((pathValue) => ({ pathValue, windows, result: searchPathEntries(pathValue, windows) })));
+const CANDIDATE_INPUTS = [
+  { bundledDir: "/opt/NEXUS Desktop/resources/bin", checkout: "/home/me/nexus-engine", pathValue: "/usr/local/bin:/home/me/nexus-engine/target/release:/usr/bin", windows: false },
+  { bundledDir: null, checkout: null, pathValue: "", windows: false },
+  { bundledDir: "", checkout: "", pathValue: "/bin", windows: false },
+  {
+    bundledDir: "C:\\Program Files\\NEXUS Desktop\\resources\\bin",
+    checkout: "C:\\src\\nexus-engine",
+    pathValue: "C:\\src\\NEXUS-ENGINE\\target\\release;C:\\Windows;C:\\Program Files\\NEXUS Desktop\\resources\\bin\\",
+    windows: true,
+  },
+  { bundledDir: "/", checkout: "/", pathValue: "/:/target/release", windows: false },
+  { bundledDir: "C:\\", checkout: "C:\\", pathValue: "C:\;C:\\target\\release", windows: true },
+  { bundledDir: null, checkout: "/src/x", pathValue: Array.from({ length: 70 }, (_, i) => `/p${i}`).join(":"), windows: false },
+];
+setupOut.candidatePaths = CANDIDATE_INPUTS.map((input) => ({ input, result: candidatePaths(input) }));
+const PROGRAM_PATHS = [
+  "/usr/bin/nexus-proxy", "/usr/bin/nexus-proxy.exe", "C:\\bin\\nexus-proxy.exe", "C:\\bin\\NEXUS-PROXY.EXE", "C:/bin/Nexus-Runtime.Exe", "nexus-proxy", "",
+  "/usr/bin/nexus-proxy/", "/x/nexus-proxyx", "/x/xnexus-proxy", "C:\\x\\nexus-proxy.exe.bak", "/x/nexus-runtime", "C:\\x\\nexus-runtime", "/x/NEXUS-PROXY",
+  `C:\\x\\nexus-runt${cp(0x130)}me.exe`, "C:\\x/nexus-runtime.exe", "/x\\nexus-runtime",
+];
+setupOut.isProgramPath = [false, true].flatMap((windows) =>
+  SETUP_SERVICES.flatMap((service) => PROGRAM_PATHS.map((path) => ({ path, service, windows, result: isProgramPath(path, service, windows) }))),
+);
+const PROGRAM_PATH_INPUTS: unknown[] = [
+  ...PROGRAM_PATHS, " /usr/bin/nexus-proxy ", "\\\\server\\share\\nexus-proxy.exe", "//server/share/nexus-proxy.exe", "C:/bin/../nexus-proxy.exe", "bin/nexus-proxy",
+  `/x/${cp(0x202e)}/nexus-proxy`, `/${"x".repeat(1020)}/nexus-proxy`, "C:/Program Files/NEXUS/nexus-runtime.exe", 5, null,
+];
+setupOut.checkProgramPath = [false, true].flatMap((windows) =>
+  SETUP_SERVICES.flatMap((service) => PROGRAM_PATH_INPUTS.map((raw) => ({ raw, service, windows, result: checkProgramPath(raw, service, windows) }))),
+);
+const VERSION_OUTPUTS = [
+  "nexus-proxy 0.1.0", "nexus-proxy 0.1.0\n", "\r\n\r\n  nexus-runtime 10.20.30 (abc)\r\n", "nexus-proxy v1.2.3-beta.1", "NEXUS-PROXY 0.1.0", "nexus-proxy 0.1",
+  `nexus-proxy${cp(0xa0)}0.1.0`, `nexus-proxy${cp(0x85)}0.1.0`, `nexus-proxy${cp(0x3000)}0.1.0${cp(0xfeff)}`, "nexus-proxy 1.2.3extra", "nexus-proxy 1.2.3 extra",
+  "nexus-proxy 1234567.0.0", "nexus-proxy 1.2.3-" + "a".repeat(64), "nexus-proxy 1.2.3-" + "a".repeat(65), "nexus-proxy\t\t9.9.9", "", "   \n \n",
+  "x".repeat(300), "a".repeat(190) + " 1.2.3", "nexus-proxy " + cp(0x1f600).repeat(100), "nexus-proxy 1.2.3\nnexus-runtime 4.5.6",
+  "error: unexpected argument\n", "nexus-runtime 0.1.0", "-nexus-proxy 0.1.0", "nexus-proxy 01.002.0003", "nexus-proxy 1.2.3\r", "nexus-proxy\r1.2.3",
+  " ".repeat(190) + "nexus-proxy 1.2.3",
+];
+// The 4,096-character read limit is tested with padding described as {pad, count, then} (pad repeated count
+// times, then the text), to keep this file small.
+type Padded = { pad: string; count: number; then: string };
+const LONG_OUTPUTS: Padded[] = [
+  { pad: " ", count: 4079, then: "nexus-proxy 0.1.0" },
+  { pad: " ", count: 4080, then: "nexus-proxy 0.1.0" },
+  { pad: " ", count: 4078, then: cp(0x1f600) + "\nnexus-proxy 0.1.0" },
+  { pad: cp(0x1f600), count: 2048, then: "\nnexus-proxy 0.1.0" },
+];
+const padded = (p: Padded) => p.pad.repeat(p.count) + p.then;
+setupOut.parseVersionOutput = SETUP_SERVICES.flatMap((service) =>
+  [...VERSION_OUTPUTS, ...Array.from({ length: 15 }, () => pick(["nexus-proxy ", "nexus-runtime ", ""]) + rstr(5))].map((stdout) => ({ stdout, service, result: parseVersionOutput(stdout, service) })),
+);
+setupOut.parseVersionOutputLong = SETUP_SERVICES.flatMap((service) => LONG_OUTPUTS.map((input) => ({ input, service, result: parseVersionOutput(padded(input), service) })));
+const OLLAMA_VERSIONS: unknown[] = [
+  { version: "0.12.3" }, { version: "0.12.3-rc1+build.5" }, { version: "" }, { version: "x".repeat(32) }, { version: "x".repeat(33) }, { version: 5 },
+  { version: "1 2" }, { version: "é" }, {}, [], null, "0.1", { version: null }, { version: ["0.1"] },
+];
+setupOut.parseOllamaVersion = OLLAMA_VERSIONS.map((body) => ({ body, version: parseOllamaVersion(body) }));
+const OLLAMA_TAG_BODIES: unknown[] = [
+  {
+    models: [
+      { name: "llama3.2:1b", size: 1321098329 }, { name: "llama3.2:latest", size: 2019393189 }, { name: "bad name", size: 1 }, { name: "x", size: -1 },
+      { name: "y", size: 1.5 }, { name: "z", size: "5" }, { name: "w" }, { name: "v", size: 2 ** 53 }, { name: "u", size: 2 ** 53 - 1 }, { name: "t", size: 1e21 },
+      { name: "s", size: 0 }, { name: 5 }, null, "x", [], { name: "a".repeat(256) }, { name: "a".repeat(257) }, { name: "ns/model:tag@sha256-ab", size: 1e3 },
+    ],
+  },
+  { models: "x" }, { models: null }, {}, [], null, "x", { models: [] },
+];
+setupOut.parseOllamaTags = OLLAMA_TAG_BODIES.map((body) => ({ body, models: parseOllamaTags(body) }));
+// Lists longer than the cap are described ("sized": m0..m{n-1} with size i; "alternating": even entries ok{i}, odd
+// entries an invalid name), and only the length and the first and last models are stored.
+const manyBody = (kind: "sized" | "alternating", count: number) => ({
+  models: Array.from({ length: count }, (_, i) => (kind === "sized" ? { name: `m${i}`, size: i } : i % 2 ? { name: "bad name" } : { name: `ok${i}` })),
+});
+setupOut.parseOllamaTagsMany = (
+  [
+    ["sized", 600],
+    ["sized", 500],
+    ["alternating", 1020],
+    ["alternating", 1002],
+  ] as const
+).map(([kind, count]) => {
+  const models = parseOllamaTags(manyBody(kind, count));
+  return { kind, count, length: models.length, first: models[0] ?? null, last: models.at(-1) ?? null };
+});
+setupOut.downloadBytes = ["llama3.2:1b", "llama3.2", "llama3.2:latest", "llama3.2:1b:latest", "llama3.2:1b-instruct", "LLAMA3.2", "", ":latest", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"].map(
+  (model) => ({ model, bytes: downloadBytes(model) }),
+);
+setupOut.approxSize = [
+  0, 1, 499, 500, 501, 999, 1000, 1500, 2500, 999_499, 999_500, 999_999, 1e6, 1_499_999, 1_500_000, 2_500_000, 999_999_999, 1e9, 1_049_999_999, 1.05e9,
+  1_321_098_329, 2_019_393_189, 9.95e9, 99.95e9, 123_456_789_012, 2 ** 53, -5, 0.4,
+].map((bytes) => ({ bytes, text: approxSize(bytes) }));
+out.setup = setupOut;
+
+const ENGINE_STATE_INPUTS: unknown[] = [
+  null, "", "/home/me/.nexus-studio/nexus_state.db", "/x.DB", "/x.Sqlite3", "/x.sqlite4", "C:\\x\\y.sqlite", "C:/x/y.db", "c:x.db", "\\\\server\\x.db",
+  "/a/../x.db", "/a/..x.db", "/a/x..db", "relative.db", "~/x.db", 5, true, {}, [], "/" + "x".repeat(1020) + ".db", "/" + "x".repeat(1021) + ".db",
+  `/a${cp(0x202e)}.db`, `/a${cp(0xa0)}.db`, `/x.db${cp(0)}`, `/x.${cp(0x017f)}qlite`, "/x.db ", `/${cp(0x1f600).repeat(510)}.db`, `/${cp(0x1f600).repeat(511)}.db`,
+];
+out.engineStatePath = ENGINE_STATE_INPUTS.map((value) => ({ value, result: checkEngineStatePath(value) }));
+
+const studioOut: Record<string, unknown> = {};
+studioOut.constants = { maxBytes: MAX_STUDIO_SETTINGS_BYTES, keys: STUDIO_KEYS.map((r) => r.key), leftOut: OTHER_VARIANT_LEFT_OUT };
+// Large texts are described (one character repeated) instead of written out, to keep this file small.
+const STUDIO_TEXTS: ({ text: string } | { pad: string; count: number })[] = [
+  { text: "{" }, { text: "" }, { text: "null" }, { text: "[]" }, { text: "5" }, { text: '"x"' }, { text: "{}" }, { text: '{"theme":"light","theme":"nord"}' },
+  { text: '{"a":1}  ' }, { text: ' \n{"proxyUrl":"http://127.0.0.1:12000"}\n' }, { text: cp(0xfeff) + "{}" }, { text: '{"__proto__":{"theme":"light"},"theme":"nord"}' },
+  { pad: "x", count: 128 * 1024 }, { pad: "x", count: 128 * 1024 - 10 }, { pad: "é", count: 64 * 1024 }, { pad: "é", count: 64 * 1024 - 5 },
+];
+const studioText = (t: { text: string } | { pad: string; count: number }) => ("text" in t ? t.text : `{"pad":"${t.pad.repeat(t.count)}"}`);
+studioOut.parseStudioJson = STUDIO_TEXTS.map((t) => {
+  const r = parseStudioJson(studioText(t));
+  // The parsed value of a padded text is not stored either; the Rust test checks that it parses to an object.
+  return { input: t, result: r.ok && "pad" in t ? { ok: true, padded: true } : r };
+});
+const STUDIO_DEFAULTS: Record<string, unknown> = {
+  proxyUrl: "http://127.0.0.1:11435", runtimeUrl: "http://127.0.0.1:11436", ollamaUrl: "http://127.0.0.1:11434", modelsDir: "/home/me/nexus-engine/models",
+  dbPath: "/home/me/.nexus-studio/nexus_state.db", ramBudgetMb: null, tokenBudget: 2048, airlockThreshold: 250, topKTools: 5, mockOllama: false, mockTools: false,
+  fsRoot: null, allowWriteTools: false, telemetryPollMs: 15000, theme: "dark", accentColor: "cyan", uiScale: 100, compactMode: false, uiMode: "simple",
+  layoutConfig: null, activePreset: "custom", activeModelMode: "native_nexus", activeQualityTier: "medium", workingMemoryMaxWords: 450,
+  episodicRecallBudgetTokens: 256, systemInstructionsOverride: null, semanticCacheEnabled: true, semanticCacheThreshold: 0.9, readonlyCacheTtlMs: 300000,
+  failureLoopGuard: true, strictSchemaValidation: true, requireFactProvenance: true, visionDedupEnabled: true, computeBackend: "auto", kvCacheDtype: "q8_0",
+  numThreads: 4, contextTokens: 4096, batchSize: 128, gpuOffloadPct: 50, lookaheadHorizonK: 4, defaultTemp: 0.65, defaultTopK: 40, defaultTopP: 0.92,
+  defaultMaxTokens: 512, defaultRepetitionPenalty: 1.1, speculativeDecoding: false, zeroSkippingEnabled: true, modelSizeBHint: 8,
+  defaultQuantPolicy: "ternary-hybrid", defaultGroupSize: 128, fourthModeSliceB: 1.0, fourthModeConcurrencyM: 4, fourthModeCoreTrunkB: 0.5,
+  fourthModeQuorumMode: "red_blue_verifier_judge", fourthModeSweepPolicy: "incremental_turns", updatedAt: null,
+};
+const PORT_VALUES: unknown[] = [
+  "http://127.0.0.1:11435", "http://localhost:12000", "HTTP://[::1]:12001/", "http://127.0.0.1", "http://127.0.0.1:80", "http://127.0.0.1:99999",
+  "https://127.0.0.1:12002", "http://192.168.1.5:12003", " http://localhost:12004 ", "http://127.0.0.1:11436", "http://127.0.0.1:11437", "http://127.0.0.1:11434",
+  11435, null, "http://127.0.0.1:012005", `http://loca${cp(0x17f)}host:12006`, "http://127.0.0.1:12007/x", "x".repeat(2049),
+];
+const STUDIO_DIRS: unknown[] = ["/models", "/home/me/models/", "C:\\models", "C:/models/", "relative", "", 5, null, "/a/../b", `/m${cp(0x200b)}`];
+const DB_PATHS: unknown[] = ["/home/me/.nexus-studio/nexus_state.db", "C:\\Users\\me\\.nexus-studio\\nexus_state.db", "/x/state.json", "", null, 5, "relative.db", "/a/../x.db"];
+const THEME_VALUES: unknown[] = ["light", "dark", "midnight", "emerald", "nord", "contrast", "Dark", "system", "constructor", "__proto__", "toString", 5, null];
+const TEXT_VALUES: unknown[] = [null, "", "   ", "Be brief.", "line one\nline two\r\n", "tab\tok", `bad${cp(0)}`, `rtl${cp(0x202e)}`, `nel${cp(0x85)}`, `zw${cp(0x200d)}`, "é".repeat(50), cp(0x1f600).repeat(3), 5];
+function studioValue(rule: (typeof STUDIO_KEYS)[number]): unknown {
+  if (chance(0.1)) return anyValue(1);
+  switch (rule.kind) {
+    case "port":
+      return pick(PORT_VALUES);
+    case "modelsDir":
+      return pick(STUDIO_DIRS);
+    case "dbPath":
+      return pick(DB_PATHS);
+    case "tuning": {
+      const f = TUNING_FIELDS.find((x) => x.key === rule.tuning);
+      if (!f) return null;
+      if (f.kind === "int") return chance(0.7) ? f.min + int(f.max - f.min + 1) : pick([f.min - 1, f.max + 1, 1.5, "8", null, 1e21]);
+      if (f.kind === "number") return pick([0.5, 0.9, 1, 0.73, 0.2, 1.1, "0.9", 1e-7]);
+      if (f.kind === "bool") return chance(0.85) ? chance(0.5) : pick(["yes", 1, null]);
+      if (f.kind === "text") return pick(TEXT_VALUES);
+      return null;
+    }
+    case "mockOllama":
+    case "compactMode":
+      return chance(0.8) ? chance(0.5) : pick(["true", 0, null]);
+    case "theme":
+      return pick(THEME_VALUES);
+    default:
+      return anyValue(1);
+  }
+}
+const studioObjects: Record<string, unknown>[] = [
+  STUDIO_DEFAULTS,
+  {},
+  { ...STUDIO_DEFAULTS, runtimeUrl: "http://127.0.0.1:11437", theme: "light", compactMode: true, mockOllama: true, ollamaUrl: "http://localhost:11500" },
+  // 16,383 characters but 16,385 UTF-16 code units: over the 16,384 limit only when counted the way JavaScript does.
+  { systemInstructionsOverride: "x".repeat(16381) + cp(0x1f600).repeat(2) },
+  { systemInstructionsOverride: cp(0x1f600).repeat(5), tokenBudget: 64, readonlyCacheTtlMs: 86_400_000, semanticCacheThreshold: 1 },
+  { modelsDir: "C:\\Users\\me\\models\\", dbPath: "C:\\Users\\me\\.nexus-studio\\nexus_state.db" },
+];
+for (let i = 0; i < 40; i++) {
+  const o: Record<string, unknown> = {};
+  for (const rule of STUDIO_KEYS) if (chance(0.3)) o[rule.key] = studioValue(rule);
+  for (let k = int(3); k > 0; k--) o[chance(0.3) ? String(int(5)) : rstr(2)] = anyValue(1);
+  studioObjects.push(o);
+}
+// Each object goes through JSON first, so TypeScript maps exactly the document the Rust test reads. Objects and
+// the settings they are applied to are stored once and referenced by index, to keep this file small.
+const studioRaw = studioObjects.map((o) => JSON.parse(JSON.stringify(o)) as Record<string, unknown>);
+const bases = validConfigs.slice(0, 30);
+studioOut.bases = bases;
+studioOut.objects = studioRaw;
+studioOut.studioPaths = [false, true].flatMap((windows) => studioRaw.map((raw, object) => ({ object, windows, paths: studioPaths(raw, windows) })));
+const PROBLEMS = ["That file is not a SQLite database.", "Other users can change that file.", "That file does not exist on this computer."];
+// The resulting settings are stored as the SHA-256 of their canonical JSON (canonicalJson is itself parity-tested),
+// next to the full preview lines; a mismatch is investigated by running both sides locally.
+const digestResult = (r: ReturnType<typeof mapStudioSettings>) =>
+  r.ok ? { ok: true, configDigest: sha256(canonicalJson(r.config)), items: r.items, engineState: r.engineState } : r;
+const studioCases = studioRaw.map((_, object) => object).concat([0, 0, 2, 2, 5, 5]);
+studioOut.mapStudioSettings = studioCases.map((object, i) => {
+  // The first object (Studio's defaults) is also applied to this app's defaults (bases[0]).
+  const base = i === 0 ? 0 : int(bases.length);
+  const facts = { modelsDirIsFolder: chance(0.6), dbPathProblem: chance(0.6) ? null : pick(PROBLEMS) };
+  const windows = object === 5 ? i % 2 === 1 : chance(0.3);
+  return { object, base, facts, windows, result: digestResult(mapStudioSettings(studioRaw[object], bases[base], facts, windows)) };
+});
+const otherCases: unknown[] = [];
+const explicitOther = JSON.stringify({ ...defaultConfig(), engineStatePath: "/x/state.db", setupDone: true, appearance: { theme: "light", density: "compact", reduceMotion: true } });
+const OTHER_INPUTS: [{ text: string } | { pad: string; count: number }, string | null][] = [
+  [{ text: explicitOther }, PROBLEMS[0]],
+  [{ text: explicitOther }, null],
+  [{ text: "{" }, null],
+  [{ text: "[]" }, null],
+  [{ text: '{"version":2}' }, null],
+  [{ pad: "x", count: 70_000 }, null],
+];
+for (const [input, problem] of OTHER_INPUTS) otherCases.push({ input, base: 0, problem, result: digestResult(mapOtherVariant(studioText(input), bases[0], problem)) });
+for (let i = 0; i < 25; i++) {
+  const from = pick(validConfigs);
+  const base = int(bases.length);
+  const text = JSON.stringify(chance(0.2) ? { ...from, engineStatePath: pick(["/y/state.sqlite", "relative.db"]) } : from);
+  const problem = chance(0.5) ? null : pick(PROBLEMS);
+  otherCases.push({ input: { text }, base, problem, result: digestResult(mapOtherVariant(text, bases[base], problem)) });
+}
+studioOut.mapOtherVariant = otherCases;
+out.studioImport = studioOut;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Write or check.

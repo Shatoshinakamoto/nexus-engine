@@ -13,7 +13,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PROXY_ACTIONS, SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS, type CallResult, type DesktopConfig, type ServiceStatus } from "../../claude-ui/src/bridge/types.ts";
 import { defaultConfig } from "../../claude-ui/src/shared/config.ts";
@@ -23,6 +23,7 @@ import { createHandlers, type BridgeDeps } from "../src/main/bridge.ts";
 import { ConfigStore } from "../src/main/config-store.ts";
 import type { HttpReply, HttpRequest } from "../src/main/http.ts";
 import { SecretStore } from "../src/main/keychain.ts";
+import { createSetupHost, type SetupEnv } from "../src/main/setup.ts";
 import { Vault } from "../src/main/vault.ts";
 import { fakeCipher, scriptedDialog, tempDir } from "./support/fakes.ts";
 
@@ -32,7 +33,7 @@ function svc(id: ServiceStatus["id"], state: ServiceStatus["state"], port: numbe
   return { id, label: id === "proxy" ? "NEXUS Proxy" : id === "runtime" ? "NEXUS Runtime" : id === "gateway" ? "MCP Gateway" : "Ollama", state, managed: id !== "ollama", port, url: `http://127.0.0.1:${port}`, pid: null, restarts: 0, startedAt: null, lastError: null, version: null };
 }
 
-async function setup(t: { after(fn: () => void): void }, opts: { answers?: (boolean | "hang")[]; replies?: Reply[]; states?: Partial<Record<ServiceStatus["id"], ServiceStatus["state"]>>; now?: () => number } = {}) {
+async function setup(t: { after(fn: () => void): void }, opts: { answers?: (boolean | "hang")[]; replies?: Reply[]; states?: Partial<Record<ServiceStatus["id"], ServiceStatus["state"]>>; now?: () => number; setupEnv?: (dir: string) => Partial<SetupEnv>; versions?: ({ ok: true; stdout: string } | { ok: false; error: string })[] } = {}) {
   const { dir, cleanup } = tempDir();
   t.after(cleanup);
   mkdirSync(join(dir, "hist"));
@@ -47,6 +48,16 @@ async function setup(t: { after(fn: () => void): void }, opts: { answers?: (bool
   const opened: string[] = [];
   const services = [svc("proxy", opts.states?.proxy ?? "running", 21435), svc("runtime", opts.states?.runtime ?? "running", 21436), svc("gateway", opts.states?.gateway ?? "stopped", 21437), svc("ollama", opts.states?.ollama ?? "external", 21434)];
   const calls: string[] = [];
+  // The wizard's helpers run for real on a temporary folder; only `--version` is scripted.
+  const ran: string[] = [];
+  const versions = [...(opts.versions ?? [])];
+  const env: SetupEnv = { windows: false, pathValue: "", bundledDir: null, home: dir, studioSettings: join(dir, "studio", "studio-settings.json"), other: { path: join(dir, "other", "claude-desktop.json"), app: "NEXUS Desktop (Rust version)" }, uid: process.getuid?.() ?? null, ...opts.setupEnv?.(dir) };
+  const http = async (req: HttpRequest) => {
+    sent.push(req);
+    const r = replies.shift() ?? { status: 200, text: '{"ok":true}' };
+    return { headers: [], contentType: "application/json", text: "", ...r };
+  };
+  const setupHost = createSetupHost(env, http, async (path) => (ran.push(path), versions.shift() ?? { ok: true, stdout: "nexus-proxy 0.1.0\n" }));
   const deps: BridgeDeps = {
     info: () => ({ name: "NEXUS Desktop", version: "0.1.0", shell: "electron", shellVersion: "45.4.1", platform: "linux", arch: "x64", configPath: join(dir, "claude-desktop.json"), dataDir: dir }),
     config,
@@ -66,15 +77,12 @@ async function setup(t: { after(fn: () => void): void }, opts: { answers?: (bool
     catalogFetcher: async () => new Response("[]", { status: 200, headers: { "content-type": "application/json" } }),
     openExternal: async (url) => void opened.push(url),
     writeDiagnostics: async () => join(dir, "diagnostics", "nexus-diagnostics.json"),
-    http: async (req) => {
-      sent.push(req);
-      const r = replies.shift() ?? { status: 200, text: '{"ok":true}' };
-      return { headers: [], contentType: "application/json", text: "", ...r };
-    },
+    setup: setupHost,
+    http,
     now: opts.now,
   };
   const h = createHandlers(deps);
-  return { h, dir, dialog, audit, sent, opened, config, services, calls, cipher };
+  return { h, dir, dialog, audit, sent, opened, config, services, calls, cipher, ran, env };
 }
 
 const result = (v: unknown) => v as CallResult & { declined?: boolean };
@@ -305,15 +313,16 @@ test("list limits follow section 4.6", async (t) => {
   assert.deepEqual(s.calls, ["start:proxy"]);
 });
 
-test("catalog search respects the privacy switch in the shell", async (t) => {
+test("catalog search respects the privacy switch in the shell, which is off until turned on", async (t) => {
   const s = await setup(t);
-  assert.deepEqual(await s.h["catalog.search"]({ source: "huggingface", query: "llama" }), { ok: true, items: [] });
-  const c = defaultConfig();
-  c.privacy.allowCatalogSearch = false;
-  await s.config.save(c);
+  // PRIVACY: a new install makes no internet request until the person turns catalog search on (plan section 5.5).
   const r = (await s.h["catalog.search"]({ source: "huggingface", query: "llama" })) as { ok: boolean; error?: string };
   assert.equal(r.ok, false);
   assert.match(r.error ?? "", /turned off/);
+  const c = defaultConfig();
+  c.privacy.allowCatalogSearch = true;
+  await s.config.save(c);
+  assert.deepEqual(await s.h["catalog.search"]({ source: "huggingface", query: "llama" }), { ok: true, items: [] });
 });
 
 test("diagnostics are written and recorded", async (t) => {
@@ -322,4 +331,113 @@ test("diagnostics are written and recorded", async (t) => {
   assert.equal(r.ok, true);
   assert.equal((await s.audit.list(1))[0].action, "app.diagnostics");
   assert.equal(((await s.h["app.info"](null)) as { shell: string }).shell, "electron");
+});
+
+/* ------------------------------------------------------------------ first-run wizard (plan section 5.5) */
+
+/** An executable file with the program's name in `folder` (created), for the wizard's checks. */
+function programFile(folder: string, name = "nexus-proxy"): string {
+  mkdirSync(folder, { recursive: true });
+  const path = join(folder, name);
+  writeFileSync(path, "#!/bin/sh\n");
+  chmodSync(path, 0o755);
+  return path;
+}
+
+test("setup.checkProgram runs only a plain, existing program path the person allowed (CWE-427, CWE-862)", async (t) => {
+  if (process.platform === "win32") return;
+  const s = await setup(t, { answers: [false, true, true], versions: [{ ok: true, stdout: "nexus-proxy 0.1.0\n" }, { ok: true, stdout: "nexus-runtime 0.1.0\n" }] });
+  const proxy = programFile(join(s.dir, "tools"));
+  for (const [payload, code] of [
+    [{ service: "gateway", path: proxy }, "E_BAD_REQUEST"],
+    [{ service: "proxy", path: "nexus-proxy" }, "E_BAD_REQUEST"],
+    [{ service: "proxy", path: `${s.dir}/tools/../tools/nexus-proxy` }, "E_BAD_REQUEST"],
+    [{ service: "runtime", path: proxy }, "E_BAD_REQUEST"],
+    [{ service: "proxy", path: join(s.dir, "missing", "nexus-proxy") }, "E_UNAVAILABLE"],
+  ] as const) {
+    const r = (await s.h["setup.checkProgram"](payload)) as { ok: boolean; code?: string };
+    assert.equal(r.ok, false, JSON.stringify(payload));
+    assert.equal(r.code, code, JSON.stringify(payload));
+  }
+  assert.equal(s.dialog.asked.length, 0, "refused paths never reach a dialog");
+  const no = (await s.h["setup.checkProgram"]({ service: "proxy", path: proxy })) as { ok: boolean; declined?: boolean; error?: string };
+  assert.deepEqual(no, { ok: false, error: "Cancelled. Nothing was run.", code: "E_DECLINED", declined: true });
+  assert.deepEqual(s.ran, [], "a decline runs nothing");
+  assert.match(s.dialog.asked[0].message, /^Run nexus-proxy once to check its version\?/);
+  assert.match(s.dialog.asked[0].detail, /Allow this only if you know where this program came from\./);
+  assert.ok(s.dialog.asked[0].detail.includes(proxy), "the dialog names the exact path");
+  assert.equal(s.dialog.asked[0].allowLabel, "Run --version");
+  const yes = await s.h["setup.checkProgram"]({ service: "proxy", path: ` ${proxy} ` });
+  assert.deepEqual(yes, { ok: true, version: "0.1.0" });
+  assert.deepEqual(s.ran, [proxy]);
+  // A program that answers as the other NEXUS program is refused, and the failure is recorded (CWE-345).
+  const other = (await s.h["setup.checkProgram"]({ service: "proxy", path: proxy })) as { ok: boolean; error?: string };
+  assert.deepEqual(other, { ok: false, error: "That program says it is nexus-runtime, not nexus-proxy." });
+  // The audit list is newest first.
+  const entries = (await s.audit.list(20)).reverse();
+  assert.deepEqual(entries.map((e) => e.decision), ["declined", "allowed", "allowed", "failed"]);
+  assert.ok(entries.every((e) => e.action === "setup.checkProgram"));
+  assert.match(entries[3].detail, /^Allowed, but the check failed: That program says it is nexus-runtime/);
+});
+
+test("the copy bundled with the app is checked without a dialog, and recorded", async (t) => {
+  if (process.platform === "win32") return;
+  const s = await setup(t, { setupEnv: (dir) => ({ bundledDir: join(dir, "bin") }), versions: [{ ok: false, error: "That program did not answer within 3 seconds." }, { ok: true, stdout: "nexus-runtime 0.2.0\n" }] });
+  const runtime = programFile(join(s.dir, "bin"), "nexus-runtime");
+  const slow = await s.h["setup.checkProgram"]({ service: "runtime", path: runtime });
+  assert.deepEqual(slow, { ok: false, error: "That program did not answer within 3 seconds." });
+  const ok = await s.h["setup.checkProgram"]({ service: "runtime", path: runtime });
+  assert.deepEqual(ok, { ok: true, version: "0.2.0" });
+  assert.equal(s.dialog.asked.length, 0);
+  const entries = (await s.audit.list(20)).reverse();
+  assert.deepEqual(
+    entries.map((e) => [e.decision, e.detail]),
+    [
+      ["failed", "Bundled program, but the check failed: That program did not answer within 3 seconds."],
+      ["auto", "Checked the copy bundled with the app: version 0.2.0"],
+    ],
+  );
+  assert.ok(entries.every((e) => e.digest !== "0".repeat(64)), "bound to the request, like an approval");
+});
+
+test("setup.find, importPreview and ollama answer through the shell's own paths", async (t) => {
+  if (process.platform === "win32") return;
+  const s = await setup(t, { replies: [{ status: 200, text: '{"version":"0.13.0"}' }, { status: 200, text: '{"models":[{"name":"llama3.2:1b","size":1321098329}]}' }] });
+  const found = (await s.h["setup.find"]({ checkout: join(s.dir, "nexus-engine") })) as { ok: boolean; checkout?: unknown; imports?: unknown };
+  assert.deepEqual(found.checkout, { path: join(s.dir, "nexus-engine"), exists: false });
+  assert.deepEqual(found.imports, { studio: null, other: null });
+  const bad = (await s.h["setup.find"]({ checkout: "relative" })) as { ok: boolean; code?: string };
+  assert.equal(bad.code, "E_BAD_REQUEST");
+  // The renderer names a source, never a path: only the two fixed files can be read (CWE-22, CWE-73).
+  for (const source of ["studio", "other", "/etc/passwd", { path: "/etc/passwd" }]) {
+    const r = (await s.h["setup.importPreview"]({ source })) as { ok: boolean; code?: string };
+    assert.equal(r.ok, false);
+    assert.equal(r.code, typeof source === "string" && (source === "studio" || source === "other") ? "E_UNAVAILABLE" : "E_BAD_REQUEST");
+  }
+  const ollama = await s.h["setup.ollama"]({ port: 1 });
+  assert.deepEqual(ollama, { running: true, version: "0.13.0", port: 11434, models: [{ name: "llama3.2:1b", sizeBytes: 1321098329 }], error: null }, "the configured port is used, never one from the page");
+  assert.deepEqual(s.sent.map((r) => r.port), [11434, 11434]);
+});
+
+test("an engine state file the proxy would refuse is refused before the settings dialog (CWE-73)", async (t) => {
+  if (process.platform === "win32") return;
+  const s = await setup(t, { answers: [true] });
+  const folder = join(s.dir, "state");
+  mkdirSync(folder, { mode: 0o700 });
+  const db = join(folder, "nexus_state.db");
+  writeFileSync(db, "plain text, not SQLite", { mode: 0o600 });
+  const next: DesktopConfig = { ...s.config.get(), engineStatePath: db };
+  const refused = (await s.h["config.set"]({ config: next })) as { ok: boolean; error?: string; code?: string };
+  assert.deepEqual(refused, { ok: false, error: "That engine state file cannot be used. The file is not a SQLite database.", code: "E_BAD_REQUEST" });
+  assert.equal(s.dialog.asked.length, 0);
+  writeFileSync(db, Buffer.concat([Buffer.from("SQLite format 3", "ascii"), Buffer.alloc(1), Buffer.alloc(84)]));
+  const saved = (await s.h["config.set"]({ config: next })) as { ok: boolean; config?: DesktopConfig };
+  assert.equal(saved.ok, true);
+  assert.equal(saved.config?.engineStatePath, db);
+  assert.equal(s.dialog.asked.length, 1, "choosing the file is confirmed as a sensitive change");
+  assert.match(s.dialog.asked[0].detail, /The proxy will read and write its memories, tool cards and artifacts in that file\./);
+  // Clearing it again needs no disk check and no dialog.
+  const cleared = (await s.h["config.set"]({ config: { ...next, engineStatePath: null } })) as { ok: boolean };
+  assert.equal(cleared.ok, true);
+  assert.equal(s.dialog.asked.length, 1);
 });

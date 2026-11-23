@@ -4,18 +4,21 @@
  *          from build/ with Playwright, against the real nexus-proxy from target/release in mock-upstream mode, and
  *          checks the window, the bridge, a streamed chat reply, native approvals, the renderer's isolation, the
  *          network rules, the bundled MCP gateway in a utility process (with the echo MCP server from
- *          ../claude-ui/tests/support/mcp-echo-server.mjs) and a clean quit.
+ *          ../claude-ui/tests/support/mcp-echo-server.mjs) and a clean quit. A second launch with fresh data, as
+ *          on a new install, checks that the first-run wizard opens, that nothing starts by itself before setup
+ *          is finished or skipped (plan section 5.5), and that skipping it starts the proxy.
  * Inputs: the built app (npm run build, with build/gateway/), the service programs in ../target/release, a fresh temporary data folder
  *         with a pre-written claude-desktop.json on free ports. Run under a display (xvfb-run) as a normal user so
  *         Chromium's sandbox is on: `xvfb-run -a node test/electron-smoke.mjs --out <folder>`.
  * Outputs: TAP lines on stdout ("ok N - name"), and in --out: results.json, summary.txt, main-process.log,
- *          netlog.json (Chromium's network log of the run). Exit code 0 when every check passed, 1 otherwise,
+ *          netlog.json and netlog-first-run.json (Chromium's network logs of the two launches). Exit code 0 when every check passed, 1 otherwise,
  *          2 when the run could not start or hit the watchdog.
  * Security: test-only code; it is not bundled into the app.
  *  - Checks the controls of plan section 9.3: sandboxed renderer without Node.js (CWE-94), the CSP and request
  *    filter (no network from the page, not even to the local services; CWE-918), blocked navigation, windows and
  *    frames (CWE-601, CWE-1021), denied permissions (CWE-250), DevTools off, method allow-list and payload caps
- *    (CWE-749, CWE-400), native confirmations defaulting to Cancel (CWE-451), owner-only data files (CWE-276).
+ *    (CWE-749, CWE-400), native confirmations defaulting to Cancel (CWE-451), owner-only data files (CWE-276),
+ *    and no program started before the first-run setup is done (CWE-427, CWE-829).
  *  - Privacy: every proxy variable points at a local canary server and NODE_USE_ENV_PROXY=1 is set; the run fails
  *    if anything (Chromium, the shell or a service) sends a request to it or if the network log shows any host
  *    other than loopback (NIST SC-7, CWE-359).
@@ -130,37 +133,45 @@ canary.on("connect", (req, socket) => {
 await new Promise((r) => canary.listen(0, "127.0.0.1", r));
 const canaryUrl = `http://127.0.0.1:${canary.address().port}`;
 
-// A settings file on free ports, with the mock upstream so no model is needed. Catalog search stays off.
-writeFileSync(
-  join(data, "claude-desktop.json"),
-  JSON.stringify(
-    {
-      version: 1,
-      services: {
-        proxy: { enabled: true, autoStart: true, binary: "nexus-proxy", port: ports.proxy, args: [] },
-        runtime: { enabled: true, autoStart: false, binary: "nexus-runtime", port: ports.runtime, args: [] },
-        gateway: { enabled: true, autoStart: true, binary: "node", port: ports.gateway, args: [] },
-        ollama: { port: ports.ollama },
+/**
+ * Writes a settings file on the given free ports, with the mock upstream so no model is needed. Catalog search
+ * stays off. `setupDone` says whether the first-run wizard was finished (plan section 5.5).
+ */
+function writeSettings(folder, p, setupDone) {
+  writeFileSync(
+    join(folder, "claude-desktop.json"),
+    JSON.stringify(
+      {
+        version: 1,
+        services: {
+          proxy: { enabled: true, autoStart: true, binary: "nexus-proxy", port: p.proxy, args: [] },
+          runtime: { enabled: true, autoStart: false, binary: "nexus-runtime", port: p.runtime, args: [] },
+          gateway: { enabled: true, autoStart: true, binary: "node", port: p.gateway, args: [] },
+          ollama: { port: p.ollama },
+        },
+        mockUpstream: true,
+        setupDone,
+        modelRoots: [],
+        appearance: { theme: "system", density: "comfortable", reduceMotion: true },
+        chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
+        privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
+        shortcuts: { quickAsk: null },
+        // The echo fixture: the gateway runs it with this test's own Node.js and allows its one read-only tool.
+        mcp: {
+          servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
+          allowedTools: ["fixture:echo"],
+          toolPolicies: { "fixture:echo": "readonly" },
+        },
+        tuning: {},
       },
-      mockUpstream: true,
-      modelRoots: [],
-      appearance: { theme: "system", density: "comfortable", reduceMotion: true },
-      chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
-      privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
-      shortcuts: { quickAsk: null },
-      // The echo fixture: the gateway runs it with this test's own Node.js and allows its one read-only tool.
-      mcp: {
-        servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
-        allowedTools: ["fixture:echo"],
-        toolPolicies: { "fixture:echo": "readonly" },
-      },
-      tuning: {},
-    },
-    null,
-    2,
-  ),
-  { mode: 0o600 },
-);
+      null,
+      2,
+    ),
+    { mode: 0o600 },
+  );
+}
+// Setup counts as done here, so the services auto-start as they do after the first-run wizard.
+writeSettings(data, ports, true);
 
 const env = { ...process.env };
 // The app must not depend on, or be changed by, the test machine's Node.js options.
@@ -171,16 +182,19 @@ Object.assign(env, { HTTP_PROXY: canaryUrl, HTTPS_PROXY: canaryUrl, ALL_PROXY: c
 
 const mainLog = [];
 let electronApp;
+let firstRunApp;
 let exitCode = 2;
 const watchdog = setTimeout(() => {
-  console.error("watchdog: the smoke test took longer than 180 s");
-  try {
-    electronApp?.process().kill("SIGKILL");
-  } catch {
-    // already gone
+  console.error("watchdog: the smoke test took longer than 240 s");
+  for (const a of [electronApp, firstRunApp]) {
+    try {
+      a?.process().kill("SIGKILL");
+    } catch {
+      // already gone
+    }
   }
   finish(2);
-}, 180_000);
+}, 240_000);
 
 let finished = false;
 function finish(code) {
@@ -223,9 +237,9 @@ page.on("console", (m) => {
 });
 page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${e.message}`));
 
-/** Calls the bridge from the page; returns `{ value }` or `{ error }` instead of throwing. */
-const call = (method, payload) =>
-  page.evaluate(
+/** Calls the bridge from page `pg`; returns `{ value }` or `{ error }` instead of throwing. */
+const callIn = (pg, method, payload) =>
+  pg.evaluate(
     async ([m, p]) => {
       try {
         return { value: await window.nexusTransport.call(m, p) };
@@ -235,6 +249,8 @@ const call = (method, payload) =>
     },
     [method, payload],
   );
+/** Calls the bridge from the first launch's window. */
+const call = (method, payload) => callIn(page, method, payload);
 
 /* ------------------------------------------------------------------ checks: window and isolation */
 
@@ -595,12 +611,100 @@ await check("quitting stops the services the app started", async () => {
   return { pid, gatewayPid, exitCode: child.exitCode };
 });
 
+/* ------------------------------------------------------------------ checks: a fresh install (plan section 5.5) */
+
+// A second launch with its own data folder whose settings say setup is not done, as on a new install. Nothing may
+// start by itself before the person finishes or skips the wizard (CWE-427, CWE-829); skipping starts the proxy.
+const firstRunData = mkdtempSync(join(tmpdir(), "nexus-smoke-first-run-"));
+const firstRunPorts = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
+const firstRunNetlog = join(out, "netlog-first-run.json");
+writeSettings(firstRunData, firstRunPorts, false);
+const firstRunErrors = [];
+let firstRunPage = null;
+let firstRunProxy = null;
+let firstRunGateway = null;
+
+await check("a fresh install opens the setup wizard and starts nothing by itself", async () => {
+  firstRunApp = await electron.launch({
+    executablePath: electronBinary,
+    args: [appDir, `--nexus-data-dir=${firstRunData}`, `--log-net-log=${firstRunNetlog}`],
+    env,
+    cwd: appDir,
+    timeout: 60_000,
+  });
+  firstRunApp.process().stdout?.on("data", (c) => mainLog.push(c.toString("utf8")));
+  firstRunApp.process().stderr?.on("data", (c) => mainLog.push(c.toString("utf8")));
+  firstRunPage = await firstRunApp.firstWindow({ timeout: 60_000 });
+  firstRunPage.on("console", (m) => {
+    if (m.type() === "error") firstRunErrors.push(m.text());
+  });
+  firstRunPage.on("pageerror", (e) => firstRunErrors.push(`pageerror: ${e.message}`));
+  await firstRunPage.getByRole("heading", { level: 2, name: "Welcome to NEXUS Desktop" }).waitFor({ timeout: 30_000 });
+  // Give a wrongly started service time to show, then look from the bridge, the ports and the log.
+  await sleep(2_000);
+  const list = await callIn(firstRunPage, "services.list");
+  const state = (id) => list.value?.find?.((s) => s.id === id)?.state;
+  expect(state("proxy") === "stopped" && state("gateway") === "stopped", `services before setup: ${JSON.stringify(list).slice(0, 600)}`);
+  expect(!(await portOpen(firstRunPorts.proxy)) && !(await portOpen(firstRunPorts.gateway)), "a service port answers before setup is done");
+  const log = await callIn(firstRunPage, "services.logs", { id: "proxy" });
+  expect(/Not started automatically: the first-run setup is not finished yet\./.test(JSON.stringify(log.value ?? log.error)), "the proxy log does not say why it did not start");
+  return { proxy: state("proxy"), gateway: state("gateway") };
+});
+
+await check("skipping the setup saves only that it is done, then starts the proxy and the gateway", async () => {
+  expect(firstRunPage, "the fresh-install window did not open");
+  await firstRunPage.getByRole("button", { name: "Skip setup" }).click();
+  const dialog = firstRunPage.getByRole("dialog", { name: "Skip setup?" });
+  await dialog.waitFor({ timeout: 10_000 });
+  await dialog.getByRole("button", { name: "Skip setup" }).click();
+  await firstRunPage.getByRole("heading", { level: 1, name: "Home", exact: true }).waitFor({ timeout: 15_000 });
+  const end = Date.now() + 45_000;
+  for (;;) {
+    const r = await callIn(firstRunPage, "services.list");
+    firstRunProxy = r.value?.find?.((s) => s.id === "proxy") ?? null;
+    firstRunGateway = r.value?.find?.((s) => s.id === "gateway") ?? null;
+    if (firstRunProxy?.state === "running" && firstRunGateway?.state === "running") break;
+    if (Date.now() > end) throw new Error(`the services did not start after the setup was skipped: ${JSON.stringify([firstRunProxy, firstRunGateway])}`);
+    await sleep(250);
+  }
+  expect(firstRunProxy.port === firstRunPorts.proxy && Number.isInteger(firstRunProxy.pid), JSON.stringify(firstRunProxy));
+  const saved = JSON.parse(readFileSync(join(firstRunData, "claude-desktop.json"), "utf8"));
+  expect(saved.setupDone === true, "the settings file does not say the setup is done");
+  expect(saved.mockUpstream === true && saved.services.proxy.port === firstRunPorts.proxy && saved.privacy.allowCatalogSearch === false, "skipping changed other settings");
+  return { proxyPid: firstRunProxy.pid, gatewayPid: firstRunGateway.pid };
+});
+
+await check("quitting after the setup stops what it started, with no page errors", async () => {
+  expect(firstRunApp, "the fresh-install app did not start");
+  const pids = [firstRunProxy?.pid, firstRunGateway?.pid].filter(Number.isInteger);
+  const child = firstRunApp.process();
+  await firstRunApp.close();
+  const end = Date.now() + 15_000;
+  const running = () =>
+    pids.filter((pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  while (running().length && Date.now() < end) await sleep(100);
+  expect(running().length === 0, `still running after quit: ${running().join(", ")}`);
+  expect(!(await portOpen(firstRunPorts.proxy)) && !(await portOpen(firstRunPorts.gateway)), "a service port still answers");
+  const left = JSON.parse(readFileSync(join(firstRunData, "services", "pids.json"), "utf8"));
+  expect(Object.keys(left.services ?? {}).length === 0, `pids.json still lists ${JSON.stringify(left.services)}`);
+  expect(child.exitCode === 0, `the app exited with ${child.exitCode}`);
+  expect(firstRunErrors.length === 0, firstRunErrors.join("\n"));
+  return { stopped: pids, exitCode: child.exitCode };
+});
+
 await check("nothing was sent to an outside host or to the environment's HTTP proxy", async () => {
   expect(canaryHits.length === 0, `the canary proxy received: ${canaryHits.join(", ")}`);
   const end = Date.now() + 5_000;
-  while (!existsSync(netlog) && Date.now() < end) await sleep(100);
-  expect(existsSync(netlog), "no network log was written");
-  const text = readFileSync(netlog, "utf8");
+  while (!(existsSync(netlog) && existsSync(firstRunNetlog)) && Date.now() < end) await sleep(100);
+  expect(existsSync(netlog) && existsSync(firstRunNetlog), "a network log was not written");
+  const text = readFileSync(netlog, "utf8") + readFileSync(firstRunNetlog, "utf8");
   const urls = new Set();
   for (const m of text.matchAll(/"(?:url|original_url|host|proxy_server|server)"\s*:\s*"([^"]{1,2048})"/g)) urls.add(m[1]);
   for (const m of text.matchAll(/\b(?:https?|wss?):\/\/[^\s"'\\]{1,512}/g)) urls.add(m[0]);
@@ -619,7 +723,7 @@ await check("nothing was sent to an outside host or to the environment's HTTP pr
 exitCode = 0;
 // Keep a copy of the settings the run used next to the results (no secrets: the file has none by design).
 copyFileSync(join(data, "claude-desktop.json"), join(out, "claude-desktop.json"));
-// The temporary data folder is removed when every check passed and kept for inspection otherwise.
-if (checks.every((c) => c.ok)) rmSync(data, { recursive: true, force: true });
-else console.log(`# data folder kept for inspection: ${data}`);
+// The temporary data folders are removed when every check passed and kept for inspection otherwise.
+if (checks.every((c) => c.ok)) for (const folder of [data, firstRunData]) rmSync(folder, { recursive: true, force: true });
+else console.log(`# data folders kept for inspection: ${data} ${firstRunData}`);
 finish(exitCode);

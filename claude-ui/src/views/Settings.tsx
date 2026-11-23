@@ -1,9 +1,9 @@
 /**
  * File: claude-ui/src/views/Settings.tsx
  * Purpose: Settings: every desktop setting, edited as a draft with Check, Discard and Save. Sections: Services
- *          (with a preview of exactly what the next start runs), Models, Chat, Engine tuning (the proxy's live
- *          knobs, saved and re-applied on every proxy start), Privacy, Keys, Appearance, Backup and Advanced
- *          (plan §5.4 Settings, ideas 36, 45, P21, P49).
+ *          (with a preview of exactly what the next start runs, and the engine state file), Models, Chat, Engine
+ *          tuning (the proxy's live knobs, saved and re-applied on every proxy start), Privacy, Keys, Appearance,
+ *          Backup and Advanced (with "Run setup again") (plan §5.4 Settings, §5.5, §5.6, ideas 36, 45, P21, P49).
  * Inputs: `bridge.config.*`, `bridge.secrets.*`, `bridge.app.info`, proxy `configGet` / `configSet` /
  *         `configReset` / `tags`, the store's saved config.
  * Security:
@@ -15,6 +15,9 @@
  *  - The launch preview masks the gateway token and keychain values (shared/launch.ts, CWE-532).
  *  - Exports never contain keys; imports go through the same validator and confirmation (CWE-502 safe parsing:
  *    JSON only, size-capped).
+ *  - An engine state file other than the app's own must be an absolute path to a SQLite file name (shared/config,
+ *    CWE-22, CWE-73); choosing one is a confirmed change, and the shell checks the file itself before the dialog
+ *    and before every proxy start (owner, permissions, links, SQLite header).
  * Dependencies: React, the shared component kit, shared/config, shared/config-diff, shared/launch.
  */
 
@@ -22,8 +25,8 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
-import { getState, setState, toast, useApp, useAsync } from "../lib/store";
-import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, defaultConfig, validateConfig, type TuningField } from "../shared/config";
+import { getState, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
+import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
 
@@ -155,7 +158,43 @@ function Services({ config, update }: SectionProps) {
           <Input id="ollama-port" type="number" min={1024} max={65535} value={String(config.services.ollama.port)} onChange={(e) => update((c) => ({ ...c, services: { ...c.services, ollama: { port: Number(e.target.value) } } }))} />
         </Field>
       </Card>
+      <EngineState config={config} update={update} />
     </div>
+  );
+}
+
+/**
+ * The proxy's engine state file (`--db-path`, plan section 5.6): this app's own file, or one the person keeps
+ * using, such as NEXUS Studio's.
+ * Security: the typed path goes into the draft as typed, so Save refuses it until it is valid (shared/config,
+ * CWE-22, CWE-73); a new file is a confirmed change, and the shell checks the file itself before the dialog.
+ */
+function EngineState({ config, update }: SectionProps) {
+  const [text, setText] = useState(config.engineStatePath ?? "");
+  const checked = checkEngineStatePath(text.trim());
+  const set = (raw: string) => {
+    setText(raw);
+    const value = raw.trim();
+    update((c) => ({ ...c, engineStatePath: value === "" ? null : value }));
+  };
+  return (
+    <Card title="Engine state" subtitle="The file where the proxy keeps its memories, tool cards and artifacts.">
+      <div className="stack">
+        <Field
+          label="Engine state file"
+          htmlFor="engine-state"
+          hint="Empty: this app's own file in its data folder. Another file must be a SQLite database in your user folder that only you can change. Choosing one asks you to confirm, and it is checked again before every proxy start."
+        >
+          <div className="row">
+            <Input id="engine-state" value={text} placeholder="This app's own file" maxLength={1024} spellCheck={false} onChange={(e) => set(e.target.value)} style={{ flex: 1 }} />
+            <Button variant="ghost" icon="x" disabled={text === "" && config.engineStatePath === null} onClick={() => set("")}>
+              Use this app's own file
+            </Button>
+          </div>
+        </Field>
+        {!checked.ok ? <Callout tone="warn">{checked.error.replace(/^engineStatePath: /, "The path ")}.</Callout> : null}
+      </div>
+    </Card>
   );
 }
 
@@ -692,18 +731,30 @@ function Backup() {
 
 /* ------------------------------------------------------------------ Advanced */
 
-function Advanced({ config }: SectionProps) {
+function Advanced({ config, onRunSetup }: SectionProps & { onRunSetup: () => void }) {
   const bridge = useBridge();
   const info = useAsync(async () => ({ ok: true as const, data: await bridge.app.info() }), []);
+  const sep = info.data && /^win/i.test(info.data.platform) ? "\\" : "/";
   return (
     <div className="stack">
+      <Card
+        title="First-run setup"
+        subtitle="The steps shown at the first start: find the NEXUS programs, connect Ollama, choose a model, import settings and decide what may leave this computer."
+        actions={
+          <Button size="sm" icon="sparkles" onClick={onRunSetup}>
+            Run setup again
+          </Button>
+        }
+      >
+        <p className="small muted">Nothing changes until you finish the steps; closing them keeps your settings as they are.</p>
+      </Card>
       <Card title="Files and folders">
         {info.data ? (
           <KeyValues
             items={[
               ["Settings file", <span className="mono small">{info.data.configPath}</span>],
               ["Data folder", <span className="mono small">{info.data.dataDir}</span>],
-              ["Proxy database", <span className="mono small">{`${info.data.dataDir}/services/nexus_state.db`}</span>],
+              ["Engine state", <span className="mono small">{config.engineStatePath ?? [info.data.dataDir, "services", "nexus_state.db"].join(sep)}</span>],
             ]}
           />
         ) : (
@@ -799,7 +850,16 @@ export function SettingsView() {
     keys: () => <Keys />,
     appearance: () => <Appearance {...props} />,
     backup: () => <Backup />,
-    advanced: () => <Advanced {...props} />,
+    advanced: () => (
+      <Advanced
+        {...props}
+        onRunSetup={() => {
+          // Opening the wizard leaves this view, so unsaved changes would be lost: ask for a decision first.
+          if (dirty) toast("info", "Save or discard your changes first", "The setup steps start from your saved settings.");
+          else openSetup();
+        }}
+      />
+    ),
   };
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
 

@@ -11,6 +11,8 @@
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
+import { candidatePaths, checkFolder, downloadBytes, isProgramPath, parseOllamaTags } from "../shared/setup";
+import { mapStudioSettings } from "../shared/studio-import";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
 import type {
@@ -72,6 +74,9 @@ const TOOLS = [
   card("sqlite", "drop_table", "Drop a table from the database", "destructive", "database,sql,delete", "drop_table(table: string)", { table: { type: "string" } }, ["table"]),
 ];
 
+/** What the demo Ollama reports from `/api/tags` (the proxy passes the same list through). */
+const OLLAMA_TAGS = { models: [{ name: "llama3.2:latest", model: "llama3.2:latest", size: 2_048_000_000, digest: "sha256:a1b2c3d4", modified_at: "2026-11-18T00:00:00Z", details: { family: "llama", parameter_size: "3.2B", quantization_level: "Q4_K_M", format: "gguf" } }, { name: "qwen2.5-coder:7b", model: "qwen2.5-coder:7b", size: 4_680_000_000, digest: "sha256:b2c3d4e5", modified_at: "2026-11-20T00:00:00Z", details: { family: "qwen2", parameter_size: "7.6B", quantization_level: "Q4_K_M", format: "gguf" } }, { name: "nomic-embed-text:latest", model: "nomic-embed-text:latest", size: 274_000_000, digest: "sha256:c3d4e5f6", modified_at: "2026-11-18T00:00:00Z", details: { family: "nomic", parameter_size: "137M", quantization_level: "F16", format: "gguf" } }] };
+
 const MODELS: LocalModel[] = [
   { name: "qwen2.5-coder-7b-instruct-q4_k_m.gguf", path: "~/models/qwen2.5-coder-7b-instruct-q4_k_m.gguf", root: "~/models", format: "gguf", sizeBytes: 4_683_000_000, modifiedAt: NOW - 6 * 86400_000 },
   { name: "llama-3.2-3b.nexus", path: "~/.cache/nexus/models/llama-3.2-3b.nexus", root: "~/.cache/nexus/models", format: "nexus-ternary", sizeBytes: 812_000_000, modifiedAt: NOW - 2 * 86400_000 },
@@ -96,9 +101,14 @@ export function createMockBridge(): Bridge {
   let tuningState: Record<string, unknown> = { ...TUNING_DEFAULTS };
   const listeners = new Set<(e: BridgeEvent) => void>();
   const emit = (e: BridgeEvent) => listeners.forEach((l) => l(e));
-  let config: DesktopConfig = { ...defaultConfig(), chat: { ...defaultConfig().chat, defaultModel: "llama3.2:latest" } };
+  /** Models "downloaded" in this demo session; Ollama's list includes them afterwards. */
+  const pulledModels: (typeof OLLAMA_TAGS.models)[number][] = [];
+  // `?first-run` in the address shows the first-run wizard, as a fresh install would (UI tests and screenshots).
+  const firstRun = typeof location !== "undefined" && new URLSearchParams(location.search).has("first-run");
+  let config: DesktopConfig = { ...defaultConfig(), setupDone: !firstRun, chat: { ...defaultConfig().chat, defaultModel: firstRun ? "" : "llama3.2:latest" } };
   const services: Record<ServiceId, ServiceStatus> = {
-    proxy: svc("proxy", "running", 11435),
+    // Before the first-run setup nothing starts by itself (plan section 5.5), so a fresh install shows it stopped.
+    proxy: svc("proxy", firstRun ? "stopped" : "running", 11435),
     runtime: svc("runtime", "stopped", 11436),
     gateway: svc("gateway", "stopped", 11437),
     ollama: svc("ollama", "external", 11434, { managed: false }),
@@ -227,7 +237,7 @@ export function createMockBridge(): Bridge {
       case "packerPreview":
         return ok({ original_tokens: 4812, packed_tokens: 412, tokens_saved: 4400, prefix_hash: "9f3c2a71b0e44d1c8a5b6f7e8d9c0b1a2f3e4d5c6b7a8091a2b3c4d5e6f70812", sections: { system_instructions: "[SYSTEM_INSTRUCTIONS]\nYou are operating inside the NEXUS-CT runtime…", goal_and_constraints: "[GOAL_AND_CONSTRAINTS]\n- [Goal] (id=default, status=active)…", stable_task_graph_slice: "[STABLE_TASK_GRAPH_SLICE]\n- Shared UI (active)", episodic_concepts: "[EPISODIC_CONCEPTS]\n- The user prefers Rust…", available_tool_engrams: "[AVAILABLE_TOOL_ENGRAMS]\n- filesystem:read_file(path) …", dynamic_working_memory: "[DYNAMIC_WORKING_MEMORY]\n- [user]: " + String((b.messages as { content?: string }[] | undefined)?.at(-1)?.content ?? "") }, mounted_tool_schemas: [], working_memory_words: 9 });
       case "tags":
-        return ok({ models: [{ name: "llama3.2:latest", model: "llama3.2:latest", size: 2_048_000_000, digest: "sha256:a1b2c3d4", modified_at: "2026-11-18T00:00:00Z", details: { family: "llama", parameter_size: "3.2B", quantization_level: "Q4_K_M", format: "gguf" } }, { name: "qwen2.5-coder:7b", model: "qwen2.5-coder:7b", size: 4_680_000_000, digest: "sha256:b2c3d4e5", modified_at: "2026-11-20T00:00:00Z", details: { family: "qwen2", parameter_size: "7.6B", quantization_level: "Q4_K_M", format: "gguf" } }, { name: "nomic-embed-text:latest", model: "nomic-embed-text:latest", size: 274_000_000, digest: "sha256:c3d4e5f6", modified_at: "2026-11-18T00:00:00Z", details: { family: "nomic", parameter_size: "137M", quantization_level: "F16", format: "gguf" } }] });
+        return ok({ models: [...OLLAMA_TAGS.models, ...pulledModels] });
       case "ps":
         return ok({ models: [{ name: "llama3.2:latest", size: 3_100_000_000, size_vram: 2_400_000_000, expires_at: new Date(NOW + 240_000).toISOString() }], nexus_execution_mode: "mock" });
       case "show":
@@ -431,10 +441,12 @@ export function createMockBridge(): Bridge {
         const pullId = `pull_${hex(4)}`;
         addAudit("models.pull", model, "allowed", "Approved in dialog (demo)");
         let completed = 0;
-        const total = 2_000_000_000;
+        // Known models "download" at their real size, so the demo matches the size the wizard quotes.
+        const total = downloadBytes(model) ?? 2_000_000_000;
         const timer = setInterval(() => {
           completed = Math.min(total, completed + 180_000_000);
           const done = completed >= total;
+          if (done && !pulledModels.some((m) => m.name === model)) pulledModels.push({ name: model, model, size: total, digest: `sha256:${hex(4)}`, modified_at: new Date().toISOString(), details: { family: "llama", parameter_size: "1.2B", quantization_level: "Q8_0", format: "gguf" } });
           emit({ type: "pull", progress: { pullId, model, status: done ? "success" : "downloading", completed, total, done, error: null } });
           if (done) clearInterval(timer);
         }, 300);
@@ -502,6 +514,64 @@ export function createMockBridge(): Bridge {
       async write(name, value) {
         vault.set(name, structuredClone(value));
         return { ok: true };
+      },
+    },
+    setup: {
+      async find(checkout) {
+        let folder: string | null = null;
+        if (checkout !== undefined && checkout !== null && checkout !== "") {
+          const checked = checkFolder(checkout, false);
+          if (!checked.ok) return { ok: false, error: checked.error, code: "E_BAD_REQUEST" };
+          folder = checked.path;
+        }
+        // The demo "finds" the proxy on PATH and both programs in a named checkout.
+        const { paths, skippedPathEntries } = candidatePaths({ bundledDir: null, checkout: folder, pathValue: "/usr/local/bin:/usr/bin:.", windows: false });
+        const present = paths.filter((c) => c.source === "checkout" || (c.service === "proxy" && c.path === "/usr/local/bin/nexus-proxy"));
+        return delay({ ok: true as const, programs: present, skippedPathEntries, checkout: folder ? { path: folder, exists: true } : null, imports: { studio: "~/.nexus-studio/studio-settings.json", other: null } }, 250);
+      },
+      async checkProgram(service, path) {
+        if (!isProgramPath(path, service, false)) return { ok: false, error: "Only the NEXUS programs themselves can be checked.", code: "E_BAD_REQUEST" };
+        addAudit("setup.checkProgram", path.slice(0, 200), "allowed", "Ran --version after approval (demo)");
+        return delay({ ok: true as const, version: "0.1.0" }, 400);
+      },
+      async importPreview(source) {
+        if (source !== "studio") return { ok: false, error: "No other NEXUS Desktop settings were found.", code: "E_UNAVAILABLE" };
+        // A typical Studio file (its defaults plus a few changes), as packages/nexus-desktop writes it.
+        const studio: Record<string, unknown> = {
+          proxyUrl: "http://127.0.0.1:11435",
+          runtimeUrl: "http://127.0.0.1:11436",
+          ollamaUrl: "http://127.0.0.1:11434",
+          modelsDir: "/home/demo/models",
+          dbPath: "/home/demo/.nexus-studio/nexus_state.db",
+          tokenBudget: 4096,
+          airlockThreshold: 250,
+          topKTools: 5,
+          mockOllama: false,
+          mockTools: false,
+          fsRoot: null,
+          allowWriteTools: true,
+          theme: "midnight",
+          accentColor: "cyan",
+          compactMode: true,
+          uiMode: "advanced",
+          activeModelMode: "native_nexus",
+          activeQualityTier: "medium",
+          workingMemoryMaxWords: 450,
+          semanticCacheEnabled: true,
+          semanticCacheThreshold: 0.9,
+          failureLoopGuard: true,
+          computeBackend: "auto",
+          numThreads: 8,
+          fourthModeSweepPolicy: "incremental_turns",
+          updatedAt: "2026-11-02T10:00:00.000Z",
+        };
+        const r = mapStudioSettings(studio, config, { modelsDirIsFolder: true, dbPathProblem: null }, false);
+        if (!r.ok) return { ok: false, error: r.error, code: "E_BAD_REQUEST" };
+        return delay({ ok: true as const, source, path: "~/.nexus-studio/studio-settings.json", config: r.config, items: r.items, engineState: r.engineState }, 300);
+      },
+      async ollama() {
+        // Like the shells, this asks Ollama itself, so it answers whether or not the proxy runs.
+        return delay({ running: true, version: "0.13.0", port: config.services.ollama.port, models: parseOllamaTags({ models: [...OLLAMA_TAGS.models, ...pulledModels] }), error: null }, 200);
       },
     },
     events: {

@@ -16,8 +16,12 @@
 //!  - MCP environment values whose name says credential must be `${secret:NAME}` keychain references, never
 //!    plain text in the file (CWE-798, CWE-312). Secrets are not part of the schema.
 //!  - Every allowed tool gets an explicit risk level; a missing one becomes "destructive" (fail closed, CWE-636).
+//!  - The engine state file (`engineStatePath`) must be an absolute path to a `.db`, `.sqlite` or `.sqlite3` file,
+//!    without `..` and without control, bidirectional or zero-width characters (CWE-22, CWE-73, CWE-451); its
+//!    ending is compared after ASCII-only lower-casing, so no other script's letter can stand in for one
+//!    (CWE-178). The shells also check the file itself before every proxy start (plan section 5.6).
 //!
-//! Dependencies: regex, serde_json, url (WHATWG parser for SSE URLs), crate::js.
+//! Dependencies: regex, serde_json, url (WHATWG parser for SSE URLs), crate::js, crate::setup (hidden characters).
 
 use regex::Regex;
 use serde_json::{json, Map, Value};
@@ -28,6 +32,7 @@ use url::Url;
 use crate::js::{
     js_entries, js_trim, json_f64, number_to_string, number_value, utf16_len, utf16_prefix,
 };
+use crate::setup::has_hidden_or_control;
 
 /// The only settings format version.
 pub const CONFIG_VERSION: u64 = 1;
@@ -234,6 +239,11 @@ pub struct Privacy {
 pub struct DesktopConfig {
     pub services: Services,
     pub mock_upstream: bool,
+    /// The proxy's engine state file (`--db-path`) when the person keeps the one NEXUS Studio used (plan section
+    /// 5.6); None for the app's own `<data folder>/services/nexus_state.db`.
+    pub engine_state_path: Option<String>,
+    /// True once the first-run wizard was finished or skipped (plan section 5.5); false shows it at the next start.
+    pub setup_done: bool,
     pub model_roots: Vec<String>,
     pub appearance: Appearance,
     pub chat: ChatSettings,
@@ -256,6 +266,8 @@ impl DesktopConfig {
                 "ollama": { "port": self.services.ollama_port },
             },
             "mockUpstream": self.mock_upstream,
+            "engineStatePath": self.engine_state_path,
+            "setupDone": self.setup_done,
             "modelRoots": self.model_roots,
             "appearance": { "theme": self.appearance.theme, "density": self.appearance.density, "reduceMotion": self.appearance.reduce_motion },
             "chat": {
@@ -294,6 +306,8 @@ pub fn default_config() -> DesktopConfig {
             ollama_port: 11434,
         },
         mock_upstream: true,
+        engine_state_path: None,
+        setup_done: false,
         model_roots: vec![],
         appearance: Appearance {
             theme: "system".into(),
@@ -306,8 +320,10 @@ pub fn default_config() -> DesktopConfig {
             show_receipts: true,
             keep_history: true,
         },
+        // Both internet switches start off: the private choice is the default (plan section 5.5, CISA Secure by
+        // Design).
         privacy: Privacy {
-            allow_catalog_search: true,
+            allow_catalog_search: false,
             allow_update_checks: false,
         },
         quick_ask: None,
@@ -489,6 +505,49 @@ fn model_roots_(v: Option<&Value>) -> R<Vec<String>> {
         }
     }
     Ok(seen)
+}
+
+/// File name endings accepted for an engine state file (SQLite databases).
+pub const ENGINE_STATE_EXTENSIONS: [&str; 3] = [".db", ".sqlite", ".sqlite3"];
+
+static ABSOLUTE_FILE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:/|[A-Za-z]:[\\/])").expect("static pattern"));
+
+/// Checks the optional engine state file: None (or an empty value) means the app's own file.
+/// Mirrors `engineStatePath()` in config.ts, with the same messages in the same order.
+/// SECURITY: an absolute path to a SQLite file name, without `..` and without control, bidirectional or
+/// zero-width characters (CWE-22, CWE-73 external control of file name, CWE-451); the ending is compared after
+/// ASCII-only lower-casing (CWE-178).
+fn engine_state_path_(v: Option<&Value>) -> R<Option<String>> {
+    let s = match v {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(s)) if s.is_empty() => return Ok(None),
+        Some(Value::String(s)) if utf16_len(s) <= 1024 => s,
+        Some(_) => return fail("engineStatePath", "must be text up to 1024 characters"),
+    };
+    if has_hidden_or_control(s) {
+        return fail(
+            "engineStatePath",
+            "must not contain control or invisible characters",
+        );
+    }
+    if !ABSOLUTE_FILE.is_match(s) || DOT_DOT.is_match(s) {
+        return fail("engineStatePath", "must be an absolute file path");
+    }
+    let lower = s.to_ascii_lowercase();
+    if !ENGINE_STATE_EXTENSIONS
+        .iter()
+        .any(|ext| lower.ends_with(ext))
+    {
+        return fail("engineStatePath", "must end in .db, .sqlite or .sqlite3");
+    }
+    Ok(Some(s.clone()))
+}
+
+/// Checks an engine state path without the rest of the settings: for Studio's `dbPath` and the Settings field.
+/// Returns the cleaned value (None for empty) or the reason it is refused ("engineStatePath: ...").
+pub fn check_engine_state_path(v: Option<&Value>) -> Result<Option<String>, String> {
+    engine_state_path_(v)
 }
 
 /// The first argument (or `--flag=value`) that repeats one of `kind`'s reserved flags.
@@ -715,6 +774,28 @@ pub const TUNING_FIELDS: [(&str, TuningKind); 15] = [
     ("system_instructions_override", TuningKind::Text(16384)),
 ];
 
+/// The label each tuning key has in the window (the `label` of TypeScript's TUNING_FIELDS), used by import previews.
+pub fn tuning_label(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "token_budget" => "Prompt token budget",
+        "airlock_threshold" => "Airlock threshold (tokens)",
+        "top_k_tools" => "Tools offered per prompt",
+        "working_memory_max_words" => "Working memory (words)",
+        "episodic_recall_budget_tokens" => "Memory recall budget (tokens)",
+        "semantic_cache_enabled" => "Semantic cache",
+        "semantic_cache_threshold" => "Semantic cache similarity",
+        "readonly_cache_ttl_ms" => "Read-only cache lifetime (ms)",
+        "failure_loop_guard" => "Failure loop guard",
+        "strict_schema_validation" => "Strict schema validation",
+        "require_fact_provenance" => "Require fact provenance",
+        "vision_dedup_enabled" => "Image de-duplication",
+        "active_model_mode" => "Model mode",
+        "quality_tier" => "Quality tier",
+        "system_instructions_override" => "System instructions override",
+        _ => return None,
+    })
+}
+
 /// Validates the optional `tuning` section. SECURITY: unknown keys are dropped and every value is range-checked,
 /// so nothing unexpected is ever sent to `POST /nexus/config` (CWE-20).
 fn tuning_(v: Option<&Value>) -> R<Map<String, Value>> {
@@ -843,6 +924,8 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
     Ok(DesktopConfig {
         services,
         mock_upstream: bool_(input.get("mockUpstream"), "mockUpstream", d.mock_upstream)?,
+        engine_state_path: engine_state_path_(input.get("engineStatePath"))?,
+        setup_done: bool_(input.get("setupDone"), "setupDone", d.setup_done)?,
         model_roots: model_roots_(input.get("modelRoots"))?,
         appearance: Appearance {
             theme: one_of(
@@ -961,6 +1044,50 @@ mod tests {
             bad(json!({"mcp": {"servers": [{"name": "g", "type": "stdio", "command": "x", "env": {"API_KEY": "plain"}}]}})),
             "mcp.servers[0].env.API_KEY: looks like a credential; store it in Settings > Keys and use ${secret:NAME}"
         );
+    }
+
+    #[test]
+    fn engine_state_path_rules() {
+        let check = |v: Value| check_engine_state_path(Some(&v));
+        assert_eq!(check(json!("")), Ok(None));
+        assert_eq!(check(Value::Null), Ok(None));
+        assert_eq!(
+            check(json!("/home/me/.nexus/nexus_state.DB")),
+            Ok(Some("/home/me/.nexus/nexus_state.DB".to_string()))
+        );
+        assert_eq!(
+            check(json!("C:\\Users\\me\\state.sqlite3")),
+            Ok(Some("C:\\Users\\me\\state.sqlite3".to_string()))
+        );
+        assert_eq!(
+            check(json!(5)).unwrap_err(),
+            "engineStatePath: must be text up to 1024 characters"
+        );
+        assert_eq!(
+            check(json!("relative/state.db")).unwrap_err(),
+            "engineStatePath: must be an absolute file path"
+        );
+        assert_eq!(
+            check(json!("/a/../state.db")).unwrap_err(),
+            "engineStatePath: must be an absolute file path"
+        );
+        assert_eq!(
+            check(json!("/a/state.json")).unwrap_err(),
+            "engineStatePath: must end in .db, .sqlite or .sqlite3"
+        );
+        // A right-to-left override (built from its code point, so this file holds none) is refused.
+        let rlo = char::from_u32(0x202e).unwrap();
+        assert_eq!(
+            check(json!(format!("/a/{rlo}bd.txt"))).unwrap_err(),
+            "engineStatePath: must not contain control or invisible characters"
+        );
+        // The ending is compared after ASCII-only lower-casing: a long s (U+017F) is not an "s", so it cannot
+        // complete ".sqlite" (Unicode case folding would have matched it).
+        let long_s = char::from_u32(0x017f).unwrap();
+        assert!(check(json!(format!("/a/state.{long_s}qlite"))).is_err());
+        let d = default_config();
+        assert!(!d.setup_done && d.engine_state_path.is_none());
+        assert!(!d.privacy.allow_catalog_search && !d.privacy.allow_update_checks);
     }
 
     #[test]

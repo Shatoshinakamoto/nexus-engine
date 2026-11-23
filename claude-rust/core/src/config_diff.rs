@@ -12,6 +12,8 @@
 //!  - Allowing a new tool and lowering an allowed tool's risk level are sensitive (CWE-269), and so are new
 //!    engine system instructions and switching off one of the proxy's guards (CWE-15), because saved tuning is
 //!    re-applied at every proxy start.
+//!  - Choosing an engine state file other than the app's own is sensitive: the proxy keeps its memories and tool
+//!    cards there (CWE-73).
 //!  - Removals and stricter settings are not sensitive: they only take capability away.
 //!
 //! Dependencies: crate::config, crate::canonical, crate::js.
@@ -152,6 +154,31 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             "Offline demo replies turned off (uses your Ollama models)"
         };
         add("mockUpstream".into(), label.into(), false);
+    }
+    // SECURITY: a new engine state file decides where the proxy reads and writes memories, tool cards and
+    // artifacts, so choosing one is confirmed like a program change; going back to the app's own file only takes
+    // that away (CWE-73 external control of file name, NIST CM-5).
+    if prev.engine_state_path != next.engine_state_path {
+        match &next.engine_state_path {
+            None => add(
+                "engineStatePath".into(),
+                "Engine state: back to this app's own file".into(),
+                false,
+            ),
+            Some(path) => add(
+                "engineStatePath".into(),
+                format!("Engine state file: {path}"),
+                true,
+            ),
+        }
+    }
+    if prev.setup_done != next.setup_done {
+        let label = if next.setup_done {
+            "First-run setup finished"
+        } else {
+            "First-run setup shows again at the next start"
+        };
+        add("setupDone".into(), label.into(), false);
     }
 
     // MCP servers are compared by name (case-insensitive); an added or edited server can run a new program.

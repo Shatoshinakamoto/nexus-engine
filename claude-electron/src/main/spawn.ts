@@ -22,7 +22,10 @@
  *    `taskkill /T` ends the tree (no orphaned helpers, CWE-404).
  *  - The orphan check reads `/proc/<pid>/exe` and the start time in `/proc/<pid>/stat`, so a reused PID that now
  *    belongs to another program is never stopped (CWE-283 unverified ownership).
- * Dependencies: node:child_process, node:fs, node:net, node:path.
+ *  - The first-run wizard's `--version` check (versionOutput) runs only a path the person confirmed, with that one
+ *    argument, no shell, only PATH (and SystemRoot on Windows) in its environment, 3 seconds and 4 KiB of output at
+ *    most (CWE-78, CWE-200, CWE-400).
+ * Dependencies: node:child_process, node:fs, node:net, node:path; claude-ui shared/setup.ts (output cap).
  */
 
 import { execFile, spawn as nodeSpawn, type ChildProcess } from "node:child_process";
@@ -30,6 +33,7 @@ import { constants as FS, promises as fsp } from "node:fs";
 import net from "node:net";
 import { delimiter, isAbsolute, join } from "node:path";
 import type { LaunchPlan } from "../../../claude-ui/src/shared/launch.ts";
+import { MAX_VERSION_OUTPUT } from "../../../claude-ui/src/shared/setup.ts";
 import { LineSplitter } from "./service-logs.ts";
 
 /** A running service process, as the supervisor sees it. */
@@ -175,11 +179,17 @@ export const nodeSpawner: Spawner = {
   },
 };
 
-async function isExecutableFile(path: string): Promise<boolean> {
+/**
+ * True when `path` is a regular file the app may run: any regular file on Windows (where `.exe` decides), one with
+ * an execute permission for this user on Linux and macOS. Links are followed: `/usr/local/bin` often holds links.
+ * @param path an absolute path.
+ * @param windows Windows rules (defaults to the current platform).
+ */
+export async function isExecutableFile(path: string, windows = process.platform === "win32"): Promise<boolean> {
   try {
     const st = await fsp.stat(path);
     if (!st.isFile()) return false;
-    if (process.platform === "win32") return true;
+    if (windows) return true;
     await fsp.access(path, FS.X_OK);
     return true;
   } catch {
@@ -212,11 +222,55 @@ export async function resolveProgram(name: string, extraDirs: readonly string[] 
 /** Reads `<program> --version` (3 s, 4 KiB) and returns the first x.y.z found. */
 export function programVersion(program: string): Promise<string | null> {
   return new Promise((resolve) => {
-    execFile(program, ["--version"], { timeout: 3000, maxBuffer: 4096, windowsHide: true, shell: false, env: { PATH: process.env.PATH ?? "" } }, (error, stdout) => {
+    // SECURITY: SIGKILL at the limit, so a program that ignores SIGTERM cannot hold up a service start (CWE-400).
+    execFile(program, ["--version"], { timeout: 3000, killSignal: "SIGKILL", maxBuffer: 4096, windowsHide: true, shell: false, env: { PATH: process.env.PATH ?? "" } }, (error, stdout) => {
       if (error) return resolve(null);
       const m = /(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/.exec(String(stdout));
       resolve(m ? m[1] : null);
     });
+  });
+}
+
+/** Time limit for the first-run wizard's `--version` check. */
+export const VERSION_CHECK_TIMEOUT_MS = 3_000;
+
+/**
+ * Runs `<program> --version` for the first-run wizard and returns what it printed (bridge `setup.checkProgram`).
+ * @param program an absolute path the person confirmed in the native dialog (or the app's own bundled copy).
+ * @returns the program's standard output, or a plain-English reason when it could not be run, ran too long, printed
+ *          too much or ended with an error.
+ * Security: no shell and one fixed argument (CWE-78); the environment holds only PATH, plus SystemRoot on Windows
+ *           (without it many Windows programs cannot start), so no key or token of the app's environment reaches a
+ *           program that is not known yet (CWE-200, CWE-526); 3 s and 4 KiB caps (CWE-400).
+ */
+export function versionOutput(program: string): Promise<{ ok: true; stdout: string } | { ok: false; error: string }> {
+  const env: Record<string, string> = { PATH: process.env.PATH ?? "" };
+  if (process.platform === "win32" && process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+  const timedOut = { ok: false as const, error: "That program did not answer within 3 seconds." };
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (r: { ok: true; stdout: string } | { ok: false; error: string }) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(guard);
+      resolve(r);
+    };
+    // SECURITY: SIGKILL, so a program that ignores SIGTERM cannot keep the wizard waiting (CWE-400).
+    const child = execFile(program, ["--version"], { timeout: VERSION_CHECK_TIMEOUT_MS, killSignal: "SIGKILL", maxBuffer: MAX_VERSION_OUTPUT, windowsHide: true, shell: false, env, encoding: "utf8" }, (error, stdout) => {
+      if (!error) return finish({ ok: true, stdout: String(stdout) });
+      const e = error as NodeJS.ErrnoException & { killed?: boolean; signal?: string | null; code?: string | number | null };
+      if (e.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") return finish({ ok: false, error: "That program printed far more than a version, so it is probably not a NEXUS program." });
+      if (e.killed) return finish(timedOut);
+      if (typeof e.code === "number") return finish({ ok: false, error: `That program ended with exit code ${e.code} instead of printing its version.` });
+      if (e.signal) return finish({ ok: false, error: `That program was stopped by ${e.signal} instead of printing its version.` });
+      finish({ ok: false, error: "That program could not be run. Check that it is built for this computer." });
+    });
+    // A helper the program started can keep its output open after the program itself was stopped; the answer is
+    // given one second after the limit anyway.
+    const guard = setTimeout(() => {
+      child.kill("SIGKILL");
+      finish(timedOut);
+    }, VERSION_CHECK_TIMEOUT_MS + 1_000);
   });
 }
 

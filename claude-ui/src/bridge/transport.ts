@@ -78,6 +78,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       read: (name) => c("vault.read", { name }),
       write: (name, value) => c("vault.write", { name, value }),
     },
+    setup: {
+      find: (checkout) => c("setup.find", { checkout: checkout ?? null }),
+      checkProgram: (service, path) => c("setup.checkProgram", { service, path }),
+      importPreview: (source) => c("setup.importPreview", { source }),
+      ollama: () => c("setup.ollama"),
+    },
     events: {
       on(handler) {
         return transport.subscribe((raw) => {

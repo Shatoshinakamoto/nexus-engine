@@ -16,8 +16,11 @@
 //!    display reversed or hide part of itself ("Trojan Source" style spoofing; CWE-451, CWE-117).
 //!  - Unknown tools are described as destructive, the same fail-closed rule the Tools view uses (CWE-636).
 //!  - Settings changes that alter what runs show the old and the new command line (CWE-78, NIST CM-5).
+//!  - Running a program found by the first-run wizard names the exact path and the one argument (`--version`),
+//!    and warns to allow it only for a program the person knows (plan section 5.5, CWE-427, CWE-829).
 //!
-//! Dependencies: regex, serde_json, crate::config, crate::config_diff, crate::endpoints, crate::js.
+//! Dependencies: regex, serde_json, crate::config, crate::config_diff, crate::endpoints, crate::js, crate::setup
+//! (program names, model sizes).
 
 use regex::Regex;
 use serde_json::{json, Map, Value};
@@ -27,6 +30,7 @@ use crate::config::{DesktopConfig, ServiceKind, ToolRisk};
 use crate::config_diff::ConfigChange;
 use crate::endpoints::EndpointCall;
 use crate::js::{js_entries, js_to_string, js_trim, nullish_or, shorten, to_js_json, truthy};
+use crate::setup::{approx_size, download_bytes, SetupService};
 
 /// A request for the person's consent.
 #[derive(Clone, Debug, PartialEq)]
@@ -523,6 +527,12 @@ pub fn describe_config_save(
             lines.push(format!("  (before: {before})"));
         }
     }
+    if next.engine_state_path.is_some() && prev.engine_state_path != next.engine_state_path {
+        lines.push(
+            "The proxy will read and write its memories, tool cards and artifacts in that file."
+                .into(),
+        );
+    }
     let others = changes.len() - sensitive.len();
     if others > 0 {
         lines.push(format!(
@@ -607,18 +617,41 @@ pub fn describe_secret_remove(name: &str) -> ApprovalRequest {
     }
 }
 
-/// The confirmation for downloading a model with Ollama.
+/// The confirmation for downloading a model with Ollama. The size is shown when the app knows it (the model the
+/// wizard suggests, plan section 5.5).
 pub fn describe_pull(model: &str) -> ApprovalRequest {
+    let size = match download_bytes(model) {
+        Some(bytes) => format!("About {} to download.", approx_size(bytes as f64)),
+        None => "Large models can be many gigabytes.".into(),
+    };
     ApprovalRequest {
         action: "models.pull".into(),
         target: model.to_string(),
         title: format!("Download {} with Ollama?", quote(model, 120)),
         detail: vec![
             "Ollama downloads the model from its registry into its own models folder.".into(),
-            "Large models can be many gigabytes.".into(),
+            size,
         ],
         body: json!({ "model": model }),
         allow_label: Some("Download".into()),
+    }
+}
+
+/// The confirmation before the first-run wizard runs a program it found (plan section 5.5). `path` was already
+/// checked: named exactly like the program and a regular file.
+/// SECURITY: names the exact path and the one argument, so the person decides about what really runs (CWE-829).
+pub fn describe_check_program(service: SetupService, path: &str) -> ApprovalRequest {
+    ApprovalRequest {
+        action: "setup.checkProgram".into(),
+        target: path.to_string(),
+        title: format!("Run {} once to check its version?", service.program_name()),
+        detail: vec![
+            format!("Program: {}", quote(path, 280)),
+            "It runs with only --version, without a shell, and is stopped after 3 seconds.".into(),
+            "Allow this only if you know where this program came from.".into(),
+        ],
+        body: json!({ "service": service.as_str(), "path": path }),
+        allow_label: Some("Run --version".into()),
     }
 }
 

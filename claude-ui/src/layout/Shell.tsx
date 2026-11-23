@@ -126,7 +126,8 @@ function TopBar({ title }: { title: string }) {
   );
 }
 
-function Toasts() {
+/** The toast stack; also used by the first-run wizard, which replaces this frame while it is open. */
+export function Toasts() {
   const toasts = useApp((s) => s.toasts);
   return (
     <div className="toasts" aria-live="polite" aria-atomic="false">

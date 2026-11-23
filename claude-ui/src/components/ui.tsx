@@ -183,9 +183,12 @@ export function EmptyState({ icon = "sparkles", title, children, action }: { ico
 
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="stack" aria-busy="true" aria-label="Loading">
+    // ARIA 1.2 does not allow a name on a plain div, so the placeholder is a status region whose only text is
+    // "Loading…" for screen readers; the shimmering bars are decoration (WCAG 1.3.1, 4.1.2).
+    <div className="stack" role="status">
+      <span className="sr-only">Loading…</span>
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="skeleton" style={{ width: `${90 - i * 14}%` }} />
+        <div key={i} className="skeleton" aria-hidden="true" style={{ width: `${90 - i * 14}%` }} />
       ))}
     </div>
   );

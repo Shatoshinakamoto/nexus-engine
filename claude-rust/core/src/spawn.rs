@@ -26,6 +26,9 @@
 //!  - The orphan check reads /proc/<pid>/exe and the start time in /proc/<pid>/stat, and an adopted process is
 //!    checked again before every signal, so a reused PID that now belongs to another program is never stopped
 //!    (CWE-283).
+//!  - The first-run wizard's `--version` check ([`version_output`]) runs only a path the person confirmed, with
+//!    that one argument, no shell, only PATH (and SystemRoot on Windows) in its environment, at most 3 seconds
+//!    (then it is killed) and 4 KiB of output (CWE-78, CWE-200, CWE-400).
 //!
 //! Dependencies: tokio (process, net, time, sync), regex, libc on POSIX (kill, access), crate::netenv,
 //! crate::service_logs.
@@ -479,7 +482,9 @@ fn can_execute(path: &Path) -> bool {
     }
 }
 
-fn is_executable_file(path: &Path) -> bool {
+/// True when `path` is a regular file the app may run: any regular file on Windows (where `.exe` decides), one
+/// with an execute permission for this user on POSIX. Links are followed: `/usr/local/bin` often holds links.
+pub fn is_executable_file(path: &Path) -> bool {
     std::fs::metadata(path)
         .map(|m| m.is_file())
         .unwrap_or(false)
@@ -561,6 +566,79 @@ pub async fn program_version(program: &Path) -> Option<String> {
     VERSION
         .captures(&String::from_utf8_lossy(&buf))
         .map(|c| c[1].to_string())
+}
+
+/// Time limit of the first-run wizard's `--version` check.
+pub const VERSION_CHECK_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// Runs `<program> --version` for the first-run wizard and returns what it printed (bridge `setup.checkProgram`).
+/// Port of claude-electron `versionOutput`, with the same messages.
+/// @param program an absolute path the person confirmed in the native dialog (or the app's own bundled copy).
+/// @returns the program's standard output (invalid UTF-8 replaced), or a plain-English reason when it could not
+///          run, ran too long, printed too much or ended with an error.
+/// Security: no shell and one fixed argument (CWE-78); the environment holds only PATH, plus SystemRoot on Windows
+/// (without it many Windows programs cannot start), so no key or token of the app's environment reaches a program
+/// that is not known yet (CWE-200, CWE-526); 3 s, then the program is killed (it cannot ignore that), and 4 KiB of
+/// output (CWE-400). Standard error is discarded.
+pub async fn version_output(program: &Path) -> Result<String, String> {
+    const COULD_NOT_RUN: &str =
+        "That program could not be run. Check that it is built for this computer.";
+    let mut cmd = Command::new(program);
+    cmd.arg("--version")
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default());
+    #[cfg(windows)]
+    if let Some(root) = std::env::var_os("SystemRoot") {
+        cmd.env("SystemRoot", root);
+    }
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let mut child = cmd.spawn().map_err(|_| COULD_NOT_RUN.to_string())?;
+    let mut out = child
+        .stdout
+        .take()
+        .ok_or_else(|| COULD_NOT_RUN.to_string())?;
+    let work = async {
+        let mut buf = Vec::new();
+        // SECURITY: bounded read; more than 4 KiB counts as a failure, as Node's maxBuffer does (CWE-400).
+        let _ = (&mut out)
+            .take(VERSION_MAX_BYTES + 1)
+            .read_to_end(&mut buf)
+            .await;
+        if buf.len() as u64 > VERSION_MAX_BYTES {
+            return Err("That program printed far more than a version, so it is probably not a NEXUS program.".to_string());
+        }
+        let status = child.wait().await.map_err(|_| COULD_NOT_RUN.to_string())?;
+        if status.success() {
+            return Ok(String::from_utf8_lossy(&buf).into_owned());
+        }
+        if let Some(code) = status.code() {
+            return Err(format!(
+                "That program ended with exit code {code} instead of printing its version."
+            ));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::ExitStatusExt;
+            if let Some(sig) = status.signal() {
+                return Err(format!(
+                    "That program was stopped by {} instead of printing its version.",
+                    signal_name(sig)
+                ));
+            }
+        }
+        Err(COULD_NOT_RUN.to_string())
+    };
+    // A program that does not answer in time is killed when `child` is dropped (kill_on_drop); a helper it started
+    // that keeps the output open cannot hold the answer up, because the limit covers the whole read.
+    match tokio::time::timeout(VERSION_CHECK_TIMEOUT, work).await {
+        Ok(result) => result,
+        Err(_) => Err("That program did not answer within 3 seconds.".to_string()),
+    }
 }
 
 /// True when something accepts TCP connections on 127.0.0.1:`port` within 500 ms.
@@ -991,5 +1069,66 @@ mod tests {
             );
             std::fs::remove_dir_all(&dir).unwrap();
         }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_wizards_version_check_passes_no_secrets_and_is_bounded() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = test_dir("spawn-version-output");
+        let script = |name: &str, body: &str| {
+            let path = dir.join(name);
+            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            path
+        };
+        // SECURITY: the app's environment (keys, tokens) never reaches a program that is not known yet (CWE-526):
+        // apart from PATH, only what the shell itself sets may appear. (The test reads the app's environment
+        // instead of changing it, because other tests run at the same time.)
+        let out = version_output(&script("ok", "echo \"nexus-proxy 0.1.0\"; env"))
+            .await
+            .unwrap();
+        assert!(out.starts_with("nexus-proxy 0.1.0\n"));
+        let names: Vec<&str> = out
+            .lines()
+            .skip(1)
+            .filter_map(|l| l.split_once('=').map(|(k, _)| k))
+            .collect();
+        assert!(names.contains(&"PATH"));
+        for name in &names {
+            assert!(
+                ["PATH", "PWD", "OLDPWD", "SHLVL", "_"].contains(name),
+                "{name} reached the program"
+            );
+        }
+        assert_eq!(
+            version_output(&script("exit2", "exit 2")).await,
+            Err("That program ended with exit code 2 instead of printing its version.".into())
+        );
+        assert_eq!(
+            version_output(&script("chatty", "head -c 5000 /dev/zero | tr '\\0' 'x'")).await,
+            Err("That program printed far more than a version, so it is probably not a NEXUS program.".into())
+        );
+        let plain = dir.join("plain");
+        std::fs::write(&plain, "not a program").unwrap();
+        assert_eq!(
+            version_output(&plain).await,
+            Err("That program could not be run. Check that it is built for this computer.".into())
+        );
+        assert_eq!(
+            version_output(&script("crash", "kill -SEGV $$")).await,
+            Err("That program was stopped by SIGSEGV instead of printing its version.".into())
+        );
+        let started = std::time::Instant::now();
+        // A program that ignores SIGTERM is still stopped at the limit.
+        assert_eq!(
+            version_output(&script("slow", "trap '' TERM; sleep 10")).await,
+            Err("That program did not answer within 3 seconds.".into())
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(6),
+            "stopped after about 3 seconds"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

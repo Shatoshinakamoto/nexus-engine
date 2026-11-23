@@ -1939,3 +1939,222 @@ button.unstyled {
     max-height: none;
   }
 }
+
+/* ---------- First-run wizard (views/Setup.tsx, plan section 5.5) ---------- */
+/* Replaces the app frame while open: a header, the steps, one step's content and a footer with Back and Next. */
+.wizard {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.wizard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.wizard-head .brand {
+  padding: 0;
+}
+
+.wizard-head .spacer,
+.wizard-foot .spacer {
+  flex: 1;
+}
+
+.wizard-main {
+  flex: 1;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-6) var(--s-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.wizard-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.wizard-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 3px 12px 3px 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wizard-steps li[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.wizard-steps li.done .step-num {
+  background: var(--ok);
+  color: #fff;
+}
+
+.wizard-title h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
+  font-weight: 680;
+}
+
+/* The step heading takes focus only so a screen reader announces the new step (WCAG 2.4.3). It is not a
+   control and is not in the tab order, so it shows no focus ring (the ring is a box-shadow, see :focus-visible). */
+.wizard-title h2:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.wizard-title p {
+  margin: var(--s-1) 0 0;
+  color: var(--text-2);
+  max-width: 70ch;
+}
+
+/* Inside the wizard's cards the stack gap spaces paragraphs, so their own margins would double it. */
+.wizard-main .card-body > p,
+.wizard-main .card-body .stack > p {
+  margin: 0;
+}
+
+/* Toasts sit above the sticky footer here, so a notice never covers Next or Finish setup. */
+.wizard .toasts {
+  bottom: calc(var(--s-5) + 64px);
+}
+
+.wizard-hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--s-3);
+}
+
+.wizard-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-6);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* Radio choices (where replies come from, the default model). */
+.choice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast);
+}
+
+.choice:hover {
+  background: var(--surface-hover);
+}
+
+.choice.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.choice input {
+  accent-color: var(--accent);
+  flex: none;
+}
+
+/* Program candidates in the Find NEXUS step. */
+.program-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.program-row.selected {
+  border-color: var(--ok);
+}
+
+.program-row .path {
+  flex: 1;
+  min-width: 220px;
+  overflow-wrap: anywhere;
+}
+
+/* Import preview groups (native details/summary, so they open with the keyboard). */
+.import-group summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--s-1) 0;
+}
+
+.import-items {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.import-items li {
+  display: grid;
+  grid-template-columns: minmax(110px, 190px) 1fr;
+  gap: var(--s-3);
+  align-items: baseline;
+}
+
+@media (max-width: 700px) {
+  .wizard-main,
+  .wizard-head,
+  .wizard-foot {
+    padding-left: var(--s-4);
+    padding-right: var(--s-4);
+  }
+  .import-items li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  /* The step list above already shows where the person is (and names the step to screen readers), so the
+     footer drops its counter to keep Back and the actions on one line. */
+  .wizard-count {
+    display: none;
+  }
+}

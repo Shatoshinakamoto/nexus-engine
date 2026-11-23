@@ -34,6 +34,8 @@
 | `version` | integer | `1` | `1` | no | Format version. |
 | `services` | object | see below | | no | The local services the app runs. |
 | `mockUpstream` | boolean | `true` | | no | Starts nexus-proxy with `--mock-ollama`: answers come from a built-in deterministic mock, so the app works without a model. Turn off to use Ollama. |
+| `engineStatePath` | string or null | `null` | null (or empty), or an absolute path to a `.db`, `.sqlite` or `.sqlite3` file, at most 1,024 characters, without `..` and without control, bidirectional or zero-width characters | no | The proxy's engine state file (`--db-path`: memories, tool cards, artifacts). `null` means the app's own `<data folder>/services/nexus_state.db`. Set by "Keep using your existing engine state" when importing NEXUS Studio's settings, or in Settings › Services › Engine state. Before every proxy start the shell checks the file again (see "Security impact") and refuses to start the proxy if the check fails. |
+| `setupDone` | boolean | `false` | | no | `true` once the first-run setup was finished or skipped. Until then the setup wizard opens at every start and **no service starts by itself**. A settings file written before this key existed has no `setupDone`, so the wizard opens once. Settings › Advanced › "Run setup again" opens the wizard without changing this key. |
 | `modelRoots` | string[] | `[]` | at most 16 absolute paths (or `~/…`), 1,024 characters each | no | Extra folders for Models › On this computer. The usual folders (`~/models`, `~/.cache/nexus/models`, the Hugging Face cache, Ollama's and LM Studio's model folders) are always scanned. The first folder listed is also the runtime's models folder (`--models-dir`); with none, the runtime uses `models/` in the data folder. |
 | `appearance` | object | | | no | Look of the interface. |
 | `chat` | object | | | no | Chat defaults. |
@@ -82,7 +84,7 @@ Reserved flags (the app sets them itself and refuses them in `args`): proxy `--h
 
 | Key | Type | Default | Allowed | Description |
 |---|---|---|---|---|
-| `allowCatalogSearch` | boolean | `true` | | Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. |
+| `allowCatalogSearch` | boolean | `false` (was `true` before 2026-11-23) | | Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. Off by default, so a fresh install sends nothing until the person turns it on (in the setup wizard's Privacy step or in Settings › Privacy). Existing settings files keep their value. |
 | `allowUpdateChecks` | boolean | `false` | | Reserved for update checks (not implemented yet; nothing is sent). |
 
 ### `shortcuts`
@@ -135,7 +137,9 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `services.*.args` | Changes service behaviour | Leave empty; reserved flags keep services on 127.0.0.1 with the app's own ports and databases (NIST SC-7, CWE-15) | Yes |
 | `services.*.port` | None beyond a clash | Unprivileged ports only (1024+), enforced | No |
 | `mockUpstream` | Off: chats go to your Ollama | Either is safe; mock is for trying the app | No |
-| `privacy.allowCatalogSearch` | On: your search text goes to huggingface.co | Turn off for offline or private use (CWE-359) | No |
+| `engineStatePath` | Another file decides what the proxy remembers and which tools it offers; a file others can change could feed it planted memories or tool cards | Keep `null` (the app's own file) unless you want Studio's memories. The shells start the proxy with a chosen file only when it is a regular file (not a symbolic link) that is a SQLite database: on Linux and macOS owned by you, not writable by group or others, in a folder that others cannot change; on Windows inside your own user folder (CWE-59, CWE-73, CWE-732) | Yes for a new file; going back to the app's own file does not ask |
+| `setupDone` | `false`: nothing starts by itself, so a program found on `PATH` that you have not seen is never run unasked (CWE-427, CWE-829) | Let the wizard set it | No |
+| `privacy.allowCatalogSearch` | On: your search text goes to huggingface.co | Off (the default) for offline or private use (CWE-359) | No |
 | `mcp.servers` | Runs programs or connects to servers with access to your data | Only servers you trust; credentials as `${secret:NAME}` (CWE-798, CWE-312) | Yes for an added or changed server; removing one does not ask |
 | `mcp.allowedTools`, `mcp.toolPolicies` | Lets the model call tools; lower risk levels skip per-run questions | Allow few tools; keep `destructive` unless sure | Yes for a newly allowed tool or a lowered risk level |
 | `tuning.system_instructions_override` | Replaces the engine's safety-relevant instructions | Leave null | Yes for new text |
@@ -155,6 +159,8 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
     "ollama": { "port": 11434 }
   },
   "mockUpstream": false,
+  "engineStatePath": null,
+  "setupDone": true,
   "modelRoots": ["~/models", "/data/models"],
   "appearance": { "theme": "system", "density": "comfortable", "reduceMotion": false },
   "chat": { "defaultModel": "llama3.2", "temperature": 0.7, "showReceipts": true, "keepHistory": true },

@@ -29,6 +29,9 @@ export const METHOD_PAYLOAD_BYTES: Readonly<Record<string, number>> = {
   "secrets.set": 2 * 16 * KiB + 1 * KiB,
   "vault.write": MAX_IPC_PAYLOAD_BYTES,
   "models.scan": 16 * 3 * 4 * KiB + 1 * KiB,
+  // One path of at most 1,024 characters (three bytes each at most once encoded) plus the envelope.
+  "setup.find": 3 * KiB + 1 * KiB,
+  "setup.checkProgram": 3 * KiB + 1 * KiB,
 };
 /** Payload cap for every other method (they take ids, names, limits or nothing). */
 export const DEFAULT_PAYLOAD_BYTES = 4 * KiB;

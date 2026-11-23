@@ -38,6 +38,10 @@ export const BRIDGE_METHODS = [
   "audit.verify",
   "vault.read",
   "vault.write",
+  "setup.find",
+  "setup.checkProgram",
+  "setup.importPreview",
+  "setup.ollama",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

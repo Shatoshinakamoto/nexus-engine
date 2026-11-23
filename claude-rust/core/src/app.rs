@@ -24,6 +24,9 @@
 //!    what this app recorded, so a reused PID is never managed or stopped (CWE-283).
 //!  - Quit cancels chats and downloads, stops every service this app started within 9 seconds, then flushes and
 //!    closes the log files.
+//!  - The first-run wizard's helpers (crate::setup_host) get fixed paths from here (Studio's settings, the other
+//!    variant's settings, the release build's bin folder), never from the window; the proxy start checks a chosen
+//!    engine state file through the same helper.
 //!
 //! Dependencies: tokio (tasks, timeouts), the stores (config_store, audit_log, secrets, vault, service_logs),
 //! crate::supervisor and crate::spawn, crate::chat, crate::models, crate::bridge, crate::catalog_search (reqwest
@@ -62,6 +65,7 @@ use crate::models::{free_bytes, Pulls};
 use crate::paths::{ensure_layout, layout, DataLayout, PRODUCT_NAME};
 use crate::secrets::SecretStore;
 use crate::service_logs::{clean_log_line, LogEntry, LogFiles, LogStream};
+use crate::setup_host::{this_computer, OsVersionRunner, SetupHost};
 use crate::spawn::{
     adopted_child, port_in_use, proc_identity, program_version, resolve_program, OsSpawner,
     ProcIdentity, Spawned, Spawner,
@@ -107,6 +111,9 @@ pub struct AppOptions {
     pub versions: Value,
     /// Folders searched before PATH for the service programs (the bundled `bin/` folder in packaged builds).
     pub extra_program_dirs: Vec<PathBuf>,
+    /// The release build's own `bin/` folder: the first-run wizard checks the copies there without a dialog,
+    /// because they ship inside the app. None in development builds.
+    pub bundled_bin: Option<PathBuf>,
     /// The bundled MCP gateway script, when this build has one.
     pub gateway_script: Option<PathBuf>,
     /// The OS key store that holds the data keys (crate::keystore::OsKeyStore in the app).
@@ -145,6 +152,7 @@ impl AppOptions {
             shell_version: String::new(),
             versions: json!({}),
             extra_program_dirs: Vec::new(),
+            bundled_bin: None,
             gateway_script: None,
             key_store,
             dialog,
@@ -351,6 +359,8 @@ struct AppHost {
     spawner: Arc<dyn Spawner>,
     pids: PathBuf,
     errors: ErrorFn,
+    /// The first-run wizard's helpers; the engine state check before each proxy start uses them too.
+    setup: Arc<SetupHost>,
     /// Set right after the supervisor is created; weak, because the supervisor owns this host.
     supervisor: OnceLock<Weak<Supervisor>>,
 }
@@ -385,6 +395,16 @@ impl SupervisorHost for AppHost {
 
     fn program_version(&self, program: String) -> BoxFuture<Option<String>> {
         Box::pin(async move { program_version(Path::new(&program)).await })
+    }
+
+    fn check_engine_state(&self, path: String) -> BoxFuture<Option<String>> {
+        let setup = Arc::clone(&self.setup);
+        // File checks block, so they run off the async threads; a check that cannot finish refuses the file.
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || setup.engine_state_problem(&path))
+                .await
+                .unwrap_or_else(|_| Some("The file could not be checked.".into()))
+        })
     }
 
     fn resolve_secrets(
@@ -658,6 +678,12 @@ impl App {
         files.prune(SystemTime::now());
         let logs = Arc::new(LogWriter::start(files)?);
 
+        // First-run wizard helpers (plan section 5.5): every path here is fixed by the app.
+        let setup = Arc::new(SetupHost::new(
+            this_computer(&opts.home, opts.bundled_bin.clone()),
+            Arc::new(OsVersionRunner),
+        ));
+
         // Services.
         let gateway_script = opts
             .gateway_script
@@ -675,6 +701,7 @@ impl App {
             spawner: Arc::clone(&opts.spawner),
             pids: l.pids.clone(),
             errors: Arc::clone(&errors),
+            setup: Arc::clone(&setup),
             supervisor: OnceLock::new(),
         });
         let supervisor = Supervisor::new(
@@ -746,6 +773,7 @@ impl App {
             catalog,
             http: Arc::new(LoopbackHttp),
             shell,
+            setup,
             home: opts.home.clone(),
             now,
         });

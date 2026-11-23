@@ -221,6 +221,13 @@ export interface DesktopConfig {
   > & { ollama: { port: number } };
   /** NEXUS_MOCK_OLLAMA for the proxy: true keeps everything offline. */
   mockUpstream: boolean;
+  /**
+   * The proxy's engine state file (`--db-path`) when the person keeps the one NEXUS Studio used (plan section 5.6);
+   * null for the app's own `<data folder>/services/nexus_state.db`. The shell checks it before every proxy start.
+   */
+  engineStatePath: string | null;
+  /** True once the first-run wizard was finished or skipped (plan section 5.5); false shows it at the next start. */
+  setupDone: boolean;
   modelRoots: string[];
   appearance: { theme: ThemePref; density: "comfortable" | "compact"; reduceMotion: boolean };
   chat: { defaultModel: string; temperature: number; showReceipts: boolean; keepHistory: boolean };
@@ -321,6 +328,54 @@ export interface PullProgress {
 
 export type Unsubscribe = () => void;
 
+/** A NEXUS program the first-run wizard found (plan section 5.5), in its search order. */
+export interface ProgramCandidate {
+  service: "proxy" | "runtime";
+  /** Absolute path of the file, as the person will see it in the confirmation dialog. */
+  path: string;
+  /** The copy bundled with the app, `target/release` of the checkout the person named, or a PATH folder. */
+  source: "bundled" | "checkout" | "path";
+}
+
+/** What `setup.find` reports. */
+export interface SetupFindResult {
+  ok: true;
+  programs: ProgramCandidate[];
+  /** PATH entries that were not searched: relative, ".", empty, network folders, duplicates or over the limit. */
+  skippedPathEntries: number;
+  /** The checkout folder that was searched (null when none was named); `exists` is false when it is not a folder. */
+  checkout: { path: string; exists: boolean } | null;
+  /** Settings the wizard can import, when their files exist: NEXUS Studio's and the other NEXUS Desktop variant's. */
+  imports: { studio: string | null; other: { path: string; app: string } | null };
+}
+
+/** One line of an import preview: what happens to one key of the source file. */
+export type ImportStatus = "imported" | "offer" | "skipped" | "not-imported";
+export interface ImportItem {
+  /** The key in the source file (Studio's name), or a short id for a group of things left out. */
+  key: string;
+  status: ImportStatus;
+  /** What it becomes in this app, or why it was skipped or left out (plain English). */
+  detail: string;
+}
+
+export type ImportSource = "studio" | "other";
+
+/** The settings an import would produce; nothing is saved until the wizard's last step. */
+export type ImportPreview =
+  | { ok: true; source: ImportSource; path: string; config: DesktopConfig; items: ImportItem[]; engineState: string | null }
+  | { ok: false; error: string; code?: ErrorCode };
+
+/** Ollama as the wizard sees it: a loopback check of `/api/version` and `/api/tags` (plan section 5.5). */
+export interface OllamaInfo {
+  running: boolean;
+  version: string | null;
+  port: number;
+  models: { name: string; sizeBytes: number | null }[];
+  /** Plain-English reason when Ollama could not be reached or answered something unexpected. */
+  error: string | null;
+}
+
 /** Everything the UI may ask of the shell. */
 export interface Bridge {
   readonly kind: "electron" | "tauri" | "mock";
@@ -384,6 +439,20 @@ export interface Bridge {
   vault: {
     read<T = unknown>(name: VaultName): Promise<{ ok: true; value: T | null } | { ok: false; error: string }>;
     write(name: VaultName, value: unknown): Promise<{ ok: boolean; error?: string }>;
+  };
+  /**
+   * The first-run wizard's helpers (plan section 5.5). Nothing here saves settings: the wizard's last step does,
+   * through `config.set` and its confirmation.
+   */
+  setup: {
+    /** Looks for the NEXUS programs (bundled copy, `target/release` of `checkout`, PATH) and for settings to import. */
+    find(checkout?: string | null): Promise<SetupFindResult | { ok: false; error: string; code?: ErrorCode }>;
+    /** Runs `<path> --version` after a native confirmation that names the exact path; `declined` when the person said no. */
+    checkProgram(service: "proxy" | "runtime", path: string): Promise<{ ok: true; version: string } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
+    /** Reads Studio's or the other variant's settings once and shows what they would change. */
+    importPreview(source: ImportSource): Promise<ImportPreview>;
+    /** Whether Ollama answers on its loopback port, and which models it has. */
+    ollama(): Promise<OllamaInfo>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

@@ -1,7 +1,8 @@
 /**
  * File: claude-ui/src/views/Home.tsx
  * Purpose: Home: one card per service with start/stop/restart and logs, the local token-savings summary,
- *          a getting-started checklist that ticks itself from live checks, and recent activity (plan §5.4).
+ *          a getting-started checklist that ticks itself from live checks (with a way back into the first-run
+ *          wizard, plan §5.5), and recent activity (plan §5.4).
  * Inputs: store (services, ledger, audit), bridge calls. Every number comes from a live source or shows "—".
  * Security: service control goes through the shell, which owns process launch (no shell strings, CWE-78);
  *          log lines arrive already redacted by the shell (CWE-532).
@@ -11,7 +12,7 @@ import { useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { Badge, Button, Card, Dot, Drawer, EmptyState, Page, Sparkline, Stat, fmtCompact, fmtNumber, fmtRelative, fmtTime } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { navigate, toast, today, useApp, useAsync } from "../lib/store";
+import { navigate, openSetup, toast, today, useApp, useAsync } from "../lib/store";
 import { STATE_LABEL, serviceTone } from "../layout/Shell";
 import { newConversation } from "../lib/chat";
 import type { LogEntry, ServiceId, ServiceStatus } from "../bridge/types";
@@ -132,7 +133,15 @@ function GettingStarted() {
   const doneCount = steps.filter((s) => s.done).length;
   if (doneCount === steps.length) return null;
   return (
-    <Card title="Getting started" subtitle={`${doneCount} of ${steps.length} done`}>
+    <Card
+      title="Getting started"
+      subtitle={`${doneCount} of ${steps.length} done`}
+      actions={
+        <Button size="sm" variant="ghost" icon="sparkles" onClick={openSetup} title="Opens the setup steps again; nothing changes until you finish them">
+          Run setup again
+        </Button>
+      }
+    >
       <ul className="checklist">
         {steps.map((s) => (
           <li key={s.title}>

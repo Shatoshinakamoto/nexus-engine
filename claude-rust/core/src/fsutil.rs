@@ -109,8 +109,9 @@ pub fn write_file_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
-/// Opens an existing file for reading without following a symbolic link at its last component.
-fn open_no_follow(path: &Path) -> io::Result<File> {
+/// Opens an existing file for reading without following a symbolic link at its last component (O_NOFOLLOW on
+/// POSIX; on Windows the reparse point itself is opened, so a link is never followed).
+pub(crate) fn open_no_follow(path: &Path) -> io::Result<File> {
     let mut opts = OpenOptions::new();
     opts.read(true);
     // SECURITY: a link planted at a store path is not followed (CWE-59).

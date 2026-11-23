@@ -23,12 +23,14 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "secrets.set" => 2 * 16 * KIB + KIB,
         "vault.write" => MAX_IPC_PAYLOAD_BYTES,
         "models.scan" => 16 * 3 * 4 * KIB + KIB,
+        // One path of at most 1,024 characters (three bytes each at most once encoded) plus the envelope.
+        "setup.find" | "setup.checkProgram" => 3 * KIB + KIB,
         _ => DEFAULT_PAYLOAD_BYTES,
     }
 }
 
 /// Methods with their own payload cap (for the parity test).
-pub const METHODS_WITH_OWN_CAP: [&str; 8] = [
+pub const METHODS_WITH_OWN_CAP: [&str; 10] = [
     "proxy.call",
     "runtime.call",
     "chat.start",
@@ -37,6 +39,8 @@ pub const METHODS_WITH_OWN_CAP: [&str; 8] = [
     "secrets.set",
     "vault.write",
     "models.scan",
+    "setup.find",
+    "setup.checkProgram",
 ];
 
 /// Payload cap for every other method (they take ids, names, limits or nothing).

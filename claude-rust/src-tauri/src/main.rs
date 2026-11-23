@@ -23,6 +23,8 @@
 //!    running half-open (CWE-636).
 //!  - Linux and the BSDs: WebKitGTK's page sandbox (bubblewrap and seccomp) is turned on before WebKit starts
 //!    (./webkit_sandbox.rs; NIST SC-39, CWE-653); its state is logged and listed in the version list.
+//!  - The setup wizard runs a program in the bundled `bin/` folder without asking only in release builds; a
+//!    debug build asks before every version check (CWE-829, plan section 5.5).
 //!
 //! Dependencies: tauri 2.12.7, tauri-plugin-single-instance 2.5.5, gtk 0.18.2 or rfd 0.18.0 (via ./dialog.rs),
 //! tauri-plugin-global-shortcut 2.4.1 (via ./shortcut.rs), claude-rust-core, tokio, serde_json, libc (Unix).
@@ -176,6 +178,12 @@ fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>) {
     opts.shell_version = tauri::VERSION.to_string();
     opts.versions = versions(handle);
     opts.extra_program_dirs = program_dirs(handle);
+    // SECURITY: only a release build trusts its bundled `bin/` folder enough for the setup wizard to run a program
+    // there without asking (CWE-829). A debug build has no signed bundle behind it, so every check asks first,
+    // like Electron's `app.isPackaged` rule.
+    if !cfg!(debug_assertions) {
+        opts.bundled_bin = handle.path().resource_dir().ok().map(|dir| dir.join("bin"));
+    }
     opts.gateway_script = handle
         .path()
         .resource_dir()

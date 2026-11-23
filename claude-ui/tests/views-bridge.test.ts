@@ -323,6 +323,10 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.audit.verify(),
     bridge.vault.read("ledger"),
     bridge.vault.write("ledger", {}),
+    bridge.setup.find(null),
+    bridge.setup.checkProgram("proxy", "/usr/bin/nexus-proxy"),
+    bridge.setup.importPreview("studio"),
+    bridge.setup.ollama(),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

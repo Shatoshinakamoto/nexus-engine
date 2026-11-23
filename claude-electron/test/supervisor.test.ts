@@ -12,13 +12,13 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DesktopConfig, LogEntry, ServiceStatus } from "../../claude-ui/src/bridge/types.ts";
 import type { NewAuditEntry } from "../../claude-ui/src/shared/audit.ts";
 import { defaultConfig } from "../../claude-ui/src/shared/config.ts";
 import { BridgeError } from "../src/main/errors.ts";
-import { childEnv, noProxyWithLoopback, resolveProgram } from "../src/main/spawn.ts";
+import { childEnv, noProxyWithLoopback, resolveProgram, versionOutput } from "../src/main/spawn.ts";
 import { Supervisor, type PidRecord } from "../src/main/supervisor.ts";
 import type { ChildHandle } from "../src/main/spawn.ts";
 import { fakeSpawner, flush, ManualClock, tempDir } from "./support/fakes.ts";
@@ -26,7 +26,7 @@ import { fakeSpawner, flush, ManualClock, tempDir } from "./support/fakes.ts";
 /** Lets real file writes (pids.json) finish between steps of the manual clock. */
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
-function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopConfig; healthy?: Set<number>; taken?: Set<number>; programs?: Record<string, string | null>; adopt?: (id: string, r: PidRecord) => Promise<ChildHandle | null>; dieOnTerm?: boolean; gatewayScript?: string | null; secrets?: () => Promise<Map<string, string | null>>; version?: (program: string) => Promise<string | null>; identify?: (pid: number) => Promise<{ exe: string; startTicks: string } | null> } = {}) {
+function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopConfig; healthy?: Set<number>; taken?: Set<number>; programs?: Record<string, string | null>; adopt?: (id: string, r: PidRecord) => Promise<ChildHandle | null>; dieOnTerm?: boolean; gatewayScript?: string | null; secrets?: () => Promise<Map<string, string | null>>; version?: (program: string) => Promise<string | null>; identify?: (pid: number) => Promise<{ exe: string; startTicks: string } | null>; engineState?: (path: string) => Promise<string | null> } = {}) {
   const { dir, cleanup } = tempDir();
   t.after(cleanup);
   mkdirSync(join(dir, "services"));
@@ -49,6 +49,7 @@ function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopCon
     resolveProgram: async (name) => (opts.programs && name in opts.programs ? opts.programs[name] : `/usr/bin/${name}`),
     programVersion: opts.version ?? (async () => "nexus 2.9.0"),
     resolveSecrets: opts.secrets ?? (async () => new Map()),
+    checkEngineState: opts.engineState ?? (async () => null),
     audit: async (f) => void audits.push(f),
     emitStatus: (s) => void statuses.push(s),
     emitLog: (e) => void logs.push(e),
@@ -99,6 +100,27 @@ test("a port taken by another program stops nothing and says what to do", async 
   assert.equal(s.state, "stopped");
   assert.match(s.lastError ?? "", /Port 11435 is used by another program/);
   assert.equal(h.spawner.children.length, 0);
+});
+
+test("nothing starts by itself before the first-run setup is done; afterwards auto-start services do", async (t) => {
+  const fresh = harness(t);
+  await fresh.sup.init();
+  assert.equal(fresh.spawner.children.length, 0, "a program the person has not seen is never run at the first launch");
+  assert.equal(state(fresh.sup, "proxy").state, "stopped");
+  assert.ok(fresh.logs.some((l) => l.service === "proxy" && l.line === "Not started automatically: the first-run setup is not finished yet."));
+  assert.ok(!fresh.logs.some((l) => l.service === "runtime"), "a service without auto-start says nothing");
+  await fresh.sup.shutdown();
+
+  const done = harness(t, { config: { ...defaultConfig(), setupDone: true } });
+  const init = done.sup.init();
+  // init reads and writes pids.json (real file I/O) before it starts anything, so wait for the spawn.
+  for (let i = 0; i < 100 && done.spawner.children.length === 0; i++) await settle();
+  assert.deepEqual(done.spawner.children.map((c) => c.program), ["/usr/bin/nexus-proxy"], "only the proxy has auto-start on by default");
+  done.healthy.add(11435);
+  await done.clock.advance(250);
+  await init;
+  assert.equal(state(done.sup, "proxy").state, "running");
+  await done.sup.shutdown();
 });
 
 test("a service that already answers is External and is never stopped by the app", async (t) => {
@@ -211,6 +233,43 @@ test("a service left running is adopted only when the orphan check matches", asy
   const pids = JSON.parse(readFileSync(join(h.dir, "services", "pids.json"), "utf8"));
   assert.deepEqual(pids.services.proxy, record, "the adopted record is kept, so the next launch can adopt it again");
   assert.equal(pids.services.runtime, undefined, "a record that did not match is dropped");
+  await h.sup.shutdown();
+});
+
+test("a stop or shutdown returns only after pids.json is up to date, with no temporary file left", async (t) => {
+  const h = harness(t, { identify: async () => ({ exe: "/usr/bin/nexus-proxy", startTicks: "123" }) });
+  assert.equal((await startRunning(h, "proxy", 11435)).state, "running");
+  assert.equal((await startRunning(h, "runtime", 11436)).state, "running");
+  await settle();
+  const services = join(h.dir, "services");
+  const saved = () => JSON.parse(readFileSync(join(services, "pids.json"), "utf8")).services;
+  assert.deepEqual(Object.keys(saved()).sort(), ["proxy", "runtime"]);
+  // Read at once after each call: a stop returns only after pids.json is up to date, and the app exits right after
+  // a shutdown, so no write may still be in progress then (CWE-459).
+  assert.equal((await h.sup.stop("proxy")).state, "stopped");
+  assert.deepEqual(Object.keys(saved()), ["runtime"], "the stopped proxy is forgotten");
+  await h.sup.shutdown();
+  assert.deepEqual(readdirSync(services), ["pids.json"], "no temporary file is left behind");
+  assert.deepEqual(saved(), {}, "both stopped services are forgotten");
+});
+
+test("a stop whose exit never comes keeps the pids.json record, so the next launch can take the process over", async (t) => {
+  const record: PidRecord = { pid: 4242, startedAt: 1, exe: "/usr/bin/nexus-proxy", startTicks: "777" };
+  // A taken-over process that ignores every signal and never reports an exit.
+  const stuck: ChildHandle = { pid: 4242, onExit: () => undefined, onLine: () => undefined, kill: () => undefined };
+  const h = harness(t, { healthy: new Set([11435]), adopt: async (id) => (id === "proxy" ? stuck : null) });
+  writeFileSync(join(h.dir, "services", "pids.json"), JSON.stringify({ v: 1, services: { proxy: record } }));
+  await h.sup.init();
+  assert.equal(state(h.sup, "proxy").state, "running");
+  const stopping = h.sup.stop("proxy");
+  await flush();
+  await h.clock.advance(5_000);
+  await h.clock.advance(2_000);
+  const s = await stopping;
+  assert.equal(s.state, "stopped");
+  assert.equal(s.pid, null);
+  const pids = JSON.parse(readFileSync(join(h.dir, "services", "pids.json"), "utf8"));
+  assert.deepEqual(pids.services.proxy, record, "kept, so a process that is in fact still running can be taken over at the next launch");
   await h.sup.shutdown();
 });
 
@@ -377,4 +436,75 @@ test("bare program names are found only in absolute PATH entries", async (t) => 
   } finally {
     process.chdir(prev);
   }
+});
+
+/* ------------------------------------------------------------------ first-run wizard (plan sections 5.5 and 5.6) */
+
+test("a chosen engine state file is checked before every proxy start; a refused one keeps the proxy stopped (CWE-73)", async (t) => {
+  const checked: string[] = [];
+  let problem: string | null = "The file belongs to another user.";
+  const config: DesktopConfig = { ...defaultConfig(), engineStatePath: "/home/me/.nexus-studio/nexus_state.db" };
+  const h = harness(t, { config, engineState: async (path) => (checked.push(path), problem) });
+  const refused = await h.sup.start("proxy");
+  assert.equal(refused.state, "stopped");
+  assert.match(refused.lastError ?? "", /^The engine state file was not used: The file belongs to another user\. Choose another file in Settings › Services/);
+  assert.equal(h.spawner.children.length, 0, "nothing was started");
+  assert.deepEqual(h.audits.map((a) => [a.action, a.decision]), [["services.start", "failed"]], "the refusal is audited (NIST AU-2)");
+  assert.ok(h.logs.some((l) => l.line.startsWith("The engine state file was not used")));
+  // The runtime does not use the file, so it is not checked for it.
+  await startRunning(h, "runtime", 11436);
+  assert.deepEqual(checked, ["/home/me/.nexus-studio/nexus_state.db"]);
+  // Once the file passes, the proxy runs with it as --db-path.
+  problem = null;
+  const p = h.sup.start("proxy");
+  await flush();
+  const child = h.spawner.children.find((c) => c.plan.service === "proxy")!;
+  const i = child.plan.args.indexOf("--db-path");
+  assert.equal(child.plan.args[i + 1], "/home/me/.nexus-studio/nexus_state.db");
+  h.healthy.add(11435);
+  await h.clock.advance(250);
+  assert.equal((await p).state, "running");
+  assert.equal(checked.length, 2);
+});
+
+test("without a chosen file the proxy keeps its own engine state and nothing is checked", async (t) => {
+  let calls = 0;
+  const h = harness(t, { engineState: async () => (calls++, "never used") });
+  const p = h.sup.start("proxy");
+  await flush();
+  const args = h.spawner.children[0].plan.args;
+  assert.equal(args[args.indexOf("--db-path") + 1], join(h.dir, "services", "nexus_state.db"));
+  h.healthy.add(11435);
+  await h.clock.advance(250);
+  assert.equal((await p).state, "running");
+  assert.equal(calls, 0);
+});
+
+test("the wizard's --version check passes no secrets, stops slow programs and caps output (CWE-526, CWE-400)", async (t) => {
+  if (process.platform === "win32") return;
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const script = (name: string, body: string) => {
+    const path = join(dir, name);
+    writeFileSync(path, `#!/bin/sh\n${body}\n`);
+    chmodSync(path, 0o755);
+    return path;
+  };
+  process.env.NEXUS_TEST_SECRET_FOR_VERSION = "do-not-pass-me";
+  t.after(() => void delete process.env.NEXUS_TEST_SECRET_FOR_VERSION);
+  const ok = await versionOutput(script("ok", 'echo "nexus-proxy 0.1.0"; env'));
+  assert.ok(ok.ok);
+  assert.ok(ok.ok && ok.stdout.startsWith("nexus-proxy 0.1.0\n"));
+  assert.ok(ok.ok && !ok.stdout.includes("do-not-pass-me"), "the app's environment does not reach the program");
+  assert.ok(ok.ok && /^PATH=/m.test(ok.stdout));
+  assert.deepEqual(await versionOutput(script("exit2", "exit 2")), { ok: false, error: "That program ended with exit code 2 instead of printing its version." });
+  assert.deepEqual(await versionOutput(script("chatty", "i=0; while [ $i -lt 200 ]; do echo 0123456789012345678901234567890123456789; i=$((i+1)); done")), { ok: false, error: "That program printed far more than a version, so it is probably not a NEXUS program." });
+  const plain = join(dir, "plain");
+  writeFileSync(plain, "not a program");
+  assert.deepEqual(await versionOutput(plain), { ok: false, error: "That program could not be run. Check that it is built for this computer." });
+  assert.deepEqual(await versionOutput(script("crash", "kill -SEGV $$")), { ok: false, error: "That program was stopped by SIGSEGV instead of printing its version." });
+  const started = Date.now();
+  // A program that ignores SIGTERM is still stopped at the limit (SIGKILL).
+  assert.deepEqual(await versionOutput(script("slow", "trap '' TERM; sleep 10")), { ok: false, error: "That program did not answer within 3 seconds." });
+  assert.ok(Date.now() - started < 6_000, "stopped after about 3 seconds");
 });

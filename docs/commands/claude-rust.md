@@ -151,7 +151,7 @@ whose one tool `fixture:echo` is allowed as read-only) into a new temporary home
 points at a local canary server. Nothing else of the caller's environment (`NEXUS_*`, `TAURI_*`, `WEBKIT_*`, the XDG
 folder variables, `WAYLAND_DISPLAY`) reaches the app. The test then starts the app through WebKitWebDriver with
 `TAURI_WEBVIEW_AUTOMATION=true` (set for the driver only), samples the sockets of every process of the app every
-200 ms from `/proc`, and runs 27 checks:
+200 ms from `/proc`, and runs 30 checks:
 
 1. the window shows the shared interface from `tauri://localhost`;
 2. the page has no Tauri API, no Node.js and frozen prototypes;
@@ -186,11 +186,16 @@ folder variables, `WAYLAND_DISPLAY`) reaches the app. The test then starts the a
     closed, `pids.json` empty);
 25. started without automation, the page also has its own network namespace;
 26. SIGTERM quits through the same stop sequence (also with the gateway);
-27. nothing was sent to the canary or an outside host, and nothing listened outside loopback.
+27. a last launch with a fresh data folder whose settings say the first-run setup is not done opens the setup
+    wizard and starts nothing by itself (both services Stopped, their ports closed, the proxy log saying why);
+28. skipping the setup (its dialog clicked through WebDriver) saves only `setupDone: true`, opens Home and then
+    starts the proxy and the gateway;
+29. closing that window quits the app and stops both, with no page errors;
+30. nothing was sent to the canary or an outside host, and nothing listened outside loopback (all launches).
 
 Output in `--out`: TAP lines on stdout (`ok 3 - ...`), `results.json` (one entry per check with its detail, the
 tool versions and the ports), `summary.txt`, `driver.log` (WebKitWebDriver and app output), `sockets.json`,
-`screens/*.png` and `data/` (the run's settings, service logs and activity log). The temporary folders are removed
+`screens/*.png` (among them `20-first-run.png`, `21-skip-dialog.png` and `21-after-skip.png` from the fresh install; `21-skip-failed.png` only when the skip check fails) and `data/` (the run's settings, service logs and activity log). The temporary folders are removed
 at the end; processes left over from a failed run are stopped (matched by PID and start time).
 
 Notes on the method:

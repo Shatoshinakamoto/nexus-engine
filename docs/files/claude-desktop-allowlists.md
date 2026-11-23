@@ -144,7 +144,9 @@ are limited by the capability ([`docs/files/claude-rust-capabilities.md`](claude
 
 `BRIDGE_METHODS` in [`claude-ui/src/bridge/methods.ts`](../../claude-ui/src/bridge/methods.ts): the only names the
 page can call through the preload script (`window.nexusTransport`) and the main process (`nexus:call`). Any other
-name is refused before the payload is read (CWE-749). All 27 were added on 2026-11-23 for the redesign (plan §4.6).
+name is refused before the payload is read (CWE-749). The first 27 were added on 2026-11-23 for the redesign
+(plan §4.6); the four `setup.*` methods were added the same day for the first-run wizard (plan §5.5, PR 4b), so there
+are 31. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
 
 | Method | Purpose | Payload cap |
 |---|---|---|
@@ -161,6 +163,10 @@ name is refused before the payload is read (CWE-749). All 27 were added on 2026-
 | `secrets.list`, `secrets.set`, `secrets.remove` | Keys: names and dates only, values are write-only. | 4 KiB, 33 KiB, 4 KiB |
 | `audit.list`, `audit.verify` | Activity log and its hash-chain check. | 4 KiB |
 | `vault.read`, `vault.write` | Encrypted app data slots (section 11). | 4 KiB, 8 MiB + 64 KiB |
+| `setup.find` | First-run wizard: look for `nexus-proxy` and `nexus-runtime` (bundled copy, `target/release` of a named checkout, absolute `PATH` entries) and for settings to import. Reads names and file types only; runs nothing. | 4 KiB |
+| `setup.checkProgram` | Run `<path> --version` for one found program, after a native confirmation that names the exact path (a copy bundled inside a packaged release build is checked without asking). The path must be absolute, end in the program's own name (`nexus-proxy` or `nexus-runtime`, `.exe` on Windows), not lie on a network share and be a runnable file; the version answer must name that program before it is shown (CWE-73, CWE-345, CWE-427). | 4 KiB |
+| `setup.importPreview` | Read NEXUS Studio's or the other variant's settings once, from a fixed path the shell builds (never one from the page), and return the settings they would give plus what is left out. Nothing is saved. | 4 KiB |
+| `setup.ollama` | Ask the person's Ollama on the saved loopback port for its version and models; the page cannot choose the port. | 4 KiB |
 
 Caps are in `METHOD_PAYLOAD_BYTES` and `DEFAULT_PAYLOAD_BYTES` in `claude-electron/src/main/limits.ts`. A new method
 exposes a new privileged capability to the page: it needs its own validation, cap, test and a row here.
@@ -188,11 +194,12 @@ skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
 | `runtime.tuneForDeviceApply` | Applies a device tuning profile. | 2026-11-23 |
 
 Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;
-`config.importJson`; `secrets.remove`; and `config.set` when the change is sensitive by `configChanges` in
+`config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on
+the computer, except the copy bundled inside a packaged release build); and `config.set` when the change is sensitive by `configChanges` in
 [`claude-ui/src/shared/config-diff.ts`](../../claude-ui/src/shared/config-diff.ts): a service's `binary` or `args`,
 an added or edited MCP server, a newly allowed tool, a lower risk level for an allowed tool, new engine system
-instructions, or turning off one of the guards `failure_loop_guard`, `strict_schema_validation`,
-`require_fact_provenance`. Removals and stricter settings do not ask.
+instructions, a new engine state file (`engineStatePath`, added 2026-11-23, PR 4b), or turning off one of the guards
+`failure_loop_guard`, `strict_schema_validation`, `require_fact_provenance`. Removals and stricter settings do not ask.
 
 Risk: moving an action out of these lists lets the page do it silently.
 

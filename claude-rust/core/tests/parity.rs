@@ -4,7 +4,8 @@
 //! The inputs and the TypeScript answers are in `claude-rust/parity/fixtures.json`, written by
 //! `parity/generate-fixtures.ts` (deterministic; regenerate it whenever claude-ui `src/shared/*` or the Electron
 //! describe/approvals/errors/spawn/limits modules change, and `--check` fails in CI when it is stale).
-//! Inputs: the fixtures file. Outputs: test results; each failure prints the input and both answers.
+//! Inputs: the fixtures file. Outputs: test results; each failure prints the input and both answers. Import
+//! previews store the SHA-256 of the resulting settings' canonical JSON instead of the settings (smaller file).
 //! Security: this test is the control that keeps the Rust variant's allow-lists, validators, approval texts and
 //! digests identical to the reviewed TypeScript ones, so a request cannot be accepted, described or hashed
 //! differently by the two apps (CWE-436 interpretation conflict, CWE-347, NIST SA-11 developer testing).
@@ -18,21 +19,31 @@ use claude_rust_core::catalog::{
     assert_catalog_url, catalog_request, installed_names, normalize_catalog, OLLAMA_PULL_REF,
 };
 use claude_rust_core::config::{
-    default_config, parse_config_json, validate_config, DesktopConfig, ServiceKind, TuningKind,
-    TUNING_FIELDS,
+    check_engine_state_path, default_config, parse_config_json, validate_config, DesktopConfig,
+    ServiceKind, TuningKind, TUNING_FIELDS,
 };
 use claude_rust_core::config_diff::config_changes;
 use claude_rust_core::describe::{
-    describe_config_save, describe_import, describe_proxy, describe_pull, describe_reset,
-    describe_runtime, describe_secret_remove, quote_value,
+    describe_check_program, describe_config_save, describe_import, describe_proxy, describe_pull,
+    describe_reset, describe_runtime, describe_secret_remove, quote_value,
 };
 use claude_rust_core::endpoints::{resolve_endpoint, Table, GOVERNOR_SAMPLE_KEYS};
 use claude_rust_core::errors::clean_text;
 use claude_rust_core::js::{number_to_string, string_to_number, to_js_json};
 use claude_rust_core::launch::{build_launch_plan, LaunchEnv, LaunchPaths, LaunchSecrets};
 use claude_rust_core::netenv::{child_env, no_proxy_with_loopback};
+use claude_rust_core::setup::{
+    approx_size, candidate_paths, check_folder_value, check_program_path, download_bytes,
+    is_hidden_or_control, is_program_path, join_path, parse_ollama_tags, parse_ollama_version,
+    parse_version_output, search_path_entries, SetupService, MAX_FOLDER_CHARS, MAX_OLLAMA_MODELS,
+    MAX_PATH_ENTRIES, MAX_VERSION_OUTPUT, MODEL_DOWNLOAD_BYTES, SUGGESTED_MODEL,
+};
 use claude_rust_core::stream::{
     chunk_stats, chunk_text, filter_nexus_headers, parse_receipt, NdjsonDecoder,
+};
+use claude_rust_core::studio_import::{
+    map_other_variant, map_studio_settings, other_variant_left_out, parse_studio_json,
+    studio_key_names, studio_paths, Imported, StudioFacts, MAX_STUDIO_SETTINGS_BYTES,
 };
 use claude_rust_core::{audit, csp, limits, links, methods, redact};
 use serde_json::{json, Map, Value};
@@ -512,6 +523,7 @@ fn approval_wording_and_digests() {
             "reset" => describe_reset(),
             "secretRemove" => describe_secret_remove(s(&c["name"])),
             "pull" => describe_pull(s(&c["model"])),
+            "checkProgram" => describe_check_program(service(&c["service"]), s(&c["path"])),
             other => panic!("unknown describe kind {other}"),
         };
         r.eq(
@@ -806,4 +818,319 @@ fn activity_log_chain() {
             check["name"]
         );
     }
+}
+
+fn service(v: &Value) -> SetupService {
+    SetupService::parse(s(v)).unwrap_or_else(|| panic!("unknown service {v}"))
+}
+
+fn ok_path(r: Result<String, String>, key: &str) -> Value {
+    match r {
+        Ok(p) => json!({"ok": true, key: p}),
+        Err(e) => json!({"ok": false, "error": e}),
+    }
+}
+
+/// A text given either as `{text}` or as `{pad, count}` / `{pad, count, then}` (pad repeated count times).
+fn described_text(input: &Value) -> String {
+    if let Some(t) = input.get("text") {
+        return s(t).to_string();
+    }
+    let pad = s(&input["pad"]).repeat(input["count"].as_u64().unwrap() as usize);
+    match input.get("then") {
+        Some(then) => format!("{pad}{}", s(then)),
+        None => format!("{{\"pad\":\"{pad}\"}}"),
+    }
+}
+
+#[test]
+fn first_run_wizard_rules() {
+    let f = &FIXTURES["setup"];
+    let list = |k: &str| {
+        f[k].as_array()
+            .unwrap_or_else(|| panic!("fixtures.json has no setup.{k}"))
+    };
+    let k = &f["constants"];
+    assert_eq!(
+        s(&k["programNames"]["proxy"]),
+        SetupService::Proxy.program_name()
+    );
+    assert_eq!(
+        s(&k["programNames"]["runtime"]),
+        SetupService::Runtime.program_name()
+    );
+    assert_eq!(k["programNames"].as_object().unwrap().len(), 2);
+    assert_eq!(s(&k["suggestedModel"]), SUGGESTED_MODEL);
+    let sizes = k["modelDownloadBytes"].as_object().unwrap();
+    assert_eq!(sizes.len(), MODEL_DOWNLOAD_BYTES.len());
+    for (name, bytes) in MODEL_DOWNLOAD_BYTES {
+        assert_eq!(sizes[name].as_u64(), Some(bytes), "download size of {name}");
+    }
+    assert_eq!(k["maxFolderChars"], json!(MAX_FOLDER_CHARS));
+    assert_eq!(k["maxPathEntries"], json!(MAX_PATH_ENTRIES));
+    assert_eq!(k["maxOllamaModels"], json!(MAX_OLLAMA_MODELS));
+    assert_eq!(k["maxVersionOutput"], json!(MAX_VERSION_OUTPUT));
+
+    let mut r = Report::new("isHiddenOrControl");
+    for c in list("isHiddenOrControl") {
+        let point = c["cp"].as_u64().unwrap() as u32;
+        r.eq(
+            point,
+            is_hidden_or_control(point),
+            c["hidden"].as_bool().unwrap(),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("checkFolder");
+    for c in list("checkFolder") {
+        let windows = c["windows"].as_bool().unwrap();
+        r.eq(
+            format!("{} windows={windows}", c["raw"]),
+            canon(&ok_path(check_folder_value(&c["raw"], windows), "path")),
+            canon(&c["result"]),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("joinPath");
+    for c in list("joinPath") {
+        let windows = c["windows"].as_bool().unwrap();
+        r.eq(
+            format!("{} {} windows={windows}", c["dir"], c["name"]),
+            join_path(s(&c["dir"]), s(&c["name"]), windows),
+            s(&c["path"]).to_string(),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("searchPathEntries");
+    for c in list("searchPathEntries") {
+        let windows = c["windows"].as_bool().unwrap();
+        let (dirs, skipped) = search_path_entries(s(&c["pathValue"]), windows);
+        r.eq(
+            format!("{} windows={windows}", c["pathValue"]),
+            canon(&json!({"dirs": dirs, "skipped": skipped})),
+            canon(&c["result"]),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("candidatePaths");
+    for c in list("candidatePaths") {
+        let i = &c["input"];
+        let (paths, skipped) = candidate_paths(
+            i["bundledDir"].as_str(),
+            i["checkout"].as_str(),
+            s(&i["pathValue"]),
+            i["windows"].as_bool().unwrap(),
+        );
+        let got = json!({"paths": paths.iter().map(|p| p.to_value()).collect::<Vec<_>>(), "skippedPathEntries": skipped});
+        r.eq(i, canon(&got), canon(&c["result"]));
+    }
+    r.finish();
+    let mut r = Report::new("isProgramPath");
+    for c in list("isProgramPath") {
+        let windows = c["windows"].as_bool().unwrap();
+        r.eq(
+            format!("{} {} windows={windows}", c["path"], c["service"]),
+            is_program_path(s(&c["path"]), service(&c["service"]), windows),
+            c["result"].as_bool().unwrap(),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("checkProgramPath");
+    for c in list("checkProgramPath") {
+        let windows = c["windows"].as_bool().unwrap();
+        r.eq(
+            format!("{} {} windows={windows}", c["raw"], c["service"]),
+            canon(&ok_path(
+                check_program_path(&c["raw"], service(&c["service"]), windows),
+                "path",
+            )),
+            canon(&c["result"]),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("parseVersionOutput");
+    let version = |res: Result<String, String>| canon(&ok_path(res, "version"));
+    for c in list("parseVersionOutput") {
+        r.eq(
+            format!("{} {}", c["stdout"], c["service"]),
+            version(parse_version_output(
+                s(&c["stdout"]),
+                service(&c["service"]),
+            )),
+            canon(&c["result"]),
+        );
+    }
+    for c in list("parseVersionOutputLong") {
+        let stdout = described_text(&c["input"]);
+        r.eq(
+            format!("{} {}", c["input"], c["service"]),
+            version(parse_version_output(&stdout, service(&c["service"]))),
+            canon(&c["result"]),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("parseOllamaVersion");
+    for c in list("parseOllamaVersion") {
+        r.eq(
+            &c["body"],
+            json!(parse_ollama_version(&c["body"])),
+            c["version"].clone(),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("parseOllamaTags");
+    for c in list("parseOllamaTags") {
+        let got: Vec<Value> = parse_ollama_tags(&c["body"])
+            .iter()
+            .map(|m| m.to_value())
+            .collect();
+        r.eq(&c["body"], canon(&Value::Array(got)), canon(&c["models"]));
+    }
+    for c in list("parseOllamaTagsMany") {
+        let count = c["count"].as_u64().unwrap() as usize;
+        let sized = s(&c["kind"]) == "sized";
+        let models: Vec<Value> = (0..count)
+            .map(|i| {
+                if sized {
+                    json!({"name": format!("m{i}"), "size": i})
+                } else if i % 2 == 1 {
+                    json!({"name": "bad name"})
+                } else {
+                    json!({"name": format!("ok{i}")})
+                }
+            })
+            .collect();
+        let got = parse_ollama_tags(&json!({ "models": models }));
+        let summary = json!({
+            "length": got.len(),
+            "first": got.first().map(|m| m.to_value()),
+            "last": got.last().map(|m| m.to_value()),
+        });
+        let want = json!({"length": c["length"], "first": c["first"], "last": c["last"]});
+        r.eq(
+            format!("{} {count}", c["kind"]),
+            canon(&summary),
+            canon(&want),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("downloadBytes and approxSize");
+    for c in list("downloadBytes") {
+        r.eq(
+            &c["model"],
+            json!(download_bytes(s(&c["model"]))),
+            c["bytes"].clone(),
+        );
+    }
+    for c in list("approxSize") {
+        let bytes = c["bytes"].as_f64().unwrap();
+        r.eq(bytes, approx_size(bytes), s(&c["text"]).to_string());
+    }
+    r.finish();
+
+    let mut r = Report::new("engineStatePath");
+    for c in section("engineStatePath") {
+        let got = match check_engine_state_path(Some(&c["value"])) {
+            Ok(p) => json!({"ok": true, "path": p}),
+            Err(e) => json!({"ok": false, "error": e}),
+        };
+        r.eq(&c["value"], canon(&got), canon(&c["result"]));
+    }
+    r.finish();
+}
+
+/// `{ok, configDigest, items, engineState}` or `{ok: false, error}`, as the generator stores import results.
+fn import_result(r: Result<Imported, String>) -> String {
+    let v = match r {
+        Ok(i) => json!({
+            "ok": true,
+            "configDigest": audit::sha256_hex(&canonical_json(&i.config.to_value()).unwrap()),
+            "items": i.items.iter().map(|x| x.to_value()).collect::<Vec<_>>(),
+            "engineState": i.engine_state,
+        }),
+        Err(e) => json!({"ok": false, "error": e}),
+    };
+    canon(&v)
+}
+
+#[test]
+fn studio_and_other_variant_imports() {
+    let f = &FIXTURES["studioImport"];
+    let list = |k: &str| {
+        f[k].as_array()
+            .unwrap_or_else(|| panic!("fixtures.json has no studioImport.{k}"))
+    };
+    let k = &f["constants"];
+    assert_eq!(k["maxBytes"], json!(MAX_STUDIO_SETTINGS_BYTES));
+    let keys: Vec<&str> = k["keys"].as_array().unwrap().iter().map(s).collect();
+    assert_eq!(keys, studio_key_names(), "Studio keys, in Studio's order");
+    let left: Vec<Value> = other_variant_left_out()
+        .iter()
+        .map(|i| i.to_value())
+        .collect();
+    assert_eq!(canon(&Value::Array(left)), canon(&k["leftOut"]));
+
+    let mut r = Report::new("parseStudioJson");
+    for c in list("parseStudioJson") {
+        let input = &c["input"];
+        let got = match parse_studio_json(&described_text(input)) {
+            Ok(_) if input.get("pad").is_some() => json!({"ok": true, "padded": true}),
+            Ok(map) => json!({"ok": true, "value": Value::Object(map)}),
+            Err(e) => json!({"ok": false, "error": e}),
+        };
+        r.eq(input, canon(&got), canon(&c["result"]));
+    }
+    r.finish();
+
+    let bases: Vec<DesktopConfig> = list("bases").iter().map(config).collect();
+    let objects: Vec<Map<String, Value>> = list("objects")
+        .iter()
+        .map(|o| o.as_object().expect("studio object").clone())
+        .collect();
+    let index = |v: &Value| v.as_u64().unwrap() as usize;
+    let mut r = Report::new("studioPaths");
+    for c in list("studioPaths") {
+        let windows = c["windows"].as_bool().unwrap();
+        let p = studio_paths(&objects[index(&c["object"])], windows);
+        r.eq(
+            format!("object {} windows={windows}", c["object"]),
+            canon(&json!({"modelsDir": p.models_dir, "dbPath": p.db_path})),
+            canon(&c["paths"]),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("mapStudioSettings");
+    for c in list("mapStudioSettings") {
+        let facts = StudioFacts {
+            models_dir_is_folder: c["facts"]["modelsDirIsFolder"].as_bool().unwrap(),
+            db_path_problem: c["facts"]["dbPathProblem"].as_str().map(str::to_string),
+        };
+        let windows = c["windows"].as_bool().unwrap();
+        let got = map_studio_settings(
+            &objects[index(&c["object"])],
+            &bases[index(&c["base"])],
+            &facts,
+            windows,
+        );
+        r.eq(
+            format!("object {} base {} {}", c["object"], c["base"], c["facts"]),
+            import_result(got),
+            canon(&c["result"]),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("mapOtherVariant");
+    for c in list("mapOtherVariant") {
+        let got = map_other_variant(
+            &described_text(&c["input"]),
+            &bases[index(&c["base"])],
+            c["problem"].as_str(),
+        );
+        r.eq(
+            format!("base {} problem {}", c["base"], c["problem"]),
+            import_result(got),
+            canon(&c["result"]),
+        );
+    }
+    r.finish();
 }

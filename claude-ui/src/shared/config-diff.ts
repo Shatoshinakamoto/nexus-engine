@@ -16,6 +16,8 @@
  *    prompts (CWE-269 improper privilege management).
  *  - New engine system instructions, and switching off one of the proxy's guards (schema validation, failure-loop
  *    guard, fact provenance), are sensitive because the shell re-applies saved tuning at every proxy start.
+ *  - Choosing an engine state file other than the app's own is sensitive: the proxy keeps its memories and tool
+ *    cards there (CWE-73).
  *  - Removals and stricter settings are not sensitive: they only take capability away.
  * Dependencies: ./canonical.
  */
@@ -65,6 +67,14 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
   }
   if (prev.services.ollama.port !== next.services.ollama.port) add("services.ollama.port", `Ollama port: ${prev.services.ollama.port} → ${next.services.ollama.port}`);
   if (prev.mockUpstream !== next.mockUpstream) add("mockUpstream", next.mockUpstream ? "Offline demo replies turned on" : "Offline demo replies turned off (uses your Ollama models)");
+  // SECURITY: a new engine state file decides where the proxy reads and writes memories, tool cards and artifacts, so
+  // choosing one is confirmed like a program change; going back to the app's own file only takes that away
+  // (CWE-73 external control of file name, NIST CM-5).
+  if (prev.engineStatePath !== next.engineStatePath) {
+    if (next.engineStatePath === null) add("engineStatePath", "Engine state: back to this app's own file");
+    else add("engineStatePath", `Engine state file: ${next.engineStatePath}`, true);
+  }
+  if (prev.setupDone !== next.setupDone) add("setupDone", next.setupDone ? "First-run setup finished" : "First-run setup shows again at the next start");
 
   // MCP servers are compared by name; an added or edited server can run a new program.
   const before = new Map(prev.mcp.servers.map((s) => [s.name.toLowerCase(), s]));

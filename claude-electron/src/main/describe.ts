@@ -13,12 +13,16 @@
  *    never interpreted, so a crafted tool name cannot fake extra lines or buttons (CWE-451, CWE-117).
  *  - Unknown tools are described as destructive, the same fail-closed rule the Tools view uses (CWE-636).
  *  - Config changes that alter what runs list the old and new command line (plan §4.6, CWE-78, NIST CM-5).
- * Dependencies: claude-ui shared/config-diff.ts, shared/endpoints.ts types; ./approvals (quote).
+ *  - Running a program found by the first-run wizard names the exact path and the one argument (`--version`), and
+ *    warns to allow it only for a program the person knows (plan section 5.5, CWE-427, CWE-829).
+ * Dependencies: claude-ui shared/config-diff.ts, shared/endpoints.ts types, shared/setup.ts (program names, model
+ *               sizes); ./approvals (quote).
  */
 
 import type { DesktopConfig, ProxyAction, RuntimeAction, ToolRisk } from "../../../claude-ui/src/bridge/types.ts";
 import type { ConfigChange } from "../../../claude-ui/src/shared/config-diff.ts";
 import type { EndpointCall } from "../../../claude-ui/src/shared/endpoints.ts";
+import { approxSize, downloadBytes, PROGRAM_NAMES, type SetupService } from "../../../claude-ui/src/shared/setup.ts";
 import { quote, type ApprovalRequest } from "./approvals.ts";
 
 const RISK_WORDS: Record<ToolRisk, string> = { readonly: "read-only", write: "writes data", destructive: "can delete or overwrite data" };
@@ -173,6 +177,7 @@ export function describeConfigSave(prev: DesktopConfig, next: DesktopConfig, cha
     const after = commandLine(next, id);
     if (before !== after) lines.push(`${id === "gateway" ? "MCP Gateway" : id === "proxy" ? "Proxy" : "Runtime"} now runs: ${after}`, `  (before: ${before})`);
   }
+  if (next.engineStatePath !== null && prev.engineStatePath !== next.engineStatePath) lines.push("The proxy will read and write its memories, tool cards and artifacts in that file.");
   const others = changes.length - sensitive.length;
   if (others > 0) lines.push(`${others} other ${others === 1 ? "change" : "changes"} (appearance, chat and similar).`);
   const importing = action === "config.importJson";
@@ -209,5 +214,30 @@ export function describeSecretRemove(name: string): ApprovalRequest {
 }
 
 export function describePull(model: string): ApprovalRequest {
-  return { action: "models.pull", target: model, title: `Download ${quote(model, 120)} with Ollama?`, detail: ["Ollama downloads the model from its registry into its own models folder.", "Large models can be many gigabytes."], body: { model }, allowLabel: "Download" };
+  // The size is shown when the app knows it (the model the wizard suggests, plan section 5.5).
+  const bytes = downloadBytes(model);
+  return {
+    action: "models.pull",
+    target: model,
+    title: `Download ${quote(model, 120)} with Ollama?`,
+    detail: ["Ollama downloads the model from its registry into its own models folder.", bytes !== null ? `About ${approxSize(bytes)} to download.` : "Large models can be many gigabytes."],
+    body: { model },
+    allowLabel: "Download",
+  };
+}
+
+/**
+ * Confirmation before the first-run wizard runs a program it found (plan section 5.5).
+ * @param service which NEXUS program the file should be.
+ * @param path the absolute path that will run (already checked: named like the program, a regular file).
+ */
+export function describeCheckProgram(service: SetupService, path: string): ApprovalRequest {
+  return {
+    action: "setup.checkProgram",
+    target: path,
+    title: `Run ${PROGRAM_NAMES[service]} once to check its version?`,
+    detail: [`Program: ${quote(path, 280)}`, "It runs with only --version, without a shell, and is stopped after 3 seconds.", "Allow this only if you know where this program came from."],
+    body: { service, path },
+    allowLabel: "Run --version",
+  };
 }

@@ -15,6 +15,12 @@ import { ensurePrivateDir } from "./fsutil.ts";
 /** Reverse-DNS id of this variant: data folder name, keychain service name, Windows AppUserModelID. */
 export const BUNDLE_ID = "dev.nexusengine.claude-electron";
 export const PRODUCT_NAME = "NEXUS Desktop";
+/**
+ * The Rust (Tauri) variant: its data folder name and how the first-run wizard names it when offering to import its
+ * settings (plan section 5.5). Both variants are called NEXUS Desktop, so the wizard adds which one.
+ */
+export const OTHER_BUNDLE_ID = "dev.nexusengine.claude-rust";
+export const OTHER_APP_NAME = "NEXUS Desktop (Rust version)";
 
 export interface DataLayout {
   root: string;

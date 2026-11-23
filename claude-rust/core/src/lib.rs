@@ -10,12 +10,12 @@
 //!  - Shared rules, ported one-to-one from the TypeScript the Electron variant uses (claude-ui `src/shared/*` and
 //!    claude-electron `src/main/*`), with a parity test against Node.js output: `js`, `canonical`, `audit`,
 //!    `redact`, `errors`, `limits`, `methods`, `links`, `csp`, `config`, `config_diff`, `endpoints`, `stream`,
-//!    `catalog`, `launch`, `describe`, `netenv`.
+//!    `catalog`, `launch`, `describe`, `netenv`, `setup` and `studio_import` (the first-run wizard's rules).
 //!  - The running app: files and folders (`fsutil`, `paths`), stores (`audit_log`, `config_store`, `secrets`,
 //!    `vault`, `service_logs`), consent (`approvals`), loopback HTTP (`http`), chat streaming (`chat`), models
 //!    and catalog (`models`, `catalog_search`), processes (`spawn`, `supervisor`), `diagnostics`, the method
-//!    dispatcher (`bridge`), the app wiring (`app`) and the window's navigation and download rules
-//!    (`window_rules`).
+//!    dispatcher (`bridge`), the first-run wizard's file, program and Ollama checks (`setup_host`), the app
+//!    wiring (`app`) and the window's navigation and download rules (`window_rules`).
 //!
 //! Inputs: bridge calls from the window (untrusted), settings and data files (owner-only), service replies.
 //! Outputs: bridge replies and events, files in the data folder, service processes.
@@ -43,7 +43,9 @@ pub mod links;
 pub mod methods;
 pub mod netenv;
 pub mod redact;
+pub mod setup;
 pub mod stream;
+pub mod studio_import;
 
 // The running app.
 pub mod app;
@@ -63,6 +65,7 @@ pub mod paths;
 pub mod rng;
 pub mod secrets;
 pub mod service_logs;
+pub mod setup_host;
 pub mod spawn;
 pub mod supervisor;
 pub mod vault;

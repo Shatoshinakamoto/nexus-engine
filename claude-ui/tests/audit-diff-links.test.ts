@@ -196,7 +196,8 @@ test("everyday settings are listed but do not ask", () => {
     c.services.runtime.autoStart = true;
     c.appearance.theme = "dark";
     c.chat.temperature = 0.2;
-    c.privacy.allowCatalogSearch = false;
+    // Catalog search is off by default since the first-run wizard (private choice first), so turning it on is the edit.
+    c.privacy.allowCatalogSearch = true;
     c.modelRoots = ["/models"];
     c.mockUpstream = false;
   });

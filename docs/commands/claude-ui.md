@@ -48,10 +48,25 @@ from other machines and never move to a surprise port. Node.js 22.5 or newer.
 
 The test starts `vite preview` on 127.0.0.1:4173 itself and stops it at the end. It opens every view (Home, Chat,
 Models, Tools, Workflows, Memory, Runtime, Activity, Help, Settings) in the light and dark themes, drives the main
-flows (a chat reply, the runtime tabs, the audit check, help links, a settings draft) and fails on any console
-error, page error, CSP violation, or serious or critical axe-core finding (WCAG 2.2 A and AA rules). axe-core runs
-through the DevTools protocol, so the page keeps its real strict CSP during the test. It needs the Playwright
-package and its Chromium (`require("playwright")` must resolve).
+flows (a chat reply, the runtime tabs, the audit check, help links, a settings draft) and the first-run setup
+wizard, and fails on any console error, page error, CSP violation, or serious or critical axe-core finding (WCAG 2.2
+A and AA rules). axe-core runs through the DevTools protocol, so the page keeps its real strict CSP during the test.
+It needs the Playwright package and its Chromium (`require("playwright")` must resolve).
+
+The wizard flows, in both themes, each in a fresh browser context (`?first-run` makes the demo bridge start like a
+fresh install):
+
+- **Finish**: every step with axe and the focus on its heading (WCAG 2.4.3); the NEXUS Studio import with the
+  engine-state switch (off until turned on); "Check and use" on a found program; the `llama3.2:1b` download becoming
+  the default model; both privacy switches off; the Done list marking the program and the engine state file as
+  asking first; Finish opening a chat with that model and the proxy running.
+- **Skip** at a 560-pixel window: the Studio preview fits without sideways scrolling, the Skip dialog passes axe,
+  and skipping lands on Home with nothing imported and the proxy started.
+- **Opened again** from Home: after taking the Studio settings, "Close setup" asks first and "Close without saving"
+  leaves the settings as they were.
+
+With `--shots` the wizard steps are saved as `<theme>-setup-<step>.png` and the narrow window as
+`<theme>-setup-narrow.png`.
 
 ## Third-party commands used
 
