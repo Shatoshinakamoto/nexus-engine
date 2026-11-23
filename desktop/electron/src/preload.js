@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('nexus', {
   plan: (payload) => ipcRenderer.invoke('catalog:plan', payload),
   graphGet: () => ipcRenderer.invoke('graph:get'),
   graphApply: (op) => ipcRenderer.invoke('graph:apply', op),
+  toolkitsCatalog: (payload) => ipcRenderer.invoke('toolkits:catalog', payload),
+  quorumsManage: (payload) => ipcRenderer.invoke('quorums:manage', payload),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   on(event, handler) {
     if (!EVENTS.has(event) || typeof handler !== 'function') return () => {};

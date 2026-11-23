@@ -268,6 +268,17 @@ function registerIpc() {
       return { ok: false, error: error.message || 'Unknown proxy error' };
     }
   });
+
+  const { createToolkitStore } = require('./lib/toolkits');
+  const toolkitStore = createToolkitStore();
+  ipcMain.handle('toolkits:catalog', (_event, payload) => {
+    assertChannel('toolkits:catalog');
+    return toolkitStore.handleToolkitsAction(payload || {});
+  });
+  ipcMain.handle('quorums:manage', (_event, payload) => {
+    assertChannel('quorums:manage');
+    return toolkitStore.handleQuorumsAction(payload || {});
+  });
 }
 
 app.whenReady().then(() => {

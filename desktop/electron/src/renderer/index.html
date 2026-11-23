@@ -36,6 +36,7 @@
     <button id="tabChat" class="tab" type="button" role="tab" aria-selected="false">Chat</button>
     <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="false">Settings</button>
     <button id="tabDocs" class="tab" type="button" role="tab" aria-selected="false">Wiki &amp; API Docs</button>
+    <button id="tabToolkits" class="tab" type="button" role="tab" aria-selected="false">Toolkits &amp; Quorums</button>
   </nav>
 
   <main>
@@ -391,6 +392,84 @@
           </div>
           <ul id="docsApiList" class="docs-list"></ul>
           <pre id="docsApiDetail" class="out">Select an endpoint above to view request &amp; response schemas.</pre>
+        </section>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- -->
+    <section id="viewToolkits" class="view" hidden>
+      <div class="grid">
+        <section class="card">
+          <h2>Public MCP Toolkit Registry (Multi-Runtime)</h2>
+          <div class="row">
+            <select id="tkRuntimeFilter" aria-label="Filter MCP runtime">
+              <option value="all" selected>All Runtimes</option>
+              <option value="npx">npx</option>
+              <option value="uvx">uvx</option>
+              <option value="npm">npm</option>
+              <option value="python">python</option>
+              <option value="docker">docker</option>
+              <option value="binary">binary</option>
+            </select>
+            <input id="tkSearchInput" class="grow" type="text" placeholder="Filter public MCP toolkits…" />
+            <button id="tkGeneratePublicBtn" class="btn primary small" type="button">Generate Public JSON</button>
+          </div>
+          <div id="tkPublicList" class="toolkit-list"></div>
+          <pre id="tkPublicOut" class="out">—</pre>
+        </section>
+
+        <section class="card">
+          <h2>Custom MCP Toolkit Builder &amp; Configured Servers</h2>
+          <div class="row">
+            <input id="tkCustomId" type="text" placeholder="id (slug)" />
+            <input id="tkCustomName" class="grow" type="text" placeholder="Display Name" />
+            <select id="tkCustomRuntime" aria-label="Custom MCP runtime">
+              <option value="npx" selected>npx</option>
+              <option value="uvx">uvx</option>
+              <option value="uv">uv</option>
+              <option value="npm">npm</option>
+              <option value="python">python</option>
+              <option value="node">node</option>
+              <option value="docker">docker</option>
+              <option value="go">go</option>
+              <option value="rust">rust</option>
+              <option value="binary">binary</option>
+            </select>
+          </div>
+          <div class="row">
+            <input id="tkCustomCmd" type="text" value="npx" placeholder="command" />
+            <input id="tkCustomArgs" class="grow" type="text" placeholder="-y @modelcontextprotocol/server-memory" />
+            <button id="tkAddBtn" class="btn primary small" type="button">Add Toolkit</button>
+          </div>
+          <div id="tkUserList" class="toolkit-list"></div>
+          <pre id="tkGatewayOut" class="out">—</pre>
+        </section>
+
+        <section class="card wide">
+          <h2>Custom &amp; Community Quorum Designer</h2>
+          <div class="row">
+            <select id="qSelect" class="grow" aria-label="Select Quorum"></select>
+            <input id="qIdInput" type="text" placeholder="quorum_slug" />
+            <input id="qNameInput" class="grow" type="text" placeholder="Quorum Name" />
+            <select id="qRuleSelect" aria-label="Voting rule">
+              <option value="arbiter_veto" selected>arbiter_veto</option>
+              <option value="weighted_consensus">weighted_consensus</option>
+              <option value="supermajority">supermajority</option>
+              <option value="majority">majority</option>
+              <option value="unanimous">unanimous</option>
+              <option value="parallel_sweep">parallel_sweep</option>
+            </select>
+            <input id="qThresholdInput" class="num-xs" type="number" step="0.05" min="0.1" max="1" value="0.72" aria-label="Threshold" />
+          </div>
+          <div id="qSeatsList" class="quorum-seats"></div>
+          <div class="row">
+            <button id="qForkBtn" class="btn small" type="button">Fork Selected</button>
+            <button id="qAddSeatBtn" class="btn small" type="button">+ Add Role Seat</button>
+            <button id="qSaveBtn" class="btn primary small" type="button">Save Custom Quorum</button>
+            <button id="qEvalBtn" class="btn small" type="button">Test Deliberation</button>
+            <button id="qDeleteBtn" class="btn danger small" type="button">Delete Custom</button>
+          </div>
+          <pre id="qOut" class="out">—</pre>
         </section>
       </div>
     </section>

@@ -193,6 +193,83 @@
       },
     }),
     openExternal: async () => ({ ok: true }),
+    toolkitsCatalog: async (payload = {}) => {
+      if (!window.__mockToolkits) {
+        window.__mockToolkits = {
+          pub: [
+            { id: 'mcp-filesystem', name: 'Filesystem Server', runtime: 'npx', command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem', '.'], default_side_effect_level: 'write', description: 'Sandboxed local file read/write MCP server' },
+            { id: 'mcp-fetch', name: 'Web Fetch (uvx)', runtime: 'uvx', command: 'uvx', args: ['mcp-server-fetch'], default_side_effect_level: 'readonly', description: 'Convert web pages to Markdown cleanly' },
+            { id: 'mcp-git', name: 'Git Inspector (uvx)', runtime: 'uvx', command: 'uvx', args: ['mcp-server-git'], default_side_effect_level: 'readonly', description: 'Read git log, status, diffs & branches' },
+            { id: 'mcp-postgres', name: 'Postgres Docker MCP', runtime: 'docker', command: 'docker', args: ['run', '-i', '--rm', 'mcp/postgres'], default_side_effect_level: 'readonly', description: 'Containerized read-only schema & query server' },
+            { id: 'mcp-sqlite-bin', name: 'Native SQLite Binary', runtime: 'binary', command: 'mcp-sqlite', args: ['--db', './nexus_state.db'], default_side_effect_level: 'readonly', description: 'Compiled Go/Rust native MCP stdio binary on PATH' },
+          ],
+          user: [],
+        };
+      }
+      const st = window.__mockToolkits;
+      if (payload.action === 'add' && payload.toolkit) {
+        const tk = payload.toolkit;
+        const idx = st.user.findIndex((u) => u.id === tk.id);
+        if (idx >= 0) st.user[idx] = tk;
+        else st.user.push(tk);
+      } else if (payload.action === 'delete') {
+        st.user = st.user.filter((u) => u.id !== payload.id);
+      } else if (payload.action === 'generatePublic') {
+        const doc = { schema_version: '1.0', repo: 'Shatoshinakamoto/nexus-engine', toolkits: [...st.pub, ...st.user] };
+        return { ok: true, document: doc, jsonText: JSON.stringify(doc, null, 2) };
+      }
+      const mcpServers = {};
+      st.user.forEach((tk) => { mcpServers[tk.id] = { command: tk.command, args: tk.args || [] }; });
+      return { ok: true, publicToolkits: st.pub, userToolkits: [...st.user], gatewayExport: { mcpServers } };
+    },
+    quorumsManage: async (payload = {}) => {
+      if (!window.__mockQuorums) {
+        window.__mockQuorums = [
+          {
+            id: 'red_blue_verifier_judge',
+            name: 'Red/Blue Verifier Judge (Core)',
+            is_builtin: true,
+            voting_rule: 'arbiter_veto',
+            pass_threshold: 0.72,
+            description: 'Default 4-seat core quorum with arbiter verifier veto.',
+            members: [
+              { id: 'red', role_name: 'Red Adversary', archetype: 'adversarial', slice_size_b_hint: 1.0, weight: 1.0, has_veto: false },
+              { id: 'blue', role_name: 'Blue Builder', archetype: 'architect', slice_size_b_hint: 1.0, weight: 1.2, has_veto: false },
+              { id: 'ver', role_name: 'Verifier Gate', archetype: 'verifier', slice_size_b_hint: 1.0, weight: 1.5, has_veto: true },
+              { id: 'judge', role_name: 'Final Judge', archetype: 'judge', slice_size_b_hint: 1.0, weight: 1.3, has_veto: false },
+            ],
+          },
+          {
+            id: 'security_red_team_council',
+            name: 'Security Red-Team Audit Council',
+            is_builtin: false,
+            is_community: true,
+            voting_rule: 'arbiter_veto',
+            pass_threshold: 0.75,
+            description: 'Community pentest & hardening quorum with CISO veto.',
+            members: [
+              { id: 'recon', role_name: 'Threat Modeler', archetype: 'adversarial', slice_size_b_hint: 1.0, weight: 1.0, has_veto: false },
+              { id: 'patch', role_name: 'Hardening Engineer', archetype: 'coder', slice_size_b_hint: 1.0, weight: 1.2, has_veto: false },
+              { id: 'ciso', role_name: 'CISO Gatekeeper', archetype: 'verifier', slice_size_b_hint: 1.0, weight: 1.5, has_veto: true },
+            ],
+          },
+        ];
+      }
+      const list = window.__mockQuorums;
+      if (payload.action === 'save' && payload.quorum) {
+        const idx = list.findIndex((q) => q.id === payload.quorum.id);
+        if (idx >= 0) list[idx] = payload.quorum;
+        else list.push(payload.quorum);
+      } else if (payload.action === 'delete') {
+        const found = list.find((q) => q.id === payload.id);
+        if (found?.is_builtin) return { ok: false, error: 'Built-in quorum cannot be deleted' };
+        window.__mockQuorums = list.filter((q) => q.id !== payload.id);
+      } else if (payload.action === 'evaluate') {
+        const def = payload.quorum || list[0];
+        return { ok: true, report: { quorum_id: def.id, approved: true, pass_ratio: 0.88, receipt_id: 'nxquorum_preview_mock_001', seats: def.members?.length || 0 } };
+      }
+      return { ok: true, quorums: [...window.__mockQuorums] };
+    },
     graphGet: async () => snapshot(),
     graphApply: async (op) => apply(op),
   };

@@ -57,6 +57,7 @@
     ['tabChat', 'viewChat'],
     ['tabSettings', 'viewSettings'],
     ['tabDocs', 'viewDocs'],
+    ['tabToolkits', 'viewToolkits'],
   ];
 
   function activate(viewId) {
@@ -1485,6 +1486,7 @@
     renderIssues();
     renderModels();
     initDayOneSettingsExtras();
+    initToolkitsAndQuorumsView();
     activate('viewOverview');
   }
 
@@ -1817,6 +1819,287 @@
         }
       });
     }
+  }
+
+  function initToolkitsAndQuorumsView() {
+    let publicToolkits = [];
+    let userToolkits = [];
+    let quorums = [];
+    let draftQuorum = null;
+
+    const RUNTIME_CMD = {
+      npx: 'npx',
+      uvx: 'uvx',
+      uv: 'uv',
+      npm: 'npm',
+      python: 'python3',
+      node: 'node',
+      docker: 'docker',
+      go: 'go',
+      rust: 'cargo',
+      binary: '',
+    };
+
+    const renderPublic = () => {
+      const host = $('tkPublicList');
+      if (!host) return;
+      clear(host);
+      const rt = $('tkRuntimeFilter')?.value || 'all';
+      const q = String($('tkSearchInput')?.value || '').trim().toLowerCase();
+      const rows = publicToolkits.filter((t) => {
+        if (rt !== 'all' && t.runtime !== rt) return false;
+        if (!q) return true;
+        return `${t.id} ${t.name} ${t.runtime} ${t.description}`.toLowerCase().includes(q);
+      });
+      if (rows.length === 0) {
+        host.appendChild(el('div', { class: 'meta', text: 'No matching MCP toolkits.' }));
+        return;
+      }
+      rows.forEach((tk) => {
+        host.appendChild(
+          el('div', { class: 'tk-card' }, [
+            el('div', { class: 'row' }, [
+              el('strong', { text: tk.name }),
+              el('span', { class: 'badge teal', text: tk.runtime }),
+              el('span', { class: 'badge', text: tk.default_side_effect_level || 'readonly' }),
+              el('button', {
+                class: 'btn primary small',
+                type: 'button',
+                text: '+ Add Toolkit',
+                onclick: () => void addToolkit(tk),
+              }),
+            ]),
+            el('div', { class: 'meta', text: tk.description }),
+            el('div', { class: 'mono meta', text: `$ ${tk.command} ${(tk.args || []).join(' ')}` }),
+          ]),
+        );
+      });
+    };
+
+    const renderUser = () => {
+      const host = $('tkUserList');
+      if (!host) return;
+      clear(host);
+      if (userToolkits.length === 0) {
+        host.appendChild(el('div', { class: 'meta', text: 'No custom toolkits added yet.' }));
+        return;
+      }
+      userToolkits.forEach((tk) => {
+        host.appendChild(
+          el('div', { class: 'tk-card' }, [
+            el('div', { class: 'row' }, [
+              el('strong', { class: 'mono', text: tk.id }),
+              el('span', { class: 'badge teal', text: tk.runtime }),
+              el('button', {
+                class: 'btn danger small',
+                type: 'button',
+                text: 'Remove',
+                onclick: () => void removeToolkit(tk.id),
+              }),
+            ]),
+            el('div', { class: 'mono meta', text: `$ ${tk.command} ${(tk.args || []).join(' ')}` }),
+          ]),
+        );
+      });
+    };
+
+    const refreshToolkits = async () => {
+      if (typeof window.nexus?.toolkitsCatalog !== 'function') return;
+      try {
+        const res = await window.nexus.toolkitsCatalog({ action: 'list' });
+        if (res?.ok) {
+          publicToolkits = res.publicToolkits || [];
+          userToolkits = res.userToolkits || [];
+          renderPublic();
+          renderUser();
+          render($('tkGatewayOut'), res.gatewayExport || {});
+        }
+      } catch (err) {
+        render($('tkPublicOut'), `Toolkit load error: ${err.message}`, true);
+      }
+    };
+
+    const addToolkit = async (tk) => {
+      if (typeof window.nexus?.toolkitsCatalog !== 'function') return;
+      const res = await window.nexus.toolkitsCatalog({ action: 'add', toolkit: tk });
+      if (res?.ok) {
+        userToolkits = res.userToolkits || [];
+        renderUser();
+        render($('tkGatewayOut'), res.gatewayExport || {});
+        render($('tkPublicOut'), { added: tk.id, runtime: tk.runtime });
+      } else {
+        render($('tkPublicOut'), res?.error || 'Toolkit validation failed', true);
+      }
+    };
+
+    const removeToolkit = async (id) => {
+      if (typeof window.nexus?.toolkitsCatalog !== 'function') return;
+      const res = await window.nexus.toolkitsCatalog({ action: 'delete', id });
+      userToolkits = res?.userToolkits || [];
+      renderUser();
+      render($('tkGatewayOut'), res?.gatewayExport || {});
+    };
+
+    const renderSeats = () => {
+      const host = $('qSeatsList');
+      if (!host) return;
+      clear(host);
+      const members = Array.isArray(draftQuorum?.members) ? draftQuorum.members : [];
+      members.forEach((m, idx) => {
+        const nameIn = el('input', { type: 'text', value: m.role_name || '' });
+        nameIn.addEventListener('input', () => { m.role_name = nameIn.value; });
+        const archSel = el('select', {}, ['proposer', 'architect', 'coder', 'verifier', 'adversarial', 'critic', 'judge', 'specialist'].map((a) => el('option', { value: a, text: a })));
+        archSel.value = m.archetype || 'specialist';
+        archSel.addEventListener('change', () => { m.archetype = archSel.value; });
+        const weightIn = el('input', { class: 'num-xs', type: 'number', step: '0.1', min: '0.1', max: '10', value: String(m.weight ?? 1.0) });
+        weightIn.addEventListener('input', () => { m.weight = Number(weightIn.value) || 1.0; });
+        const vetoChk = el('input', { type: 'checkbox', checked: Boolean(m.has_veto) });
+        vetoChk.addEventListener('change', () => { m.has_veto = vetoChk.checked; renderSeats(); });
+
+        host.appendChild(
+          el('div', { class: `seat-card${m.has_veto ? ' veto' : ''}` }, [
+            el('div', { class: 'row' }, [
+              el('strong', { class: 'mono', text: `Seat #${idx + 1} (${m.id})` }),
+              m.has_veto ? el('span', { class: 'badge badge-veto', text: 'VETO' }) : el('span', { class: 'badge', text: m.archetype }),
+              el('button', {
+                class: 'btn danger small',
+                type: 'button',
+                disabled: members.length <= 1,
+                text: 'Remove',
+                onclick: () => {
+                  draftQuorum.members.splice(idx, 1);
+                  renderSeats();
+                },
+              }),
+            ]),
+            el('div', { class: 'row' }, [
+              nameIn,
+              archSel,
+              weightIn,
+              el('label', { class: 'field row' }, [vetoChk, el('span', { text: 'Veto Gate' })]),
+            ]),
+          ]),
+        );
+      });
+    };
+
+    const loadDraft = (q) => {
+      if (!q) return;
+      draftQuorum = JSON.parse(JSON.stringify(q));
+      if ($('qSelect')) $('qSelect').value = draftQuorum.id;
+      if ($('qIdInput')) $('qIdInput').value = draftQuorum.id;
+      if ($('qNameInput')) $('qNameInput').value = draftQuorum.name;
+      if ($('qRuleSelect')) $('qRuleSelect').value = draftQuorum.voting_rule || 'arbiter_veto';
+      if ($('qThresholdInput')) $('qThresholdInput').value = String(draftQuorum.pass_threshold ?? 0.72);
+      renderSeats();
+    };
+
+    const refreshQuorums = async () => {
+      if (typeof window.nexus?.quorumsManage !== 'function') return;
+      const res = await window.nexus.quorumsManage({ action: 'list' });
+      if (!res?.ok) return;
+      quorums = res.quorums || [];
+      const sel = $('qSelect');
+      if (sel) {
+        clear(sel);
+        quorums.forEach((q) => {
+          sel.appendChild(el('option', { value: q.id, text: `${q.is_builtin ? '[Core]' : q.is_community ? '[Community]' : '[Custom]'} ${q.name}` }));
+        });
+      }
+      if (!draftQuorum && quorums.length > 0) loadDraft(quorums[0]);
+    };
+
+    if ($('tkRuntimeFilter')) $('tkRuntimeFilter').addEventListener('change', renderPublic);
+    if ($('tkSearchInput')) $('tkSearchInput').addEventListener('input', renderPublic);
+    if ($('tkCustomRuntime')) {
+      $('tkCustomRuntime').addEventListener('change', (e) => {
+        if ($('tkCustomCmd') && e.target.value in RUNTIME_CMD) $('tkCustomCmd').value = RUNTIME_CMD[e.target.value];
+      });
+    }
+    if ($('tkGeneratePublicBtn')) {
+      $('tkGeneratePublicBtn').addEventListener('click', async () => {
+        const res = await window.nexus.toolkitsCatalog({ action: 'generatePublic' });
+        render($('tkPublicOut'), res?.jsonText || res);
+      });
+    }
+    if ($('tkAddBtn')) {
+      $('tkAddBtn').addEventListener('click', () => {
+        const args = String($('tkCustomArgs')?.value || '').trim().split(/\s+/).filter(Boolean);
+        void addToolkit({
+          id: $('tkCustomId')?.value,
+          name: $('tkCustomName')?.value || $('tkCustomId')?.value,
+          runtime: $('tkCustomRuntime')?.value || 'npx',
+          command: $('tkCustomCmd')?.value || 'npx',
+          args,
+          default_side_effect_level: 'readonly',
+        });
+      });
+    }
+    if ($('qSelect')) {
+      $('qSelect').addEventListener('change', (e) => {
+        const hit = quorums.find((q) => q.id === e.target.value);
+        if (hit) loadDraft(hit);
+      });
+    }
+    if ($('qForkBtn')) {
+      $('qForkBtn').addEventListener('click', () => {
+        if (!draftQuorum) return;
+        const fork = JSON.parse(JSON.stringify(draftQuorum));
+        fork.id = `${fork.id}_fork`;
+        fork.name = `${fork.name} Fork`;
+        fork.is_builtin = false;
+        loadDraft(fork);
+      });
+    }
+    if ($('qAddSeatBtn')) {
+      $('qAddSeatBtn').addEventListener('click', () => {
+        if (!draftQuorum) return;
+        const n = (draftQuorum.members?.length || 0) + 1;
+        draftQuorum.members.push({ id: `seat_${n}`, role_name: `Seat ${n}`, archetype: 'specialist', slice_size_b_hint: 1.0, weight: 1.0, has_veto: false });
+        renderSeats();
+      });
+    }
+    if ($('qSaveBtn')) {
+      $('qSaveBtn').addEventListener('click', async () => {
+        if (!draftQuorum) return;
+        draftQuorum.id = String($('qIdInput')?.value || '').trim();
+        draftQuorum.name = String($('qNameInput')?.value || '').trim();
+        draftQuorum.voting_rule = $('qRuleSelect')?.value || 'arbiter_veto';
+        draftQuorum.pass_threshold = Number($('qThresholdInput')?.value || 0.72);
+        const res = await window.nexus.quorumsManage({ action: 'save', quorum: draftQuorum });
+        if (res?.ok) {
+          await refreshQuorums();
+          render($('qOut'), { saved: draftQuorum.id, total_quorums: res.quorums?.length || 0 });
+        } else {
+          render($('qOut'), res?.error || 'Save failed', true);
+        }
+      });
+    }
+    if ($('qEvalBtn')) {
+      $('qEvalBtn').addEventListener('click', async () => {
+        if (!draftQuorum) return;
+        draftQuorum.voting_rule = $('qRuleSelect')?.value || 'arbiter_veto';
+        draftQuorum.pass_threshold = Number($('qThresholdInput')?.value || 0.72);
+        const res = await window.nexus.quorumsManage({ action: 'evaluate', quorum: draftQuorum, prompt: 'Verify hardening patch safely' });
+        render($('qOut'), res?.report || res);
+      });
+    }
+    if ($('qDeleteBtn')) {
+      $('qDeleteBtn').addEventListener('click', async () => {
+        const id = String($('qIdInput')?.value || '').trim();
+        const res = await window.nexus.quorumsManage({ action: 'delete', id });
+        if (res?.ok) {
+          draftQuorum = null;
+          await refreshQuorums();
+          render($('qOut'), { deleted: id });
+        } else {
+          render($('qOut'), res?.error || 'Delete refused', true);
+        }
+      });
+    }
+
+    void refreshToolkits();
+    void refreshQuorums();
   }
 
   boot();

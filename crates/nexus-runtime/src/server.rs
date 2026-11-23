@@ -34,7 +34,7 @@ use axum::http::{header, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use futures_util::stream;
 use nexus_ollama::{compile_auto, CompileOptions, NexusFile, NxmV2Container, QuantPolicy};
@@ -149,6 +149,8 @@ struct FourthModeSnapshot {
     safeguards: crate::fourth_mode_safeguards::SafeguardPolicyRegistry,
     #[serde(default)]
     runtime_config: RuntimeTuningConfig,
+    #[serde(default)]
+    quorum_registry: crate::fourth_mode::QuorumRegistry,
 }
 
 /// Shared runtime state held by the Axum router.
@@ -164,6 +166,7 @@ pub struct RuntimeAppState {
         RwLock<HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>>,
     pub safeguards: RwLock<crate::fourth_mode_safeguards::SafeguardPolicyRegistry>,
     pub runtime_config: RwLock<RuntimeTuningConfig>,
+    pub quorum_registry: RwLock<crate::fourth_mode::QuorumRegistry>,
     pub state_file: Option<PathBuf>,
     persist_lock: tokio::sync::Mutex<()>,
 }
@@ -198,6 +201,7 @@ impl RuntimeAppState {
             distributed_clusters,
             safeguards,
             runtime_config,
+            quorum_registry,
         ) = match loaded {
             Some(snap) => (
                 snap.cognitive_git,
@@ -206,6 +210,7 @@ impl RuntimeAppState {
                 snap.distributed_clusters,
                 snap.safeguards,
                 snap.runtime_config,
+                snap.quorum_registry,
             ),
             None => {
                 let mut cfg = RuntimeTuningConfig::default();
@@ -219,6 +224,7 @@ impl RuntimeAppState {
                     HashMap::new(),
                     crate::fourth_mode_safeguards::SafeguardPolicyRegistry::new(),
                     cfg,
+                    crate::fourth_mode::QuorumRegistry::new(),
                 )
             }
         };
@@ -233,12 +239,13 @@ impl RuntimeAppState {
             distributed_clusters: RwLock::new(distributed_clusters),
             safeguards: RwLock::new(safeguards),
             runtime_config: RwLock::new(runtime_config),
+            quorum_registry: RwLock::new(quorum_registry),
             state_file,
             persist_lock: tokio::sync::Mutex::new(()),
         }
     }
 
-    /// Atomically persists Fourth Mode Cognitive Git, `.nxdataset`, sweeps, clusters, safeguards, and runtime config if configured.
+    /// Atomically persists Fourth Mode Cognitive Git, `.nxdataset`, sweeps, clusters, safeguards, quorums, and runtime config if configured.
     pub async fn persist_fourth_mode_state(&self) -> Result<Option<PathBuf>> {
         let Some(ref target) = self.state_file else {
             return Ok(None);
@@ -251,6 +258,7 @@ impl RuntimeAppState {
             distributed_clusters: self.distributed_clusters.read().await.clone(),
             safeguards: self.safeguards.read().await.clone(),
             runtime_config: self.runtime_config.read().await.clone(),
+            quorum_registry: self.quorum_registry.read().await.clone(),
         };
         let json_bytes = serde_json::to_vec_pretty(&snap).map_err(|e| {
             RuntimeError::InvalidInput(format!("failed to serialize Fourth Mode state: {e}"))
@@ -656,6 +664,18 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/auto-configure", post(handle_v1_nexus_auto_configure))
         .route("/v1/nexus/tune-for-device", post(handle_v1_nexus_tune_for_device))
+        .route(
+            "/v1/nexus/quorums",
+            get(handle_v1_nexus_quorums_get).post(handle_v1_nexus_quorums_post),
+        )
+        .route(
+            "/v1/nexus/quorums/:quorum_id",
+            delete(handle_v1_nexus_quorums_delete),
+        )
+        .route(
+            "/v1/nexus/quorums/evaluate",
+            post(handle_v1_nexus_quorums_evaluate),
+        )
         .layer(DefaultBodyLimit::max(max_body_bytes))
         .layer(middleware::from_fn_with_state(
             Arc::clone(&state),
@@ -1521,10 +1541,28 @@ fn now_unix_secs() -> u64 {
 // Fourth Model Mode (nexus-evidence / Nexus-Native) Built-In Developer APIs
 // =============================================================================
 
+#[derive(Debug, Deserialize)]
+struct SlicesConfigureInput {
+    #[serde(flatten)]
+    config: crate::fourth_mode::SliceSwarmConfig,
+    #[serde(default)]
+    custom_quorum_id: Option<String>,
+}
+
 async fn handle_v1_nexus_slices_configure(
-    Json(req): Json<crate::fourth_mode::SliceSwarmConfig>,
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SlicesConfigureInput>,
 ) -> std::result::Result<Json<crate::fourth_mode::SliceSwarmAllocation>, ApiError> {
-    let alloc = req.compute_allocation()?;
+    let mut alloc = req.config.compute_allocation()?;
+    if let Some(qid) = req.custom_quorum_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let reg = state.quorum_registry.read().await;
+        let labels = reg
+            .resolve_role_labels(qid, req.config.concurrency_m)
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(format!("Custom quorum '{qid}' not found in registry"))
+            })?;
+        alloc.slice_roles = labels;
+    }
     Ok(Json(alloc))
 }
 
@@ -2742,6 +2780,102 @@ async fn handle_v1_nexus_tune_for_device(
     })))
 }
 
+async fn handle_v1_nexus_quorums_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let reg = state.quorum_registry.read().await;
+    let builtin_count = reg.quorums.iter().filter(|q| q.is_builtin).count();
+    let community_count = reg.quorums.iter().filter(|q| q.is_community).count();
+    let custom_count = reg
+        .quorums
+        .iter()
+        .filter(|q| !q.is_builtin && !q.is_community)
+        .count();
+    Json(serde_json::json!({
+        "ok": true,
+        "count": reg.quorums.len(),
+        "builtin_count": builtin_count,
+        "community_count": community_count,
+        "custom_count": custom_count,
+        "community_catalog_url": "https://raw.githubusercontent.com/Shatoshinakamoto/nexus-engine/main/registry/community-quorums.json",
+        "quorums": reg.quorums,
+    }))
+}
+
+async fn handle_v1_nexus_quorums_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(def): Json<crate::fourth_mode::CustomQuorumDefinition>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let saved = {
+        let mut reg = state.quorum_registry.write().await;
+        reg.upsert_custom(def)?
+    };
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    let total = state.quorum_registry.read().await.quorums.len();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "persisted": persisted,
+        "count": total,
+        "quorum": saved,
+    })))
+}
+
+async fn handle_v1_nexus_quorums_delete(
+    State(state): State<Arc<RuntimeAppState>>,
+    axum::extract::Path(quorum_id): axum::extract::Path<String>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let deleted = {
+        let mut reg = state.quorum_registry.write().await;
+        reg.delete_custom(&quorum_id)?
+    };
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    let total = state.quorum_registry.read().await.quorums.len();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "deleted": deleted,
+        "quorum_id": quorum_id,
+        "persisted": persisted,
+        "count": total,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct EvaluateQuorumHttpRequest {
+    #[serde(default)]
+    quorum_id: Option<String>,
+    #[serde(default)]
+    quorum: Option<crate::fourth_mode::CustomQuorumDefinition>,
+    #[serde(default = "default_eval_prompt")]
+    prompt: String,
+    #[serde(default)]
+    candidate_scores: Option<HashMap<String, f64>>,
+    #[serde(default = "default_eval_core_b")]
+    core_trunk_b: f64,
+}
+
+fn default_eval_prompt() -> String {
+    "Verify repository patch under active quorum policy".to_string()
+}
+
+fn default_eval_core_b() -> f64 {
+    0.5
+}
+
+async fn handle_v1_nexus_quorums_evaluate(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<EvaluateQuorumHttpRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::QuorumDeliberationReport>, ApiError> {
+    let reg = state.quorum_registry.read().await;
+    let report = reg.evaluate_deliberation(
+        req.quorum_id.as_deref(),
+        req.quorum.as_ref(),
+        &req.prompt,
+        req.candidate_scores.as_ref(),
+        req.core_trunk_b,
+    )?;
+    Ok(Json(report))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2780,10 +2914,16 @@ mod tests {
             concurrency_m: 4,
             quorum_mode: crate::fourth_mode::QuorumMode::RedBlueVerifierJudge,
         };
-        let Json(alloc) = handle_v1_nexus_slices_configure(Json(cfg.clone()))
-            .await
-            .ok()
-            .unwrap();
+        let Json(alloc) = handle_v1_nexus_slices_configure(
+            State(Arc::clone(&state)),
+            Json(SlicesConfigureInput {
+                config: cfg.clone(),
+                custom_quorum_id: None,
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
         assert_eq!(alloc.total_slices_count, 600);
         assert_eq!(alloc.steps_for_full_600b_cycle, 150);
 
@@ -3532,6 +3672,125 @@ mod tests {
             reset_json["runtime_config"]["ram_budget_mb"],
             serde_json::json!(4096)
         );
+
+        server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_custom_quorum_crud_evaluate_and_persistence_http() {
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_quorum_http_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+        let snap_path = base_dir.join("quorums-snapshot.json");
+
+        let state = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(4096),
+            Some(snap_path.clone()),
+        ));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+
+        let client = reqwest::Client::new();
+
+        // 1. GET /v1/nexus/quorums lists built-in + community starter presets
+        let list_resp = client.get(format!("{base_url}/v1/nexus/quorums")).send().await.unwrap();
+        assert_eq!(list_resp.status(), reqwest::StatusCode::OK);
+        let list_json: serde_json::Value = list_resp.json().await.unwrap();
+        assert!(list_json["count"].as_u64().unwrap() >= 8);
+        assert!(list_json["community_count"].as_u64().unwrap() >= 4);
+
+        // 2. POST /v1/nexus/quorums saves a custom graphical quorum and persists snapshot
+        let create_resp = client
+            .post(format!("{base_url}/v1/nexus/quorums"))
+            .json(&serde_json::json!({
+                "id": "custom_ui_quorum_test",
+                "name": "Graphical UI Custom Quorum",
+                "author": "Desktop User",
+                "version": "1.0.0",
+                "is_builtin": false,
+                "is_community": false,
+                "description": "Custom 3-seat graphical test council",
+                "voting_rule": "arbiter_veto",
+                "pass_threshold": 0.67,
+                "min_concurrency_m": 3,
+                "default_slice_size_b": 1.0,
+                "tags": ["custom"],
+                "members": [
+                    { "id": "seat_builder", "role_name": "Patch Builder", "archetype": "builder", "slice_size_b_hint": 1.0, "weight": 1.0, "has_veto": false, "temperature_bias": 0.5, "instructions": "Draft patch" },
+                    { "id": "seat_critic", "role_name": "Edge Critic", "archetype": "critic", "slice_size_b_hint": 1.0, "weight": 1.2, "has_veto": false, "temperature_bias": 0.7, "instructions": "Stress test" },
+                    { "id": "seat_judge", "role_name": "Strict Arbiter", "archetype": "judge", "slice_size_b_hint": 1.0, "weight": 1.3, "has_veto": true, "temperature_bias": 0.2, "instructions": "Enforce invariants" }
+                ]
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(create_resp.status(), reqwest::StatusCode::OK);
+        let create_json: serde_json::Value = create_resp.json().await.unwrap();
+        assert_eq!(create_json["persisted"], serde_json::json!(true));
+        assert_eq!(create_json["quorum"]["id"], serde_json::json!("custom_ui_quorum_test"));
+
+        // 3. Reloading RuntimeAppState from snapshot preserves custom quorum
+        let reloaded = RuntimeAppState::with_persistence(&base_dir, Some(4096), Some(snap_path));
+        assert!(reloaded.quorum_registry.read().await.get("custom_ui_quorum_test").is_some());
+
+        // 4. POST /v1/nexus/slices/configure honors custom_quorum_id
+        let slice_resp = client
+            .post(format!("{base_url}/v1/nexus/slices/configure"))
+            .json(&serde_json::json!({
+                "total_model_b": 600.0,
+                "core_trunk_b": 0.5,
+                "slice_size_b": 1.0,
+                "concurrency_m": 3,
+                "quorum_mode": "red_blue_verifier_judge",
+                "custom_quorum_id": "custom_ui_quorum_test"
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(slice_resp.status(), reqwest::StatusCode::OK);
+        let slice_json: serde_json::Value = slice_resp.json().await.unwrap();
+        assert_eq!(slice_json["slice_roles"][0], serde_json::json!("slice_0_seat_builder"));
+
+        // 5. POST /v1/nexus/quorums/evaluate exercises consensus & veto receipt
+        let eval_resp = client
+            .post(format!("{base_url}/v1/nexus/quorums/evaluate"))
+            .json(&serde_json::json!({
+                "quorum_id": "custom_ui_quorum_test",
+                "prompt": "Verify safe allocation",
+                "candidate_scores": { "seat_builder": 0.9, "seat_critic": 0.85, "seat_judge": 0.92 }
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(eval_resp.status(), reqwest::StatusCode::OK);
+        let eval_json: serde_json::Value = eval_resp.json().await.unwrap();
+        assert_eq!(eval_json["approved"], serde_json::json!(true));
+        assert!(eval_json["receipt_id"].as_str().unwrap().starts_with("nxquorum_"));
+
+        // 6. Deleting built-in fails closed; deleting custom succeeds
+        let del_builtin = client
+            .delete(format!("{base_url}/v1/nexus/quorums/red_blue_verifier_judge"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(del_builtin.status(), reqwest::StatusCode::BAD_REQUEST);
+
+        let del_custom = client
+            .delete(format!("{base_url}/v1/nexus/quorums/custom_ui_quorum_test"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(del_custom.status(), reqwest::StatusCode::OK);
 
         server_task.abort();
         let _ = fs::remove_dir_all(&base_dir);

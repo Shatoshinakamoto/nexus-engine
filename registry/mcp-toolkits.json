@@ -1,0 +1,649 @@
+{
+  "schema_version": "1.0",
+  "catalog_id": "nexus-engine-public-mcp-toolkits",
+  "repo": "Shatoshinakamoto/nexus-engine",
+  "raw_url": "https://raw.githubusercontent.com/Shatoshinakamoto/nexus-engine/main/registry/mcp-toolkits.json",
+  "description": "Public, curated directory of popular multi-runtime MCP toolkits (npx, uvx, npm, python, docker, Go/Rust/native binaries) attachable to NEXUS Gateway and Desktop Studio.",
+  "toolkits": [
+    {
+      "id": "filesystem",
+      "name": "Filesystem MCP Server",
+      "runtime": "npx",
+      "category": "filesystem",
+      "package_or_repo": "@modelcontextprotocol/server-filesystem",
+      "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "."
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Scoped local file read, directory listing, tree view, search, and controlled edits inside allowed workspace directories.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "read_file",
+          "side_effect_level": "readonly",
+          "capability_tags": "filesystem,read,text,source",
+          "description": "Read complete UTF-8 contents of an allow-listed file inside workspace roots"
+        },
+        {
+          "name": "list_directory",
+          "side_effect_level": "readonly",
+          "capability_tags": "filesystem,dir,listing",
+          "description": "List files and subdirectories inside an allow-listed workspace path"
+        },
+        {
+          "name": "write_file",
+          "side_effect_level": "write",
+          "capability_tags": "filesystem,write,edit",
+          "description": "Create or overwrite a file inside allowed roots (requires write policy grant)"
+        }
+      ]
+    },
+    {
+      "id": "github",
+      "name": "GitHub MCP Server (Node/npx)",
+      "runtime": "npx",
+      "category": "git-vcs",
+      "package_or_repo": "@modelcontextprotocol/server-github",
+      "homepage": "https://github.com/modelcontextprotocol/servers-archived/tree/main/src/github",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "env_keys": [
+        {
+          "key": "GITHUB_PERSONAL_ACCESS_TOKEN",
+          "required": true,
+          "description": "Scoped GitHub PAT provided at runtime via operator env (never committed)."
+        }
+      ],
+      "default_side_effect_level": "write",
+      "description": "Inspect repositories, issues, pull requests, diffs, branches, and commits via GitHub REST API.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "get_file_contents",
+          "side_effect_level": "readonly",
+          "capability_tags": "github,code,read,repo",
+          "description": "Fetch file or directory contents from a GitHub repository ref"
+        },
+        {
+          "name": "list_issues",
+          "side_effect_level": "readonly",
+          "capability_tags": "github,issues,triage",
+          "description": "List and filter issues in a GitHub repository"
+        },
+        {
+          "name": "create_pull_request",
+          "side_effect_level": "write",
+          "capability_tags": "github,pr,write",
+          "description": "Open a pull request across repository branches"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "Knowledge Graph Memory MCP",
+      "runtime": "npx",
+      "category": "memory-reasoning",
+      "package_or_repo": "@modelcontextprotocol/server-memory",
+      "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "env_keys": [
+        {
+          "key": "MEMORY_FILE_PATH",
+          "required": false,
+          "description": "Optional path to persist JSONL entity-relation graph."
+        }
+      ],
+      "default_side_effect_level": "write",
+      "description": "Persistent entity, relation, and observation knowledge graph complementing NEXUS SQLite episodic memory.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "read_graph",
+          "side_effect_level": "readonly",
+          "capability_tags": "memory,graph,recall",
+          "description": "Read entities and relationships stored in the JSONL knowledge graph"
+        },
+        {
+          "name": "create_entities",
+          "side_effect_level": "write",
+          "capability_tags": "memory,graph,write",
+          "description": "Insert structured entities and observations into the knowledge graph"
+        }
+      ]
+    },
+    {
+      "id": "sequential-thinking",
+      "name": "Sequential Thinking MCP",
+      "runtime": "npx",
+      "category": "memory-reasoning",
+      "package_or_repo": "@modelcontextprotocol/server-sequential-thinking",
+      "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Iterative scratchpad tool supporting thought branching, revision, and hypothesis refinement.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "sequentialthinking",
+          "side_effect_level": "readonly",
+          "capability_tags": "reasoning,planning,branching",
+          "description": "Record a numbered thought step with branch and revision metadata"
+        }
+      ]
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright Browser Automation MCP",
+      "runtime": "npx",
+      "category": "browser",
+      "package_or_repo": "@playwright/mcp",
+      "homepage": "https://github.com/microsoft/playwright-mcp",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "write",
+      "description": "Structured accessibility-tree browser navigation, DOM interaction, network inspection, and screenshots.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "browser_snapshot",
+          "side_effect_level": "readonly",
+          "capability_tags": "browser,dom,accessibility,inspect",
+          "description": "Capture accessibility snapshot of the currently focused browser page"
+        },
+        {
+          "name": "browser_navigate",
+          "side_effect_level": "write",
+          "capability_tags": "browser,navigate,web",
+          "description": "Navigate headless Playwright browser tab to a target URL"
+        }
+      ]
+    },
+    {
+      "id": "context7",
+      "name": "Upstash Context7 Live Docs MCP",
+      "runtime": "npx",
+      "category": "devtools",
+      "package_or_repo": "@upstash/context7-mcp",
+      "homepage": "https://github.com/upstash/context7",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Resolve up-to-date framework and library API documentation snippets cleanly into Data Airlock.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "resolve-library-id",
+          "side_effect_level": "readonly",
+          "capability_tags": "docs,library,lookup",
+          "description": "Resolve package or framework name to Context7-compatible library ID"
+        },
+        {
+          "name": "get-library-docs",
+          "side_effect_level": "readonly",
+          "capability_tags": "docs,api,examples",
+          "description": "Fetch version-accurate library API documentation slices"
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "name": "PostgreSQL Schema & Query MCP",
+      "runtime": "npx",
+      "category": "database",
+      "package_or_repo": "@modelcontextprotocol/server-postgres",
+      "homepage": "https://github.com/modelcontextprotocol/servers-archived/tree/main/src/postgres",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "postgresql://127.0.0.1:5432/postgres"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Read-only SQL introspection, schema inspection, and PostgreSQL query execution through NEXUS Verifier.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "query",
+          "side_effect_level": "readonly",
+          "capability_tags": "sql,postgres,database,query",
+          "description": "Execute a read-only SQL SELECT query against configured PostgreSQL target"
+        }
+      ]
+    },
+    {
+      "id": "brave-search",
+      "name": "Brave Web Search MCP",
+      "runtime": "npx",
+      "category": "web-search",
+      "package_or_repo": "@modelcontextprotocol/server-brave-search",
+      "homepage": "https://github.com/modelcontextprotocol/servers-archived/tree/main/src/brave-search",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-brave-search"
+      ],
+      "env_keys": [
+        {
+          "key": "BRAVE_API_KEY",
+          "required": true,
+          "description": "Brave Search API key supplied by operator at runtime."
+        }
+      ],
+      "default_side_effect_level": "readonly",
+      "description": "Web and local search queries via Brave Search API with Airlock payload sizing.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "brave_web_search",
+          "side_effect_level": "readonly",
+          "capability_tags": "web,search,research",
+          "description": "Run web search query returning URLs and snippet summaries"
+        }
+      ]
+    },
+    {
+      "id": "puppeteer",
+      "name": "Puppeteer Headless Chrome MCP",
+      "runtime": "npx",
+      "category": "browser",
+      "package_or_repo": "@modelcontextprotocol/server-puppeteer",
+      "homepage": "https://github.com/modelcontextprotocol/servers-archived/tree/main/src/puppeteer",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-puppeteer"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "write",
+      "description": "Headless Chrome page navigation, form clicks, console inspection, and element screenshots.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "puppeteer_screenshot",
+          "side_effect_level": "readonly",
+          "capability_tags": "browser,screenshot,puppeteer",
+          "description": "Capture screenshot of full page or specific selector"
+        }
+      ]
+    },
+    {
+      "id": "chrome-devtools",
+      "name": "Chrome DevTools Protocol MCP",
+      "runtime": "npx",
+      "category": "devtools",
+      "package_or_repo": "chrome-devtools-mcp",
+      "homepage": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Inspect live performance traces, network requests, console logs, and DOM styles inside Chromium.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "list_console_messages",
+          "side_effect_level": "readonly",
+          "capability_tags": "devtools,chrome,console,debug",
+          "description": "Read captured console warnings and errors from attached Chrome target"
+        }
+      ]
+    },
+    {
+      "id": "slack",
+      "name": "Slack Workspace MCP",
+      "runtime": "npx",
+      "category": "devtools",
+      "package_or_repo": "@modelcontextprotocol/server-slack",
+      "homepage": "https://github.com/modelcontextprotocol/servers-archived/tree/main/src/slack",
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-slack"
+      ],
+      "env_keys": [
+        {
+          "key": "SLACK_BOT_TOKEN",
+          "required": true,
+          "description": "Slack Bot OAuth token supplied via operator env."
+        },
+        {
+          "key": "SLACK_TEAM_ID",
+          "required": true,
+          "description": "Target Slack Workspace Team ID."
+        }
+      ],
+      "default_side_effect_level": "write",
+      "description": "Read channels, threads, search workspace history, and post gated replies.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "slack_get_channel_history",
+          "side_effect_level": "readonly",
+          "capability_tags": "slack,chat,history,messages",
+          "description": "Fetch recent channel message history for Airlock indexing"
+        }
+      ]
+    },
+    {
+      "id": "npm-global-custom",
+      "name": "Global / Local npm Package MCP Template",
+      "runtime": "npm",
+      "category": "devtools",
+      "package_or_repo": "@nexus-engine/mcp-custom-template",
+      "homepage": "https://docs.npmjs.com/",
+      "transport": "stdio",
+      "command": "npm",
+      "args": [
+        "exec",
+        "--yes",
+        "--",
+        "@modelcontextprotocol/server-everything"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Launch pre-installed or workspace npm binary MCP servers cleanly with `--` argument separation.",
+      "popularity_tier": "template",
+      "sample_tools": [
+        {
+          "name": "echo",
+          "side_effect_level": "readonly",
+          "capability_tags": "npm,echo,diagnostics",
+          "description": "Echo verification probe from npm-hosted MCP reference server"
+        }
+      ]
+    },
+    {
+      "id": "fetch-uvx",
+      "name": "Web Fetch & Markdown Extractor (Python/uvx)",
+      "runtime": "uvx",
+      "category": "web-search",
+      "package_or_repo": "mcp-server-fetch",
+      "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Fetch HTTP documentation/pages and extract clean Markdown chunks ideal for Data Airlock slicing.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "fetch",
+          "side_effect_level": "readonly",
+          "capability_tags": "web,fetch,markdown,http",
+          "description": "Fetch URL contents and convert HTML to compact Markdown"
+        }
+      ]
+    },
+    {
+      "id": "git-uvx",
+      "name": "Git Repository Inspector (Python/uvx)",
+      "runtime": "uvx",
+      "category": "git-vcs",
+      "package_or_repo": "mcp-server-git",
+      "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-server-git",
+        "--repository",
+        "."
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Read git status, commits, diffs, branches, and staged changes locally via Python uvx.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "git_status",
+          "side_effect_level": "readonly",
+          "capability_tags": "git,status,vcs",
+          "description": "Inspect working tree status for configured repository"
+        },
+        {
+          "name": "git_diff_unstaged",
+          "side_effect_level": "readonly",
+          "capability_tags": "git,diff,review",
+          "description": "Return unified diff of unstaged local changes"
+        },
+        {
+          "name": "git_log",
+          "side_effect_level": "readonly",
+          "capability_tags": "git,log,history",
+          "description": "Show recent git commit logs for repository"
+        }
+      ]
+    },
+    {
+      "id": "sqlite-uvx",
+      "name": "SQLite Analyst MCP (Python/uvx)",
+      "runtime": "uvx",
+      "category": "database",
+      "package_or_repo": "mcp-server-sqlite",
+      "homepage": "https://github.com/modelcontextprotocol/servers-archived/tree/main/src/sqlite",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-server-sqlite",
+        "--db-path",
+        "./nexus_state.db"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Inspect tables, schemas, and query local SQLite databases securely via uvx.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "list_tables",
+          "side_effect_level": "readonly",
+          "capability_tags": "sqlite,sql,tables,schema",
+          "description": "List tables in attached SQLite database"
+        },
+        {
+          "name": "read_query",
+          "side_effect_level": "readonly",
+          "capability_tags": "sqlite,select,query",
+          "description": "Execute read-only SELECT query on SQLite database"
+        }
+      ]
+    },
+    {
+      "id": "time-uvx",
+      "name": "Time & IANA Timezone Converter (Python/uvx)",
+      "runtime": "uvx",
+      "category": "devtools",
+      "package_or_repo": "mcp-server-time",
+      "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/time",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-server-time"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Zero-secret timezone resolution and cross-timezone timestamp conversion tool.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "get_current_time",
+          "side_effect_level": "readonly",
+          "capability_tags": "time,timezone,clock",
+          "description": "Get accurate current wall time for an IANA timezone"
+        }
+      ]
+    },
+    {
+      "id": "qdrant-uvx",
+      "name": "Qdrant Semantic Vector Memory (Python/uvx)",
+      "runtime": "uvx",
+      "category": "memory-reasoning",
+      "package_or_repo": "mcp-server-qdrant",
+      "homepage": "https://github.com/qdrant/mcp-server-qdrant",
+      "transport": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-server-qdrant"
+      ],
+      "env_keys": [
+        {
+          "key": "QDRANT_URL",
+          "required": true,
+          "description": "Loopback or remote Qdrant endpoint URL."
+        },
+        {
+          "key": "COLLECTION_NAME",
+          "required": true,
+          "description": "Qdrant vector collection identifier."
+        }
+      ],
+      "default_side_effect_level": "write",
+      "description": "Store and semantically search vector memories with Qdrant collections via Python uvx.",
+      "popularity_tier": "popular",
+      "sample_tools": [
+        {
+          "name": "qdrant-find",
+          "side_effect_level": "readonly",
+          "capability_tags": "qdrant,vector,semantic,search",
+          "description": "Query Qdrant collection semantically using natural-language description"
+        }
+      ]
+    },
+    {
+      "id": "fastmcp-python",
+      "name": "Custom FastMCP Python Module Server",
+      "runtime": "python",
+      "category": "devtools",
+      "package_or_repo": "fastmcp",
+      "homepage": "https://github.com/jlowin/fastmcp",
+      "transport": "stdio",
+      "command": "python3",
+      "args": [
+        "-m",
+        "my_custom_mcp_server"
+      ],
+      "env_keys": [],
+      "default_side_effect_level": "readonly",
+      "description": "Run any local Python FastMCP / official Python MCP SDK module directly inside virtualenvs or uv environments.",
+      "popularity_tier": "template",
+      "sample_tools": [
+        {
+          "name": "custom_python_tool",
+          "side_effect_level": "readonly",
+          "capability_tags": "python,fastmcp,custom",
+          "description": "Template Python MCP tool handler"
+        }
+      ]
+    },
+    {
+      "id": "github-docker",
+      "name": "Official GitHub MCP Server (Docker Image)",
+      "runtime": "docker",
+      "category": "git-vcs",
+      "package_or_repo": "ghcr.io/github/github-mcp-server",
+      "homepage": "https://github.com/github/github-mcp-server",
+      "transport": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "ghcr.io/github/github-mcp-server"
+      ],
+      "env_keys": [
+        {
+          "key": "GITHUB_PERSONAL_ACCESS_TOKEN",
+          "required": true,
+          "description": "Forwarded securely via docker -e env name only."
+        }
+      ],
+      "default_side_effect_level": "write",
+      "description": "Container-isolated official Go GitHub MCP server supporting code scanning alerts, PRs, Actions, and repos.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "get_pull_request_diff",
+          "side_effect_level": "readonly",
+          "capability_tags": "github,pr,diff,security",
+          "description": "Fetch full pull request diff via containerized Go GitHub MCP server"
+        }
+      ]
+    },
+    {
+      "id": "native-binary-template",
+      "name": "Native Go / Rust / C++ Executable MCP Binary",
+      "runtime": "binary",
+      "category": "devtools",
+      "package_or_repo": "local-compiled-binary",
+      "homepage": "https://github.com/Shatoshinakamoto/nexus-engine",
+      "transport": "stdio",
+      "command": "mcp-grafana",
+      "args": [
+        "--transport",
+        "stdio"
+      ],
+      "env_keys": [
+        {
+          "key": "GRAFANA_URL",
+          "required": false,
+          "description": "Target loopback or HTTPS observability endpoint."
+        }
+      ],
+      "default_side_effect_level": "readonly",
+      "description": "Attach compiled Go (e.g. mcp-grafana), Rust, Zig, or C++ native stdio MCP executables directly with zero Node/Python overhead.",
+      "popularity_tier": "essential",
+      "sample_tools": [
+        {
+          "name": "query_prometheus",
+          "side_effect_level": "readonly",
+          "capability_tags": "binary,go,rust,grafana,metrics",
+          "description": "Example compiled binary telemetry query tool"
+        }
+      ]
+    }
+  ]
+}

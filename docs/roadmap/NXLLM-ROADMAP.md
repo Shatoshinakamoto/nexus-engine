@@ -374,8 +374,26 @@ multi-GPU inference.
   separating `analytic_optimistic_tps_bound` (theoretical estimate) from measured
   benchmarks and explicitly rejecting oversized targets (`600B @ 100 tok/s`) with
   `NOT_FEASIBLE_ON_THIS_PROFILE` and resource bottlenecks (`cargo test -p nexus-runtime`,
-  `nexus-desktop` `v2.5.0` tests). Live real-checkpoint repeated hardware trials remain
+  `nexus-desktop` tests). Live real-checkpoint repeated hardware trials remain
   dependent on dedicated target hardware + checkpoints.
+- [x] Ship multi-runtime MCP toolkit support (`npx`, `uvx`, `uv`, `npm`, `python`,
+  `node`, `docker`, `go`, `rust`, native `binary` executables), the GitHub-attached
+  public browseable catalog (`registry/mcp-toolkits.json`, `registry/README.md`,
+  `scripts/generate-registry.mjs`), `nexus-cli tools catalog|add|registry generate`,
+  strict `raw.githubusercontent.com` sync, secret-scrubbed PR/Gateway export, opt-in
+  live stdio JSON-RPC probing, and SQLite ToolCard registration across Studio,
+  Electron Command Center, and Tauri frontend. Executing a third-party toolkit live
+  still requires its local runtime executable (for example `npx`, `uvx`, or `docker`)
+  on the operator's `PATH`.
+- [x] Ship custom & community multi-slice quorums (`QuorumRegistry` and
+  `/v1/nexus/quorums*` in `crates/nexus-runtime`, `registry/community-quorums.json`,
+  Studio Graphical Quorum Topology SVG & Role Seat Designer, and synced Electron &
+  Tauri editors) allowing users to fork, customize, test-evaluate, and export
+  PR-ready multi-slice voting councils.
+- [ ] Planned community ecosystem hardening: add cryptographic PR signing/attestation
+  (Sigstore/SSH signatures), automated CI verification gates for third-party community
+  quorums, and maintainer reputation/trust metadata before auto-enabling community-submitted
+  configs without operator review.
 
 **Delivery slices**
 

@@ -62,6 +62,34 @@ nexus-cli tools route -q, --query <text> [-k, --top-k <n>] [--db <path>]
 
 ---
 
+### `tools catalog`
+Browses the public GitHub-attached MCP toolkit catalog (`registry/mcp-toolkits.json`) spanning `npx`, `uvx`, `npm`, `python`, `docker`, and native `binary` servers while probing whether the required local runtime binary exists on `PATH`.
+
+```bash
+nexus-cli tools catalog [--runtime <rt>] [--query <text>] [--registry <path>] [--json]
+```
+
+---
+
+### `tools add`
+Configures a popular preset (`--preset filesystem`, `fetch-uvx`, `github-docker`, etc.) or custom multi-runtime MCP server (`--runtime npx|uvx|npm|python|docker|binary`), outputs hardened `NEXUS_MCP_SERVERS` / `NEXUS_MCP_ALLOWED_TOOLS` Gateway env JSON (rejecting shell metacharacters), optionally exports a stripped PR snippet for `registry/mcp-toolkits.json`, and optionally compiles starter `ToolCard` rows into SQLite (`--register-sqlite`).
+
+```bash
+nexus-cli tools add --preset filesystem --register-sqlite --out-gateway ./gateway-env.json
+nexus-cli tools add --name my_py_mcp --runtime uvx --command uvx --args "mcp-server-time" --export-public ./pr-pack.json
+```
+
+---
+
+### `registry generate`
+Validates toolkit and community quorum schemas (`registry/mcp-toolkits.json` and `registry/community-quorums.json`) against shell-metacharacter and credential-leakage rules and regenerates `registry/README.md`.
+
+```bash
+nexus-cli registry generate [--check] [--merge <file>]
+```
+
+---
+
 ### `graph inspect`
 Inspects task state graph nodes and edges stored in SQLite.
 

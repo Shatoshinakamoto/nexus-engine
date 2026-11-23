@@ -504,6 +504,81 @@ export function getStudioWikiData(): {
           'POST /v1/nexus/tune-for-device {"model_size_b":600,"target_tps":100,"min_context_tokens":4096}',
         try_in_tab: 'benchmarks',
       },
+      {
+        id: 'mcp-multi-runtime-public-registry',
+        category: 'MCP Toolkits & Public Registry',
+        title: 'Multi-Runtime MCP Toolkits (npx · uvx · npm · python · docker · binary) & GitHub Catalog',
+        tagline: 'Attach popular real-world MCP servers across languages without shell injection, probe stdio tools live, and pull or generate public GitHub repo catalogs.',
+        simplified: {
+          eli_summary:
+            'Real developer teams rely on MCP servers written across Node (`npx`/`npm`), Python (`uvx`/`uv`/`python3`), Docker containers, Go, and Rust native binaries. Tab 03 lets you browse curated popular toolkits (`filesystem`, `github`, `playwright`, `fetch`, `git`, `sqlite`, `memory`, `sequential-thinking`, `context7`, etc.), check if `npx`/`uvx`/`docker`/binaries exist on your machine, add custom ones cleanly, probe live stdio schemas, and generate a sanitized `registry/mcp-toolkits.json` list ready to attach or PR to GitHub.',
+          analogy:
+            'Like a package manager + firewall in one: browse popular community adapters, verify the binary runs cleanly with zero shell parsing (`shell: false`), and publish clean manifests without ever leaking API keys.',
+          key_takeaways: [
+            'Supports `npx`, `uvx`, `uv`, `npm`, `python`, `node`, `docker`, `go`, `rust`, and native executable binaries.',
+            'Public GitHub registry lives directly inside `registry/mcp-toolkits.json` and syncs over strict HTTPS `raw.githubusercontent.com` allow-listing (`CWE-918`).',
+            'Never executes shell strings (`;|&\`$<>` blocked) and automatically strips literal secret values from exported Gateway or PR JSON.',
+          ],
+          when_to_use:
+            'Open Tab 03 (MCP Toolkit & State) to attach external filesystems, git, databases, Playwright browsers, or custom compiled Go/Rust MCP servers.',
+        },
+        in_depth: {
+          architecture_summary:
+            'packages/nexus-desktop/src/mcp-toolkits.ts and packages/nexus-cli/src/commands/toolkits.ts manage curated public manifests (`registry/mcp-toolkits.json`), local binary readiness probes (`which`/`X_OK` via execFile), strict argument validation (`shell: false`), opt-in MCP stdio JSON-RPC `initialize` + `tools/list` probing, SQLite ToolCard registration via `SqliteStore`, and PR-safe registry generation (`scripts/generate-registry.mjs`).',
+          math_and_invariants: [
+            'CWE-78 / CWE-918 Boundary: Remote catalog sync accepts only `raw.githubusercontent.com` (`redirect: error`, 2 MiB max); all subprocess calls forbid shell interpolation.',
+            'CWE-798 Secret Scrubbing: Exported `mcp-toolkits.json` PR lists omit literal runtime `env` secret values and keep only key names + descriptions.',
+          ],
+          binary_and_runtime_contract:
+            'GET /api/desktop/mcp/public-catalog, POST /api/desktop/mcp/public-catalog/sync, POST /api/desktop/mcp/public-catalog/generate, GET/POST/DELETE /api/desktop/mcp/toolkits, POST /api/desktop/mcp/toolkits/probe.',
+          source_modules: [
+            'registry/mcp-toolkits.json',
+            'scripts/generate-registry.mjs',
+            'packages/nexus-desktop/src/mcp-toolkits.ts',
+            'packages/nexus-cli/src/commands/toolkits.ts',
+          ],
+        },
+        cli_or_api_example: 'nexus-cli tools catalog --runtime uvx && nexus-cli tools add --preset filesystem --register-sqlite',
+        try_in_tab: 'mcp',
+      },
+      {
+        id: 'custom-community-quorums',
+        category: 'Fourth Mode & Governance',
+        title: 'Graphical Custom Quorums & Community Multi-Slice Councils',
+        tagline: 'Design, modify, test, and export custom multi-slice Quorums with role weights, veto gates, and voting rules directly inside Desktop Studio.',
+        simplified: {
+          eli_summary:
+            'Instead of forcing every problem through one hardcoded judge pattern, NexusEngineLLM lets you build or modify your own Quorum council graphically. Pick a starting community template (like AppSec Audit Triad, Scientific Peer Review, or Ultralight 2x0.5B Duo), add/remove slice roles (Builder, Critic, Verifier, Judge, Specialist), set voting weights and veto shields, watch the visual topology diagram update live, run a test deliberation pass, and apply your quorum directly to Fourth Mode slices.',
+          analogy:
+            'Like assembling your own peer-review board of specialists — choosing who proposes ideas, who hunts bugs, who holds veto power, and how many votes pass.',
+          key_takeaways: [
+            'Visual SVG Quorum Flow diagram updates instantaneously as you add seats, adjust `#B` slice hints, toggle Veto power, or change voting rules.',
+            '6 voting rules: Arbiter Veto, Weighted Consensus, Supermajority, Majority, Unanimous, and Parallel Sweep.',
+            'Starter library stored publicly in `registry/community-quorums.json`; export your custom quorum as a clean JSON snippet for community PRs (cryptographic reputation signing planned in roadmap).',
+          ],
+          when_to_use:
+            'Open Tab 05 -> Graphical Custom & Community Quorum Studio whenever a task needs specialized reviewers (e.g., AppSec CWE Veto, Scientific Reproducibility, or Ultralight Edge Duo).',
+        },
+        in_depth: {
+          architecture_summary:
+            'crates/nexus-runtime/src/fourth_mode.rs defines `QuorumRegistry`, `CustomQuorumDefinition`, `QuorumMemberSpec`, `QuorumVotingRule`, and `evaluate_deliberation()` persisted inside `FourthModeSnapshot` and mirrored offline in Studio (`evaluateQuorumOffline`). `POST /v1/nexus/slices/configure` accepts `custom_quorum_id` to map member role labels onto concurrent `#B` slices under the Shared-Trunk Law.',
+          math_and_invariants: [
+            'Shared-Trunk Preservation: Total active RAM sums the single pinned `core_trunk_b`, specialist deltas per seat `(slice_b_hint - core_trunk_b)`, and 16 MiB O(1) SSM per seat.',
+            'Fail-Closed Built-in Core Guard: Core quorums (`red_blue_verifier_judge`, etc.) are immutable (`is_builtin: true`) and must be forked under a new slug before saving.',
+            'Finite Bounds: 1..=16 members, weights in (0.0, 10.0], `pass_threshold` in (0.0, 1.0]; emits `nxquorum_<sha256>` receipts.',
+          ],
+          binary_and_runtime_contract:
+            'GET/POST /v1/nexus/quorums, DELETE /v1/nexus/quorums/:quorum_id, POST /v1/nexus/quorums/evaluate, and custom_quorum_id in POST /v1/nexus/slices/configure.',
+          source_modules: [
+            'crates/nexus-runtime/src/fourth_mode.rs',
+            'crates/nexus-runtime/src/server.rs',
+            'registry/community-quorums.json',
+            'packages/nexus-desktop/src/mcp-toolkits.ts',
+          ],
+        },
+        cli_or_api_example: 'POST /v1/nexus/quorums/evaluate {"quorum_id":"community_appsec_audit_triad","prompt":"Verify patch"}',
+        try_in_tab: 'fourth-mode',
+      },
     ],
     tutorials: [
       {
@@ -572,7 +647,7 @@ export function getStudioWikiData(): {
         title: 'Tutorial 5: Explore & Execute the 80+ Built-In NEXUS Developer APIs Live',
         level: 'Intermediate',
         estimated_minutes: 3,
-        goal: 'Browse API schemas across all 10 NEXUS families, generate curl/fetch snippets, and fire live requests against local loopback servers.',
+        goal: 'Browse API schemas across all NEXUS families, generate curl/fetch snippets, and fire live requests against local loopback servers.',
         steps: [
           'Open Tab 07 (Developer API Docs).',
           'Filter by Family (e.g., "Distributed 5T Swarm" or "Configurable Safeguards") and select an endpoint.',
@@ -628,6 +703,36 @@ export function getStudioWikiData(): {
         verify_command: 'curl -s -X POST http://127.0.0.1:11438/api/desktop/tune-for-device -H "Content-Type: application/json" -d \'{"modelSizeB":600,"targetTps":100,"minContextTokens":4096}\'',
         target_tab: 'benchmarks',
         preset_action: 'tune-device-demo',
+      },
+      {
+        id: 'tut-9-mcp-public-toolkits',
+        title: 'Tutorial 9: Attach npx / uvx / Docker / Binary MCP Toolkits & Publish GitHub List',
+        level: 'Beginner',
+        estimated_minutes: 4,
+        goal: 'Add popular MCP servers across runtimes, register ToolCards in SQLite, test stdio probing, and generate a sanitized public mcp-toolkits.json list for GitHub.',
+        steps: [
+          'Open Tab 03 (MCP Toolkit & State) -> Public Popular MCP Toolkit Registry.',
+          'Filter by runtime (e.g., npx, uvx, docker, binary) and click "+ Add" on a server like filesystem or fetch-uvx, or configure a custom executable path.',
+          'Click "Probe Stdio" to verify local JSON-RPC discovery, or click "Generate Public Registry JSON" to export a sanitized PR list ready for GitHub.',
+        ],
+        verify_command: 'node packages/nexus-cli/dist/index.js tools catalog --runtime npx',
+        target_tab: 'mcp',
+        preset_action: 'open-mcp-catalog',
+      },
+      {
+        id: 'tut-10-graphical-quorum-designer',
+        title: 'Tutorial 10: Design, Evaluate & Share a Custom Community Quorum Graphically',
+        level: 'Intermediate',
+        estimated_minutes: 4,
+        goal: 'Fork a Community Quorum or build one from scratch with role weights and veto gates, inspect the live SVG flow, test consensus, and apply it to Fourth Mode slices.',
+        steps: [
+          'Open Tab 05 -> Graphical Custom & Community Quorum Studio.',
+          'Select "Community AppSec & Pentest Lab Council" (or add a new member role), adjust weights, `#B` slice hints, and toggle Veto shields.',
+          'Click "Test Deliberation Pass" to inspect vote tallies and `nxquorum_` receipt, then click "Save Custom Quorum" and "Apply to Slicer".',
+        ],
+        verify_command: 'curl -s http://127.0.0.1:11436/v1/nexus/quorums',
+        target_tab: 'fourth-mode',
+        preset_action: 'open-quorum-designer',
       },
     ],
   };
@@ -1854,11 +1959,113 @@ export function getDeveloperApiCatalog(): {
       sample_payload: { modelSizeB: 600, targetTps: 100, minContextTokens: 4096, apply: false },
       sample_response: { ok: true, source: 'host-roofline', plan: { verdict: 'NOT_FEASIBLE_ON_THIS_PROFILE' } },
     },
+    {
+      id: 'runtime-quorums-list',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'GET',
+      path: '/v1/nexus/quorums',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/quorums',
+      summary: 'Lists all built-in core Quorums, starter Community Quorums, and persisted user-created Custom Quorums.',
+      capabilities_covered: 'CAP-012, CAP-049',
+      sample_payload: null,
+      sample_response: { ok: true, count: 8, community_count: 4 },
+    },
+    {
+      id: 'runtime-quorums-save',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/v1/nexus/quorums',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/quorums',
+      summary: 'Creates or updates a custom multi-slice Quorum (weights, veto gates, threshold, voting rule) and persists state.',
+      capabilities_covered: 'CAP-012, CAP-049',
+      sample_payload: {
+        id: 'my_custom_council',
+        name: 'Custom Rust & AppSec Council',
+        voting_rule: 'arbiter_veto',
+        pass_threshold: 0.67,
+        min_concurrency_m: 2,
+        default_slice_size_b: 1.0,
+        members: [
+          { id: 'builder', role_name: 'Builder', archetype: 'builder', weight: 1.0, has_veto: false },
+          { id: 'veto_judge', role_name: 'Veto Judge', archetype: 'judge', weight: 1.3, has_veto: true },
+        ],
+      },
+      sample_response: { ok: true, persisted: true },
+    },
+    {
+      id: 'runtime-quorums-evaluate',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/v1/nexus/quorums/evaluate',
+      loopback_target: 'runtime',
+      studio_proxy_path: '/api/runtime/v1/nexus/quorums/evaluate',
+      summary: 'Simulates a deliberation consensus pass for any built-in, community, or inline custom Quorum, emitting weighted tallies, veto checks, and nxquorum_<sha256> receipts.',
+      capabilities_covered: 'CAP-049, CAP-050',
+      sample_payload: { quorum_id: 'community_appsec_audit_triad', prompt: 'Verify scoped patch safety' },
+      sample_response: { approved: true, receipt_id: 'nxquorum_...' },
+    },
+    {
+      id: 'desktop-mcp-public-catalog',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'GET',
+      path: '/api/desktop/mcp/public-catalog',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/mcp/public-catalog',
+      summary: 'Returns the public GitHub-attached MCP toolkit catalog (npx, uvx, npm, python, docker, binary) with local runtime availability checks.',
+      capabilities_covered: 'F-11, F-27',
+      sample_payload: null,
+      sample_response: { ok: true, source: 'repo-local', toolkits: [] },
+    },
+    {
+      id: 'desktop-mcp-toolkits',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/mcp/toolkits',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/mcp/toolkits',
+      summary: 'Adds a custom or preset multi-runtime MCP toolkit (npx, uvx, python, docker, binary), exports Gateway config, and optionally registers ToolCards into SQLite.',
+      capabilities_covered: 'F-11, F-16, F-27',
+      sample_payload: {
+        id: 'fetch-uvx',
+        name: 'Web Fetch (Python/uvx)',
+        runtime: 'uvx',
+        command: 'uvx',
+        args: ['mcp-server-fetch'],
+        default_side_effect_level: 'readonly',
+      },
+      sample_response: { ok: true, toolkit: { id: 'fetch-uvx' }, registeredSqliteCards: 0 },
+    },
+    {
+      id: 'desktop-mcp-public-generate',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/mcp/public-catalog/generate',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/mcp/public-catalog/generate',
+      summary: 'Generates a sanitized, secret-stripped public mcp-toolkits.json document ready for GitHub PR attachment and registry sync.',
+      capabilities_covered: 'F-11, F-27',
+      sample_payload: {},
+      sample_response: { ok: true, document: { schema_version: '1.0', toolkits: [] } },
+    },
+    {
+      id: 'desktop-quorums-evaluate',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/quorums/evaluate',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/quorums/evaluate',
+      summary: 'Evaluates a visual custom or community quorum via nexus-runtime (or deterministic offline mirror) before applying to slices.',
+      capabilities_covered: 'CAP-049, F-27',
+      sample_payload: { quorum_id: 'community_appsec_audit_triad', prompt: 'Verify patch' },
+      sample_response: { ok: true, source: 'nexus-runtime', report: { approved: true } },
+    },
   ];
 
   const families = Array.from(new Set(endpoints.map((e) => e.family)));
   return {
-    version: '2.5.0',
+    version: '2.6.0',
     families,
     endpoints,
   };

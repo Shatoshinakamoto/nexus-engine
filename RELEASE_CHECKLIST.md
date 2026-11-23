@@ -61,9 +61,9 @@ npm test
 
 - [x] All workspace crates compile in release mode (`nexus-store`, `nexus-airlock`, `nexus-packer`, `nexus-proxy`, `nexus-ir`, `nexus-ternary-kernels`, `nexus-ollama`, `nexus-runtime`)
 - [x] `nexus-proxy`, `nexus-runtime`, `nexus-ollama`, `nexus-ir`, `nexus-ternary` exist in `target/release/`
-- [x] Rust unit tests green (`226` passed, `4` WGPU hardware ignored + `12/12` `desktop/rust` + `2/2` `src-tauri`)
-- [x] TypeScript tests green (`142` root workspace tests + `81` `desktop/electron` tests)
-- [x] CLI smoke: `node packages/nexus-cli/dist/index.js --help` (also baseline-runner `--help`)
+- [x] Rust unit tests green (`228` passed, `4` WGPU hardware ignored + `12/12` `desktop/rust` + `2/2` `src-tauri`)
+- [x] TypeScript tests green (`144` root workspace tests + `83` `desktop/electron` tests)
+- [x] CLI smoke: `node packages/nexus-cli/dist/index.js --help` (incl. `tools catalog`, `tools add`, `registry generate`, also baseline-runner `--help`) & `node scripts/generate-registry.mjs --check` (`20` toolkits, `8` quorums)
 
 ---
 

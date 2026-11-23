@@ -149,12 +149,27 @@ test('main process wires a locked-down window, tray, menu and IPC handlers', asy
     'graph:get',
     'models:scan',
     'proxy:call',
+    'quorums:manage',
     'shell:openExternal',
     'supervisor:logs',
     'supervisor:start',
     'supervisor:status',
     'supervisor:stop',
+    'toolkits:catalog',
   ]);
+
+  const tkList = await state.handlers.get('toolkits:catalog')({}, { action: 'list' });
+  assert.equal(tkList.ok, true);
+  assert.ok(tkList.publicToolkits.length >= 20);
+  const badTk = await state.handlers.get('toolkits:catalog')({}, {
+    action: 'add',
+    toolkit: { id: 'bad', name: 'Bad', runtime: 'npx', command: 'npx; rm -rf /', args: [] },
+  });
+  assert.equal(badTk.ok, false);
+
+  const qList = await state.handlers.get('quorums:manage')({}, { action: 'list' });
+  assert.equal(qList.ok, true);
+  assert.ok(qList.quorums.length >= 8);
 
   const status = await state.handlers.get('supervisor:status')({});
   assert.equal(status.state, 'stopped');
@@ -254,11 +269,13 @@ test('preload exposes only the allow-listed bridge and filters events', () => {
     'on',
     'openExternal',
     'plan',
+    'quorumsManage',
     'search',
     'sources',
     'start',
     'status',
     'stop',
+    'toolkitsCatalog',
   ]);
 
   api.call('health');

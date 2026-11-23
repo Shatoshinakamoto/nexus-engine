@@ -47,15 +47,17 @@ pub use engine::{
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
     calculate_determined_model_capacity, eval_deterministic_compute_trap, scrub_secrets_for_mesh,
-    CognitiveGitRepo, CognitiveStateCommit, CognitiveStateDiff, CopySpanPointer, CyclePolicy,
-    DeterminedModelCapacity, DistributedClientConfig, DistributedCycleSchedule,
-    DistributedNodeRunPlan, DistributedPromptExecutionReport, DistributedSwarmCoordinator,
-    EpistemicEstimate, HaltDecision, LatentThoughtPacket, NxDatasetLedger, NxDatasetRow,
-    OriginTrustClass, Progressive600BCycler, ProgressiveDatasetWeightCycler,
-    ProgressiveModelCycler, ProofOfCoverageCertificate, QuorumMode, SlaContract,
-    SliceSwarmAllocation, SliceSwarmConfig, SweepCheckpoint, SweepFinding, TitansMirasMemory,
-    TypedOutputPorts, LATENT_SCRATCHPAD_SLOTS, MAX_DISTRIBUTED_SWARM_NODES, SSM_STATE_MB_PER_SLICE,
-    TERNARY_EFFECTIVE_BITS_PER_WEIGHT, UNIVERSAL_ANCHOR_DIM,
+    validate_custom_quorum, CognitiveGitRepo, CognitiveStateCommit, CognitiveStateDiff,
+    CopySpanPointer, CustomQuorumDefinition, CyclePolicy, DeterminedModelCapacity,
+    DistributedClientConfig, DistributedCycleSchedule, DistributedNodeRunPlan,
+    DistributedPromptExecutionReport, DistributedSwarmCoordinator, EpistemicEstimate, HaltDecision,
+    LatentThoughtPacket, NxDatasetLedger, NxDatasetRow, OriginTrustClass, Progressive600BCycler,
+    ProgressiveDatasetWeightCycler, ProgressiveModelCycler, ProofOfCoverageCertificate,
+    QuorumDeliberationMemberOutcome, QuorumDeliberationReport, QuorumMemberSpec, QuorumMode,
+    QuorumRegistry, QuorumVotingRule, SlaContract, SliceSwarmAllocation, SliceSwarmConfig,
+    SweepCheckpoint, SweepFinding, TitansMirasMemory, TypedOutputPorts, LATENT_SCRATCHPAD_SLOTS,
+    MAX_DISTRIBUTED_SWARM_NODES, SSM_STATE_MB_PER_SLICE, TERNARY_EFFECTIVE_BITS_PER_WEIGHT,
+    UNIVERSAL_ANCHOR_DIM,
 };
 pub use fourth_mode_domains::{
     apply_observation_gap_decay, bitnet_lut4_dot, classify_tokenizer_nx_id,

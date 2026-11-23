@@ -25,6 +25,8 @@ const ALLOWED_CHANNELS = new Set([
   'catalog:plan',
   'graph:get',
   'graph:apply',
+  'toolkits:catalog',
+  'quorums:manage',
   'shell:openExternal',
 ]);
 

@@ -167,6 +167,9 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`), the compi
     - `status [--db <path>]`
     - `tools register --file <tools.json> [--db <path>]`
     - `tools route --query <text> [--top-k <n>] [--db <path>]`
+    - `tools catalog [--runtime <npx|uvx|uv|npm|python|node|docker|go|rust|binary|all>] [--json]`
+    - `tools add --from-public <id> | (--id <slug> --runtime <rt> --command <cmd> [--args <a,b>]) [--register-sqlite] [--db <path>]`
+    - `registry generate [--check]`
     - `graph inspect [--session <id>] [--db <path>]`
     - `airlock query --artifact-id <id> --query <q> [--db <path>]`
     - `benchmark [--mode mock|live] [--output <report.json>]`
@@ -189,6 +192,8 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`), the compi
 ├── PROJECT.md                        # [Orchestrator] Single source of truth project plan
 ├── TEST_INFRA.md                     # [E2E Track] E2E test infrastructure specification
 ├── TEST_READY.md                     # [E2E Track] E2E test suite completion signal
+├── registry/                         # [M8] GitHub-attached public Multi-Runtime MCP Toolkits & Community Quorums manifests
+├── scripts/                          # [M1–M8] Dev setup, release validation & generate-registry.mjs
 ├── crates/
 │   ├── nexus-store/                  # [M1/M7] SQLite state DB, FTS5, vector search, ToolCard router, batch R/W
 │   ├── nexus-airlock/                # [M1/M7] >250 token interceptor, Concept Map, vision magic-byte dedup, streaming query
@@ -197,11 +202,11 @@ Every feature discovered during Step 0 Survey (`F-01` through `F-20`), the compi
 │   ├── nexus-ir/                     # [M3/M6] Zero-copy memmap2 GGUF(31 quants)/safetensors parser, .nexus-ir & Lookahead Router
 │   ├── nexus-ternary-kernels/        # [M3/M6] 1.58-bit ternary (grouped, AVX2/NEON SIMD, WGPU), Transformer/MoE/Mamba-SSM ops
 │   ├── nexus-ollama/                 # [M6] Ollama store/GGUF/safetensors/Mamba ingestion + .nexus v1 binary compiler & synth fixtures
-│   └── nexus-runtime/                # [M6] Zero-copy .nexus inference engine, Hardware TierPlanner & OpenAI/Ollama HTTP/SSE API (:11436)
+│   └── nexus-runtime/                # [M6/M8] Zero-copy .nexus inference engine, Custom Quorums (/v1/nexus/quorums*) & OpenAI/Ollama HTTP/SSE API (:11436)
 ├── packages/
 │   ├── mcp-gateway/                  # [M4/M7] TypeScript MCP host manager, Zod validator, batch upserts & loopback HTTP bridge
-│   ├── nexus-cli/                    # [M4/M8] Developer CLI for proxy, tools, task graph, airlock & benchmarks
-│   └── nexus-desktop/                # [M8] NexusEngineLLM Desktop Studio Web-UI server (:11438) + standalone Tauri v2 scaffold
+│   ├── nexus-cli/                    # [M4/M8] Developer CLI for proxy, multi-runtime MCP toolkits, public registry, task graph, airlock & benchmarks
+│   └── nexus-desktop/                # [M8] NexusEngineLLM Desktop Studio Web-UI server (:11438) + Graphical Quorum & MCP Toolkit Studio + Tauri v2 scaffold
 ├── benchmarks/
 │   └── baseline-runner/              # [M4/M8] Mock+Live Vanilla Ollama vs. NEXUS Middleware vs. Track 2 benchmark (JSON/MD/HTML)
 ├── research/

@@ -285,3 +285,31 @@ input[type="number"].num-sm { width: 92px; min-width: 92px; }
   font-size: 12px;
 }
 
+.toolkit-list, .quorum-seats {
+  display: grid;
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+.tk-card, .seat-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.45);
+}
+[data-theme="light"] .tk-card,
+[data-theme="light"] .seat-card {
+  background: #f8fafc;
+}
+.seat-card.veto {
+  border-color: #f59e0b;
+}
+.badge-veto {
+  color: #fbbf24;
+  border-color: #f59e0b;
+}
+
+

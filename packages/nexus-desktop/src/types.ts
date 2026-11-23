@@ -167,7 +167,7 @@ export interface AutoConfiguredModeProfile {
   fourthModeSliceB: number;
   fourthModeConcurrencyM: number;
   fourthModeCoreTrunkB: number;
-  fourthModeQuorumMode: 'red_blue_verifier_judge' | 'parallel_sweep' | 'consensus_quorum';
+  fourthModeQuorumMode: string;
   fourthModeSweepPolicy: 'incremental_turns' | 'exhaustive_sweep';
   estimatedPeakRamMb: number;
   fitsHostRam: boolean;
@@ -424,7 +424,7 @@ export interface DesktopSettings {
   fourthModeSliceB: number;
   fourthModeConcurrencyM: number;
   fourthModeCoreTrunkB: number;
-  fourthModeQuorumMode: 'red_blue_verifier_judge' | 'parallel_sweep' | 'consensus_quorum';
+  fourthModeQuorumMode: string;
   fourthModeSweepPolicy: 'incremental_turns' | 'exhaustive_sweep';
   updatedAt: string | null;
 }

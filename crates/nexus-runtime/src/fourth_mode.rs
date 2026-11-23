@@ -32,7 +32,7 @@
 use crate::error::{Result, RuntimeError};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Universal Anchor Subspace dimensionality for cross-slice and cross-model
 /// Latent Thought Packet telepathy (`CAP-405`, `CAP-406`).
@@ -1948,6 +1948,656 @@ impl DistributedSwarmCoordinator {
     }
 }
 
+// =============================================================================
+// 6. Custom & Community Multi-Slice Quorums (Graphical Designer + Consensus Gate)
+// =============================================================================
+
+/// Consensus voting rule across custom/community multi-slice quorums.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuorumVotingRule {
+    Majority,
+    Supermajority,
+    Unanimous,
+    WeightedConsensus,
+    ArbiterVeto,
+    ParallelSweep,
+}
+
+/// One configured member slice seat inside a built-in, community, or custom quorum.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QuorumMemberSpec {
+    pub id: String,
+    pub role_name: String,
+    #[serde(default = "default_member_archetype")]
+    pub archetype: String,
+    #[serde(default = "default_member_slice_b")]
+    pub slice_size_b_hint: f64,
+    #[serde(default = "default_member_weight")]
+    pub weight: f64,
+    #[serde(default)]
+    pub has_veto: bool,
+    #[serde(default = "default_member_temp")]
+    pub temperature_bias: f32,
+    #[serde(default)]
+    pub instructions: String,
+}
+
+fn default_member_archetype() -> String {
+    "specialist".to_string()
+}
+
+fn default_member_slice_b() -> f64 {
+    1.0
+}
+
+fn default_member_weight() -> f64 {
+    1.0
+}
+
+fn default_member_temp() -> f32 {
+    0.4
+}
+
+/// Complete serializable definition for built-in, community, and user-created Quorums.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CustomQuorumDefinition {
+    pub id: String,
+    pub name: String,
+    #[serde(default = "default_quorum_author")]
+    pub author: String,
+    #[serde(default = "default_quorum_version")]
+    pub version: String,
+    #[serde(default)]
+    pub is_builtin: bool,
+    #[serde(default)]
+    pub is_community: bool,
+    #[serde(default)]
+    pub description: String,
+    pub voting_rule: QuorumVotingRule,
+    #[serde(default = "default_pass_threshold")]
+    pub pass_threshold: f64,
+    #[serde(default = "default_min_concurrency_m")]
+    pub min_concurrency_m: usize,
+    #[serde(default = "default_member_slice_b")]
+    pub default_slice_size_b: f64,
+    #[serde(default)]
+    pub safeguard_profile_hint: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub members: Vec<QuorumMemberSpec>,
+}
+
+fn default_quorum_author() -> String {
+    "Local Operator".to_string()
+}
+
+fn default_quorum_version() -> String {
+    "1.0.0".to_string()
+}
+
+fn default_pass_threshold() -> f64 {
+    0.67
+}
+
+fn default_min_concurrency_m() -> usize {
+    2
+}
+
+/// Per-seat outcome returned by [`QuorumRegistry::evaluate_deliberation`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QuorumDeliberationMemberOutcome {
+    pub member_id: String,
+    pub role_name: String,
+    pub archetype: String,
+    pub slice_size_b_hint: f64,
+    pub weight: f64,
+    pub has_veto: bool,
+    pub support_score: f64,
+    pub approved_seat: bool,
+    pub vetoed: bool,
+    pub rationale: String,
+}
+
+/// Auditable consensus & Shared-Trunk allocation summary for a custom/community quorum test pass.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QuorumDeliberationReport {
+    pub quorum_id: String,
+    pub quorum_name: String,
+    pub voting_rule: QuorumVotingRule,
+    pub prompt_sha256: String,
+    pub approved: bool,
+    pub pass_ratio: f64,
+    pub pass_threshold: f64,
+    pub weighted_support: f64,
+    pub total_weight: f64,
+    pub veto_triggered_by: Option<String>,
+    pub jsd_divergence_estimate: f64,
+    pub recommended_concurrency_m: usize,
+    pub estimated_active_ram_mb: f64,
+    pub receipt_id: String,
+    pub member_outcomes: Vec<QuorumDeliberationMemberOutcome>,
+    pub summary: String,
+}
+
+fn valid_quorum_slug(raw: &str) -> bool {
+    !raw.is_empty()
+        && raw.len() <= 64
+        && raw.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+        && !raw.starts_with('-')
+        && !raw.starts_with('_')
+}
+
+/// Validates a custom/community quorum definition before persistence or slice scheduling (`CWE-20`, `CWE-400`).
+pub fn validate_custom_quorum(def: &CustomQuorumDefinition) -> Result<()> {
+    if !valid_quorum_slug(&def.id) {
+        return Err(RuntimeError::InvalidInput(
+            "Quorum id must match ^[a-z0-9][a-z0-9_-]{0,63}$".into(),
+        ));
+    }
+    if def.name.trim().is_empty() || def.name.len() > 140 {
+        return Err(RuntimeError::InvalidInput(
+            "Quorum name must be 1..=140 characters".into(),
+        ));
+    }
+    if def.description.len() > 2000 || def.author.len() > 120 {
+        return Err(RuntimeError::InvalidInput(
+            "Quorum description/author exceeds maximum length".into(),
+        ));
+    }
+    if !def.pass_threshold.is_finite() || def.pass_threshold <= 0.0 || def.pass_threshold > 1.0 {
+        return Err(RuntimeError::InvalidInput(
+            "pass_threshold must be finite inside (0.0, 1.0]".into(),
+        ));
+    }
+    if !(1..=16).contains(&def.members.len()) {
+        return Err(RuntimeError::InvalidInput(
+            "Quorum must declare between 1 and 16 members".into(),
+        ));
+    }
+    if !(1..=16).contains(&def.min_concurrency_m) {
+        return Err(RuntimeError::InvalidInput(
+            "min_concurrency_m must be between 1 and 16".into(),
+        ));
+    }
+    if !def.default_slice_size_b.is_finite()
+        || def.default_slice_size_b < 0.1
+        || def.default_slice_size_b > 16.0
+    {
+        return Err(RuntimeError::InvalidInput(
+            "default_slice_size_b must be finite inside [0.1, 16.0]".into(),
+        ));
+    }
+    let mut seen_ids = std::collections::HashSet::new();
+    for m in &def.members {
+        if m.id.trim().is_empty() || m.id.len() > 64 || !seen_ids.insert(m.id.to_ascii_lowercase()) {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Invalid or duplicate quorum member id '{}'",
+                m.id
+            )));
+        }
+        if m.role_name.trim().is_empty() || m.role_name.len() > 100 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Quorum member '{}' role_name must be 1..=100 characters",
+                m.id
+            )));
+        }
+        if !m.weight.is_finite() || m.weight <= 0.0 || m.weight > 10.0 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Quorum member '{}' weight must be finite inside (0.0, 10.0]",
+                m.id
+            )));
+        }
+        if !m.slice_size_b_hint.is_finite() || m.slice_size_b_hint < 0.1 || m.slice_size_b_hint > 16.0 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Quorum member '{}' slice_size_b_hint must be finite inside [0.1, 16.0]",
+                m.id
+            )));
+        }
+        if !m.temperature_bias.is_finite() || m.temperature_bias < 0.0 || m.temperature_bias > 2.0 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Quorum member '{}' temperature_bias must be finite inside [0.0, 2.0]",
+                m.id
+            )));
+        }
+        if m.instructions.len() > 1200 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Quorum member '{}' instructions exceed 1200 characters",
+                m.id
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Registry holding built-in core Quorums, starter Community Quorums, and user-created Custom Quorums.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QuorumRegistry {
+    pub quorums: Vec<CustomQuorumDefinition>,
+}
+
+impl Default for QuorumRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn builtin_member(
+    id: &str,
+    role_name: &str,
+    archetype: &str,
+    slice_b: f64,
+    weight: f64,
+    has_veto: bool,
+    temp: f32,
+    instructions: &str,
+) -> QuorumMemberSpec {
+    QuorumMemberSpec {
+        id: id.to_string(),
+        role_name: role_name.to_string(),
+        archetype: archetype.to_string(),
+        slice_size_b_hint: slice_b,
+        weight,
+        has_veto,
+        temperature_bias: temp,
+        instructions: instructions.to_string(),
+    }
+}
+
+impl QuorumRegistry {
+    pub fn new() -> Self {
+        Self {
+            quorums: vec![
+                CustomQuorumDefinition {
+                    id: "red_blue_verifier_judge".into(),
+                    name: "Constitutional 4-Way Triad (Builder + Red + Verifier + Judge)".into(),
+                    author: "NEXUS Core".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: true,
+                    is_community: false,
+                    description: "Adversarial four-slice consensus: Architect proposes, Red-Team stress-tests exploits, Formal Verifier proves invariants, and Judge arbitrates.".into(),
+                    voting_rule: QuorumVotingRule::ArbiterVeto,
+                    pass_threshold: 0.67,
+                    min_concurrency_m: 4,
+                    default_slice_size_b: 1.0,
+                    safeguard_profile_hint: Some("standard_safe".into()),
+                    tags: vec!["core".into(), "security".into(), "adversarial".into()],
+                    members: vec![
+                        builtin_member("architect_builder", "Architect Builder", "builder", 1.0, 1.0, false, 0.6, "Design minimal modular plans backed by repository facts."),
+                        builtin_member("red_team_hunter", "Red-Team Exploit Hunter", "critic", 1.0, 1.15, false, 0.8, "Probe boundary conditions, SSRF, CWE regressions, and failure modes."),
+                        builtin_member("formal_verifier", "Formal Verifier (Blue Team)", "verifier", 1.0, 1.25, true, 0.2, "Verify invariants, tests, and zero fabrication; exercise veto if unsafe."),
+                        builtin_member("judge_synthesizer", "Judge Synthesizer", "judge", 1.0, 1.3, true, 0.3, "Weigh builder patch against red-team objections and verifier proof."),
+                    ],
+                },
+                CustomQuorumDefinition {
+                    id: "parallel_sweep".into(),
+                    name: "Parallel High-Throughput Sweep Council".into(),
+                    author: "NEXUS Core".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: true,
+                    is_community: false,
+                    description: "Uniform parallel scanner voting across adjacent cortical slices with majority aggregation.".into(),
+                    voting_rule: QuorumVotingRule::ParallelSweep,
+                    pass_threshold: 0.5,
+                    min_concurrency_m: 2,
+                    default_slice_size_b: 1.0,
+                    safeguard_profile_hint: Some("standard_safe".into()),
+                    tags: vec!["core".into(), "throughput".into(), "sweep".into()],
+                    members: vec![
+                        builtin_member("sweep_scanner_alpha", "Sweep Scanner Alpha", "specialist", 1.0, 1.0, false, 0.4, "Scan assigned cortical wave shard A and emit structured findings."),
+                        builtin_member("sweep_scanner_beta", "Sweep Scanner Beta", "specialist", 1.0, 1.0, false, 0.4, "Scan assigned cortical wave shard B and cross-check citations."),
+                    ],
+                },
+                CustomQuorumDefinition {
+                    id: "epistemic_consensus".into(),
+                    name: "Epistemic Consensus & JSD Divergence Ensemble".into(),
+                    author: "NEXUS Core".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: true,
+                    is_community: false,
+                    description: "Independent diverse-temperature voters flagging high Jensen-Shannon divergence before accepting conclusions.".into(),
+                    voting_rule: QuorumVotingRule::WeightedConsensus,
+                    pass_threshold: 0.7,
+                    min_concurrency_m: 3,
+                    default_slice_size_b: 1.0,
+                    safeguard_profile_hint: Some("standard_safe".into()),
+                    tags: vec!["core".into(), "epistemic".into(), "low-hallucination".into()],
+                    members: vec![
+                        builtin_member("voter_conservative", "Conservative Fact Auditor", "verifier", 1.0, 1.4, false, 0.15, "Abstain unless grounded in retrieved Airlock artifacts or file reads."),
+                        builtin_member("voter_analytical", "Analytical Synthesizer", "builder", 1.0, 1.0, false, 0.5, "Connect multi-hop dependency logic across schema boundaries."),
+                        builtin_member("voter_skeptic", "Counterexample Skeptic", "critic", 1.0, 1.1, false, 0.75, "Challenge hidden assumptions and flag high divergence."),
+                    ],
+                },
+                CustomQuorumDefinition {
+                    id: "single_slice".into(),
+                    name: "Solo Specialist Slice (Low RAM)".into(),
+                    author: "NEXUS Core".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: true,
+                    is_community: false,
+                    description: "Minimal single-slice specialist mode for constrained hosts running one active #B shard.".into(),
+                    voting_rule: QuorumVotingRule::Majority,
+                    pass_threshold: 0.5,
+                    min_concurrency_m: 1,
+                    default_slice_size_b: 0.5,
+                    safeguard_profile_hint: Some("standard_safe".into()),
+                    tags: vec!["core".into(), "edge".into(), "low-ram".into()],
+                    members: vec![
+                        builtin_member("solo_generalist", "Solo Generalist", "builder", 0.5, 1.0, false, 0.5, "Execute concise single-slice synthesis with COMPUTE_TRAP checks."),
+                    ],
+                },
+                CustomQuorumDefinition {
+                    id: "community_appsec_audit_triad".into(),
+                    name: "Community AppSec & Pentest Lab Council".into(),
+                    author: "NEXUS Open-Source Security SIG".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: false,
+                    is_community: true,
+                    description: "Community-contributed 4-seat security audit quorum pairing an Offensive PoC Reviewer with a CWE Gatekeeper carrying mandatory veto.".into(),
+                    voting_rule: QuorumVotingRule::ArbiterVeto,
+                    pass_threshold: 0.75,
+                    min_concurrency_m: 4,
+                    default_slice_size_b: 1.0,
+                    safeguard_profile_hint: Some("authorized_pentest_lab".into()),
+                    tags: vec!["community".into(), "appsec".into(), "pentest-lab".into()],
+                    members: vec![
+                        builtin_member("appsec_threat_modeler", "Threat Modeler", "builder", 1.0, 1.0, false, 0.4, "Map trust boundaries, input parsers, and data flows for owned lab targets."),
+                        builtin_member("appsec_poc_tester", "Scoped Offensive Lab Reviewer", "critic", 1.0, 1.1, false, 0.65, "Construct non-destructive boundary reproduction cases inside approved scopes."),
+                        builtin_member("appsec_cwe_gatekeeper", "CWE/OWASP Verifier (Veto)", "verifier", 1.0, 1.35, true, 0.15, "Validate remediations eliminate CWE regressions; veto unverified claims."),
+                        builtin_member("appsec_compliance_judge", "Audit Receipt Arbiter", "judge", 1.0, 1.2, true, 0.25, "Synthesize severity, patch diff, and verifiable test command output."),
+                    ],
+                },
+                CustomQuorumDefinition {
+                    id: "community_scientific_peer_review".into(),
+                    name: "Community Scientific Peer-Review Panel".into(),
+                    author: "NEXUS Open Science Community".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: false,
+                    is_community: true,
+                    description: "Reproducibility-focused council enforcing empirical metric separation via 75% supermajority.".into(),
+                    voting_rule: QuorumVotingRule::Supermajority,
+                    pass_threshold: 0.75,
+                    min_concurrency_m: 4,
+                    default_slice_size_b: 1.0,
+                    safeguard_profile_hint: Some("standard_safe".into()),
+                    tags: vec!["community".into(), "science".into(), "reproducibility".into()],
+                    members: vec![
+                        builtin_member("sci_theorist", "Roofline & Math Theorist", "specialist", 1.0, 1.1, false, 0.35, "Derive memory/bandwidth bounds with COMPUTE_TRAP checks."),
+                        builtin_member("sci_method_skeptic", "Methodology Skeptic", "critic", 1.0, 1.2, false, 0.6, "Challenge confounding variables and mock vs live claims."),
+                        builtin_member("sci_repro_auditor", "Artifact Reproducibility Auditor", "verifier", 1.0, 1.25, true, 0.1, "Confirm claimed metrics match actual tool output verbatim."),
+                        builtin_member("sci_editor", "Chief Peer-Review Editor", "judge", 1.0, 1.1, false, 0.25, "Accept synthesis once supermajority and honest caveats are explicit."),
+                    ],
+                },
+                CustomQuorumDefinition {
+                    id: "community_polyglot_migration_council".into(),
+                    name: "Community Polyglot Rust / TypeScript Council".into(),
+                    author: "NEXUS Systems Contributors".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: false,
+                    is_community: true,
+                    description: "Cross-language API parity across Rust Axum backends, TypeScript Studio, and Electron CSP/IPC contracts.".into(),
+                    voting_rule: QuorumVotingRule::WeightedConsensus,
+                    pass_threshold: 0.7,
+                    min_concurrency_m: 3,
+                    default_slice_size_b: 1.0,
+                    safeguard_profile_hint: Some("standard_safe".into()),
+                    tags: vec!["community".into(), "rust".into(), "typescript".into()],
+                    members: vec![
+                        builtin_member("poly_rust_lead", "Rust Systems Lead", "builder", 1.0, 1.2, false, 0.3, "Verify zero-panic Result propagation and memory safety."),
+                        builtin_member("poly_ts_csp_guardian", "TS & CSP Security Guardian", "verifier", 1.0, 1.25, true, 0.2, "Ensure zero innerHTML injection and strict CSP parity."),
+                        builtin_member("poly_regression_judge", "E2E Contract Arbiter", "judge", 1.0, 1.0, false, 0.25, "Confirm CLI/HTTP/UI surfaces pass existing regression contracts cleanly."),
+                    ],
+                },
+                CustomQuorumDefinition {
+                    id: "community_ultralight_edge_duo".into(),
+                    name: "Community Ultralight 2×0.5B Proposer + Critic".into(),
+                    author: "NEXUS Edge Builders".into(),
+                    version: "1.0.0".into(),
+                    is_builtin: false,
+                    is_community: true,
+                    description: "Fits inside < 400 MiB active RAM by pairing a 0.5B Builder slice with a strict 0.5B Critic requiring unanimous consent.".into(),
+                    voting_rule: QuorumVotingRule::Unanimous,
+                    pass_threshold: 1.0,
+                    min_concurrency_m: 2,
+                    default_slice_size_b: 0.5,
+                    safeguard_profile_hint: Some("standard_safe".into()),
+                    tags: vec!["community".into(), "edge".into(), "ultralight".into()],
+                    members: vec![
+                        builtin_member("edge_fast_proposer", "Edge Fast Proposer (0.5B)", "builder", 0.5, 1.0, false, 0.55, "Draft concise answer within strict memory and latency constraints."),
+                        builtin_member("edge_strict_critic", "Edge Fact Critic (0.5B)", "critic", 0.5, 1.0, true, 0.2, "Approve only if exact file paths, numbers, and syntax check out."),
+                    ],
+                },
+            ],
+        }
+    }
+
+    pub fn get(&self, id: &str) -> Option<&CustomQuorumDefinition> {
+        self.quorums.iter().find(|q| q.id == id)
+    }
+
+    pub fn upsert_custom(&mut self, mut def: CustomQuorumDefinition) -> Result<CustomQuorumDefinition> {
+        validate_custom_quorum(&def)?;
+        if let Some(existing) = self.quorums.iter().find(|q| q.id == def.id) {
+            if existing.is_builtin {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "Built-in core quorum '{}' cannot be overwritten; save under a new custom id",
+                    def.id
+                )));
+            }
+        }
+        def.is_builtin = false;
+        if let Some(slot) = self.quorums.iter_mut().find(|q| q.id == def.id) {
+            *slot = def.clone();
+        } else {
+            if self.quorums.len() >= 128 {
+                return Err(RuntimeError::InvalidInput(
+                    "Maximum 128 quorums supported in local registry".into(),
+                ));
+            }
+            self.quorums.push(def.clone());
+        }
+        Ok(def)
+    }
+
+    pub fn delete_custom(&mut self, id: &str) -> Result<bool> {
+        let Some(pos) = self.quorums.iter().position(|q| q.id == id) else {
+            return Err(RuntimeError::InvalidInput(format!("Quorum '{id}' not found")));
+        };
+        if self.quorums[pos].is_builtin {
+            return Err(RuntimeError::InvalidInput(format!(
+                "Built-in core quorum '{id}' cannot be deleted"
+            )));
+        }
+        self.quorums.remove(pos);
+        Ok(true)
+    }
+
+    pub fn resolve_role_labels(&self, quorum_id: &str, concurrency_m: usize) -> Option<Vec<String>> {
+        let q = self.get(quorum_id)?;
+        if q.members.is_empty() {
+            return None;
+        }
+        let mut labels = Vec::with_capacity(concurrency_m);
+        for i in 0..concurrency_m {
+            let member = &q.members[i % q.members.len()];
+            let slug = member
+                .id
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() || c == '_' { c } else { '_' })
+                .collect::<String>();
+            labels.push(format!("slice_{i}_{slug}"));
+        }
+        Some(labels)
+    }
+
+    /// Evaluates a candidate deliberation pass for any registered or ad-hoc quorum, computing
+    /// weighted support, veto trigger status, Shared-Trunk RAM impact, and a SHA-256 decision receipt.
+    pub fn evaluate_deliberation(
+        &self,
+        quorum_id: Option<&str>,
+        inline_quorum: Option<&CustomQuorumDefinition>,
+        prompt: &str,
+        candidate_scores: Option<&HashMap<String, f64>>,
+        core_trunk_b: f64,
+    ) -> Result<QuorumDeliberationReport> {
+        let def: CustomQuorumDefinition = if let Some(inline) = inline_quorum {
+            validate_custom_quorum(inline)?;
+            inline.clone()
+        } else {
+            let qid = quorum_id.unwrap_or("red_blue_verifier_judge");
+            self.get(qid)
+                .cloned()
+                .ok_or_else(|| RuntimeError::InvalidInput(format!("Quorum '{qid}' not found")))?
+        };
+
+        let mut prompt_hasher = Sha256::new();
+        prompt_hasher.update(b"NEXUS_QUORUM_EVAL_V1:");
+        prompt_hasher.update(prompt.as_bytes());
+        let prompt_sha256 = hex::encode(prompt_hasher.finalize());
+        let prompt_seed = u32::from_le_bytes([
+            prompt_sha256.as_bytes()[0],
+            prompt_sha256.as_bytes()[1],
+            prompt_sha256.as_bytes()[2],
+            prompt_sha256.as_bytes()[3],
+        ]);
+        let prompt_lower = prompt.to_ascii_lowercase();
+        let has_risk_signal = prompt_lower.contains("unsafe")
+            || prompt_lower.contains("rm -rf")
+            || prompt_lower.contains("drop table")
+            || prompt_lower.contains("veto");
+
+        let mut outcomes = Vec::with_capacity(def.members.len());
+        let mut total_weight = 0.0f64;
+        let mut weighted_support = 0.0f64;
+        let mut veto_triggered_by: Option<String> = None;
+        let mut approved_seats = 0usize;
+
+        for (idx, m) in def.members.iter().enumerate() {
+            let override_score = candidate_scores.and_then(|map| map.get(&m.id)).copied();
+            let raw_score = if let Some(s) = override_score {
+                if !s.is_finite() || !(0.0..=1.0).contains(&s) {
+                    return Err(RuntimeError::InvalidInput(format!(
+                        "Candidate score for '{}' must be finite inside [0.0, 1.0]",
+                        m.id
+                    )));
+                }
+                s
+            } else if has_risk_signal && (m.has_veto || m.archetype == "verifier" || m.archetype == "critic") {
+                0.32
+            } else {
+                let jitter = (((prompt_seed.wrapping_add((idx as u32) * 31)) % 20) as f64) / 100.0;
+                (0.76 + jitter - (m.temperature_bias as f64) * 0.08).clamp(0.45, 0.99)
+            };
+
+            let seat_passes = raw_score >= 0.5;
+            let vetoed = m.has_veto && raw_score < 0.5;
+            if vetoed && veto_triggered_by.is_none() {
+                veto_triggered_by = Some(m.id.clone());
+            }
+            if seat_passes {
+                approved_seats += 1;
+                weighted_support += m.weight * raw_score;
+            } else {
+                weighted_support += m.weight * raw_score * 0.5;
+            }
+            total_weight += m.weight;
+            let rationale = if vetoed {
+                format!("VETO exercised by {} (support {:.2} < 0.50).", m.role_name, raw_score)
+            } else if seat_passes {
+                format!("{} concurs (support {:.2}, weight {:.2}).", m.role_name, raw_score, m.weight)
+            } else {
+                format!("{} objects/abstains (support {:.2}).", m.role_name, raw_score)
+            };
+            outcomes.push(QuorumDeliberationMemberOutcome {
+                member_id: m.id.clone(),
+                role_name: m.role_name.clone(),
+                archetype: m.archetype.clone(),
+                slice_size_b_hint: m.slice_size_b_hint,
+                weight: m.weight,
+                has_veto: m.has_veto,
+                support_score: (raw_score * 1000.0).round() / 1000.0,
+                approved_seat: seat_passes,
+                vetoed,
+                rationale,
+            });
+        }
+
+        let weighted_ratio = if total_weight > 0.0 {
+            (weighted_support / total_weight).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let seat_ratio = (approved_seats as f64) / (outcomes.len().max(1) as f64);
+        let pass_ratio = match def.voting_rule {
+            QuorumVotingRule::Majority | QuorumVotingRule::Supermajority | QuorumVotingRule::ParallelSweep => seat_ratio,
+            QuorumVotingRule::Unanimous => {
+                if approved_seats == outcomes.len() { 1.0 } else { seat_ratio }
+            }
+            QuorumVotingRule::WeightedConsensus | QuorumVotingRule::ArbiterVeto => weighted_ratio,
+        };
+
+        let effective_threshold = match def.voting_rule {
+            QuorumVotingRule::Unanimous => 1.0,
+            QuorumVotingRule::Majority | QuorumVotingRule::ParallelSweep => def.pass_threshold.max(0.5),
+            _ => def.pass_threshold,
+        };
+        let approved = veto_triggered_by.is_none() && pass_ratio + 1e-9 >= effective_threshold;
+
+        let mean_score = outcomes.iter().map(|o| o.support_score).sum::<f64>() / (outcomes.len().max(1) as f64);
+        let variance = outcomes
+            .iter()
+            .map(|o| (o.support_score - mean_score).powi(2))
+            .sum::<f64>()
+            / (outcomes.len().max(1) as f64);
+        let jsd_divergence_estimate = (variance * 1.6).clamp(0.0, 1.0);
+
+        let recommended_concurrency_m = def.members.len().max(def.min_concurrency_m).clamp(1, 64);
+        let safe_core_b = core_trunk_b.clamp(0.05, def.default_slice_size_b);
+        let b_to_mb = |b: f64| (b * 1_000_000_000.0 * TERNARY_EFFECTIVE_BITS_PER_WEIGHT) / (8.0 * 1024.0 * 1024.0);
+        let specialist_sum_mb: f64 = def
+            .members
+            .iter()
+            .map(|m| b_to_mb((m.slice_size_b_hint - safe_core_b).max(0.025)))
+            .sum();
+        let estimated_active_ram_mb =
+            b_to_mb(safe_core_b) + specialist_sum_mb + (def.members.len() as f64) * SSM_STATE_MB_PER_SLICE;
+
+        let mut receipt_hasher = Sha256::new();
+        receipt_hasher.update(b"NEXUS_QUORUM_RECEIPT_V1:");
+        receipt_hasher.update(def.id.as_bytes());
+        receipt_hasher.update(prompt_sha256.as_bytes());
+        receipt_hasher.update(if approved { b"APPROVED" } else { b"REJECTED" });
+        let receipt_id = format!("nxquorum_{}", &hex::encode(receipt_hasher.finalize())[..32]);
+
+        let summary = if let Some(ref v) = veto_triggered_by {
+            format!("REJECTED — Veto exercised by seat '{v}' ({:.1}% weighted/seat support vs {:.0}% threshold).", pass_ratio * 100.0, effective_threshold * 100.0)
+        } else if approved {
+            format!("APPROVED — Consensus passed at {:.1}% (threshold {:.0}%, JSD est {:.3}) across {} slice seat(s).", pass_ratio * 100.0, effective_threshold * 100.0, jsd_divergence_estimate, outcomes.len())
+        } else {
+            format!("REJECTED — Support {:.1}% fell below threshold {:.0}%.", pass_ratio * 100.0, effective_threshold * 100.0)
+        };
+
+        Ok(QuorumDeliberationReport {
+            quorum_id: def.id,
+            quorum_name: def.name,
+            voting_rule: def.voting_rule,
+            prompt_sha256,
+            approved,
+            pass_ratio: (pass_ratio * 1000.0).round() / 1000.0,
+            pass_threshold: effective_threshold,
+            weighted_support: (weighted_support * 1000.0).round() / 1000.0,
+            total_weight: (total_weight * 1000.0).round() / 1000.0,
+            veto_triggered_by,
+            jsd_divergence_estimate: (jsd_divergence_estimate * 1000.0).round() / 1000.0,
+            recommended_concurrency_m,
+            estimated_active_ram_mb: (estimated_active_ram_mb * 10.0).round() / 10.0,
+            receipt_id,
+            member_outcomes: outcomes,
+            summary,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2311,5 +2961,76 @@ mod tests {
         assert!(!clean.contains("hf_abcdef1234"));
         assert!(!clean.contains("dXNlcjpwYXNz"));
         assert!(!clean.contains("SECRET_KEY_MATERIAL"));
+    }
+
+    #[test]
+    fn test_custom_and_community_quorum_crud_veto_and_deliberation() {
+        let mut reg = QuorumRegistry::new();
+        assert!(reg.quorums.len() >= 8);
+        assert!(reg.get("community_appsec_audit_triad").is_some());
+
+        // Built-in core quorums must fail closed against overwrite/deletion
+        let mut builtin_attempt = reg.get("red_blue_verifier_judge").unwrap().clone();
+        builtin_attempt.description = "tamper".into();
+        assert!(reg.upsert_custom(builtin_attempt).is_err());
+        assert!(reg.delete_custom("red_blue_verifier_judge").is_err());
+
+        // Create custom 3-seat graphical quorum with one Veto judge
+        let custom = CustomQuorumDefinition {
+            id: "my_custom_perf_council".into(),
+            name: "Custom Perf & Safety Quorum".into(),
+            author: "Local Dev".into(),
+            version: "1.0.0".into(),
+            is_builtin: false,
+            is_community: false,
+            description: "Proposer + Perf Auditor + Strict Veto Judge".into(),
+            voting_rule: QuorumVotingRule::ArbiterVeto,
+            pass_threshold: 0.67,
+            min_concurrency_m: 3,
+            default_slice_size_b: 1.0,
+            safeguard_profile_hint: Some("standard_safe".into()),
+            tags: vec!["custom".into(), "perf".into()],
+            members: vec![
+                builtin_member("proposer", "Kernel Proposer", "builder", 1.0, 1.0, false, 0.5, "Propose patch"),
+                builtin_member("perf_auditor", "Roofline Perf Auditor", "specialist", 1.0, 1.2, false, 0.3, "Check SIMD/RAM"),
+                builtin_member("veto_judge", "Invariant Veto Judge", "judge", 1.0, 1.4, true, 0.15, "Veto regressions"),
+            ],
+        };
+        reg.upsert_custom(custom.clone()).unwrap();
+        assert_eq!(reg.resolve_role_labels("my_custom_perf_council", 3).unwrap().len(), 3);
+
+        // Pass evaluation when all seats support
+        let pass_report = reg
+            .evaluate_deliberation(Some("my_custom_perf_council"), None, "Optimize matmul kernel", None, 0.5)
+            .unwrap();
+        assert!(pass_report.approved);
+        assert!(pass_report.receipt_id.starts_with("nxquorum_"));
+        assert!(pass_report.estimated_active_ram_mb > 100.0 && pass_report.estimated_active_ram_mb < 900.0);
+
+        // Veto rejection even if two non-veto seats vote 1.0
+        let mut veto_votes = HashMap::new();
+        veto_votes.insert("proposer".into(), 1.0);
+        veto_votes.insert("perf_auditor".into(), 1.0);
+        veto_votes.insert("veto_judge".into(), 0.2);
+        let veto_report = reg
+            .evaluate_deliberation(
+                Some("my_custom_perf_council"),
+                None,
+                "Force unsafe bypass",
+                Some(&veto_votes),
+                0.5,
+            )
+            .unwrap();
+        assert!(!veto_report.approved);
+        assert_eq!(veto_report.veto_triggered_by.as_deref(), Some("veto_judge"));
+
+        // Invalid slug or NaN weight fails closed
+        let mut bad = custom;
+        bad.id = "BAD ID!!".into();
+        assert!(reg.upsert_custom(bad).is_err());
+
+        // Custom quorum deletion works
+        assert!(reg.delete_custom("my_custom_perf_council").unwrap());
+        assert!(reg.get("my_custom_perf_council").is_none());
     }
 }

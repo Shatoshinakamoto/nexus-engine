@@ -1,0 +1,412 @@
+{
+  "schema_version": "1.0",
+  "catalog_id": "nexus-engine-community-quorums",
+  "repo": "Shatoshinakamoto/nexus-engine",
+  "raw_url": "https://raw.githubusercontent.com/Shatoshinakamoto/nexus-engine/main/registry/community-quorums.json",
+  "description": "Built-in and community-contributed multi-slice Quorums for NexusEngineLLM Fourth Mode (.nxm v2), editable visually in Desktop Studio.",
+  "quorums": [
+    {
+      "id": "red_blue_verifier_judge",
+      "name": "Constitutional 4-Way Triad (Builder + Red + Verifier + Judge)",
+      "author": "NEXUS Core",
+      "version": "1.0.0",
+      "is_builtin": true,
+      "is_community": false,
+      "description": "Adversarial four-slice consensus: Architect proposes, Red-Team stress-tests exploits, Formal Verifier proves invariants, and Judge arbitrates.",
+      "voting_rule": "arbiter_veto",
+      "pass_threshold": 0.67,
+      "min_concurrency_m": 4,
+      "default_slice_size_b": 1,
+      "safeguard_profile_hint": "standard_safe",
+      "tags": [
+        "core",
+        "security",
+        "adversarial",
+        "verification"
+      ],
+      "members": [
+        {
+          "id": "architect_builder",
+          "role_name": "Architect Builder",
+          "archetype": "builder",
+          "slice_size_b_hint": 1,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.6,
+          "instructions": "Design minimal, modular solution plans and candidate patches backed by repository facts."
+        },
+        {
+          "id": "red_team_hunter",
+          "role_name": "Red-Team Exploit Hunter",
+          "archetype": "critic",
+          "slice_size_b_hint": 1,
+          "weight": 1.15,
+          "has_veto": false,
+          "temperature_bias": 0.8,
+          "instructions": "Probe boundary conditions, SSRF, CWE regressions, integer overflow, and failure modes."
+        },
+        {
+          "id": "formal_verifier",
+          "role_name": "Formal Verifier (Blue Team)",
+          "archetype": "verifier",
+          "slice_size_b_hint": 1,
+          "weight": 1.25,
+          "has_veto": true,
+          "temperature_bias": 0.2,
+          "instructions": "Verify type invariants, deterministic outputs, test coverage, and zero fabrication; exercise veto if unsafe."
+        },
+        {
+          "id": "judge_synthesizer",
+          "role_name": "Judge Synthesizer",
+          "archetype": "judge",
+          "slice_size_b_hint": 1,
+          "weight": 1.3,
+          "has_veto": true,
+          "temperature_bias": 0.3,
+          "instructions": "Weigh builder patch against red-team objections and verifier proof before committing final answer."
+        }
+      ]
+    },
+    {
+      "id": "parallel_sweep",
+      "name": "Parallel High-Throughput Sweep Council",
+      "author": "NEXUS Core",
+      "version": "1.0.0",
+      "is_builtin": true,
+      "is_community": false,
+      "description": "Uniform parallel scanner voting across adjacent cortical slices with majority aggregation for wide repo scans.",
+      "voting_rule": "parallel_sweep",
+      "pass_threshold": 0.5,
+      "min_concurrency_m": 2,
+      "default_slice_size_b": 1,
+      "safeguard_profile_hint": "standard_safe",
+      "tags": [
+        "core",
+        "throughput",
+        "sweep"
+      ],
+      "members": [
+        {
+          "id": "sweep_scanner_alpha",
+          "role_name": "Sweep Scanner Alpha",
+          "archetype": "specialist",
+          "slice_size_b_hint": 1,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.4,
+          "instructions": "Scan assigned cortical wave shard A and emit structured observations."
+        },
+        {
+          "id": "sweep_scanner_beta",
+          "role_name": "Sweep Scanner Beta",
+          "archetype": "specialist",
+          "slice_size_b_hint": 1,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.4,
+          "instructions": "Scan assigned cortical wave shard B and cross-check Scanner Alpha citations."
+        }
+      ]
+    },
+    {
+      "id": "epistemic_consensus",
+      "name": "Epistemic Consensus & JSD Divergence Ensemble",
+      "author": "NEXUS Core",
+      "version": "1.0.0",
+      "is_builtin": true,
+      "is_community": false,
+      "description": "Independent diverse-temperature voters flagging high Jensen-Shannon divergence before accepting conclusions.",
+      "voting_rule": "weighted_consensus",
+      "pass_threshold": 0.7,
+      "min_concurrency_m": 3,
+      "default_slice_size_b": 1,
+      "safeguard_profile_hint": "standard_safe",
+      "tags": [
+        "core",
+        "epistemic",
+        "low-hallucination"
+      ],
+      "members": [
+        {
+          "id": "voter_conservative",
+          "role_name": "Conservative Fact Auditor",
+          "archetype": "verifier",
+          "slice_size_b_hint": 1,
+          "weight": 1.4,
+          "has_veto": false,
+          "temperature_bias": 0.15,
+          "instructions": "Abstain immediately unless directly grounded in retrieved Airlock artifacts or file reads."
+        },
+        {
+          "id": "voter_analytical",
+          "role_name": "Analytical Synthesizer",
+          "archetype": "builder",
+          "slice_size_b_hint": 1,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.5,
+          "instructions": "Connect multi-hop dependency logic across files and schema boundaries."
+        },
+        {
+          "id": "voter_skeptic",
+          "role_name": "Counterexample Skeptic",
+          "archetype": "critic",
+          "slice_size_b_hint": 1,
+          "weight": 1.1,
+          "has_veto": false,
+          "temperature_bias": 0.75,
+          "instructions": "Hunt hidden assumptions and trigger abstention if divergence exceeds threshold."
+        }
+      ]
+    },
+    {
+      "id": "single_slice",
+      "name": "Solo Specialist Slice (Low RAM)",
+      "author": "NEXUS Core",
+      "version": "1.0.0",
+      "is_builtin": true,
+      "is_community": false,
+      "description": "Minimal single-slice specialist mode for ultra-constrained edge hosts running a single active #B shard.",
+      "voting_rule": "majority",
+      "pass_threshold": 0.5,
+      "min_concurrency_m": 1,
+      "default_slice_size_b": 0.5,
+      "safeguard_profile_hint": "standard_safe",
+      "tags": [
+        "core",
+        "edge",
+        "low-ram"
+      ],
+      "members": [
+        {
+          "id": "solo_generalist",
+          "role_name": "Solo Generalist",
+          "archetype": "builder",
+          "slice_size_b_hint": 0.5,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.5,
+          "instructions": "Execute concise single-slice synthesis with COMPUTE_TRAP math verification."
+        }
+      ]
+    },
+    {
+      "id": "community_appsec_audit_triad",
+      "name": "Community AppSec & Pentest Lab Council",
+      "author": "NEXUS Open-Source Security SIG",
+      "version": "1.0.0",
+      "is_builtin": false,
+      "is_community": true,
+      "description": "Community-contributed 4-seat security audit quorum pairing an Offensive PoC Reviewer with a CWE Gatekeeper carrying mandatory veto.",
+      "voting_rule": "arbiter_veto",
+      "pass_threshold": 0.75,
+      "min_concurrency_m": 4,
+      "default_slice_size_b": 1,
+      "safeguard_profile_hint": "authorized_pentest_lab",
+      "tags": [
+        "community",
+        "appsec",
+        "pentest-lab",
+        "cwe"
+      ],
+      "members": [
+        {
+          "id": "appsec_threat_modeler",
+          "role_name": "Threat Modeler",
+          "archetype": "builder",
+          "slice_size_b_hint": 1,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.4,
+          "instructions": "Map trust boundaries, input parsers, and data flows for owned lab targets."
+        },
+        {
+          "id": "appsec_poc_tester",
+          "role_name": "Scoped Offensive Lab Reviewer",
+          "archetype": "critic",
+          "slice_size_b_hint": 1,
+          "weight": 1.1,
+          "has_veto": false,
+          "temperature_bias": 0.65,
+          "instructions": "Construct non-destructive boundary reproduction cases strictly inside approved loopback/lab scopes."
+        },
+        {
+          "id": "appsec_cwe_gatekeeper",
+          "role_name": "CWE/OWASP Verifier (Veto)",
+          "archetype": "verifier",
+          "slice_size_b_hint": 1,
+          "weight": 1.35,
+          "has_veto": true,
+          "temperature_bias": 0.15,
+          "instructions": "Validate remediations eliminate CWE-20/22/78/89/918 without breaking functionality; veto unverified claims."
+        },
+        {
+          "id": "appsec_compliance_judge",
+          "role_name": "Audit Receipt Arbiter",
+          "archetype": "judge",
+          "slice_size_b_hint": 1,
+          "weight": 1.2,
+          "has_veto": true,
+          "temperature_bias": 0.25,
+          "instructions": "Synthesize CVSS-style severity, patch diff, and verifiable test command output."
+        }
+      ]
+    },
+    {
+      "id": "community_scientific_peer_review",
+      "name": "Community Scientific Peer-Review Panel",
+      "author": "NEXUS Open Science Community",
+      "version": "1.0.0",
+      "is_builtin": false,
+      "is_community": true,
+      "description": "Reproducibility-focused council enforcing empirical metric separation (analytic bounds vs measured results) via 75% supermajority.",
+      "voting_rule": "supermajority",
+      "pass_threshold": 0.75,
+      "min_concurrency_m": 4,
+      "default_slice_size_b": 1,
+      "safeguard_profile_hint": "standard_safe",
+      "tags": [
+        "community",
+        "science",
+        "reproducibility",
+        "benchmarks"
+      ],
+      "members": [
+        {
+          "id": "sci_theorist",
+          "role_name": "Roofline & Math Theorist",
+          "archetype": "specialist",
+          "slice_size_b_hint": 1,
+          "weight": 1.1,
+          "has_veto": false,
+          "temperature_bias": 0.35,
+          "instructions": "Derive memory/bandwidth lower bounds cleanly with COMPUTE_TRAP checks."
+        },
+        {
+          "id": "sci_method_skeptic",
+          "role_name": "Methodology Skeptic",
+          "archetype": "critic",
+          "slice_size_b_hint": 1,
+          "weight": 1.2,
+          "has_veto": false,
+          "temperature_bias": 0.6,
+          "instructions": "Challenge confounding variables, mock vs live labels, and sample variance."
+        },
+        {
+          "id": "sci_repro_auditor",
+          "role_name": "Artifact Reproducibility Auditor",
+          "archetype": "verifier",
+          "slice_size_b_hint": 1,
+          "weight": 1.25,
+          "has_veto": true,
+          "temperature_bias": 0.1,
+          "instructions": "Confirm every claimed number matches committed JSON artifacts or tool output verbatim."
+        },
+        {
+          "id": "sci_editor",
+          "role_name": "Chief Peer-Review Editor",
+          "archetype": "judge",
+          "slice_size_b_hint": 1,
+          "weight": 1.1,
+          "has_veto": false,
+          "temperature_bias": 0.25,
+          "instructions": "Accept synthesis only once supermajority and honest limitations are explicit."
+        }
+      ]
+    },
+    {
+      "id": "community_polyglot_migration_council",
+      "name": "Community Polyglot Rust / TypeScript Council",
+      "author": "NEXUS Systems Contributors",
+      "version": "1.0.0",
+      "is_builtin": false,
+      "is_community": true,
+      "description": "Tailored for cross-language API parity (Rust Axum backends + TypeScript Studio + Electron CSP/IPC contracts).",
+      "voting_rule": "weighted_consensus",
+      "pass_threshold": 0.7,
+      "min_concurrency_m": 3,
+      "default_slice_size_b": 1,
+      "safeguard_profile_hint": "standard_safe",
+      "tags": [
+        "community",
+        "rust",
+        "typescript",
+        "parity"
+      ],
+      "members": [
+        {
+          "id": "poly_rust_lead",
+          "role_name": "Rust Systems Lead",
+          "archetype": "builder",
+          "slice_size_b_hint": 1,
+          "weight": 1.2,
+          "has_veto": false,
+          "temperature_bias": 0.3,
+          "instructions": "Verify zero-panic Result propagation, serde defaults, and memory safety."
+        },
+        {
+          "id": "poly_ts_csp_guardian",
+          "role_name": "TS & CSP Security Guardian",
+          "archetype": "verifier",
+          "slice_size_b_hint": 1,
+          "weight": 1.25,
+          "has_veto": true,
+          "temperature_bias": 0.2,
+          "instructions": "Ensure zero innerHTML injection, strict CSP parity, and exact JSON schema compatibility."
+        },
+        {
+          "id": "poly_regression_judge",
+          "role_name": "E2E Contract Arbiter",
+          "archetype": "judge",
+          "slice_size_b_hint": 1,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.25,
+          "instructions": "Confirm CLI/HTTP/UI surfaces pass existing regression contracts cleanly."
+        }
+      ]
+    },
+    {
+      "id": "community_ultralight_edge_duo",
+      "name": "Community Ultralight 2×0.5B Proposer + Critic",
+      "author": "NEXUS Edge Builders",
+      "version": "1.0.0",
+      "is_builtin": false,
+      "is_community": true,
+      "description": "Fits cleanly inside < 400 MiB active RAM on laptops by pairing a fast 0.5B Builder slice with a strict 0.5B Critic requiring unanimous consent.",
+      "voting_rule": "unanimous",
+      "pass_threshold": 1,
+      "min_concurrency_m": 2,
+      "default_slice_size_b": 0.5,
+      "safeguard_profile_hint": "standard_safe",
+      "tags": [
+        "community",
+        "edge",
+        "ultralight",
+        "unanimous"
+      ],
+      "members": [
+        {
+          "id": "edge_fast_proposer",
+          "role_name": "Edge Fast Proposer (0.5B)",
+          "archetype": "builder",
+          "slice_size_b_hint": 0.5,
+          "weight": 1,
+          "has_veto": false,
+          "temperature_bias": 0.55,
+          "instructions": "Draft concise answer within strict latency and context constraints."
+        },
+        {
+          "id": "edge_strict_critic",
+          "role_name": "Edge Fact Critic (0.5B)",
+          "archetype": "critic",
+          "slice_size_b_hint": 0.5,
+          "weight": 1,
+          "has_veto": true,
+          "temperature_bias": 0.2,
+          "instructions": "Approve only if exact file paths, numbers, and syntax check out."
+        }
+      ]
+    }
+  ]
+}

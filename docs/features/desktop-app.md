@@ -8,12 +8,13 @@ sections and speak the same `nexus-proxy` contract.
 
 | Item | Value |
 | --- | --- |
-| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`6` tabs incl. offline `Wiki & API Docs`, Chat Quick Auto-Run Bar & Universal `4-Mode × Low–Ultra` Auto-Configurator + live `/nexus/config` tuning & `configReset`, `5` selectable themes, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
-| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. Persistent Sidebar Mode Ribbon, 5-Stage Pipeline Flow SVG, Universal `Low–Ultra` Auto-Run Bars across modes, N9/M9 Analytic Roofline Device Tuner & Context Scaling SVG, `4×4` Hardware Auto-Configurator Matrix, `6` themes + `5` accents + UI scale, full Developer Control Plane live-synced with `/nexus/config` & `/v1/nexus/runtime/config` + `reset` + Live Config Diff, Configurable Domain Safeguards, Dual-Mode Wiki/Tutorials (`12` topics / `8` tutorials) & API Playground `v2.5.0`) · `32/32` tests (`src-tauri` headless `2/2`) |
-| Port target | `desktop/rust` — Tauri 2, pure-Rust backend (`12/12` headless tests, incl. `configGet`, `configPost`, `configReset`) + React 18 / TS frontend (`5` themes, persistent Quick 4-Mode × Low–Ultra Auto-Run Strip, live proxy tuning + `/nexus/config` reset) |
-| Electron tests | `npm --prefix desktop/electron test` → **81** `node:test` cases, no display |
+| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`7` tabs incl. offline `Wiki & API Docs`, `Toolkits & Quorums` w/ Multi-Runtime MCP Registry + Custom Quorum Seat Designer, Chat Quick Auto-Run Bar & Universal `4-Mode × Low–Ultra` Auto-Configurator + live `/nexus/config` tuning & `configReset`, `5` selectable themes, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
+| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, `8` views incl. Persistent Sidebar Mode Ribbon, 5-Stage Pipeline Flow SVG, Multi-Runtime Public MCP Registry & Custom Builder + opt-in stdio JSON-RPC probe + SQLite registration, Graphical Custom & Community Quorum Topology SVG & Role Seat Designer, Universal `Low–Ultra` Auto-Run Bars across modes, N9/M9 Analytic Roofline Device Tuner & Context Scaling SVG, `4×4` Hardware Auto-Configurator Matrix, `6` themes + `5` accents + UI scale, full Developer Control Plane live-synced with `/nexus/config` & `/v1/nexus/runtime/config` + `reset` + Live Config Diff, Configurable Domain Safeguards, Dual-Mode Wiki/Tutorials (`14` topics / `10` tutorials) & API Playground `v2.6.0` [`12` families]) · `33/33` tests (`src-tauri` headless `2/2`) |
+| Port target | `desktop/rust` — Tauri 2, pure-Rust backend (`12/12` headless tests, incl. `configGet`, `configPost`, `configReset`) + React 18 / TS frontend (`5` themes, persistent Quick 4-Mode × Low–Ultra Auto-Run Strip, live proxy tuning + `/nexus/config` reset, and `Toolkits & Quorums` designer tab) |
+| Electron tests | `npm --prefix desktop/electron test` → **83** `node:test` cases, no display |
 | Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
-| Milestones | Electron shell (`81/81`) + Studio 8-tab Control Plane (`32/32`, `src-tauri` `2/2`) + `desktop/rust` headless modules (`12/12`) implemented and tested; Vite frontend bundle install, `--features native-webview` Tauri GUI build, packaged installers, & real-display GTK/macOS launch remain environment-dependent |
+| Public registry | [`registry/README.md`](../../registry/README.md) (`20` curated multi-runtime MCP toolkits + `8` built-in/community quorums generated via `node scripts/generate-registry.mjs`) |
+| Milestones | Electron shell (`83/83`) + Studio 8-tab Control Plane (`33/33`, `src-tauri` `2/2`) + `desktop/rust` headless modules (`12/12`) implemented and tested; Vite frontend bundle install, `--features native-webview` Tauri GUI build, packaged installers, & real-display GTK/macOS launch remain environment-dependent |
 
 ---
 
@@ -28,13 +29,15 @@ Captured from live headless Chromium (`1440×900`, zero console errors) connecte
 | Chat Studio, Mode Ribbon, Pipeline Flow & X-Ray | ![Chat Studio and X-Ray](../screenshots/studio_01_chat_xray.png) | Persistent Sidebar Mode Ribbon, Universal 4-Mode × `Low–Ultra` Bar (`HIGH`), live SSE turn, 5-Stage Pipeline Flow SVG & 6-section X-Ray |
 | Models & `.nexus` Converter | ![Models and Converter](../screenshots/studio_02_models_converter.png) | Universal Auto-Run strip (`ternary-hybrid · Group 64`), live `Runtime: ON`, Track 2 `.nexus` v1 converter & Ollama/HF/SSM helpers |
 | MCP Toolkit & Data Airlock | ![MCP Toolkit and Airlock](../screenshots/studio_03_mcp_airlock.png) | Airlock concept-map ingestion (`studio:sample_log`), tool sandbox & task graph |
+| Public MCP Registry (`npx`/`uvx`/`docker`/`binary`) & Builder | ![Public Multi-Runtime MCP Registry](../screenshots/studio_03b_mcp_public_toolkits.png) | Live `PATH` runtime badges, 1-click `+ Add Toolkit`, GitHub repo sync, secret-scrubbed PR generator & custom multi-runtime builder w/ stdio probe |
 | Hardware, Storage/GPU & 4×4 Matrix | ![Hardware and Benchmarks](../screenshots/studio_04_benchmarks.png) | CPU/SIMD/RAM/Storage/GPU Grid + 16-cell `4-Mode × Low–Ultra` Auto-Configurator Matrix |
 | N9 / M9 "Tune for My Device" Preflight | ![Device Tuner and Scaling](../screenshots/studio_04b_device_tuner_scaling.png) | Honest `NOT_FEASIBLE_ON_THIS_PROFILE` verdict for `600B @ 100 tok/s`, estimated swarm node count & SVG analytic roofline chart |
 | Fourth Mode `5.00T` Swarm & Heatmap | ![Fourth Mode 5.00T Swarm](../screenshots/studio_05a_fourth_mode_swarm.png) | Grown `5.00T` scale, Shared-Trunk vs Naive RAM SVG Gauge (`734.6 MiB`), 20% Cortical Heatmap & `nxcert_` receipt |
 | Configurable Safeguards (Profiles) | ![Configurable Safeguards](../screenshots/studio_05b_safeguards.png) | `authorized_pentest_lab` preset, plain-English descriptions, ON/OFF examples & scopes |
 | Safeguards Core & Audit Receipt | ![Safeguards Dry-Run Evaluation](../screenshots/studio_05c_safeguards_eval.png) | Locked Immutable Core (`configurable: false`) + live `nxguard_` policy receipt |
-| Dual-Mode Wiki & Tutorials | ![Dual-Mode Wiki and Tutorials](../screenshots/studio_06_wiki_tutorials.png) | Offline Plain-English / In-Depth toggleable concepts (`12` topics incl. N9/M9 Device Tuner & Safeguards) + `8` tutorials |
-| Developer API Docs Playground | ![Developer API Docs](../screenshots/studio_07_api_docs.png) | Filterable `v2.5.0` contract catalog executing `HTTP 200` against loopback runtime |
+| Graphical Custom & Community Quorum Designer | ![Graphical Quorum Designer SVG](../screenshots/studio_05d_quorum_designer.png) | Live SVG slice topology w/ dashed amber VETO gates, interactive role seat/weight builder, deliberation simulator & Community PR export |
+| Dual-Mode Wiki & Tutorials | ![Dual-Mode Wiki and Tutorials](../screenshots/studio_06_wiki_tutorials.png) | Offline Plain-English / In-Depth toggleable concepts (`14` topics incl. Multi-Runtime MCP & Custom Quorums) + `10` tutorials |
+| Developer API Docs Playground | ![Developer API Docs](../screenshots/studio_07_api_docs.png) | Filterable `v2.6.0` contract catalog (`12` families) executing `HTTP 200` against loopback runtime |
 | Settings, Themes & Auto-Configurator | ![Settings and Control](../screenshots/studio_08_settings_control.png) | `6` Themes, `5` Accents, UI Scale, Universal `4-Mode × Low–Ultra` Auto-Tuner & Preflight Advisor |
 | Dev Control Plane (`Midnight Slate`) & Config Diff | ![Developer Control Plane Midnight Theme](../screenshots/studio_08b_dev_control_midnight.png) | Live `proxy: live synced` / `runtime: live synced` dials, `Reset Backend Defaults`, and Live vs. Auto-Preset Config Diff |
 
@@ -47,6 +50,7 @@ Captured from live headless Chromium (`1440×900`, zero console errors) connecte
 | Chat — Persistent Quick `4-Mode × Low–Ultra` Auto-Run Bar | ![Electron Chat Quick Auto-Run](../screenshots/electron_02b_chat_quick_auto.png) |
 | Offline Dual-Mode Wiki & API Reference | ![Electron Wiki and API Docs](../screenshots/electron_03_docs.png) |
 | Settings — `Emerald Matrix`, Auto-Tuner & `/nexus/config` Reset | ![Electron Settings and Auto-Configurator](../screenshots/electron_04_settings_auto.png) |
+| Toolkits & Quorums — Multi-Runtime MCP & Custom Quorums | ![Electron Toolkits and Quorums](../screenshots/electron_05_toolkits_quorums.png) |
 
 ---
 
@@ -58,13 +62,15 @@ Captured from live headless Chromium (`1440×900`, zero console errors) connecte
 │ proxy-client.js ──fetch──▶ /health /nexus/state/summary /api/chat …        │
 │ model-registry.js ──read-only fs──▶ ~/.ollama/models, ~/models, HF cache   │
 │ catalog.js ──allow-listed https──▶ huggingface.co/api/models               │
+│ toolkits.js ──no shell──▶ registry/{mcp-toolkits,community-quorums}.json   │
 │ graph-session.js ──authoritative editor state──▶ swarm-graph.json          │
 │ ipc-guard.js  (channel + action + payload allow-lists)                     │
 ├──────────────────────────── preload (contextBridge) ───────────────────────┤
 │ window.nexus.{call,start,stop,status,logs,models,sources,search,plan,      │
-│               graphGet,graphApply,openExternal,on}                         │
+│               graphGet,graphApply,toolkitsCatalog,quorumsManage,           │
+│               openExternal,on}                                             │
 ├────────────────────────── renderer (sandboxed, no Node) ───────────────────┤
-│ Overview · Models · Swarm graph · Chat · Settings · Wiki & API Docs        │
+│ Overview · Models · Swarm graph · Chat · Settings · Wiki · Toolkits/Quorum│
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -153,19 +159,20 @@ Guarantees enforced in code and covered by tests:
 | Egress | main process only, allow-listed hosts, `redirect: 'error'`, 8 s abort |
 | Shell | `shell:false`, argument arrays only |
 
-## 6. Tests (81 total cases verified via `npm --prefix desktop/electron test`, `desktop/electron/test/`)
+## 6. Tests (83 total cases verified via `npm --prefix desktop/electron test`, `desktop/electron/test/`)
 
 | File | Cases | Covers |
 | --- | --- | --- |
 | `proxy-client.test.js` | 8 | defaults, loopback refusal, endpoints & `invokeWithHeaders` isolation, error mapping, timeout |
 | `supervisor.test.js` | 8 | backoff, spawn args, loopback `healthUrl`, readiness timeouts, ring buffer, secret scrubbing, restart-then-fail |
-| `ipc-guard.test.js` | 4 | channel/action allow-lists (incl. `configGet`, `configPost`, `configReset`), payload type and size limits |
-| `main-wiring.test.js` | 2 | window/CSP/IPC wiring against a stubbed `electron`, preload surface |
+| `ipc-guard.test.js` | 4 | channel/action allow-lists (incl. `configGet`, `configPost`, `configReset`, `toolkits:catalog`, `quorums:manage`), payload type and size limits |
+| `main-wiring.test.js` | 2 | window/CSP/IPC wiring against a stubbed `electron`, preload surface incl. toolkit/quorum IPC checks |
 | `model-registry.test.js` | 8 | classification, `-A3B`/`-A2.7B` MoE tagging, symlink skipping, missing roots, totals |
 | `catalog.test.js` | 8 | source statuses, URL building, host allow-list, `.nxm`/`nexus-gguf` classification, plans |
 | `graph.test.js` | 14 | defaults, clamping, edge rules, cycles, `unlinkNode`, validation, round-trip |
 | `graph-session.test.js` | 5 | op dispatch, error non-destructiveness, persistence, corrupt file |
-| `renderer.test.js` (+ Auto-Tuner/Themes/Docs) | 24 (81 total suite) | id/HTML/preview parity, tabs, scan, filter, search, plan, board, ops, multi-turn Chat + `#generateBtn` + `#quickAutoBar`, Overview `memories`/`failures`/`ps`/`v1/models`, offline Wiki/Tutorials/API Docs (incl. Configurable Safeguards & Auto-Tuner), Universal `4-Mode × Low–Ultra` Auto-Configurator + `configPost` + `configReset`, `5` themes, Fit Calculator, Safe Diagnostics Copy, `Ctrl+K` tab cycler |
+| `toolkits.test.js` | 2 | multi-runtime MCP validation (`npx`/`uvx`/`uv`/`npm`/`python`/`node`/`docker`/`go`/`rust`/`binary`), `CWE-78` shell-meta blocking, secret scrubbing, `raw.githubusercontent.com` SSRF guard, custom quorum CRUD/veto evaluation & Tab 07 DOM checks |
+| `renderer.test.js` (+ Auto-Tuner/Themes/Docs) | 24 (83 total suite) | id/HTML/preview parity, tabs, scan, filter, search, plan, board, ops, multi-turn Chat + `#generateBtn` + `#quickAutoBar`, Overview `memories`/`failures`/`ps`/`v1/models`, offline Wiki/Tutorials/API Docs (incl. Configurable Safeguards & Auto-Tuner), Universal `4-Mode × Low–Ultra` Auto-Configurator + `configPost` + `configReset`, `5` themes, Fit Calculator, Safe Diagnostics Copy, `Ctrl+K` tab cycler |
 
 ## 7. F-27 — Parallel Studio/Tauri desktop surface
 
@@ -174,20 +181,28 @@ integrated tree (`8` interactive views). It provides a persistent Sidebar Active
 Mode Ribbon, Chat/Vision + Context Packer X-Ray (with Per-Turn Sparkline,
 Hardware Envelope, 5-Stage NEXUS Pipeline Flow SVG, and 6-Section Budget SVG
 visualizations), Model Library/Converter (incl. `.nxm` v2 discovery), Graphical
-MCP Toolkit/Airlock/Task Graph, Hardware/Benchmarks (with Storage/Media, GPU/WGPU,
+MCP Toolkit/Airlock/Task Graph plus **Tab 03 Multi-Runtime Public MCP Registry & Custom Builder**
+(browsing curated & community `npx`, `uvx`, `uv`, `npm`, `python`, `node`, `docker`, `go`, `rust`,
+and native `binary` MCP servers from [`registry/mcp-toolkits.json`](../../registry/mcp-toolkits.json),
+reporting local `PATH` binary availability, syncing from `https://raw.githubusercontent.com` (`CWE-918`),
+generating secret-scrubbed PR manifests & Gateway JSON, registering ToolCards to SQLite, and running
+opt-in live stdio JSON-RPC `initialize` + `tools/list` probes), Hardware/Benchmarks (with Storage/Media, GPU/WGPU,
 and CPU SIMD telemetry, Context Memory Scaling SVG comparison, a 16-cell
 `4-Mode × Low–Ultra` Hardware Auto-Configurator Matrix, and N9/M9 Analytic
 Roofline "Tune for My Device" preflight), live Fourth Mode & 5.00T Swarm sweeps
-(`/v1/nexus/sweeps/step`, Shared-Trunk vs Naive RAM SVG gauge) plus Configurable Domain Safeguards
+(`/v1/nexus/sweeps/step`, Shared-Trunk vs Naive RAM SVG gauge) plus **Tab 05 Graphical Custom & Community
+Quorum Designer** (live SVG Slice Topology diagram with dashed amber VETO gates, interactive Role Seat/Weight/Arbiter-Veto
+builder, offline & `/v1/nexus/quorums/evaluate` deliberation simulator emitting `nxquorum_` receipts, and PR exporter
+paired with [`registry/community-quorums.json`](../../registry/community-quorums.json)), Configurable Domain Safeguards
 Console (`/v1/nexus/safeguards*` with `summary`/`description`/ON-OFF examples, presets incl.
 Authorized Pentest Lab Mode, scope allow-lists & locked sandbox core), Dual-Mode Wiki & Tutorials
-(`12` topics, `8` tutorials), Developer API Docs (`10` families, `v2.5.0`), and Day-One
+(`14` topics, `10` tutorials), Developer API Docs (`12` families, `v2.6.0`), and Day-One
 `Settings & Control` (Universal `Low–Ultra` Auto-Configurator across all 4 model modes,
 `6` themes + `5` accent swatches + UI Scale `90%/100%/110%`, full live Developer Control Plane
 syncing `GET/POST/reset` across `/nexus/config*`, `/v1/nexus/runtime/config*`,
 `/v1/nexus/auto-configure`, and Live Config Diff table, hardware presets, Preflight Advisor,
 Daemon Supervisor, SQLite WAL Pruner & SVG storage chart,
-Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette) through a local web server (`32/32` unit/HTTP tests).
+Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette) through a local web server (`33/33` unit/HTTP tests).
 Its `src-tauri/` crate uses an optional `native-webview` Cargo feature (`--features native-webview`)
 so headless builds pass `cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` (`2/2`)
 without WebKitGTK while real GUI packaging targets can enable the native webview feature.
@@ -250,13 +265,14 @@ HTTP streaming measurements). Detailed phases and exit criteria: [`NXLLM-ROADMAP
 
 | Verify Check | Status |
 | --- | --- |
-| Electron logic + renderer tests | ✅ 81/81 pass locally (`npm --prefix desktop/electron test`, incl. offline `Wiki & API Docs`, `#quickAutoBar` + Universal `4-Mode × Low–Ultra` Auto-Tuner + `configPost` + `configReset`, `5` themes, Overview `memories`/`failures`/`ps`/`v1/models`, Chat `#generateBtn` & `chatHistory`, `unlinkNode`, `invokeWithHeaders`, Fit Calculator `coreB`, Safe Diagnostics Copy, `Ctrl+K`) |
-| Studio Web UI + HTTP integration tests | ✅ 32/32 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Storage/GPU/CPU hardware detection, N9/M9 `/api/desktop/tune-for-device`, 16-cell `4-Mode × Low–Ultra` Matrix, `/api/desktop/auto-configure` + `/api/desktop/backend-config{,/reset}` live proxy/runtime sync, `6` themes / `5` accents / UI scale, CSRF guards, `//` SSRF collapse, sandbox env flags, daemon `/logs/clear`, `modelsDir` reset, Tab `08`, WAL Prune, X-Ray, `Ctrl+K`, API Catalog `v2.5.0`) |
+| Electron logic + renderer tests | ✅ 83/83 pass locally (`npm --prefix desktop/electron test`, incl. `Toolkits & Quorums` tab + Multi-Runtime MCP Registry & Custom Quorum CRUD/veto logic, offline `Wiki & API Docs`, `#quickAutoBar` + Universal `4-Mode × Low–Ultra` Auto-Tuner + `configPost` + `configReset`, `5` themes, Overview `memories`/`failures`/`ps`/`v1/models`, Chat `#generateBtn` & `chatHistory`, `unlinkNode`, `invokeWithHeaders`, Fit Calculator `coreB`, Safe Diagnostics Copy, `Ctrl+K`) |
+| Studio Web UI + HTTP integration tests | ✅ 33/33 pass locally (`npm --prefix packages/nexus-desktop test`, incl. Multi-Runtime MCP Public Catalog, `CWE-78` shell-meta blocking, secret-scrubbed public `mcp-toolkits.json` generator, live stdio JSON-RPC `initialize`+`tools/list` probe, `raw.githubusercontent.com` SSRF guard, Custom & Community Quorum CRUD + VETO evaluation + built-in protection, Storage/GPU/CPU hardware detection, N9/M9 `/api/desktop/tune-for-device`, 16-cell `4-Mode × Low–Ultra` Matrix, `/api/desktop/auto-configure` + `/api/desktop/backend-config{,/reset}` live proxy/runtime sync, `6` themes / `5` accents / UI scale, CSRF guards, `//` SSRF collapse, sandbox env flags, daemon `/logs/clear`, `modelsDir` reset, Tab `08`, WAL Prune, X-Ray, `Ctrl+K`, API Catalog `v2.6.0`) |
 | Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with synced mock bridge |
-| `src-tauri` & `desktop/rust` headless crates | ✅ `12/12` `desktop/rust` unit tests (`models`, `catalog`, `graph`, `proxy_client` incl. `configPost`/`configReset`, `lib`) + `2/2` `src-tauri` headless tests pass locally without GTK (`desktop/rust/frontend` TS/React UI written w/ `5` themes, persistent Quick Auto-Run Strip & `/nexus/config` reset; esbuild bundle verified; `--features native-webview` requires `webkit2gtk-4.1`) |
+| `src-tauri` & `desktop/rust` headless crates | ✅ `12/12` `desktop/rust` unit tests (`models`, `catalog`, `graph`, `proxy_client` incl. `configPost`/`configReset`, `lib`) + `2/2` `src-tauri` headless tests pass locally without GTK (`desktop/rust/frontend` TS/React UI written w/ `5` themes, persistent Quick Auto-Run Strip, `/nexus/config` reset, and `Toolkits & Quorums` tab; esbuild bundle verified; `--features native-webview` requires `webkit2gtk-4.1`) |
+| Third-party MCP runtimes & community quorum PRs | ⚠️ Running third-party toolkits live requires their CLI runtimes (`npx`, `uvx`, `docker`, or native binaries) on `PATH`; missing executables render sample tool schemas safely instead of probing/spawning. Future cryptographic signing & reputation checks for community-contributed quorums remain planned roadmap items. |
 | Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
-| Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co |
+| Live catalogue search | ⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co or raw.githubusercontent.com |
 
 
 ## How it works
@@ -280,13 +296,15 @@ start the shell. For headless logic tests run `npm --prefix desktop/electron tes
 ## Dependencies
 
 The Electron shell uses Node.js, Electron and a local `nexus-proxy` binary; the
-optional catalog requires network access to its allow-listed service.
+optional catalog requires network access to its allow-listed service. Executing
+custom or public registry MCP toolkits live requires the matching runtime CLI on `PATH` (`npx`, `uvx`, `uv`, `npm`, `python3`, `node`, `docker`, `go`, `cargo`, or native executable).
 
 ## Limitations
 
 Packaging, GTK/macOS real-window verification, full Vite bundle install for
-`desktop/rust/frontend`, and automated multi-round empirical live-model calibration
-for N9/M9 remain separate from headless verification and analytic roofline preflight.
+`desktop/rust/frontend`, automated multi-round empirical live-model calibration
+for N9/M9, and decentralized cryptographic signing/reputation scoring for community-contributed
+quorum/toolkit PRs remain separate from headless verification and analytic roofline preflight.
 
 ## Troubleshooting
 

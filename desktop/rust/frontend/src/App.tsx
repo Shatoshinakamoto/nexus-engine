@@ -14,7 +14,7 @@ import {
   type SwarmGraphSnapshot,
 } from './api';
 
-type Tab = 'overview' | 'models' | 'graph' | 'chat' | 'fit' | 'docs';
+type Tab = 'overview' | 'models' | 'graph' | 'chat' | 'fit' | 'toolkits' | 'docs';
 type NodeType = 'source' | 'router' | 'cluster' | 'convert' | 'runtime' | 'sink';
 type WikiMode = 'simplified' | 'depth';
 type ThemeMode = 'dark' | 'midnight' | 'emerald' | 'contrast' | 'light';
@@ -98,6 +98,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'graph', label: 'Swarm graph' },
   { id: 'chat', label: 'Chat & Tools' },
   { id: 'fit', label: 'Fit & Settings' },
+  { id: 'toolkits', label: 'Toolkits & Quorums' },
   { id: 'docs', label: 'Wiki & API Docs' },
 ];
 
@@ -229,6 +230,24 @@ export default function App() {
   const [wikiTopicId, setWikiTopicId] = useState(WIKI_TOPICS[0].id);
   const [wikiMode, setWikiMode] = useState<WikiMode>('simplified');
   const [apiFamily, setApiFamily] = useState('all');
+
+  // Toolkits & Custom Quorums Designer
+  const [tkId, setTkId] = useState('mcp-filesystem');
+  const [tkName, setTkName] = useState('Filesystem Server');
+  const [tkRuntime, setTkRuntime] = useState<'npx' | 'uvx' | 'uv' | 'npm' | 'python' | 'node' | 'docker' | 'go' | 'rust' | 'binary'>('npx');
+  const [tkCmd, setTkCmd] = useState('npx');
+  const [tkArgs, setTkArgs] = useState('-y @modelcontextprotocol/server-filesystem .');
+  const [tkList, setTkList] = useState<Array<{ id: string; name: string; runtime: string; command: string; args: string[] }>>([]);
+  const [qId, setQId] = useState('security_red_team_council');
+  const [qName, setQName] = useState('Security Red-Team Council');
+  const [qRule, setQRule] = useState('arbiter_veto');
+  const [qThreshold, setQThreshold] = useState(0.75);
+  const [qSeats, setQSeats] = useState<Array<{ id: string; role_name: string; archetype: string; weight: number; has_veto: boolean }>>([
+    { id: 'red', role_name: 'Red Adversary', archetype: 'adversarial', weight: 1.0, has_veto: false },
+    { id: 'blue', role_name: 'Hardening Coder', archetype: 'coder', weight: 1.2, has_veto: false },
+    { id: 'arbiter', role_name: 'CISO Gate', archetype: 'verifier', weight: 1.5, has_veto: true },
+  ]);
+  const [quorumOut, setQuorumOut] = useState('Configure or fork seats above to export Community Quorum JSON or generate MCP Gateway config.');
 
   const [error, setError] = useState<string | null>(null);
 
@@ -924,6 +943,167 @@ export default function App() {
               </div>
               <pre className="out">{JSON.stringify(fitReport, null, 2)}</pre>
               <pre className="out">{diagOut}</pre>
+            </section>
+          </div>
+        )}
+
+        {tab === 'toolkits' && (
+          <div className="grid2">
+            <section className="card">
+              <h2>Multi-Runtime MCP Toolkit Builder</h2>
+              <div className="row wrap">
+                <label>
+                  ID <input type="text" value={tkId} onChange={(e) => setTkId(e.target.value)} />
+                </label>
+                <label>
+                  Name <input type="text" value={tkName} onChange={(e) => setTkName(e.target.value)} />
+                </label>
+                <label>
+                  Runtime
+                  <select
+                    value={tkRuntime}
+                    onChange={(e) => {
+                      const rt = e.target.value as typeof tkRuntime;
+                      setTkRuntime(rt);
+                      const defCmd: Record<string, string> = { npx: 'npx', uvx: 'uvx', uv: 'uv', npm: 'npm', python: 'python3', node: 'node', docker: 'docker', go: 'go', rust: 'cargo', binary: tkId };
+                      setTkCmd(defCmd[rt] ?? tkId);
+                    }}
+                  >
+                    <option value="npx">npx</option>
+                    <option value="uvx">uvx</option>
+                    <option value="uv">uv</option>
+                    <option value="npm">npm</option>
+                    <option value="python">python</option>
+                    <option value="node">node</option>
+                    <option value="docker">docker</option>
+                    <option value="go">go</option>
+                    <option value="rust">rust</option>
+                    <option value="binary">binary</option>
+                  </select>
+                </label>
+                <label>
+                  Cmd <input type="text" value={tkCmd} onChange={(e) => setTkCmd(e.target.value)} />
+                </label>
+                <label className="grow">
+                  Args <input type="text" value={tkArgs} onChange={(e) => setTkArgs(e.target.value)} />
+                </label>
+              </div>
+              <div className="row" style={{ marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={() => {
+                    if (/[;|&`$\r\n\0<>]/.test(tkCmd) || /[;|&`$\r\n\0<>]/.test(tkArgs)) {
+                      setQuorumOut('Security rejection (CWE-78): shell metacharacters are forbidden in MCP commands/args.');
+                      return;
+                    }
+                    const next = { id: tkId.trim(), name: tkName.trim(), runtime: tkRuntime, command: tkCmd.trim(), args: tkArgs.trim().split(/\s+/).filter(Boolean) };
+                    const updated = [...tkList.filter((t) => t.id !== next.id), next];
+                    setTkList(updated);
+                    setQuorumOut(JSON.stringify({ NEXUS_MCP_SERVERS: updated.map((t) => ({ name: t.id, options: { type: 'stdio', command: t.command, args: t.args } })) }, null, 2));
+                  }}
+                >
+                  + Add &amp; Export Gateway JSON
+                </button>
+              </div>
+              <ul className="list">
+                {tkList.map((tk) => (
+                  <li key={tk.id} className="row-item">
+                    <div className="row-main">
+                      <span className="badge teal">{tk.runtime}</span> <span className="mono">{tk.id}</span>
+                    </div>
+                    <div className="meta mono">$ {tk.command} {tk.args.join(' ')}</div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="card">
+              <h2>Custom &amp; Community Quorum Designer</h2>
+              <div className="row wrap">
+                <label>
+                  Slug <input type="text" value={qId} onChange={(e) => setQId(e.target.value)} />
+                </label>
+                <label>
+                  Name <input type="text" value={qName} onChange={(e) => setQName(e.target.value)} />
+                </label>
+                <label>
+                  Rule
+                  <select value={qRule} onChange={(e) => setQRule(e.target.value)}>
+                    <option value="arbiter_veto">arbiter_veto</option>
+                    <option value="weighted_consensus">weighted_consensus</option>
+                    <option value="supermajority">supermajority</option>
+                    <option value="majority">majority</option>
+                    <option value="unanimous">unanimous</option>
+                    <option value="parallel_sweep">parallel_sweep</option>
+                  </select>
+                </label>
+                <label>
+                  Threshold <input type="number" step="0.05" min="0.1" max="1" value={qThreshold} onChange={(e) => setQThreshold(Number(e.target.value))} />
+                </label>
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => setQSeats([...qSeats, { id: `seat_${qSeats.length + 1}`, role_name: `Specialist ${qSeats.length + 1}`, archetype: 'specialist', weight: 1.0, has_veto: false }])}
+                >
+                  + Add Role Seat
+                </button>
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={() => setQuorumOut(JSON.stringify({ id: qId, name: qName, is_builtin: false, is_community: true, voting_rule: qRule, pass_threshold: qThreshold, members: qSeats }, null, 2))}
+                >
+                  Generate Community Quorum PR JSON
+                </button>
+              </div>
+              <ul className="list">
+                {qSeats.map((s, idx) => (
+                  <li key={s.id} className="row-item">
+                    <div className="row wrap">
+                      <span className="badge teal">{s.has_veto ? 'VETO' : s.archetype}</span>
+                      <input
+                        type="text"
+                        value={s.role_name}
+                        onChange={(e) => {
+                          const next = [...qSeats];
+                          next[idx] = { ...next[idx], role_name: e.target.value };
+                          setQSeats(next);
+                        }}
+                      />
+                      <label>
+                        Weight{' '}
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0.1"
+                          max="10"
+                          value={s.weight}
+                          onChange={(e) => {
+                            const next = [...qSeats];
+                            next[idx] = { ...next[idx], weight: Number(e.target.value) || 1.0 };
+                            setQSeats(next);
+                          }}
+                        />
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={s.has_veto}
+                          onChange={(e) => {
+                            const next = [...qSeats];
+                            next[idx] = { ...next[idx], has_veto: e.target.checked };
+                            setQSeats(next);
+                          }}
+                        />{' '}
+                        Arbiter Veto
+                      </label>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <pre className="out">{quorumOut}</pre>
             </section>
           </div>
         )}

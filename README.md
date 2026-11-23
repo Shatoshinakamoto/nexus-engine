@@ -17,7 +17,7 @@ NEXUS Engine is a dual-track system for tool-using LLMs:
 
 Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 
-**Status:** `v0.1.0` pre-release candidate — **M1–M7 DONE** (`220` Cargo workspace tests + `4` WGPU hardware ignored, `234/234` E2E across Tiers 1–4, `97` Tier 5 adversarial checks, `11/11` live Rust↔Gateway integration, `140` Node workspace tests, `80` Electron tests, `16,860/16,860` Fourth Mode capabilities); **M8 core UI & headless tests DONE** (native Tauri WebKitGTK packaging, Docker daemon smoke, `cargo-audit`, and `N9/M9` hardware benchmarks remain environment-gated release steps).
+**Status:** `v0.1.0` pre-release candidate — **M1–M7 DONE** (`228` Cargo workspace tests + `4` WGPU hardware ignored, `234/234` E2E across Tiers 1–4, `97/97` Tier 5 adversarial checks, `11/11` live Rust↔Gateway integration, `144` Node workspace tests, `83` Electron tests, `16,860/16,860` Fourth Mode capabilities); **M8 core UI, Multi-Runtime MCP Registry (`20` toolkits) & Custom Quorums (`8` presets) + headless tests DONE** (native Tauri WebKitGTK packaging, Docker daemon smoke, `cargo-audit`, community quorum signing/reputation, and `N9/M9` hardware benchmarks remain environment-gated/future steps).
 
 ---
 
@@ -84,8 +84,8 @@ and NexusEngineLLM Studio on `http://127.0.0.1:11438`. Proxy routes include:
 - **MCP Gateway & Rust bridge (`docs/MCP-GATEWAY.md`)**: Loopback Node Gateway service (`packages/mcp-gateway`) with startup ToolCard sync, operator-owned risk policy (`NEXUS_MCP_TOOL_POLICIES`), fail-closed `NEXUS_ALLOW_WRITE_TOOLS` / `NEXUS_ALLOW_DESTRUCTIVE_TOOLS`, and local `#/` JSON Schema validation compiled and verified end-to-end (`11/11` `run_gateway_proxy_integration.mjs`, `96/96` Tier 5 Gateway tests).
 - **Fourth Mode & Safeguards (`nexus-runtime :11436`)**: Native `.nexus` v1 / `.nxm` v2 runtime featuring elastic `M x #B` execution, live model growth past `600B`, distributed `5.00T` swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, and **Configurable Domain Safeguards** (`/v1/nexus/safeguards*` with 12 toggleable contexts, plain-English summaries, `Authorized Pentest Lab` / `Strict Airgap` presets, `nxguard_<sha256>` receipts, and an immutable sandbox core).
 - **Desktop Surfaces ([live screenshots](docs/features/desktop-app.md#screenshots))**:
-  - `packages/nexus-desktop` — Loopback **NexusEngineLLM Studio** (`:11438`, 8 interactive views incl. Fourth Mode `5.00T` + Safeguards Console, Dual-Mode Wiki & Tutorials, Developer API Docs, and Daemon/SQLite Settings; `30/30` tests + `src-tauri` `2/2`).
-  - `desktop/electron` — Sandboxed **Command Center** (`6` tabs incl. offline Dual-Mode `Wiki & API Docs`, `$M \times \#B$` Fit Calculator, and Swarm Topology Editor; `80/80` tests) plus `desktop/rust` pure-Rust Tauri backend (`12/12` headless tests).
+  - `packages/nexus-desktop` — Loopback **NexusEngineLLM Studio** (`:11438`, `8` interactive views incl. Tab 03 Multi-Runtime Public MCP Registry & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **Graphical Custom & Community Quorum Designer** SVG + Role Seat Editor, Fourth Mode `5.00T` + Safeguards Console, Dual-Mode Wiki & Tutorials, Developer API Docs `v2.6.0`, and Daemon/SQLite Settings; `33/33` tests + `src-tauri` `2/2`).
+  - `desktop/electron` — Sandboxed **Command Center** (`7` tabs incl. `Toolkits & Quorums`, offline Dual-Mode `Wiki & API Docs`, `$M \times \#B$` Fit Calculator, and Swarm Topology Editor; `83/83` tests) plus `desktop/rust` pure-Rust Tauri backend (`12/12` headless tests) and public [`registry/README.md`](registry/README.md) (`20` MCP toolkits + `8` quorums).
 
 Point any Ollama or OpenAI-compatible client at `http://127.0.0.1:11435`. See
 [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) and
@@ -187,6 +187,7 @@ its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
 | [docs/track2/README.md](docs/track2/README.md) | Track 2 pipeline overview |
 | [docs/track2/fourth-mode-safeguards-architecture.md](docs/track2/fourth-mode-safeguards-architecture.md) | Configurable Domain Safeguards & Fourth Mode control plane |
 | [docs/features/desktop-app.md](docs/features/desktop-app.md) | Desktop Studio (`nexus-desktop`) & Electron/Rust Command Center |
+| [registry/README.md](registry/README.md) | Public Multi-Runtime MCP Toolkit & Community Quorum Registry (PR-ready directory) |
 | [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Per-component deep dives |
 | [docs/commands/](docs/commands/) | Binary and CLI reference |
@@ -204,9 +205,9 @@ its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
 | M3 | IR Inspector + Ternary Kernels + Weight Compiler | ✅ DONE |
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
 | M5 | 234-test E2E suite (`234/234`) + Tier 5 adversarial (`97/97`) + validation | ✅ DONE (Docker/cargo-audit open at release tag) |
-| M6 | Native compiler (`nexus-ollama`), `.nexus`/`.nxm`, `nexus-runtime`, Fourth Mode & Safeguards (`16,860/16,860`) | ✅ DONE (Code & Fixture Verified) |
+| M6 | Native compiler (`nexus-ollama`), `.nexus`/`.nxm`, `nexus-runtime`, Fourth Mode, Safeguards & Custom Quorums (`16,860/16,860`) | ✅ DONE (Code & Fixture Verified) |
 | M7 | Live middleware parity, vision Airlock, SQLite efficiency & MCP bridge (`11/11`) | ✅ DONE |
-| M8 | Desktop Studio (`30/30` + `2/2` Tauri), Electron (`80/80`), Rust backend (`12/12`), benchmarks & docs | 🔄 IN PROGRESS (Core UI & headless tests DONE; native WebKitGTK/Vite packaging open) |
+| M8 | Desktop Studio (`33/33` + `2/2` Tauri), Electron (`83/83`), Rust backend (`12/12`), public `registry/` (`20` toolkits, `8` quorums), benchmarks & docs | 🔄 IN PROGRESS (Core UI & headless tests DONE; native WebKitGTK/Vite packaging open) |
 | M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |
 | M10 | Persistent large-model feasibility research loop | ⏳ PLANNED (N10) |
 

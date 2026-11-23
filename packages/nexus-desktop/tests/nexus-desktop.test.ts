@@ -40,6 +40,7 @@ import {
   validateLoopbackHost,
   validateLoopbackUrl,
 } from '../src/server.js';
+import { syncRegistryFromGitHubRaw } from '../src/mcp-toolkits.js';
 import { parseCliArgs } from '../src/index.js';
 
 /** Issues a raw `node:http` request without normalizing `..` segments in `rawPath`. */
@@ -362,6 +363,12 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     assert.match(html, /panel-benchmarks/);
     assert.match(html, /id="bench-deadline"/);
     assert.match(html, /id="bench-catalog-check"/);
+    assert.match(html, /id="mcp-public-registry-card"/);
+    assert.match(html, /id="mcp-custom-builder-card"/);
+    assert.match(html, /id="mcp-toolkit-add-form"/);
+    assert.match(html, /id="fm-quorum-studio-card"/);
+    assert.match(html, /id="qstudio-topology-svg-wrap"/);
+    assert.match(html, /id="qstudio-members-builder"/);
 
     const cssRes = await fetch(`${desktop.url}/styles.css`);
     assert.equal(cssRes.status, 200);
@@ -370,6 +377,8 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     const jsRes = await fetch(`${desktop.url}/app.js`);
     assert.equal(jsRes.status, 200);
     assert.match(jsRes.headers.get('content-type') ?? '', /application\/javascript/);
+    const jsSource = await jsRes.text();
+    assert.equal(/\.innerHTML\s*=/.test(jsSource), false, 'app.js must strictly avoid innerHTML (CWE-79)');
   });
 
   it('blocks raw and percent-encoded path traversal requests (CWE-22)', async () => {
@@ -1065,7 +1074,7 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
         version: string;
         endpoints: Array<{ id: string; path: string }>;
       };
-      assert.equal(cat.version, '2.5.0');
+      assert.equal(cat.version, '2.6.0');
       assert.equal(new Set(cat.endpoints.map((e) => e.id)).size, cat.endpoints.length);
       const paths = new Set(cat.endpoints.map((e) => e.path));
       assert.ok(paths.has('/nexus/state/details'));
@@ -1552,6 +1561,283 @@ describe('NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, 
     }
   });
 });
+
+describe('Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums', () => {
+  it('supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation', async () => {
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-toolkits-quorums-'));
+    const dataDir = path.join(isolatedDir, 'data');
+    const modelsDir = path.join(isolatedDir, 'models');
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.mkdirSync(modelsDir, { recursive: true });
+
+    // Write a tiny newline-delimited JSON-RPC stdio MCP server fixture using Node.js.
+    const fixtureScript = path.join(isolatedDir, 'mock-mcp-stdio.mjs');
+    fs.writeFileSync(
+      fixtureScript,
+      `import readline from 'node:readline';
+const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+rl.on('line', (line) => {
+  const trimmed = line.trim();
+  if (!trimmed) return;
+  let req;
+  try { req = JSON.parse(trimmed); } catch { return; }
+  if (req.id === 1 && req.method === 'initialize') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-03-26', capabilities: { tools: {} } } }) + '\\n');
+  } else if (req.id === 2 && req.method === 'tools/list') {
+    process.stdout.write(JSON.stringify({
+      jsonrpc: '2.0',
+      id: 2,
+      result: {
+        tools: [
+          { name: 'fixture_inspect_repo', description: 'Inspect local repository safely' },
+          { name: 'fixture_search_symbols', description: 'Search AST symbols' }
+        ]
+      }
+    }) + '\\n');
+  }
+});
+`,
+      'utf8'
+    );
+
+    const mockProxy = await startMockBackend((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, status: 'ok' }));
+    });
+    const mockRuntime = await startMockBackend((_req, res) => {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'offline-test' }));
+    });
+    const mockOllama = await startMockBackend((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ models: [] }));
+    });
+
+    const srv = await startDesktopServer({
+      host: '127.0.0.1',
+      port: 0,
+      proxyUrl: mockProxy.url,
+      runtimeUrl: mockRuntime.url,
+      ollamaUrl: mockOllama.url,
+      modelsDir,
+      dataDir,
+    });
+
+    try {
+      // 1. Public catalog loads 20+ popular MCP toolkits across runtimes (npx, uvx, npm, python, docker, binary).
+      const pubRes = await fetch(`${srv.url}/api/desktop/mcp/public-catalog`);
+      assert.equal(pubRes.status, 200);
+      const pubBody = (await pubRes.json()) as {
+        ok: boolean;
+        count: number;
+        runtimeSummary: Record<string, boolean>;
+        toolkits: Array<{ id: string; runtime: string }>;
+      };
+      assert.equal(pubBody.ok, true);
+      assert.ok(pubBody.count >= 20, `expected >= 20 public toolkits, got ${pubBody.count}`);
+      assert.equal(typeof pubBody.runtimeSummary['node'], 'boolean');
+      assert.equal(typeof pubBody.runtimeSummary['docker'], 'boolean');
+      assert.ok(pubBody.toolkits.some((t) => t.runtime === 'npx'));
+      assert.ok(pubBody.toolkits.some((t) => t.runtime === 'uvx'));
+      assert.ok(pubBody.toolkits.some((t) => t.runtime === 'docker'));
+      assert.ok(pubBody.toolkits.some((t) => t.runtime === 'binary'));
+
+      // 2. Shell metacharacters must be rejected (`CWE-78`).
+      const evilRes = await fetch(`${srv.url}/api/desktop/mcp/toolkits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'evil-toolkit',
+          name: 'Evil Toolkit',
+          runtime: 'npx',
+          command: 'npx; rm -rf /',
+          args: ['-y', '@acme/mcp'],
+          default_side_effect_level: 'readonly',
+        }),
+      });
+      assert.equal(evilRes.status, 400);
+
+      // 3. Add a custom Node stdio toolkit carrying a secret env value & verify public registry export strips env values.
+      const secretVal = 'ghp_SecretToken9999999999';
+      const addRes = await fetch(`${srv.url}/api/desktop/mcp/toolkits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'fixture-node-mcp',
+          name: 'Fixture Node MCP Server',
+          runtime: 'node',
+          command: process.execPath,
+          args: [fixtureScript],
+          env: { API_TOKEN: secretVal },
+          default_side_effect_level: 'readonly',
+          description: 'Fixture MCP server over stdio JSON-RPC',
+        }),
+      });
+      assert.equal(addRes.status, 200);
+      const addBody = (await addRes.json()) as {
+        ok: boolean;
+        count: number;
+        toolkit: { id: string; runtime: string };
+        gatewayExport: {
+          NEXUS_MCP_SERVERS: Array<{ name: string }>;
+          mcpServers: Record<string, { env?: Record<string, string> }>;
+        };
+      };
+      assert.equal(addBody.ok, true);
+      assert.equal(addBody.toolkit.id, 'fixture-node-mcp');
+      assert.equal(addBody.gatewayExport.NEXUS_MCP_SERVERS[0]?.name, 'fixture-node-mcp');
+      assert.equal(addBody.gatewayExport.mcpServers['fixture-node-mcp']?.env?.['API_TOKEN'], '<SET_API_TOKEN_IN_ENV>');
+
+      const listRes = await fetch(`${srv.url}/api/desktop/mcp/toolkits`);
+      assert.equal(listRes.status, 200);
+      const listBody = (await listRes.json()) as { ok: boolean; count: number; toolkits: Array<{ id: string }> };
+      assert.equal(listBody.ok, true);
+      assert.equal(listBody.count, 1);
+      assert.equal(listBody.toolkits[0]?.id, 'fixture-node-mcp');
+
+      // Generate public registry JSON & ensure secret env values are completely scrubbed.
+      const genRes = await fetch(`${srv.url}/api/desktop/mcp/public-catalog/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      assert.equal(genRes.status, 200);
+      const genBody = (await genRes.json()) as { ok: boolean; customCount: number; jsonText: string };
+      assert.equal(genBody.ok, true);
+      assert.equal(genBody.customCount, 1);
+      assert.equal(genBody.jsonText.includes(secretVal), false);
+      assert.equal(genBody.jsonText.includes('fixture-node-mcp'), true);
+
+      // 4. Probe the live stdio MCP fixture server (initialize + tools/list).
+      const probeRes = await fetch(`${srv.url}/api/desktop/mcp/toolkits/probe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: 'fixture-node-mcp' }),
+      });
+      assert.equal(probeRes.status, 200);
+      const probeBody = (await probeRes.json()) as {
+        ok: boolean;
+        probe: { ok: boolean; protocol_version?: string; discovered_tools: Array<{ name: string }> };
+      };
+      assert.equal(probeBody.ok, true);
+      assert.equal(probeBody.probe.ok, true);
+      assert.equal(probeBody.probe.protocol_version, '2025-03-26');
+      assert.ok(probeBody.probe.discovered_tools.some((t) => t.name === 'fixture_inspect_repo'));
+
+      // 5. Delete custom toolkit cleanly.
+      const delRes = await fetch(`${srv.url}/api/desktop/mcp/toolkits?id=fixture-node-mcp`, {
+        method: 'DELETE',
+      });
+      assert.equal(delRes.status, 200);
+      const delBody = (await delRes.json()) as { ok: boolean; deleted: string; count: number };
+      assert.equal(delBody.deleted, 'fixture-node-mcp');
+      assert.equal(delBody.count, 0);
+
+      // 6. SSRF guard on GitHub raw sync rejects malformed repo/branch attempts (`CWE-918`).
+      await assert.rejects(
+        () => syncRegistryFromGitHubRaw('mcp-toolkits', dataDir, 'http://169.254.169.254/latest', 'main'),
+        /invalid GitHub repository slug/i
+      );
+      await assert.rejects(
+        () => syncRegistryFromGitHubRaw('mcp-toolkits', dataDir, 'Shatoshinakamoto/nexus-engine', 'main/../../etc/passwd'),
+        /invalid GitHub branch/i
+      );
+
+      // 7. Custom & Community Quorums CRUD + offline deliberation + built-in protection.
+      const qListRes = await fetch(`${srv.url}/api/desktop/quorums`);
+      assert.equal(qListRes.status, 200);
+      const qListBody = (await qListRes.json()) as {
+        ok: boolean;
+        count: number;
+        quorums: Array<{ id: string; is_builtin: boolean }>;
+      };
+      assert.equal(qListBody.ok, true);
+      assert.ok(qListBody.count >= 8);
+      assert.ok(qListBody.quorums.some((q) => q.id === 'red_blue_verifier_judge' && q.is_builtin));
+
+      const createQRes = await fetch(`${srv.url}/api/desktop/quorums`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'studio_sec_council',
+          name: 'Studio Security Council',
+          author: 'test-operator',
+          version: '1.0.0',
+          description: '3-seat security review council with arbiter veto',
+          voting_rule: 'arbiter_veto',
+          pass_threshold: 0.72,
+          min_concurrency_m: 3,
+          default_slice_size_b: 7.0,
+          tags: ['security', 'custom'],
+          members: [
+            { id: 'm1', role_name: 'Red Prober', archetype: 'adversarial', slice_size_b_hint: 7, weight: 1.0, has_veto: false, temperature_bias: 0.25, instructions: 'Audit input sanitization' },
+            { id: 'm2', role_name: 'Patch Builder', archetype: 'architect', slice_size_b_hint: 7, weight: 1.2, has_veto: false, temperature_bias: 0.15, instructions: 'Design minimal fix' },
+            { id: 'm3', role_name: 'CISO Gate', archetype: 'verifier', slice_size_b_hint: 7, weight: 1.5, has_veto: true, temperature_bias: 0.05, instructions: 'Veto unsafe fixes' },
+          ],
+        }),
+      });
+      assert.equal(createQRes.status, 200);
+      const createQBody = (await createQRes.json()) as { ok: boolean; quorum: { id: string; members: unknown[] } };
+      assert.equal(createQBody.ok, true);
+      assert.equal(createQBody.quorum.id, 'studio_sec_council');
+      assert.equal(createQBody.quorum.members.length, 3);
+
+      // Evaluate with veto member low score -> rejected by veto.
+      const vetoFailRes = await fetch(`${srv.url}/api/desktop/quorums/evaluate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quorum_id: 'studio_sec_council',
+          prompt: 'Verify gateway sanitizer rule',
+          candidate_scores: { m1: 0.92, m2: 0.91, m3: 0.35 },
+        }),
+      });
+      assert.equal(vetoFailRes.status, 200);
+      const vetoFailBody = (await vetoFailRes.json()) as {
+        ok: boolean;
+        report: { approved: boolean; veto_triggered_by: string | null; receipt_id: string };
+      };
+      assert.equal(vetoFailBody.ok, true);
+      assert.equal(vetoFailBody.report.approved, false);
+      assert.equal(vetoFailBody.report.veto_triggered_by, 'm3');
+      assert.match(vetoFailBody.report.receipt_id, /^nxquorum_/);
+
+      // Evaluate with high scores -> passed.
+      const vetoPassRes = await fetch(`${srv.url}/api/desktop/quorums/evaluate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quorum_id: 'studio_sec_council',
+          prompt: 'Verify gateway sanitizer rule',
+          candidate_scores: { m1: 0.85, m2: 0.9, m3: 0.88 },
+        }),
+      });
+      assert.equal(vetoPassRes.status, 200);
+      const vetoPassBody = (await vetoPassRes.json()) as { ok: boolean; report: { approved: boolean; veto_triggered_by: string | null } };
+      assert.equal(vetoPassBody.report.approved, true);
+      assert.equal(vetoPassBody.report.veto_triggered_by, null);
+
+      // Refuse deleting built-in core quorum.
+      const delBuiltinRes = await fetch(`${srv.url}/api/desktop/quorums?id=red_blue_verifier_judge`, {
+        method: 'DELETE',
+      });
+      assert.equal(delBuiltinRes.status, 400);
+
+      // Delete custom quorum cleanly.
+      const delCustomQRes = await fetch(`${srv.url}/api/desktop/quorums?id=studio_sec_council`, {
+        method: 'DELETE',
+      });
+      assert.equal(delCustomQRes.status, 200);
+      const delCustomQBody = (await delCustomQRes.json()) as { ok: boolean; deleted: string };
+      assert.equal(delCustomQBody.deleted, 'studio_sec_council');
+    } finally {
+      await srv.close();
+      await Promise.all([mockProxy.close(), mockRuntime.close(), mockOllama.close()]);
+      fs.rmSync(isolatedDir, { recursive: true, force: true });
+    }
+  });
+});
+
 
 
 

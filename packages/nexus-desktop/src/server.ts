@@ -39,6 +39,24 @@ import {
   evaluateDeviceTune,
 } from './hardware.js';
 import { getDeveloperApiCatalog, getStudioWikiData } from './knowledge.js';
+import {
+  buildGatewayExport,
+  buildPublicRegistryDocument,
+  checkLocalBinaryReady,
+  evaluateQuorumOffline,
+  loadLocalCustomQuorums,
+  loadPublicQuorumsCatalog,
+  loadPublicToolkitsCatalog,
+  loadUserToolkits,
+  probeStdioMcpToolkit,
+  saveLocalCustomQuorums,
+  saveUserToolkits,
+  syncRegistryFromGitHubRaw,
+  validateQuorumInput,
+  validateToolkitInput,
+  type CustomQuorumDefinition,
+  type McpToolkitEntry,
+} from './mcp-toolkits.js';
 import type {
   AccentColor,
   AutoConfiguredModeProfile,
@@ -1702,8 +1720,11 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
     if (typeof parsed['fourthModeCoreTrunkB'] === 'number' && Number.isFinite(parsed['fourthModeCoreTrunkB']) && parsed['fourthModeCoreTrunkB'] > 0 && parsed['fourthModeCoreTrunkB'] <= 20) {
       settings.fourthModeCoreTrunkB = Number(parsed['fourthModeCoreTrunkB']);
     }
-    if (typeof parsed['fourthModeQuorumMode'] === 'string' && ALLOWED_QUORUMS.has(parsed['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'])) {
-      settings.fourthModeQuorumMode = parsed['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'];
+    if (
+      typeof parsed['fourthModeQuorumMode'] === 'string' &&
+      (ALLOWED_QUORUMS.has(parsed['fourthModeQuorumMode']) || /^[a-z0-9][a-z0-9_-]{1,63}$/.test(parsed['fourthModeQuorumMode']))
+    ) {
+      settings.fourthModeQuorumMode = parsed['fourthModeQuorumMode'];
     }
     if (typeof parsed['fourthModeSweepPolicy'] === 'string' && ALLOWED_SWEEPS.has(parsed['fourthModeSweepPolicy'] as DesktopSettings['fourthModeSweepPolicy'])) {
       settings.fourthModeSweepPolicy = parsed['fourthModeSweepPolicy'] as DesktopSettings['fourthModeSweepPolicy'];
@@ -2009,10 +2030,11 @@ function applySettingsPatch(
     nextSettings.fourthModeCoreTrunkB = Number(val);
   }
   if (typeof body['fourthModeQuorumMode'] === 'string') {
-    if (!ALLOWED_QUORUMS.has(body['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'])) {
+    const qSlug = body['fourthModeQuorumMode'].trim();
+    if (!ALLOWED_QUORUMS.has(qSlug) && !/^[a-z0-9][a-z0-9_-]{1,63}$/.test(qSlug)) {
       throw new Error(`Invalid fourthModeQuorumMode '${body['fourthModeQuorumMode']}'`);
     }
-    nextSettings.fourthModeQuorumMode = body['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'];
+    nextSettings.fourthModeQuorumMode = qSlug;
   }
   if (typeof body['fourthModeSweepPolicy'] === 'string') {
     if (!ALLOWED_SWEEPS.has(body['fourthModeSweepPolicy'] as DesktopSettings['fourthModeSweepPolicy'])) {
@@ -2026,7 +2048,7 @@ function applySettingsPatch(
 async function loopbackJsonRequest(
   baseUrl: URL,
   endpointPath: string,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'DELETE',
   payload: Record<string, unknown> | null,
   timeoutMs: number
 ): Promise<{ online: boolean; statusCode: number | null; body: Record<string, unknown> | null }> {
@@ -3121,6 +3143,414 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           runtimeSweeps: runtimeSweepsProbe.online ? scrubSensitiveJson(runtimeSweepsProbe.details) : null,
         };
         sendJson(res, 200, bundle);
+        return;
+      }
+
+      // 1b. Multi-Runtime MCP Toolkit Registry, Stdio Probe, SQLite Sync & Public PR Generator
+      if (pathname === '/api/desktop/mcp/public-catalog' && method === 'GET') {
+        try {
+          const cat = loadPublicToolkitsCatalog(config.repoRoot, config.dataDir);
+          const runtimeSummary = {
+            npx: checkLocalBinaryReady('npx'),
+            uvx: checkLocalBinaryReady('uvx'),
+            uv: checkLocalBinaryReady('uv'),
+            npm: checkLocalBinaryReady('npm'),
+            python3: checkLocalBinaryReady('python3'),
+            node: checkLocalBinaryReady('node'),
+            docker: checkLocalBinaryReady('docker'),
+          };
+          sendJson(res, 200, {
+            ok: true,
+            source: cat.source,
+            rawUrl: cat.rawUrl,
+            count: cat.toolkits.length,
+            runtimeSummary,
+            toolkits: cat.toolkits,
+          });
+        } catch (err) {
+          sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Failed loading public catalog' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/public-catalog/sync' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 32 * 1024);
+        } catch {
+          body = {};
+        }
+        try {
+          const kind = body['kind'] === 'community-quorums' ? 'community-quorums' : 'mcp-toolkits';
+          const repo = typeof body['repo'] === 'string' && body['repo'].trim() ? body['repo'].trim() : 'Shatoshinakamoto/nexus-engine';
+          const branch = typeof body['branch'] === 'string' && body['branch'].trim() ? body['branch'].trim() : 'main';
+          const synced = await syncRegistryFromGitHubRaw(kind, config.dataDir, repo, branch);
+          sendJson(res, 200, { ...synced, kind });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'GitHub registry sync failed' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/public-catalog/generate' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const userList = loadUserToolkits(config.dataDir);
+          const doc = buildPublicRegistryDocument(config.repoRoot, config.dataDir, userList);
+          const jsonText = JSON.stringify(doc, null, 2) + '\n';
+          const count = Array.isArray(doc['toolkits']) ? (doc['toolkits'] as unknown[]).length : 0;
+          sendJson(res, 200, {
+            ok: true,
+            count,
+            customCount: userList.length,
+            targetFile: 'registry/mcp-toolkits.json',
+            generatorCli: 'node scripts/generate-registry.mjs',
+            document: doc,
+            jsonText,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Failed generating public catalog' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/toolkits' && method === 'GET') {
+        const toolkits = loadUserToolkits(config.dataDir);
+        const gatewayExport = buildGatewayExport(toolkits, true);
+        sendJson(res, 200, { ok: true, count: toolkits.length, toolkits, gatewayExport });
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/toolkits' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 128 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          const entry = validateToolkitInput({ ...(body['toolkit'] && typeof body['toolkit'] === 'object' ? (body['toolkit'] as Record<string, unknown>) : body), is_custom: true });
+          entry.runtime_available = checkLocalBinaryReady(entry.command);
+          const existing = loadUserToolkits(config.dataDir);
+          const idx = existing.findIndex((t) => t.id === entry.id);
+          if (idx >= 0) existing[idx] = entry;
+          else existing.push(entry);
+          saveUserToolkits(config.dataDir, existing);
+
+          let registeredSqliteCards = 0;
+          if (body['registerSqlite'] === true) {
+            const cliEntry = path.join(config.repoRoot, 'packages', 'nexus-cli', 'dist', 'index.js');
+            if (fs.existsSync(cliEntry)) {
+              const safeDb = validateSafePathInput(activeSettings.dbPath, 'dbPath', config.repoRoot);
+              const tmpToolsFile = path.join(os.tmpdir(), `nexus-studio-tk-${process.pid}-${Date.now()}.json`);
+              try {
+                const payload = entry.sample_tools.map((t) => ({
+                  name: t.name,
+                  description: t.description,
+                  side_effect_level: t.side_effect_level,
+                  capability_tags: t.capability_tags,
+                  inputSchema: { type: 'object', properties: {} },
+                }));
+                fs.writeFileSync(tmpToolsFile, JSON.stringify(payload, null, 2), 'utf8');
+                await execFileAsync(process.execPath, [cliEntry, 'tools', 'register', '-f', tmpToolsFile, '-s', entry.id, '--db', safeDb], {
+                  cwd: config.repoRoot,
+                  timeout: 8000,
+                });
+                registeredSqliteCards = payload.length;
+              } finally {
+                try {
+                  fs.unlinkSync(tmpToolsFile);
+                } catch {
+                  // Ignore cleanup
+                }
+              }
+            }
+          }
+
+          sendJson(res, 200, {
+            ok: true,
+            toolkit: entry,
+            count: existing.length,
+            toolkits: existing,
+            registeredSqliteCards,
+            gatewayExport: buildGatewayExport(existing, true),
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid toolkit configuration' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/toolkits' && method === 'DELETE') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin request required (NIST SC-7).' });
+          return;
+        }
+        let targetId = new URLSearchParams(search).get('id')?.trim() || '';
+        if (!targetId) {
+          try {
+            const body = await readJsonBody<{ id?: string }>(req, 16 * 1024);
+            targetId = String(body.id ?? '').trim();
+          } catch {
+            // Ignore empty body
+          }
+        }
+        if (!targetId) {
+          sendJson(res, 400, { ok: false, error: 'Missing toolkit id to remove' });
+          return;
+        }
+        const existing = loadUserToolkits(config.dataDir);
+        const filtered = existing.filter((t) => t.id !== targetId);
+        if (filtered.length === existing.length) {
+          sendJson(res, 404, { ok: false, error: `Toolkit '${targetId}' not found` });
+          return;
+        }
+        saveUserToolkits(config.dataDir, filtered);
+        sendJson(res, 200, {
+          ok: true,
+          deleted: targetId,
+          count: filtered.length,
+          toolkits: filtered,
+          gatewayExport: buildGatewayExport(filtered, true),
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/toolkits/probe' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 128 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          let targetEntry: McpToolkitEntry | undefined;
+          if (typeof body['id'] === 'string' && !body['command']) {
+            const id = body['id'].trim();
+            targetEntry =
+              loadUserToolkits(config.dataDir).find((t) => t.id === id) ||
+              loadPublicToolkitsCatalog(config.repoRoot, config.dataDir).toolkits.find((t) => t.id === id);
+          }
+          if (!targetEntry) {
+            targetEntry = validateToolkitInput(body);
+          }
+          const timeoutMs = Math.min(8000, Math.max(1000, Number(body['timeoutMs'] ?? 5000)));
+          const probe = await probeStdioMcpToolkit(targetEntry, timeoutMs);
+          sendJson(res, 200, { ok: true, toolkit: targetEntry, probe });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Probe failed' });
+        }
+        return;
+      }
+
+      // 1c. Community & Graphical Custom Quorums
+      if (pathname === '/api/desktop/quorums' && method === 'GET') {
+        const timeoutMs = Math.min(1800, config.probeTimeoutMs);
+        const rt = await loopbackJsonRequest(config.runtimeUrl, '/v1/nexus/quorums', 'GET', null, timeoutMs);
+        const publicList = loadPublicQuorumsCatalog(config.repoRoot, config.dataDir);
+        const localCustom = loadLocalCustomQuorums(config.dataDir);
+        const merged = new Map<string, CustomQuorumDefinition>();
+        for (const q of publicList) merged.set(q.id, q);
+        if (rt.online && rt.statusCode === 200 && rt.body && Array.isArray(rt.body['quorums'])) {
+          for (const rawQ of rt.body['quorums'] as Array<Record<string, unknown>>) {
+            try {
+              const v = validateQuorumInput(rawQ);
+              v.is_builtin = rawQ['is_builtin'] === true;
+              v.is_community = rawQ['is_community'] === true;
+              merged.set(v.id, v);
+            } catch {
+              // Skip invalid entry
+            }
+          }
+        }
+        for (const q of localCustom) {
+          if (!merged.get(q.id)?.is_builtin) {
+            merged.set(q.id, q);
+          }
+        }
+        const list = Array.from(merged.values());
+        sendJson(res, 200, {
+          ok: true,
+          source: rt.online && rt.statusCode === 200 ? 'nexus-runtime' : 'studio-catalog',
+          count: list.length,
+          quorums: list,
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/quorums' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 128 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          const payload = body['quorum'] && typeof body['quorum'] === 'object' ? (body['quorum'] as Record<string, unknown>) : body;
+          const qDef = validateQuorumInput(payload);
+          const builtins = loadPublicQuorumsCatalog(config.repoRoot, config.dataDir).filter((q) => q.is_builtin);
+          if (builtins.some((b) => b.id === qDef.id)) {
+            throw new Error(`Built-in core quorum '${qDef.id}' cannot be overwritten; save under a new custom id`);
+          }
+          const localCustom = loadLocalCustomQuorums(config.dataDir);
+          const idx = localCustom.findIndex((item) => item.id === qDef.id);
+          if (idx >= 0) localCustom[idx] = qDef;
+          else localCustom.push(qDef);
+          saveLocalCustomQuorums(config.dataDir, localCustom);
+
+          const timeoutMs = Math.min(1800, config.probeTimeoutMs);
+          const rt = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/quorums',
+            'POST',
+            qDef as unknown as Record<string, unknown>,
+            timeoutMs
+          );
+          if (rt.online && rt.statusCode && rt.statusCode >= 400) {
+            throw new Error(String((rt.body as { error?: { message?: string } })?.error?.message ?? `nexus-runtime rejected quorum (${rt.statusCode})`));
+          }
+
+          sendJson(res, 200, {
+            ok: true,
+            runtimeSynced: rt.online && rt.statusCode === 200,
+            quorum: qDef,
+            publicExportEntry: {
+              ...qDef,
+              is_builtin: false,
+              is_community: true,
+            },
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid custom quorum' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/quorums' && method === 'DELETE') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin request required (NIST SC-7).' });
+          return;
+        }
+        let targetId = new URLSearchParams(search).get('id')?.trim() || '';
+        if (!targetId) {
+          try {
+            const body = await readJsonBody<{ id?: string }>(req, 16 * 1024);
+            targetId = String(body.id ?? '').trim();
+          } catch {
+            // Ignore
+          }
+        }
+        if (!targetId) {
+          sendJson(res, 400, { ok: false, error: 'Missing quorum id' });
+          return;
+        }
+        const builtins = loadPublicQuorumsCatalog(config.repoRoot, config.dataDir).filter((q) => q.is_builtin);
+        if (builtins.some((b) => b.id === targetId)) {
+          sendJson(res, 400, { ok: false, error: `Built-in core quorum '${targetId}' cannot be deleted` });
+          return;
+        }
+        const existing = loadLocalCustomQuorums(config.dataDir);
+        const remaining = existing.filter((q) => q.id !== targetId);
+        saveLocalCustomQuorums(config.dataDir, remaining);
+        const timeoutMs = Math.min(1800, config.probeTimeoutMs);
+        const rt = await loopbackJsonRequest(
+          config.runtimeUrl,
+          `/v1/nexus/quorums/${encodeURIComponent(targetId)}`,
+          'DELETE',
+          null,
+          timeoutMs
+        );
+        sendJson(res, 200, {
+          ok: true,
+          deleted: targetId,
+          runtimeSynced: rt.online && rt.statusCode === 200,
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/quorums/evaluate' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 128 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          const prompt = typeof body['prompt'] === 'string' && body['prompt'].trim() ? body['prompt'].trim() : 'Verify repository patch under active quorum policy';
+          const coreB = Math.max(0.05, Number(body['core_trunk_b'] ?? activeSettings.fourthModeCoreTrunkB ?? 0.5));
+          const candidateScores =
+            body['candidate_scores'] && typeof body['candidate_scores'] === 'object' && !Array.isArray(body['candidate_scores'])
+              ? (body['candidate_scores'] as Record<string, number>)
+              : undefined;
+          let inlineQuorum: CustomQuorumDefinition | undefined;
+          if (body['quorum'] && typeof body['quorum'] === 'object') {
+            inlineQuorum = validateQuorumInput(body['quorum'] as Record<string, unknown>);
+          }
+          const quorumId = typeof body['quorum_id'] === 'string' && body['quorum_id'].trim() ? body['quorum_id'].trim() : undefined;
+
+          const timeoutMs = Math.min(1800, config.probeTimeoutMs);
+          const rt = await loopbackJsonRequest(
+            config.runtimeUrl,
+            '/v1/nexus/quorums/evaluate',
+            'POST',
+            {
+              quorum_id: quorumId ?? null,
+              quorum: inlineQuorum ?? null,
+              prompt,
+              candidate_scores: candidateScores ?? null,
+              core_trunk_b: coreB,
+            },
+            timeoutMs
+          );
+          if (rt.online && rt.statusCode === 200 && rt.body) {
+            sendJson(res, 200, { ok: true, source: 'nexus-runtime', report: rt.body });
+            return;
+          }
+
+          let targetDef = inlineQuorum;
+          if (!targetDef) {
+            const all = [
+              ...loadPublicQuorumsCatalog(config.repoRoot, config.dataDir),
+              ...loadLocalCustomQuorums(config.dataDir),
+            ];
+            targetDef = all.find((q) => q.id === (quorumId ?? 'red_blue_verifier_judge'));
+          }
+          if (!targetDef) {
+            sendJson(res, 404, { ok: false, error: `Quorum '${quorumId}' not found` });
+            return;
+          }
+          const report = evaluateQuorumOffline(targetDef, prompt, candidateScores, coreB);
+          sendJson(res, 200, { ok: true, source: 'studio-offline-evaluator', report });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Quorum evaluation error' });
+        }
         return;
       }
 

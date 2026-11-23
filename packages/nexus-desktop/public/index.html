@@ -715,6 +715,112 @@
             <div id="failure-list" class="list-container compact"></div>
           </div>
         </div>
+
+        <!-- Multi-Runtime MCP Toolkit Public Registry & Custom Builder -->
+        <div class="grid-two" id="mcp-toolkits-grid">
+          <div class="card" id="mcp-public-registry-card">
+            <div class="card-header">
+              <div>
+                <h3>Public Popular MCP Toolkit Registry (GitHub-Attached)</h3>
+                <p class="muted small">Browse curated &amp; community <code>npx</code>, <code>uvx</code>, <code>npm</code>, <code>python</code>, <code>docker</code>, and binary MCP servers or pull updates from GitHub.</p>
+              </div>
+              <div class="bench-controls">
+                <button class="btn btn-ghost btn-xs" id="btn-mcp-pub-sync" type="button">Sync GitHub Repo</button>
+                <button class="btn btn-primary btn-xs" id="btn-mcp-pub-generate" type="button">Generate Public <code>mcp-toolkits.json</code></button>
+              </div>
+            </div>
+            <div class="bench-controls" id="mcp-runtime-filter-bar">
+              <button class="btn btn-ghost btn-xs chip active" data-mcp-runtime="all" type="button">All</button>
+              <button class="btn btn-ghost btn-xs chip" data-mcp-runtime="npx" type="button">npx</button>
+              <button class="btn btn-ghost btn-xs chip" data-mcp-runtime="uvx" type="button">uvx</button>
+              <button class="btn btn-ghost btn-xs chip" data-mcp-runtime="npm" type="button">npm</button>
+              <button class="btn btn-ghost btn-xs chip" data-mcp-runtime="python" type="button">python</button>
+              <button class="btn btn-ghost btn-xs chip" data-mcp-runtime="docker" type="button">docker</button>
+              <button class="btn btn-ghost btn-xs chip" data-mcp-runtime="binary" type="button">binary</button>
+              <input id="mcp-pub-search" class="mono" type="text" placeholder="Filter by package, tool, category…">
+            </div>
+            <div class="sidebar-mode-badges" id="mcp-runtime-readiness-badges"></div>
+            <div id="mcp-public-catalog-list" class="toolkit-catalog-list"></div>
+            <pre class="output-box mono hidden" id="mcp-pub-generate-out">Generated secret-scrubbed registry/mcp-toolkits.json PR payload appears here.</pre>
+          </div>
+
+          <div class="card" id="mcp-custom-builder-card">
+            <div class="card-header">
+              <div>
+                <h3>Custom Multi-Runtime MCP Toolkit Builder &amp; Configured Servers</h3>
+                <p class="muted small">Register any local executable or script (<code>npx</code>, <code>uvx</code>, <code>uv</code>, <code>npm</code>, <code>python</code>, <code>node</code>, <code>docker</code>, <code>go</code>, <code>rust</code>, <code>binary</code>), probe stdio tools live, and export to Gateway/SQLite.</p>
+              </div>
+              <button class="btn btn-ghost btn-xs" id="btn-mcp-copy-gateway" type="button">Copy Gateway JSON</button>
+            </div>
+            <form id="mcp-toolkit-add-form" class="stack-form">
+              <div class="form-row-3">
+                <label>
+                  <span>Toolkit ID (slug)</span>
+                  <input id="tk-id" class="mono" type="text" placeholder="my-custom-mcp" required>
+                </label>
+                <label>
+                  <span>Display Name</span>
+                  <input id="tk-name" type="text" placeholder="My Custom MCP" required>
+                </label>
+                <label>
+                  <span>Runtime</span>
+                  <select id="tk-runtime">
+                    <option value="npx" selected>npx (Node.js)</option>
+                    <option value="uvx">uvx (Python ephemeral)</option>
+                    <option value="uv">uv (Python project)</option>
+                    <option value="npm">npm (Global / bin)</option>
+                    <option value="python">python / python3</option>
+                    <option value="node">node (Script)</option>
+                    <option value="docker">docker (Container)</option>
+                    <option value="go">go (Go run/binary)</option>
+                    <option value="rust">rust (Cargo binary)</option>
+                    <option value="binary">binary (Native PATH executable)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row-3">
+                <label>
+                  <span>Command / Executable</span>
+                  <input id="tk-command" class="mono" type="text" value="npx" required>
+                </label>
+                <label class="field-span-2">
+                  <span>Arguments (space-separated)</span>
+                  <input id="tk-args" class="mono" type="text" placeholder="-y @modelcontextprotocol/server-filesystem /path">
+                </label>
+              </div>
+              <div class="form-row-3">
+                <label>
+                  <span>Default Side Effect</span>
+                  <select id="tk-side-effect">
+                    <option value="readonly" selected>readonly</option>
+                    <option value="write">write</option>
+                    <option value="destructive">destructive</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Env Keys (comma KEY=VAL, scrubbed on export)</span>
+                  <input id="tk-env" class="mono" type="text" placeholder="GITHUB_TOKEN=">
+                </label>
+                <label class="checkbox-inline align-end">
+                  <input id="tk-register-sqlite" type="checkbox" checked>
+                  <span>Sync ToolCards to SQLite</span>
+                </label>
+              </div>
+              <label>
+                <span>Description</span>
+                <input id="tk-desc" type="text" placeholder="Short summary of tools and capabilities">
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary btn-sm" id="btn-tk-save" type="submit">+ Add &amp; Save Toolkit</button>
+              </div>
+            </form>
+            <div class="card-header">
+              <h4>Configured Custom Toolkits (<span id="mcp-user-tk-count">0</span>)</h4>
+            </div>
+            <div id="mcp-user-toolkits-list" class="toolkit-user-list"></div>
+            <pre class="output-box mono" id="mcp-toolkit-out">Add a toolkit from the Public Registry or custom form above, then Probe Stdio or Copy Gateway JSON.</pre>
+          </div>
+        </div>
       </section>
 
       <!-- TAB 4: HARDWARE & BENCHMARKS -->
@@ -1042,6 +1148,89 @@
             </div>
             <pre class="output-box mono" id="fm-sweep-out">Ready to step turns or execute an exhaustive full-model sweep.</pre>
           </div>
+        </div>
+
+        <!-- Card B2: Graphical Custom & Community Quorum Designer -->
+        <div class="card" id="fm-quorum-studio-card">
+          <div class="card-header">
+            <div>
+              <h3>Graphical Custom &amp; Community Quorum Designer</h3>
+              <p class="muted small">Inspect, fork, modify, or build multi-slice voting councils with weighted consensus, arbiter vetoes, and live topology SVG, or export community PR definitions.</p>
+            </div>
+            <div class="bench-controls">
+              <button class="btn btn-ghost btn-xs" id="btn-quorum-sync-github" type="button">Sync Community Quorums</button>
+              <button class="btn btn-ghost btn-xs" id="btn-quorum-fork" type="button">Fork Preset</button>
+              <button class="btn btn-primary btn-xs" id="btn-quorum-apply-slicer" type="button">Apply to Active Slicer</button>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <label>
+              <span>Select Built-in / Community / Custom Quorum</span>
+              <select id="qstudio-select"></select>
+            </label>
+            <label>
+              <span>Quorum Slug ID</span>
+              <input id="qstudio-id" class="mono" type="text" placeholder="my_security_council">
+            </label>
+            <label>
+              <span>Display Name</span>
+              <input id="qstudio-name" type="text" placeholder="My Security Council">
+            </label>
+          </div>
+
+          <div class="form-row-3">
+            <label>
+              <span>Voting Consensus Rule</span>
+              <select id="qstudio-rule">
+                <option value="arbiter_veto" selected>arbiter_veto (Weighted + Veto Gate)</option>
+                <option value="weighted_consensus">weighted_consensus</option>
+                <option value="supermajority">supermajority (&gt;= threshold)</option>
+                <option value="majority">majority (&gt; 50%)</option>
+                <option value="unanimous">unanimous (100%)</option>
+                <option value="parallel_sweep">parallel_sweep (Best Slice)</option>
+              </select>
+            </label>
+            <label>
+              <span>Pass Threshold (0.10 – 1.00)</span>
+              <input id="qstudio-threshold" type="number" step="0.05" min="0.1" max="1.0" value="0.72">
+            </label>
+            <label>
+              <span>Safeguard Profile Hint</span>
+              <input id="qstudio-safeguard" class="mono" type="text" placeholder="optional (e.g. authorized-pentest)">
+            </label>
+          </div>
+
+          <label>
+            <span>Quorum Description &amp; Purpose</span>
+            <input id="qstudio-desc" type="text" placeholder="Describe roles, slice diversity, and gating rules">
+          </label>
+
+          <!-- Live SVG Quorum Topology Diagram -->
+          <div class="quorum-svg-wrap" id="qstudio-topology-svg-wrap" aria-label="Graphical Quorum Slice Topology Diagram"></div>
+
+          <!-- Interactive Member Role Seat Builder -->
+          <div class="card-header">
+            <h4>Role Seats &amp; Slice Weights (<span id="qstudio-seat-count">0</span>)</h4>
+            <button class="btn btn-ghost btn-xs" id="btn-qstudio-add-seat" type="button">+ Add Role Seat</button>
+          </div>
+          <div id="qstudio-members-builder" class="quorum-seats-grid"></div>
+
+          <div class="form-row">
+            <label>
+              <span>Test Deliberation Prompt</span>
+              <input id="qstudio-eval-prompt" type="text" value="Verify production gateway authentication patch against SSRF and bypass risks">
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary btn-sm" id="btn-qstudio-save" type="button">Save Custom Quorum</button>
+            <button class="btn btn-ghost btn-sm" id="btn-qstudio-eval" type="button">Test Deliberation Pass</button>
+            <button class="btn btn-ghost btn-sm" id="btn-qstudio-export-pr" type="button">Export Community PR JSON</button>
+            <button class="btn btn-danger btn-sm" id="btn-qstudio-delete" type="button">Delete Custom Quorum</button>
+          </div>
+
+          <pre class="output-box mono" id="qstudio-out">Select or customize a quorum above to preview live slice topology, test veto/voting passes, or export JSON for registry/community-quorums.json.</pre>
         </div>
 
         <!-- Card C: Network-Wide Distributed Parallel 5T Swarm & Extra-Run Deficit Scheduler -->

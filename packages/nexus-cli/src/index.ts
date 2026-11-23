@@ -12,6 +12,11 @@
 import { Command } from 'commander';
 import { executeStatus } from './commands/status.js';
 import { executeToolsRegister, executeToolsRoute } from './commands/tools.js';
+import {
+  executeRegistryGenerate,
+  executeToolsAdd,
+  executeToolsCatalog,
+} from './commands/toolkits.js';
 import { executeGraphInspect } from './commands/graph.js';
 import { executeAirlockQuery } from './commands/airlock.js';
 import { executeBenchmark } from './commands/benchmark.js';
@@ -54,6 +59,48 @@ toolsCmd
   .option('--db <path>', 'Path to SQLite database file')
   .action(async (options) => {
     await executeToolsRoute(options);
+  });
+
+toolsCmd
+  .command('catalog')
+  .description('Browse popular npx/uvx/npm/python/docker/binary MCP toolkits in the public registry')
+  .option('-r, --runtime <runtime>', 'Filter by runtime (npx, uvx, npm, python, docker, binary)')
+  .option('-q, --query <text>', 'Filter catalog by keyword or category')
+  .option('--registry <path>', 'Path to mcp-toolkits.json manifest')
+  .option('--json', 'Output JSON instead of formatted table')
+  .action(async (options) => {
+    await executeToolsCatalog(options);
+  });
+
+toolsCmd
+  .command('add')
+  .description('Add a popular preset or custom multi-runtime MCP toolkit (npx/uvx/npm/python/docker/binary)')
+  .option('--preset <id>', 'Public catalog toolkit ID (e.g. filesystem, fetch-uvx, github-docker)')
+  .option('-n, --name <server>', 'Safe MCP server name (letters, digits, _, -)')
+  .option('-r, --runtime <runtime>', 'Runtime kind (npx, uvx, uv, npm, python, node, docker, binary)')
+  .option('-c, --command <cmd>', 'Executable or launcher binary')
+  .option('-a, --args <csv>', 'Comma-separated command arguments')
+  .option('-e, --env <csv>', 'Comma-separated KEY=VALUE runtime environment variables')
+  .option('--side-effect <level>', 'Default side-effect level (readonly, write, destructive)')
+  .option('--register-sqlite', 'Also compile & register starter ToolCards in local SQLite store')
+  .option('--db <path>', 'Path to SQLite database file')
+  .option('--out-gateway <file>', 'Write NEXUS Gateway env JSON config to file')
+  .option('--export-public <file>', 'Export PR-ready public registry entry JSON (env values stripped)')
+  .option('--registry <path>', 'Path to mcp-toolkits.json manifest')
+  .action(async (options) => {
+    await executeToolsAdd(options);
+  });
+
+// 2b. Public Registry
+const registryCmd = program.command('registry').description('Validate & generate public GitHub MCP/Quorum registry files');
+
+registryCmd
+  .command('generate')
+  .description('Validate schemas and regenerate registry/README.md for GitHub browsing')
+  .option('--check', 'Validate registry consistency without writing files')
+  .option('--merge <file>', 'Merge custom toolkit or quorum JSON snippet before generating')
+  .action(async (options) => {
+    await executeRegistryGenerate(options);
   });
 
 // 3. Graph

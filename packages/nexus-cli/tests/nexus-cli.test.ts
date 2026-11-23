@@ -271,4 +271,77 @@ describe('CLI HTTP benchmark integration', () => {
       fs.rmSync(temp, { recursive: true, force: true });
     }
   });
+
+  it('tools catalog, multi-runtime tools add (npx/uvx/binary), SQLite registration, and registry generate --check work safely', async () => {
+    const { spawn } = await import('node:child_process');
+    const os = await import('node:os');
+    const { fileURLToPath } = await import('node:url');
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-cli-toolkits-'));
+    const cli = fileURLToPath(new URL('../dist/index.js', import.meta.url));
+    const run = (args: string[]) => new Promise<{ code: number | null; stderr: string; stdout: string }>((resolve, reject) => {
+      const child = spawn(process.execPath, [cli, ...args], { cwd: temp, stdio: 'pipe' });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', chunk => { stdout += chunk; });
+      child.stderr.on('data', chunk => { stderr += chunk; });
+      child.on('error', reject);
+      child.on('close', code => resolve({ code, stdout, stderr }));
+    });
+    try {
+      const cat = await run(['tools', 'catalog', '--runtime', 'uvx', '--json']);
+      assert.equal(cat.code, 0, cat.stderr);
+      const catJson = JSON.parse(cat.stdout);
+      assert.ok(catJson.count >= 4);
+      assert.ok(catJson.toolkits.every((t: { runtime: string }) => t.runtime === 'uvx'));
+
+      const dbPath = path.join(temp, 'tk.db');
+      const gwPath = path.join(temp, 'gw.json');
+      const pubPath = path.join(temp, 'pr-pub.json');
+      const addPreset = await run([
+        'tools', 'add',
+        '--preset', 'filesystem',
+        '--register-sqlite',
+        '--db', dbPath,
+        '--out-gateway', gwPath,
+        '--export-public', pubPath,
+      ]);
+      assert.equal(addPreset.code, 0, addPreset.stderr);
+      const added = JSON.parse(addPreset.stdout);
+      assert.equal(added.ok, true);
+      assert.equal(added.toolkit, 'filesystem');
+      assert.ok(added.registered_sqlite_cards >= 2);
+      const gw = JSON.parse(fs.readFileSync(gwPath, 'utf8'));
+      assert.equal(gw.NEXUS_MCP_SERVERS[0].options.command, 'npx');
+      const pub = JSON.parse(fs.readFileSync(pubPath, 'utf8'));
+      assert.equal(pub.toolkit.id, 'filesystem');
+
+      const addBinary = await run([
+        'tools', 'add',
+        '--name', 'custom_go_bin',
+        '--runtime', 'binary',
+        '--command', '/usr/local/bin/my-mcp',
+        '--args', '--stdio,--readonly',
+        '--env', 'API_KEY=secret_should_not_leak_in_public',
+        '--export-public', pubPath,
+      ]);
+      assert.equal(addBinary.code, 0, addBinary.stderr);
+      const pubBin = JSON.parse(fs.readFileSync(pubPath, 'utf8'));
+      assert.equal(pubBin.toolkit.runtime, 'binary');
+      assert.equal(JSON.stringify(pubBin).includes('secret_should_not_leak_in_public'), false);
+
+      // Shell injection metacharacters must fail closed
+      const badCmd = await run([
+        'tools', 'add',
+        '--name', 'bad_srv',
+        '--runtime', 'npx',
+        '--command', 'npx;rm -rf /',
+      ]);
+      assert.notEqual(badCmd.code, 0);
+
+      const regCheck = await run(['registry', 'generate', '--check']);
+      assert.equal(regCheck.code, 0, regCheck.stderr);
+      assert.match(regCheck.stdout, /REGISTRY CHECK OK/);
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  });
 });

@@ -72,6 +72,12 @@ const state = {
   liveProxyConfig: null,
   liveRuntimeConfig: null,
   lastDeviceTunePlan: null,
+  mcpPublicCatalog: [],
+  mcpRuntimeSummary: {},
+  mcpRuntimeFilter: 'all',
+  mcpUserToolkits: [],
+  quorumsList: [],
+  quorumEditorDraft: null,
 };
 
 /** Helper to safely clear child nodes of an element without touching `innerHTML`. */
@@ -2511,11 +2517,14 @@ function bootstrap() {
     Number(document.getElementById('fm-concurrency-m')?.value) || 4,
     localSharedTrunkRamMb(0.5, 1.0, 4)
   );
+  initToolkitsAndQuorumDesigner();
   void Promise.all([
     refreshHealth(),
     refreshModels(),
     refreshHardware(),
     refreshMcpState(),
+    loadMcpToolkitsAndPublicRegistry(),
+    loadQuorumsStudio(),
     loadSafeguardsPanel(),
     loadStudioWikiData(),
     loadDeveloperApiCatalog(),
@@ -2593,6 +2602,15 @@ async function computeFourthModePlanAndSize() {
   const skillsB = Math.max(0, Number(document.getElementById('fm-grow-skills').value) || 0);
   const conceptsB = Math.max(0, Number(document.getElementById('fm-grow-concepts').value) || 0);
   const quorum = document.getElementById('fm-quorum').value;
+  const CORE_QUORUMS = new Set(['red_blue_verifier_judge', 'parallel_sweep', 'epistemic_consensus', 'single_slice']);
+  const customMatch = (state.quorumsList || []).find((q) => q.id === quorum);
+  const coreQuorumFallback = CORE_QUORUMS.has(quorum)
+    ? quorum
+    : customMatch?.voting_rule === 'parallel_sweep'
+    ? 'parallel_sweep'
+    : customMatch?.voting_rule === 'supermajority' || customMatch?.voting_rule === 'majority' || customMatch?.voting_rule === 'unanimous'
+    ? 'epistemic_consensus'
+    : 'red_blue_verifier_judge';
 
   const totalB = baseB + mitosisB + skillsB + conceptsB;
   const formattedScale = totalB >= 1000 ? `${(totalB / 1000).toFixed(2)}T (${totalB.toFixed(1)}B)` : `${totalB.toFixed(2)}B`;
@@ -2614,6 +2632,7 @@ async function computeFourthModePlanAndSize() {
     total_slices_count: totalSlices,
     steps_for_full_cycle: stepsFull,
     quorum_mode: quorum,
+    custom_quorum_id: CORE_QUORUMS.has(quorum) ? null : quorum,
   };
 
   try {
@@ -2626,7 +2645,8 @@ async function computeFourthModePlanAndSize() {
           core_trunk_b: coreB,
           slice_size_b: sliceB,
           concurrency_m: m,
-          quorum_mode: quorum,
+          quorum_mode: coreQuorumFallback,
+          ...(CORE_QUORUMS.has(quorum) ? {} : { custom_quorum_id: quorum }),
         }),
       }),
       fetch('/api/runtime/v1/nexus/grow/determined-size', {
@@ -5684,6 +5704,883 @@ function initDayOneControls() {
   document.getElementById('btn-settings-diag-dl')?.addEventListener('click', () => void captureDiagnosticsSnapshot(true));
 }
 
+// =============================================================================
+// Tab 3 & Tab 5: Multi-Runtime MCP Toolkit Registry & Graphical Quorum Studio
+// =============================================================================
+
+const ARCHETYPE_COLORS = {
+  proposer: '#38bdf8',
+  architect: '#60a5fa',
+  coder: '#34d399',
+  verifier: '#fbbf24',
+  adversarial: '#fb7185',
+  critic: '#f97316',
+  synthesizer: '#a78bfa',
+  judge: '#a78bfa',
+  specialist: '#2dd4bf',
+};
+
+const MCP_RUNTIME_DEFAULTS = {
+  npx: 'npx',
+  uvx: 'uvx',
+  uv: 'uv',
+  npm: 'npm',
+  python: 'python3',
+  node: 'node',
+  docker: 'docker',
+  go: 'go',
+  rust: 'cargo',
+  binary: '',
+};
+
+async function loadMcpToolkitsAndPublicRegistry() {
+  try {
+    const [pubResp, userResp] = await Promise.all([
+      fetch('/api/desktop/mcp/public-catalog'),
+      fetch('/api/desktop/mcp/toolkits'),
+    ]);
+    if (pubResp.ok) {
+      const pubData = await pubResp.json();
+      state.mcpPublicCatalog = Array.isArray(pubData.toolkits) ? pubData.toolkits : [];
+      state.mcpRuntimeSummary = pubData.runtimeSummary || {};
+      renderMcpRuntimeReadinessBadges();
+      renderPublicMcpCatalogList();
+    }
+    if (userResp.ok) {
+      const userData = await userResp.json();
+      state.mcpUserToolkits = Array.isArray(userData.toolkits) ? userData.toolkits : [];
+      state.lastGatewayExport = userData.gatewayExport || null;
+      renderUserToolkitsList();
+    }
+  } catch {
+    // Offline fallback stays graceful
+  }
+}
+
+function renderMcpRuntimeReadinessBadges() {
+  const wrap = document.getElementById('mcp-runtime-readiness-badges');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const summary = state.mcpRuntimeSummary || {};
+  Object.entries(summary).forEach(([bin, ready]) => {
+    const cls = ready ? 'badge badge-emerald mono' : 'badge badge-muted mono';
+    wrap.appendChild(el('span', cls, `${bin}: ${ready ? 'on PATH' : 'missing'}`));
+  });
+}
+
+function renderPublicMcpCatalogList() {
+  const wrap = document.getElementById('mcp-public-catalog-list');
+  if (!wrap) return;
+  clearChildren(wrap);
+
+  const filterRuntime = state.mcpRuntimeFilter || 'all';
+  const query = (document.getElementById('mcp-pub-search')?.value || '').trim().toLowerCase();
+  const rows = (state.mcpPublicCatalog || []).filter((tk) => {
+    if (filterRuntime !== 'all' && tk.runtime !== filterRuntime) return false;
+    if (!query) return true;
+    const blob = `${tk.id} ${tk.name} ${tk.runtime} ${tk.category} ${tk.package_or_repo} ${tk.description}`.toLowerCase();
+    return blob.includes(query);
+  });
+
+  if (rows.length === 0) {
+    wrap.appendChild(el('div', 'muted small mono', 'No matching MCP toolkits in public registry filter.'));
+    return;
+  }
+
+  rows.forEach((tk) => {
+    const card = el('div', 'toolkit-row-card');
+    const top = el('div', 'toolkit-row-top');
+    const left = el('div', 'toolkit-row-meta');
+    left.appendChild(el('strong', '', tk.name));
+    left.appendChild(el('span', 'badge badge-cyan mono', tk.runtime));
+    left.appendChild(el('span', 'badge badge-violet mono', tk.default_side_effect_level || 'readonly'));
+    if (tk.runtime_available === true) {
+      left.appendChild(el('span', 'badge badge-emerald', 'Local Binary Ready'));
+    } else if (tk.runtime_available === false) {
+      left.appendChild(el('span', 'badge badge-amber', `Install ${tk.command} to run live`));
+    }
+    const btns = el('div', 'bench-controls');
+    const addBtn = el('button', 'btn btn-primary btn-xs', '+ Add Toolkit');
+    addBtn.type = 'button';
+    addBtn.addEventListener('click', () => void quickInstallPublicToolkit(tk));
+    const fillBtn = el('button', 'btn btn-ghost btn-xs', 'Customize');
+    fillBtn.type = 'button';
+    fillBtn.addEventListener('click', () => prefillToolkitBuilder(tk));
+    btns.appendChild(fillBtn);
+    btns.appendChild(addBtn);
+
+    top.appendChild(left);
+    top.appendChild(btns);
+    card.appendChild(top);
+
+    card.appendChild(el('div', 'muted small', tk.description));
+    card.appendChild(el('div', 'mono small', `$ ${tk.command} ${(tk.args || []).join(' ')}`));
+    wrap.appendChild(card);
+  });
+}
+
+function prefillToolkitBuilder(tk) {
+  const setVal = (id, v) => {
+    const node = document.getElementById(id);
+    if (node) node.value = String(v ?? '');
+  };
+  setVal('tk-id', tk.id);
+  setVal('tk-name', tk.name);
+  setVal('tk-runtime', tk.runtime);
+  setVal('tk-command', tk.command);
+  setVal('tk-args', Array.isArray(tk.args) ? tk.args.join(' ') : '');
+  setVal('tk-side-effect', tk.default_side_effect_level || 'readonly');
+  setVal('tk-desc', tk.description || '');
+  setVal('tk-env', (tk.env_keys || []).map((k) => `${k.key}=`).join(', '));
+  showToast(`Loaded '${tk.id}' into custom builder`, 'ok');
+}
+
+async function quickInstallPublicToolkit(tk) {
+  const out = document.getElementById('mcp-toolkit-out');
+  const registerSqlite = document.getElementById('tk-register-sqlite')?.checked ?? true;
+  try {
+    const resp = await fetch('/api/desktop/mcp/toolkits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: tk.id,
+        name: tk.name,
+        runtime: tk.runtime,
+        category: tk.category,
+        package_or_repo: tk.package_or_repo,
+        homepage: tk.homepage,
+        transport: tk.transport || 'stdio',
+        command: tk.command,
+        args: tk.args || [],
+        env_keys: tk.env_keys || [],
+        default_side_effect_level: tk.default_side_effect_level || 'readonly',
+        description: tk.description,
+        sample_tools: tk.sample_tools || [],
+        registerSqlite,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      if (out) out.textContent = `Add toolkit failed: ${data.error || resp.status}`;
+      showToast(data.error || 'Toolkit add failed', 'err');
+      return;
+    }
+    state.mcpUserToolkits = data.toolkits || [];
+    state.lastGatewayExport = data.gatewayExport || null;
+    renderUserToolkitsList();
+    if (out) {
+      out.textContent = JSON.stringify(
+        {
+          added: tk.id,
+          runtime: tk.runtime,
+          registeredSqliteCards: data.registeredSqliteCards,
+          gatewayExport: data.gatewayExport,
+        },
+        null,
+        2
+      );
+    }
+    showToast(`Added MCP toolkit '${tk.id}' (${tk.runtime})`, 'ok');
+    void refreshMcpState();
+  } catch (err) {
+    if (out) out.textContent = `Add toolkit error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function handleCustomToolkitSubmit(e) {
+  e.preventDefault();
+  const out = document.getElementById('mcp-toolkit-out');
+  const id = (document.getElementById('tk-id')?.value || '').trim();
+  const name = (document.getElementById('tk-name')?.value || '').trim();
+  const runtime = document.getElementById('tk-runtime')?.value || 'npx';
+  const command = (document.getElementById('tk-command')?.value || '').trim();
+  const argsText = (document.getElementById('tk-args')?.value || '').trim();
+  const sideEffect = document.getElementById('tk-side-effect')?.value || 'readonly';
+  const envRaw = (document.getElementById('tk-env')?.value || '').trim();
+  const description = (document.getElementById('tk-desc')?.value || '').trim() || `${name} (${runtime})`;
+  const registerSqlite = document.getElementById('tk-register-sqlite')?.checked ?? true;
+
+  const args = argsText ? argsText.split(/\s+/).filter(Boolean) : [];
+  const env = {};
+  const envKeys = [];
+  if (envRaw) {
+    envRaw.split(',').forEach((pair) => {
+      const idx = pair.indexOf('=');
+      if (idx > 0) {
+        const key = pair.slice(0, idx).trim();
+        const val = pair.slice(idx + 1).trim();
+        if (key) {
+          envKeys.push({ key, required: false, description: 'User supplied env key' });
+          if (val) env[key] = val;
+        }
+      }
+    });
+  }
+
+  try {
+    const resp = await fetch('/api/desktop/mcp/toolkits', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id,
+        name,
+        runtime,
+        command,
+        args,
+        env: Object.keys(env).length > 0 ? env : undefined,
+        env_keys: envKeys,
+        default_side_effect_level: sideEffect,
+        description,
+        registerSqlite,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      if (out) out.textContent = `Rejected: ${data.error || resp.status}`;
+      showToast(data.error || 'Toolkit validation failed', 'err');
+      return;
+    }
+    state.mcpUserToolkits = data.toolkits || [];
+    state.lastGatewayExport = data.gatewayExport || null;
+    renderUserToolkitsList();
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast(`Saved custom toolkit '${id}'`, 'ok');
+    void refreshMcpState();
+  } catch (err) {
+    if (out) out.textContent = `Error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+function renderUserToolkitsList() {
+  const wrap = document.getElementById('mcp-user-toolkits-list');
+  const countEl = document.getElementById('mcp-user-tk-count');
+  const list = state.mcpUserToolkits || [];
+  if (countEl) countEl.textContent = String(list.length);
+  if (!wrap) return;
+  clearChildren(wrap);
+
+  if (list.length === 0) {
+    wrap.appendChild(el('div', 'muted small mono', 'No custom toolkits configured yet. Click "+ Add Toolkit" from the Public Registry or save above.'));
+    return;
+  }
+
+  list.forEach((tk) => {
+    const row = el('div', 'toolkit-row-card');
+    const top = el('div', 'toolkit-row-top');
+    const meta = el('div', 'toolkit-row-meta');
+    meta.appendChild(el('strong', 'mono', tk.id));
+    meta.appendChild(el('span', 'badge badge-cyan mono', tk.runtime));
+    meta.appendChild(
+      el(
+        'span',
+        tk.runtime_available ? 'badge badge-emerald' : 'badge badge-amber',
+        tk.runtime_available ? 'Runtime Ready' : `Missing '${tk.command}'`
+      )
+    );
+    const btns = el('div', 'bench-controls');
+    const probeBtn = el('button', 'btn btn-ghost btn-xs', 'Probe Stdio');
+    probeBtn.type = 'button';
+    probeBtn.addEventListener('click', () => void probeUserToolkit(tk.id));
+    const delBtn = el('button', 'btn btn-danger btn-xs', 'Delete');
+    delBtn.type = 'button';
+    delBtn.addEventListener('click', () => void deleteUserToolkit(tk.id));
+    btns.appendChild(probeBtn);
+    btns.appendChild(delBtn);
+
+    top.appendChild(meta);
+    top.appendChild(btns);
+    row.appendChild(top);
+    row.appendChild(el('div', 'mono small', `$ ${tk.command} ${(tk.args || []).join(' ')}`));
+    wrap.appendChild(row);
+  });
+}
+
+async function probeUserToolkit(id) {
+  const out = document.getElementById('mcp-toolkit-out');
+  if (out) out.textContent = `Probing '${id}' over stdio JSON-RPC (initialize + tools/list)…`;
+  try {
+    const resp = await fetch('/api/desktop/mcp/toolkits/probe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    const data = await resp.json();
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast(
+      data.probe?.ok ? `Probed '${id}': ${data.probe.discovered_tools?.length || 0} live tools` : `Probe info: ${data.probe?.diagnostic || data.error}`,
+      data.probe?.ok ? 'ok' : 'warn'
+    );
+  } catch (err) {
+    if (out) out.textContent = `Probe error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function deleteUserToolkit(id) {
+  const out = document.getElementById('mcp-toolkit-out');
+  try {
+    const resp = await fetch(`/api/desktop/mcp/toolkits?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(data.error || 'Delete failed', 'err');
+      return;
+    }
+    state.mcpUserToolkits = data.toolkits || [];
+    state.lastGatewayExport = data.gatewayExport || null;
+    renderUserToolkitsList();
+    if (out) out.textContent = `Deleted toolkit '${id}'. Remaining: ${data.count}.`;
+    showToast(`Removed toolkit '${id}'`, 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Delete error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function syncPublicMcpCatalogFromGitHub(kind = 'mcp-toolkits') {
+  try {
+    const resp = await fetch('/api/desktop/mcp/public-catalog/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(`GitHub sync unavailable: ${data.error || resp.status}`, 'warn');
+      return;
+    }
+    showToast(`Synced ${data.count} entries from raw.githubusercontent.com`, 'ok');
+    if (kind === 'mcp-toolkits') {
+      await loadMcpToolkitsAndPublicRegistry();
+    } else {
+      await loadQuorumsStudio();
+    }
+  } catch (err) {
+    showToast(`Sync failed: ${err instanceof Error ? err.message : String(err)}`, 'warn');
+  }
+}
+
+async function generatePublicMcpRegistryJson() {
+  const out = document.getElementById('mcp-pub-generate-out');
+  try {
+    const resp = await fetch('/api/desktop/mcp/public-catalog/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(data.error || 'Public registry generate failed', 'err');
+      return;
+    }
+    if (out) {
+      out.classList.remove('hidden');
+      out.textContent = `# Ready for PR to ${data.targetFile} (${data.count} entries, secrets scrubbed)\n${data.jsonText}`;
+    }
+    showToast(`Generated secret-scrubbed mcp-toolkits.json (${data.count} entries)`, 'ok');
+  } catch (err) {
+    showToast(`Generate failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function copyGatewayConfigJson() {
+  const out = document.getElementById('mcp-toolkit-out');
+  const payload = JSON.stringify(state.lastGatewayExport || { NEXUS_MCP_SERVERS: [], mcpServers: {} }, null, 2);
+  if (out) out.textContent = payload;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(payload);
+      showToast('Copied scrubbed Gateway JSON to clipboard', 'ok');
+      return;
+    }
+  } catch {
+    // Fallback to pre box text
+  }
+  showToast('Rendered scrubbed Gateway JSON below', 'ok');
+}
+
+// -----------------------------------------------------------------------------
+// Tab 5: Graphical Custom & Community Quorum Studio + Live Topology SVG
+// -----------------------------------------------------------------------------
+
+function syncQuorumSelectors() {
+  const quorums = state.quorumsList || [];
+  const CORE_IDS = new Set(['red_blue_verifier_judge', 'parallel_sweep', 'epistemic_consensus', 'single_slice']);
+  const syncSelect = (selId, includeSingleSlice) => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    const prev = sel.value || 'red_blue_verifier_judge';
+    clearChildren(sel);
+
+    const builtins = quorums.filter((q) => q.is_builtin);
+    const customList = quorums.filter((q) => !q.is_builtin);
+
+    const gCore = document.createElement('optgroup');
+    gCore.label = 'Built-in Core Quorums';
+    if (builtins.length > 0) {
+      builtins.forEach((q) => {
+        if (!includeSingleSlice && q.id === 'single_slice') return;
+        const opt = document.createElement('option');
+        opt.value = q.id;
+        opt.textContent = qStudioLabel(q);
+        gCore.appendChild(opt);
+      });
+    } else {
+      Array.from(CORE_IDS).forEach((id) => {
+        if (!includeSingleSlice && id === 'single_slice') return;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = id;
+        gCore.appendChild(opt);
+      });
+    }
+    sel.appendChild(gCore);
+
+    if (customList.length > 0) {
+      const gComm = document.createElement('optgroup');
+      gComm.label = 'Community & Custom Quorums';
+      customList.forEach((q) => {
+        const opt = document.createElement('option');
+        opt.value = q.id;
+        opt.textContent = `${q.name} (${q.id})`;
+        gComm.appendChild(opt);
+      });
+      sel.appendChild(gComm);
+    }
+
+    if (Array.from(sel.options).some((o) => o.value === prev)) {
+      sel.value = prev;
+    }
+  };
+
+  syncSelect('fm-quorum', true);
+  syncSelect('dev-fm-quorum', false);
+
+  const studioSel = document.getElementById('qstudio-select');
+  if (studioSel) {
+    const prev = studioSel.value;
+    clearChildren(studioSel);
+    quorums.forEach((q) => {
+      const opt = document.createElement('option');
+      opt.value = q.id;
+      opt.textContent = `${q.is_builtin ? '[Built-in]' : q.is_community ? '[Community]' : '[Custom]'} ${q.name} (${q.id})`;
+      studioSel.appendChild(opt);
+    });
+    if (prev && Array.from(studioSel.options).some((o) => o.value === prev)) {
+      studioSel.value = prev;
+    }
+  }
+}
+
+function qStudioLabel(q) {
+  return q.id;
+}
+
+async function loadQuorumsStudio() {
+  try {
+    const resp = await fetch('/api/desktop/quorums');
+    if (!resp.ok) return;
+    const data = await resp.json();
+    state.quorumsList = Array.isArray(data.quorums) ? data.quorums : [];
+    syncQuorumSelectors();
+    if (!state.quorumEditorDraft && state.quorumsList.length > 0) {
+      loadQuorumIntoDesigner(state.quorumsList[0]);
+    }
+  } catch {
+    // Non-fatal if server starting
+  }
+}
+
+function loadQuorumIntoDesigner(q) {
+  if (!q) return;
+  const copy = JSON.parse(JSON.stringify(q));
+  state.quorumEditorDraft = copy;
+  const setVal = (id, v) => {
+    const node = document.getElementById(id);
+    if (node) node.value = String(v ?? '');
+  };
+  setVal('qstudio-select', copy.id);
+  setVal('qstudio-id', copy.id);
+  setVal('qstudio-name', copy.name);
+  setVal('qstudio-rule', copy.voting_rule || 'arbiter_veto');
+  setVal('qstudio-threshold', copy.pass_threshold ?? 0.72);
+  setVal('qstudio-safeguard', copy.safeguard_profile_hint || '');
+  setVal('qstudio-desc', copy.description || '');
+  renderQuorumMembersEditor();
+  renderQuorumTopologySvg();
+}
+
+function collectQuorumDraftFromInputs() {
+  const draft = state.quorumEditorDraft || { members: [] };
+  const id = (document.getElementById('qstudio-id')?.value || '').trim();
+  const name = (document.getElementById('qstudio-name')?.value || '').trim();
+  const voting_rule = document.getElementById('qstudio-rule')?.value || 'arbiter_veto';
+  const pass_threshold = Number(document.getElementById('qstudio-threshold')?.value || 0.72);
+  const safeguard = (document.getElementById('qstudio-safeguard')?.value || '').trim();
+  const description = (document.getElementById('qstudio-desc')?.value || '').trim();
+  const members = Array.isArray(draft.members) ? draft.members : [];
+  return {
+    ...draft,
+    id,
+    name: name || id || 'Custom Quorum',
+    author: draft.author || 'studio-operator',
+    version: draft.version || '1.0.0',
+    voting_rule,
+    pass_threshold: Math.max(0.1, Math.min(1.0, Number.isFinite(pass_threshold) ? pass_threshold : 0.72)),
+    min_concurrency_m: Math.max(1, members.length),
+    default_slice_size_b: members.length > 0 ? Number(members[0].slice_size_b_hint) || 1.0 : 1.0,
+    safeguard_profile_hint: safeguard || null,
+    description: description || `${name || id} custom multi-slice quorum`,
+    tags: Array.isArray(draft.tags) && draft.tags.length > 0 ? draft.tags : ['custom'],
+    members,
+  };
+}
+
+function renderQuorumMembersEditor() {
+  const wrap = document.getElementById('qstudio-members-builder');
+  const countEl = document.getElementById('qstudio-seat-count');
+  const draft = state.quorumEditorDraft;
+  const members = Array.isArray(draft?.members) ? draft.members : [];
+  if (countEl) countEl.textContent = String(members.length);
+  if (!wrap) return;
+  clearChildren(wrap);
+
+  members.forEach((m, idx) => {
+    const card = el('div', `quorum-seat-card${m.has_veto ? ' has-veto' : ''}`);
+    const header = el('div', 'toolkit-row-top');
+    header.appendChild(el('strong', 'mono small', `Seat #${idx + 1} (${m.id})`));
+    const badgeWrap = el('div', 'bench-controls');
+    if (m.has_veto) badgeWrap.appendChild(el('span', 'badge badge-amber', 'VETO GATE'));
+    const removeBtn = el('button', 'btn btn-danger btn-xs', 'Remove');
+    removeBtn.type = 'button';
+    removeBtn.disabled = members.length <= 1;
+    removeBtn.addEventListener('click', () => {
+      draft.members.splice(idx, 1);
+      renderQuorumMembersEditor();
+      renderQuorumTopologySvg();
+    });
+    badgeWrap.appendChild(removeBtn);
+    header.appendChild(badgeWrap);
+    card.appendChild(header);
+
+    const row1 = el('div', 'form-row');
+    const lName = el('label', '');
+    lName.appendChild(el('span', '', 'Role Name'));
+    const iName = document.createElement('input');
+    iName.type = 'text';
+    iName.value = m.role_name || '';
+    iName.addEventListener('input', () => {
+      m.role_name = iName.value;
+      renderQuorumTopologySvg();
+    });
+    lName.appendChild(iName);
+
+    const lArch = el('label', '');
+    lArch.appendChild(el('span', '', 'Archetype'));
+    const sArch = document.createElement('select');
+    Object.keys(ARCHETYPE_COLORS).forEach((arch) => {
+      const o = document.createElement('option');
+      o.value = arch;
+      o.textContent = arch;
+      sArch.appendChild(o);
+    });
+    sArch.value = ARCHETYPE_COLORS[m.archetype] ? m.archetype : 'specialist';
+    sArch.addEventListener('change', () => {
+      m.archetype = sArch.value;
+      renderQuorumTopologySvg();
+    });
+    lArch.appendChild(sArch);
+    row1.appendChild(lName);
+    row1.appendChild(lArch);
+    card.appendChild(row1);
+
+    const row2 = el('div', 'form-row-3');
+    const lWeight = el('label', '');
+    lWeight.appendChild(el('span', '', 'Vote Weight'));
+    const iWeight = document.createElement('input');
+    iWeight.type = 'number';
+    iWeight.step = '0.1';
+    iWeight.min = '0.1';
+    iWeight.max = '10';
+    iWeight.value = String(m.weight ?? 1.0);
+    iWeight.addEventListener('input', () => {
+      m.weight = Math.max(0.1, Number(iWeight.value) || 1.0);
+      renderQuorumTopologySvg();
+    });
+    lWeight.appendChild(iWeight);
+
+    const lSlice = el('label', '');
+    lSlice.appendChild(el('span', '', 'Slice Size (#B)'));
+    const iSlice = document.createElement('input');
+    iSlice.type = 'number';
+    iSlice.step = '0.25';
+    iSlice.min = '0.25';
+    iSlice.max = '64';
+    iSlice.value = String(m.slice_size_b_hint ?? 1.0);
+    iSlice.addEventListener('input', () => {
+      m.slice_size_b_hint = Math.max(0.25, Number(iSlice.value) || 1.0);
+      renderQuorumTopologySvg();
+    });
+    lSlice.appendChild(iSlice);
+
+    const lVeto = el('label', 'checkbox-inline align-end');
+    const cVeto = document.createElement('input');
+    cVeto.type = 'checkbox';
+    cVeto.checked = Boolean(m.has_veto);
+    cVeto.addEventListener('change', () => {
+      m.has_veto = cVeto.checked;
+      card.classList.toggle('has-veto', m.has_veto);
+      renderQuorumTopologySvg();
+    });
+    lVeto.appendChild(cVeto);
+    lVeto.appendChild(el('span', '', 'Arbiter Veto'));
+
+    row2.appendChild(lWeight);
+    row2.appendChild(lSlice);
+    row2.appendChild(lVeto);
+    card.appendChild(row2);
+
+    const lInst = el('label', '');
+    lInst.appendChild(el('span', '', 'Role Prompt Instructions'));
+    const iInst = document.createElement('input');
+    iInst.type = 'text';
+    iInst.value = m.instructions || '';
+    iInst.addEventListener('input', () => {
+      m.instructions = iInst.value;
+    });
+    lInst.appendChild(iInst);
+    card.appendChild(lInst);
+
+    wrap.appendChild(card);
+  });
+}
+
+function renderQuorumTopologySvg() {
+  const wrap = document.getElementById('qstudio-topology-svg-wrap');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const current = collectQuorumDraftFromInputs();
+  const members = current.members || [];
+  if (members.length === 0) {
+    wrap.appendChild(el('div', 'muted small mono', 'Add at least 1 role seat to preview quorum topology.'));
+    return;
+  }
+
+  const h = Math.max(190, 40 + members.length * 50);
+  const w = 820;
+  const midY = Math.round(h / 2);
+  const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', height: String(h) });
+
+  // Shared Trunk origin node (left)
+  svg.appendChild(svgEl('rect', { x: 16, y: midY - 34, width: 148, height: 68, rx: 10, fill: 'var(--bg-elevated)', stroke: '#38bdf8', 'stroke-width': 2 }));
+  svg.appendChild(svgEl('text', { x: 90, y: midY - 6, fill: 'var(--text-primary)', 'font-size': 12, 'font-weight': 'bold', 'text-anchor': 'middle' }, 'Shared Core Trunk'));
+  svg.appendChild(svgEl('text', { x: 90, y: midY + 14, fill: '#38bdf8', 'font-size': 11, 'font-family': 'monospace', 'text-anchor': 'middle' }, 'Zero-Copy Mmap (~0.5B)'));
+
+  // Consensus Gate node (right)
+  svg.appendChild(svgEl('rect', { x: 640, y: midY - 40, width: 164, height: 80, rx: 10, fill: 'var(--bg-elevated)', stroke: '#a78bfa', 'stroke-width': 2 }));
+  svg.appendChild(svgEl('text', { x: 722, y: midY - 12, fill: 'var(--text-primary)', 'font-size': 12, 'font-weight': 'bold', 'text-anchor': 'middle' }, current.voting_rule));
+  svg.appendChild(svgEl('text', { x: 722, y: midY + 8, fill: '#34d399', 'font-size': 11, 'font-family': 'monospace', 'text-anchor': 'middle' }, `Pass >= ${(current.pass_threshold * 100).toFixed(0)}%`));
+  svg.appendChild(svgEl('text', { x: 722, y: midY + 25, fill: 'var(--text-muted)', 'font-size': 10, 'font-family': 'monospace', 'text-anchor': 'middle' }, `${members.length} Active Slice(s)`));
+
+  members.forEach((m, idx) => {
+    const sy = Math.round(((idx + 1) / (members.length + 1)) * h);
+    const color = ARCHETYPE_COLORS[m.archetype] || '#2dd4bf';
+    svg.appendChild(svgEl('line', { x1: 164, y1: midY, x2: 266, y2: sy, stroke: color, 'stroke-width': 1.8, 'stroke-opacity': 0.75 }));
+    svg.appendChild(svgEl('line', { x1: 540, y1: sy, x2: 640, y2: midY, stroke: m.has_veto ? '#fbbf24' : color, 'stroke-width': m.has_veto ? 2.4 : 1.8, 'stroke-dasharray': m.has_veto ? '5 3' : '' }));
+
+    svg.appendChild(svgEl('rect', { x: 266, y: sy - 20, width: 274, height: 40, rx: 8, fill: 'var(--bg-card)', stroke: m.has_veto ? '#fbbf24' : color, 'stroke-width': m.has_veto ? 2 : 1.5 }));
+    svg.appendChild(svgEl('text', { x: 278, y: sy - 3, fill: 'var(--text-primary)', 'font-size': 11.5, 'font-weight': 'bold' }, `${m.role_name || m.id}`.slice(0, 24)));
+    svg.appendChild(svgEl('text', { x: 278, y: sy + 12, fill: color, 'font-size': 10, 'font-family': 'monospace' }, `${m.archetype} · w=${Number(m.weight || 1).toFixed(1)} · ${Number(m.slice_size_b_hint || 1).toFixed(1)}B${m.has_veto ? ' · VETO' : ''}`));
+  });
+
+  wrap.appendChild(svg);
+}
+
+async function saveCustomQuorumFromDesigner() {
+  const out = document.getElementById('qstudio-out');
+  const payload = collectQuorumDraftFromInputs();
+  if (!payload.id) {
+    showToast('Enter a lowercase Quorum Slug ID first (e.g. my_custom_council)', 'err');
+    return;
+  }
+  try {
+    const resp = await fetch('/api/desktop/quorums', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      if (out) out.textContent = `Save failed: ${data.error || resp.status}`;
+      showToast(data.error || 'Quorum validation failed', 'err');
+      return;
+    }
+    await loadQuorumsStudio();
+    const sel = document.getElementById('qstudio-select');
+    if (sel) sel.value = payload.id;
+    const fmQ = document.getElementById('fm-quorum');
+    if (fmQ) fmQ.value = payload.id;
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast(`Saved custom quorum '${payload.id}' (${data.runtimeSynced ? 'runtime synced' : 'studio local'})`, 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Save error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function testCustomQuorumDeliberation() {
+  const out = document.getElementById('qstudio-out');
+  const payload = collectQuorumDraftFromInputs();
+  const prompt = (document.getElementById('qstudio-eval-prompt')?.value || '').trim();
+  try {
+    const resp = await fetch('/api/desktop/quorums/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        quorum: payload,
+        prompt,
+        core_trunk_b: numOr(document.getElementById('fm-core-b')?.value, 0.5),
+      }),
+    });
+    const data = await resp.json();
+    if (out) out.textContent = JSON.stringify(data, null, 2);
+    showToast(
+      data.report?.approved ? `Deliberation APPROVED (${data.source})` : `Deliberation REJECTED (${data.source})`,
+      data.report?.approved ? 'ok' : 'warn'
+    );
+  } catch (err) {
+    if (out) out.textContent = `Evaluation error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function exportQuorumCommunityPrJson() {
+  const out = document.getElementById('qstudio-out');
+  const payload = collectQuorumDraftFromInputs();
+  const cleanEntry = {
+    id: payload.id || 'custom_community_quorum',
+    name: payload.name,
+    author: payload.author || '@contributor',
+    version: payload.version || '1.0.0',
+    is_builtin: false,
+    is_community: true,
+    description: payload.description,
+    voting_rule: payload.voting_rule,
+    pass_threshold: payload.pass_threshold,
+    min_concurrency_m: payload.min_concurrency_m,
+    default_slice_size_b: payload.default_slice_size_b,
+    safeguard_profile_hint: payload.safeguard_profile_hint || null,
+    tags: payload.tags,
+    members: payload.members,
+  };
+  const snippet = `# Paste into registry/community-quorums.json ("quorums" array) & run: node scripts/generate-registry.mjs\n${JSON.stringify(cleanEntry, null, 2)}`;
+  if (out) out.textContent = snippet;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(JSON.stringify(cleanEntry, null, 2));
+      showToast('Copied Community Quorum PR JSON to clipboard', 'ok');
+      return;
+    }
+  } catch {
+    // Ignore clipboard limitation
+  }
+  showToast('Rendered Community PR JSON below', 'ok');
+}
+
+async function deleteCustomQuorumFromDesigner() {
+  const out = document.getElementById('qstudio-out');
+  const targetId = (document.getElementById('qstudio-id')?.value || '').trim();
+  if (!targetId) return;
+  try {
+    const resp = await fetch(`/api/desktop/quorums?id=${encodeURIComponent(targetId)}`, { method: 'DELETE' });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      if (out) out.textContent = `Delete refused: ${data.error || resp.status}`;
+      showToast(data.error || 'Cannot delete quorum', 'err');
+      return;
+    }
+    state.quorumEditorDraft = null;
+    await loadQuorumsStudio();
+    if (out) out.textContent = `Deleted custom quorum '${targetId}'.`;
+    showToast(`Deleted quorum '${targetId}'`, 'ok');
+  } catch (err) {
+    if (out) out.textContent = `Delete error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+function initToolkitsAndQuorumDesigner() {
+  for (const chip of document.querySelectorAll('#mcp-runtime-filter-bar [data-mcp-runtime]')) {
+    chip.addEventListener('click', () => {
+      for (const b of document.querySelectorAll('#mcp-runtime-filter-bar [data-mcp-runtime]')) {
+        b.classList.toggle('active', b === chip);
+      }
+      state.mcpRuntimeFilter = chip.dataset.mcpRuntime || 'all';
+      renderPublicMcpCatalogList();
+    });
+  }
+  document.getElementById('mcp-pub-search')?.addEventListener('input', renderPublicMcpCatalogList);
+  document.getElementById('btn-mcp-pub-sync')?.addEventListener('click', () => void syncPublicMcpCatalogFromGitHub('mcp-toolkits'));
+  document.getElementById('btn-mcp-pub-generate')?.addEventListener('click', () => void generatePublicMcpRegistryJson());
+  document.getElementById('btn-mcp-copy-gateway')?.addEventListener('click', () => void copyGatewayConfigJson());
+  document.getElementById('mcp-toolkit-add-form')?.addEventListener('submit', (e) => void handleCustomToolkitSubmit(e));
+  document.getElementById('tk-runtime')?.addEventListener('change', (e) => {
+    const defCmd = MCP_RUNTIME_DEFAULTS[e.target.value];
+    const cmdInput = document.getElementById('tk-command');
+    if (cmdInput && defCmd !== undefined) {
+      cmdInput.value = defCmd;
+    }
+  });
+
+  document.getElementById('qstudio-select')?.addEventListener('change', (e) => {
+    const match = (state.quorumsList || []).find((q) => q.id === e.target.value);
+    if (match) loadQuorumIntoDesigner(match);
+  });
+  document.getElementById('btn-quorum-sync-github')?.addEventListener('click', () => void syncPublicMcpCatalogFromGitHub('community-quorums'));
+  document.getElementById('btn-quorum-fork')?.addEventListener('click', () => {
+    const cur = collectQuorumDraftFromInputs();
+    cur.id = `${cur.id || 'custom'}_fork`;
+    cur.name = `${cur.name} (Fork)`;
+    cur.is_builtin = false;
+    cur.is_community = true;
+    loadQuorumIntoDesigner(cur);
+    showToast(`Forked quorum into editable draft '${cur.id}'`, 'ok');
+  });
+  document.getElementById('btn-quorum-apply-slicer')?.addEventListener('click', () => {
+    const draft = collectQuorumDraftFromInputs();
+    const fmQ = document.getElementById('fm-quorum');
+    if (fmQ && Array.from(fmQ.options).some((o) => o.value === draft.id)) {
+      fmQ.value = draft.id;
+    }
+    const fmM = document.getElementById('fm-concurrency-m');
+    if (fmM && draft.members.length > 0) fmM.value = String(draft.members.length);
+    const out = document.getElementById('qstudio-out');
+    if (out) out.textContent = `Applied quorum '${draft.id}' (${draft.members.length} seats) to Slicer form above. Click "Calculate Plan" or save first if unsaved.`;
+    void configureFourthModeSlicer();
+  });
+  document.getElementById('btn-qstudio-add-seat')?.addEventListener('click', () => {
+    if (!state.quorumEditorDraft) {
+      state.quorumEditorDraft = collectQuorumDraftFromInputs();
+    }
+    const nextIdx = (state.quorumEditorDraft.members?.length || 0) + 1;
+    state.quorumEditorDraft.members.push({
+      id: `seat_${nextIdx}`,
+      role_name: `Specialist Seat ${nextIdx}`,
+      archetype: 'specialist',
+      slice_size_b_hint: 1.0,
+      weight: 1.0,
+      has_veto: false,
+      temperature_bias: 0.15,
+      instructions: 'Inspect problem slice from specialized perspective.',
+    });
+    renderQuorumMembersEditor();
+    renderQuorumTopologySvg();
+  });
+  ['qstudio-id', 'qstudio-name', 'qstudio-rule', 'qstudio-threshold'].forEach((fid) => {
+    document.getElementById(fid)?.addEventListener('input', renderQuorumTopologySvg);
+    document.getElementById(fid)?.addEventListener('change', renderQuorumTopologySvg);
+  });
+  document.getElementById('btn-qstudio-save')?.addEventListener('click', () => void saveCustomQuorumFromDesigner());
+  document.getElementById('btn-qstudio-eval')?.addEventListener('click', () => void testCustomQuorumDeliberation());
+  document.getElementById('btn-qstudio-export-pr')?.addEventListener('click', () => void exportQuorumCommunityPrJson());
+  document.getElementById('btn-qstudio-delete')?.addEventListener('click', () => void deleteCustomQuorumFromDesigner());
+}
+
 document.addEventListener('DOMContentLoaded', bootstrap);
+
 
 
