@@ -26,7 +26,7 @@ import { fakeSpawner, flush, ManualClock, tempDir } from "./support/fakes.ts";
 /** Lets real file writes (pids.json) finish between steps of the manual clock. */
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
-function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopConfig; healthy?: Set<number>; taken?: Set<number>; programs?: Record<string, string | null>; adopt?: (id: string, r: PidRecord) => Promise<ChildHandle | null>; dieOnTerm?: boolean; gatewayScript?: string | null; secrets?: () => Promise<Map<string, string | null>>; version?: (program: string) => Promise<string | null> } = {}) {
+function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopConfig; healthy?: Set<number>; taken?: Set<number>; programs?: Record<string, string | null>; adopt?: (id: string, r: PidRecord) => Promise<ChildHandle | null>; dieOnTerm?: boolean; gatewayScript?: string | null; secrets?: () => Promise<Map<string, string | null>>; version?: (program: string) => Promise<string | null>; identify?: (pid: number) => Promise<{ exe: string; startTicks: string } | null> } = {}) {
   const { dir, cleanup } = tempDir();
   t.after(cleanup);
   mkdirSync(join(dir, "services"));
@@ -54,6 +54,7 @@ function harness(t: { after(fn: () => void): void }, opts: { config?: DesktopCon
     emitLog: (e) => void logs.push(e),
     onRunning: (id) => void running.push(id),
     adopt: opts.adopt,
+    identify: opts.identify,
     pidsFile: join(dir, "services", "pids.json"),
     clock,
   });
@@ -276,6 +277,57 @@ test("the gateway needs its bundled script, a server and a tool; secrets never r
   h.healthy.add(11437);
   await h.clock.advance(250);
   assert.equal((await p).state, "running");
+  await h.sup.shutdown();
+});
+
+test("a utility process's PID is recorded once it has spawned (the gateway runs in one)", async (t) => {
+  const h = harness(t, { identify: async () => ({ exe: "/usr/bin/nexus-proxy", startTicks: "123" }) });
+  // Like Electron's utilityProcess: the PID is known only after the child's `spawn` event.
+  let release!: () => void;
+  const spawned = new Promise<void>((r) => (release = r));
+  let ready = false;
+  void spawned.then(() => (ready = true));
+  const original = h.spawner.spawn.bind(h.spawner);
+  h.spawner.spawn = (plan, program) => {
+    const child = original(plan, program);
+    const pid = child.pid;
+    return { get pid() { return ready ? pid : null; }, spawned, onExit: child.onExit, onLine: child.onLine, kill: child.kill };
+  };
+  const p = h.sup.start("proxy");
+  await flush();
+  assert.equal(h.spawner.children.length, 1, "the process was started");
+  assert.notEqual(state(h.sup, "proxy").state, "starting", "the status waits for the PID");
+  release();
+  await flush();
+  await settle();
+  assert.equal(state(h.sup, "proxy").pid, h.spawner.children[0].pid);
+  const pids = JSON.parse(readFileSync(join(h.dir, "services", "pids.json"), "utf8"));
+  assert.equal(pids.services.proxy.pid, h.spawner.children[0].pid, "pids.json carries the PID for the orphan check");
+  h.healthy.add(11435);
+  await h.clock.advance(250);
+  assert.equal((await p).state, "running");
+  await h.sup.shutdown();
+});
+
+test("a utility process that ends before it has spawned is a crash with a restart, never left as Starting", async (t) => {
+  const h = harness(t);
+  // Like a utilityProcess whose start failed: `exit` comes and the `spawn` event never does.
+  let fail!: () => void;
+  const spawned = new Promise<void>((r) => (fail = r));
+  const original = h.spawner.spawn.bind(h.spawner);
+  h.spawner.spawn = (plan, program) => {
+    const child = original(plan, program);
+    return { get pid() { return null; }, spawned, onExit: child.onExit, onLine: child.onLine, kill: child.kill };
+  };
+  const p = h.sup.start("proxy");
+  await flush();
+  h.spawner.children[0].exit(1, null);
+  fail();
+  const s = await p;
+  assert.equal(s.state, "crashed", "the exit is what the status shows");
+  assert.equal(state(h.sup, "proxy").state, "crashed");
+  assert.match(state(h.sup, "proxy").lastError ?? "", /exited with code 1/);
+  assert.equal(h.audits.filter((a) => a.action === "services.start").length, 0, "no start was logged for a process that never ran");
   await h.sup.shutdown();
 });
 

@@ -35,6 +35,11 @@ import { LineSplitter } from "./service-logs.ts";
 /** A running service process, as the supervisor sees it. */
 export interface ChildHandle {
   readonly pid: number | null;
+  /**
+   * Resolves once the operating system process exists (or failed to). Only Electron's utilityProcess needs it: it
+   * reports its PID after its `spawn` event, not at once. Absent when `pid` is known right after `spawn()`.
+   */
+  readonly spawned?: Promise<void>;
   onExit(cb: (code: number | null, signal: string | null) => void): void;
   onLine(cb: (stream: "stdout" | "stderr", line: string) => void): void;
   /** Sends SIGTERM (graceful) or SIGKILL (forced) to the process and its group. */

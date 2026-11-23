@@ -5,9 +5,14 @@
  *          against the real nexus-proxy from target/release in mock-upstream mode, and checks the window, the
  *          bridge, a streamed chat reply, every view, the settings export, native approvals answered with real
  *          key presses, the page's isolation, the CSP, navigation and permission rules, WebKit's page sandbox,
- *          single-instance hand-over, owner-only data, and a clean quit by window close and by SIGTERM.
+ *          single-instance hand-over, the bundled MCP gateway run with the system Node.js (with the echo MCP server
+ *          from claude-ui/tests/support/mcp-echo-server.mjs), owner-only data, and a clean quit by window close
+ *          and by SIGTERM.
  * Inputs: --app <binary> (default target/debug/claude-rust), --services <folder holding nexus-proxy> (default
  *         <repo>/target/release), --out <folder> (default test-output/tauri-smoke), --driver <WebKitWebDriver>.
+ *         The MCP gateway bundle must be in `gateway/` beside the binary, where a build without an installer
+ *         finds its resources: `node scripts/build-gateway-bundle.mjs claude-rust/target/debug/gateway` from the
+ *         repository root, and Node.js 22.13 or newer must be on the caller's PATH.
  *         Needs an X display, a D-Bus session bus, xdotool, xprop, ImageMagick `import` and Python 3:
  *         `xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-smoke.mjs`.
  *         A fresh temporary home and data folder with a pre-written claude-desktop.json on free ports are used,
@@ -300,6 +305,11 @@ mkdirSync(data, { mode: 0o700 });
 writeFileSync(join(home, ".config", "user-dirs.dirs"), 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n', { mode: 0o600 });
 
 const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
+const echoServer = join(repo, "claude-ui", "tests", "support", "mcp-echo-server.mjs");
+if (!existsSync(join(dirname(appBinary), "gateway", "gateway.js"))) {
+  console.error(`${join(dirname(appBinary), "gateway", "gateway.js")} is missing: node scripts/build-gateway-bundle.mjs ${join(dirname(appBinary), "gateway")}`);
+  process.exit(2);
+}
 writeFileSync(
   join(data, "claude-desktop.json"),
   JSON.stringify(
@@ -308,7 +318,7 @@ writeFileSync(
       services: {
         proxy: { enabled: true, autoStart: true, binary: "nexus-proxy", port: ports.proxy, args: [] },
         runtime: { enabled: true, autoStart: false, binary: "nexus-runtime", port: ports.runtime, args: [] },
-        gateway: { enabled: false, autoStart: false, binary: "node", port: ports.gateway, args: [] },
+        gateway: { enabled: true, autoStart: true, binary: "node", port: ports.gateway, args: [] },
         ollama: { port: ports.ollama },
       },
       mockUpstream: true,
@@ -317,7 +327,12 @@ writeFileSync(
       chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
       privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
       shortcuts: { quickAsk: null },
-      mcp: { servers: [], allowedTools: [], toolPolicies: {} },
+      // The echo fixture: the gateway runs it with this test's Node.js and allows its one read-only tool.
+      mcp: {
+        servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
+        allowedTools: ["fixture:echo"],
+        toolPolicies: { "fixture:echo": "readonly" },
+      },
       tuning: {},
     },
     null,
@@ -684,6 +699,28 @@ await check("the app starts nexus-proxy on its own port and reports it running",
   return { port: proxyStatus.port, pid: proxyStatus.pid, version: proxyStatus.version };
 });
 
+let gatewayStatus = null;
+await check("the bundled MCP gateway runs with the system Node.js and answers on loopback", async () => {
+  await waitFor(async () => {
+    const r = await call("services.list");
+    gatewayStatus = r.value?.find?.((s) => s.id === "gateway") ?? null;
+    if (["crashed", "unavailable"].includes(gatewayStatus?.state)) throw new Error(`the gateway is ${gatewayStatus.state}: ${gatewayStatus.lastError}`);
+    return gatewayStatus?.state === "running";
+  }, 45_000, `the gateway did not reach "running": ${JSON.stringify(gatewayStatus)}`);
+  expect(gatewayStatus.port === ports.gateway && gatewayStatus.managed === true && Number.isInteger(gatewayStatus.pid), JSON.stringify(gatewayStatus));
+  // Its health route needs no token; everything else does, and the token never leaves the app.
+  const health = await fetch(`http://127.0.0.1:${ports.gateway}/health`).then((r) => r.json());
+  expect(health?.status === "ok" && health?.service === "nexus-mcp-gateway", JSON.stringify(health));
+  const tools = await fetch(`http://127.0.0.1:${ports.gateway}/v1/tools`);
+  expect(tools.status === 401, `the tool list answered ${tools.status} without a token`);
+  const log = await call("services.logs", { id: "gateway" });
+  const text = JSON.stringify(log.value ?? log.error);
+  expect(/listening on 127\.0\.0\.1:/.test(text) && /1 configured server/.test(text), "the gateway log does not show the fixture server");
+  const exe = readlinkSync(`/proc/${gatewayStatus.pid}/exe`);
+  expect(/node/.test(exe), `the gateway runs as ${exe}, not Node.js`);
+  return { port: gatewayStatus.port, pid: gatewayStatus.pid, exe, unauthenticatedTools: tools.status };
+});
+
 await check("a proxy call goes through the bridge to the running proxy", async () => {
   const r = await call("proxy.call", { action: "health", body: null });
   expect(r.value?.ok === true, JSON.stringify(r).slice(0, 500));
@@ -968,10 +1005,15 @@ await check("the data folder and everything in it is owner-only", async () => {
   return { entries: count, root: rootMode, webview: (statSync(join(data, "webview")).mode & 0o777).toString(8) };
 });
 
-/** Checks that the proxy with `pid` is gone, its port closed, pids.json empty and its log shows a stop. */
-async function expectServicesStopped(pid, stopsBefore) {
+/** Checks that the proxy with `pid` (and the gateway with `gatewayPid`) is gone, the ports closed, pids.json empty
+ *  and the proxy log shows a stop. */
+async function expectServicesStopped(pid, stopsBefore, gatewayPid) {
   await waitFor(() => !alive(pid), 15_000, `nexus-proxy (pid ${pid}) still runs`);
   expect(!(await portOpen(ports.proxy)), `port ${ports.proxy} still answers`);
+  if (Number.isInteger(gatewayPid)) {
+    await waitFor(() => !alive(gatewayPid), 15_000, `the gateway (pid ${gatewayPid}) still runs`);
+    expect(!(await portOpen(ports.gateway)), `port ${ports.gateway} still answers`);
+  }
   const pids = JSON.parse(readFileSync(join(data, "services", "pids.json"), "utf8"));
   expect(Object.keys(pids.services ?? {}).length === 0, `pids.json still lists ${JSON.stringify(pids.services)}`);
   const stops = (readFileSync(join(data, "logs", "proxy.log"), "utf8").match(/Stopped \(ended by signal SIGTERM\)/g) ?? []).length;
@@ -987,8 +1029,8 @@ await check("closing the window quits the app and stops the services it started"
   await waitFor(() => existsSync(exitFile) && readFileSync(exitFile, "utf8").trim() !== "", 25_000, "the app did not exit after its window closed");
   const exitCode = Number(readFileSync(exitFile, "utf8").trim());
   expect(exitCode === 0, `the app exited with ${exitCode}`);
-  const stops = await expectServicesStopped(pid, 0);
-  return { pid, exitCode, gracefulStops: stops };
+  const stops = await expectServicesStopped(pid, 0, gatewayStatus?.pid);
+  return { pid, gatewayPid: gatewayStatus?.pid, exitCode, gracefulStops: stops };
 }, 60_000);
 
 await wd.send("DELETE", wd.at(""), undefined, 10_000).catch(() => null);
@@ -1021,13 +1063,20 @@ await check("SIGTERM quits through the same stop sequence", async () => {
       return null;
     }
   }, 10_000, "pids.json does not list the proxy");
+  const gatewayPid = await waitFor(() => {
+    try {
+      return JSON.parse(readFileSync(join(data, "services", "pids.json"), "utf8")).services?.gateway?.pid;
+    } catch {
+      return null;
+    }
+  }, 20_000, "pids.json does not list the gateway");
   await sleep(1000);
   const sentAt = Date.now();
   termApp.kill("SIGTERM");
   const result = await Promise.race([termExited, sleep(20_000).then(() => ({ code: "still running" }))]);
   expect(result.code === 0 && !result.signal, `after SIGTERM the app ended with ${JSON.stringify(result)}: ${termOutput.join("").slice(-500)}`);
-  const stops = await expectServicesStopped(pid, 1);
-  return { pid, exitCode: result.code, quitMs: Date.now() - sentAt, gracefulStops: stops };
+  const stops = await expectServicesStopped(pid, 1, gatewayPid);
+  return { pid, gatewayPid, exitCode: result.code, quitMs: Date.now() - sentAt, gracefulStops: stops };
 }, 90_000);
 
 await check("nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback", async () => {

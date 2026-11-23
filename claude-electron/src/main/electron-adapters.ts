@@ -104,6 +104,11 @@ export const utilityGatewaySpawner: Spawner = {
     const exitCbs: ((code: number | null, signal: string | null) => void)[] = [];
     const lineCbs: ((stream: "stdout" | "stderr", line: string) => void)[] = [];
     let exited = false;
+    // utilityProcess reports its PID after its `spawn` event; the supervisor waits for this before recording it.
+    const spawned = new Promise<void>((resolve) => {
+      child.once("spawn", () => resolve());
+      child.once("exit", () => resolve());
+    });
     const out = new LineSplitter((l) => lineCbs.forEach((cb) => cb("stdout", l)));
     const err = new LineSplitter((l) => lineCbs.forEach((cb) => cb("stderr", l)));
     child.stdout?.on("data", (c: Buffer) => out.push(c));
@@ -119,6 +124,7 @@ export const utilityGatewaySpawner: Spawner = {
       get pid() {
         return child.pid ?? null;
       },
+      spawned,
       onExit: (cb) => void exitCbs.push(cb),
       onLine: (cb) => void lineCbs.push(cb),
       kill(signal) {

@@ -408,6 +408,26 @@ fn version_in(body: &Value) -> Option<String> {
         .map(|v| utf16_prefix(v, 32))
 }
 
+/// True for the Node.js releases that can run the bundled MCP gateway: it keeps its state with `node:sqlite`, which
+/// works without a flag from 22.13, 23.4 and 24 on (plan section 4.9).
+///
+/// `version` is what [`SupervisorHost::program_version`] returns (`22.13.0`, also accepted with a leading `v` or a
+/// pre-release suffix such as `-rc.1`). Anything that does not start with two numbers is false.
+///
+/// SECURITY: fails closed. A version that cannot be read never counts as new enough, so the app does not start the
+/// gateway on a Node.js that would crash on its first database call (NIST SI-10, CWE-1104).
+pub fn node_runs_gateway(version: &str) -> bool {
+    let mut parts = version.trim().trim_start_matches('v').split(['.', '-']);
+    let major = parts.next().and_then(|p| p.parse::<u32>().ok());
+    let minor = parts.next().and_then(|p| p.parse::<u32>().ok());
+    match (major, minor) {
+        (Some(major), Some(minor)) => {
+            major >= 24 || (major == 23 && minor >= 4) || (major == 22 && minor >= 13)
+        }
+        _ => false,
+    }
+}
+
 /// The service supervisor. Create it with [`Supervisor::new`], then call [`Supervisor::init`] once.
 pub struct Supervisor {
     host: Arc<dyn SupervisorHost>,
@@ -797,13 +817,39 @@ impl Supervisor {
             );
         }
         let Some(program) = self.host.resolve_program(svc.binary.clone()).await else {
+            // The gateway's program is Node.js, so its message says which Node.js it needs.
+            let error = if kind == ServiceKind::Gateway {
+                format!("The MCP gateway needs Node.js 22.13 or newer, and {} was not found. Install Node.js from nodejs.org, or enter the full path of its node program in Settings › Services.", svc.binary)
+            } else {
+                format!(
+                    "{} was not found. Install it, or enter its full path in Settings › Services.",
+                    svc.binary
+                )
+            };
             return self.give_up(
                 id,
                 ServiceState::Unavailable,
-                format!("{} was not found. Install it, or enter its full path in Settings › Services.", svc.binary),
+                error,
                 Some(format!("Could not find the program {} (searched the app's own folder and absolute PATH entries).", svc.binary)),
             );
         };
+        if kind == ServiceKind::Gateway {
+            // SECURITY: fail closed on an old or unreadable Node.js (see node_runs_gateway). Asked on every start, not
+            // taken from the version cache, so a Node.js upgraded while the app runs is seen at the next start.
+            let found = self.host.program_version(program.clone()).await;
+            if !found.as_deref().is_some_and(node_runs_gateway) {
+                let seen = found.map_or_else(
+                    || "its version could not be read".to_string(),
+                    |v| format!("found {}", utf16_prefix(&v, 32)),
+                );
+                return self.give_up(
+                    id,
+                    ServiceState::Unavailable,
+                    format!("The MCP gateway needs Node.js 22.13 or newer ({seen}). Install a newer Node.js from nodejs.org, or enter the full path of a newer node program in Settings › Services."),
+                    Some(format!("{program} is not a Node.js that can run the MCP gateway ({seen}); nothing was started.")),
+                );
+            }
+        }
 
         // Key-store references are resolved just before the start; values stay in memory only.
         let mut secrets: BTreeMap<String, Option<String>> = BTreeMap::new();
@@ -1417,6 +1463,8 @@ mod tests {
         healthy: Mutex<HashSet<u16>>,
         taken: Mutex<HashSet<u16>>,
         missing: Mutex<HashSet<String>>,
+        /// What `node --version` reports (None: it cannot be read); other programs report 2.9.0.
+        node_version: Mutex<Option<String>>,
         secrets: BTreeMap<String, Option<String>>,
         spawner: Arc<FakeSpawner>,
         rec: Mutex<Record>,
@@ -1449,8 +1497,13 @@ mod tests {
                 (!self.missing.lock().unwrap().contains(&name)).then(|| format!("/usr/bin/{name}"));
             Box::pin(async move { found })
         }
-        fn program_version(&self, _program: String) -> BoxFuture<Option<String>> {
-            Box::pin(async { Some("2.9.0".to_string()) })
+        fn program_version(&self, program: String) -> BoxFuture<Option<String>> {
+            let version = if program.ends_with("/node") {
+                self.node_version.lock().unwrap().clone()
+            } else {
+                Some("2.9.0".to_string())
+            };
+            Box::pin(async move { version })
         }
         fn resolve_secrets(
             &self,
@@ -1506,6 +1559,7 @@ mod tests {
             healthy: Mutex::new(HashSet::new()),
             taken: Mutex::new(HashSet::new()),
             missing: Mutex::new(HashSet::new()),
+            node_version: Mutex::new(Some("22.13.0".to_string())),
             secrets: BTreeMap::from([(
                 "GH_TOKEN".to_string(),
                 Some("ghp_supersecret1234567890".to_string()),
@@ -1896,6 +1950,92 @@ mod tests {
             );
         }
         assert_eq!(secret_refs(&h.host.config()), ["GH_TOKEN"]);
+        h.sup.shutdown().await;
+    }
+
+    #[test]
+    fn only_a_node_with_node_sqlite_runs_the_gateway() {
+        for ok in [
+            "22.13.0",
+            "v22.13.0",
+            "22.23.5",
+            "23.4.0",
+            "23.11.1",
+            "24.0.0",
+            "24.22.3",
+            "25.1.0",
+            "22.13.0-rc.1",
+            " 22.13.1\n",
+        ] {
+            assert!(node_runs_gateway(ok), "{ok:?} can run the gateway");
+        }
+        for old in [
+            "22.12.0",
+            "v22.12.9",
+            "23.3.0",
+            "20.18.1",
+            "18.20.8",
+            "21.7.3",
+            "0.0.0",
+            "",
+            "v",
+            "22",
+            "x.y.z",
+            "22.x.0",
+            "-22.13.0",
+            "99999999999.0.0",
+        ] {
+            assert!(!node_runs_gateway(old), "{old:?} must not run the gateway");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_gateway_needs_node_22_13_or_newer_and_nothing_starts_without_it() {
+        let h = harness(true, Some("/app/gateway/gateway.js"), None);
+        let mut v = default_config().to_value();
+        v["services"]["gateway"]["enabled"] = json!(true);
+        v["mcp"]["servers"] = json!([{"name": "fixture", "type": "stdio", "command": "/usr/bin/echo-mcp", "args": [], "env": {}}]);
+        v["mcp"]["allowedTools"] = json!(["fixture:echo"]);
+        *h.host.config.lock().unwrap() = validate_config(&v).unwrap();
+        let cases = [
+            (Some("20.18.1"), "(found 20.18.1)"),
+            (Some("22.12.0"), "(found 22.12.0)"),
+            (None, "(its version could not be read)"),
+        ];
+        for (version, seen) in cases {
+            *h.host.node_version.lock().unwrap() = version.map(str::to_string);
+            let s = h.sup.start(Some(&id("gateway")), "x").await.unwrap();
+            assert_eq!(s.state, ServiceState::Unavailable, "{version:?}");
+            let error = s.last_error.unwrap();
+            assert!(
+                error.starts_with("The MCP gateway needs Node.js 22.13 or newer"),
+                "{error}"
+            );
+            assert!(error.contains(seen), "{error}");
+            assert_eq!(s.pid, None);
+        }
+        h.host.missing.lock().unwrap().insert("node".into());
+        let s = h.sup.start(Some(&id("gateway")), "x").await.unwrap();
+        assert_eq!(s.state, ServiceState::Unavailable);
+        assert!(s
+            .last_error
+            .unwrap()
+            .contains("needs Node.js 22.13 or newer, and node was not found"));
+        assert_eq!(h.host.spawner.count(), 0, "nothing was started");
+        assert!(
+            h.host.rec.lock().unwrap().audits.is_empty(),
+            "no start was logged as done"
+        );
+        // A Node.js upgraded while the app runs is seen at the next start (the version is not cached).
+        h.host.missing.lock().unwrap().clear();
+        *h.host.node_version.lock().unwrap() = Some("24.11.1".into());
+        let s = start_running(&h, "gateway", 11437).await;
+        assert_eq!(s.state, ServiceState::Running);
+        assert_eq!(
+            s.version, None,
+            "the gateway reports no version of its own here"
+        );
+        assert_eq!(h.host.spawner.last().program, "/usr/bin/node");
         h.sup.shutdown().await;
     }
 

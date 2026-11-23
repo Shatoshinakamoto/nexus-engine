@@ -3,8 +3,9 @@
  * Purpose: Headless end-to-end smoke test of the built Electron app (plan PR 2 "Done when"). Starts NEXUS Desktop
  *          from build/ with Playwright, against the real nexus-proxy from target/release in mock-upstream mode, and
  *          checks the window, the bridge, a streamed chat reply, native approvals, the renderer's isolation, the
- *          network rules and a clean quit.
- * Inputs: the built app (npm run build), the service programs in ../target/release, a fresh temporary data folder
+ *          network rules, the bundled MCP gateway in a utility process (with the echo MCP server from
+ *          ../claude-ui/tests/support/mcp-echo-server.mjs) and a clean quit.
+ * Inputs: the built app (npm run build, with build/gateway/), the service programs in ../target/release, a fresh temporary data folder
  *         with a pre-written claude-desktop.json on free ports. Run under a display (xvfb-run) as a normal user so
  *         Chromium's sandbox is on: `xvfb-run -a node test/electron-smoke.mjs --out <folder>`.
  * Outputs: TAP lines on stdout ("ok N - name"), and in --out: results.json, summary.txt, main-process.log,
@@ -107,6 +108,11 @@ function expect(condition, message) {
 /* ------------------------------------------------------------------ the run */
 
 const data = mkdtempSync(join(tmpdir(), "nexus-smoke-data-"));
+const echoServer = join(repo, "claude-ui", "tests", "support", "mcp-echo-server.mjs");
+if (!existsSync(join(appDir, "build", "gateway", "gateway.js"))) {
+  console.error("build/gateway/gateway.js is missing: build the app with the gateway (npm run build)");
+  process.exit(2);
+}
 const netlog = join(out, "netlog.json");
 const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
 
@@ -133,7 +139,7 @@ writeFileSync(
       services: {
         proxy: { enabled: true, autoStart: true, binary: "nexus-proxy", port: ports.proxy, args: [] },
         runtime: { enabled: true, autoStart: false, binary: "nexus-runtime", port: ports.runtime, args: [] },
-        gateway: { enabled: false, autoStart: false, binary: "node", port: ports.gateway, args: [] },
+        gateway: { enabled: true, autoStart: true, binary: "node", port: ports.gateway, args: [] },
         ollama: { port: ports.ollama },
       },
       mockUpstream: true,
@@ -142,7 +148,12 @@ writeFileSync(
       chat: { defaultModel: "", temperature: 0.7, showReceipts: true, keepHistory: true },
       privacy: { allowCatalogSearch: false, allowUpdateChecks: false },
       shortcuts: { quickAsk: null },
-      mcp: { servers: [], allowedTools: [], toolPolicies: {} },
+      // The echo fixture: the gateway runs it with this test's own Node.js and allows its one read-only tool.
+      mcp: {
+        servers: [{ name: "fixture", type: "stdio", command: process.execPath, args: [echoServer], env: {} }],
+        allowedTools: ["fixture:echo"],
+        toolPolicies: { "fixture:echo": "readonly" },
+      },
       tuning: {},
     },
     null,
@@ -304,6 +315,30 @@ await check("the app starts nexus-proxy on its own port and reports it running",
   }
   expect(proxyStatus.port === ports.proxy && proxyStatus.managed === true && Number.isInteger(proxyStatus.pid), JSON.stringify(proxyStatus));
   return { port: proxyStatus.port, pid: proxyStatus.pid, version: proxyStatus.version };
+});
+
+let gatewayStatus = null;
+await check("the bundled MCP gateway runs in a utility process and answers on loopback", async () => {
+  const end = Date.now() + 45_000;
+  for (;;) {
+    const r = await call("services.list");
+    gatewayStatus = r.value?.find?.((s) => s.id === "gateway") ?? null;
+    if (gatewayStatus?.state === "running") break;
+    if (["crashed", "unavailable"].includes(gatewayStatus?.state) || Date.now() > end) {
+      throw new Error(`the gateway did not reach running: ${JSON.stringify(gatewayStatus)}`);
+    }
+    await sleep(250);
+  }
+  expect(gatewayStatus.port === ports.gateway && gatewayStatus.managed === true && Number.isInteger(gatewayStatus.pid), JSON.stringify(gatewayStatus));
+  // Its health route needs no token; everything else does, and the token never leaves the app.
+  const health = await fetch(`http://127.0.0.1:${ports.gateway}/health`).then((r) => r.json());
+  expect(health?.status === "ok" && health?.service === "nexus-mcp-gateway", JSON.stringify(health));
+  const tools = await fetch(`http://127.0.0.1:${ports.gateway}/v1/tools`);
+  expect(tools.status === 401, `the tool list answered ${tools.status} without a token`);
+  const log = await call("services.logs", { id: "gateway" });
+  const text = JSON.stringify(log.value ?? log.error);
+  expect(/listening on 127\.0\.0\.1:/.test(text) && /1 configured server/.test(text), "the gateway log does not show the fixture server");
+  return { port: gatewayStatus.port, pid: gatewayStatus.pid, unauthenticatedTools: tools.status };
 });
 
 await check("a proxy call goes through the bridge to the running proxy", async () => {
@@ -510,7 +545,7 @@ await check("no console errors or page errors during normal use", async () => {
 await check("the data folder and its files are owner-only", async () => {
   if (process.platform === "win32") return { skipped: "POSIX modes" };
   const modes = {};
-  for (const p of ["", "audit.jsonl", "claude-desktop.json", "services", "services/pids.json", "services/nexus_state.db", "logs", "logs/proxy.log", "vault", "config-history", "Local State", "Preferences", "Partitions"]) {
+  for (const p of ["", "audit.jsonl", "claude-desktop.json", "services", "services/pids.json", "services/nexus_state.db", "services/gateway_state.db", "logs", "logs/proxy.log", "logs/gateway.log", "vault", "config-history", "Local State", "Preferences", "Partitions"]) {
     const full = join(data, p);
     if (!existsSync(full)) continue;
     modes[p || "."] = (statSync(full).mode & 0o777).toString(8);
@@ -519,11 +554,13 @@ await check("the data folder and its files are owner-only", async () => {
   expect(bad.length === 0, `group/other access: ${JSON.stringify(bad)}`);
   expect(modes["audit.jsonl"] === "600" && modes["."] === "700", JSON.stringify(modes));
   expect(modes["services/nexus_state.db"] === "600", `the proxy's database is ${modes["services/nexus_state.db"]}, not owner-only`);
+  expect(modes["services/gateway_state.db"] === "600", `the gateway's database is ${modes["services/gateway_state.db"]}, not owner-only`);
   return modes;
 });
 
 await check("quitting stops the services the app started", async () => {
   const pid = proxyStatus?.pid;
+  const gatewayPid = gatewayStatus?.pid;
   expect(Number.isInteger(pid), "no proxy pid recorded");
   const child = electronApp.process();
   await electronApp.close();
@@ -540,12 +577,22 @@ await check("quitting stops the services the app started", async () => {
   }
   expect(!alive, `nexus-proxy (pid ${pid}) still runs after quit`);
   expect(!(await portOpen(ports.proxy)), `port ${ports.proxy} still answers`);
+  if (Number.isInteger(gatewayPid)) {
+    let gatewayAlive = true;
+    try {
+      process.kill(gatewayPid, 0);
+    } catch {
+      gatewayAlive = false;
+    }
+    expect(!gatewayAlive, `the gateway (pid ${gatewayPid}) still runs after quit`);
+    expect(!(await portOpen(ports.gateway)), `port ${ports.gateway} still answers`);
+  }
   const proxyLog = readFileSync(join(data, "logs", "proxy.log"), "utf8");
   expect(/Stopped \(ended by signal SIGTERM\)/.test(proxyLog), "the proxy log does not show a graceful stop");
   const pids = JSON.parse(readFileSync(join(data, "services", "pids.json"), "utf8"));
   expect(Object.keys(pids.services ?? {}).length === 0, `pids.json still lists ${JSON.stringify(pids.services)}`);
   expect(child.exitCode === 0, `the app exited with ${child.exitCode}`);
-  return { pid, exitCode: child.exitCode };
+  return { pid, gatewayPid, exitCode: child.exitCode };
 });
 
 await check("nothing was sent to an outside host or to the environment's HTTP proxy", async () => {

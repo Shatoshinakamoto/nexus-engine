@@ -87,3 +87,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_201735Z_security-scan_f28c843-2,2026-11-23T20:17:35Z,security-scan,f28c843,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits after the doc fixes
 2026-11-23_201740Z_history-test_f28c843,2026-11-23T20:17:40Z,history-test,f28c843,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check before the push
 2026-11-23_201807Z_history-test_f28c843,2026-11-23T20:18:07Z,history-test,f28c843,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive check after the last note, before the push"
+2026-11-23_203100Z_claude-electron_a3e23c3,2026-11-23T20:31:00Z,claude-electron,a3e23c3,claude/project-thread-4nhwej,cloud container,fail,19,1,0,Electron smoke test with the bundled MCP gateway (development run before the commit)
+2026-11-23_203256Z_claude-electron_a3e23c3,2026-11-23T20:32:56Z,claude-electron,a3e23c3,claude/project-thread-4nhwej,cloud container,pass,20,0,0,"Electron smoke test with the bundled MCP gateway, after the PID fix (development run before the commit)"
+2026-11-23_204054Z_claude-electron_a3e23c3,2026-11-23T20:40:54Z,claude-electron,a3e23c3,,cloud container,pass,18,0,0,Electron supervisor tests after the utility-process exit fix (development run before the commit)

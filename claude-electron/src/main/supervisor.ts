@@ -377,6 +377,16 @@ export class Supervisor {
     s.failedProbes = 0;
     s.lastStderr = "";
     this.attach(s, child);
+    // utilityProcess (the gateway) knows its PID only after its `spawn` event: wait for it, at most 5 s, so the
+    // status and pids.json carry the PID the orphan check needs.
+    if (child.spawned) {
+      let timer: unknown = null;
+      await Promise.race([child.spawned, new Promise<void>((r) => void (timer = this.clock.setTimeout(r, 5_000)))]);
+      if (timer !== null) this.clock.clearTimeout(timer);
+      // A child that ended (or was stopped) during the wait was already handled by `exited`, which set the
+      // crashed or stopped state and any restart; this start must not overwrite that with Starting.
+      if (s.child !== child) return { ...s.status };
+    }
     const startedAt = this.clock.now();
     this.set(s, { state: "starting", managed: true, pid: child.pid, startedAt, lastError: null });
     // SECURITY: the log shows the program and arguments but never environment values (CWE-532).
