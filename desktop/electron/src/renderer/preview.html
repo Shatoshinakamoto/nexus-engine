@@ -415,7 +415,13 @@
               <option value="binary">binary</option>
             </select>
             <input id="tkSearchInput" class="grow" type="text" placeholder="Filter public MCP toolkits…" />
+            <button id="tkSyncBtn" class="btn small" type="button">Sync GitHub</button>
+            <button id="tkImportBtn" class="btn small" type="button">Import .nxmcp.json</button>
             <button id="tkGeneratePublicBtn" class="btn primary small" type="button">Generate Public JSON</button>
+          </div>
+          <div id="tkImportDrawer" class="import-box" hidden>
+            <textarea id="tkImportText" rows="2" placeholder="Paste .nxmcp.json bundle or toolkit JSON here…"></textarea>
+            <button id="tkImportSubmitBtn" class="btn primary small" type="button">Validate &amp; Import Toolkit(s)</button>
           </div>
           <div id="tkPublicList" class="toolkit-list"></div>
           <pre id="tkPublicOut" class="out">—</pre>
@@ -443,13 +449,35 @@
             <input id="tkCustomCmd" type="text" value="npx" placeholder="command" />
             <input id="tkCustomArgs" class="grow" type="text" placeholder="-y @modelcontextprotocol/server-memory" />
             <button id="tkAddBtn" class="btn primary small" type="button">Add Toolkit</button>
+            <button id="tkPublishBtn" class="btn small" type="button">Publish PR Package</button>
+          </div>
+          <div class="row">
+            <input id="tkPubAuthor" type="text" value="@community-builder" placeholder="@author" />
+            <input id="tkPubNotes" class="grow" type="text" placeholder="Toolkit PR notes (env auto-scrubbed)" />
+            <button id="tkOpenGithubBtn" class="btn small" type="button" hidden>Open GitHub Issue / PR</button>
           </div>
           <div id="tkUserList" class="toolkit-list"></div>
           <pre id="tkGatewayOut" class="out">—</pre>
         </section>
 
         <section class="card wide">
-          <h2>Custom &amp; Community Quorum Designer</h2>
+          <h2>Community Quorums Hub &amp; Graphical Custom Designer</h2>
+          <div class="row">
+            <select id="qHubCatFilter" aria-label="Filter Quorum Category">
+              <option value="all" selected>All Quorums</option>
+              <option value="community">Community</option>
+              <option value="builtin">Built-in Core</option>
+              <option value="custom">My Custom</option>
+            </select>
+            <input id="qHubSearchInput" class="grow" type="text" placeholder="Filter by @author, rule, tag…" />
+            <button id="qSyncGithubBtn" class="btn small" type="button">Sync Community Quorums</button>
+            <button id="qImportToggleBtn" class="btn small" type="button">Import .nxquorum.json</button>
+          </div>
+          <div id="qImportDrawer" class="import-box" hidden>
+            <textarea id="qImportText" rows="2" placeholder="Paste .nxquorum.json bundle or Community Quorum JSON here…"></textarea>
+            <button id="qImportSubmitBtn" class="btn primary small" type="button">Validate &amp; Import Quorum(s)</button>
+          </div>
+          <div id="qHubCards" class="qhub-cards"></div>
           <div class="row">
             <select id="qSelect" class="grow" aria-label="Select Quorum"></select>
             <input id="qIdInput" type="text" placeholder="quorum_slug" />
@@ -470,7 +498,23 @@
             <button id="qAddSeatBtn" class="btn small" type="button">+ Add Role Seat</button>
             <button id="qSaveBtn" class="btn primary small" type="button">Save Custom Quorum</button>
             <button id="qEvalBtn" class="btn small" type="button">Test Deliberation</button>
+            <button id="qPresetNormalBtn" class="btn small" type="button">Clean Patch Preset</button>
+            <button id="qPresetAdvBtn" class="btn small" type="button">Adversarial VETO Preset</button>
             <button id="qDeleteBtn" class="btn danger small" type="button">Delete Custom</button>
+          </div>
+          <div class="qpub-box" id="qPublishPanel">
+            <div class="row">
+              <strong>Publish to Community Quorums</strong>
+              <input id="qPubAuthor" type="text" value="@community-builder" placeholder="@author" />
+              <input id="qPubRepo" type="text" value="Shatoshinakamoto/nexus-engine" placeholder="owner/repo" />
+              <input id="qPubNotes" class="grow" type="text" placeholder="Release notes / benchmark summary" />
+            </div>
+            <div class="row">
+              <button id="qPublishBtn" class="btn primary small" type="button">Verify &amp; Publish Community Quorum</button>
+              <button id="qCopyPrBtn" class="btn small" type="button" hidden>Copy PR Markdown</button>
+              <button id="qPubOpenGithubBtn" class="btn small" type="button" hidden>Open GitHub Issue / PR</button>
+            </div>
+            <pre id="qPubOut" class="out">Run Verify &amp; Publish to package a secret-scrubbed .nxquorum.json bundle and GitHub PR Markdown.</pre>
           </div>
           <pre id="qOut" class="out">—</pre>
         </section>

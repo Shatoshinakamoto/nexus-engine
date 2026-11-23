@@ -212,6 +212,27 @@
         const idx = st.user.findIndex((u) => u.id === tk.id);
         if (idx >= 0) st.user[idx] = tk;
         else st.user.push(tk);
+      } else if (payload.action === 'import') {
+        const parsed = typeof payload.payload === 'string' ? JSON.parse(payload.payload) : payload.payload;
+        const list = parsed?.toolkit ? [parsed.toolkit] : Array.isArray(parsed) ? parsed : [parsed];
+        list.forEach((tk) => {
+          const idx = st.user.findIndex((u) => u.id === tk.id);
+          if (idx >= 0) st.user[idx] = tk;
+          else st.user.push(tk);
+        });
+        return { ok: true, count: list.length, imported: list, userToolkits: [...st.user] };
+      } else if (payload.action === 'publish') {
+        const tk = payload.toolkit || st.pub[0];
+        const md = `### Public MCP Toolkit Submission: ${tk.name} (\`${tk.id}\`)\n\n- Contributor: ${payload.authorHandle || '@preview'}\n- Runtime: \`${tk.runtime}\``;
+        return {
+          ok: true,
+          kind: 'toolkit',
+          toolkit: tk,
+          sha256: 'preview_sha256_0001',
+          bundleJson: JSON.stringify({ kind: 'nexus-public-mcp-toolkit-bundle', toolkit: tk }, null, 2),
+          submissionMarkdown: md,
+          githubIssueUrl: `https://github.com/${payload.targetRepo || 'Shatoshinakamoto/nexus-engine'}/issues/new?title=${encodeURIComponent(tk.name)}`,
+        };
       } else if (payload.action === 'delete') {
         st.user = st.user.filter((u) => u.id !== payload.id);
       } else if (payload.action === 'generatePublic') {
@@ -228,9 +249,12 @@
           {
             id: 'red_blue_verifier_judge',
             name: 'Red/Blue Verifier Judge (Core)',
+            author: 'nexus-core',
+            version: '1.0.0',
             is_builtin: true,
             voting_rule: 'arbiter_veto',
             pass_threshold: 0.72,
+            tags: ['core', 'security'],
             description: 'Default 4-seat core quorum with arbiter verifier veto.',
             members: [
               { id: 'red', role_name: 'Red Adversary', archetype: 'adversarial', slice_size_b_hint: 1.0, weight: 1.0, has_veto: false },
@@ -242,10 +266,13 @@
           {
             id: 'security_red_team_council',
             name: 'Security Red-Team Audit Council',
+            author: '@sec-community',
+            version: '1.0.0',
             is_builtin: false,
             is_community: true,
             voting_rule: 'arbiter_veto',
             pass_threshold: 0.75,
+            tags: ['appsec', 'pentest'],
             description: 'Community pentest & hardening quorum with CISO veto.',
             members: [
               { id: 'recon', role_name: 'Threat Modeler', archetype: 'adversarial', slice_size_b_hint: 1.0, weight: 1.0, has_veto: false },
@@ -260,13 +287,46 @@
         const idx = list.findIndex((q) => q.id === payload.quorum.id);
         if (idx >= 0) list[idx] = payload.quorum;
         else list.push(payload.quorum);
+      } else if (payload.action === 'import') {
+        const parsed = typeof payload.payload === 'string' ? JSON.parse(payload.payload) : payload.payload;
+        const arr = parsed?.quorum ? [parsed.quorum] : Array.isArray(parsed) ? parsed : [parsed];
+        arr.forEach((q) => {
+          const idx = list.findIndex((x) => x.id === q.id);
+          if (idx >= 0) list[idx] = q;
+          else list.push({ ...q, is_builtin: false, is_community: true });
+        });
+        return { ok: true, count: arr.length, imported: arr, quorums: [...list] };
+      } else if (payload.action === 'publish' && payload.quorum) {
+        const q = payload.quorum;
+        const md = `### Community Quorum Submission: ${q.name} (\`${q.id}\`)\n\n- Author: ${payload.authorHandle || '@community'}\n- Rule: \`${q.voting_rule}\``;
+        return {
+          ok: true,
+          kind: 'quorum',
+          quorum: q,
+          sha256: 'preview_quorum_sha256_0001',
+          verification_receipt_id: 'nxquorum_preview_publish_01',
+          bundleJson: JSON.stringify({ kind: 'nexus-community-quorum-bundle', quorum: q }, null, 2),
+          submissionMarkdown: md,
+          githubIssueUrl: `https://github.com/${payload.targetRepo || 'Shatoshinakamoto/nexus-engine'}/issues/new?title=${encodeURIComponent(q.name)}`,
+        };
       } else if (payload.action === 'delete') {
         const found = list.find((q) => q.id === payload.id);
         if (found?.is_builtin) return { ok: false, error: 'Built-in quorum cannot be deleted' };
         window.__mockQuorums = list.filter((q) => q.id !== payload.id);
       } else if (payload.action === 'evaluate') {
         const def = payload.quorum || list[0];
-        return { ok: true, report: { quorum_id: def.id, approved: true, pass_ratio: 0.88, receipt_id: 'nxquorum_preview_mock_001', seats: def.members?.length || 0 } };
+        const risk = /unsafe|rm -rf|veto/i.test(String(payload.prompt || ''));
+        return {
+          ok: true,
+          report: {
+            quorum_id: def.id,
+            approved: !risk,
+            pass_ratio: risk ? 0.34 : 0.88,
+            veto_triggered_by: risk ? (def.members?.find((m) => m.has_veto)?.id || 'ciso') : null,
+            receipt_id: 'nxquorum_preview_mock_001',
+            seats: def.members?.length || 0,
+          },
+        };
       }
       return { ok: true, quorums: [...window.__mockQuorums] };
     },

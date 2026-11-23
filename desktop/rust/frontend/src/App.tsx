@@ -242,12 +242,18 @@ export default function App() {
   const [qName, setQName] = useState('Security Red-Team Council');
   const [qRule, setQRule] = useState('arbiter_veto');
   const [qThreshold, setQThreshold] = useState(0.75);
+  const [qAuthor, setQAuthor] = useState('@community-builder');
+  const [qNotes, setQNotes] = useState('Verified multi-slice voting council ready for Community Hub PR');
+  const [qRepo, setQRepo] = useState('Shatoshinakamoto/nexus-engine');
+  const [qHubFilter, setQHubFilter] = useState('');
+  const [qImportJson, setQImportJson] = useState('');
+  const [qPubIssueUrl, setQPubIssueUrl] = useState('');
   const [qSeats, setQSeats] = useState<Array<{ id: string; role_name: string; archetype: string; weight: number; has_veto: boolean }>>([
     { id: 'red', role_name: 'Red Adversary', archetype: 'adversarial', weight: 1.0, has_veto: false },
     { id: 'blue', role_name: 'Hardening Coder', archetype: 'coder', weight: 1.2, has_veto: false },
     { id: 'arbiter', role_name: 'CISO Gate', archetype: 'verifier', weight: 1.5, has_veto: true },
   ]);
-  const [quorumOut, setQuorumOut] = useState('Configure or fork seats above to export Community Quorum JSON or generate MCP Gateway config.');
+  const [quorumOut, setQuorumOut] = useState('Configure or fork seats above to export Community Quorum JSON, simulate VETO gates, or generate MCP Gateway config.');
 
   const [error, setError] = useState<string | null>(null);
 
@@ -1019,13 +1025,48 @@ export default function App() {
             </section>
 
             <section className="card">
-              <h2>Custom &amp; Community Quorum Designer</h2>
+              <h2>Community Quorums Hub &amp; Custom Designer</h2>
               <div className="row wrap">
+                <input
+                  type="text"
+                  className="grow"
+                  placeholder="Filter community presets (appsec, coding, research)…"
+                  value={qHubFilter}
+                  onChange={(e) => setQHubFilter(e.target.value)}
+                />
+                {[
+                  { id: 'security_red_team_council', name: 'Security Red-Team Council', rule: 'arbiter_veto', th: 0.75, author: '@sec-community', tags: 'appsec pentest' },
+                  { id: 'community_appsec_audit_triad', name: 'Community AppSec Audit Triad', rule: 'arbiter_veto', th: 0.72, author: '@appsec-guild', tags: 'appsec audit' },
+                  { id: 'community_polyglot_architect_ring', name: 'Polyglot Architect Ring', rule: 'weighted_consensus', th: 0.7, author: '@systems-builders', tags: 'architecture coding' },
+                ]
+                  .filter((p) => !qHubFilter.trim() || `${p.id} ${p.name} ${p.author} ${p.tags}`.toLowerCase().includes(qHubFilter.trim().toLowerCase()))
+                  .map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className="btn small"
+                      onClick={() => {
+                        setQId(preset.id);
+                        setQName(preset.name);
+                        setQRule(preset.rule);
+                        setQThreshold(preset.th);
+                        setQAuthor(preset.author);
+                        setQuorumOut(`Loaded community quorum '${preset.name}' (${preset.author}).`);
+                      }}
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
                 <label>
                   Slug <input type="text" value={qId} onChange={(e) => setQId(e.target.value)} />
                 </label>
                 <label>
                   Name <input type="text" value={qName} onChange={(e) => setQName(e.target.value)} />
+                </label>
+                <label>
+                  Author <input type="text" value={qAuthor} onChange={(e) => setQAuthor(e.target.value)} />
                 </label>
                 <label>
                   Rule
@@ -1043,6 +1084,19 @@ export default function App() {
                 </label>
               </div>
               <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                <input
+                  type="text"
+                  value={qRepo}
+                  onChange={(e) => setQRepo(e.target.value)}
+                  placeholder="Shatoshinakamoto/nexus-engine"
+                />
+                <input
+                  type="text"
+                  className="grow"
+                  value={qNotes}
+                  onChange={(e) => setQNotes(e.target.value)}
+                  placeholder="Release notes for community PR"
+                />
                 <button
                   type="button"
                   className="btn small"
@@ -1052,10 +1106,78 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  className="btn primary small"
-                  onClick={() => setQuorumOut(JSON.stringify({ id: qId, name: qName, is_builtin: false, is_community: true, voting_rule: qRule, pass_threshold: qThreshold, members: qSeats }, null, 2))}
+                  className="btn small"
+                  onClick={() => {
+                    const hasVeto = qSeats.some((s) => s.has_veto);
+                    setQuorumOut(JSON.stringify({ quorum_id: qId, scenario: 'adversarial_veto_test', approved: !hasVeto, veto_triggered: hasVeto, threshold: qThreshold, seats: qSeats.length }, null, 2));
+                  }}
                 >
-                  Generate Community Quorum PR JSON
+                  Simulate Adversarial VETO
+                </button>
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={() => {
+                    const secretRe = /(sk-[a-zA-Z0-9_-]{16,}|ghp_[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+[a-zA-Z0-9._-]{16,})/i;
+                    const entry = {
+                      id: qId.trim(),
+                      name: qName.trim(),
+                      author: qAuthor.trim() || '@community-builder',
+                      version: '1.0.0',
+                      is_builtin: false,
+                      is_community: true,
+                      voting_rule: qRule,
+                      pass_threshold: qThreshold,
+                      members: qSeats,
+                    };
+                    const jsonText = JSON.stringify(entry, null, 2);
+                    if (secretRe.test(`${jsonText} ${qNotes}`)) {
+                      setQuorumOut('Security rejection (CWE-798): secret token detected; publish blocked.');
+                      return;
+                    }
+                    const md = `### Community Quorum Submission: ${entry.name} (\`${entry.id}\`)\n\n- **Author**: ${entry.author}\n- **Notes**: ${qNotes}\n\n\`\`\`json\n${jsonText}\n\`\`\``;
+                    const cleanRepo = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(qRepo.trim()) ? qRepo.trim() : 'Shatoshinakamoto/nexus-engine';
+                    setQPubIssueUrl(`https://github.com/${cleanRepo}/issues/new?title=${encodeURIComponent(`[Community Quorum] ${entry.name} (${entry.id})`)}&labels=community-quorum&body=${encodeURIComponent(md.slice(0, 4200))}`);
+                    setQuorumOut(JSON.stringify({ kind: 'nexus-community-quorum-bundle', repo: cleanRepo, notes: qNotes, quorum: entry }, null, 2));
+                  }}
+                >
+                  Publish Community Quorum Bundle
+                </button>
+                {qPubIssueUrl && (
+                  <a className="btn small" href={qPubIssueUrl} target="_blank" rel="noopener noreferrer">
+                    Open GitHub PR / Issue
+                  </a>
+                )}
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                <input
+                  type="text"
+                  className="grow"
+                  placeholder="Paste .nxquorum.json bundle to import into designer…"
+                  value={qImportJson}
+                  onChange={(e) => setQImportJson(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => {
+                    try {
+                      const raw = JSON.parse(qImportJson);
+                      const q = raw.quorum || raw;
+                      if (!q || !q.id || !Array.isArray(q.members)) throw new Error('Expected .nxquorum.json object');
+                      setQId(String(q.id));
+                      setQName(String(q.name || q.id));
+                      setQRule(String(q.voting_rule || 'arbiter_veto'));
+                      setQThreshold(Number(q.pass_threshold ?? 0.72));
+                      setQAuthor(String(q.author || '@community-builder'));
+                      setQSeats(q.members);
+                      setQuorumOut(`Imported community quorum '${q.id}' (${q.members.length} seats).`);
+                    } catch (err) {
+                      setQuorumOut(`Import error: ${err instanceof Error ? err.message : String(err)}`);
+                    }
+                  }}
+                >
+                  Import .nxquorum.json
                 </button>
               </div>
               <ul className="list">

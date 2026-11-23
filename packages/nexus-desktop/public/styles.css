@@ -2040,4 +2040,120 @@ body.compact-mode .card {
   border-color: var(--accent-amber);
 }
 
+.input-compact {
+  width: 205px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.input-xs {
+  width: 84px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.import-drawer {
+  background: var(--bg-input);
+  border: 1px dashed var(--accent-cyan);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qhub-section {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin: 10px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qhub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.qhub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.qhub-card:hover {
+  border-color: var(--accent-cyan);
+}
+
+.qhub-card.active {
+  border-color: var(--accent-emerald);
+  box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+}
+
+.qhub-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.score-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.score-slider-row input[type="range"] {
+  flex: 1;
+}
+
+.qpub-panel {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qpub-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qpub-chk-pill {
+  font-size: 0.75rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+}
+
+.qpub-chk-pill.ok {
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.qpub-chk-pill.warn {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
 

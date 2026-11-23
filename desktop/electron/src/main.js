@@ -219,7 +219,7 @@ function registerIpc() {
     try {
       const parsed = new URL(String(url));
       if (parsed.protocol !== 'https:') return { ok: false, error: 'Only https links are opened' };
-      if (!['ollama.com', 'huggingface.co'].includes(parsed.hostname)) {
+      if (!['ollama.com', 'huggingface.co', 'github.com'].includes(parsed.hostname)) {
         return { ok: false, error: `Host ${parsed.hostname} is not allow-listed` };
       }
       shell.openExternal(parsed.toString());

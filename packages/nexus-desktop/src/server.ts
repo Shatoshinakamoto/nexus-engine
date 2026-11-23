@@ -42,12 +42,18 @@ import { getDeveloperApiCatalog, getStudioWikiData } from './knowledge.js';
 import {
   buildGatewayExport,
   buildPublicRegistryDocument,
+  checkGhCliStatus,
   checkLocalBinaryReady,
+  estimateQuorumActiveRamMb,
   evaluateQuorumOffline,
+  importCommunityQuorums,
+  importCommunityToolkits,
   loadLocalCustomQuorums,
   loadPublicQuorumsCatalog,
   loadPublicToolkitsCatalog,
   loadUserToolkits,
+  prepareQuorumPublishPackage,
+  prepareToolkitPublishPackage,
   probeStdioMcpToolkit,
   saveLocalCustomQuorums,
   saveUserToolkits,
@@ -3385,11 +3391,42 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
             merged.set(q.id, q);
           }
         }
-        const list = Array.from(merged.values());
+        const hw = detectHardwareProfile(config.modelsDir);
+        const hostFreeMb = Math.round(hw.freeMemoryBytes / (1024 * 1024));
+        const list = Array.from(merged.values()).map((q) => {
+          const estimatedRamMb = estimateQuorumActiveRamMb(q);
+          return {
+            ...q,
+            estimated_active_ram_mb: estimatedRamMb,
+            host_fit: estimatedRamMb <= hostFreeMb,
+          };
+        });
+        const counts = {
+          total: list.length,
+          builtin: list.filter((q) => q.is_builtin).length,
+          community: list.filter((q) => q.is_community && !q.is_builtin).length,
+          custom: list.filter((q) => !q.is_builtin && !q.is_community).length,
+        };
+        const tags = Array.from(new Set(list.flatMap((q) => q.tags ?? []))).sort();
+        const syncFile = path.join(config.dataDir, 'synced-community-quorums.json');
+        let syncMeta: { synced: boolean; syncedAt: string | null } = { synced: false, syncedAt: null };
+        if (fs.existsSync(syncFile)) {
+          try {
+            const st = fs.statSync(syncFile);
+            syncMeta = { synced: true, syncedAt: st.mtime.toISOString() };
+          } catch {
+            syncMeta = { synced: true, syncedAt: null };
+          }
+        }
         sendJson(res, 200, {
           ok: true,
           source: rt.online && rt.statusCode === 200 ? 'nexus-runtime' : 'studio-catalog',
           count: list.length,
+          counts,
+          tags,
+          hostFreeRamMb: hostFreeMb,
+          ghStatus: checkGhCliStatus(),
+          syncMeta,
           quorums: list,
         });
         return;
@@ -3550,6 +3587,165 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           sendJson(res, 200, { ok: true, source: 'studio-offline-evaluator', report });
         } catch (err) {
           sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Quorum evaluation error' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/quorums/sync' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req)) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown> = {};
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 32 * 1024);
+        } catch {
+          body = {};
+        }
+        try {
+          const repo =
+            typeof body['repo'] === 'string' && body['repo'].trim()
+              ? body['repo'].trim()
+              : 'Shatoshinakamoto/nexus-engine';
+          const branch =
+            typeof body['branch'] === 'string' && body['branch'].trim() ? body['branch'].trim() : 'main';
+          const synced = await syncRegistryFromGitHubRaw('community-quorums', config.dataDir, repo, branch);
+          sendJson(res, 200, { ...synced, kind: 'community-quorums' });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Community quorum sync failed' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/quorums/import' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 600 * 1024);
+          const rawInput = body['payload'] ?? body['bundle'] ?? body['json'] ?? body;
+          const builtinIds = new Set(
+            loadPublicQuorumsCatalog(config.repoRoot, config.dataDir)
+              .filter((q) => q.is_builtin)
+              .map((q) => q.id)
+          );
+          const result = importCommunityQuorums(rawInput, config.dataDir, builtinIds);
+          sendJson(res, 200, {
+            ok: true,
+            count: result.imported.length,
+            imported: result.imported,
+            quorums: result.quorums,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Quorum import failed' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/quorums/publish' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
+          let targetObj: Record<string, unknown> | undefined;
+          if (body['quorum'] && typeof body['quorum'] === 'object' && !Array.isArray(body['quorum'])) {
+            targetObj = body['quorum'] as Record<string, unknown>;
+          } else if (typeof body['quorum_id'] === 'string' && body['quorum_id'].trim()) {
+            const qid = body['quorum_id'].trim();
+            const found =
+              loadLocalCustomQuorums(config.dataDir).find((q) => q.id === qid) ||
+              loadPublicQuorumsCatalog(config.repoRoot, config.dataDir).find((q) => q.id === qid);
+            if (!found) {
+              sendJson(res, 404, { ok: false, error: `Quorum '${qid}' not found` });
+              return;
+            }
+            targetObj = found as unknown as Record<string, unknown>;
+          }
+          if (!targetObj) {
+            sendJson(res, 400, { ok: false, error: 'Provide quorum object or quorum_id to publish' });
+            return;
+          }
+          const pkg = prepareQuorumPublishPackage({
+            quorum: targetObj,
+            authorHandle: typeof body['authorHandle'] === 'string' ? body['authorHandle'] : undefined,
+            notes: typeof body['notes'] === 'string' ? body['notes'] : undefined,
+            targetRepo: typeof body['targetRepo'] === 'string' ? body['targetRepo'] : undefined,
+            targetBranch: typeof body['targetBranch'] === 'string' ? body['targetBranch'] : undefined,
+            coreTrunkB: typeof body['coreTrunkB'] === 'number' ? body['coreTrunkB'] : undefined,
+            stageToRepo: body['stageToRepo'] === true,
+            createGhPr: body['createGhPr'] === true,
+            repoRoot: config.repoRoot,
+            dataDir: config.dataDir,
+          });
+          sendJson(res, 200, pkg);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Quorum publish failed' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/toolkits/import' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 600 * 1024);
+          const rawInput = body['payload'] ?? body['bundle'] ?? body['json'] ?? body;
+          const result = importCommunityToolkits(rawInput, config.dataDir);
+          sendJson(res, 200, {
+            ok: true,
+            count: result.imported.length,
+            imported: result.imported,
+            toolkits: result.toolkits,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Toolkit import failed' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/mcp/toolkits/publish' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        try {
+          const body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
+          let targetObj: Record<string, unknown> | undefined;
+          if (body['toolkit'] && typeof body['toolkit'] === 'object' && !Array.isArray(body['toolkit'])) {
+            targetObj = body['toolkit'] as Record<string, unknown>;
+          } else if (typeof body['toolkit_id'] === 'string' && body['toolkit_id'].trim()) {
+            const tid = body['toolkit_id'].trim();
+            const found =
+              loadUserToolkits(config.dataDir).find((t) => t.id === tid) ||
+              loadPublicToolkitsCatalog(config.repoRoot, config.dataDir).toolkits.find((t) => t.id === tid);
+            if (!found) {
+              sendJson(res, 404, { ok: false, error: `MCP toolkit '${tid}' not found` });
+              return;
+            }
+            targetObj = found as unknown as Record<string, unknown>;
+          }
+          if (!targetObj) {
+            sendJson(res, 400, { ok: false, error: 'Provide toolkit object or toolkit_id to publish' });
+            return;
+          }
+          const pkg = prepareToolkitPublishPackage({
+            toolkit: targetObj,
+            authorHandle: typeof body['authorHandle'] === 'string' ? body['authorHandle'] : undefined,
+            notes: typeof body['notes'] === 'string' ? body['notes'] : undefined,
+            targetRepo: typeof body['targetRepo'] === 'string' ? body['targetRepo'] : undefined,
+            targetBranch: typeof body['targetBranch'] === 'string' ? body['targetBranch'] : undefined,
+            stageToRepo: body['stageToRepo'] === true,
+            repoRoot: config.repoRoot,
+            dataDir: config.dataDir,
+          });
+          sendJson(res, 200, pkg);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Toolkit publish failed' });
         }
         return;
       }

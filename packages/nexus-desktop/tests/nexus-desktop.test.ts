@@ -40,7 +40,11 @@ import {
   validateLoopbackHost,
   validateLoopbackUrl,
 } from '../src/server.js';
-import { syncRegistryFromGitHubRaw } from '../src/mcp-toolkits.js';
+import {
+  prepareQuorumPublishPackage,
+  prepareToolkitPublishPackage,
+  syncRegistryFromGitHubRaw,
+} from '../src/mcp-toolkits.js';
 import { parseCliArgs } from '../src/index.js';
 
 /** Issues a raw `node:http` request without normalizing `..` segments in `rawPath`. */
@@ -367,6 +371,12 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     assert.match(html, /id="mcp-custom-builder-card"/);
     assert.match(html, /id="mcp-toolkit-add-form"/);
     assert.match(html, /id="fm-quorum-studio-card"/);
+    assert.match(html, /id="qhub-section"/);
+    assert.match(html, /id="qhub-cards-grid"/);
+    assert.match(html, /id="qstudio-publish-card"/);
+    assert.match(html, /id="btn-qstudio-publish"/);
+    assert.match(html, /id="btn-qstudio-preset-adversarial"/);
+    assert.match(html, /id="btn-tk-publish"/);
     assert.match(html, /id="qstudio-topology-svg-wrap"/);
     assert.match(html, /id="qstudio-members-builder"/);
 
@@ -1074,7 +1084,7 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
         version: string;
         endpoints: Array<{ id: string; path: string }>;
       };
-      assert.equal(cat.version, '2.6.0');
+      assert.equal(cat.version, '2.7.0');
       assert.equal(new Set(cat.endpoints.map((e) => e.id)).size, cat.endpoints.length);
       const paths = new Set(cat.endpoints.map((e) => e.path));
       assert.ok(paths.has('/nexus/state/details'));
@@ -1817,19 +1827,186 @@ rl.on('line', (line) => {
       assert.equal(vetoPassBody.report.approved, true);
       assert.equal(vetoPassBody.report.veto_triggered_by, null);
 
+      // Enriched metadata checks on GET /api/desktop/quorums.
+      const qListBody2Res = await fetch(`${srv.url}/api/desktop/quorums`);
+      const qListBody2 = (await qListBody2Res.json()) as {
+        ok: boolean;
+        counts: { total: number; builtin: number; community: number; custom: number };
+        tags: string[];
+        ghStatus: { installed: boolean; authenticated: boolean };
+        quorums: Array<{ id: string; estimated_active_ram_mb: number; host_fit: boolean }>;
+      };
+      assert.equal(qListBody2.ok, true);
+      assert.ok(qListBody2.counts.total >= 8);
+      assert.ok(Array.isArray(qListBody2.tags) && qListBody2.tags.length > 0);
+      assert.equal(typeof qListBody2.ghStatus.installed, 'boolean');
+      assert.ok(qListBody2.quorums.every((q) => typeof q.estimated_active_ram_mb === 'number' && typeof q.host_fit === 'boolean'));
+
+      // 8. Community Quorum Publish -> portable .nxquorum.json bundle + CWE-798 secret guard.
+      const pubQRes = await fetch(`${srv.url}/api/desktop/quorums/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quorum_id: 'studio_sec_council',
+          authorHandle: '@community-tester',
+          notes: 'Hardened CISO veto council ready for community hub',
+          targetRepo: 'Shatoshinakamoto/nexus-engine',
+          targetBranch: 'main',
+        }),
+      });
+      assert.equal(pubQRes.status, 200);
+      const pubQBody = (await pubQRes.json()) as {
+        ok: boolean;
+        kind: string;
+        sha256: string;
+        bundleJson: string;
+        submissionMarkdown: string;
+        githubIssueUrl: string;
+        githubForkEditUrl: string;
+      };
+      assert.equal(pubQBody.ok, true);
+      assert.equal(pubQBody.kind, 'quorum');
+      assert.match(pubQBody.sha256, /^[a-f0-9]{64}$/);
+      assert.ok(pubQBody.githubIssueUrl.startsWith('https://github.com/Shatoshinakamoto/nexus-engine/issues/new?'));
+      assert.ok(pubQBody.submissionMarkdown.includes('@community-tester'));
+      const parsedQBundle = JSON.parse(pubQBody.bundleJson) as { kind: string; verification_receipt_id: string };
+      assert.equal(parsedQBundle.kind, 'nexus-community-quorum-bundle');
+      assert.match(parsedQBundle.verification_receipt_id, /^nxquorum_/);
+
+      // Secret leak in publish notes must fail closed (CWE-798).
+      const leakQRes = await fetch(`${srv.url}/api/desktop/quorums/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quorum_id: 'studio_sec_council',
+          notes: `oops ${'ghp'}_${'1234567890abcdef1234567890abcdef1234'} leaked`,
+        }),
+      });
+      assert.equal(leakQRes.status, 400);
+
+      // Import a community .nxquorum.json bundle & block secrets inside instructions.
+      const importBadRes = await fetch(`${srv.url}/api/desktop/quorums/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          payload: {
+            kind: 'nexus-community-quorum-bundle',
+            quorum: {
+              id: 'bad_secret_quorum',
+              name: 'Bad Quorum',
+              voting_rule: 'majority',
+              members: [{ id: 's1', role_name: 'Bad', instructions: `use ${'sk'}-${'1234567890abcdef1234567890abcdef'}` }],
+            },
+          },
+        }),
+      });
+      assert.equal(importBadRes.status, 400);
+
+      const bundleObj = JSON.parse(pubQBody.bundleJson) as { quorum: Record<string, unknown> };
+      bundleObj.quorum['id'] = 'imported_community_triad';
+      const importGoodRes = await fetch(`${srv.url}/api/desktop/quorums/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload: bundleObj }),
+      });
+      assert.equal(importGoodRes.status, 200);
+      const importGoodBody = (await importGoodRes.json()) as { ok: boolean; count: number; imported: Array<{ id: string }> };
+      assert.equal(importGoodBody.ok, true);
+      assert.equal(importGoodBody.count, 1);
+      assert.equal(importGoodBody.imported[0]?.id, 'imported_community_triad');
+
+      // 9. Public MCP Toolkit import + secret-scrubbed publish.
+      const pubTkRes = await fetch(`${srv.url}/api/desktop/mcp/toolkits/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          authorHandle: '@mcp-author',
+          toolkit: {
+            id: 'community_uvx_ripgrep',
+            name: 'Community Ripgrep MCP',
+            runtime: 'uvx',
+            command: 'uvx',
+            args: ['mcp-ripgrep'],
+            default_side_effect_level: 'readonly',
+            env: { SECRET_API_KEY: 'super-secret-value-never-exported' },
+          },
+        }),
+      });
+      assert.equal(pubTkRes.status, 200);
+      const pubTkBody = (await pubTkRes.json()) as {
+        ok: boolean;
+        kind: string;
+        bundleJson: string;
+        githubIssueUrl: string;
+      };
+      assert.equal(pubTkBody.ok, true);
+      assert.equal(pubTkBody.kind, 'toolkit');
+      assert.ok(pubTkBody.githubIssueUrl.startsWith('https://github.com/Shatoshinakamoto/nexus-engine/issues/new?'));
+      assert.ok(!pubTkBody.bundleJson.includes('super-secret-value-never-exported'));
+
+      const importTkRes = await fetch(`${srv.url}/api/desktop/mcp/toolkits/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload: JSON.parse(pubTkBody.bundleJson) }),
+      });
+      assert.equal(importTkRes.status, 200);
+      const importTkBody = (await importTkRes.json()) as { ok: boolean; count: number; imported: Array<{ id: string }> };
+      assert.equal(importTkBody.ok, true);
+      assert.equal(importTkBody.imported[0]?.id, 'community_uvx_ripgrep');
+
+      // 10. Isolated local registry staging via generate-registry.mjs --merge && --check.
+      const stageTmp = fs.mkdtempSync(path.join(isolatedDir, 'stage-repo-'));
+      fs.mkdirSync(path.join(stageTmp, 'scripts'), { recursive: true });
+      fs.mkdirSync(path.join(stageTmp, 'registry'), { recursive: true });
+      const repoRoot = path.resolve(process.cwd(), '../..');
+      fs.copyFileSync(path.join(repoRoot, 'scripts', 'generate-registry.mjs'), path.join(stageTmp, 'scripts', 'generate-registry.mjs'));
+      fs.copyFileSync(path.join(repoRoot, 'registry', 'mcp-toolkits.json'), path.join(stageTmp, 'registry', 'mcp-toolkits.json'));
+      fs.copyFileSync(path.join(repoRoot, 'registry', 'community-quorums.json'), path.join(stageTmp, 'registry', 'community-quorums.json'));
+      fs.copyFileSync(path.join(repoRoot, 'registry', 'README.md'), path.join(stageTmp, 'registry', 'README.md'));
+
+      const stagedQ = prepareQuorumPublishPackage({
+        quorum: bundleObj.quorum,
+        authorHandle: '@stage-tester',
+        stageToRepo: true,
+        repoRoot,
+        dataDir,
+        publishRepoRootOverride: stageTmp,
+      });
+      assert.equal(stagedQ['stagedToRepo'], true);
+      assert.equal(stagedQ['stageError'], null);
+      const mergedQuorumsJson = JSON.parse(fs.readFileSync(path.join(stageTmp, 'registry', 'community-quorums.json'), 'utf8')) as {
+        quorums: Array<{ id: string }>;
+      };
+      assert.ok(mergedQuorumsJson.quorums.some((q) => q.id === 'imported_community_triad'));
+
+      const stagedTk = prepareToolkitPublishPackage({
+        toolkit: (JSON.parse(pubTkBody.bundleJson) as { toolkit: Record<string, unknown> }).toolkit,
+        authorHandle: '@stage-tester',
+        stageToRepo: true,
+        repoRoot,
+        dataDir,
+        publishRepoRootOverride: stageTmp,
+      });
+      assert.equal(stagedTk['stagedToRepo'], true);
+      const mergedTkJson = JSON.parse(fs.readFileSync(path.join(stageTmp, 'registry', 'mcp-toolkits.json'), 'utf8')) as {
+        toolkits: Array<{ id: string }>;
+      };
+      assert.ok(mergedTkJson.toolkits.some((t) => t.id === 'community_uvx_ripgrep'));
+
       // Refuse deleting built-in core quorum.
       const delBuiltinRes = await fetch(`${srv.url}/api/desktop/quorums?id=red_blue_verifier_judge`, {
         method: 'DELETE',
       });
       assert.equal(delBuiltinRes.status, 400);
 
-      // Delete custom quorum cleanly.
+      // Delete custom quorums cleanly.
       const delCustomQRes = await fetch(`${srv.url}/api/desktop/quorums?id=studio_sec_council`, {
         method: 'DELETE',
       });
       assert.equal(delCustomQRes.status, 200);
       const delCustomQBody = (await delCustomQRes.json()) as { ok: boolean; deleted: string };
       assert.equal(delCustomQBody.deleted, 'studio_sec_council');
+      await fetch(`${srv.url}/api/desktop/quorums?id=imported_community_triad`, { method: 'DELETE' });
     } finally {
       await srv.close();
       await Promise.all([mockProxy.close(), mockRuntime.close(), mockOllama.close()]);

@@ -28,8 +28,16 @@ const ALLOWED_VOTING_RULES = new Set([
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,63}$/;
 const SAFE_ENV_KEY_RE = /^[A-Z][A-Z0-9_]{0,63}$/;
 const SHELL_META_RE = /[;|&`$\r\n\0<>]/;
-const SECRET_LEAK_RE = /(sk-[a-zA-Z0-9_-]{16,}|ghp_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,}|xox[baprs]-[a-zA-Z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
+const SECRET_LEAK_RE = /(sk-[a-zA-Z0-9_-]{16,}|ghp_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,}|AIza[0-9A-Za-z_-]{20,}|Bearer\s+[a-zA-Z0-9._-]{16,}|xox[baprs]-[a-zA-Z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
 const ALLOWED_RAW_HOSTS = new Set(['raw.githubusercontent.com']);
+
+function validateGitHubSegment(raw, pattern, label) {
+  const val = String(raw || '').trim();
+  if (!val || val.includes('..') || !pattern.test(val)) {
+    throw new Error(`Security violation (CWE-20/CWE-918): invalid GitHub ${label} '${raw}'`);
+  }
+  return val;
+}
 
 function resolveDefaultRegistryDir() {
   const candidates = [
@@ -236,7 +244,7 @@ function validateQuorum(raw) {
   };
 }
 
-function evaluateQuorumOffline(def, prompt = 'Verify repository patch') {
+function evaluateQuorumOffline(def, prompt = 'Verify repository patch', candidateScores = null) {
   const hash = crypto.createHash('sha256').update(`NEXUS_QUORUM:${def.id}:${prompt}`).digest('hex');
   const risk = /unsafe|rm -rf|drop table|veto/i.test(prompt);
   let totalW = 0;
@@ -245,10 +253,12 @@ function evaluateQuorumOffline(def, prompt = 'Verify repository patch') {
   let vetoBy = null;
 
   const outcomes = def.members.map((m, idx) => {
-    const score =
-      risk && (m.has_veto || m.archetype === 'verifier' || m.archetype === 'critic')
-        ? 0.31
-        : Math.max(0.52, Math.min(0.98, 0.78 + (((hash.charCodeAt(idx % 12) + idx * 5) % 18) / 100) - m.temperature_bias * 0.08));
+    const hasOverride = candidateScores && typeof candidateScores[m.id] === 'number' && Number.isFinite(candidateScores[m.id]);
+    const score = hasOverride
+      ? Math.max(0, Math.min(1, candidateScores[m.id]))
+      : risk && (m.has_veto || m.archetype === 'verifier' || m.archetype === 'critic')
+      ? 0.31
+      : Math.max(0.52, Math.min(0.98, 0.78 + (((hash.charCodeAt(idx % 12) + idx * 5) % 18) / 100) - m.temperature_bias * 0.08));
     const ok = score >= 0.5;
     const vetoed = m.has_veto && score < 0.5;
     if (vetoed && !vetoBy) vetoBy = m.id;
@@ -276,16 +286,119 @@ function evaluateQuorumOffline(def, prompt = 'Verify repository patch') {
   };
 }
 
+function buildQuorumPublishPackage({ quorum, authorHandle, notes, targetRepo, targetBranch }) {
+  const cleanRepo = validateGitHubSegment(targetRepo || 'Shatoshinakamoto/nexus-engine', /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/, 'repository slug');
+  const cleanBranch = validateGitHubSegment(targetBranch || 'main', /^[a-zA-Z0-9_.-]{1,64}$/, 'branch');
+  const author = String(authorHandle || quorum.author || '@community-builder').trim().slice(0, 80);
+  const cleanNotes = String(notes || '').trim().slice(0, 1200);
+  const def = validateQuorum({ ...quorum, author, is_builtin: false, is_community: true });
+  const serialized = JSON.stringify(def, null, 2);
+  if (SECRET_LEAK_RE.test(serialized) || SECRET_LEAK_RE.test(cleanNotes)) {
+    throw new Error('Security violation (CWE-798): secret pattern detected; community quorum publish blocked');
+  }
+  const sim = evaluateQuorumOffline(def, `Community preflight check for ${def.id}`);
+  const sha256 = crypto.createHash('sha256').update(serialized).digest('hex');
+  const bundleObj = {
+    schema_version: '1.0',
+    kind: 'nexus-community-quorum-bundle',
+    repo: cleanRepo,
+    branch: cleanBranch,
+    published_at_utc: new Date().toISOString(),
+    verification_receipt_id: sim.receipt_id,
+    quorum: def,
+  };
+  const bundleJson = JSON.stringify(bundleObj, null, 2) + '\n';
+  const submissionMarkdown = [
+    `### Community Quorum Submission: ${def.name} (\`${def.id}\`)`,
+    '',
+    `- **Author**: ${author}`,
+    `- **Voting Rule**: \`${def.voting_rule}\` (>= ${Math.round(def.pass_threshold * 100)}%)`,
+    `- **Seats**: \`${def.members.length}\` · **SHA-256**: \`${sha256}\` · **Receipt**: \`${sim.receipt_id}\``,
+    cleanNotes ? `\n**Notes:**\n${cleanNotes}\n` : '',
+    '```json',
+    serialized,
+    '```',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const githubIssueUrl = `https://github.com/${cleanRepo}/issues/new?title=${encodeURIComponent(`[Community Quorum] ${def.name} (${def.id})`)}&labels=community-quorum&body=${encodeURIComponent(submissionMarkdown.slice(0, 4800))}`;
+  const githubForkEditUrl = `https://github.com/${cleanRepo}/edit/${cleanBranch}/registry/community-quorums.json`;
+  return {
+    ok: true,
+    kind: 'quorum',
+    quorum: def,
+    sha256,
+    verification_receipt_id: sim.receipt_id,
+    bundleJson,
+    submissionMarkdown,
+    githubIssueUrl,
+    githubForkEditUrl,
+  };
+}
+
+function buildToolkitPublishPackage({ toolkit, authorHandle, notes, targetRepo, targetBranch }) {
+  const cleanRepo = validateGitHubSegment(targetRepo || 'Shatoshinakamoto/nexus-engine', /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/, 'repository slug');
+  const cleanBranch = validateGitHubSegment(targetBranch || 'main', /^[a-zA-Z0-9_.-]{1,64}$/, 'branch');
+  const author = String(authorHandle || '@community-builder').trim().slice(0, 80);
+  const cleanNotes = String(notes || '').trim().slice(0, 1200);
+  const cleanTk = validateToolkit({ ...toolkit, is_custom: false });
+  const exportTk = { ...cleanTk };
+  delete exportTk.env;
+  delete exportTk.is_custom;
+  const serialized = JSON.stringify(exportTk, null, 2);
+  if (SECRET_LEAK_RE.test(serialized) || SECRET_LEAK_RE.test(cleanNotes)) {
+    throw new Error('Security violation (CWE-798): secret pattern detected in MCP toolkit export');
+  }
+  const sha256 = crypto.createHash('sha256').update(serialized).digest('hex');
+  const bundleObj = {
+    schema_version: '1.0',
+    kind: 'nexus-public-mcp-toolkit-bundle',
+    repo: cleanRepo,
+    author,
+    published_at_utc: new Date().toISOString(),
+    toolkit: exportTk,
+  };
+  const bundleJson = JSON.stringify(bundleObj, null, 2) + '\n';
+  const submissionMarkdown = [
+    `### Public MCP Toolkit Submission: ${exportTk.name} (\`${exportTk.id}\`)`,
+    '',
+    `- **Contributor**: ${author}`,
+    `- **Runtime**: \`${exportTk.runtime}\` · **Command**: \`${exportTk.command} ${exportTk.args.join(' ')}\``,
+    `- **SHA-256**: \`${sha256}\``,
+    cleanNotes ? `\n**Notes:**\n${cleanNotes}\n` : '',
+    '```json',
+    serialized,
+    '```',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const githubIssueUrl = `https://github.com/${cleanRepo}/issues/new?title=${encodeURIComponent(`[MCP Toolkit] ${exportTk.name} (${exportTk.id})`)}&labels=mcp-toolkit&body=${encodeURIComponent(submissionMarkdown.slice(0, 4800))}`;
+  return {
+    ok: true,
+    kind: 'toolkit',
+    toolkit: exportTk,
+    sha256,
+    bundleJson,
+    submissionMarkdown,
+    githubIssueUrl,
+  };
+}
+
 function createToolkitStore(opts = {}) {
   const regDir = opts.registryDir || resolveDefaultRegistryDir();
   const userToolkits = [];
   const customQuorums = [];
+  const syncedToolkits = [];
+  const syncedQuorums = [];
 
   const readPublicToolkits = () => {
     const file = path.join(regDir, 'mcp-toolkits.json');
-    if (!fs.existsSync(file)) return [];
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return (Array.isArray(parsed.toolkits) ? parsed.toolkits : []).map((t) => validateToolkit({ ...t, is_custom: false }));
+    const base = fs.existsSync(file)
+      ? (JSON.parse(fs.readFileSync(file, 'utf8')).toolkits || []).map((t) => validateToolkit({ ...t, is_custom: false }))
+      : [];
+    const byId = new Map(base.map((t) => [t.id, t]));
+    for (const s of syncedToolkits) byId.set(s.id, s);
+    return Array.from(byId.values());
   };
 
   const readQuorums = () => {
@@ -293,13 +406,14 @@ function createToolkitStore(opts = {}) {
     const base = fs.existsSync(file)
       ? (JSON.parse(fs.readFileSync(file, 'utf8')).quorums || []).map((q) => validateQuorum(q))
       : [];
-    const merged = [...base];
-    for (const cq of customQuorums) {
-      const idx = merged.findIndex((m) => m.id === cq.id);
-      if (idx >= 0) merged[idx] = cq;
-      else merged.push(cq);
+    const byId = new Map(base.map((q) => [q.id, q]));
+    for (const sq of syncedQuorums) {
+      if (!byId.get(sq.id)?.is_builtin) byId.set(sq.id, sq);
     }
-    return merged;
+    for (const cq of customQuorums) {
+      if (!byId.get(cq.id)?.is_builtin) byId.set(cq.id, cq);
+    }
+    return Array.from(byId.values());
   };
 
   return {
@@ -322,6 +436,39 @@ function createToolkitStore(opts = {}) {
           else userToolkits.push(entry);
           return { ok: true, toolkit: entry, userToolkits: [...userToolkits], gatewayExport: buildGatewayConfigSnippet(userToolkits) };
         }
+        if (action === 'import') {
+          const parsed = typeof payload.payload === 'string' ? JSON.parse(payload.payload) : payload.payload;
+          if (!parsed || typeof parsed !== 'object') throw new Error('Expected .nxmcp.json or toolkit object/array');
+          const list = parsed.kind === 'nexus-public-mcp-toolkit-bundle' && parsed.toolkit
+            ? [parsed.toolkit]
+            : Array.isArray(parsed.toolkits)
+            ? parsed.toolkits
+            : Array.isArray(parsed)
+            ? parsed
+            : [parsed];
+          if (list.length === 0 || list.length > 32) throw new Error('Expected 1..32 MCP toolkits in bundle');
+          const imported = [];
+          for (const raw of list) {
+            if (SECRET_LEAK_RE.test(JSON.stringify(raw))) {
+              throw new Error('Security violation (CWE-798): secret pattern detected in imported toolkit');
+            }
+            const entry = validateToolkit({ ...raw, is_custom: true });
+            const idx = userToolkits.findIndex((u) => u.id === entry.id);
+            if (idx >= 0) userToolkits[idx] = entry;
+            else userToolkits.push(entry);
+            imported.push(entry);
+          }
+          return { ok: true, count: imported.length, imported, userToolkits: [...userToolkits], gatewayExport: buildGatewayConfigSnippet(userToolkits) };
+        }
+        if (action === 'publish') {
+          return buildToolkitPublishPackage({
+            toolkit: payload.toolkit,
+            authorHandle: payload.authorHandle,
+            notes: payload.notes,
+            targetRepo: payload.targetRepo,
+            targetBranch: payload.targetBranch,
+          });
+        }
         if (action === 'delete') {
           const id = String(payload.id || '').trim();
           const before = userToolkits.length;
@@ -336,6 +483,26 @@ function createToolkitStore(opts = {}) {
         }
         if (action === 'verifyRawUrl') {
           return { ok: true, url: assertGitHubRawRegistryUrl(payload.url) };
+        }
+        if (action === 'syncGitHub') {
+          const repo = validateGitHubSegment(payload.repo || 'Shatoshinakamoto/nexus-engine', /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/, 'repository slug');
+          const branch = validateGitHubSegment(payload.branch || 'main', /^[a-zA-Z0-9_.-]{1,64}$/, 'branch');
+          const rawUrl = assertGitHubRawRegistryUrl(`https://raw.githubusercontent.com/${repo}/${branch}/registry/mcp-toolkits.json`);
+          return fetch(rawUrl, { headers: { accept: 'application/json' }, redirect: 'error' })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+            .then((doc) => {
+              const arr = Array.isArray(doc.toolkits) ? doc.toolkits : [];
+              syncedToolkits.length = 0;
+              arr.forEach((item) => {
+                try {
+                  syncedToolkits.push(validateToolkit({ ...item, is_custom: false }));
+                } catch {
+                  // skip invalid remote item
+                }
+              });
+              return { ok: true, count: syncedToolkits.length, url: rawUrl, publicToolkits: readPublicToolkits() };
+            })
+            .catch((e) => ({ ok: false, error: e instanceof Error ? e.message : String(e) }));
         }
         return { ok: false, error: `Unknown toolkits action: ${action}` };
       } catch (err) {
@@ -359,6 +526,43 @@ function createToolkitStore(opts = {}) {
           else customQuorums.push(def);
           return { ok: true, quorum: def, quorums: readQuorums() };
         }
+        if (action === 'import') {
+          const parsed = typeof payload.payload === 'string' ? JSON.parse(payload.payload) : payload.payload;
+          if (!parsed || typeof parsed !== 'object') throw new Error('Expected .nxquorum.json or quorum object/array');
+          const list = parsed.kind === 'nexus-community-quorum-bundle' && parsed.quorum
+            ? [parsed.quorum]
+            : Array.isArray(parsed.quorums)
+            ? parsed.quorums
+            : Array.isArray(parsed)
+            ? parsed
+            : [parsed];
+          if (list.length === 0 || list.length > 24) throw new Error('Expected 1..24 quorums in bundle');
+          const allExisting = readQuorums();
+          const imported = [];
+          for (const raw of list) {
+            if (SECRET_LEAK_RE.test(JSON.stringify(raw))) {
+              throw new Error('Security violation (CWE-798): secret pattern detected in imported quorum');
+            }
+            const def = validateQuorum({ ...raw, is_builtin: false, is_community: true });
+            if (allExisting.some((q) => q.id === def.id && q.is_builtin)) {
+              throw new Error(`Cannot overwrite built-in quorum '${def.id}'`);
+            }
+            const idx = customQuorums.findIndex((q) => q.id === def.id);
+            if (idx >= 0) customQuorums[idx] = def;
+            else customQuorums.push(def);
+            imported.push(def);
+          }
+          return { ok: true, count: imported.length, imported, quorums: readQuorums() };
+        }
+        if (action === 'publish') {
+          return buildQuorumPublishPackage({
+            quorum: payload.quorum,
+            authorHandle: payload.authorHandle,
+            notes: payload.notes,
+            targetRepo: payload.targetRepo,
+            targetBranch: payload.targetBranch,
+          });
+        }
         if (action === 'delete') {
           const id = String(payload.id || '').trim();
           const target = readQuorums().find((q) => q.id === id);
@@ -375,7 +579,34 @@ function createToolkitStore(opts = {}) {
             ? validateQuorum(payload.quorum)
             : readQuorums().find((q) => q.id === String(payload.id || 'red_blue_verifier_judge'));
           if (!def) return { ok: false, error: 'Quorum not found' };
-          return { ok: true, report: evaluateQuorumOffline(def, String(payload.prompt || 'Verify repository patch')) };
+          return {
+            ok: true,
+            report: evaluateQuorumOffline(
+              def,
+              String(payload.prompt || 'Verify repository patch'),
+              payload.candidateScores && typeof payload.candidateScores === 'object' ? payload.candidateScores : null
+            ),
+          };
+        }
+        if (action === 'syncGitHub') {
+          const repo = validateGitHubSegment(payload.repo || 'Shatoshinakamoto/nexus-engine', /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/, 'repository slug');
+          const branch = validateGitHubSegment(payload.branch || 'main', /^[a-zA-Z0-9_.-]{1,64}$/, 'branch');
+          const rawUrl = assertGitHubRawRegistryUrl(`https://raw.githubusercontent.com/${repo}/${branch}/registry/community-quorums.json`);
+          return fetch(rawUrl, { headers: { accept: 'application/json' }, redirect: 'error' })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+            .then((doc) => {
+              const arr = Array.isArray(doc.quorums) ? doc.quorums : [];
+              syncedQuorums.length = 0;
+              arr.forEach((item) => {
+                try {
+                  syncedQuorums.push(validateQuorum(item));
+                } catch {
+                  // skip invalid remote item
+                }
+              });
+              return { ok: true, count: syncedQuorums.length, url: rawUrl, quorums: readQuorums() };
+            })
+            .catch((e) => ({ ok: false, error: e instanceof Error ? e.message : String(e) }));
         }
         return { ok: false, error: `Unknown quorums action: ${action}` };
       } catch (err) {
@@ -391,8 +622,11 @@ module.exports = {
   assertGitHubRawRegistryUrl,
   buildGatewayConfigSnippet,
   buildPublicRegistryExport,
+  buildQuorumPublishPackage,
+  buildToolkitPublishPackage,
   createToolkitStore,
   evaluateQuorumOffline,
+  validateGitHubSegment,
   validateQuorum,
   validateToolkit,
 };

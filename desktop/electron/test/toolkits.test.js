@@ -67,6 +67,19 @@ test('validates multi-runtime MCP toolkits, scrubs secrets, and blocks SSRF/shel
   assert.equal(pubExport.jsonText.includes(secret), false);
   assert.equal(pubExport.jsonText.includes('electron-uvx-demo'), true);
 
+  const pubTkPkg = store.handleToolkitsAction({
+    action: 'publish',
+    authorHandle: '@electron-tester',
+    toolkit: { id: 'electron-uvx-demo', name: 'Electron uvx MCP', runtime: 'uvx', command: 'uvx', args: ['mcp-server-git'], env: { TOKEN: secret } },
+  });
+  assert.equal(pubTkPkg.ok, true);
+  assert.equal(pubTkPkg.bundleJson.includes(secret), false);
+  assert.ok(pubTkPkg.githubIssueUrl.startsWith('https://github.com/Shatoshinakamoto/nexus-engine/issues/new?'));
+
+  const impTk = store.handleToolkitsAction({ action: 'import', payload: pubTkPkg.bundleJson });
+  assert.equal(impTk.ok, true);
+  assert.equal(impTk.count, 1);
+
   const deleted = store.handleToolkitsAction({ action: 'delete', id: 'electron-uvx-demo' });
   assert.equal(deleted.ok, true);
   assert.equal(deleted.userToolkits.length, 0);
@@ -111,6 +124,29 @@ test('custom & community quorum CRUD, deterministic evaluation, and built-in pro
   assert.equal(vetoEval.report.approved, false);
   assert.equal(vetoEval.report.veto_triggered_by, 's2');
 
+  const pubQ = store.handleQuorumsAction({
+    action: 'publish',
+    quorum: saved.quorum,
+    authorHandle: '@electron-tester',
+    notes: 'Verified Electron council',
+  });
+  assert.equal(pubQ.ok, true);
+  assert.match(pubQ.sha256, /^[a-f0-9]{64}$/);
+  assert.ok(pubQ.githubIssueUrl.startsWith('https://github.com/Shatoshinakamoto/nexus-engine/issues/new?'));
+
+  const blockedPubQ = store.handleQuorumsAction({
+    action: 'publish',
+    quorum: saved.quorum,
+    notes: `secret leak ${'sk'}-${'1234567890abcdef12345678'}`,
+  });
+  assert.equal(blockedPubQ.ok, false);
+
+  const bundleQ = JSON.parse(pubQ.bundleJson);
+  bundleQ.quorum.id = 'electron_imported_quorum';
+  const impQ = store.handleQuorumsAction({ action: 'import', payload: bundleQ });
+  assert.equal(impQ.ok, true);
+  assert.equal(impQ.imported[0].id, 'electron_imported_quorum');
+
   const delBuiltin = store.handleQuorumsAction({ action: 'delete', id: 'red_blue_verifier_judge' });
   assert.equal(delBuiltin.ok, false);
 
@@ -121,4 +157,6 @@ test('custom & community quorum CRUD, deterministic evaluation, and built-in pro
   assert.match(html, /id="tabToolkits"/);
   assert.match(html, /id="viewToolkits"/);
   assert.match(html, /id="qSeatsList"/);
+  assert.match(html, /id="qHubCards"/);
+  assert.match(html, /id="qPublishBtn"/);
 });

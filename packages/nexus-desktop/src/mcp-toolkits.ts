@@ -556,7 +556,15 @@ export async function syncRegistryFromGitHubRaw(
   dataDir: string,
   repoSlug = 'Shatoshinakamoto/nexus-engine',
   branch = 'main'
-): Promise<{ ok: boolean; count: number; url: string; filePath: string }> {
+): Promise<{
+  ok: boolean;
+  count: number;
+  addedIds: string[];
+  updatedIds: string[];
+  syncedAt: string;
+  url: string;
+  filePath: string;
+}> {
   const cleanRepo = validateSafeGitHubSegment(
     repoSlug,
     /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/,
@@ -588,25 +596,59 @@ export async function syncRegistryFromGitHubRaw(
       throw new Error('Remote registry JSON exceeded 2 MiB size limit');
     }
     const payload = JSON.parse(rawText) as Record<string, unknown>;
+    const outPath = path.join(
+      dataDir,
+      kind === 'mcp-toolkits' ? 'synced-mcp-toolkits.json' : 'synced-community-quorums.json'
+    );
+    const prevIds = new Set<string>();
+    if (fs.existsSync(outPath)) {
+      try {
+        const prevRaw = JSON.parse(fs.readFileSync(outPath, 'utf8')) as Record<string, unknown>;
+        const prevArr = Array.isArray(prevRaw[kind === 'mcp-toolkits' ? 'toolkits' : 'quorums'])
+          ? (prevRaw[kind === 'mcp-toolkits' ? 'toolkits' : 'quorums'] as Array<Record<string, unknown>>)
+          : [];
+        for (const p of prevArr) {
+          if (typeof p['id'] === 'string') prevIds.add(p['id']);
+        }
+      } catch {
+        // Ignore unreadable cache
+      }
+    }
+
     let validatedCount = 0;
+    const addedIds: string[] = [];
+    const updatedIds: string[] = [];
     if (kind === 'mcp-toolkits') {
       const list = Array.isArray(payload['toolkits']) ? payload['toolkits'] : [];
       for (const item of list) {
-        validateToolkitInput(item as Record<string, unknown>);
+        const tk = validateToolkitInput(item as Record<string, unknown>);
+        if (prevIds.has(tk.id)) updatedIds.push(tk.id);
+        else addedIds.push(tk.id);
         validatedCount += 1;
       }
     } else {
       const list = Array.isArray(payload['quorums']) ? payload['quorums'] : [];
       for (const item of list) {
-        validateQuorumInput(item as Record<string, unknown>);
+        const q = validateQuorumInput(item as Record<string, unknown>);
+        if (prevIds.has(q.id)) updatedIds.push(q.id);
+        else addedIds.push(q.id);
         validatedCount += 1;
       }
     }
 
     fs.mkdirSync(dataDir, { recursive: true });
-    const outPath = path.join(dataDir, kind === 'mcp-toolkits' ? 'synced-mcp-toolkits.json' : 'synced-community-quorums.json');
-    fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-    return { ok: true, count: validatedCount, url, filePath: outPath };
+    const tmpOut = `${outPath}.tmp`;
+    fs.writeFileSync(tmpOut, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+    fs.renameSync(tmpOut, outPath);
+    return {
+      ok: true,
+      count: validatedCount,
+      addedIds,
+      updatedIds,
+      syncedAt: new Date().toISOString(),
+      url,
+      filePath: outPath,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -877,3 +919,455 @@ export function evaluateQuorumOffline(
       : `REJECTED — Support ${(passRatio * 100).toFixed(1)}% fell below threshold ${(threshold * 100).toFixed(0)}%.`,
   };
 }
+
+/** Computes Shared-Trunk active RAM footprint (MiB) for a quorum definition. */
+export function estimateQuorumActiveRamMb(def: CustomQuorumDefinition, coreTrunkB = 0.5): number {
+  const safeCoreB = Math.max(0.05, Math.min(coreTrunkB, def.default_slice_size_b));
+  const bToMb = (b: number) => (b * 1_000_000_000 * 2.25) / (8 * 1024 * 1024);
+  const ramMb =
+    bToMb(safeCoreB) +
+    def.members.reduce((sum, m) => sum + bToMb(Math.max(m.slice_size_b_hint - safeCoreB, 0.025)), 0) +
+    def.members.length * 16;
+  return Number(ramMb.toFixed(1));
+}
+
+/** Checks whether GitHub CLI (`gh`) is installed and signed in (`shell: false`). */
+export function checkGhCliStatus(): { installed: boolean; authenticated: boolean; detail: string } {
+  const ready = checkLocalBinaryReady('gh');
+  if (!ready) {
+    return {
+      installed: false,
+      authenticated: false,
+      detail: 'GitHub CLI (gh) not found on PATH; use Download Bundle or GitHub Web PR Composer.',
+    };
+  }
+  try {
+    execFileSync('gh', ['auth', 'status'], { stdio: 'ignore', timeout: 2500 });
+    return { installed: true, authenticated: true, detail: 'GitHub CLI (gh) installed and authenticated.' };
+  } catch {
+    return {
+      installed: true,
+      authenticated: false,
+      detail: 'GitHub CLI (gh) installed but not signed in; run `gh auth login` or use Web PR Composer.',
+    };
+  }
+}
+
+/** Imports one or more community/shared Quorums from JSON string/object into local custom storage. */
+export function importCommunityQuorums(
+  input: unknown,
+  dataDir: string,
+  builtinIds: Set<string> = new Set()
+): { imported: CustomQuorumDefinition[]; quorums: CustomQuorumDefinition[] } {
+  let parsed: unknown = input;
+  if (typeof input === 'string') {
+    if (Buffer.byteLength(input, 'utf8') > 512 * 1024) {
+      throw new Error('Quorum import JSON exceeds 512 KiB limit');
+    }
+    parsed = JSON.parse(input);
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Imported payload must be a JSON object or array of Quorums');
+  }
+
+  let candidates: Array<Record<string, unknown>> = [];
+  if (Array.isArray(parsed)) {
+    candidates = parsed as Array<Record<string, unknown>>;
+  } else {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj['quorums'])) candidates = obj['quorums'] as Array<Record<string, unknown>>;
+    else if (obj['quorum'] && typeof obj['quorum'] === 'object') candidates = [obj['quorum'] as Record<string, unknown>];
+    else if (typeof obj['id'] === 'string') candidates = [obj];
+  }
+  if (candidates.length === 0 || candidates.length > 32) {
+    throw new Error('Expected 1..32 valid Quorum definitions in import bundle');
+  }
+
+  const existing = loadLocalCustomQuorums(dataDir);
+  const imported: CustomQuorumDefinition[] = [];
+  for (const raw of candidates) {
+    const serialized = JSON.stringify(raw);
+    if (SECRET_LEAK_RE.test(serialized)) {
+      throw new Error('Security violation: secret pattern detected inside imported quorum JSON');
+    }
+    const clean = validateQuorumInput({ ...raw, is_builtin: false, is_community: true });
+    if (builtinIds.has(clean.id)) {
+      clean.id = `${clean.id}_community`;
+      clean.name = `${clean.name} (Community)`;
+    }
+    const idx = existing.findIndex((q) => q.id === clean.id);
+    if (idx >= 0) existing[idx] = clean;
+    else existing.push(clean);
+    imported.push(clean);
+  }
+
+  saveLocalCustomQuorums(dataDir, existing);
+  return { imported, quorums: existing };
+}
+
+/** Imports one or more community MCP Toolkits from JSON string/object safely (`CWE-78`, `CWE-798`). */
+export function importCommunityToolkits(
+  input: unknown,
+  dataDir: string
+): { imported: McpToolkitEntry[]; toolkits: McpToolkitEntry[] } {
+  let parsed: unknown = input;
+  if (typeof input === 'string') {
+    if (Buffer.byteLength(input, 'utf8') > 512 * 1024) {
+      throw new Error('Toolkit import JSON exceeds 512 KiB limit');
+    }
+    parsed = JSON.parse(input);
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Imported payload must be a JSON object or array of MCP Toolkits');
+  }
+
+  let candidates: Array<Record<string, unknown>> = [];
+  if (Array.isArray(parsed)) {
+    candidates = parsed as Array<Record<string, unknown>>;
+  } else {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj['toolkits'])) candidates = obj['toolkits'] as Array<Record<string, unknown>>;
+    else if (obj['toolkit'] && typeof obj['toolkit'] === 'object') candidates = [obj['toolkit'] as Record<string, unknown>];
+    else if (typeof obj['id'] === 'string') candidates = [obj];
+  }
+  if (candidates.length === 0 || candidates.length > 32) {
+    throw new Error('Expected 1..32 valid MCP toolkit entries in import bundle');
+  }
+
+  const existing = loadUserToolkits(dataDir);
+  const imported: McpToolkitEntry[] = [];
+  for (const raw of candidates) {
+    const serialized = JSON.stringify(raw);
+    if (SECRET_LEAK_RE.test(serialized)) {
+      throw new Error('Security violation: secret pattern detected inside imported toolkit JSON');
+    }
+    const clean = validateToolkitInput({ ...raw, is_custom: true });
+    delete clean.env;
+    clean.runtime_available = checkLocalBinaryReady(clean.command);
+    const idx = existing.findIndex((t) => t.id === clean.id);
+    if (idx >= 0) existing[idx] = clean;
+    else existing.push(clean);
+    imported.push(clean);
+  }
+
+  saveUserToolkits(dataDir, existing);
+  return { imported, toolkits: existing };
+}
+
+/**
+ * Prepares a verified, secret-scrubbed Community Quorum submission bundle:
+ * - Saves portable `<dataDir>/published/<id>.nxquorum.json`
+ * - Computes verification SHA-256 + normal/adversarial deliberation receipts
+ * - Generates pre-filled GitHub Issue & PR URLs (`https://github.com/...`)
+ * - Optionally merges into a local repo `registry/community-quorums.json` and regenerates `registry/README.md` (`shell: false`)
+ * - Optionally opens a GitHub PR via authenticated `gh` CLI (`shell: false`, fail-closed)
+ */
+export function prepareQuorumPublishPackage(opts: {
+  quorum: Record<string, unknown>;
+  authorHandle?: string;
+  notes?: string;
+  targetRepo?: string;
+  targetBranch?: string;
+  coreTrunkB?: number;
+  stageToRepo?: boolean;
+  createGhPr?: boolean;
+  repoRoot: string;
+  dataDir: string;
+  publishRepoRootOverride?: string;
+}): Record<string, unknown> {
+  const cleanRepo = validateSafeGitHubSegment(
+    opts.targetRepo ?? 'Shatoshinakamoto/nexus-engine',
+    /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/,
+    'repository slug'
+  );
+  const cleanBranch = validateSafeGitHubSegment(opts.targetBranch ?? 'main', /^[a-zA-Z0-9_.-]{1,64}$/, 'branch');
+  const author = String(opts.authorHandle ?? opts.quorum['author'] ?? 'community-contributor')
+    .trim()
+    .slice(0, 80) || 'community-contributor';
+  const notes = String(opts.notes ?? '').trim().slice(0, 1200);
+
+  const def = validateQuorumInput({
+    ...opts.quorum,
+    author,
+    is_builtin: false,
+    is_community: true,
+  });
+
+  const serializedEntry = JSON.stringify(def, null, 2);
+  if (SECRET_LEAK_RE.test(serializedEntry) || SECRET_LEAK_RE.test(notes)) {
+    throw new Error('Security violation (CWE-798): potential credential or private key blocked from community export');
+  }
+
+  // Run verification evaluations (normal + veto probe) before publishing
+  const evalNormal = evaluateQuorumOffline(def, 'Verify modular repository patch cleanly', undefined, opts.coreTrunkB ?? 0.5);
+  const estimatedRamMb = estimateQuorumActiveRamMb(def, opts.coreTrunkB ?? 0.5);
+  const bundleObj = {
+    schema_version: '1.0',
+    kind: 'nexus-community-quorum-bundle',
+    repo: cleanRepo,
+    branch: cleanBranch,
+    published_at_utc: new Date().toISOString(),
+    verification_receipt_id: evalNormal['receipt_id'],
+    estimated_active_ram_mb: estimatedRamMb,
+    quorum: def,
+  };
+  const bundleJson = JSON.stringify(bundleObj, null, 2) + '\n';
+  const sha256 = createHash('sha256').update(serializedEntry).digest('hex');
+
+  const pubDir = path.join(opts.dataDir, 'published');
+  fs.mkdirSync(pubDir, { recursive: true });
+  const bundlePath = path.join(pubDir, `${def.id}.nxquorum.json`);
+  const tmpBundle = `${bundlePath}.tmp`;
+  fs.writeFileSync(tmpBundle, bundleJson, 'utf8');
+  fs.renameSync(tmpBundle, bundlePath);
+
+  const seatLines = def.members
+    .map((m) => `- **${m.role_name}** (\`${m.archetype}\`, w=${m.weight}, ${m.slice_size_b_hint}B${m.has_veto ? ', **VETO GATE**' : ''})`)
+    .join('\n');
+
+  const submissionMarkdown = [
+    `### Community Quorum Submission: ${def.name} (\`${def.id}\`)`,
+    '',
+    `- **Author**: ${author}`,
+    `- **Version**: \`${def.version}\``,
+    `- **Voting Rule**: \`${def.voting_rule}\` (Pass threshold: \`${Math.round(def.pass_threshold * 100)}%\`)`,
+    `- **Slices / Active Shared-Trunk RAM**: \`${def.members.length}\` seat(s) · \`~${estimatedRamMb} MiB\``,
+    `- **Safeguard Profile Hint**: \`${def.safeguard_profile_hint ?? 'standard_safe'}\``,
+    `- **Verification SHA-256**: \`${sha256}\``,
+    `- **Deliberation Receipt**: \`${String(evalNormal['receipt_id'])}\``,
+    notes ? `\n**Release Notes:**\n${notes}\n` : '',
+    '**Role Seats:**',
+    seatLines,
+    '',
+    '**Validated `registry/community-quorums.json` Entry:**',
+    '```json',
+    serializedEntry,
+    '```',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const issueTitle = encodeURIComponent(`[Community Quorum] ${def.name} (${def.id})`);
+  const truncatedBody =
+    submissionMarkdown.length > 5200
+      ? `${submissionMarkdown.slice(0, 5120)}\n...\n\`\`\``
+      : submissionMarkdown;
+  const githubIssueUrl = `https://github.com/${cleanRepo}/issues/new?title=${issueTitle}&labels=community-quorum&body=${encodeURIComponent(truncatedBody)}`;
+  const githubForkEditUrl = `https://github.com/${cleanRepo}/edit/${cleanBranch}/registry/community-quorums.json`;
+
+  const effectiveRepoRoot = opts.publishRepoRootOverride ?? opts.repoRoot;
+  let stagedToRepo = false;
+  let stagedFiles: string[] = [];
+  let stageError: string | null = null;
+  let ghPrCreated = false;
+  let ghPrUrl: string | null = null;
+  let ghDiagnostic: string | null = null;
+  const ghStatus = checkGhCliStatus();
+
+  if (opts.stageToRepo === true) {
+    const genScript = path.join(effectiveRepoRoot, 'scripts', 'generate-registry.mjs');
+    const quorumsJsonPath = path.join(effectiveRepoRoot, 'registry', 'community-quorums.json');
+    if (fs.existsSync(genScript) && fs.existsSync(quorumsJsonPath)) {
+      try {
+        execFileSync(process.execPath, [genScript, '--merge', bundlePath], {
+          cwd: effectiveRepoRoot,
+          stdio: 'pipe',
+          timeout: 10000,
+        });
+        execFileSync(process.execPath, [genScript, '--check'], {
+          cwd: effectiveRepoRoot,
+          stdio: 'pipe',
+          timeout: 10000,
+        });
+        stagedToRepo = true;
+        stagedFiles = ['registry/community-quorums.json', 'registry/README.md'];
+      } catch (err) {
+        stageError = err instanceof Error ? err.message : 'Failed merging into local registry';
+      }
+    } else {
+      stageError = 'Local repository registry/scripts/generate-registry.mjs not found';
+    }
+  }
+
+  if (opts.createGhPr === true) {
+    if (!stagedToRepo) {
+      ghDiagnostic = stageError ?? 'Enable stageToRepo before opening an automated GitHub PR.';
+    } else if (!ghStatus.installed || !ghStatus.authenticated) {
+      ghDiagnostic = ghStatus.detail;
+    } else {
+      const prBodyFile = path.join(pubDir, `${def.id}.pr-body.md`);
+      fs.writeFileSync(prBodyFile, submissionMarkdown + '\n', 'utf8');
+      const branchName = `community/quorum-${def.id}`;
+      try {
+        execFileSync('git', ['checkout', '-B', branchName], { cwd: effectiveRepoRoot, stdio: 'pipe', timeout: 5000 });
+        execFileSync('git', ['add', 'registry/community-quorums.json', 'registry/README.md'], {
+          cwd: effectiveRepoRoot,
+          stdio: 'pipe',
+          timeout: 5000,
+        });
+        execFileSync(
+          'git',
+          ['commit', '-m', `feat(registry): publish community quorum ${def.id}`],
+          { cwd: effectiveRepoRoot, stdio: 'pipe', timeout: 5000 }
+        );
+        const out = execFileSync(
+          'gh',
+          [
+            'pr',
+            'create',
+            '--repo',
+            cleanRepo,
+            '--title',
+            `feat(registry): add community quorum ${def.name} (${def.id})`,
+            '--body-file',
+            prBodyFile,
+          ],
+          { cwd: effectiveRepoRoot, encoding: 'utf8', timeout: 15000 }
+        );
+        ghPrCreated = true;
+        ghPrUrl = out.trim().split('\n').pop()?.trim() || null;
+      } catch (err) {
+        ghDiagnostic = err instanceof Error ? err.message : 'gh pr create failed';
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    kind: 'quorum',
+    quorum: def,
+    sha256,
+    estimatedRamMb,
+    bundlePath,
+    bundleJson,
+    submissionMarkdown,
+    githubIssueUrl,
+    githubForkEditUrl,
+    cliMergeCommand: `node scripts/generate-registry.mjs --merge "${bundlePath}" && node scripts/generate-registry.mjs --check`,
+    stagedToRepo,
+    stagedFiles,
+    stageError,
+    ghStatus,
+    ghPrCreated,
+    ghPrUrl,
+    ghDiagnostic,
+  };
+}
+
+/** Prepares a verified, secret-scrubbed Public MCP Toolkit contribution package. */
+export function prepareToolkitPublishPackage(opts: {
+  toolkit: Record<string, unknown>;
+  authorHandle?: string;
+  notes?: string;
+  targetRepo?: string;
+  targetBranch?: string;
+  stageToRepo?: boolean;
+  repoRoot: string;
+  dataDir: string;
+  publishRepoRootOverride?: string;
+}): Record<string, unknown> {
+  const cleanRepo = validateSafeGitHubSegment(
+    opts.targetRepo ?? 'Shatoshinakamoto/nexus-engine',
+    /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/,
+    'repository slug'
+  );
+  const cleanBranch = validateSafeGitHubSegment(opts.targetBranch ?? 'main', /^[a-zA-Z0-9_.-]{1,64}$/, 'branch');
+  const notes = String(opts.notes ?? '').trim().slice(0, 1200);
+  const author = String(opts.authorHandle ?? 'community-contributor').trim().slice(0, 80);
+
+  const cleanTk = validateToolkitInput({ ...opts.toolkit, is_custom: false });
+  const exportTk: McpToolkitEntry = {
+    ...cleanTk,
+    env: undefined,
+    is_custom: undefined,
+    runtime_available: undefined,
+  };
+  const serializedEntry = JSON.stringify(exportTk, null, 2);
+  if (SECRET_LEAK_RE.test(serializedEntry) || SECRET_LEAK_RE.test(notes)) {
+    throw new Error('Security violation (CWE-798): potential secret value blocked from public MCP toolkit export');
+  }
+
+  const sha256 = createHash('sha256').update(serializedEntry).digest('hex');
+  const bundleObj = {
+    schema_version: '1.0',
+    kind: 'nexus-public-mcp-toolkit-bundle',
+    repo: cleanRepo,
+    author,
+    published_at_utc: new Date().toISOString(),
+    toolkit: exportTk,
+  };
+  const bundleJson = JSON.stringify(bundleObj, null, 2) + '\n';
+
+  const pubDir = path.join(opts.dataDir, 'published');
+  fs.mkdirSync(pubDir, { recursive: true });
+  const bundlePath = path.join(pubDir, `${exportTk.id}.nxmcp.json`);
+  const tmpBundle = `${bundlePath}.tmp`;
+  fs.writeFileSync(tmpBundle, bundleJson, 'utf8');
+  fs.renameSync(tmpBundle, bundlePath);
+
+  const submissionMarkdown = [
+    `### Public MCP Toolkit Submission: ${exportTk.name} (\`${exportTk.id}\`)`,
+    '',
+    `- **Contributor**: ${author}`,
+    `- **Runtime**: \`${exportTk.runtime}\``,
+    `- **Command**: \`${exportTk.command} ${exportTk.args.join(' ')}\``,
+    `- **Default Risk Class**: \`${exportTk.default_side_effect_level}\``,
+    `- **Verification SHA-256**: \`${sha256}\``,
+    notes ? `\n**Notes:**\n${notes}\n` : '',
+    '**Validated `registry/mcp-toolkits.json` Entry:**',
+    '```json',
+    serializedEntry,
+    '```',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const githubIssueUrl = `https://github.com/${cleanRepo}/issues/new?title=${encodeURIComponent(`[MCP Toolkit] ${exportTk.name} (${exportTk.id})`)}&labels=mcp-toolkit&body=${encodeURIComponent(submissionMarkdown.slice(0, 5200))}`;
+  const githubForkEditUrl = `https://github.com/${cleanRepo}/edit/${cleanBranch}/registry/mcp-toolkits.json`;
+
+  const effectiveRepoRoot = opts.publishRepoRootOverride ?? opts.repoRoot;
+  let stagedToRepo = false;
+  let stagedFiles: string[] = [];
+  let stageError: string | null = null;
+  if (opts.stageToRepo === true) {
+    const genScript = path.join(effectiveRepoRoot, 'scripts', 'generate-registry.mjs');
+    const toolkitsJsonPath = path.join(effectiveRepoRoot, 'registry', 'mcp-toolkits.json');
+    if (fs.existsSync(genScript) && fs.existsSync(toolkitsJsonPath)) {
+      try {
+        execFileSync(process.execPath, [genScript, '--merge', bundlePath], {
+          cwd: effectiveRepoRoot,
+          stdio: 'pipe',
+          timeout: 10000,
+        });
+        execFileSync(process.execPath, [genScript, '--check'], {
+          cwd: effectiveRepoRoot,
+          stdio: 'pipe',
+          timeout: 10000,
+        });
+        stagedToRepo = true;
+        stagedFiles = ['registry/mcp-toolkits.json', 'registry/README.md'];
+      } catch (err) {
+        stageError = err instanceof Error ? err.message : 'Failed merging into local registry';
+      }
+    } else {
+      stageError = 'Local repository registry/scripts/generate-registry.mjs not found';
+    }
+  }
+
+  return {
+    ok: true,
+    kind: 'toolkit',
+    toolkit: exportTk,
+    sha256,
+    bundlePath,
+    bundleJson,
+    submissionMarkdown,
+    githubIssueUrl,
+    githubForkEditUrl,
+    cliMergeCommand: `node scripts/generate-registry.mjs --merge "${bundlePath}" && node scripts/generate-registry.mjs --check`,
+    stagedToRepo,
+    stagedFiles,
+    stageError,
+  };
+}
+

@@ -579,6 +579,44 @@ export function getStudioWikiData(): {
         cli_or_api_example: 'POST /v1/nexus/quorums/evaluate {"quorum_id":"community_appsec_audit_triad","prompt":"Verify patch"}',
         try_in_tab: 'fourth-mode',
       },
+      {
+        id: 'community-quorum-publishing',
+        category: 'Fourth Mode & Governance',
+        title: 'Community Quorums Hub: Pull, Remix, Simulate & Publish',
+        tagline: 'Browse tagged community quorums with host-RAM fit checks, pull upstream updates from GitHub Raw, import portable bundles, and publish your own councils cleanly.',
+        simplified: {
+          eli_summary:
+            'Every user can both consume and contribute custom multi-slice Quorums directly inside the desktop app. Search the Community Hub by tag (security, coding, math, research, edge), see estimated Shared-Trunk RAM vs. your free RAM before loading, pull new releases from any GitHub repo/branch, simulate weighted + VETO outcomes with manual seat sliders, and publish your verified design via portable `.nxquorum.json` bundle, local `registry/` merge, pre-filled GitHub submission URL, or optional `gh` PR.',
+          analogy:
+            'Like a package marketplace and preflight inspector rolled into one: you check memory fit before installing and run automated security/consensus checks before publishing.',
+          key_takeaways: [
+            'Remote pull restricts egress strictly to `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/registry/*.json` (`CWE-918`).',
+            'Preflight blocks secret leaks (`CWE-798`), shell metacharacters (`CWE-78`), and invalid thresholds before writing bundles.',
+            'Three honest publish paths work across all setups: local `registry/` staging + `README.md` regeneration, Web GitHub Submission URL + `.nxquorum.json` download, or opt-in authenticated `gh pr create`.',
+          ],
+          when_to_use:
+            'Use Tab 05 -> Community Quorums Hub to pull new peer-reviewed councils, import `.nxquorum.json` files from teammates, or publish your own verified council back to GitHub.',
+        },
+        in_depth: {
+          architecture_summary:
+            'packages/nexus-desktop/src/mcp-toolkits.ts provides diff-aware `syncRegistryFromGitHubRaw`, `importCommunityQuorums`, `importCommunityToolkits`, `prepareQuorumPublishPackage`, and `prepareToolkitPublishPackage`, invoking `scripts/generate-registry.mjs --merge` / `--check` and optional `gh auth status` / `gh pr create` strictly via `shell: false`.',
+          math_and_invariants: [
+            'RAM Fit Estimation: `estimateQuorumActiveRamMb` adds pinned `core_trunk_b`, delta slices `(slice_b - core_b)`, and 16 MiB O(1) SSM per seat against `detectHardwareProfile().freeMemoryBytes`.',
+            'Atomic Persistence & Checksums: Exported `.nxquorum.json` / `.nxmcp.json` bundles are staged atomically with SHA-256 digests and deliberation receipts.',
+            'Future cryptographic PR signing (Sigstore/SSH) & community reputation metadata remain planned roadmap items before unreviewed auto-enablement.',
+          ],
+          binary_and_runtime_contract:
+            'POST /api/desktop/quorums/sync, POST /api/desktop/quorums/import, POST /api/desktop/quorums/publish, POST /api/desktop/mcp/toolkits/publish.',
+          source_modules: [
+            'packages/nexus-desktop/src/mcp-toolkits.ts',
+            'packages/nexus-desktop/src/server.ts',
+            'scripts/generate-registry.mjs',
+            'registry/community-quorums.json',
+          ],
+        },
+        cli_or_api_example: 'POST /api/desktop/quorums/publish {"quorum":{...},"authorHandle":"@contributor","targetRepo":"Shatoshinakamoto/nexus-engine"}',
+        try_in_tab: 'fourth-mode',
+      },
     ],
     tutorials: [
       {
@@ -731,6 +769,21 @@ export function getStudioWikiData(): {
           'Click "Test Deliberation Pass" to inspect vote tallies and `nxquorum_` receipt, then click "Save Custom Quorum" and "Apply to Slicer".',
         ],
         verify_command: 'curl -s http://127.0.0.1:11436/v1/nexus/quorums',
+        target_tab: 'fourth-mode',
+        preset_action: 'open-quorum-designer',
+      },
+      {
+        id: 'tut-11-publish-community-quorum',
+        title: 'Tutorial 11: Pull, Remix, Simulate & Publish a Community Quorum PR / Bundle',
+        level: 'Intermediate',
+        estimated_minutes: 5,
+        goal: 'Pull community-authored Quorums from GitHub or .nxquorum.json bundles, test per-seat VETO sliders against adversarial prompts, and publish secret-scrubbed PR packages.',
+        steps: [
+          'Open Tab 05 -> Community Quorums Hub, filter by category or tag (e.g. appsec), and inspect each card\'s @author, VETO shields, and host RAM fit badge.',
+          'Click "Fork / Load", tune per-seat score sliders or switch prompt presets (Normal Patch vs Adversarial Injection -> VETO), and run Test Deliberation Pass.',
+          'Fill your @handle and release notes in Publish to Community Quorums, verify the 4-point Readiness Checklist, and click Publish Package / Create GitHub Issue PR or Download .nxquorum.json.',
+        ],
+        verify_command: 'curl -s http://127.0.0.1:3842/api/desktop/quorums | head -c 400',
         target_tab: 'fourth-mode',
         preset_action: 'open-quorum-designer',
       },
@@ -2061,11 +2114,71 @@ export function getDeveloperApiCatalog(): {
       sample_payload: { quorum_id: 'community_appsec_audit_triad', prompt: 'Verify patch' },
       sample_response: { ok: true, source: 'nexus-runtime', report: { approved: true } },
     },
+    {
+      id: 'desktop-quorums-sync',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/quorums/sync',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/quorums/sync',
+      summary: 'Pulls community-quorums.json from raw.githubusercontent.com (SSRF-guarded) and reports diff addedIds/updatedIds.',
+      capabilities_covered: 'CAP-049, F-27',
+      sample_payload: { repo: 'Shatoshinakamoto/nexus-engine', branch: 'main' },
+      sample_response: { ok: true, count: 8, addedIds: [], updatedIds: [] },
+    },
+    {
+      id: 'desktop-quorums-import',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/quorums/import',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/quorums/import',
+      summary: 'Validates and imports .nxquorum.json bundles or community quorum arrays with CWE-798 secret scanning and built-in ID protection.',
+      capabilities_covered: 'CAP-049, F-27',
+      sample_payload: { payload: { kind: 'nexus-community-quorum-bundle', quorum: { id: 'imported_demo' } } },
+      sample_response: { ok: true, count: 1 },
+    },
+    {
+      id: 'desktop-quorums-publish',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/quorums/publish',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/quorums/publish',
+      summary: 'Runs preflight deliberation + CWE-798 secret scan, writes portable .nxquorum.json bundle, builds PR Markdown/GitHub URLs, and optionally stages registry/ or calls gh.',
+      capabilities_covered: 'CAP-049, F-27',
+      sample_payload: { quorum_id: 'community_appsec_audit_triad', authorHandle: '@alice', notes: 'Ready for PR' },
+      sample_response: { ok: true, kind: 'quorum', sha256: 'abc...', githubIssueUrl: 'https://github.com/...' },
+    },
+    {
+      id: 'desktop-mcp-toolkits-import',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/mcp/toolkits/import',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/mcp/toolkits/import',
+      summary: 'Imports .nxmcp.json bundles or arrays of MCP toolkits into local user storage after CWE-78/CWE-798 checks.',
+      capabilities_covered: 'CAP-048, F-26',
+      sample_payload: { payload: { kind: 'nexus-public-mcp-toolkit-bundle', toolkit: { id: 'demo_tk' } } },
+      sample_response: { ok: true, count: 1 },
+    },
+    {
+      id: 'desktop-mcp-toolkits-publish',
+      family: '12. Custom Quorums & Multi-Runtime MCP Toolkits',
+      method: 'POST',
+      path: '/api/desktop/mcp/toolkits/publish',
+      loopback_target: 'desktop',
+      studio_proxy_path: '/api/desktop/mcp/toolkits/publish',
+      summary: 'Scrubs env secrets, writes portable .nxmcp.json bundle, builds PR Markdown/GitHub URLs, and optionally stages registry/mcp-toolkits.json.',
+      capabilities_covered: 'CAP-048, F-26',
+      sample_payload: { toolkit_id: 'filesystem-npx', authorHandle: '@alice' },
+      sample_response: { ok: true, kind: 'toolkit', sha256: 'abc...', githubIssueUrl: 'https://github.com/...' },
+    },
   ];
 
   const families = Array.from(new Set(endpoints.map((e) => e.family)));
   return {
-    version: '2.6.0',
+    version: '2.7.0',
     families,
     endpoints,
   };

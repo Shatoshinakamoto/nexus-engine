@@ -725,9 +725,24 @@
                 <p class="muted small">Browse curated &amp; community <code>npx</code>, <code>uvx</code>, <code>npm</code>, <code>python</code>, <code>docker</code>, and binary MCP servers or pull updates from GitHub.</p>
               </div>
               <div class="bench-controls">
+                <input id="mcp-sync-repo" class="mono input-compact" type="text" value="Shatoshinakamoto/nexus-engine" aria-label="GitHub repo slug" placeholder="owner/repo">
+                <input id="mcp-sync-branch" class="mono input-xs" type="text" value="main" aria-label="GitHub branch" placeholder="branch">
                 <button class="btn btn-ghost btn-xs" id="btn-mcp-pub-sync" type="button">Sync GitHub Repo</button>
+                <button class="btn btn-ghost btn-xs" id="btn-mcp-import-toggle" type="button">Import .nxmcp.json</button>
                 <button class="btn btn-primary btn-xs" id="btn-mcp-pub-generate" type="button">Generate Public <code>mcp-toolkits.json</code></button>
               </div>
+            </div>
+            <div class="import-drawer hidden" id="mcp-import-drawer">
+              <div class="form-row">
+                <label>
+                  <span>Upload <code>.nxmcp.json</code> or Toolkit JSON</span>
+                  <input id="mcp-import-file" type="file" accept=".json,.nxmcp.json">
+                </label>
+                <div class="bench-controls align-end">
+                  <button class="btn btn-primary btn-xs" id="btn-mcp-import-submit" type="button">Validate &amp; Import Toolkit(s)</button>
+                </div>
+              </div>
+              <textarea id="mcp-import-text" class="mono small" rows="3" placeholder="Or paste .nxmcp.json / registry toolkit JSON object or array here…"></textarea>
             </div>
             <div class="bench-controls" id="mcp-runtime-filter-bar">
               <button class="btn btn-ghost btn-xs chip active" data-mcp-runtime="all" type="button">All</button>
@@ -812,6 +827,24 @@
               </label>
               <div class="form-actions">
                 <button class="btn btn-primary btn-sm" id="btn-tk-save" type="submit">+ Add &amp; Save Toolkit</button>
+                <button class="btn btn-ghost btn-sm" id="btn-tk-publish" type="button">Publish Public MCP Package</button>
+              </div>
+              <div class="qpub-panel" id="mcp-tk-publish-panel">
+                <div class="form-row-3">
+                  <label>
+                    <span>Contributor Handle</span>
+                    <input id="tk-pub-author" class="mono" type="text" placeholder="@your-github-handle" value="@community-builder">
+                  </label>
+                  <label class="field-span-2">
+                    <span>Submission Notes (env values auto-scrubbed before export)</span>
+                    <input id="tk-pub-notes" type="text" placeholder="Optional usage notes for registry PR">
+                  </label>
+                </div>
+                <div class="bench-controls">
+                  <button class="btn btn-ghost btn-xs hidden" id="btn-tk-dl-bundle" type="button">Download .nxmcp.json</button>
+                  <a class="btn btn-ghost btn-xs hidden" id="tk-pub-github-link" href="#" target="_blank" rel="noopener noreferrer">Open GitHub MCP Submission</a>
+                </div>
+                <pre class="output-box mono hidden" id="mcp-tk-publish-out"></pre>
               </div>
             </form>
             <div class="card-header">
@@ -1155,13 +1188,46 @@
           <div class="card-header">
             <div>
               <h3>Graphical Custom &amp; Community Quorum Designer</h3>
-              <p class="muted small">Inspect, fork, modify, or build multi-slice voting councils with weighted consensus, arbiter vetoes, and live topology SVG, or export community PR definitions.</p>
+              <p class="muted small">Browse, pull, fork, simulate per-seat VETO gates, build custom multi-slice councils, or publish directly to Community Quorums.</p>
             </div>
             <div class="bench-controls">
+              <input id="qhub-sync-repo" class="mono input-compact" type="text" value="Shatoshinakamoto/nexus-engine" aria-label="Community quorum repo" placeholder="owner/repo">
+              <input id="qhub-sync-branch" class="mono input-xs" type="text" value="main" aria-label="Community quorum branch" placeholder="branch">
               <button class="btn btn-ghost btn-xs" id="btn-quorum-sync-github" type="button">Sync Community Quorums</button>
+              <button class="btn btn-ghost btn-xs" id="btn-qhub-import-toggle" type="button">Import .nxquorum.json</button>
               <button class="btn btn-ghost btn-xs" id="btn-quorum-fork" type="button">Fork Preset</button>
               <button class="btn btn-primary btn-xs" id="btn-quorum-apply-slicer" type="button">Apply to Active Slicer</button>
             </div>
+          </div>
+
+          <div class="qhub-section" id="qhub-section">
+            <div class="toolkit-row-top">
+              <div>
+                <strong class="small">Community Quorums Hub</strong>
+                <span class="badge badge-muted mono" id="qhub-sync-status">8 loaded</span>
+              </div>
+              <div class="bench-controls" id="qhub-filter-bar">
+                <button class="btn btn-ghost btn-xs chip active" data-qhub-cat="all" type="button">All</button>
+                <button class="btn btn-ghost btn-xs chip" data-qhub-cat="community" type="button">Community</button>
+                <button class="btn btn-ghost btn-xs chip" data-qhub-cat="builtin" type="button">Built-in</button>
+                <button class="btn btn-ghost btn-xs chip" data-qhub-cat="custom" type="button">My Custom</button>
+                <input id="qhub-search" class="mono input-compact" type="text" placeholder="Filter by @author, rule, tag…">
+              </div>
+            </div>
+            <div class="qhub-tags-row" id="qhub-tag-chips"></div>
+            <div class="import-drawer hidden" id="qhub-import-drawer">
+              <div class="form-row">
+                <label>
+                  <span>Upload <code>.nxquorum.json</code> Bundle</span>
+                  <input id="qhub-import-file" type="file" accept=".json,.nxquorum.json">
+                </label>
+                <div class="bench-controls align-end">
+                  <button class="btn btn-primary btn-xs" id="btn-qhub-import-submit" type="button">Validate &amp; Import Quorum(s)</button>
+                </div>
+              </div>
+              <textarea id="qhub-import-text" class="mono small" rows="3" placeholder="Or paste a .nxquorum.json bundle or Community Quorum entry JSON here…"></textarea>
+            </div>
+            <div class="qhub-grid" id="qhub-cards-grid"></div>
           </div>
 
           <div class="form-row-3">
@@ -1223,6 +1289,13 @@
             </label>
           </div>
 
+          <div class="bench-controls" id="qstudio-sim-presets">
+            <span class="muted small mono">Deliberation Presets:</span>
+            <button class="btn btn-ghost btn-xs" id="btn-qstudio-preset-normal" type="button">Preset: Clean Audited Patch</button>
+            <button class="btn btn-ghost btn-xs" id="btn-qstudio-preset-adversarial" type="button">Preset: Adversarial Injection -&gt; VETO</button>
+            <button class="btn btn-ghost btn-xs" id="btn-qstudio-reset-scores" type="button">Reset Seat Sliders</button>
+          </div>
+
           <div class="form-actions">
             <button class="btn btn-primary btn-sm" id="btn-qstudio-save" type="button">Save Custom Quorum</button>
             <button class="btn btn-ghost btn-sm" id="btn-qstudio-eval" type="button">Test Deliberation Pass</button>
@@ -1231,6 +1304,68 @@
           </div>
 
           <pre class="output-box mono" id="qstudio-out">Select or customize a quorum above to preview live slice topology, test veto/voting passes, or export JSON for registry/community-quorums.json.</pre>
+
+          <div class="qpub-panel" id="qstudio-publish-card">
+            <div class="toolkit-row-top">
+              <div>
+                <h4>Publish to Community Quorums</h4>
+                <p class="muted small">Generate a SHA-256 verified, secret-scrubbed <code>.nxquorum.json</code> bundle + GitHub Issue/PR package, or stage straight into local <code>registry/</code>.</p>
+              </div>
+              <span class="badge badge-muted mono" id="qpub-gh-badge">Checking gh CLI…</span>
+            </div>
+            <div class="qpub-checklist" id="qpub-checklist">
+              <span class="qpub-chk-pill" id="qpub-chk-slug">Slug ID</span>
+              <span class="qpub-chk-pill" id="qpub-chk-seats">Seats &gt;= 1</span>
+              <span class="qpub-chk-pill" id="qpub-chk-eval">Deliberation Receipt</span>
+              <span class="qpub-chk-pill" id="qpub-chk-secret">Secret Scan Clean</span>
+            </div>
+            <div class="form-row-3">
+              <label>
+                <span>Author Handle</span>
+                <input id="qpub-author" class="mono" type="text" value="@community-builder" placeholder="@github-handle">
+              </label>
+              <label>
+                <span>Version</span>
+                <input id="qpub-version" class="mono" type="text" value="1.0.0" placeholder="1.0.0">
+              </label>
+              <label>
+                <span>Tags (comma-separated)</span>
+                <input id="qpub-tags" class="mono" type="text" value="community, custom" placeholder="appsec, coding">
+              </label>
+            </div>
+            <div class="form-row-3">
+              <label>
+                <span>Target GitHub Repo</span>
+                <input id="qpub-repo" class="mono" type="text" value="Shatoshinakamoto/nexus-engine">
+              </label>
+              <label>
+                <span>Target Branch</span>
+                <input id="qpub-branch" class="mono" type="text" value="main">
+              </label>
+              <label>
+                <span>Release Notes</span>
+                <input id="qpub-notes" type="text" placeholder="Describe strengths, veto rules, and slice fit">
+              </label>
+            </div>
+            <div class="bench-controls">
+              <label class="checkbox-inline">
+                <input id="qpub-stage-repo" type="checkbox">
+                <span>Stage to local <code>registry/</code> (<code>generate-registry.mjs --merge &amp;&amp; --check</code>)</span>
+              </label>
+              <label class="checkbox-inline">
+                <input id="qpub-create-gh-pr" type="checkbox">
+                <span>Also open PR via local <code>gh</code> CLI</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary btn-sm" id="btn-qstudio-publish" type="button">Verify &amp; Publish Community Quorum</button>
+              <button class="btn btn-ghost btn-sm hidden" id="btn-qstudio-dl-bundle" type="button">Download .nxquorum.json</button>
+              <button class="btn btn-ghost btn-sm hidden" id="btn-qstudio-copy-pr-md" type="button">Copy PR Markdown</button>
+              <a class="btn btn-ghost btn-sm hidden" id="qpub-github-link" href="#" target="_blank" rel="noopener noreferrer">Open GitHub Issue / PR</a>
+              <a class="btn btn-ghost btn-sm hidden" id="qpub-fork-link" href="#" target="_blank" rel="noopener noreferrer">Edit registry/ on GitHub</a>
+            </div>
+            <pre class="output-box mono" id="qstudio-publish-out">Click "Verify &amp; Publish Community Quorum" to build a verified .nxquorum.json bundle, deliberation receipt, and 1-click GitHub submission URL.</pre>
+          </div>
         </div>
 
         <!-- Card C: Network-Wide Distributed Parallel 5T Swarm & Extra-Run Deficit Scheduler -->
