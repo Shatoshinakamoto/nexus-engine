@@ -375,3 +375,22 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--teal); outline-
   html { scroll-behavior: auto; }
   .btn:hover { transform: none; }
 }
+
+/* Documentation tour and repository screenshots. */
+.eyebrow { color: var(--teal) !important; font-size: .74rem; letter-spacing: .16em; font-weight: 750; margin: 0 0 .75rem !important; }
+.evidence-note { margin-top: 2.25rem; max-width: 780px; border-left: 2px solid var(--teal); padding: .8rem 1.1rem; background: rgba(45,212,191,.05); color: var(--muted); font-size: .92rem; }
+.evidence-note strong { color: var(--text); }
+.section-note { color: var(--muted); font-size: .9rem; margin-top: 1.5rem; }
+.shot-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem; }
+.shot { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); }
+.shot a { display: block; background: #0c1222; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; object-position: top; }
+.shot figcaption { display: flex; flex-direction: column; gap: .2rem; padding: 1rem 1.1rem 1.2rem; }
+.shot figcaption strong { color: var(--text); font-size: .95rem; }
+.shot figcaption span { color: var(--muted); font-size: .84rem; }
+.doc-card { display: flex; flex-direction: column; gap: .55rem; min-height: 150px; padding: 1.35rem; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); color: var(--text); text-decoration: none; transition: border-color .2s, transform .2s; }
+.doc-card:hover { border-color: var(--teal); transform: translateY(-2px); }
+.doc-card span { color: var(--teal); font: 700 .72rem var(--mono); letter-spacing: .08em; }
+.doc-card strong { font-size: 1rem; }
+.doc-card small { color: var(--muted); line-height: 1.5; }
+@media (max-width: 720px) { .shot-grid { grid-template-columns: 1fr; } }
