@@ -192,24 +192,8 @@ pub struct BridgeDeps {
 /// (`tauri://localhost` on Linux and macOS, `http(s)://tauri.localhost` on Windows) or, in a development build
 /// only, the given dev-server origin.
 pub fn sender_allowed(label: &str, url: &str, dev_origin: Option<&str>) -> bool {
-    if label != "main" {
-        return false;
-    }
-    let Ok(u) = Url::parse(url) else { return false };
-    if !u.username().is_empty() || u.password().is_some() {
-        return false;
-    }
-    let origin = format!(
-        "{}://{}{}",
-        u.scheme(),
-        u.host_str().unwrap_or(""),
-        u.port().map(|p| format!(":{p}")).unwrap_or_default()
-    );
-    // SECURITY: exact origin match, never a prefix (CWE-346).
-    matches!(
-        origin.as_str(),
-        "tauri://localhost" | "http://tauri.localhost" | "https://tauri.localhost"
-    ) || dev_origin.is_some_and(|d| d == origin)
+    // SECURITY: exact window label and exact origin match, never a prefix (CWE-346); see crate::window_rules.
+    label == "main" && crate::window_rules::is_app_page(url, dev_origin)
 }
 
 /// Re-checks a payload: its JSON text (as JSON.stringify writes it) must fit the method's cap.

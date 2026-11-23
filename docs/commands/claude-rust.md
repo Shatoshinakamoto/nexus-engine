@@ -1,0 +1,230 @@
+# `claude-rust` - build, test and start NEXUS Desktop (Rust and Tauri 2 variant)
+
+**Purpose.** The Cargo commands and scripts in `claude-rust/` build the Rust variant of the redesigned NEXUS Desktop
+app, check and test it, keep its generated files up to date, and run its end-to-end test. The app shows the same
+shared interface as the Electron variant (`claude-ui/`) in the system web view (WebKitGTK on Linux, WKWebView on
+macOS, WebView2 on Windows) and starts the local NEXUS services (`nexus-proxy`, `nexus-runtime`, the MCP gateway)
+on 127.0.0.1. Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md). Settings file:
+[`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md). Tauri configuration:
+[`docs/configuration/claude-rust-tauri-conf.md`](../configuration/claude-rust-tauri-conf.md). Window permissions:
+[`docs/files/claude-rust-capabilities.md`](../files/claude-rust-capabilities.md).
+
+**Synopsis.**
+
+```
+cd claude-ui && npm ci && npm run build          # 1. the interface, into claude-ui/dist (needed by every build)
+cd ../claude-rust
+cargo build -p claude-rust [--release]           # 2. the app: target/debug/claude-rust or target/release/claude-rust
+cargo run -p claude-rust [--release] [-- --nexus-data-dir=<absolute path>]
+cargo test --workspace                           # unit tests of core and the app, and the parity test
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts [--check]   # from claude-rust/, see below
+node scripts/render-icons.mjs [--check]
+xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-smoke.mjs [options]
+```
+
+`claude-rust/` is its own Cargo workspace (members `core` and `src-tauri`), so run Cargo from inside it. The
+repository's root workspace (`crates/*`) does not include it, and `cargo build --workspace` at the root is
+unaffected. Build artifacts go to `claude-rust/target/`, which is git-ignored, as is `claude-rust/test-output/`.
+
+**Privileges.** An ordinary user for every command. Never run the app or the end-to-end test as root: WebKit's page
+sandbox and the owner-only checks assume a normal account, and the app needs no administrator rights, opens no
+port of its own and binds every service it starts to 127.0.0.1.
+
+**Build requirements.** Rust 1.92 or newer (Tauri 2.12 needs 1.90; the macOS and Windows dialog crate rfd 0.18
+needs 1.92; the build here used 1.97), Node.js 22.5 or newer and npm for the interface. On Linux, to build: the
+WebKitGTK 4.1 development files and what they bring (Debian and Ubuntu: `libwebkit2gtk-4.1-dev`, which pulls in
+GTK 3, libsoup 3 and JavaScriptCore), `libdbus-1-dev`, `build-essential` and `pkg-config` (the build here used
+Ubuntu 24.04 with WebKitGTK 2.52.6 and GTK 3.24.41). To run: `bubblewrap` (`/usr/bin/bwrap`) and `xdg-dbus-proxy`
+for WebKit's page sandbox, and a Secret Service keyring (GNOME Keyring or KWallet) for keys and the vault. The NEXUS services come from the repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`.
+
+## Commands
+
+| Command | What it does | Exit code |
+|---|---|---|
+| `npm run build` in `claude-ui/` | Type checks and builds the shared interface into `claude-ui/dist/` ([`claude-ui.md`](claude-ui.md)). Tauri embeds that folder into the app at compile time (`build.frontendDist`), so build the interface first and again after every change to `claude-ui/`. | 0 when built |
+| `cargo build -p claude-rust` | Debug build of the app (`target/debug/claude-rust`). `build.rs` reads `tauri.conf.json` and `capabilities/`, generates the `allow-bridge-call` permission, embeds the interface and the icon, and records the compiler version for the support bundle. A build stops when the configuration or the capability does not validate. Debug builds also look for the services in the repository's `target/release/`. | 0 when built |
+| `cargo build -p claude-rust --release` | Release build (`target/release/claude-rust`): LTO, one codegen unit, overflow checks kept, debug information stripped, no console window on Windows. It is not an installer yet; packaging comes with plan PR 5. | 0 when built |
+| `cargo run -p claude-rust [--release] [-- <app options>]` | Builds and starts the app. App options go after `--` (see [Options of the app](#options-of-the-app)). | the app's exit code |
+| `cargo test --workspace` | All tests: the core's unit tests (98), the parity test against the TypeScript rules (10 test functions over the generated fixtures) and the app's unit tests (11). None needs a display, WebKitGTK at run time, a keyring or the network. | 0 when all pass, 101 when a test fails |
+| `cargo test -p claude-rust-core --lib` / `--test parity` / `cargo test -p claude-rust` | The same groups one by one. | as above |
+| `cargo fmt --all --check` | Checks the formatting of both crates; writes nothing. `cargo fmt --all` applies it. | 0 clean, 1 when a file needs formatting |
+| `cargo clippy --workspace --all-targets -- -D warnings` | Lints both crates and their tests; every warning fails the run. | 0 clean, 101 on a warning |
+| `../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts` (from `claude-rust/`) | Runs the TypeScript rules of `claude-ui/src/shared/` and `claude-electron/src/main/` over fixed and generated inputs (fixed seed, so the output is the same every time) and writes `parity/fixtures.json`, which the parity test reads. Run it after changing any of those TypeScript files. Needs `npm ci` in `claude-ui/` (it uses that lockfile's `tsx`). | 0 when written |
+| `... generate-fixtures.ts --check` | Writes nothing; exits 1 when the committed `fixtures.json` differs from what the TypeScript code gives now. For CI. | 0 up to date, 1 out of date |
+| `node scripts/render-icons.mjs` | Renders `src-tauri/icons/icon.svg` into the PNG sizes, `icon.ico` and `icon.icns` with headless Chromium (Playwright's, JavaScript off, every request except the drawing refused). The rendered files are committed, because Tauri embeds them at compile time. | 0 when written |
+| `node scripts/render-icons.mjs --check` | Renders in memory and exits 1 when a committed icon differs. A different Chromium build can anti-alias edges differently, so a difference after a Playwright update is not necessarily a changed drawing. | 0 same, 1 differs |
+| `node tests/e2e/tauri-smoke.mjs` | The end-to-end test of the real window (Linux). See [End-to-end test](#end-to-end-test). | 0 pass, 1 a check failed, 2 could not start or ran over 300 s |
+
+## Cargo feature of the app
+
+| Feature | Default | What it does | Security note |
+|---|---|---|---|
+| `custom-protocol` | on | The window loads the interface built into the app from Tauri's own origin (`tauri://localhost` on Linux and macOS, `http://tauri.localhost` on Windows). Only these origins may call the bridge, and the web inspector is off. | Keep it on for anything but interface development. |
+| (off: `--no-default-features`) | | Development build: the window loads the Vite dev server at `http://127.0.0.1:5173` (`npm run dev` in `claude-ui/`), accepts calls from that origin, and turns the web inspector on. | SECURITY-WARNING: development only. Any program that can serve that port can call the bridge, and the inspector can read everything the window shows. Use a throw-away data folder. Not covered by the end-to-end test. |
+
+## Options of the app
+
+| Option | Type, default | What it does | Security note |
+|---|---|---|---|
+| `--nexus-data-dir=<path>` | absolute folder path; default `<app data>/dev.nexusengine.claude-rust` | Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (`webview/`). Created owner-only (0700). Use the `=` form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts. | Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with. |
+
+Every other argument is ignored. Only one copy runs per user session: a second launch brings the running window
+forward and exits with status 0, and its arguments (including `--nexus-data-dir`) are not used.
+
+`<app data>` is Tauri's app data folder: `~/.local/share` (or `$XDG_DATA_HOME`) on Linux,
+`~/Library/Application Support` on macOS and `%APPDATA%` on Windows. Folder layout:
+[`docs/files/claude-desktop-data-folder.md`](../files/claude-desktop-data-folder.md).
+
+Exit status: 0 after a normal quit (menu, window close on Linux and Windows, SIGTERM, SIGINT), 1 when the app
+could not start (the reason is shown in a dialog and written to standard error).
+
+## Environment variables
+
+| Variable | Read by | Effect |
+|---|---|---|
+| `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS` | WebKitGTK, and the app on Linux | Any value other than `0` turns WebKit's page sandbox off; the app then does not ask for it, writes `Page sandbox off: turned off with WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS` to standard error and shows the same in the support bundle's version list. SECURITY-WARNING: a page process taken over by an attacker then runs with the person's full rights. Use it only to diagnose a system where the sandbox cannot start. |
+| `WEBKIT_FORCE_SANDBOX` | WebKitGTK | Set to `1` by the app itself at start-up when bubblewrap works, which turns WebKit's sandbox on (the WebKitGTK 4.1 API leaves it off unless the app asks). You do not need to set it. |
+| `TAURI_WEBVIEW_AUTOMATION=true` | Tauri | Turns on WebKit's automation mode, so WebKitWebDriver can drive the window. The end-to-end test sets it for its own run only. SECURITY-WARNING: test only; Tauri honours it in release builds too, so never start the app on your real data folder with it. |
+| `WEBKIT_INSPECTOR_SERVER` | WebKitGTK | Opens WebKit's remote inspector on the given address; WebKitWebDriver sets it for the app it starts. SECURITY-WARNING: any local program that can reach that port can read and drive the page. Never set it on a real data folder. |
+| `GDK_BACKEND` | GTK | `x11` or `wayland`. The Quick Ask shortcut works in X11 sessions only; in a Wayland session it does nothing. |
+| `XDG_DATA_HOME`, `HOME` | Tauri (Linux) | Where the default data folder is (`$XDG_DATA_HOME/dev.nexusengine.claude-rust`, else `~/.local/share/...`). |
+| `XDG_DOWNLOAD_DIR` (in `~/.config/user-dirs.dirs`) | Tauri (Linux) | The Downloads folder the settings export is saved in. Without a known Downloads folder, exports are refused and the reason is logged. |
+| `PATH` | the app | Where bare program names (`nexus-proxy`, `nexus-runtime`) are looked up, after the app's own `bin/` folder and, in debug builds, the repository's `target/release/`. Only absolute entries are used; empty, `.` and relative entries are skipped (CWE-427). |
+| `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (and lower-case forms) | catalog search, and the services the app starts | Catalog search (reqwest) uses them for its https requests. Services get them for their own internet traffic, with `127.0.0.1,localhost,::1` always added to `NO_PROXY` and `no_proxy`, so traffic between the services never reaches a proxy (CWE-668). The app's own loopback client reads no proxy settings. |
+| `NODE_OPTIONS`, `ELECTRON_*`, every `NEXUS_*` | removed | Never passed to a service (compared without case on Windows), so options from outside the app cannot preload code or change a service's address, database or upstream (CWE-15, CWE-454). The app sets the `NEXUS_*` variables a service needs itself. |
+
+The app writes no secret into an environment variable it does not hand to a service, and never logs one.
+
+## Third-party commands used
+
+| Command and flags | Where | What the flags do | Notes |
+|---|---|---|---|
+| `cargo build -p <package> [--release]` | build | `-p` picks the package of the workspace; `--release` uses the release profile in `claude-rust/Cargo.toml`. `--no-default-features` turns `custom-protocol` off (development build). `--locked` refuses to change `Cargo.lock`; use it in CI. | [cargo build](https://doc.rust-lang.org/cargo/commands/cargo-build.html) |
+| `cargo test [--workspace] [-p <package>] [--lib] [--test <name>]` | tests | `--workspace` all members; `--lib` only the library's unit tests; `--test parity` only that integration test. | [cargo test](https://doc.rust-lang.org/cargo/commands/cargo-test.html) |
+| `cargo fmt --all [--check]` | format | `--all` every package; `--check` reports without writing. | [rustfmt](https://github.com/rust-lang/rustfmt) |
+| `cargo clippy --workspace --all-targets -- -D warnings` | lint | `--all-targets` includes tests; `-D warnings` turns every warning into an error. | [clippy](https://doc.rust-lang.org/clippy/) |
+| `npm ci`, `npm run build` | `claude-ui/` | Installs exactly the locked versions, then builds the interface. | [npm ci](https://docs.npmjs.com/cli/commands/npm-ci) |
+| `tsx <file> [--check]` | parity fixtures | Runs a TypeScript file with Node.js; the flag belongs to the script. | [tsx](https://tsx.is/) |
+| `xvfb-run -a -s "-screen 0 1440x900x24" <command>` | end-to-end test on a machine without a screen | Starts a virtual X display; `-a` picks a free display number; `-s` passes the screen size and depth to Xvfb. | [xvfb-run(1)](https://manpages.debian.org/stable/xvfb/xvfb-run.1.en.html) |
+| `dbus-run-session -- <command>` | end-to-end test | Runs the command with its own D-Bus session bus; the single-instance hand-over uses the session bus on Linux. | [dbus-run-session(1)](https://dbus.freedesktop.org/doc/dbus-run-session.1.html) |
+| `WebKitWebDriver --port=<n> --host=127.0.0.1` | started by the end-to-end test | The WebDriver server of WebKitGTK (Debian and Ubuntu package `webkit2gtk-driver`, from the same WebKitGTK as the app). `--host=127.0.0.1` keeps it on loopback. | [WebKitGTK WebDriver](https://webkitgtk.org/reference/webkit2gtk/stable/) |
+| `xdotool search`, `xdotool windowfocus`, `xdotool key` | end-to-end test | Finds the app's windows and presses keys through XTEST, so the confirmation dialogs are answered with real key presses. | [xdotool(1)](https://manpages.debian.org/stable/xdotool/xdotool.1.en.html) |
+| `xprop -id <window>` | end-to-end test | Reads `WM_TRANSIENT_FOR` and `_NET_WM_STATE` to prove a dialog is modal and over the app window. | [xprop(1)](https://manpages.debian.org/stable/x11-utils/xprop.1.en.html) |
+| `import -window root <file>` (ImageMagick) | end-to-end test | Screenshots of the whole screen, including native dialogs WebDriver cannot see. | [import](https://imagemagick.org/script/import.php) |
+| `python3 -I tests/e2e/x11_close.py <window id>` | end-to-end test | Sends the window-manager close request (`WM_DELETE_WINDOW`) under Xvfb, where no window manager runs. `-I` imports nothing from the current folder or the environment. | [python3 -I](https://docs.python.org/3/using/cmdline.html#cmdoption-I) |
+
+## End-to-end test
+
+```
+xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- \
+  node tests/e2e/tauri-smoke.mjs [--app <binary>] [--services <folder>] [--out <folder>] [--driver <program>]
+```
+
+| Option | Type, default | What it does |
+|---|---|---|
+| `--app <binary>` | path; default `claude-rust/target/debug/claude-rust` | The built app to test. Pass `target/release/claude-rust` to test a release build. |
+| `--services <folder>` | path; default `<repository>/target/release` | The folder with `nexus-proxy`; it is put first on the app's `PATH`. |
+| `--out <folder>` | path; default `claude-rust/test-output/tauri-smoke` | Where the results go. Created when missing. |
+| `--driver <program>` | name or path; default `WebKitWebDriver` | The WebDriver server to start. |
+
+Before it runs: build the interface and the app, `cargo build --release -p nexus-proxy` in the repository root, and
+install `webkit2gtk-driver`, `xdotool`, `x11-utils` (xprop), ImageMagick, Python 3, Xvfb (`xvfb`) and D-Bus
+(`dbus`). The test stops with exit code 2 and a message naming what is missing.
+
+What it does: picks free ports, writes a fresh `claude-desktop.json` (proxy on, mock upstream, privacy switches off)
+into a new temporary home and data folder, points every proxy variable at a local canary server, removes
+`NEXUS_*`, `TAURI_*`, `WEBKIT_*`, the XDG folder variables and `WAYLAND_DISPLAY`, starts the app through
+WebKitWebDriver with `TAURI_WEBVIEW_AUTOMATION=true`, samples the sockets of every process of the app every 200 ms
+from `/proc`, and runs 26 checks:
+
+1. the window shows the shared interface from `tauri://localhost`;
+2. the page has no Tauri API, no Node.js and frozen prototypes;
+3. `tauri://` responses carry the strict CSP (with `connect-src 'self' ipc:` only) and the security headers;
+4. the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges, its own PID namespace) and the
+   support bundle says so;
+5. the app starts `nexus-proxy` on its own port;
+6. a proxy call goes through the bridge to the running proxy;
+7. a chat reply streams from the real proxy as `meta`, deltas and `done`;
+8. every view opens from the sidebar (with screenshots);
+9. the settings export is saved in Downloads under its own name, owner-only, without replacing a file, and the
+   notice closes with Return;
+10. a sensitive action asks in a modal dialog over the window, and Return and Escape both decline it;
+11. moving to the allow button and pressing Return runs the action once, and every decision is in the verified
+    activity log;
+12. no errors, rejections or CSP violations during normal use;
+13. unknown and prototype method names are refused;
+14. payloads are capped per method and malformed calls are refused;
+15. Tauri commands outside the app's capability are refused (events, windows, web views, app, path, resources,
+    global shortcut, menu);
+16. catalog search is refused while the privacy switch is off;
+17. `eval` and injected inline scripts are blocked;
+18. the page cannot reach the internet, the local services, `http://ipc.localhost` or files outside the app;
+19. navigation, new windows and frames to other sites are blocked;
+20. web permissions are denied (notifications, location, clipboard read, camera);
+21. a second launch hands over to the running app and exits;
+22. the data folder and everything in it is owner-only;
+23. closing the window quits the app and stops the services it started;
+24. started without automation, the page also has its own network namespace;
+25. SIGTERM quits through the same stop sequence;
+26. nothing was sent to the canary or an outside host, and nothing listened outside loopback.
+
+Output in `--out`: TAP lines on stdout (`ok 3 - ...`), `results.json` (one entry per check with its detail, the
+tool versions and the ports), `summary.txt`, `driver.log` (WebKitWebDriver and app output), `sockets.json`,
+`screens/*.png` and `data/` (the run's settings, service logs and activity log). The temporary folders are removed
+at the end; processes left over from a failed run are stopped (matched by PID and start time).
+
+Notes on the method:
+
+- With automation on, WebKit was seen to keep the page process in the host's network namespace. Check 24 therefore
+  starts the app once more without automation and checks the page's network namespace there.
+- The dialogs are answered with `xdotool` key presses into the focused GTK dialog. The test depends on GTK's focus
+  rules and on Xvfb without a window manager; under a real desktop, focus stealing prevention could need a click.
+- The canary proxy is set only for the app; WebKitWebDriver itself and the app's connection back to it need
+  loopback without a proxy, so `NO_PROXY` holds the loopback names.
+
+## Examples
+
+```bash
+# Basic: build the interface and the app, then start it with the default data folder.
+cd claude-ui && npm ci && npm run build
+cd ../claude-rust && cargo build -p claude-rust && ./target/debug/claude-rust
+
+# Common: a throw-away data folder for trying settings.
+D="$(mktemp -d)" && cargo run -p claude-rust -- --nexus-data-dir="$D"
+
+# Checks before a commit.
+cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts --check
+node scripts/render-icons.mjs --check
+
+# Interface development (INSECURE - DEV ONLY): dev server plus a development build of the app.
+(cd ../claude-ui && npm run dev) &
+cargo run -p claude-rust --no-default-features -- --nexus-data-dir="$(mktemp -d)"
+
+# Advanced: release build and the end-to-end test on a Linux server, archived in HistoryTest.
+(cd .. && cargo build --release -p nexus-proxy -p nexus-runtime)
+cargo build -p claude-rust --release
+OUT="$(mktemp -d)"
+python3 ../scripts/history_test.py run --area claude-rust --kind e2e --title "Tauri end-to-end test (release)" \
+  --what "..." --how "..." --results "$OUT/results.json" --log "$OUT/driver.log" -- \
+  xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- \
+  node tests/e2e/tauri-smoke.mjs --app target/release/claude-rust --out "$OUT"
+```
+
+## Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `failed to read ... claude-ui/dist` or an empty window | The interface was not built. Run `npm ci && npm run build` in `claude-ui/`, then build the app again. |
+| `Package webkit2gtk-4.1 was not found` | The WebKitGTK development files are missing. Install `libwebkit2gtk-4.1-dev` (and the other packages under Build requirements). |
+| `Page sandbox off: bubblewrap (/usr/bin/bwrap) is not installed` | Install `bubblewrap` (and `xdg-dbus-proxy`) and restart the app. |
+| `Page sandbox off: bubblewrap could not start on this system` | User namespaces are turned off (some containers, hardened kernels, AppArmor policies that restrict unprivileged namespaces). Allow them for bubblewrap, or accept the risk; the app keeps working without the sandbox. |
+| `NEXUS Desktop could not start` dialog | The data folder could not be opened or the window could not be created. The reason is in the dialog and on standard error; check that the folder exists, is yours and is not a symbolic link. |
+| Keys and the vault are unavailable | No Secret Service answers (Linux without GNOME Keyring or KWallet), or the macOS or Windows key store refused. Start a keyring and restart the app. Nothing is ever written in plain text instead. |
+| The Quick Ask shortcut does nothing | The session is Wayland-only (the shortcut needs X11), or another program holds the same keys. Choose another shortcut in Settings › Shortcuts. |
+| A second launch only shows the existing window | One copy runs per user session; a second `--nexus-data-dir` is ignored. Quit the running copy first. |
+| End-to-end test: `... is needed (...); see docs/commands/claude-rust.md` | Install the named tool (see End-to-end test). |
+| End-to-end test: `No D-Bus session bus` | Run it under `dbus-run-session --`. |
+| End-to-end test: `# watchdog: the smoke test took longer than 300 s` | The app or the driver did not start. Read `driver.log` in the output folder. |

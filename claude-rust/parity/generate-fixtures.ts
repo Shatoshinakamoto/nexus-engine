@@ -533,7 +533,13 @@ const target = join(here, "fixtures.json");
 // Lone surrogates (left when a length cap cuts a surrogate pair) are written as U+FFFD: that is what the
 // JavaScript string becomes once it is encoded as UTF-8 for IPC or a file, and what the Rust code produces.
 const wellFormed = (_key: string, v: unknown) => (typeof v === "string" ? v.toWellFormed() : v);
-const text = `{\n${Object.entries(out).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v, wellFormed)}`).join(",\n")}\n}\n`;
+// SECURITY: invisible and reordering characters (bidi controls, zero-width characters, line and paragraph
+// separators, the BOM) appear only inside JSON strings, and are written there as \u escapes. JSON.parse reads
+// them back as the same characters, so the test inputs are unchanged, but the committed file holds no character
+// that could hide or reorder text in an editor or a review (CWE-451, "Trojan Source").
+const HIDDEN = /[\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g;
+const visible = (s: string) => s.replace(HIDDEN, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const text = visible(`{\n${Object.entries(out).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v, wellFormed)}`).join(",\n")}\n}\n`);
 if (process.argv.includes("--check")) {
   let current = "";
   try {

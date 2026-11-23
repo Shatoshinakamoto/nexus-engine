@@ -657,9 +657,15 @@ mod tests {
     #[test]
     fn json_matches_javascript() {
         let v = json!({"b": 1.0, "2": [true, null, 1e21], "a": "q\"\u{1}\u{2028}", "1": {}});
+        // JSON.stringify leaves U+2028 as it is. It is written as an escape here, so the source file holds no
+        // raw line separator that an editor could show as a line break (hidden-character hygiene).
         assert_eq!(
             to_js_json(&v),
-            r#"{"1":{},"2":[true,null,1e+21],"b":1,"a":"q\"\u0001 "}"#
+            concat!(
+                r#"{"1":{},"2":[true,null,1e+21],"b":1,"a":"q\"\u0001"#,
+                "\u{2028}",
+                r#""}"#
+            )
         );
         assert_eq!(
             js_to_string(Some(&json!([1, null, [2, 3], {"a": 1}]))),

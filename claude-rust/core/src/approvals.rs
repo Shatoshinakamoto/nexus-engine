@@ -11,9 +11,10 @@
 //!    answers in a native dialog the window cannot draw over or click (CWE-862, NIST AC-3, AC-6).
 //!  - The dialog's default is Cancel; only one dialog is shown at a time, with at most 5 waiting, so a flood of
 //!    requests cannot trick or wear down the person (CWE-451, CWE-400).
-//!  - A question expires after 120 s. Tauri's dialogs cannot be closed by the app, so an expired dialog may stay
-//!    on screen: its later answer is ignored (the request was already recorded as expired), the dialog says so,
-//!    and the next question waits until it is closed, so two dialogs never show at once.
+//!  - A question expires after 120 s. On Linux and the BSDs the app's GTK dialog then closes itself. The macOS
+//!    and Windows dialogs (rfd) cannot be closed by the app, so an expired one may stay on screen: its later
+//!    answer is ignored (the request was already recorded as expired), the dialog says so, and the next question
+//!    waits until it is closed, so two dialogs never show at once.
 //!  - Quoted values lose control, separator and bidi characters and are shortened, so they cannot push the real
 //!    question off screen or fake extra lines (CWE-451, CWE-117).
 //!  - A dialog that fails counts as declined: errors never count as consent (CWE-636).

@@ -1,0 +1,5 @@
+# File: claude-rust/.gitignore
+# Purpose: keeps local test output out of the repository; the build folder (target/) is ignored at the root.
+# Security: test runs can contain paths and logs of the test machine; the redacted, reviewed copies go to
+#           HistoryTest/ instead (CLAUDE.md section 9; CWE-532).
+test-output/

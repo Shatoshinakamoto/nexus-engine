@@ -13,8 +13,9 @@
 //!    `catalog`, `launch`, `describe`, `netenv`.
 //!  - The running app: files and folders (`fsutil`, `paths`), stores (`audit_log`, `config_store`, `secrets`,
 //!    `vault`, `service_logs`), consent (`approvals`), loopback HTTP (`http`), chat streaming (`chat`), models
-//!    and catalog (`models`, `catalog_search`), processes (`spawn`, `supervisor`), `diagnostics`, and the
-//!    method dispatcher (`bridge`).
+//!    and catalog (`models`, `catalog_search`), processes (`spawn`, `supervisor`), `diagnostics`, the method
+//!    dispatcher (`bridge`), the app wiring (`app`) and the window's navigation and download rules
+//!    (`window_rules`).
 //!
 //! Inputs: bridge calls from the window (untrusted), settings and data files (owner-only), service replies.
 //! Outputs: bridge replies and events, files in the data folder, service processes.
@@ -65,3 +66,4 @@ pub mod service_logs;
 pub mod spawn;
 pub mod supervisor;
 pub mod vault;
+pub mod window_rules;

@@ -1,6 +1,55 @@
+# =============================================================================
+# File: claude-rust/src-tauri/Cargo.toml
+# Purpose: claude-rust, the Tauri 2 desktop app of the Rust variant of the redesigned NEXUS Desktop (plan
+#          docs/architecture/claude-desktop-redesign-plan.md, sections 4 and 9.4). It opens the one app window
+#          showing the shared claude-ui interface, exposes the one `bridge_call` command and the `nexus://event`
+#          event, and shows native confirmation dialogs; everything else lives in ../core (claude-rust-core).
+# Inputs/outputs: read by cargo; tauri.conf.json, capabilities/ and build.rs next to this file.
+# Security:
+#   - Dependencies are pinned in ../Cargo.toml (`workspace = true`) and locked in ../Cargo.lock (NIST SSDF PS.3).
+#   - `custom-protocol` is on by default, so a plain `cargo build` always serves the bundled UI and never loads a
+#     development server. Development builds against the Vite dev server need `--no-default-features`
+#     (docs/commands/claude-rust.md); only they accept the dev-server origin (crate::window::DEV_ORIGIN).
+# =============================================================================
+
 [package]
 name = "claude-rust"
+description = "NEXUS Desktop (Rust and Tauri 2 variant of the redesigned desktop app)"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
+default-run = "claude-rust"
+
+[[bin]]
+name = "claude-rust"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build.workspace = true
+
 [dependencies]
+claude-rust-core = { path = "../core" }
+tauri.workspace = true
+tauri-plugin-global-shortcut.workspace = true
+tauri-plugin-single-instance.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+url.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+# Linux and the BSDs: dialogs with GTK 3 (the toolkit Tauri uses there).
+[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
+gtk.workspace = true
+
+# macOS and Windows: dialogs with NSAlert and TaskDialog through rfd.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+rfd.workspace = true
+
+[features]
+default = ["custom-protocol"]
+# Serve the UI from the bundled files through Tauri's own protocol (production). Off = development build.
+custom-protocol = ["tauri/custom-protocol"]

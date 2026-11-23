@@ -25,8 +25,8 @@ members = ["core", "src-tauri"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-# Tauri 2.12 needs Rust 1.90 or newer.
-rust-version = "1.90"
+# Tauri 2.12 needs Rust 1.90 or newer; rfd 0.18 (the macOS and Windows dialogs) needs 1.92.
+rust-version = "1.92"
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -53,7 +53,8 @@ getrandom = "=0.4.3"
 # WHATWG URL parsing for link and catalog allow-lists (the same parser rules as the TypeScript `URL` class).
 url = "=2.5.9"
 # Async runtime shared with Tauri; process, timer and I/O support for the service supervisor.
-tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "fs", "net"] }
+# `signal`: the Tauri app quits through its normal stop sequence on SIGTERM and SIGINT.
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "fs", "net", "signal"] }
 # HTTP client for the loopback services and the model catalog. Default TLS is rustls on aws-lc-rs (which has a
 # FIPS 140-3 validated build) with the platform certificate verifier; `stream` reads chat streams incrementally.
 reqwest = { version = "=0.13.5", features = ["stream"] }
@@ -68,10 +69,31 @@ http-body-util = "=0.1.5"
 keyring = "=4.2.0"
 # POSIX calls the standard library does not expose: umask, process groups, signals, statvfs.
 libc = "=0.2.191"
-# Tauri 2 and the two official plugins the app uses.
-tauri = { version = "=2.12.7", features = [] }
+# Tauri 2 and the two official plugins the app uses. Tauri's default features minus `dynamic-acl`: the app's
+# permissions are fixed at build time (capabilities/main.json) and can never be widened at run time
+# (NIST CM-7 least functionality). No `devtools` feature, so release builds have no web inspector.
+# `x11` and `dbus` keep X11 sessions and the desktop bus working on Linux, as in the defaults.
+tauri = { version = "=2.12.7", default-features = false, features = ["wry", "compression", "common-controls-v6", "x11", "dbus"] }
 tauri-build = { version = "=2.7.6", features = [] }
-tauri-plugin-dialog = "=2.8.4"
+# Native message dialogs on macOS (NSAlert) and Windows (TaskDialog) only. Used directly rather than through
+# tauri-plugin-dialog, because that plugin puts the allow button first, which makes it the Enter-key default on
+# macOS and Windows, and maps closing the dialog to the second button on Windows; the app needs Cancel as the
+# default (CWE-1188 insecure default, plan section 4.3; see src-tauri/src/dialog.rs). Dropping the plugin also keeps
+# tauri-plugin-fs out of the build (NIST CM-7). Not used on Linux: rfd's GTK backend gives the dialog no default
+# button and focuses the first one (Enter then allowed the action; found by tests/e2e/tauri-smoke.mjs), runs
+# its own GTK thread, and (in 0.17) passed the description to GTK as a printf format (CWE-134). With
+# default features off no Linux backend is built, so rfd's gtk-sys 0.19 never meets Tauri's gtk-sys 0.18; the
+# macOS and Windows code is the same as in 0.17.2 (checked by diff, 2026-11-23).
+rfd = { version = "=0.18.0", default-features = false, features = ["common-controls-v6"] }
+# GTK 3 bindings for the Linux and BSD dialogs (src-tauri/src/dialog.rs). The same crate and version Tauri,
+# tao and wry already link (feature v3_24 as in Tauri), so no new code enters the build; a direct dependency
+# because Tauri's `gtk_window()` hands out these types. gtk 0.19 (on glib 0.22) exists, but Tauri 2.12.7, the
+# newest stable Tauri, needs gtk 0.18 and so glib 0.18.5, which has advisory RUSTSEC-2024-0429 in a function
+# nothing in this build calls (accepted risk, docs/SECURITY-LOG.md).
+gtk = { version = "=0.18.2", features = ["v3_24"] }
+# Quick Ask: one global shortcut that shows the window on the Chat view (plan idea 12), used from Rust only.
+tauri-plugin-global-shortcut = "=2.4.1"
+# One running copy per user, so two copies never append to the same activity log (plan section 4.8).
 tauri-plugin-single-instance = "=2.5.5"
 
 [profile.release]
