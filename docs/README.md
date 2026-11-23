@@ -106,6 +106,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/commands/claude-electron.md`](./commands/claude-electron.md) | npm scripts of the Electron variant (build, type check, test, start, headless smoke test), the `--nexus-data-dir` option and the environment variables it reads. |
 | [`docs/commands/claude-rust.md`](./commands/claude-rust.md) | Cargo commands of the Tauri variant (build, test, lint, start), its options and environment variables, the icon and parity-fixture checks, and the end-to-end test of the real window. |
 | [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |
+| [`docs/commands/build-gateway-bundle.md`](./commands/build-gateway-bundle.md) | `scripts/build-gateway-bundle.mjs`: bundles the MCP gateway into one file for both desktop apps, with the locked-package check, its outputs, tests and troubleshooting. |
 
 ---
 

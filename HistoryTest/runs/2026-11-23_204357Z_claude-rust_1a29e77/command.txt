@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway

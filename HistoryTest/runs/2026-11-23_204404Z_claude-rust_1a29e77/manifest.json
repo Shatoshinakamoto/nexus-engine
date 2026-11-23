@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e4bb369dba0f26c9888537ec03ee25832ebb8ead7fa86af7aa1b59b5b7b9e5ce",
+   "size": 1652
+  },
+  "command.txt": {
+   "sha256": "b0bf27ba106d7ba669dc7b21817b2012e50835bfc99dd01b520c97bede4214c3",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "c2ddef07ab65d0e7b5789568c42cca7ab620799ab3e3f1605c2da69b8e80f390",
+   "size": 389
+  },
+  "logs/output.log": {
+   "sha256": "b50b8a7a20e2362fd3605025d04b8430e82119e0daaaec8286595216deb9c3dc",
+   "size": 689
+  },
+  "results/summary.txt": {
+   "sha256": "fa63477eac400fe8285b72d718cced66e1ab68c8065e504b1d58ad395c32caa8",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "70c3f6f76c30fdd8977e1d8d97a9d8ebe5ee7d6747fbafc911b3a44f18f4e0b5",
+  "run_id": "2026-11-23_204403Z_claude-rust_1a29e77"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T20:44:04Z",
+  "dirty": false,
+  "duration_s": 4.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_204404Z_claude-rust_1a29e77",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust parity tests against the TypeScript rules (10 tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

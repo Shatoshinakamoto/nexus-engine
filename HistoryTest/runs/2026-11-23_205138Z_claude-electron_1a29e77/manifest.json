@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0d67b183eb01803892a0a868650291c0dfe5c705b1494087fefa21907d335920",
+   "size": 1704
+  },
+  "command.txt": {
+   "sha256": "57efb19a37e4882fb16463a3a1c686762e3bcfc8429f60da88108f89854f3a8f",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "18eba9651517915c4f087a1b3427a0c3883a3c7c2e27721473cc79b42897f2db",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "1eb811f1f423f4fb5caac764c22e056269541d4e0894666e1789703c4f02d5e5",
+   "size": 557
+  },
+  "results/summary.txt": {
+   "sha256": "cd6c5340a24108b9bb5fe0501111e19920fe893a7d7a461c50e60b75b4e85903",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c358f62c38c15c87a5f82df845dea4f02d9c9054119093453ac772fd3e86517b",
+  "run_id": "2026-11-23_205120Z_gateway-bundle_1a29e77"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T20:51:38Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_205138Z_claude-electron_1a29e77",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron build script refusal tests (development run before the commit)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

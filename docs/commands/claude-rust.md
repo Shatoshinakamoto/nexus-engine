@@ -15,6 +15,7 @@ on 127.0.0.1. Feature page: [`docs/features/claude-desktop.md`](../features/clau
 cd claude-ui && npm ci && npm run build          # 1. the interface, into claude-ui/dist (needed by every build)
 cd ../claude-rust
 cargo build -p claude-rust [--release]           # 2. the app: target/debug/claude-rust or target/release/claude-rust
+node ../scripts/build-gateway-bundle.mjs target/release/gateway   # 3. the MCP gateway beside it (or target/debug/gateway)
 cargo run -p claude-rust [--release] [-- --nexus-data-dir=<absolute path>]
 cargo test --workspace                           # unit tests of core and the app, and the parity test
 cargo fmt --all --check
@@ -40,7 +41,11 @@ and `pkg-config` (the cloud builds used Ubuntu 24.04 with WebKitGTK 2.52.6 and G
 (`/usr/bin/bwrap`) and `xdg-dbus-proxy` for WebKit's page sandbox, and a Secret Service keyring (GNOME Keyring or
 KWallet) for keys and the vault. On Windows, to build: the MSVC C++ build tools (the Windows builds used Visual
 Studio Community 2026); to run: the WebView2 runtime, which Windows 11 includes. The NEXUS services come from the
-repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`.
+repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`. To run the MCP gateway: Node.js 22.13 or
+newer (23.4+ or 24+ also work) on `PATH`, or its full path in Settings › Services, because the gateway keeps its state
+with `node:sqlite`, which older releases have only behind a flag; the app asks `node --version` at every start of
+the gateway and refuses an older or unreadable one with a message. The gateway bundle itself comes from
+`npm ci --ignore-scripts` in the repository root and [`scripts/build-gateway-bundle.mjs`](build-gateway-bundle.md).
 
 ## Commands
 
@@ -50,7 +55,7 @@ repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`.
 | `cargo build -p claude-rust` | Debug build of the app (`target/debug/claude-rust`). `build.rs` reads `tauri.conf.json` and `capabilities/`, generates the `allow-bridge-call` permission, embeds the interface and the icon, and records the compiler version for the support bundle. A build stops when the configuration or the capability does not validate. Debug builds also look for the services in the repository's `target/release/`. | 0 when built |
 | `cargo build -p claude-rust --release` | Release build (`target/release/claude-rust`): LTO, one codegen unit, overflow checks kept, debug information stripped, no console window on Windows. It is not an installer yet; packaging comes with plan PR 5. | 0 when built |
 | `cargo run -p claude-rust [--release] [-- <app options>]` | Builds and starts the app. App options go after `--` (see [Options of the app](#options-of-the-app)). | the app's exit code |
-| `cargo test --workspace` | All tests: the core's unit tests (98), the parity test against the TypeScript rules (10 test functions over the generated fixtures) and the app's unit tests (11). None needs a display, WebKitGTK at run time, a keyring or the network. | 0 when all pass, 101 when a test fails |
+| `cargo test --workspace` | All tests: the core's unit tests (101), the parity test against the TypeScript rules (10 test functions over the generated fixtures) and the app's unit tests (11). None needs a display, WebKitGTK at run time, a keyring, Node.js or the network. | 0 when all pass, 101 when a test fails |
 | `cargo test -p claude-rust-core --lib` / `--test parity` / `cargo test -p claude-rust` | The same groups one by one. | as above |
 | `cargo fmt --all --check` | Checks the formatting of both crates; writes nothing. `cargo fmt --all` applies it. | 0 clean, 1 when a file needs formatting |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Lints both crates and their tests; every warning fails the run. | 0 clean, 101 on a warning |
@@ -58,6 +63,7 @@ repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`.
 | `... generate-fixtures.ts --check` | Writes nothing; exits 1 when the committed `fixtures.json` differs from what the TypeScript code gives now. For CI. | 0 up to date, 1 out of date |
 | `node scripts/render-icons.mjs` | Renders `src-tauri/icons/icon.svg` into the PNG sizes, `icon.ico` and `icon.icns` with headless Chromium (Playwright's, JavaScript off, every request except the drawing refused). The rendered files are committed, because Tauri embeds them at compile time. | 0 when written |
 | `node scripts/render-icons.mjs --check` | Renders in memory and exits 1 when a committed icon differs. A different Chromium build can anti-alias edges differently, so a difference after a Playwright update is not necessarily a changed drawing. | 0 same, 1 differs |
+| `node ../scripts/build-gateway-bundle.mjs target/<debug or release>/gateway` | Builds the MCP gateway bundle into `gateway/` beside the binary, which is where a build without an installer looks for its resources (Tauri's resource folder is the binary's folder under `target/`). Without it the gateway shows "This build does not include the MCP gateway." Packaging (plan PR 5) will copy it into the installer. The folder must be new or empty. See [`build-gateway-bundle.md`](build-gateway-bundle.md). | 0 when built, 1 with a message |
 | `node tests/e2e/tauri-smoke.mjs` | The end-to-end test of the real window (Linux). See [End-to-end test](#end-to-end-test). | 0 pass, 1 a check failed, 2 could not start or ran over 300 s |
 
 ## Cargo feature of the app
@@ -132,18 +138,20 @@ xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- \
 | `--out <folder>` | path; default `claude-rust/test-output/tauri-smoke` | Where the results go. Created when missing. |
 | `--driver <program>` | name or path; default `WebKitWebDriver` | The WebDriver server to start. |
 
-Before it runs: build the interface and the app, `cargo build --release -p nexus-proxy` in the repository root, and
-install `webkit2gtk-driver`, `xdotool`, `x11-utils` (xprop), ImageMagick, Python 3, Xvfb (`xvfb`) and D-Bus
-(`dbus`). The test stops with exit code 2 and a message naming what is missing.
+Before it runs: build the interface and the app, `cargo build --release -p nexus-proxy` in the repository root, the
+gateway bundle beside the binary you test (`node ../scripts/build-gateway-bundle.mjs target/release/gateway`), Node.js
+22.13 or newer on `PATH`, and install `webkit2gtk-driver`, `xdotool`, `x11-utils` (xprop), ImageMagick, Python 3, Xvfb
+(`xvfb`) and D-Bus (`dbus`). The test stops with exit code 2 and a message naming what is missing.
 
-What it does: picks free ports, writes a fresh `claude-desktop.json` (proxy on, mock upstream, privacy switches off)
-into a new temporary home and data folder, and gives the app an allow-listed environment: only `DISPLAY`,
+What it does: picks free ports, writes a fresh `claude-desktop.json` (proxy on, mock upstream, privacy switches off,
+the MCP gateway on with one stdio server, `claude-ui/tests/support/mcp-echo-server.mjs` run with the test's Node.js,
+whose one tool `fixture:echo` is allowed as read-only) into a new temporary home and data folder, and gives the app an allow-listed environment: only `DISPLAY`,
 `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS`, `LANG`, `LANGUAGE`, `LC_*`, `TZ` and `TMPDIR` come from the caller;
 `HOME` is the temporary home, `GDK_BACKEND=x11`, `PATH` starts with the services folder, and every proxy variable
 points at a local canary server. Nothing else of the caller's environment (`NEXUS_*`, `TAURI_*`, `WEBKIT_*`, the XDG
 folder variables, `WAYLAND_DISPLAY`) reaches the app. The test then starts the app through WebKitWebDriver with
 `TAURI_WEBVIEW_AUTOMATION=true` (set for the driver only), samples the sockets of every process of the app every
-200 ms from `/proc`, and runs 26 checks:
+200 ms from `/proc`, and runs 27 checks:
 
 1. the window shows the shared interface from `tauri://localhost`;
 2. the page has no Tauri API, no Node.js and frozen prototypes;
@@ -151,30 +159,34 @@ folder variables, `WAYLAND_DISPLAY`) reaches the app. The test then starts the a
 4. the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges, its own PID namespace) and the
    support bundle says so;
 5. the app starts `nexus-proxy` on its own port;
-6. a proxy call goes through the bridge to the running proxy;
-7. a chat reply streams from the real proxy as `meta`, deltas and `done`;
-8. every view opens from the sidebar (with screenshots);
-9. the settings export is saved in Downloads under its own name, owner-only, without replacing a file, and the
-   notice closes with Return;
-10. a sensitive action asks in a modal dialog over the window, and Return and Escape both decline it;
-11. moving to the allow button and pressing Return runs the action once, and every decision is in the verified
+6. the bundled MCP gateway runs with the system Node.js and answers on loopback: running and managed with a PID,
+   `/health` answers as `nexus-mcp-gateway`, `/v1/tools` refuses a call without the token, its log shows it
+   listening on 127.0.0.1 with the one configured server, and its process is Node.js;
+7. a proxy call goes through the bridge to the running proxy;
+8. a chat reply streams from the real proxy as `meta`, deltas and `done`;
+9. every view opens from the sidebar (with screenshots);
+10. the settings export is saved in Downloads under its own name, owner-only, without replacing a file, and the
+    notice closes with Return;
+11. a sensitive action asks in a modal dialog over the window, and Return and Escape both decline it;
+12. moving to the allow button and pressing Return runs the action once, and every decision is in the verified
     activity log;
-12. no errors, rejections or CSP violations during normal use;
-13. unknown and prototype method names are refused;
-14. payloads are capped per method and malformed calls are refused;
-15. Tauri commands outside the app's capability are refused (events, windows, web views, app, path, resources,
+13. no errors, rejections or CSP violations during normal use;
+14. unknown and prototype method names are refused;
+15. payloads are capped per method and malformed calls are refused;
+16. Tauri commands outside the app's capability are refused (events, windows, web views, app, path, resources,
     global shortcut, menu);
-16. catalog search is refused while the privacy switch is off;
-17. `eval` and injected inline scripts are blocked;
-18. the page cannot reach the internet, the local services, `http://ipc.localhost` or files outside the app;
-19. navigation, new windows and frames to other sites are blocked;
-20. web permissions are denied (notifications, location, clipboard read, camera);
-21. a second launch hands over to the running app and exits;
-22. the data folder and everything in it is owner-only;
-23. closing the window quits the app and stops the services it started;
-24. started without automation, the page also has its own network namespace;
-25. SIGTERM quits through the same stop sequence;
-26. nothing was sent to the canary or an outside host, and nothing listened outside loopback.
+17. catalog search is refused while the privacy switch is off;
+18. `eval` and injected inline scripts are blocked;
+19. the page cannot reach the internet, the local services, `http://ipc.localhost` or files outside the app;
+20. navigation, new windows and frames to other sites are blocked;
+21. web permissions are denied (notifications, location, clipboard read, camera);
+22. a second launch hands over to the running app and exits;
+23. the data folder and everything in it is owner-only (including the gateway's database and log);
+24. closing the window quits the app and stops the services it started (the proxy and the gateway, their ports
+    closed, `pids.json` empty);
+25. started without automation, the page also has its own network namespace;
+26. SIGTERM quits through the same stop sequence (also with the gateway);
+27. nothing was sent to the canary or an outside host, and nothing listened outside loopback.
 
 Output in `--out`: TAP lines on stdout (`ok 3 - ...`), `results.json` (one entry per check with its detail, the
 tool versions and the ports), `summary.txt`, `driver.log` (WebKitWebDriver and app output), `sockets.json`,
@@ -215,6 +227,7 @@ cargo run -p claude-rust --no-default-features -- --nexus-data-dir="$(mktemp -d)
 # Advanced: release build and the end-to-end test on a Linux server, archived in HistoryTest.
 (cd .. && cargo build --release -p nexus-proxy -p nexus-runtime)
 cargo build -p claude-rust --release
+node ../scripts/build-gateway-bundle.mjs target/release/gateway      # a new folder; the script never replaces one
 OUT="$(mktemp -d)"
 python3 ../scripts/history_test.py run --area claude-rust --kind e2e --title "Tauri end-to-end test (release)" \
   --what "..." --how "..." --results "$OUT/results.json" --log "$OUT/driver.log" -- \
@@ -236,5 +249,9 @@ python3 ../scripts/history_test.py run --area claude-rust --kind e2e --title "Ta
 | A second launch only shows the existing window | One copy runs per user session; a second `--nexus-data-dir` is ignored. Quit the running copy first. |
 | End-to-end test: `... is needed (...); see docs/commands/claude-rust.md` | Install the named tool (see End-to-end test). |
 | End-to-end test: `No D-Bus session bus` | Run it under `dbus-run-session --`. |
+| End-to-end test: `.../gateway/gateway.js is missing` (exit code 2) | Build the gateway bundle beside the binary you test: `node ../scripts/build-gateway-bundle.mjs target/release/gateway` (or `target/debug/gateway`). |
+| The gateway shows "The MCP gateway needs Node.js 22.13 or newer (found ...)" | The `node` the app found is older, or its version could not be read. Install Node.js 22.13 or newer (nodejs.org or the system's packages), or enter the full path of a newer `node` in Settings › Services › MCP Gateway › Node.js program. |
+| The gateway shows "The MCP gateway needs Node.js 22.13 or newer, and node was not found" | No `node` is in the app's folder or in an absolute `PATH` entry. Install Node.js, or enter its full path in Settings › Services › MCP Gateway › Node.js program. |
+| The gateway shows "This build does not include the MCP gateway." | `gateway/gateway.js` is not in the app's resource folder. For a build without an installer, build the bundle into `target/<profile>/gateway`. |
 | End-to-end test: `# watchdog: the smoke test took longer than 300 s` | The app or the driver did not start. Read `driver.log` in the output folder. |
 | `bwrap: Can't find source path ...: Permission denied`, then the app closes | An entry in `XDG_DATA_DIRS` names a folder this account cannot read (for example after `su` from another account without a login shell). WebKit's sandbox binds the folders listed there and refuses to start, and the app closes rather than show the page without it (fail closed). Remove that entry, or start the app from the account's own login session (`su - <account>`). |

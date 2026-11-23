@@ -48,7 +48,7 @@
 |---|---|---|---|---|
 | `enabled` | boolean | `true` / `true` / `false` | | The app may start this service. |
 | `autoStart` | boolean | `true` / `false` / `false` | | Started with the app. |
-| `binary` | string | `nexus-proxy` / `nexus-runtime` / `node` | a bare program name (letters, digits, `._-`, at most 64) or an absolute path without shell characters or `..` | Program to run. Bare names are looked up in the bundled `bin/` (packaged) or `target/release/` (development), then in absolute `PATH` entries. The Electron shell runs the gateway with its own Node.js and ignores `binary` for it. |
+| `binary` | string | `nexus-proxy` / `nexus-runtime` / `node` | a bare program name (letters, digits, `._-`, at most 64) or an absolute path without shell characters or `..` | Program to run. Bare names are looked up in the bundled `bin/` (packaged) or `target/release/` (development), then in absolute `PATH` entries. The Electron shell runs the gateway with its own Node.js and ignores `binary` for it. For the gateway the Tauri shell needs Node.js 22.13 or newer (23.4+ or 24+ also work): it asks `<binary> --version` at every start of the gateway and refuses an older or unreadable one (state Unavailable, with the next step), because the gateway keeps its state with `node:sqlite`. |
 | `port` | integer | `11435` / `11436` / `11437` | 1024–65535, different for every service | Loopback port. |
 | `args` | string[] | `[]` | at most 32, 512 characters each, no control characters; reserved flags refused | Extra arguments, passed as a list (never through a shell). |
 

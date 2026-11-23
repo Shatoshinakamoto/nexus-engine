@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: an unknown argument stops the build before anything is touched
+ok 1 - an unknown argument stops the build before anything is touched
+  ---
+  duration_ms: 37.093443
+  type: 'test'
+  ...
+# Subtest: ESBUILD_BINARY_PATH stops the build before esbuild loads and before build/ is touched
+ok 2 - ESBUILD_BINARY_PATH stops the build before esbuild loads and before build/ is touched
+  ---
+  duration_ms: 38.476834
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 245.527425

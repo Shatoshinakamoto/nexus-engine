@@ -19,12 +19,13 @@
  *  - Only regular files are copied from the UI build; symbolic links are refused, so the app:// folder cannot
  *    point outside itself (CWE-59).
  *  - The manifest's SHA-256 digests let a reviewer check that a packaged app holds exactly this build (NIST SI-7).
+ *  - ESBUILD_BINARY_PATH is refused before esbuild is loaded, so the build always uses the compiler installed from
+ *    package-lock.json and never another program named there (SLSA build integrity, CWE-114).
  * Dependencies: esbuild 0.28.2 (pinned in package-lock.json), node:fs, node:path, node:crypto, node:child_process;
  *               ../scripts/build-gateway-bundle.mjs (esbuild 0.28.2 and the gateway's packages from the root
  *               package-lock.json).
  */
 
-import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -44,6 +45,11 @@ const args = process.argv.slice(2);
 // SECURITY: a fixed set of flags; anything else stops the build instead of being ignored.
 if (args.some((a) => a !== "--no-gateway")) fail(`unknown argument ${args.find((a) => a !== "--no-gateway")}; the only flag is --no-gateway`);
 const withGateway = !args.includes("--no-gateway");
+
+// SECURITY: esbuild reads ESBUILD_BINARY_PATH when it is loaded and would run that program as its compiler, so the
+// variable is refused first and esbuild is loaded only afterwards (CWE-114).
+if (process.env.ESBUILD_BINARY_PATH) fail("ESBUILD_BINARY_PATH is set; unset it: the app is built only with the esbuild from package-lock.json");
+const { build } = await import("esbuild");
 
 if (!existsSync(join(uiDist, "index.html"))) fail("../claude-ui/dist/index.html is missing. Run `npm run build:ui` first.");
 

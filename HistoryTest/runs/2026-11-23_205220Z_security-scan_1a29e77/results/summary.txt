@@ -1,0 +1,11 @@
+id: 2026-11-23_205220Z_security-scan_1a29e77
+verdict: invalid
+verdict_reason: The check did not run to the end: no package was judged. The fixed script (whole manifest per version) ran a minute later: 2026-11-23_205302Z_security-scan_1a29e77.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1a29e7721d971c573e2ec4f8696b9fdc560d53d6
+machine: cloud

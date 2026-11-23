@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aaed2eda3bf3bcffcee81302ec8fc5387d79f9a9918daec1ea4b49d90abc6124",
+   "size": 1878
+  },
+  "command.txt": {
+   "sha256": "9118fafef1abdf7c3aef4d114fee7eafd765ab1d1c6bc1fc3d26fb8e69144947",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "ed90fe88708b181f7338fa5340d72e72a3797d7058f37f952dd3f1b7f800ad58",
+   "size": 367
+  },
+  "logs/output.log": {
+   "sha256": "c83a3cd5f2fd4acc4d37469bcb838cae4263e8fe77afc0c8ca24f3dc5b7dc251",
+   "size": 853
+  },
+  "results/manifest.json": {
+   "sha256": "8b73f44b5431402ec96e39766fdad50fc51af0606ece9fdda23e0e1fb02b4280",
+   "size": 2700
+  },
+  "results/summary.txt": {
+   "sha256": "0a26d326c890b434772de21399f7cacee537683e35cb5468647d8e39aba839fc",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6787e36d23055009375e0a22f32c8ad15fd81423ba784f371ed16f44e803854",
+  "run_id": "2026-11-23_204759Z_claude-electron_1a29e77"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:48:01Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_204801Z_claude-electron_1a29e77",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron shell build with the MCP gateway bundle in build/gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

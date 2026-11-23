@@ -9,7 +9,8 @@
  *          `THIRD-PARTY-NOTICES.txt` (each bundled package's licence file).
  * Usage: node scripts/build-gateway-bundle.mjs <out-folder>
  *        (claude-electron's `scripts/build.mjs` runs it with `build/gateway`). The folder must not exist yet or be
- *        empty. No other flags; reads no environment variables.
+ *        empty. No other flags. Reads no environment variables itself, and refuses to run when ESBUILD_BINARY_PATH
+ *        is set (see Security).
  * Inputs: packages/mcp-gateway/src/**; its dependencies and esbuild from the repository root's node_modules,
  *         installed with `npm ci --ignore-scripts` in the repository root from the root package-lock.json.
  * Outputs: <out>/gateway.js, <out>/re2.wasm, <out>/gateway-packages.json, <out>/THIRD-PARTY-NOTICES.txt; their
@@ -20,10 +21,14 @@
  *    records, installed at exactly the recorded version; anything else stops the build. `npm ci` checks each
  *    package against its integrity hash when it installs; this check makes sure the tree is still the locked one
  *    (SLSA build integrity, NIST SP 800-161, NIST SI-7).
+ *  - The bundle is made only by the esbuild the lockfile records: ESBUILD_BINARY_PATH, which makes esbuild's
+ *    JavaScript API run another program as its compiler, is refused, and the loaded esbuild must report the
+ *    locked version (SLSA build integrity, CWE-114).
  *  - Only `node:` built-ins stay external, so the app loads no code from node_modules at run time.
  *  - No source maps (no source paths shipped) and no minification (readable for review); licence comments are kept
  *    at the end of the file (legalComments: "eof").
- *  - The output folder must be new or empty, so the script never deletes anything (CWE-73); re2.wasm is copied
+ *  - The output folder must be new or empty and outside the repository root, packages/, node_modules/ and .git/,
+ *    so the script never deletes anything and never writes into its own inputs (CWE-73); re2.wasm is copied
  *    only as a regular file, never through a symbolic link (CWE-59). Argument lists only, no shell (CWE-78).
  * Dependencies: esbuild 0.28.2 (root package-lock.json), node:fs, node:path, node:crypto, node:url.
  */
@@ -31,7 +36,7 @@
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const entry = join(repo, "packages", "mcp-gateway", "src", "host", "service.ts");
@@ -74,9 +79,16 @@ function packageKey(input) {
 const outArg = process.argv[2];
 if (!outArg || process.argv.length !== 3) fail("usage: node scripts/build-gateway-bundle.mjs <out-folder>");
 const out = isAbsolute(outArg) ? outArg : resolve(process.cwd(), outArg);
-// SECURITY: never write into the sources the bundle is made from, and never delete: a new or empty folder only.
-if (out === repo || out.startsWith(join(repo, "packages") + sep) || out.startsWith(join(repo, "node_modules") + sep)) {
+// SECURITY: never write into the sources the bundle is made from or into Git's folder, and never delete: a new or
+// empty folder only.
+const inside = (dir) => out === join(repo, dir) || out.startsWith(join(repo, dir) + sep);
+if (out === repo || ["packages", "node_modules", ".git"].some(inside)) {
   fail(`refusing to write into ${relative(repo, out) || "the repository root"}`);
+}
+// SECURITY: esbuild's API runs the program named in ESBUILD_BINARY_PATH instead of the compiler installed from the
+// lockfile, and it reads the variable when it is loaded: refuse it before that (SLSA build integrity, CWE-114).
+if (process.env.ESBUILD_BINARY_PATH) {
+  fail("ESBUILD_BINARY_PATH is set; unset it: the bundle is built only with the esbuild from the root package-lock.json");
 }
 if (existsSync(out) && (!lstatSync(out).isDirectory() || readdirSync(out).length > 0)) {
   fail(`${outArg} must not exist yet or be an empty folder`);
@@ -90,9 +102,15 @@ if (!existsSync(join(repo, "node_modules", "esbuild", "package.json"))) {
 
 let esbuild;
 try {
-  esbuild = await import(join(repo, "node_modules", "esbuild", "lib", "main.js"));
+  // A file URL, because an absolute Windows path (C:\...) is not a valid module specifier.
+  esbuild = await import(pathToFileURL(join(repo, "node_modules", "esbuild", "lib", "main.js")).href);
 } catch (error) {
   fail(`esbuild could not be loaded from the repository root: ${error instanceof Error ? error.message : String(error)}`);
+}
+// SECURITY: the compiler must be the locked one; esbuild itself checks that its platform binary matches its version.
+const lockedEsbuild = locked["node_modules/esbuild"]?.version;
+if (!lockedEsbuild || esbuild.version !== lockedEsbuild) {
+  fail(`esbuild ${esbuild.version} is installed, the lockfile says ${lockedEsbuild ?? "nothing"}: run \`npm ci --ignore-scripts\` in the repository root`);
 }
 
 mkdirSync(out, { recursive: true });

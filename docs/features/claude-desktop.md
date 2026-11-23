@@ -24,8 +24,8 @@ change settings with a review step. One React interface (`claude-ui/`) is shared
 | Folder | What it is | State |
 |---|---|---|
 | `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 88 unit tests, browser smoke test |
-| `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services, asks for confirmations, keeps the stores | Built, 100 unit tests, 19-check headless smoke test |
-| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 27 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux | Built: 99 core, 10 parity and 11 app unit tests and a 26-check end-to-end test of the real window on Linux; on Windows the release build, 112 unit and parity tests, clippy and the fixtures check pass |
+| `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services (the MCP gateway from its own bundle, in a utility process), asks for confirmations, keeps the stores | Built, 104 unit tests, 20-check headless smoke test with the MCP gateway |
+| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 27 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 101 core, 10 parity and 11 app unit tests and a 27-check end-to-end test of the real window on Linux with the MCP gateway; on Windows (at 6845144) the release build, 112 unit and parity tests, clippy and the fixtures check pass |
 
 ## 2. How it works
 
@@ -69,7 +69,12 @@ flowchart LR
    failed after it was allowed.
 5. The supervisor starts each enabled service with its launch plan (`claude-ui/src/shared/launch.ts`): bound to
    127.0.0.1, its own port, its own database in the data folder. It watches health, restarts with back-off (1, 2,
-   4, 8, 16 s), stops after 6 crashes in a row, and stops everything it started when the app quits.
+   4, 8, 16 s), stops after 6 crashes in a row, and stops everything it started when the app quits. The MCP gateway
+   is the bundle `build/gateway/gateway.js` that `npm run build` makes with
+   [`scripts/build-gateway-bundle.mjs`](../commands/build-gateway-bundle.md) (one file plus `re2.wasm`, nothing from
+   `node_modules` at run time); it runs in an Electron utility process with Electron's own Node.js 24, with a random
+   token, new each session, that the app gives only to the proxy and the gateway. The supervisor waits for the utility process's
+   `spawn` event (at most 5 s) before it records the PID, so the orphan check covers the gateway too.
 6. Chat streams go through the proxy's `/api/chat`; the shell decodes the stream and sends `meta` (only
    `x-nexus-*` receipt headers), `delta`, `done` or `error` events to the window.
 7. Events (service status, log lines, audit entries, chat, download progress) reach the window on `nexus:event`.
@@ -113,7 +118,11 @@ flowchart LR
    keyboard default is Cancel; the decision is bound to the SHA-256 digest of the request and written to the
    hash-chained activity log.
 5. The supervisor, chat streams, model scan and pulls, catalog search, settings, keys, vault and diagnostics are
-   Rust ports of the Electron modules (`core/src/`). `core/tests/parity.rs` checks them against the TypeScript
+   Rust ports of the Electron modules (`core/src/`). The MCP gateway is the same bundle, found as
+   `gateway/gateway.js` in the app's resource folder (beside the binary for a build without an installer) and run
+   with the system Node.js: at every start of the gateway the supervisor asks `node --version` and starts it only
+   on Node.js 22.13+, 23.4+ or 24+, where `node:sqlite` needs no flag; an older, unreadable or missing Node.js
+   leaves the gateway Unavailable with the next step. `core/tests/parity.rs` checks them against the TypeScript
    rules with 2,000+ generated and hostile inputs (allow-lists, settings validation and change lists, endpoints,
    approval texts and digests, launch plans, redaction, text cleaning, streams, catalog rules, child environments
    under both POSIX and Windows rules, the activity-log chain).
@@ -146,6 +155,8 @@ still bounded and cleaned. Other local users must not read the app's data.
 | Vault (conversations, ledger, workflows, prompts): AES-256-GCM with a random key kept in the OS key store, names as associated data, one key creation at a time | `vault.ts` | NIST SC-28, CWE-311, CWE-362 |
 | Owner-only data: folders 0700, files 0600 written atomically with `O_EXCL` temporary files, umask 077 for the app and its services | `fsutil.ts`, `main.ts` | CWE-276, CWE-367, CWE-59 |
 | Logs and diagnostics redacted (tokens, keys, emails, home folder names, private addresses), terminal escapes removed, bounded | `service-logs.ts`, `diagnostics.ts`, `claude-ui/src/shared/redact.ts` | CWE-532, CWE-117, CWE-150, NIST AU-9 |
+| MCP gateway bundle (both shells): only gateway source and packages installed at the versions the root `package-lock.json` records (whose integrity hashes `npm ci` checked), compiled only by the locked esbuild (`ESBUILD_BINARY_PATH` refused), only `node:` built-ins left external, no source maps; the bundled packages, their licences and integrity hashes ship beside it | `scripts/build-gateway-bundle.mjs`, `claude-electron/scripts/build.mjs` | SLSA build integrity, NIST SI-7, SP 800-161, CWE-114, CWE-1357 |
+| The gateway's PID is recorded only once its utility process exists, and a gateway that ended during that wait stays a crash (with its restart) instead of showing as Starting | `supervisor.ts`, `electron-adapters.ts`, `spawn.ts` | CWE-283, NIST SI-17 |
 
 The Tauri shell keeps the same threat model and the same bridge rules (ported and parity-tested). Its own controls:
 
@@ -161,6 +172,7 @@ The Tauri shell keeps the same threat model and the same bridge rules (ported an
 | Loopback HTTP with hyper: the request line is sent exactly as the endpoint table built it (no `.` or `..` resolution), fixed host, size caps and timeouts | `core/src/http.rs`, `endpoints.rs` | CWE-22, CWE-918, CWE-400 |
 | Service environment under Windows rules: names compared without case, as in the Electron shell | `core/src/netenv.rs`, `spawn.rs` | CWE-15, CWE-454, CWE-178 |
 | Exact dependency pins, committed `Cargo.lock`, overflow checks in release builds | `claude-rust/Cargo.toml` | SSDF PS.3, CWE-190 |
+| The MCP gateway starts only on Node.js 22.13+, 23.4+ or 24+, asked at every start (fail closed: an unreadable version counts as too old) | `core/src/supervisor.rs` `node_runs_gateway` | NIST SI-10, CWE-1104 |
 
 Standards applied: NIST SP 800-218 PW.1, PW.5, PW.7, PW.8; NIST SP 800-53 AC-3, AC-6, AU-2, AU-9, AU-10, CM-7, IA-5,
 SC-7, SC-28, SI-10; OWASP ASVS 4.0.3 V1.14, V5.1, V12, V14; CWE Top 25 items above. Following these does not by itself
@@ -170,13 +182,15 @@ make the app certified against any of them; that needs a formal assessment.
 
 Requirements: Node.js 22.5 or newer, npm, and the NEXUS services built from this repository
 (`cargo build --release -p nexus-proxy -p nexus-runtime`). Linux needs a running keyring (GNOME Keyring or KWallet)
-for keys and the vault.
+for keys and the vault. The MCP gateway bundle needs `npm ci --ignore-scripts` once in the repository root (its
+packages, from the root `package-lock.json`); the Tauri shell runs the gateway with Node.js 22.13 or newer.
 
 ```bash
 # 1. Build the shared interface.
 cd claude-ui && npm ci && npm run build
 
-# 2. Build and start the Electron app.
+# 2. Build and start the Electron app (the build includes the MCP gateway bundle in build/gateway).
+(cd .. && npm ci --ignore-scripts)
 cd ../claude-electron && npm ci && npm run build
 npm start                                  # uses <app data>/dev.nexusengine.claude-electron
 
@@ -186,7 +200,8 @@ npx electron . --nexus-data-dir="$HOME/nexus-desktop-test"
 
 On first start the app writes `claude-desktop.json` with defaults: the proxy starts automatically in mock-upstream
 mode (no model needed), the runtime and gateway are off. Switch `mockUpstream` off in Settings › Services once
-Ollama runs. Unpackaged builds look for `nexus-proxy` and `nexus-runtime` in `target/release/` first, then `PATH`.
+Ollama runs. To use MCP tools, add a server and allow its tools in Tools › Toolkits, then turn the gateway on in
+Settings › Services › MCP Gateway. Unpackaged builds look for `nexus-proxy` and `nexus-runtime` in `target/release/` first, then `PATH`.
 
 Development: `cd claude-ui && npm run dev` runs the interface in a browser with the demo bridge (a "Demo data"
 banner shows). `NEXUS_DESKTOP_DEV=1 npm start` enables reload and DevTools in an unpackaged build only.
@@ -198,6 +213,7 @@ variable: [`docs/commands/claude-rust.md`](../commands/claude-rust.md).
 ```bash
 cd claude-ui && npm ci && npm run build          # the interface is embedded at compile time
 cd ../claude-rust && cargo build -p claude-rust --release
+node ../scripts/build-gateway-bundle.mjs target/release/gateway   # the MCP gateway, beside the binary
 ./target/release/claude-rust                     # Linux data: ~/.local/share/dev.nexusengine.claude-rust
 ./target/release/claude-rust --nexus-data-dir="$HOME/nexus-desktop-rust-test"
 ```
@@ -250,6 +266,26 @@ releases and is not used.
 | keyring | 4.2.0 | OS key store | none (brings zbus 5: unmaintained notices for zbus_names, zvariant, zvariant_derive, accepted) |
 | libc | 0.2.191 | POSIX calls | none |
 
+MCP gateway bundle (`gateway.js` and `re2.wasm`, made by
+[`scripts/build-gateway-bundle.mjs`](../commands/build-gateway-bundle.md) from the repository root's
+`package-lock.json`, where every version is exact with an integrity hash). Checked on 2026-11-23: osv-scanner 2.7.1
+over the root lock file (130 packages, the 18 bundled ones among them): no advisory at all; the npm registry: none is
+deprecated. The gateway's four direct dependencies are at their newest releases. Eight packages below them have newer
+major releases than their parents accept (the MCP SDK asks for eventsource 3, eventsource-parser 3 and
+pkce-challenge 5; ajv for fast-uri 3; cross-spawn for path-key 3 and which 2; which for isexe 2; shebang-command for
+shebang-regex 3); they move when their parents do.
+
+| Package (bundled) | Version | Licence | Purpose | Newest release (npm, 2026-11-23) |
+|---|---|---|---|---|
+| @modelcontextprotocol/sdk | 1.32.2 | MIT | MCP client, stdio and SSE transports | this one |
+| ajv, ajv-formats | 8.20.0, 3.0.1 | MIT | tool argument validation against each tool's JSON schema | this one |
+| re2-wasm | 1.0.2 (2021) | Apache-2.0 | RE2 regular expressions for schema patterns (linear time, no ReDoS) | this one |
+| zod, zod-to-json-schema | 4.6.7, 3.25.2 | MIT, ISC | configuration and message schemas | this one |
+| cross-spawn, which, isexe, path-key, shebang-command, shebang-regex | 7.0.6, 2.0.2, 2.0.0, 3.1.1, 2.0.0, 3.0.0 | MIT, ISC | starting stdio MCP servers (from the MCP SDK) | cross-spawn and shebang-command: this one; which 7.0.0, isexe 4.0.0, path-key 4.0.0, shebang-regex 4.0.0 |
+| eventsource, eventsource-parser | 3.0.7, 3.1.1 | MIT | SSE transport (from the MCP SDK) | 5.1.5, 4.1.3 |
+| pkce-challenge | 5.0.1 | MIT | OAuth helper of the MCP SDK, bundled with its SSE transport (the gateway sets up no OAuth) | 6.0.1 |
+| fast-deep-equal, fast-uri, json-schema-traverse | 3.1.3, 3.1.9, 1.0.0 | MIT, BSD-3-Clause, MIT | parts of ajv | fast-uri 4.2.3; the others: this one |
+
 Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not built) and proc-macro-error 1.0.4
 (unmaintained notice; build time only, through glib-macros).
 
@@ -257,7 +293,13 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 - Not packaged or signed yet: fuses (no RunAsNode, no `NODE_OPTIONS`, no inspect flags, asar integrity), installers
   and code signing land in plan PR 5. Until then an unpackaged build accepts Electron's debugging flags.
-- The MCP gateway bundle is not built yet; the gateway shows "Unavailable" until PR 4.
+- MCP gateway, Tauri shell: until packaging (plan PR 5) copies the bundle into the installer's resources, it must
+  be built beside the binary by hand (`node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway`),
+  and the computer needs its own Node.js 22.13 or newer; whether the installer brings a Node.js is decided in PR 5.
+  The Electron shell builds the bundle with every `npm run build` and needs no Node.js of its own to run it.
+- `re2.wasm` holds Google's RE2 (BSD-3-Clause) as compiled by the re2-wasm project, which ships only its own
+  Apache-2.0 licence; `THIRD-PARTY-NOTICES.txt` does not hold RE2's own notice yet. `TODO(licence):` add it with
+  packaging (plan PR 5), from RE2's source at the version re2-wasm 1.0.2 was built from.
 - Electron shell: driven end to end only on Linux under Xvfb. Its unit tests also pass on Windows (96 of 100; 4
   need POSIX file modes or symbolic links); macOS is not tested yet. Permission modes are POSIX; on Windows the
   per-user profile ACL protects the data folder.
@@ -291,6 +333,10 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 | Tauri shell on Linux: the log says the page sandbox is off | `/usr/bin/bwrap` is missing or user namespaces are turned off | Install bubblewrap and allow unprivileged user namespaces, or accept the unsandboxed page |
 | Tauri shell: a blank window right after a build | `claude-ui/dist` was missing or old when the program was built | `npm run build` in `claude-ui/`, then build the app again |
 | "Secure key storage is not available: …" | No OS key store answers (Linux without a running Secret Service) | Start GNOME Keyring or KWallet, then try again |
+| MCP Gateway: "This build does not include the MCP gateway." | `gateway/gateway.js` is missing: the Electron app was built with `--no-gateway`, or the bundle was not built beside the Tauri binary | `npm run build` in `claude-electron/`, or `node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway` |
+| Tauri shell: "The MCP gateway needs Node.js 22.13 or newer (found …)" or "… and node was not found" | The `node` the app found is too old, or its version could not be read, or there is none | Install Node.js 22.13 or newer, or enter the full path of a newer `node` in Settings › Services › MCP Gateway › Node.js program |
+| MCP Gateway: "Add at least one MCP server …" | The gateway was turned on without a server or an allowed tool | Add a server and allow at least one of its tools in Tools › Toolkits |
+| `build: the MCP gateway bundle could not be built` | The repository root's packages are missing or not the locked ones | `npm ci --ignore-scripts` in the repository root, then build again ([details](../commands/build-gateway-bundle.md#troubleshooting)) |
 
 ## 8. Test evidence
 
@@ -319,3 +365,8 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 | Final scans at 0a5d877 before the push: osv-scanner over the three desktop lock files (only the 6 accepted advisories), gitleaks over the branch's 20 commits (no leaks), the ignore list in the commits and in the parity folder (it hides only the reviewed finding), hidden characters in 826 text files (none apart from four archived scanner copies), test archive intact | [`2026-11-23_200013Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200013Z_security-scan_0a5d877/RUN.md), [`2026-11-23_200014Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200014Z_security-scan_0a5d877/RUN.md), [`2026-11-23_201231Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_201231Z_security-scan_0a5d877/RUN.md), [`2026-11-23_200151Z_security-scan_0a5d877-2`](../../HistoryTest/runs/2026-11-23_200151Z_security-scan_0a5d877-2/RUN.md), [`2026-11-23_200152Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200152Z_security-scan_0a5d877/RUN.md), [`2026-11-23_200818Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200818Z_security-scan_0a5d877/RUN.md), [`2026-11-23_200023Z_history-test_0a5d877`](../../HistoryTest/runs/2026-11-23_200023Z_history-test_0a5d877/RUN.md) |
 | Final-scan checks that failed through faults of their own (kept as fail, with notes): the ignore list was not turned off in the scan of commits; scanner copies held the characters they look for | [`2026-11-23_200018Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200018Z_security-scan_0a5d877/RUN.md), [`2026-11-23_200022Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200022Z_security-scan_0a5d877/RUN.md), [`2026-11-23_200151Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200151Z_security-scan_0a5d877/RUN.md) |
 | Development checks not archived when they ran (proxy probe, early smoke attempts; kept as invalid) | [`2026-11-23_153552Z_claude-electron_7071daf`](../../HistoryTest/runs/2026-11-23_153552Z_claude-electron_7071daf/RUN.md) |
+| MCP gateway at 1a29e77: the bundle build (18 locked packages; `gateway.js` SHA-256 `9d127de1…` in both builds) | [`2026-11-23_204357Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204357Z_claude-rust_1a29e77/RUN.md); inside the Electron build: [`2026-11-23_204801Z_claude-electron_1a29e77`](../../HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77/RUN.md) |
+| MCP gateway at 1a29e77: osv-scanner over the root lock file and the desktop lock files (no advisory on a bundled package; only the 6 accepted Rust advisories), and the npm registry lookup (none deprecated) | [`2026-11-23_204358Z_security-scan_1a29e77`](../../HistoryTest/runs/2026-11-23_204358Z_security-scan_1a29e77/RUN.md), [`2026-11-23_205302Z_security-scan_1a29e77`](../../HistoryTest/runs/2026-11-23_205302Z_security-scan_1a29e77/RUN.md); the first lookup attempt crashed and is kept as invalid: [`2026-11-23_205220Z_security-scan_1a29e77`](../../HistoryTest/runs/2026-11-23_205220Z_security-scan_1a29e77/RUN.md) |
+| MCP gateway at 1a29e77, Tauri shell: rustfmt, clippy, core unit tests 101 of 101 (with the Node.js gate), parity 10 of 10, app 11 of 11, release build, end-to-end test 27 of 27 with the gateway | [`2026-11-23_204359Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204359Z_claude-rust_1a29e77/RUN.md), [`2026-11-23_204400Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204400Z_claude-rust_1a29e77/RUN.md), [`2026-11-23_204403Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204403Z_claude-rust_1a29e77/RUN.md), [`2026-11-23_204404Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204404Z_claude-rust_1a29e77/RUN.md), [`2026-11-23_204409Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204409Z_claude-rust_1a29e77/RUN.md), [`2026-11-23_204417Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204417Z_claude-rust_1a29e77/RUN.md), [`2026-11-23_204738Z_claude-rust_1a29e77`](../../HistoryTest/runs/2026-11-23_204738Z_claude-rust_1a29e77/RUN.md) |
+| MCP gateway at 1a29e77, Electron shell: type check, unit tests 102 of 102, build, smoke test 20 of 20 with the gateway | [`2026-11-23_204758Z_claude-electron_1a29e77`](../../HistoryTest/runs/2026-11-23_204758Z_claude-electron_1a29e77/RUN.md), [`2026-11-23_204759Z_claude-electron_1a29e77`](../../HistoryTest/runs/2026-11-23_204759Z_claude-electron_1a29e77/RUN.md), [`2026-11-23_204801Z_claude-electron_1a29e77`](../../HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77/RUN.md), [`2026-11-23_204801Z_claude-electron_1a29e77-2`](../../HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77-2/RUN.md) |
+| MCP gateway development runs before the commits (uncommitted changes): Electron smoke 19 of 20 (gateway PID missing, fixed), then 20 of 20; supervisor tests 18 of 18; bundle script tests 9 of 9; build script tests 2 of 2; checks whose output was not kept (invalid) | [`2026-11-23_203100Z_claude-electron_a3e23c3`](../../HistoryTest/runs/2026-11-23_203100Z_claude-electron_a3e23c3/RUN.md), [`2026-11-23_203256Z_claude-electron_a3e23c3`](../../HistoryTest/runs/2026-11-23_203256Z_claude-electron_a3e23c3/RUN.md), [`2026-11-23_204054Z_claude-electron_a3e23c3`](../../HistoryTest/runs/2026-11-23_204054Z_claude-electron_a3e23c3/RUN.md), [`2026-11-23_205120Z_gateway-bundle_1a29e77`](../../HistoryTest/runs/2026-11-23_205120Z_gateway-bundle_1a29e77/RUN.md), [`2026-11-23_205138Z_claude-electron_1a29e77`](../../HistoryTest/runs/2026-11-23_205138Z_claude-electron_1a29e77/RUN.md), [`2026-11-23_200000Z_gateway-bundle_1a29e77`](../../HistoryTest/runs/2026-11-23_200000Z_gateway-bundle_1a29e77/RUN.md) |

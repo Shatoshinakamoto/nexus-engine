@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e2c710e56ef65bec5deba3c99421e12a82f625930c58108191beed9ac0d34ca",
+   "size": 2247
+  },
+  "artifacts/check_osv_gateway.py": {
+   "sha256": "4484571db54d7588ea43e849462195f8017d802aeb94d35b099712b4f90a8d11",
+   "size": 3786
+  },
+  "command.txt": {
+   "sha256": "8995ef08d81d88f47c4f79dccbad89a2ee72e4b03cf6351475ae1aa5ea41dbf4",
+   "size": 386
+  },
+  "environment.md": {
+   "sha256": "1d61183ce2be372b2a186c66deba038b8d0522b6d4c8e5f824b21c2dc29158e8",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "d2cd50643bc0d21f54707387b82e20a81fe916d30f5ba95c4cc88375b7981300",
+   "size": 1851
+  },
+  "results/gateway-osv.json": {
+   "sha256": "37accb4fbf021ec036529b7b9d672290a565d0fab2ec0df2e8716ffbc5899e8d",
+   "size": 22703
+  },
+  "results/summary.txt": {
+   "sha256": "9b9d7fa06c6ea7c3ede8d6c432b49cdd8153cd204cce2542039019f1f5058093",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a9fd46ab4e7b08d32ff4f42218531af5d0acaa2e55f86d25255a1d4b012a5a1",
+  "run_id": "2026-11-23_204357Z_claude-rust_1a29e77"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:43:58Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_204358Z_security-scan_1a29e77",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories: the 18 packages bundled into the MCP gateway and the desktop lockfiles",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
