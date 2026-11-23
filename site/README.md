@@ -1,7 +1,7 @@
 # NEXUS Engine — documentation site
 
 A dependency-free static site summarizing the project and linking to repository
-documentation. The screenshot gallery contains copies of the publicly tracked
+documentation. The screenshot gallery contains copies of the repository-tracked
 `docs/screenshots/` captures. Those captures include demo/mock environments and
 experimental planning views, not independently verified inference results.
 
@@ -28,6 +28,7 @@ vercel link --project nexus-engine-docs --scope db-lockbuster
 vercel deploy site --prod
 ```
 
+The GitHub repository is private; repository links require authorized access.
 Vercel Git automatic deployments were disabled when this site was reviewed. Do
 not assume a branch push updates production. An earlier connector deployment
 uploaded only five text files and did not apply `vercel.json`: the connector's
