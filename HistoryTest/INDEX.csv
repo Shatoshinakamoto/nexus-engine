@@ -1,1 +1,10 @@
 run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary
+2026-11-23_135407Z_claude-ui_5900045,2026-11-23T13:54:07Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,86,0,0,"Shared UI unit tests (86): validator, routes, approvals, audit chain, links, Markdown, launch plans, bridges"
+2026-11-23_135407Z_history-test_5900045,2026-11-23T13:54:07Z,history-test,5900045,claude/project-thread-4nhwej,cloud container,pass,19,0,0,Recorder self-test after porting it to nexus-engine (19 tests)
+2026-11-23_135408Z_claude-ui_5900045,2026-11-23T13:54:08Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,,,,Shared UI type check and production build
+2026-11-23_135410Z_claude-ui_5900045,2026-11-23T13:54:10Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,,,,Colour contrast of the light and dark theme tokens (WCAG 2.2 AA)
+2026-11-23_135410Z_claude-ui_5900045-2,2026-11-23T13:54:10Z,claude-ui,5900045,claude/project-thread-4nhwej,cloud container,pass,57,0,0,"Shared UI smoke test in Chromium, light and dark (57 checks, axe-core WCAG 2.x A/AA)"
+2026-11-23_135801Z_security-scan_5900045,2026-11-23T13:58:01Z,security-scan,5900045,claude/project-thread-4nhwej,cloud container,pass,1,0,0,npm audit of claude-ui/package-lock.json (all severities)
+2026-11-23_135802Z_security-scan_5900045,2026-11-23T13:58:02Z,security-scan,5900045,claude/project-thread-4nhwej,cloud container,pass,1,0,0,osv-scanner of claude-ui/package-lock.json against OSV.dev
+2026-11-23_135803Z_security-scan_5900045,2026-11-23T13:58:03Z,security-scan,5900045,claude/project-thread-4nhwej,cloud container,pass,1,0,0,gitleaks over the branch commits (origin/main..HEAD)
+2026-11-23_135803Z_security-scan_5900045-2,2026-11-23T13:58:03Z,security-scan,5900045,claude/project-thread-4nhwej,cloud container,pass,1,0,0,gitleaks over HistoryTest/ before committing the shared UI runs

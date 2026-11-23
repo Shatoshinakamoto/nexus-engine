@@ -54,6 +54,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 |---|---|
 | [`docs/CHANGELOG.md`](./CHANGELOG.md) | Chronological record of all additions, changes, fixes, and security hardening across milestones ([Keep a Changelog](https://keepachangelog.com) format). |
 | [`docs/SECURITY-LOG.md`](./SECURITY-LOG.md) | Audit log of every security control, hardening measure, CWE mitigation, and dependency CVE check. |
+| [`HistoryTest/README.md`](../HistoryTest/README.md) | Test history archive: one folder per test run (unit, build, browser, scans) with what was tested, how, the results, logs and SHA-256 checksums, from 2026-11-23 on. |
 
 ---
 
@@ -100,6 +101,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
+| [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 
 ---
 

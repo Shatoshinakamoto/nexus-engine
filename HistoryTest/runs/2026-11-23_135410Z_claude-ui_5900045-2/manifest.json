@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "60352c6710bded3a514d699cc89004c64ee5f6d43e001d128d7b8948ecaeb1e4",
+   "size": 2294
+  },
+  "artifacts/dark-home.png": {
+   "sha256": "9db79805ffcc0d9a8e23a14546fa848b3d4846567237f84993e53fb7be9a1378",
+   "size": 186227
+  },
+  "artifacts/light-home.png": {
+   "sha256": "cc8e7ee961202fca89803a2a6c6812800cbd9a51648b3d2606c3267197e273f4",
+   "size": 183923
+  },
+  "artifacts/light-runtime-device-tuner.png": {
+   "sha256": "fd423224884c62a49139b6523dbc6e504cf5213a1dbf307ca77bf6b07154d66b",
+   "size": 186876
+  },
+  "artifacts/light-settings-draft.png": {
+   "sha256": "4f3fda07a61a30fdd60c7e97392857ab57352517da185d028c9d72b30dd20004",
+   "size": 146470
+  },
+  "command.txt": {
+   "sha256": "d7ca54c3d4d3a9bdc4b9871e29cacdb960973f9837c6ad2a38cca6a5c6a2a183",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "6f2a0c85bfd150f2500109bf3274c90b6ec5745e383f17d714c5d78b750bd5d5",
+   "size": 356
+  },
+  "logs/output.log": {
+   "sha256": "e1328201387a4712731d12eaf716e4c455586726b81ab4ce927c09af602b6feb",
+   "size": 2145
+  },
+  "results/report.json": {
+   "sha256": "97986862330fc1242ebd7a5f9ae7e98cbb342f647d1a623dc7967943e3e8806b",
+   "size": 5712
+  },
+  "results/summary.txt": {
+   "sha256": "d82efee6d4a8c3b493c6b5211e7316fa8306b52c8950aef8eef62adc77a6d4af",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e992aca0f38d0532451cf939d78ab50bb63b7eefeb69dfd6bcaf79d9a4f44492",
+  "run_id": "2026-11-23_135410Z_claude-ui_5900045"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "59000456f70e353c755fbc12c87a2b37fa5f9792",
+  "count_unit": "",
+  "date_utc": "2026-11-23T13:54:10Z",
+  "dirty": false,
+  "duration_s": 22.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_135410Z_claude-ui_5900045-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 57,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (shared UI step)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared UI smoke test in Chromium, light and dark (57 checks, axe-core WCAG 2.x A/AA)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

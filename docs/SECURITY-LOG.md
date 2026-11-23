@@ -4,6 +4,45 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-23 — Shared desktop interface: confirmations for weakening changes, governor allow-list, linear-time Markdown, strict CSP (`claude-ui/`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new code). Weaknesses addressed: CWE-862 (Missing Authorization), CWE-915 (mass assignment), CWE-1333 (ReDoS), CWE-79 (XSS), CWE-601 (open redirect / unsafe external links), CWE-532 (sensitive data in exported logs), CWE-1321 (prototype pollution), CWE-918 (SSRF in peer URLs).
+- **Severity:** not scored (found and fixed before release; no CVSS, EPSS or KEV entry applies).
+- **Affected:** `claude-ui/src/shared/{config-diff,endpoints,csp,links,redact,audit,canonical}.ts`, `claude-ui/src/bridge/types.ts`, `claude-ui/src/lib/{markdown.tsx,doclinks.ts}`, `claude-ui/src/views/{Settings,Tools,Runtime}.tsx`. New code only; the current desktop apps are unchanged.
+- **What changed:**
+  1. The interface treats itself as less trusted than the shell. Every action that changes or deletes state is listed in `SENSITIVE_*` in `bridge/types.ts`; the shell asks the user in a native dialog and writes the decision to a SHA-256 hash-chained audit log. Applying tuning to the running proxy (`configSet`) was added to that list.
+  2. The settings change summary (`config-diff.ts`) marks as needing confirmation: a newly allowed tool (with its risk level), a lowered tool risk level, new system-instruction text, and switching off `failure_loop_guard`, `strict_schema_validation` or `require_fact_provenance`, besides service binaries and arguments and MCP server changes.
+  3. The governor "what if" call forwards only the load-sample fields. The runtime's evaluate route also accepts `config`, `model_growth_delta_b` and `active_context_tokens`, which change stored settings, so without the allow-list a call that needs no confirmation could change them.
+  4. The Markdown renderer for model output builds React elements (no HTML strings) and its table and code-fence checks run on trimmed lines with per-cell checks, so parsing is linear time; a regression test feeds it a large crafted input.
+  5. Strict Content-Security-Policy (`csp.ts`: only the app's own scripts, styles, images and fonts; no inline script or style, no eval, no remote origins; `object-src`, `base-uri`, `form-action`, `frame-src` and `worker-src` set to `'none'`; `connect-src` limited to the Tauri IPC origins) is written into `index.html` at build time, and a test checks the built page carries it. The Electron shell will also send it as a header with `frame-ancestors 'none'`. External links open only for https on github.com, ollama.com, huggingface.co and nodejs.org; catalog links are rebuilt from validated ids.
+  6. Diagnostics and exported logs pass through `redact.ts` (tokens, keys, passwords, emails, home folder names, private addresses). Declined confirmations are shown as "Not saved" instead of as errors.
+- **Why it is secure now:** a script running in the renderer cannot weaken guards, widen tool access, or change stored runtime settings without a native confirmation that is recorded (NIST SP 800-53 AC-3, CM-5, AU-2, AU-9; OWASP ASVS 4.0.3 V5.1.2 for the allow-list, V14.4.3 for CSP). Model output cannot inject markup or stall the interface.
+- **Verification:** `cd claude-ui && npm test` (86 of 86 pass), `npm run build`, `npm run contrast`, `node tests/ui-smoke.mjs` (57 of 57, no axe-core serious or critical findings, no console, page or CSP errors). Evidence: [`HistoryTest/runs/2026-11-23_135407Z_claude-ui_5900045`](../HistoryTest/runs/2026-11-23_135407Z_claude-ui_5900045/RUN.md) (unit), [`HistoryTest/runs/2026-11-23_135408Z_claude-ui_5900045`](../HistoryTest/runs/2026-11-23_135408Z_claude-ui_5900045/RUN.md) (build), [`HistoryTest/runs/2026-11-23_135410Z_claude-ui_5900045`](../HistoryTest/runs/2026-11-23_135410Z_claude-ui_5900045/RUN.md) (contrast), [`HistoryTest/runs/2026-11-23_135410Z_claude-ui_5900045-2`](../HistoryTest/runs/2026-11-23_135410Z_claude-ui_5900045-2/RUN.md) (browser).
+
+---
+
+## 2026-11-23 — Dependency and secret scans for the shared interface (`claude-ui/`)
+- **Type:** hardening (dependency check)
+- **CVE / CWE / advisory:** none found. CWE-1104 and CWE-798 checked.
+- **Severity:** informational (no findings).
+- **Affected:** `claude-ui/package.json`, `claude-ui/package-lock.json` (105 packages, exact versions with integrity hashes), and every commit on `claude/project-thread-4nhwej` since `main`.
+- **What changed:** pinned exact versions: React 19.3.1, TypeScript 7.0.2, Vite 8.3.8, `@vitejs/plugin-react` 6.3.0, tsx 4.23.15, axe-core 4.14.1. Checked live on 2026-11-23 with `npm audit` (npm advisory service) and `osv-scanner` 2.7.1 (OSV.dev, which includes the GitHub Advisory Database); scanned the branch with `gitleaks` 8.30.1. Both scanners were built from the Go module proxy with checksum database verification because direct GitHub downloads are blocked in the build environment. `cargo audit` was not used: its advisory database is fetched from GitHub; `osv-scanner` will cover `Cargo.lock` when `claude-rust/` lands.
+- **Why it is secure now:** no known vulnerabilities in the locked packages and no secrets in the branch (NIST SSDF PW.4, RV.1; NIST SP 800-161). Test fixtures build fake credentials at run time so scanners stay quiet without allow-list exceptions in product code.
+- **Verification:** `npm audit`, `osv-scanner scan source --lockfile claude-ui/package-lock.json`, `gitleaks git --log-opts=origin/main..HEAD`, `gitleaks dir HistoryTest`. Evidence: [`HistoryTest/runs/2026-11-23_135801Z_security-scan_5900045`](../HistoryTest/runs/2026-11-23_135801Z_security-scan_5900045/RUN.md), [`HistoryTest/runs/2026-11-23_135802Z_security-scan_5900045`](../HistoryTest/runs/2026-11-23_135802Z_security-scan_5900045/RUN.md), [`HistoryTest/runs/2026-11-23_135803Z_security-scan_5900045`](../HistoryTest/runs/2026-11-23_135803Z_security-scan_5900045/RUN.md), [`HistoryTest/runs/2026-11-23_135803Z_security-scan_5900045-2`](../HistoryTest/runs/2026-11-23_135803Z_security-scan_5900045-2/RUN.md).
+
+---
+
+## 2026-11-23 — Tamper-evident test history archive (`HistoryTest/`, `scripts/history_test.py`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-532 (secrets or personal data in stored logs), CWE-22 and CWE-59 (file names leaving the run folder, followed symlinks), CWE-312 (secret-looking files copied as evidence), CWE-400 (oversized evidence).
+- **Severity:** not scored.
+- **Affected:** `scripts/history_test.py`, `scripts/test_history_test.py`, `HistoryTest/`, `.gitignore`, `.dockerignore`.
+- **What changed:** ported the recorder from `P2P-AI` (standard library only). It copies regular files only (no symlinks), checks every copied name against an allow-list, skips secret-looking files and model weights, caps file and run sizes, and redacts tokens, keys, cookies, passwords in URLs, emails, private addresses and personal home folder names before storing logs; stores the SHA-256 of every file in `manifest.json` and links each manifest to the run before it; never deletes past runs (corrections are dated notes or an `INVALID.md`). `HistoryTest/` is kept out of the container image through `.dockerignore`, and `.log` files inside run folders are no longer ignored by git so the evidence is committed.
+- **Why it is secure now:** test evidence cannot be changed without `verify` noticing (NIST SP 800-53 AU-9, AU-10) and does not leak credentials or personal data (AU-9, CWE-532).
+- **Verification:** `python3 -I scripts/test_history_test.py` (19 of 19 pass), `python3 scripts/history_test.py verify` (9 runs, 0 problems, gitleaks clean). Evidence: [`HistoryTest/runs/2026-11-23_135407Z_history-test_5900045`](../HistoryTest/runs/2026-11-23_135407Z_history-test_5900045/RUN.md).
+
+---
+
 ## 2026-11-21 — Recursive Schema Verification, Bounded Math AST, Atomic `.nexus` Publication & Tensor Overlap Hardening
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (Improper Input Validation), CWE-125 (Out-of-bounds Read), CWE-362 (Concurrent Execution using Shared Resource / TOCTOU), CWE-400 (Uncontrolled Resource Consumption), CWE-674 (Uncontrolled Recursion), CWE-682 (Incorrect Calculation).

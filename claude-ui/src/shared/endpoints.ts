@@ -118,7 +118,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // SECURITY: the runtime's evaluate route also accepts `config` (replaces the governor config), and
   // `model_growth_delta_b` / `active_context_tokens` (permanently grow the stored model size and context). Any of
   // those would let a non-sensitive "what if" call change settings without the native approval `governorSet`
-  // needs, so only the sample fields are forwarded (allow-list, deny by default; CWE-639, ASVS V4.1.3).
+  // needs, so only the sample fields are forwarded (allow-list against mass assignment, deny by default; CWE-915,
+  // ASVS 4.0.3 V5.1.2, OWASP API3:2023).
   governorEvaluate: (b) => ({ method: "POST", path: "/v1/nexus/governor/evaluate", body: pick(obj(b), GOVERNOR_SAMPLE_KEYS) }),
   quorumsList: () => ({ method: "GET", path: "/v1/nexus/quorums" }),
   quorumsEvaluate: (b) => ({ method: "POST", path: "/v1/nexus/quorums/evaluate", body: obj(b) }),

@@ -12,7 +12,7 @@
  *  - Every change (apply tuning, governor settings, safeguard switches and profiles, add or remove a peer) is a
  *    sensitive action: the shell asks in a native dialog and writes the decision to the audit log (NIST AU-2).
  *  - The tuner's dry run can never apply (the endpoint table forces `apply:false`), and the governor what-if check
- *    forwards only load-sample fields, so neither can change settings without that dialog (CWE-639).
+ *    forwards only load-sample fields, so neither can change settings without that dialog (CWE-915).
  *  - Peer fields are checked with the runtime's own rules before sending, including its SSRF guard for peer URLs
  *    (CWE-918, CWE-20); the runtime checks again.
  *  - Honest status: quorum results are labelled Simulated, the tuner shows the runtime's estimate disclaimer word

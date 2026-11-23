@@ -5,7 +5,7 @@
  * Inputs: allow-listed and hostile action names and bodies. Outputs: node:test results.
  * Security: checks deny-by-default action lookup including prototype keys (CWE-749, CWE-1321), encoding of query
  *           values and path segments (CWE-74, CWE-22), the governor "what if" allow-list that stops a
- *           non-sensitive call from changing stored settings (CWE-639), and the forced `apply` flag on the tuner.
+ *           non-sensitive call from changing stored settings (CWE-915), and the forced `apply` flag on the tuner.
  * Dependencies: node:test, node:assert.
  */
 

@@ -1,0 +1,11 @@
+id: 2026-11-23_135407Z_history-test_5900045
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 19
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.3
+commit: 59000456f70e353c755fbc12c87a2b37fa5f9792
+machine: cloud
