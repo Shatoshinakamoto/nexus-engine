@@ -1,7 +1,7 @@
 # NEXUS Engine and the P2P-AI universal sandbox, per-OS copies and flow files
 
 **Status:** plan (docs only), 2026-11-23. Nothing in this repository changes behaviour with this page.
-**Counterpart in P2P-AI:** ADR-033 (accepted) and ADR-035 (proposed) in
+**Counterpart in P2P-AI:** ADR-033 (accepted) and ADR-035 (accepted 2026-11-23) in
 [`Shatoshinakamoto/P2P-AI` `docs/DECISIONS.md`](https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/DECISIONS.md),
 designs `docs/features/nexus-engine-integration-design.md` and `docs/features/universal-sandbox-and-flows-design.md`
 (P2P-AI pull request 636).
@@ -101,7 +101,7 @@ Following these controls does not by itself make anything compliant with these s
 - P2P-AI ADR-033 "Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named
   Toolkits" (accepted 2026-11-23).
 - P2P-AI ADR-035 "A Universal Sandbox Copy by Default, Per-OS Copies Synced Through Gateway Draft Lines, and a
-  `P2P-AI.md` Flow File" (proposed 2026-11-23, P2P-AI pull request 636).
+  `P2P-AI.md` Flow File" (accepted 2026-11-23, P2P-AI pull request 636).
 - P2P-AI `docs/features/network-capabilities-brainstorm.md` section 4 (ideas C1-C10 that involve NEXUS).
 - P2P-AI `docs/features/node-workspace-tools.md`, `agent-runs.md`, `remote-mcp-endpoint.md` (tool loop, approvals,
   MCP endpoint).
@@ -112,8 +112,10 @@ None added by this page.
 
 ## 8. Limitations and open questions
 
-- P2P-AI's choices S1-S6 (flow file format, sync method, default flow, images) are still open; field names here
-  follow the recommended answers and may change.
+- P2P-AI's choices S1-S6 were answered 2026-11-23 (ADR-035 accepted): flow files in four forms (Markdown + YAML
+  header default, Markdown + TOML header, `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`), three sync methods (`drafts`
+  default, `shared-volume`, `git`), three selectable default flows. None of this changes the tasks above: NEXUS only
+  sees tool names, stage hints and tool output, whatever the format or sync method.
 - Token savings (NX-P4) are a target to measure, not a measured result.
 - macOS copies run only on Mac volunteers; NEXUS on macOS hosts is not part of this plan.
 
