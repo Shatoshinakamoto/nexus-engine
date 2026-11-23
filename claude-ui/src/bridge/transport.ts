@@ -6,44 +6,18 @@
  * Inputs: method names from this file only; payloads from views.
  * Outputs: Promise results from the shell; BridgeEvent callbacks.
  * Security:
- *  - BRIDGE_METHODS is the complete allow-list. Both shells reject any other name (deny by default, CWE-749).
+ *  - BRIDGE_METHODS (methods.ts) is the complete allow-list. Both shells reject any other name (deny by default,
+ *    CWE-749).
  *  - Events from the shell are shape-checked before reaching views (CWE-20).
  *  - In the browser preview (no shell), the mock bridge is used and the UI shows a permanent "Demo data" banner.
  * Dependencies: @tauri-apps/api (loaded only inside the Tauri shell).
  */
 
 import type { Bridge, BridgeEvent } from "./types";
+import { BRIDGE_METHODS, type BridgeMethod } from "./methods";
 
-export const BRIDGE_METHODS = [
-  "app.info",
-  "app.openExternal",
-  "app.diagnostics",
-  "services.list",
-  "services.start",
-  "services.stop",
-  "services.restart",
-  "services.logs",
-  "proxy.call",
-  "runtime.call",
-  "chat.start",
-  "chat.cancel",
-  "models.scan",
-  "models.pull",
-  "catalog.search",
-  "config.get",
-  "config.set",
-  "config.reset",
-  "config.exportJson",
-  "config.importJson",
-  "secrets.list",
-  "secrets.set",
-  "secrets.remove",
-  "audit.list",
-  "audit.verify",
-  "vault.read",
-  "vault.write",
-] as const;
-export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
+// Re-exported so existing imports keep working; the list itself lives in methods.ts.
+export { BRIDGE_METHODS, type BridgeMethod };
 
 export interface Transport {
   call(method: BridgeMethod, payload: unknown): Promise<unknown>;

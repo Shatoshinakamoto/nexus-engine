@@ -364,3 +364,46 @@ test("validated defaults survive the demo bridge's export and import", async () 
   assert.equal(bad.ok, false);
   assert.match(bad.ok ? "" : bad.error, /--host is set by NEXUS Desktop itself/);
 });
+
+/* ------------------------------------------------------- chat event ordering */
+
+test("chat events that arrive before chat.start returns are replayed in order", async () => {
+  // Tauri sends command replies and events on separate channels, so `meta` and the first `delta` can overtake
+  // the reply that carries the stream id. They must still land in the right turn, in order.
+  const { handleChatEvent, newConversation, sendMessage } = await import("../src/lib/chat.ts");
+  const { getState } = await import("../src/lib/store.ts");
+  const base = createMockBridge();
+  const bridge = {
+    ...base,
+    chat: {
+      ...base.chat,
+      start: async () => {
+        const streamId = "stream_00000000000000aa";
+        handleChatEvent(bridge, { streamId, type: "meta", headers: {} });
+        handleChatEvent(bridge, { streamId, type: "delta", content: "Hel" });
+        handleChatEvent(bridge, { streamId, type: "delta", content: "lo" });
+        return { ok: true as const, streamId };
+      },
+    },
+  };
+  const conv = newConversation("llama3.2");
+  const streamId = await sendMessage(bridge, conv, "Hi");
+  assert.equal(streamId, "stream_00000000000000aa");
+  handleChatEvent(bridge, { streamId: streamId!, type: "done", stats: { promptTokens: 1, completionTokens: 2, totalMs: 3 } });
+  const turn = getState().conversations.find((c) => c.id === conv)!.turns.at(-1)!;
+  assert.equal(turn.content, "Hello");
+  assert.equal(turn.streaming, false);
+  assert.deepEqual(turn.stats, { promptTokens: 1, completionTokens: 2, totalMs: 3 });
+
+  // Stray events for a stream nobody started are dropped after the buffer limits, never applied anywhere.
+  for (let i = 0; i < 40; i++) handleChatEvent(bridge, { streamId: `stream_${String(i).padStart(16, "0")}`, type: "delta", content: "x" });
+  const after = getState().conversations.find((c) => c.id === conv)!.turns.at(-1)!;
+  assert.equal(after.content, "Hello");
+});
+
+test("the demo bridge answers config.reset with an envelope", async () => {
+  const bridge = createMockBridge();
+  const r = await bridge.config.reset();
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.ok ? validateConfig(r.config).ok : false, true);
+});

@@ -359,7 +359,8 @@ export interface Bridge {
      * environment or URL, are confirmed in a native dialog first (plan §4.6); `declined` is true when the person said no.
      */
     set(next: DesktopConfig): Promise<{ ok: true; config: DesktopConfig } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
-    reset(): Promise<DesktopConfig>;
+    /** Resets every setting to its default after a native confirmation; `declined` is true when the person said no. */
+    reset(): Promise<{ ok: true; config: DesktopConfig } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
     /** Serialised config without secrets, for the export button. */
     exportJson(): Promise<string>;
     importJson(json: string): Promise<{ ok: true; config: DesktopConfig } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;

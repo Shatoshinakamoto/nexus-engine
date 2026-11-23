@@ -20,6 +20,28 @@ const MAX_CONVERSATIONS = 200;
 /** streamId → { conversation id, assistant turn id } */
 const live = new Map<string, { conv: string; turn: string }>();
 
+/**
+ * Events that arrived before `chat.start` returned their stream id. Tauri delivers command replies and events on
+ * separate channels, so the first `meta` event can overtake the reply. They are kept briefly and replayed in order.
+ * SECURITY: bounded by stream count, events per stream and age, so stray events cannot grow memory (CWE-400).
+ */
+const early = new Map<string, { at: number; events: ChatEvent[] }>();
+const EARLY_STREAMS = 16;
+const EARLY_EVENTS = 512;
+const EARLY_MS = 10_000;
+
+function keepEarly(event: ChatEvent): void {
+  const now = Date.now();
+  for (const [id, v] of early) if (now - v.at > EARLY_MS) early.delete(id);
+  let slot = early.get(event.streamId);
+  if (!slot) {
+    if (early.size >= EARLY_STREAMS) early.delete(early.keys().next().value as string);
+    slot = { at: now, events: [] };
+    early.set(event.streamId, slot);
+  }
+  if (slot.events.length < EARLY_EVENTS) slot.events.push(event);
+}
+
 function update(convId: string, fn: (c: Conversation) => Conversation) {
   setState((s) => ({ conversations: s.conversations.map((c) => (c.id === convId ? fn(c) : c)) }));
 }
@@ -92,6 +114,9 @@ export async function sendMessage(bridge: Bridge, convId: string, text: string, 
     return null;
   }
   live.set(r.streamId, { conv: convId, turn: assistantTurn.id });
+  const buffered = early.get(r.streamId);
+  early.delete(r.streamId);
+  for (const event of buffered?.events ?? []) handleChatEvent(bridge, event);
   return r.streamId;
 }
 
@@ -114,7 +139,10 @@ export function activeStream(convId: string): string | null {
 /** Applies one streamed chat event from the shell. */
 export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
   const target = live.get(event.streamId);
-  if (!target) return;
+  if (!target) {
+    keepEarly(event);
+    return;
+  }
   switch (event.type) {
     case "meta": {
       const receipt = parseReceipt(event.headers);

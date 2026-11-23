@@ -609,9 +609,12 @@ function Backup() {
   };
   const doReset = async () => {
     setConfirmReset(false);
-    const config = await bridge.config.reset();
-    setState({ config });
-    toast("ok", "Settings reset to defaults");
+    const r = await bridge.config.reset();
+    if (r.ok) {
+      setState({ config: r.config });
+      toast("ok", "Settings reset to defaults");
+    } else if (r.declined) toast("info", "Reset cancelled", "You declined the confirmation.");
+    else toast("danger", "Could not reset", r.error);
   };
 
   return (

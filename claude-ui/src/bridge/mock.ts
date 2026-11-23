@@ -462,7 +462,7 @@ export function createMockBridge(): Bridge {
       async reset() {
         config = defaultConfig();
         addAudit("config.reset", "settings", "allowed", "Reset to defaults (demo)");
-        return structuredClone(config);
+        return { ok: true, config: structuredClone(config) };
       },
       exportJson: async () => JSON.stringify(config, null, 2),
       async importJson(json) {

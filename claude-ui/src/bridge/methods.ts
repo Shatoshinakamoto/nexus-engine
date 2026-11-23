@@ -1,0 +1,46 @@
+/**
+ * File: claude-ui/src/bridge/methods.ts
+ * Purpose: The complete list of bridge method names, kept in its own dependency-free module so that the renderer
+ *          (transport.ts), claude-electron's preload and main process, and claude-rust's parity test all read the
+ *          same list without pulling in renderer-only code.
+ * Inputs/outputs: constants only.
+ * Security: this is the allow-list both shells enforce; any other name is refused before a payload is read
+ *           (deny by default, CWE-749 exposed dangerous method, ASVS V14.5). Adding a name here exposes a new
+ *           privileged capability to the renderer, so changes need review.
+ * Dependencies: none.
+ */
+
+export const BRIDGE_METHODS = [
+  "app.info",
+  "app.openExternal",
+  "app.diagnostics",
+  "services.list",
+  "services.start",
+  "services.stop",
+  "services.restart",
+  "services.logs",
+  "proxy.call",
+  "runtime.call",
+  "chat.start",
+  "chat.cancel",
+  "models.scan",
+  "models.pull",
+  "catalog.search",
+  "config.get",
+  "config.set",
+  "config.reset",
+  "config.exportJson",
+  "config.importJson",
+  "secrets.list",
+  "secrets.set",
+  "secrets.remove",
+  "audit.list",
+  "audit.verify",
+  "vault.read",
+  "vault.write",
+] as const;
+export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
+
+/** Channel names used by claude-electron between preload and main (not used by the Tauri shell). */
+export const IPC_CALL_CHANNEL = "nexus:call";
+export const IPC_EVENT_CHANNEL = "nexus:event";

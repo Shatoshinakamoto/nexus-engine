@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { Badge, Button, Card, Dot, Drawer, EmptyState, Page, Sparkline, Stat, fmtCompact, fmtNumber, fmtRelative, fmtTime } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { navigate, today, useApp, useAsync } from "../lib/store";
+import { navigate, toast, today, useApp, useAsync } from "../lib/store";
 import { STATE_LABEL, serviceTone } from "../layout/Shell";
 import { newConversation } from "../lib/chat";
 import type { LogEntry, ServiceId, ServiceStatus } from "../bridge/types";
@@ -30,7 +30,9 @@ function ServiceCard({ s, onLogs }: { s: ServiceStatus; onLogs: (id: ServiceId) 
   const running = s.state === "running" || s.state === "unhealthy" || s.state === "starting";
   const run = (fn: () => Promise<unknown>) => {
     setBusy(true);
-    void fn().finally(() => setBusy(false));
+    void fn()
+      .catch((e: unknown) => toast("danger", `${s.label}: that did not work`, e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
   };
   return (
     <section className="card service-card" aria-label={s.label}>
