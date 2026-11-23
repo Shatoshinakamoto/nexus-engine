@@ -21,7 +21,7 @@ change settings with a review step. One React interface (`claude-ui/`) is shared
 | Folder | What it is | State |
 |---|---|---|
 | `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 88 unit tests, browser smoke test |
-| `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services, asks for confirmations, keeps the stores | Built, 96 unit tests, 19-check headless smoke test |
+| `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services, asks for confirmations, keeps the stores | Built, 100 unit tests, 19-check headless smoke test |
 | `claude-rust/` | Tauri 2 shell with the same bridge | Next (plan PR 3) |
 
 ## 2. How it works
@@ -168,6 +168,7 @@ mirror therefore cannot substitute a different binary; see the security log.
 | What | Run |
 |---|---|
 | Electron unit tests, 96 of 96 | [`HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf`](../../HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md), again after the docs change: [`2026-11-23_153450Z_claude-electron_d0a5f67`](../../HistoryTest/runs/2026-11-23_153450Z_claude-electron_d0a5f67/RUN.md) |
+| Electron unit tests after the fixes found by the Rust port, 100 of 100, and type check | [`2026-11-23_172401Z_claude-electron_3e7f10c`](../../HistoryTest/runs/2026-11-23_172401Z_claude-electron_3e7f10c/RUN.md), [`2026-11-23_172408Z_claude-electron_3e7f10c`](../../HistoryTest/runs/2026-11-23_172408Z_claude-electron_3e7f10c/RUN.md) |
 | Electron build | [`2026-11-23_150702Z_claude-electron_7071daf`](../../HistoryTest/runs/2026-11-23_150702Z_claude-electron_7071daf/RUN.md), [`2026-11-23_151345Z_claude-electron_e5cadeb`](../../HistoryTest/runs/2026-11-23_151345Z_claude-electron_e5cadeb/RUN.md) |
 | Headless Electron smoke test, 19 of 19 | [`2026-11-23_151346Z_claude-electron_e5cadeb`](../../HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb/RUN.md) |
 | Shared interface unit tests, 88 of 88, and build | [`2026-11-23_150659Z_claude-ui_7071daf`](../../HistoryTest/runs/2026-11-23_150659Z_claude-ui_7071daf/RUN.md), [`2026-11-23_150701Z_claude-ui_7071daf`](../../HistoryTest/runs/2026-11-23_150701Z_claude-ui_7071daf/RUN.md); unit tests again after the guide corrections: [`2026-11-23_153503Z_claude-ui_d0a5f67`](../../HistoryTest/runs/2026-11-23_153503Z_claude-ui_d0a5f67/RUN.md) |

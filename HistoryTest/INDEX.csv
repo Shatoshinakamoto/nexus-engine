@@ -25,3 +25,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_153529Z_security-scan_d0a5f67,2026-11-23T15:35:29Z,security-scan,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch commits (origin/main..HEAD) after the docs commit
 2026-11-23_153552Z_claude-electron_7071daf,2026-11-23T15:35:52Z,claude-electron,7071daf,claude/project-thread-4nhwej,cloud container,invalid,,,,Development checks of the Electron shell that were not archived when they ran
 2026-11-23_153639Z_security-scan_d0a5f67,2026-11-23T15:36:39Z,security-scan,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over HistoryTest/ before committing the docs-step runs
+2026-11-23_172401Z_claude-electron_3e7f10c,2026-11-23T17:24:01Z,claude-electron,3e7f10c,,cloud container,pass,100,0,0,Electron main-process unit tests after the fixes found by the Rust port (100 tests)
+2026-11-23_172408Z_claude-electron_3e7f10c,2026-11-23T17:24:08Z,claude-electron,3e7f10c,,cloud container,pass,,,,Electron shell type check after the Rust-port fixes

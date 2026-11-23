@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a96be8cef38e63a2599557a813acdc0335787381027c319c339a7a6f613d276",
+   "size": 2074
+  },
+  "command.txt": {
+   "sha256": "348adc2a5ca863cf36c63e42aca9a29f7455b8fe50e712aef9d2639dcddd786b",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "bf432cb993fe0d4be201a62759f92718bda893c3a47e0a57afaa7b823897cd59",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "373a8a3762fc6a3374b8eeb988ea39f5c067b3c8615f095117d2fb871a6fcfcf",
+   "size": 21552
+  },
+  "results/summary.txt": {
+   "sha256": "0831b07212ffa09627019850a647f7e8c0baf7c9b468f89b14d70a2b5fd12d78",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c45069dfef35ad2b90944da97fdbac6191555db16d4d4e4f2b6235865baa844",
+  "run_id": "2026-11-23_153639Z_security-scan_d0a5f67"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3e7f10c0b1cf030fa2bfe6dd6d6106c8bdb386f1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T17:24:01Z",
+  "dirty": false,
+  "duration_s": 2.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_172401Z_claude-electron_3e7f10c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 100,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Rust port step: Electron fixes)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron main-process unit tests after the fixes found by the Rust port (100 tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -4,6 +4,28 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-23 — Windows environment names compared without case for service processes (`claude-electron/src/main/spawn.ts`)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in review while porting to Rust; never released). CWE-178 (improper handling of case sensitivity), leading to CWE-15 and CWE-454 (external control of a service's settings).
+- **Severity:** medium for Windows builds (a local variable such as `node_options=--require <file>` set in the person's environment would have been passed to a Node.js-based service, which reads environment names without case on Windows); not scored with CVSS; no EPSS or KEV entry applies. Linux and macOS were not affected.
+- **Affected:** `childEnv` in `claude-electron/src/main/spawn.ts` before commit 3e7f10c (development code only).
+- **What changed:** on Windows the drop list (`NODE_OPTIONS`, `ELECTRON_*`, `NEXUS_*`) is checked on the upper-cased name; every spelling of `NO_PROXY` is merged into one list with the loopback names; an inherited spelling of a launch-plan variable is removed, because Node.js passes only the first of several spellings (in sort order) to a child. POSIX keeps exact names, as POSIX systems do.
+- **Why it is secure now:** the drop list applies to the variable Windows will actually resolve, so settings outside the app cannot preload code into, or reconfigure, a service (NIST SP 800-53 CM-7, SI-10; same rule as `scrub_env` in `claude-rust/core/src/spawn.rs`).
+- **Verification:** unit test "on Windows names are compared without case, so other spellings of dropped variables are dropped too" in `claude-electron/test/supervisor.test.ts` (fails on the old code); 100 of 100 pass: [`HistoryTest/runs/2026-11-23_172401Z_claude-electron_3e7f10c`](../HistoryTest/runs/2026-11-23_172401Z_claude-electron_3e7f10c/RUN.md).
+
+---
+
+## 2026-11-23 — Supervisor: no hidden crash, no start after quit, adoption record kept (`claude-electron/src/main/supervisor.ts`)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (found in review while porting to Rust; never released). CWE-367 (a state checked before an `await` and used after it), CWE-404 (a process started after shutdown began would outlive the app).
+- **Severity:** low (reliability with a security edge: the window could show a crashed service as Running, and a service could keep running unmanaged after quit). Not scored with CVSS; no EPSS or KEV entry applies.
+- **Affected:** `Supervisor.launch` and `Supervisor.init` before commit 3e7f10c (development code only).
+- **What changed:** after reading the program's version (up to 3 s), a service becomes Running only if it is still Starting with the same child; a start that reaches the spawn step after `shutdown()` began starts nothing; a process adopted at start-up keeps its record in `pids.json`, so a later launch can still prove it is the app's own child.
+- **Why it is secure now:** every step re-checks the state after waiting, as the Rust supervisor does, so a late answer never brings back a service that ended and no child outlives the app's shutdown (NIST SP 800-53 SI-17 fail-safe procedures, AU-2 for the adoption record).
+- **Verification:** unit tests "a child that ends while its version is read is shown as crashed, never as Running", "a start still looking up keys when the app quits starts nothing" and the extended adoption test in `claude-electron/test/supervisor.test.ts` (all three fail on the old code); 100 of 100 pass: [`HistoryTest/runs/2026-11-23_172401Z_claude-electron_3e7f10c`](../HistoryTest/runs/2026-11-23_172401Z_claude-electron_3e7f10c/RUN.md).
+
+---
+
 ## 2026-11-23 — Electron shell for the redesigned desktop app: sandbox, deny-by-default and confirmed actions (`claude-electron/`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new code). Weaknesses addressed: CWE-94 (code injection into a privileged renderer), CWE-346 (origin validation of IPC calls), CWE-749 (exposed dangerous method), CWE-862 (missing authorization), CWE-918 (SSRF), CWE-601 (open redirect), CWE-1021 (framing), CWE-250 (unneeded permissions), CWE-22 and CWE-59 (path traversal and links in the `app://` handler), CWE-78 and CWE-427 (command injection, search path), CWE-15 and CWE-454 (external control of settings through inherited environment variables), CWE-283 (stopping a process the app does not own), CWE-312 and CWE-522 (weakly stored keys), CWE-400 (unbounded input), CWE-532 and CWE-117 (secrets and injection in logs).
