@@ -402,3 +402,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--teal); outline-
   .links.open { display: flex; }
   .links a { padding: .55rem 0; width: 100%; }
 }
+
+/* Source inventory and roadmap */
+.section-links { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; margin-top: 1.35rem; }
+.inventory-card { padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(16,26,48,.5); }
+.inventory-card h3 { margin: 0 0 .9rem; font-size: 1.1rem; }
+.inventory-card ul { margin: 0; padding-left: 1.2rem; color: var(--muted); font-size: .9rem; }
+.inventory-card li + li { margin-top: .7rem; }
+.inventory-card strong { color: var(--text); }
+.roadmap-list { display: grid; gap: .65rem; }
+.roadmap-list article { display: grid; grid-template-columns: 150px minmax(0,1fr) 120px; gap: 1.2rem; align-items: start; padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+.roadmap-list article > span { font: 700 .72rem var(--mono); letter-spacing: .06em; color: var(--teal); padding-top: .25rem; }
+.roadmap-list h3 { margin: 0 0 .35rem; font-size: 1rem; }
+.roadmap-list p { margin: 0; font-size: .88rem; color: var(--muted); }
+.roadmap-list b { justify-self: end; font-size: .72rem; color: #c4b5fd; padding: .2rem .5rem; border: 1px solid var(--line-2); border-radius: 6px; white-space: nowrap; }
+@media (max-width: 720px) { .roadmap-list article { grid-template-columns: 1fr auto; gap: .55rem; } .roadmap-list article > div { grid-column: 1 / -1; grid-row: 2; } }

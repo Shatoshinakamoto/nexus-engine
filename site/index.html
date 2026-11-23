@@ -37,6 +37,8 @@
       <nav class="links" id="navLinks" aria-label="Primary">
         <a href="#tracks">Tracks</a>
         <a href="#architecture">Architecture</a>
+        <a href="#fourth-mode">Fourth mode</a>
+        <a href="#roadmap">Roadmap</a>
         <a href="#quickstart">Quickstart</a>
         <a href="#features">Capabilities</a>
         <a href="#screenshots">Screenshots</a>
@@ -54,8 +56,8 @@
         <h1>More capable local AI.<br /><span class="grad">Built to explore what’s next.</span></h1>
         <p class="lede">NEXUS Engine brings together context-efficient agent middleware,
           MCP tool integration, desktop control surfaces and a research path toward its own
-          model format. The long-term goal: convert and combine compatible model components,
-          and explore loading model weights in sections at runtime.</p>
+          model format. The source already includes native model tooling, a runtime and fourth-mode
+          components; the long-term vision includes compatible model composition and selective loading.</p>
         <div class="cta-row">
           <a class="btn primary" href="#quickstart">Get started</a>
           <a class="btn" href="#screenshots">Explore the desktop</a>
@@ -78,8 +80,8 @@
             <div class="card-actions"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-proxy.md">Proxy docs →</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/MCP-GATEWAY.md">MCP Gateway →</a></div>
           </article>
           <article class="card accent-violet"><div class="card-top"><span class="tag">Track 02</span><span class="tag subtle">Model research</span></div>
-            <h3>Rethink how models are stored and run</h3><p>The codebase contains model inspection, conversion, quantization and runtime experiments, including <code>.nexus</code>, <code>.nxm</code> and SafeTensors-NX-related work.</p>
-            <ul class="checks"><li>GGUF and SafeTensors inspection &amp; compiler tooling</li><li>Ternary, Q8 and CPU/GPU kernel experiments</li><li>Prototype container and chunk/slice planning paths</li><li>Vision: compatible model composition and selective loading</li></ul>
+            <h3>Rethink how models are stored and run</h3><p>The codebase contains model inspection, conversion, quantization, a native inference runtime and fourth-mode components, including <code>.nexus</code>, <code>.nxm</code> and SafeTensors-NX primitives.</p>
+            <ul class="checks"><li>GGUF and SafeTensors inspection &amp; compiler tooling</li><li>Ternary, Q8 and CPU/GPU kernel experiments</li><li>Fourth-mode container, slicing, state and API code</li><li>Vision: compatible model composition and selective loading</li></ul>
             <div class="card-actions"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/README.md">Track 2 guide →</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NXLLM-ROADMAP.md">Research roadmap →</a></div>
           </article>
         </div>
@@ -228,10 +230,75 @@ python research/weight-compiler/compile_weights.py \
       </div>
     </section>
 
+    <section id="fourth-mode" class="section">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">FOURTH MODE · IMPLEMENTATION &amp; RESEARCH</p>
+          <h2>Fourth mode is already underway</h2>
+          <p>The current source contains a real collection of fourth-mode types, algorithms, API handlers and Studio controls—not just a future idea. The broader adaptive-intelligence vision also includes research proposals that are not implemented.</p></div>
+        <div class="grid three">
+          <article class="card accent-violet"><div class="card-top"><span class="tag">Format &amp; cells</span></div><h3>SafeTensors-NX &amp; .nxm</h3>
+            <p><code>nexus-ollama</code> contains page-aligned format primitives, a v2 container codec, cell-major FFN data structures, ternary packing, centroid routing and integrity helpers. These are implemented primitives, not a promise that every model can be converted without fidelity loss.</p></article>
+          <article class="card accent-teal"><div class="card-top"><span class="tag">Slice &amp; cycle</span></div><h3>Swarm allocation and sweeps</h3>
+            <p><code>nexus-runtime</code> defines configurable M × #B slice allocation, model-capacity calculations, incremental and exhaustive cycle bookkeeping, checkpoints and coverage certificates. The estimates depend on their inputs and assumptions.</p></article>
+          <article class="card"><div class="card-top"><span class="tag">State &amp; controls</span></div><h3>Evidence, state and safeguards</h3>
+            <p>Code includes Cognitive Git fork/diff/merge/revert, a dataset ledger, typed output and compute-trap helpers, plus a configurable safeguard registry and profiles. Studio exposes related controls and evaluations.</p></article>
+          <article class="card"><div class="card-top"><span class="tag">Coordination</span></div><h3>Distributed coordinator</h3>
+            <p>Source includes client registration, per-node slice scheduling, growth bookkeeping and coverage reports. Its current prompt-execution method uses a prompt-derived signal and updates scheduled coverage/state; it is not evidence of real networked model-weight inference.</p></article>
+          <article class="card"><div class="card-top"><span class="tag">Domain primitives</span></div><h3>Additional research code</h3>
+            <p>The domain modules include individual primitives for evidence graphs, mesh/skill data structures, MCP-NX pipes, alternate-backbone experiments, provenance checks and diagnostic helpers. Individual functions are not complete trained architectures or production systems.</p></article>
+          <article class="card"><div class="card-top"><span class="tag">Developer APIs</span></div><h3>Runtime endpoints</h3>
+            <p>Explicit <code>/v1/nexus/</code> handlers cover slices, sweeps, state, datasets, distributed schedules, safeguards, capabilities and configuration. A catalog dispatch endpoint and receipts are also present.</p></article>
+        </div>
+        <div class="evidence-note"><strong>What the checklist means.</strong> The repository's 16,860-entry checklist describes deterministic capability-contract dispatch and receipts alongside named implementations; it does not establish 16,860 independent kernels, trained capabilities or validated production inference. The <em>Nexus Evidence</em> proposal describes a broader system, parts of which remain research.</div>
+        <div class="section-links"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md">Implementation checklist ↗</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/nexus-evidence-mode.md">Evidence-mode research ↗</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs">Runtime source ↗</a></div>
+      </div>
+    </section>
+
+    <section id="modes" class="section alt">
+      <div class="wrap"><div class="section-head"><p class="eyebrow">STUDIO MODEL MODES</p><h2>Four modes in the interface</h2>
+        <p>These are the Studio’s mode labels and configuration paths, not a guarantee that every model or backend works in every mode.</p></div>
+        <div class="grid four"><div class="feature"><span class="num">MODE 01</span><h4>Standard proxy</h4><p>Use the Ollama/GGUF-facing proxy path with an existing compatible upstream.</p></div>
+          <div class="feature"><span class="num">MODE 02</span><h4>Native .nexus</h4><p>Native model container and runtime path, with conversion and generation code.</p></div>
+          <div class="feature"><span class="num">MODE 03</span><h4>Mamba / SSM hybrid</h4><p>Mode and runtime experiments for state-space and hybrid architectures.</p></div>
+          <div class="feature"><span class="num">MODE 04</span><h4>Fourth mode / .nxm</h4><p>Format primitives, slices, cycle and swarm controls, state and safeguards.</p></div></div>
+        <p class="section-note">Mode labels in Studio are distinct from the proposed universal-package numerical selections and the broader <code>nexus-evidence</code> research design.</p>
+      </div>
+    </section>
+
+    <section id="inventory" class="section">
+      <div class="wrap"><div class="section-head"><p class="eyebrow">PROJECT INVENTORY</p><h2>What’s in the current tree</h2>
+        <p>A public, high-level map of the codebase reviewed at <code>5338175</code>. Each item describes a source path or interface, not a blanket production-readiness claim.</p></div>
+        <div class="grid two">
+          <div class="inventory-card"><h3>01 · Agent middleware</h3><ul><li><strong>Proxy:</strong> Ollama-shaped routes, mock upstream, context packing, cache, failure memory, verifier and workflow paths.</li><li><strong>Airlock:</strong> archive large outputs and query structural excerpts.</li><li><strong>Store &amp; packer:</strong> SQLite, FTS and vector retrieval, ToolCards, task graph, working memory and virtual tools.</li><li><strong>MCP Gateway &amp; CLI:</strong> stdio/SSE host pool, bounded schemas and operator policy; tools and state inspection commands.</li></ul></div>
+          <div class="inventory-card"><h3>02 · Model tooling &amp; execution</h3><ul><li><strong>Readers &amp; compiler:</strong> Ollama manifest/blob, GGUF and SafeTensors tooling, <code>.nexus</code> and SafeTensors-NX primitives.</li><li><strong>IR &amp; quantization:</strong> metadata inspection, illustrative routing, research compiler, ternary packing and fidelity analysis.</li><li><strong>Kernels &amp; runtime:</strong> CPU/SIMD and WGPU experiments, generation engine, model APIs, hardware profiles and runtime configuration.</li><li><strong>Fourth mode:</strong> cell/container, slice/sweep, coordination, state, safeguards and domain primitives described above.</li></ul></div>
+          <div class="inventory-card"><h3>03 · Interfaces &amp; operations</h3><ul><li><strong>Studio:</strong> chat/X-Ray, models, MCP/airlock, hardware/benchmarks, fourth mode, wiki, API docs and settings.</li><li><strong>Electron:</strong> proxy supervision, catalog, graph editor, chat and offline docs; separate Tauri code exists.</li><li><strong>Control plane:</strong> local hardware profiles and configuration endpoints, service controls and diagnostics.</li><li><strong>Packaging:</strong> native-window and installer validation remains a target-platform gate.</li></ul></div>
+          <div class="inventory-card"><h3>04 · Evidence &amp; security</h3><ul><li><strong>Tests:</strong> unit, integration, E2E and security suites include fixtures and mocks; coverage depends on what was actually run.</li><li><strong>Benchmarks:</strong> opt-in local HTTP and native CPU measurements; model identity, workload and correctness require review.</li><li><strong>Controls:</strong> schema validation, operator policies, limits, secret redaction and loopback defaults in applicable paths.</li><li><strong>Limits:</strong> authorization boundaries and side-effect handling are not a substitute for a complete multi-tenant security model.</li></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap" class="section alt">
+      <div class="wrap"><div class="section-head"><p class="eyebrow">ROADMAP · CODE, GATES &amp; RESEARCH</p><h2>Where the project is headed</h2>
+        <p>The source and roadmap overlap: some foundations already exist, while the full end-to-end goals below remain validation gates or future work. No dates or completed milestones are implied.</p></div>
+        <div class="roadmap-list">
+          <article><span>N1 / MEASUREMENT</span><div><h3>Reproducible model evidence</h3><p>Build on existing benchmark tools with real-checkpoint quality, model identity, latency, throughput and resource measurements against appropriate baselines.</p></div><b>Validation gate</b></article>
+          <article><span>N2 / INGESTION</span><div><h3>Ollama, GGUF &amp; SafeTensors conversion</h3><p>Readers, compiler and container code are present. Prove representative real model conversion, serving and fidelity across supported formats and architectures.</p></div><b>Code + validation</b></article>
+          <article><span>N3 / EXECUTION</span><div><h3>Efficient runtime and kernels</h3><p>Expand and validate model execution, expert routing and memory management; compare like-for-like performance on actual hardware.</p></div><b>Code + research</b></article>
+          <article><span>N4 / CLUSTER</span><div><h3>Multi-host model execution</h3><p>Scheduling and coordinator APIs exist; real multi-node transport, model execution and end-to-end target-host evidence remain separate goals.</p></div><b>Prototype + gate</b></article>
+          <article><span>N5 / LEARNING</span><div><h3>Learned structural changes</h3><p>Explore model-specific distillation and conversion under explicit quality budgets. A file transformation alone does not create a faithful MoE or SSM.</p></div><b>Research</b></article>
+          <article><span>N6 / PRODUCT</span><div><h3>Complete user workflows</h3><p>Validate real model/tool and vision workflows, packaging, installers and target-platform behavior. Existing desktop surfaces and tool paths are a foundation, not the exit gate.</p></div><b>Integration gate</b></article>
+          <article><span>N9 / M9</span><div><h3>Adaptive performance tuning</h3><p>Planned opt-in profiling and repeated candidate trials to recommend settings within user-selected quality, latency and resource limits—or report infeasibility.</p></div><b>Planned</b></article>
+          <article><span>N10 / M10</span><div><h3>Feasibility research loop</h3><p>Maintain dated experiments and reassess large-model, low-resource goals as methods and hardware change.</p></div><b>Ongoing goal</b></article>
+        </div>
+        <p class="section-note">The numbering follows the source roadmap; N7 and N8 are not presented as defined phases in that document. More detailed designs, including Nexus Evidence, model-native reasoning, background learning and safeguards, are proposals unless supported by the specific implementation.</p>
+        <div class="section-links"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NXLLM-ROADMAP.md">Full roadmap ↗</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/ROADMAP_STATUS.md">Status and priorities ↗</a></div>
+      </div>
+    </section>
+
     <section id="desktop" class="section">
       <div class="wrap"><div class="section-head"><p class="eyebrow">DESKTOP</p><h2>Your local command center</h2>
         <p>Studio, Electron and Tauri are distinct surfaces in the repository. Their controls and packaging status are not interchangeable.</p></div>
-        <div class="grid two"><div class="card accent-teal"><h3>NexusEngineLLM Studio</h3><p>The loopback Studio includes chat and context inspection, model inventory and conversion controls, MCP/state views, hardware and benchmark tools, a wiki, API documentation and settings.</p><p>It also exposes experimental model-planning controls. Displayed estimates and receipts should not be read as proof of real 5T inference or verified model quality.</p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-app.md">Studio architecture &amp; limitations →</a></div>
+        <div class="grid two"><div class="card accent-teal"><h3>NexusEngineLLM Studio</h3><p>The loopback Studio includes chat and context inspection, model inventory and conversion controls, MCP/state views, hardware and benchmark tools, a wiki, API documentation and settings.</p><p>It also provides a Fourth Mode &amp; 5T Swarm view with slicing, growth, sweep and safeguard controls. Its estimates and receipts should not be read as proof of real 5T inference or verified model quality.</p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-app.md">Studio architecture &amp; limitations →</a></div>
           <div class="card accent-violet"><h3>Electron &amp; Tauri</h3><p>The Electron Command Center offers a proxy supervisor, model catalog, graph editor, chat, settings and offline reference material. Separate Tauri implementations are also present.</p><p>Headless tests and browser previews are not packaged desktop releases. Native-window, installer and target-hardware validation remain important gates.</p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/desktop">Explore desktop source →</a></div></div>
       </div>
     </section>
@@ -244,7 +311,7 @@ python research/weight-compiler/compile_weights.py \
           <figure class="shot"><a href="screenshots/studio_02_models_converter.png"><img src="screenshots/studio_02_models_converter.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio · Models &amp; Converter"></a><figcaption><strong>Studio · Models &amp; Converter</strong><span>Model inventory and conversion controls.</span></figcaption></figure>
           <figure class="shot"><a href="screenshots/studio_03_mcp_airlock.png"><img src="screenshots/studio_03_mcp_airlock.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio · MCP &amp; Data Airlock"></a><figcaption><strong>Studio · MCP &amp; Data Airlock</strong><span>Tool, artifact and task-state views.</span></figcaption></figure>
           <figure class="shot"><a href="screenshots/studio_04_benchmarks.png"><img src="screenshots/studio_04_benchmarks.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio · Hardware &amp; Benchmarks"></a><figcaption><strong>Studio · Hardware &amp; Benchmarks</strong><span>Hardware profile and configuration estimates.</span></figcaption></figure>
-          <figure class="shot"><a href="screenshots/studio_05a_fourth_mode_swarm.png"><img src="screenshots/studio_05a_fourth_mode_swarm.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio · Model planning"></a><figcaption><strong>Studio · Model planning</strong><span>Experimental slice/swarm planning UI; values are not a real-model inference benchmark.</span></figcaption></figure>
+          <figure class="shot"><a href="screenshots/studio_05a_fourth_mode_swarm.png"><img src="screenshots/studio_05a_fourth_mode_swarm.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio fourth-mode interface showing model capacity, slice settings and sweep coverage"></a><figcaption><strong>Studio · Fourth mode &amp; swarm</strong><span>Slice, growth and sweep controls; displayed values are not a real-model inference benchmark.</span></figcaption></figure>
           <figure class="shot"><a href="screenshots/studio_05b_safeguards.png"><img src="screenshots/studio_05b_safeguards.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio · Safeguards"></a><figcaption><strong>Studio · Safeguards</strong><span>Configuration and policy controls.</span></figcaption></figure>
           <figure class="shot"><a href="screenshots/studio_05c_safeguards_eval.png"><img src="screenshots/studio_05c_safeguards_eval.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio · Safeguard evaluation"></a><figcaption><strong>Studio · Safeguard evaluation</strong><span>Policy evaluation and displayed receipt.</span></figcaption></figure>
           <figure class="shot"><a href="screenshots/studio_06_wiki_tutorials.png"><img src="screenshots/studio_06_wiki_tutorials.png" width="1440" height="900" loading="lazy" decoding="async" alt="Studio · Wiki &amp; Tutorials"></a><figcaption><strong>Studio · Wiki &amp; Tutorials</strong><span>Local documentation and tutorials.</span></figcaption></figure>
@@ -278,7 +345,7 @@ python research/weight-compiler/compile_weights.py \
     <section id="status" class="section alt">
       <div class="wrap"><div class="section-head"><p class="eyebrow">EVIDENCE &amp; ROADMAP</p><h2>Ambition, with the evidence attached</h2>
         <p>Site content reviewed against repository snapshot <code>5338175</code>. Check the linked project records for later changes and the precise scope of any reported run.</p></div>
-        <div class="grid two"><div class="card"><h3>What exists in source</h3><ul class="checks"><li>Proxy, state store, MCP Gateway and CLI paths</li><li>Model tooling, experimental runtime APIs and desktop interfaces</li><li>Fixture, security and E2E suites; repository records report prior Linux runs</li><li>Opt-in local HTTP and native CPU measurement tools</li></ul><p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/ROADMAP_STATUS.md">Repository status →</a></div>
+        <div class="grid two"><div class="card"><h3>What exists in source</h3><ul class="checks"><li>Proxy, state store, MCP Gateway and CLI paths</li><li>Model tooling, native runtime, fourth-mode components and desktop interfaces</li><li>Fixture, security and E2E suites; repository records report prior Linux runs</li><li>Opt-in local HTTP and native CPU measurement tools</li></ul><p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p><a class="link" href="#inventory">Explore the public inventory →</a></div>
         <div class="card"><h3>What still needs proof</h3><ul class="checks"><li>Real-model quality and matching model/workload identity</li><li>Production GPU inference and independently measured speedups</li><li>Practical chunked execution and compatible model composition</li><li>Target-hardware, installer and multi-host validation</li><li>Authenticated tenant isolation and durable side-effect handling</li></ul><p>Actual feasibility depends on architecture, memory, storage, software and workload; no arbitrary model-size or tokens-per-second claim follows from planning screens.</p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NXLLM-ROADMAP.md">Read the roadmap →</a></div></div>
         <div class="callout"><div><h3>Inspect the evidence</h3><p>See the validation runbook and the recorded model/GPU review; captured tests are not a current performance guarantee.</p></div><div class="card-actions"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/RELEASE-VALIDATION.md">Release validation →</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261121-050658-validation-followup.md">Model review →</a></div></div>
       </div>
