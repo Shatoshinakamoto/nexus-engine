@@ -18,6 +18,7 @@
  *  - Downloads: only blob: URLs the app page created (settings export), always through the native save dialog.
  *  - IPC: one channel, sender checked to be the top frame of this window on app://nexus/ (./ipc, CWE-346).
  *  - Single instance (`requestSingleInstanceLock`), so two copies never write the same audit chain.
+ *  - umask 077 on Linux and macOS, so every file the app or a service creates is owner-only (CWE-276).
  *  - Children are stopped on quit (SIGTERM, then SIGKILL after 5 s) and recorded for the orphan check.
  *  - Fuses (RunAsNode off, NODE_OPTIONS off, inspect flags off, asar integrity on) are set at package time (PR 5).
  * Dependencies: electron 45.4.1; the modules in this folder; claude-ui shared code bundled by esbuild.
@@ -61,6 +62,11 @@ function logLine(where: string, error: unknown): void {
 }
 
 /* ------------------------------------------------------------------ before ready */
+
+// SECURITY: everything the app, Chromium and the services create is owner-only by default (umask 077), on top of
+// the owner-only data folder: service databases, caches and logs are never readable by other local users, even
+// if a file lands outside the data folder (CWE-276, CWE-732, NIST AC-3). Child processes inherit the mask.
+if (process.platform !== "win32") process.umask(0o077);
 
 // Data folder: <appData>/<bundle id>, or an absolute --nexus-data-dir for portable use and tests.
 const dataSwitch = app.commandLine.getSwitchValue("nexus-data-dir");
