@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "69f05eb515bfb385a6c85d4b928f0dc71a2314fc7dc60932846ec6102c3a5459",
+   "size": 2040
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "f72fa57ee141e4c76f8fa7ac281fd889022b0b984f37698b657e5b7b89908ba7",
+   "size": 757
+  },
+  "environment.md": {
+   "sha256": "f3d3524d1bbd3930d5f7efa62ec8a8817dd81ef0a440f3f5394c0761c8545461",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "e2605015008895f722bda888970131802753d794c3a188ab22fcc68f019824b2",
+   "size": 1506
+  },
+  "results/summary.txt": {
+   "sha256": "58ef0a514e6f8dd3c60028b879f8c742ff29190b2e1fa8d15a01c10ce833437d",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "71880151b7356b7bd60592c92ec68e717d6698508009f1d55086cc21d154b032",
+  "run_id": "2026-11-23_205902Z_claude-electron_ec6d3e1"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "ec6d3e1fd6d4817c80d48acfa82da27dd1f0531a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:59:03Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_205903Z_security-scan_ec6d3e1",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters at the hardening commit, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7dd439ac17c23ba78c8c0383699ffe199b4191bd4ebd4679ec129984a81c0f5",
+   "size": 1999
+  },
+  "command.txt": {
+   "sha256": "9118fafef1abdf7c3aef4d114fee7eafd765ab1d1c6bc1fc3d26fb8e69144947",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "c57da9a04ebfa065bb2689c38fe53fa8f9bb6635c3bb3d9741b606f58caa7015",
+   "size": 287
+  },
+  "logs/output.log": {
+   "sha256": "c83a3cd5f2fd4acc4d37469bcb838cae4263e8fe77afc0c8ca24f3dc5b7dc251",
+   "size": 853
+  },
+  "results/manifest.json": {
+   "sha256": "33e0c9df484c2bb4b5db389a37573537b3d4e61f10d22665ceb3cbbb7c70e5c5",
+   "size": 2700
+  },
+  "results/summary.txt": {
+   "sha256": "ff812945c728d06d5a5046dcbdf2a7755d25c84a655ba2015db367d7f593a856",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4fb0a9472421d9d8e7d8c4eabc59d4991675eacdb7e2fa25eb55d0a659a5328d",
+  "run_id": "2026-11-23_205900Z_claude-electron_ec6d3e1"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "ec6d3e1fd6d4817c80d48acfa82da27dd1f0531a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:59:02Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_205902Z_claude-electron_ec6d3e1",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron shell build at the hardening commit (same bytes as the build the smoke test ran)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
