@@ -116,3 +116,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_205903Z_security-scan_ec6d3e1-2,2026-11-23T20:59:03Z,security-scan,ec6d3e1,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits, with the two gateway commits"
 2026-11-23_205908Z_security-scan_ec6d3e1,2026-11-23T20:59:08Z,security-scan,ec6d3e1,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, in the branch's commits"
 2026-11-23_205920Z_history-test_ec6d3e1,2026-11-23T20:59:20Z,history-test,ec6d3e1,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check before the push
+2026-11-23_210306Z_security-scan_c03ea9b,2026-11-23T21:03:06Z,security-scan,c03ea9b,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters at the records commit, with controls"
+2026-11-23_210307Z_security-scan_c03ea9b,2026-11-23T21:03:07Z,security-scan,c03ea9b,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits, with the three gateway commits"
+2026-11-23_210311Z_security-scan_c03ea9b,2026-11-23T21:03:11Z,security-scan,c03ea9b,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, in the branch's commits"
+2026-11-23_210321Z_history-test_c03ea9b,2026-11-23T21:03:21Z,history-test,c03ea9b,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check before the push
