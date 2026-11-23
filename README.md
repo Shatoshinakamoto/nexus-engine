@@ -17,7 +17,7 @@ NEXUS Engine is a dual-track system for tool-using LLMs:
 
 Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 
-**Status:** `v0.1.0` pre-release candidate — **M1–M7 DONE** (`228` Cargo workspace tests + `4` WGPU hardware ignored, `234/234` E2E across Tiers 1–4, `97/97` Tier 5 adversarial checks, `11/11` live Rust↔Gateway integration, `144` Node workspace tests, `83` Electron tests, `16,860/16,860` Fourth Mode capabilities); **M8 core UI, Multi-Runtime MCP Registry (`20` toolkits) & Custom Quorums (`8` presets) + headless tests DONE** (native Tauri WebKitGTK packaging, Docker daemon smoke, `cargo-audit`, community quorum signing/reputation, and `N9/M9` hardware benchmarks remain environment-gated/future steps).
+**Status:** `v0.1.0` pre-release candidate — **M1–M7 DONE** (`228` Cargo workspace tests + `4` WGPU hardware ignored, `234/234` E2E across Tiers 1–4, `97/97` Tier 5 adversarial checks, `11/11` live Rust↔Gateway integration, `144` Node workspace tests, `84` Electron tests, `16,860/16,860` Fourth Mode capabilities); **M8 core UI (`Simple`/`Advanced` modes + Drag-and-Drop layout customizer), Multi-Runtime MCP Registry (`20` toolkits) & Custom Quorums (`8` presets) + headless tests DONE** (native Tauri WebKitGTK packaging, Docker daemon smoke, `cargo-audit`, community quorum signing/reputation, and `N9/M9` hardware benchmarks remain environment-gated/future steps).
 
 ---
 
@@ -207,7 +207,7 @@ its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
 | M5 | 234-test E2E suite (`234/234`) + Tier 5 adversarial (`97/97`) + validation | ✅ DONE (Docker/cargo-audit open at release tag) |
 | M6 | Native compiler (`nexus-ollama`), `.nexus`/`.nxm`, `nexus-runtime`, Fourth Mode, Safeguards & Custom Quorums (`16,860/16,860`) | ✅ DONE (Code & Fixture Verified) |
 | M7 | Live middleware parity, vision Airlock, SQLite efficiency & MCP bridge (`11/11`) | ✅ DONE |
-| M8 | Desktop Studio (`33/33` + `2/2` Tauri), Electron (`83/83`), Rust backend (`12/12`), public `registry/` (`20` toolkits, `8` quorums), benchmarks & docs | 🔄 IN PROGRESS (Core UI & headless tests DONE; native WebKitGTK/Vite packaging open) |
+| M8 | Desktop Studio (`33/33` + `2/2` Tauri), Electron (`84/84`), Rust backend (`12/12`), public `registry/` (`20` toolkits, `8` quorums), benchmarks & docs | 🔄 IN PROGRESS (Core UI w/ `Simple`/`Advanced` modes + Drag-and-Drop layout & headless tests DONE; native WebKitGTK/Vite packaging open) |
 | M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |
 | M10 | Persistent large-model feasibility research loop | ⏳ PLANNED (N10) |
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ui-mode="simple">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,6 +21,20 @@
       </div>
     </div>
 
+    <div class="bar-controls">
+      <div class="segmented-control" role="group" aria-label="Interface Complexity Mode">
+        <button id="uiModeSimpleBtn" class="seg-btn active" type="button">Simple</button>
+        <button id="uiModeAdvBtn" class="seg-btn" type="button">Advanced</button>
+      </div>
+      <select id="layoutPresetSelect" class="pill-select" aria-label="Layout Preset">
+        <option value="balanced" selected>Layout: Balanced</option>
+        <option value="focus">Layout: Focus Chat</option>
+        <option value="builders">Layout: Builders &amp; Quorums</option>
+        <option value="ops">Layout: Ops Monitor</option>
+      </select>
+      <button id="layoutCustomizeBtn" class="btn small pill-btn" type="button">⋮⋮ Customize Layout</button>
+    </div>
+
     <div class="status">
       <span id="stateDot" class="dot" data-state="stopped" aria-hidden="true"></span>
       <span id="stateLabel" role="status" aria-live="polite">stopped</span>
@@ -30,26 +44,48 @@
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
-    <button id="tabOverview" class="tab active" type="button" role="tab" aria-selected="true">Overview</button>
-    <button id="tabModels" class="tab" type="button" role="tab" aria-selected="false">Models</button>
-    <button id="tabGraph" class="tab" type="button" role="tab" aria-selected="false">Swarm graph</button>
-    <button id="tabChat" class="tab" type="button" role="tab" aria-selected="false">Chat</button>
-    <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="false">Settings</button>
-    <button id="tabDocs" class="tab" type="button" role="tab" aria-selected="false">Wiki &amp; API Docs</button>
-    <button id="tabToolkits" class="tab" type="button" role="tab" aria-selected="false">Toolkits &amp; Quorums</button>
+    <button id="tabOverview" class="tab active" type="button" role="tab" aria-selected="true"><span class="lbl-simple">Home</span><span class="lbl-advanced">Overview</span></button>
+    <button id="tabModels" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">AI Models</span><span class="lbl-advanced">Models</span></button>
+    <button id="tabGraph" class="tab advanced-only" type="button" role="tab" aria-selected="false">Swarm graph</button>
+    <button id="tabChat" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Ask AI</span><span class="lbl-advanced">Chat</span></button>
+    <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Preferences</span><span class="lbl-advanced">Settings</span></button>
+    <button id="tabDocs" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Learn</span><span class="lbl-advanced">Wiki &amp; API Docs</span></button>
+    <button id="tabToolkits" class="tab" type="button" role="tab" aria-selected="false"><span class="lbl-simple">Apps &amp; AI Councils</span><span class="lbl-advanced">Toolkits &amp; Quorums</span></button>
   </nav>
 
   <main>
+    <div id="layoutCustomizerBar" class="layout-customizer-bar" hidden aria-label="Drag and Drop Layout Customizer">
+      <div class="layout-customizer-row">
+        <span><strong>Customize Workspace Layout</strong> <span class="meta">· Drag card handles (<code>⋮⋮</code>) or top navigation tabs, toggle Half/Full width, or Hide/Restore cards.</span></span>
+        <div class="row">
+          <button id="layoutResetBtn" class="btn small" type="button">Reset Layout</button>
+          <button id="layoutDoneBtn" class="btn small primary" type="button">Done</button>
+        </div>
+      </div>
+      <div id="layoutHiddenTray" class="layout-hidden-tray"></div>
+    </div>
+
     <!-- ---------------------------------------------------------------- -->
     <section id="viewOverview" class="view active">
       <div class="grid">
-        <section class="card">
-          <h2>Health</h2>
+        <section class="card" data-layout-card="overview-health">
+          <h2><span class="lbl-simple">Engine Status</span><span class="lbl-advanced">Health</span></h2>
           <button id="healthBtn" class="btn small" type="button">Probe /health</button>
           <pre id="healthOut" class="out">—</pre>
         </section>
 
-        <section class="card">
+        <section class="card simple-only" data-layout-card="overview-quickstart">
+          <h2>Quick Start</h2>
+          <p class="meta">Run local AI privately on your device, install verified MCP apps &amp; AI councils, or drag and drop cards to personalize this workspace.</p>
+          <div class="row">
+            <button id="quickGoChatBtn" class="btn primary small" type="button">Ask AI</button>
+            <button id="quickGoModelsBtn" class="btn small" type="button">AI Models</button>
+            <button id="quickGoToolkitsBtn" class="btn small" type="button">Apps &amp; AI Councils</button>
+            <button id="quickGoAdvBtn" class="btn small" type="button">Switch to Advanced →</button>
+          </div>
+        </section>
+
+        <section class="card advanced-only" data-layout-card="overview-state">
           <h2>State summary &amp; inspection</h2>
           <div class="row">
             <button id="stateBtn" class="btn small" type="button">Summary</button>
@@ -65,7 +101,7 @@
           <pre id="stateOut" class="out">—</pre>
         </section>
 
-        <section class="card wide">
+        <section class="card wide advanced-only" data-layout-card="overview-logs">
           <h2>Proxy logs</h2>
           <div class="row">
             <button id="logsBtn" class="btn small" type="button">Refresh</button>
@@ -112,7 +148,7 @@
           <p id="sourceNote" class="meta"></p>
           <ul id="sourceResults" class="list"></ul>
 
-          <div class="row">
+          <div class="row advanced-only">
             <label for="pullRef" class="meta">Pull reference</label>
             <input id="pullRef" type="text" class="grow" placeholder="llama3.2:3b or Qwen/Qwen2.5-7B-Instruct-GGUF" />
             <label for="pullTarget" class="meta">Target</label>
@@ -122,13 +158,13 @@
             </select>
             <button id="pullPlanBtn" class="btn small" type="button">Plan</button>
           </div>
-          <pre id="pullPlanOut" class="out">—</pre>
+          <pre id="pullPlanOut" class="out advanced-only">—</pre>
         </section>
       </div>
     </section>
 
     <!-- ---------------------------------------------------------------- -->
-    <section id="viewGraph" class="view" hidden>
+    <section id="viewGraph" class="view advanced-only" hidden>
       <div class="grid">
         <section class="card wide">
           <h2>Swarm topology</h2>
@@ -173,16 +209,16 @@
     <section id="viewChat" class="view" hidden>
       <div class="grid">
         <section class="card wide">
-          <h2>Chat</h2>
+          <h2><span class="lbl-simple">Ask AI</span><span class="lbl-advanced">Chat</span></h2>
           <div id="quickAutoBar" class="quick-auto-bar">
-            <label for="quickAutoMode" class="meta">Mode</label>
-            <select id="quickAutoMode">
+            <label for="quickAutoMode" class="meta advanced-only">Mode</label>
+            <select id="quickAutoMode" class="advanced-only">
               <option value="standard_proxy">1: Standard Proxy</option>
               <option value="native_nexus" selected>2: Native .nexus</option>
               <option value="mamba_hybrid">3: Mamba / SSM</option>
               <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
             </select>
-            <label for="quickAutoTier" class="meta">Tier</label>
+            <label for="quickAutoTier" class="meta"><span class="lbl-simple">Performance</span><span class="lbl-advanced">Tier</span></label>
             <select id="quickAutoTier">
               <option value="low">Low</option>
               <option value="medium" selected>Medium</option>
@@ -197,15 +233,15 @@
           <div class="row">
             <label for="chatModel" class="meta">model</label>
             <input id="chatModel" type="text" value="llama3.2" />
-            <button id="chatBtn" class="btn primary small" type="button">POST /api/chat</button>
-            <button id="generateBtn" class="btn small" type="button">POST /api/generate</button>
+            <button id="chatBtn" class="btn primary small" type="button"><span class="lbl-simple">Send Message</span><span class="lbl-advanced">POST /api/chat</span></button>
+            <button id="generateBtn" class="btn small advanced-only" type="button">POST /api/generate</button>
             <button id="chatClearBtn" class="btn small" type="button">Clear thread</button>
             <span id="chatMeta" class="meta"></span>
           </div>
           <pre id="chatOut" class="out">—</pre>
         </section>
 
-        <section class="card">
+        <section class="card advanced-only">
           <h2>Execute tool</h2>
           <label for="toolName" class="sr">Tool name</label>
           <input id="toolName" type="text" value="capability.find" />
@@ -215,7 +251,7 @@
           <pre id="toolOut" class="out">—</pre>
         </section>
 
-        <section class="card">
+        <section class="card advanced-only">
           <h2>Airlock ingest</h2>
           <label for="ingestTool" class="sr">Tool name</label>
           <input id="ingestTool" type="text" value="fs.read" />
@@ -231,7 +267,14 @@
     <section id="viewSettings" class="view" hidden>
       <div class="grid">
         <section class="card">
-          <h2>Application</h2>
+          <h2><span class="lbl-simple">Preferences</span><span class="lbl-advanced">Application</span></h2>
+          <label class="field" for="uiModeSelect">
+            <span>Display Mode</span>
+            <select id="uiModeSelect">
+              <option value="simple" selected>Simple (Consumer Friendly)</option>
+              <option value="advanced">Advanced (Full Developer Controls)</option>
+            </select>
+          </label>
           <label class="field row">
             <input id="autoStartToggle" type="checkbox" />
             <span>Start the proxy when the app opens</span>
@@ -244,7 +287,7 @@
             <span>Health refresh interval <b id="refreshValue" class="mono">5s</b></span>
             <input id="refreshRange" type="range" min="1" max="60" step="1" value="5" />
           </label>
-          <label class="field" for="logLinesRange">
+          <label class="field advanced-only" for="logLinesRange">
             <span>Log lines kept <b id="logLinesValue" class="mono">400</b></span>
             <input id="logLinesRange" type="range" min="50" max="2000" step="50" value="400" />
           </label>
@@ -261,27 +304,31 @@
           <div class="row">
             <button id="saveSettingsBtn" class="btn primary small" type="button">Save preferences</button>
             <button id="resetSettingsBtn" class="btn small" type="button">Reset</button>
+            <button id="settingsCustomizeLayoutBtn" class="btn small" type="button">Customize Layout</button>
             <span id="settingsSavedNote" class="meta" role="status" aria-live="polite"></span>
           </div>
         </section>
 
-        <section class="card">
+        <section class="card advanced-only">
           <h2>Effective configuration</h2>
           <pre id="envOut" class="out">—</pre>
           <p class="meta">These come from the environment of the supervised proxy; restart the app to change them.</p>
         </section>
 
         <section class="card wide">
-          <h2>Universal 4-Mode &times; Low–Ultra Auto-Configurator &amp; Live Proxy Tuning</h2>
+          <h2>
+            <span class="lbl-simple">1-Click Performance Auto-Configurator (Low – Ultra)</span>
+            <span class="lbl-advanced">Universal 4-Mode &times; Low–Ultra Auto-Configurator &amp; Live Proxy Tuning</span>
+          </h2>
           <div class="row">
-            <label for="autoModeSelect" class="meta">Model Mode</label>
-            <select id="autoModeSelect">
+            <label for="autoModeSelect" class="meta advanced-only">Model Mode</label>
+            <select id="autoModeSelect" class="advanced-only">
               <option value="standard_proxy">1: Standard Proxy</option>
               <option value="native_nexus" selected>2: Native .nexus</option>
               <option value="mamba_hybrid">3: Mamba / SSM</option>
               <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
             </select>
-            <label for="autoTierSelect" class="meta">Tier</label>
+            <label for="autoTierSelect" class="meta"><span class="lbl-simple">Quality Tier</span><span class="lbl-advanced">Tier</span></label>
             <select id="autoTierSelect">
               <option value="low">Low</option>
               <option value="medium" selected>Medium</option>
@@ -295,15 +342,15 @@
               <option value="hdd">HDD (Rotational)</option>
               <option value="ramdisk">Ramdisk / tmpfs</option>
             </select>
-            <label for="autoCpuCores" class="meta">CPU Cores</label>
-            <input id="autoCpuCores" class="num-xs" type="number" min="1" max="512" value="8" />
+            <label for="autoCpuCores" class="meta advanced-only">CPU Cores</label>
+            <input id="autoCpuCores" class="num-xs advanced-only" type="number" min="1" max="512" value="8" />
             <label class="field row">
               <input id="autoGpuCheckbox" type="checkbox" />
               <span>GPU / WGPU</span>
             </label>
             <button id="autoApplyBtn" class="btn primary small" type="button">Auto-Configure &amp; Apply</button>
           </div>
-          <div class="row">
+          <div class="row advanced-only">
             <label for="cfgTokenBudget" class="meta">Token Budget</label>
             <input id="cfgTokenBudget" class="num-sm" type="number" min="64" max="32768" value="2048" />
             <label for="cfgAirlockThreshold" class="meta">Airlock Threshold</label>
@@ -330,7 +377,7 @@
           <pre id="autoConfigOut" class="out">—</pre>
         </section>
 
-        <section class="card wide">
+        <section class="card wide advanced-only">
           <h2>Fourth Mode <em>M</em> &times; #B Memory &amp; Fit Calculator</h2>
           <div class="row">
             <label for="fitModelB" class="meta">Model #B</label>
@@ -361,7 +408,7 @@
     <section id="viewDocs" class="view" hidden>
       <div class="grid">
         <section class="card wide">
-          <h2>Built-in Knowledge Wiki &amp; Dual-Mode Explanations</h2>
+          <h2><span class="lbl-simple">Learning Center &amp; Guides</span><span class="lbl-advanced">Built-in Knowledge Wiki &amp; Dual-Mode Explanations</span></h2>
           <div class="row">
             <label for="docsTopicSelect" class="meta">Topic</label>
             <select id="docsTopicSelect" class="grow"></select>
@@ -377,7 +424,7 @@
           <pre id="docsTutorialDetail" class="out">Select a tutorial step-by-step guide above.</pre>
         </section>
 
-        <section class="card">
+        <section class="card advanced-only">
           <h2>Developer API Quick Reference (/v1/nexus/* &amp; /nexus/*)</h2>
           <div class="row">
             <label for="docsApiFilter" class="meta">API family</label>

@@ -351,7 +351,7 @@ export interface BenchmarkRunResponse {
   error: string | null;
 }
 
-/** Allowed UI color themes for Desktop Studio (`CWE-20`). */
+  /** Allowed UI color themes for Desktop Studio (`CWE-20`). */
 export type StudioTheme = 'dark' | 'midnight' | 'emerald' | 'nord' | 'contrast' | 'light';
 
 /** Allowed UI accent palette tokens (`CWE-20`). */
@@ -359,6 +359,9 @@ export type AccentColor = 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose';
 
 /** Allowed UI density/scale zoom percentages (`CWE-20`). */
 export type UiScale = 90 | 100 | 110;
+
+/** Allowed desktop experience complexity tiers (`CWE-20`). */
+export type UiDisplayMode = 'simple' | 'advanced';
 
 /** Allowed hardware configuration preset identifiers (`CWE-20`). */
 export type ProfilePresetName =
@@ -387,6 +390,8 @@ export interface DesktopSettings {
   accentColor: AccentColor;
   uiScale: UiScale;
   compactMode: boolean;
+  uiMode: UiDisplayMode;
+  layoutConfig: Record<string, unknown> | null;
   activePreset: ProfilePresetName;
   activeModelMode: ModelExecutionMode;
   activeQualityTier: QualityTier | 'custom';

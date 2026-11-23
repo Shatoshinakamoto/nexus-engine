@@ -157,6 +157,66 @@ async function sha256Hex(arrayBuffer) {
   return `len-${arrayBuffer.byteLength}`;
 }
 
+const SIMPLE_TAB_TITLES = {
+  chat: 'Ask AI',
+  models: 'AI Models',
+  mcp: 'Apps & Plugins',
+  benchmarks: 'Hardware & Speed',
+  'fourth-mode': 'AI Councils',
+  wiki: 'Learn',
+  'api-docs': 'Developer API',
+  settings: 'Preferences',
+};
+
+const ADV_TAB_TITLES = {
+  chat: '01 · Chat Studio',
+  models: '02 · Models & Converter',
+  mcp: '03 · MCP Toolkit & State',
+  benchmarks: '04 · Hardware & Benchmarks',
+  'fourth-mode': '05 · Fourth Mode & 5T Swarm',
+  wiki: '06 · Wiki & Tutorials',
+  'api-docs': '07 · Developer API Docs',
+  settings: '08 · Settings & Daemon Control',
+};
+
+state.uiMode = 'simple';
+state.uiModeManualLock = false;
+state.layoutEditMode = false;
+state.layoutConfigs = { simple: null, advanced: null };
+
+function getActiveStudioTabId() {
+  const activePanel = document.querySelector('.tab-panel.active');
+  if (activePanel?.id?.startsWith('panel-')) {
+    return activePanel.id.slice('panel-'.length);
+  }
+  const activeBtn = document.querySelector('.nav-tab.active');
+  return activeBtn?.dataset?.tab || 'chat';
+}
+
+function syncWorkspaceHeaderTitle(explicitTab) {
+  const titleEl = document.getElementById('workspace-active-title');
+  if (!titleEl) return;
+  const tabId = explicitTab || getActiveStudioTabId();
+  const map = state.uiMode === 'advanced' ? ADV_TAB_TITLES : SIMPLE_TAB_TITLES;
+  titleEl.textContent = map[tabId] || 'Ask AI';
+}
+
+function syncTopbarEngineStatus() {
+  const topDot = document.getElementById('topbar-engine-dot');
+  const topText = document.getElementById('topbar-engine-text');
+  const svcDot = document.querySelector('#svc-proxy .status-dot');
+  const latencyEl = document.getElementById('proxy-latency');
+  if (!topDot || !topText) return;
+  const isOnline = Boolean(svcDot?.classList.contains('online'));
+  topDot.className = isOnline ? 'status-dot online' : 'status-dot offline';
+  const lat = latencyEl?.textContent?.trim();
+  if (state.uiMode === 'simple') {
+    topText.textContent = isOnline ? 'AI Engine Ready' : 'Engine Offline (Demo Ready)';
+  } else {
+    topText.textContent = isOnline ? `Proxy Online (${lat && lat !== '--' ? lat : 'ready'})` : 'Proxy Offline';
+  }
+}
+
 // =============================================================================
 // Navigation & Sidebar Health
 // =============================================================================
@@ -2530,6 +2590,7 @@ function bootstrap() {
     localSharedTrunkRamMb(0.5, 1.0, 4)
   );
   initToolkitsAndQuorumDesigner();
+  initStudioUiModeAndLayout();
   void Promise.all([
     refreshHealth(),
     refreshModels(),
@@ -5003,6 +5064,15 @@ function populateSettingsForm(settings, settingsFile) {
   syncUniversalAutoRunUI(settings.activeModelMode || 'native_nexus', settings.activeQualityTier || 'medium', state.lastRecommendedProfile);
   syncSidebarPortLabels(settings);
   applyStudioThemeAndDensity(settings.theme, settings.compactMode, settings.accentColor, settings.uiScale);
+  const modeSel = document.getElementById('settings-ui-mode');
+  const nextUiMode = settings.uiMode === 'advanced' ? 'advanced' : 'simple';
+  if (modeSel) modeSel.value = nextUiMode;
+  if (!state.uiModeManualLock) {
+    if (settings.layoutConfig && typeof settings.layoutConfig === 'object') {
+      state.layoutConfigs = { ...state.layoutConfigs, ...settings.layoutConfig };
+    }
+    setUiDisplayMode(nextUiMode, false);
+  }
 }
 
 async function loadSettingsPanel() {
@@ -5050,6 +5120,8 @@ async function saveSettingsForm(event, extraOverrides = {}) {
     accentColor: document.getElementById('settings-accent')?.value || state.settings?.accentColor || 'cyan',
     uiScale: numOr(document.getElementById('settings-ui-scale')?.value, 100),
     compactMode: document.getElementById('settings-compact-mode').checked,
+    uiMode: document.getElementById('settings-ui-mode')?.value || state.uiMode || 'simple',
+    layoutConfig: state.layoutConfigs,
     activePreset: currentPreset,
     ...extraOverrides,
   };
@@ -5403,6 +5475,10 @@ function getCommandPaletteEntries() {
     { id: 'act-theme-nord', label: 'Switch Studio Theme: Nord Arctic', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('nord', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'nord' }); } },
     { id: 'act-theme-light', label: 'Switch Studio Theme: Daylight Light', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('light', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'light' }); } },
     { id: 'act-theme-dark', label: 'Switch Studio Theme: Nexus Dark', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('dark', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'dark' }); } },
+    { id: 'ui-mode-simple', label: 'Display Mode: Switch to Simple (Consumer)', kbd: 'Mode', run: () => setUiDisplayMode('simple', true) },
+    { id: 'ui-mode-advanced', label: 'Display Mode: Switch to Advanced (Developer)', kbd: 'Mode', run: () => setUiDisplayMode('advanced', true) },
+    { id: 'layout-customize', label: 'Workspace Layout: Toggle Drag & Drop Customizer', kbd: 'Layout', run: () => toggleLayoutEditMode() },
+    { id: 'layout-reset', label: 'Workspace Layout: Reset Custom Layout to Default', kbd: 'Reset', run: () => resetStudioLayoutForActiveMode() },
   ];
 }
 
@@ -5714,6 +5790,534 @@ function initDayOneControls() {
   document.getElementById('btn-state-prune')?.addEventListener('click', () => void pruneExpiredStorage());
   document.getElementById('btn-settings-diag-refresh')?.addEventListener('click', () => void captureDiagnosticsSnapshot(false));
   document.getElementById('btn-settings-diag-dl')?.addEventListener('click', () => void captureDiagnosticsSnapshot(true));
+}
+
+// =============================================================================
+// Display Mode (Simple vs Advanced) & Drag-and-Drop Customizable Layout Engine
+// =============================================================================
+
+const STUDIO_LAYOUT_STORAGE_KEY = 'nexus.studio.layout.v1';
+const STUDIO_UI_MODE_STORAGE_KEY = 'nexus.studio.uiMode';
+
+function loadAllStoredLayouts() {
+  try {
+    const raw = localStorage.getItem(STUDIO_LAYOUT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          simple: parsed.simple && typeof parsed.simple === 'object' ? parsed.simple : null,
+          advanced: parsed.advanced && typeof parsed.advanced === 'object' ? parsed.advanced : null,
+        };
+      }
+    }
+  } catch {
+    // Ignore storage read failure
+  }
+  return { simple: null, advanced: null };
+}
+
+function saveAllStoredLayouts() {
+  try {
+    localStorage.setItem(STUDIO_LAYOUT_STORAGE_KEY, JSON.stringify(state.layoutConfigs));
+  } catch {
+    // Ignore storage write failure
+  }
+}
+
+function getCardDisplayTitle(card) {
+  const simpleH = card.querySelector('.card-header h3 .lbl-simple, h3 .lbl-simple, h4 .lbl-simple');
+  const advH = card.querySelector('.card-header h3 .lbl-advanced, h3 .lbl-advanced, h4 .lbl-advanced');
+  const h = (state.uiMode === 'simple' ? simpleH : advH) || card.querySelector('.card-header h3, .card-header h4, h3, h4');
+  const text = (h?.textContent || '').replace(/\s+/g, ' ').trim();
+  return text || card.dataset.layoutId || 'Widget';
+}
+
+function renderHiddenWidgetsTray() {
+  const tray = document.getElementById('layout-hidden-tray');
+  if (!tray) return;
+  clearChildren(tray);
+  const hiddenCards = Array.from(document.querySelectorAll('[data-layout-id].layout-hidden-widget')).filter((card) => {
+    if (state.uiMode === 'simple' && (card.classList.contains('advanced-only') || card.closest('.advanced-only'))) {
+      return false;
+    }
+    return true;
+  });
+  if (hiddenCards.length === 0) {
+    tray.appendChild(el('span', 'muted small', 'All cards visible. Click "Hide" on any card toolbar to stash it here.'));
+    return;
+  }
+  tray.appendChild(el('span', 'muted small', `Hidden widgets (${hiddenCards.length}):`));
+  for (const card of hiddenCards) {
+    const btn = el('button', 'layout-restore-chip', `+ Show ${getCardDisplayTitle(card)}`);
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      card.classList.remove('layout-hidden-widget');
+      captureCurrentLayoutForMode(true);
+      renderHiddenWidgetsTray();
+    });
+    tray.appendChild(btn);
+  }
+}
+
+function syncCardWidthButtons() {
+  for (const card of document.querySelectorAll('[data-layout-id]')) {
+    const btn = card.querySelector('.dnd-btn-span');
+    if (!btn) continue;
+    const isFull = card.classList.contains('layout-span-full');
+    btn.textContent = isFull ? 'Half Width' : 'Full Width';
+  }
+}
+
+function captureCurrentLayoutForMode(persistServer = true) {
+  const mode = state.uiMode === 'advanced' ? 'advanced' : 'simple';
+  const nav = document.getElementById('sidebar-nav');
+  const tabOrder = nav
+    ? Array.from(nav.querySelectorAll('.nav-tab[data-tab]')).map((b) => b.dataset.tab)
+    : [];
+
+  const zoneOrders = {};
+  for (const zone of document.querySelectorAll('[data-layout-zone]')) {
+    const zoneId = zone.dataset.layoutZone;
+    const ids = Array.from(zone.children)
+      .filter((c) => c.hasAttribute('data-layout-id'))
+      .map((c) => c.dataset.layoutId);
+    if (ids.length > 0) zoneOrders[zoneId] = ids;
+  }
+
+  const wideCards = [];
+  const hiddenCards = [];
+  for (const card of document.querySelectorAll('[data-layout-id]')) {
+    const lid = card.dataset.layoutId;
+    if (card.classList.contains('layout-span-full')) wideCards.push(lid);
+    if (card.classList.contains('layout-hidden-widget')) hiddenCards.push(lid);
+  }
+
+  const preset = document.getElementById('layout-preset-select')?.value || 'balanced';
+  state.layoutConfigs[mode] = { preset, tabOrder, zoneOrders, wideCards, hiddenCards };
+  saveAllStoredLayouts();
+  if (persistServer) {
+    void saveSettingsForm(null, { uiMode: mode, layoutConfig: state.layoutConfigs });
+  }
+}
+
+function restoreFactoryDomPositions() {
+  const nav = document.getElementById('sidebar-nav');
+  if (nav) {
+    const tabs = Array.from(nav.querySelectorAll('.nav-tab[data-layout-tab-home-idx]'));
+    tabs.sort((a, b) => Number(a.dataset.layoutTabHomeIdx) - Number(b.dataset.layoutTabHomeIdx));
+    tabs.forEach((t) => nav.appendChild(t));
+  }
+
+  const cards = Array.from(document.querySelectorAll('[data-layout-id]'));
+  const byHomeZone = new Map();
+  for (const card of cards) {
+    card.classList.remove('layout-span-full', 'layout-hidden-widget');
+    const hz = card.dataset.layoutHomeZone;
+    if (!hz) continue;
+    if (!byHomeZone.has(hz)) byHomeZone.set(hz, []);
+    byHomeZone.get(hz).push(card);
+  }
+  for (const [hz, list] of byHomeZone.entries()) {
+    const zoneEl = document.querySelector(`[data-layout-zone="${hz}"]`);
+    if (!zoneEl) continue;
+    list.sort((a, b) => Number(a.dataset.layoutHomeIdx) - Number(b.dataset.layoutHomeIdx));
+    list.forEach((card) => zoneEl.appendChild(card));
+  }
+}
+
+function applyLayoutConfigSnapshot(cfg) {
+  restoreFactoryDomPositions();
+  if (!cfg || typeof cfg !== 'object') {
+    const sel = document.getElementById('layout-preset-select');
+    if (sel) sel.value = 'balanced';
+    syncCardWidthButtons();
+    renderHiddenWidgetsTray();
+    return;
+  }
+
+  const sel = document.getElementById('layout-preset-select');
+  if (sel && cfg.preset) sel.value = cfg.preset;
+
+  const nav = document.getElementById('sidebar-nav');
+  if (nav && Array.isArray(cfg.tabOrder)) {
+    const map = new Map();
+    for (const btn of nav.querySelectorAll('.nav-tab[data-tab]')) {
+      map.set(btn.dataset.tab, btn);
+    }
+    for (const tabId of cfg.tabOrder) {
+      const btn = map.get(tabId);
+      if (btn) {
+        nav.appendChild(btn);
+        map.delete(tabId);
+      }
+    }
+    for (const leftover of map.values()) nav.appendChild(leftover);
+  }
+
+  if (cfg.zoneOrders && typeof cfg.zoneOrders === 'object') {
+    for (const [zoneId, ids] of Object.entries(cfg.zoneOrders)) {
+      const zoneEl = document.querySelector(`[data-layout-zone="${zoneId}"]`);
+      if (!zoneEl || !Array.isArray(ids)) continue;
+      for (const id of ids) {
+        const card = document.querySelector(`[data-layout-id="${id}"]`);
+        if (card) zoneEl.appendChild(card);
+      }
+    }
+  }
+
+  if (Array.isArray(cfg.wideCards)) {
+    for (const id of cfg.wideCards) {
+      document.querySelector(`[data-layout-id="${id}"]`)?.classList.add('layout-span-full');
+    }
+  }
+  if (Array.isArray(cfg.hiddenCards)) {
+    for (const id of cfg.hiddenCards) {
+      document.querySelector(`[data-layout-id="${id}"]`)?.classList.add('layout-hidden-widget');
+    }
+  }
+  syncCardWidthButtons();
+  renderHiddenWidgetsTray();
+}
+
+function applyLayoutPreset(presetName, persist = true) {
+  restoreFactoryDomPositions();
+  const nav = document.getElementById('sidebar-nav');
+  const reorderTabs = (order) => {
+    if (!nav) return;
+    for (const id of order) {
+      const btn = nav.querySelector(`.nav-tab[data-tab="${id}"]`);
+      if (btn) nav.appendChild(btn);
+    }
+  };
+
+  if (presetName === 'focus') {
+    reorderTabs(['chat', 'models', 'fourth-mode', 'mcp', 'wiki', 'benchmarks', 'api-docs', 'settings']);
+    document.querySelector('#panel-chat .card')?.classList.add('layout-span-full');
+    document.getElementById('fm-quorum-studio-card')?.classList.add('layout-span-full');
+    document.querySelector('#panel-chat .card-header')?.closest('.card')?.classList.add('layout-span-full');
+    const xray = document.getElementById('chat-xray-drawer');
+    if (xray && !xray.classList.contains('hidden')) xray.classList.add('hidden');
+  } else if (presetName === 'builders') {
+    reorderTabs(['mcp', 'fourth-mode', 'chat', 'models', 'api-docs', 'wiki', 'benchmarks', 'settings']);
+    document.getElementById('mcp-public-registry-card')?.classList.add('layout-span-full');
+    document.getElementById('mcp-custom-builder-card')?.classList.add('layout-span-full');
+    document.getElementById('fm-quorum-studio-card')?.classList.add('layout-span-full');
+  } else if (presetName === 'ops') {
+    reorderTabs(['benchmarks', 'settings', 'mcp', 'chat', 'models', 'fourth-mode', 'api-docs', 'wiki']);
+    document.getElementById('hw-auto-matrix-card')?.classList.add('layout-span-full');
+    document.getElementById('device-tuner-card')?.classList.add('layout-span-full');
+    document.getElementById('dev-control-plane-card')?.classList.add('layout-span-full');
+  }
+
+  const sel = document.getElementById('layout-preset-select');
+  if (sel) sel.value = presetName;
+  syncCardWidthButtons();
+  renderHiddenWidgetsTray();
+  captureCurrentLayoutForMode(persist);
+  showToast(`Applied "${presetName}" layout preset`, 'ok');
+}
+
+function resetStudioLayoutForActiveMode() {
+  const mode = state.uiMode === 'advanced' ? 'advanced' : 'simple';
+  state.layoutConfigs[mode] = null;
+  saveAllStoredLayouts();
+  applyLayoutConfigSnapshot(null);
+  void saveSettingsForm(null, { uiMode: mode, layoutConfig: state.layoutConfigs });
+  showToast(`Reset ${mode} mode layout to default`, 'ok');
+}
+
+function toggleLayoutEditMode(forceState) {
+  const next = typeof forceState === 'boolean' ? forceState : !state.layoutEditMode;
+  state.layoutEditMode = next;
+  document.documentElement.setAttribute('data-layout-edit', next ? 'true' : 'false');
+  const bar = document.getElementById('layout-customizer-bar');
+  const btn = document.getElementById('btn-layout-customize');
+  if (bar) bar.classList.toggle('hidden', !next);
+  if (btn) btn.classList.toggle('active', next);
+
+  for (const card of document.querySelectorAll('[data-layout-id]')) {
+    card.draggable = next;
+  }
+  for (const navTab of document.querySelectorAll('.nav-tab[data-tab]')) {
+    navTab.draggable = next;
+  }
+  if (next) renderHiddenWidgetsTray();
+}
+
+function setUiDisplayMode(mode, persist = true) {
+  const safeMode = mode === 'advanced' ? 'advanced' : 'simple';
+  state.uiMode = safeMode;
+  document.documentElement.setAttribute('data-ui-mode', safeMode);
+
+  const simpleBtn = document.getElementById('btn-ui-mode-simple');
+  const advBtn = document.getElementById('btn-ui-mode-advanced');
+  simpleBtn?.classList.toggle('active', safeMode === 'simple');
+  advBtn?.classList.toggle('active', safeMode === 'advanced');
+
+  const settingsSel = document.getElementById('settings-ui-mode');
+  if (settingsSel) settingsSel.value = safeMode;
+
+  try {
+    localStorage.setItem(STUDIO_UI_MODE_STORAGE_KEY, safeMode);
+  } catch {
+    // Ignore storage write error
+  }
+
+  const activeTab = getActiveStudioTabId();
+  if (safeMode === 'simple' && (activeTab === 'benchmarks' || activeTab === 'api-docs')) {
+    activateStudioTab('chat');
+  }
+
+  syncWorkspaceHeaderTitle();
+  syncTopbarEngineStatus();
+  applyLayoutConfigSnapshot(state.layoutConfigs[safeMode]);
+
+  if (persist) {
+    state.uiModeManualLock = true;
+    void saveSettingsForm(null, { uiMode: safeMode, layoutConfig: state.layoutConfigs });
+    showToast(
+      safeMode === 'simple'
+        ? 'Switched to Simple Mode (clean consumer experience)'
+        : 'Switched to Advanced Mode (full engineering studio unlocked)',
+      'ok'
+    );
+  }
+}
+
+function initStudioUiModeAndLayout() {
+  state.layoutConfigs = loadAllStoredLayouts();
+
+  let dragCardSrc = null;
+  let dragTabSrc = null;
+  let zoneCounter = 0;
+
+  // 1. Register sidebar nav tabs for DnD reordering
+  const nav = document.getElementById('sidebar-nav');
+  if (nav) {
+    const navTabs = Array.from(nav.querySelectorAll('.nav-tab[data-tab]'));
+    navTabs.forEach((tabBtn, idx) => {
+      tabBtn.dataset.layoutTabHomeIdx = String(idx);
+      tabBtn.addEventListener('dragstart', (e) => {
+        if (!state.layoutEditMode) {
+          e.preventDefault();
+          return;
+        }
+        dragTabSrc = tabBtn;
+        dragCardSrc = null;
+        tabBtn.classList.add('dnd-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', tabBtn.dataset.tab || 'tab');
+        }
+      });
+      tabBtn.addEventListener('dragover', (e) => {
+        if (!state.layoutEditMode || !dragTabSrc || dragTabSrc === tabBtn) return;
+        e.preventDefault();
+        tabBtn.classList.add('dnd-drop-target');
+      });
+      tabBtn.addEventListener('dragleave', () => {
+        tabBtn.classList.remove('dnd-drop-target');
+      });
+      tabBtn.addEventListener('drop', (e) => {
+        if (!state.layoutEditMode || !dragTabSrc || dragTabSrc === tabBtn) return;
+        e.preventDefault();
+        tabBtn.classList.remove('dnd-drop-target');
+        const rect = tabBtn.getBoundingClientRect();
+        const after = e.clientY > rect.top + rect.height / 2;
+        nav.insertBefore(dragTabSrc, after ? tabBtn.nextSibling : tabBtn);
+        captureCurrentLayoutForMode(true);
+      });
+      tabBtn.addEventListener('dragend', () => {
+        tabBtn.classList.remove('dnd-dragging');
+        for (const t of nav.querySelectorAll('.nav-tab')) t.classList.remove('dnd-drop-target');
+        dragTabSrc = null;
+      });
+    });
+  }
+
+  // 2. Register customizable containers & cards + inject accessible DnD toolbars
+  const makeCardToolbar = (card) => {
+    if (card.querySelector(':scope > .dnd-card-toolbar')) return;
+    const bar = document.createElement('div');
+    bar.className = 'dnd-card-toolbar';
+
+    const handle = el('span', 'dnd-handle', '⋮⋮ Drag');
+    handle.title = 'Drag card to reorder';
+
+    const actions = document.createElement('div');
+    actions.className = 'dnd-actions';
+
+    const upBtn = el('button', 'dnd-mini-btn', '↑');
+    upBtn.type = 'button';
+    upBtn.title = 'Move card up';
+    upBtn.addEventListener('click', () => {
+      const parent = card.parentElement;
+      if (!parent) return;
+      let prev = card.previousElementSibling;
+      while (prev && !prev.hasAttribute('data-layout-id')) prev = prev.previousElementSibling;
+      if (prev) {
+        parent.insertBefore(card, prev);
+        captureCurrentLayoutForMode(true);
+      }
+    });
+
+    const downBtn = el('button', 'dnd-mini-btn', '↓');
+    downBtn.type = 'button';
+    downBtn.title = 'Move card down';
+    downBtn.addEventListener('click', () => {
+      const parent = card.parentElement;
+      if (!parent) return;
+      let next = card.nextElementSibling;
+      while (next && !next.hasAttribute('data-layout-id')) next = next.nextElementSibling;
+      if (next) {
+        parent.insertBefore(card, next.nextSibling);
+        captureCurrentLayoutForMode(true);
+      }
+    });
+
+    const isInGrid = Boolean(card.parentElement?.matches('.grid-two, .grid-three, .api-split'));
+    const spanBtn = el('button', 'dnd-mini-btn dnd-btn-span', 'Full Width');
+    spanBtn.type = 'button';
+    spanBtn.title = 'Toggle full or grid width';
+    if (!isInGrid) spanBtn.classList.add('hidden');
+    spanBtn.addEventListener('click', () => {
+      card.classList.toggle('layout-span-full');
+      syncCardWidthButtons();
+      captureCurrentLayoutForMode(true);
+    });
+
+    const hideBtn = el('button', 'dnd-mini-btn', 'Hide');
+    hideBtn.type = 'button';
+    hideBtn.title = 'Hide card (can restore anytime)';
+    hideBtn.addEventListener('click', () => {
+      card.classList.add('layout-hidden-widget');
+      renderHiddenWidgetsTray();
+      captureCurrentLayoutForMode(true);
+    });
+
+    actions.append(upBtn, downBtn, spanBtn, hideBtn);
+    bar.append(handle, actions);
+    card.prepend(bar);
+  };
+
+  for (const panel of document.querySelectorAll('.tab-panel')) {
+    const zones = new Map();
+    const candidates = panel.querySelectorAll(':scope > .card, :scope > .grid-two > .card, :scope > .grid-three > .card, :scope > .api-split > .card');
+    candidates.forEach((card) => {
+      const parent = card.parentElement;
+      if (!parent) return;
+      if (!parent.dataset.layoutZone) {
+        zoneCounter += 1;
+        parent.dataset.layoutZone = `${panel.id || 'panel'}-z${zoneCounter}`;
+      }
+      const zid = parent.dataset.layoutZone;
+      const idx = zones.get(zid) || 0;
+      zones.set(zid, idx + 1);
+
+      const lid = card.id || `${zid}-c${idx}`;
+      card.dataset.layoutId = lid;
+      card.dataset.layoutHomeZone = zid;
+      card.dataset.layoutHomeIdx = String(idx);
+      makeCardToolbar(card);
+
+      card.addEventListener('dragstart', (e) => {
+        if (!state.layoutEditMode) {
+          e.preventDefault();
+          return;
+        }
+        const targetEl = e.target instanceof Element ? e.target : null;
+        if (targetEl && !targetEl.closest('.dnd-handle') && targetEl.closest('button, input, select, textarea, a, pre')) {
+          e.preventDefault();
+          return;
+        }
+        dragCardSrc = card;
+        dragTabSrc = null;
+        card.classList.add('dnd-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', lid);
+        }
+      });
+
+      card.addEventListener('dragover', (e) => {
+        if (!state.layoutEditMode || !dragCardSrc || dragCardSrc === card) return;
+        const targetZone = card.parentElement;
+        if (!targetZone || targetZone !== dragCardSrc.parentElement) return;
+        e.preventDefault();
+        card.classList.add('dnd-drop-target');
+      });
+
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('dnd-drop-target');
+      });
+
+      card.addEventListener('drop', (e) => {
+        if (!state.layoutEditMode || !dragCardSrc || dragCardSrc === card) return;
+        const targetZone = card.parentElement;
+        if (!targetZone || targetZone !== dragCardSrc.parentElement) return;
+        e.preventDefault();
+        card.classList.remove('dnd-drop-target');
+        const rect = card.getBoundingClientRect();
+        const isMultiCol = targetZone.classList.contains('grid-two') || targetZone.classList.contains('grid-three') || targetZone.classList.contains('api-split');
+        const after = isMultiCol
+          ? (e.clientY > rect.top + rect.height * 0.65 || e.clientX > rect.left + rect.width * 0.65)
+          : (e.clientY > rect.top + rect.height / 2);
+        targetZone.insertBefore(dragCardSrc, after ? card.nextSibling : card);
+        captureCurrentLayoutForMode(true);
+      });
+
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dnd-dragging');
+        for (const c of document.querySelectorAll('.dnd-drop-target')) c.classList.remove('dnd-drop-target');
+        dragCardSrc = null;
+      });
+    });
+  }
+
+  // 3. Wire UI controls
+  document.getElementById('btn-ui-mode-simple')?.addEventListener('click', () => setUiDisplayMode('simple', true));
+  document.getElementById('btn-ui-mode-advanced')?.addEventListener('click', () => setUiDisplayMode('advanced', true));
+  document.getElementById('settings-ui-mode')?.addEventListener('change', (e) => {
+    setUiDisplayMode(e.target.value, true);
+  });
+  document.getElementById('btn-switch-adv-from-chat')?.addEventListener('click', () => {
+    setUiDisplayMode('advanced', true);
+  });
+
+  document.getElementById('btn-layout-customize')?.addEventListener('click', () => toggleLayoutEditMode());
+  document.getElementById('btn-settings-customize-layout')?.addEventListener('click', () => {
+    toggleLayoutEditMode(true);
+    document.getElementById('layout-customizer-bar')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  document.getElementById('btn-layout-done')?.addEventListener('click', () => toggleLayoutEditMode(false));
+  document.getElementById('btn-layout-reset')?.addEventListener('click', () => resetStudioLayoutForActiveMode());
+  document.getElementById('layout-preset-select')?.addEventListener('change', (e) => {
+    applyLayoutPreset(e.target.value, true);
+  });
+
+  // 4. Observe active tab & proxy health so Topbar always stays fresh
+  if (typeof MutationObserver === 'function') {
+    const tabObserver = new MutationObserver(() => syncWorkspaceHeaderTitle());
+    for (const panel of document.querySelectorAll('.tab-panel')) {
+      tabObserver.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    }
+    const svcProxy = document.getElementById('svc-proxy');
+    if (svcProxy) {
+      const healthObserver = new MutationObserver(() => syncTopbarEngineStatus());
+      healthObserver.observe(svcProxy, { attributes: true, childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  // 5. Apply saved or default Simple Mode immediately
+  let savedMode = 'simple';
+  try {
+    const m = localStorage.getItem(STUDIO_UI_MODE_STORAGE_KEY);
+    if (m === 'advanced' || m === 'simple') savedMode = m;
+  } catch {
+    // Ignore
+  }
+  setUiDisplayMode(savedMode, false);
 }
 
 // =============================================================================

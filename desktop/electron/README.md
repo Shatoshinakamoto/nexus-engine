@@ -7,7 +7,7 @@ Wiki & API Docs.
 ```bash
 npm install          # Electron + electron-builder
 npm start            # launch (spawns nexus-proxy on 127.0.0.1:11435, mock mode)
-npm test             # 80 node:test cases, no Electron and no display required
+npm test             # 84 node:test cases, no Electron and no display required
 npm run pack         # unpacked app directory
 npm run dist         # AppImage / dmg / nsis installers
 ```

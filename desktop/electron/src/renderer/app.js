@@ -67,11 +67,13 @@
       const view = $(target);
       const active = target === viewId;
       if (tab) {
-        tab.className = active ? 'tab active' : 'tab';
+        tab.classList.add('tab');
+        tab.classList.toggle('active', active);
         tab.setAttribute('aria-selected', String(active));
       }
       if (view) {
-        view.className = active ? 'view active' : 'view';
+        view.classList.add('view');
+        view.classList.toggle('active', active);
         view.hidden = !active;
       }
     }
@@ -1487,7 +1489,407 @@
     renderModels();
     initDayOneSettingsExtras();
     initToolkitsAndQuorumsView();
+    initElectronModeAndLayout();
     activate('viewOverview');
+  }
+
+  function initElectronModeAndLayout() {
+    const store = (() => {
+      try {
+        return window.localStorage || null;
+      } catch {
+        return null;
+      }
+    })();
+    const UI_MODE_KEY = 'nexus.electron.uiMode';
+    const LAYOUT_KEY = 'nexus.electron.layout.v1';
+
+    let layoutEditMode = false;
+    let layoutConfigs = { simple: null, advanced: null };
+    try {
+      const raw = store?.getItem(LAYOUT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          layoutConfigs = {
+            simple: parsed.simple && typeof parsed.simple === 'object' ? parsed.simple : null,
+            advanced: parsed.advanced && typeof parsed.advanced === 'object' ? parsed.advanced : null,
+          };
+        }
+      }
+    } catch {
+      // Ignore layout storage parse failure
+    }
+
+    const saveLayouts = () => {
+      try {
+        store?.setItem(LAYOUT_KEY, JSON.stringify(layoutConfigs));
+      } catch {
+        // Ignore storage write failure
+      }
+    };
+
+    const getCardTitle = (card) => {
+      const mode = state.uiMode === 'advanced' ? 'advanced' : 'simple';
+      const h = (mode === 'simple' ? card.querySelector?.('h2 .lbl-simple') : card.querySelector?.('h2 .lbl-advanced'))
+        || card.querySelector?.('h2');
+      return String(h?.textContent || '').replace(/\s+/g, ' ').trim() || card.dataset?.layoutCard || 'Card';
+    };
+
+    const renderHiddenTray = () => {
+      const tray = $('layoutHiddenTray');
+      if (!tray) return;
+      clear(tray);
+      if (typeof document.querySelectorAll !== 'function') return;
+      const hidden = Array.from(document.querySelectorAll('.card.layout-hidden-widget')).filter((card) => {
+        if (state.uiMode === 'simple' && card.classList.contains('advanced-only')) return false;
+        if (state.uiMode === 'advanced' && card.classList.contains('simple-only')) return false;
+        return true;
+      });
+      if (hidden.length === 0) {
+        tray.appendChild(el('span', { class: 'meta', text: 'All cards visible. Click Hide on any card toolbar to stash it.' }));
+        return;
+      }
+      tray.appendChild(el('span', { class: 'meta', text: `Hidden widgets (${hidden.length}):` }));
+      for (const card of hidden) {
+        const chip = el('button', { class: 'layout-restore-chip', type: 'button', text: `+ Show ${getCardTitle(card)}` });
+        chip.addEventListener('click', () => {
+          card.classList.remove('layout-hidden-widget');
+          captureLayout();
+          renderHiddenTray();
+        });
+        tray.appendChild(chip);
+      }
+    };
+
+    const syncSpanBtns = () => {
+      if (typeof document.querySelectorAll !== 'function') return;
+      for (const card of document.querySelectorAll('[data-layout-card]')) {
+        const b = card.querySelector('.dnd-btn-span');
+        if (b) b.textContent = card.classList.contains('layout-span-full') ? 'Half Width' : 'Full Width';
+      }
+    };
+
+    const captureLayout = () => {
+      const mode = state.uiMode === 'advanced' ? 'advanced' : 'simple';
+      if (typeof document.querySelectorAll !== 'function') {
+        layoutConfigs[mode] = {
+          preset: $('layoutPresetSelect')?.value || 'balanced',
+          tabOrder: [],
+          gridOrders: {},
+          wideCards: [],
+          hiddenCards: [],
+        };
+        saveLayouts();
+        return;
+      }
+      const tabsNav = document.querySelector('nav.tabs');
+      const tabOrder = tabsNav ? Array.from(tabsNav.querySelectorAll('.tab[id]')).map((t) => t.id) : [];
+      const gridOrders = {};
+      for (const grid of document.querySelectorAll('[data-layout-grid]')) {
+        const gid = grid.dataset.layoutGrid;
+        gridOrders[gid] = Array.from(grid.children)
+          .filter((c) => c.hasAttribute('data-layout-card'))
+          .map((c) => c.dataset.layoutCard);
+      }
+      const wideCards = [];
+      const hiddenCards = [];
+      for (const card of document.querySelectorAll('[data-layout-card]')) {
+        if (card.classList.contains('layout-span-full')) wideCards.push(card.dataset.layoutCard);
+        if (card.classList.contains('layout-hidden-widget')) hiddenCards.push(card.dataset.layoutCard);
+      }
+      layoutConfigs[mode] = {
+        preset: $('layoutPresetSelect')?.value || 'balanced',
+        tabOrder,
+        gridOrders,
+        wideCards,
+        hiddenCards,
+      };
+      saveLayouts();
+    };
+
+    const restoreDefaultLayout = () => {
+      if (typeof document.querySelectorAll !== 'function') return;
+      const tabsNav = document.querySelector('nav.tabs');
+      if (tabsNav) {
+        const tabs = Array.from(tabsNav.querySelectorAll('.tab[data-tab-home-idx]'));
+        tabs.sort((a, b) => Number(a.dataset.tabHomeIdx) - Number(b.dataset.tabHomeIdx));
+        tabs.forEach((t) => tabsNav.appendChild(t));
+      }
+      const byGrid = new Map();
+      for (const card of document.querySelectorAll('[data-layout-card]')) {
+        card.classList.remove('layout-span-full', 'layout-hidden-widget');
+        const hg = card.dataset.homeGrid;
+        if (!hg) continue;
+        if (!byGrid.has(hg)) byGrid.set(hg, []);
+        byGrid.get(hg).push(card);
+      }
+      for (const [hg, list] of byGrid.entries()) {
+        const gEl = document.querySelector(`[data-layout-grid="${hg}"]`);
+        if (!gEl) continue;
+        list.sort((a, b) => Number(a.dataset.homeIdx) - Number(b.dataset.homeIdx));
+        list.forEach((c) => gEl.appendChild(c));
+      }
+    };
+
+    const applyLayoutSnapshot = (cfg) => {
+      restoreDefaultLayout();
+      if (!cfg || typeof cfg !== 'object') {
+        if ($('layoutPresetSelect')) $('layoutPresetSelect').value = 'balanced';
+        syncSpanBtns();
+        renderHiddenTray();
+        return;
+      }
+      if ($('layoutPresetSelect') && cfg.preset) {
+        $('layoutPresetSelect').value = cfg.preset;
+      }
+      if (typeof document.querySelector === 'function') {
+        const tabsNav = document.querySelector('nav.tabs');
+        if (tabsNav && Array.isArray(cfg.tabOrder)) {
+          for (const tid of cfg.tabOrder) {
+            const tBtn = $(tid);
+            if (tBtn && tBtn.parentNode === tabsNav) tabsNav.appendChild(tBtn);
+          }
+        }
+        if (cfg.gridOrders && typeof cfg.gridOrders === 'object') {
+          for (const [gid, ids] of Object.entries(cfg.gridOrders)) {
+            const gEl = document.querySelector(`[data-layout-grid="${gid}"]`);
+            if (!gEl || !Array.isArray(ids)) continue;
+            for (const cid of ids) {
+              const card = document.querySelector(`[data-layout-card="${cid}"]`);
+              if (card) gEl.appendChild(card);
+            }
+          }
+        }
+        if (Array.isArray(cfg.wideCards)) {
+          for (const cid of cfg.wideCards) {
+            document.querySelector(`[data-layout-card="${cid}"]`)?.classList.add('layout-span-full');
+          }
+        }
+        if (Array.isArray(cfg.hiddenCards)) {
+          for (const cid of cfg.hiddenCards) {
+            document.querySelector(`[data-layout-card="${cid}"]`)?.classList.add('layout-hidden-widget');
+          }
+        }
+      }
+      syncSpanBtns();
+      renderHiddenTray();
+    };
+
+    const applyLayoutPreset = (presetName) => {
+      restoreDefaultLayout();
+      if ($('layoutPresetSelect')) $('layoutPresetSelect').value = presetName;
+      if (typeof document.querySelector === 'function') {
+        const tabsNav = document.querySelector('nav.tabs');
+        const reorder = (ids) => {
+          if (!tabsNav) return;
+          for (const tid of ids) {
+            const btn = $(tid);
+            if (btn) tabsNav.appendChild(btn);
+          }
+        };
+        if (presetName === 'focus') {
+          reorder(['tabChat', 'tabModels', 'tabToolkits', 'tabOverview', 'tabDocs', 'tabGraph', 'tabSettings']);
+        } else if (presetName === 'builders') {
+          reorder(['tabToolkits', 'tabChat', 'tabModels', 'tabGraph', 'tabDocs', 'tabOverview', 'tabSettings']);
+          document.querySelector('[data-layout-card="overview-health"]')?.classList.add('layout-span-full');
+        } else if (presetName === 'ops') {
+          reorder(['tabOverview', 'tabSettings', 'tabGraph', 'tabModels', 'tabChat', 'tabToolkits', 'tabDocs']);
+          document.querySelector('[data-layout-card="overview-health"]')?.classList.add('layout-span-full');
+          document.querySelector('[data-layout-card="overview-state"]')?.classList.add('layout-span-full');
+        }
+      }
+      syncSpanBtns();
+      renderHiddenTray();
+      captureLayout();
+    };
+
+    const toggleLayoutEdit = (force) => {
+      layoutEditMode = typeof force === 'boolean' ? force : !layoutEditMode;
+      document.documentElement?.setAttribute?.('data-layout-edit', layoutEditMode ? 'true' : 'false');
+      if ($('layoutCustomizerBar')) $('layoutCustomizerBar').hidden = !layoutEditMode;
+      $('layoutCustomizeBtn')?.classList.toggle('active', layoutEditMode);
+      if (typeof document.querySelectorAll === 'function') {
+        for (const elNode of document.querySelectorAll('[data-layout-card], nav.tabs .tab')) {
+          elNode.draggable = layoutEditMode;
+        }
+      }
+      if (layoutEditMode) renderHiddenTray();
+    };
+
+    const setElectronUiMode = (mode, persist = true) => {
+      const safeMode = mode === 'advanced' ? 'advanced' : 'simple';
+      state.uiMode = safeMode;
+      document.documentElement?.setAttribute?.('data-ui-mode', safeMode);
+      $('uiModeSimpleBtn')?.classList.toggle('active', safeMode === 'simple');
+      $('uiModeAdvBtn')?.classList.toggle('active', safeMode === 'advanced');
+      if ($('uiModeSelect')) $('uiModeSelect').value = safeMode;
+      if (safeMode === 'simple' && state.tab === 'viewGraph') {
+        activate('viewOverview');
+      }
+      if (persist) {
+        try {
+          store?.setItem(UI_MODE_KEY, safeMode);
+        } catch {
+          // Ignore storage write error
+        }
+      }
+      applyLayoutSnapshot(layoutConfigs[safeMode]);
+    };
+
+    // Instrument Electron cards & tabs for drag-and-drop when running in browser/DOM
+    if (typeof document.querySelectorAll === 'function') {
+      let dragCardSrc = null;
+      let dragTabSrc = null;
+      const tabsNav = document.querySelector('nav.tabs');
+      if (tabsNav) {
+        Array.from(tabsNav.querySelectorAll('.tab[id]')).forEach((tBtn, idx) => {
+          tBtn.dataset.tabHomeIdx = String(idx);
+          tBtn.addEventListener('dragstart', (e) => {
+            if (!layoutEditMode) { e.preventDefault(); return; }
+            dragTabSrc = tBtn;
+            dragCardSrc = null;
+            tBtn.classList.add('dnd-dragging');
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+          });
+          tBtn.addEventListener('dragover', (e) => {
+            if (!layoutEditMode || !dragTabSrc || dragTabSrc === tBtn) return;
+            e.preventDefault();
+            tBtn.classList.add('dnd-drop-target');
+          });
+          tBtn.addEventListener('dragleave', () => tBtn.classList.remove('dnd-drop-target'));
+          tBtn.addEventListener('drop', (e) => {
+            if (!layoutEditMode || !dragTabSrc || dragTabSrc === tBtn) return;
+            e.preventDefault();
+            tBtn.classList.remove('dnd-drop-target');
+            const rect = tBtn.getBoundingClientRect();
+            const after = e.clientX > rect.left + rect.width / 2;
+            tabsNav.insertBefore(dragTabSrc, after ? tBtn.nextSibling : tBtn);
+            captureLayout();
+          });
+          tBtn.addEventListener('dragend', () => {
+            tBtn.classList.remove('dnd-dragging');
+            for (const t of tabsNav.querySelectorAll('.tab')) t.classList.remove('dnd-drop-target');
+            dragTabSrc = null;
+          });
+        });
+      }
+
+      let gIdx = 0;
+      for (const grid of document.querySelectorAll('section.view > .grid')) {
+        gIdx += 1;
+        const viewId = grid.closest('section.view')?.id || `v${gIdx}`;
+        const gid = `${viewId}-grid`;
+        grid.dataset.layoutGrid = gid;
+        Array.from(grid.children).filter((c) => c.classList.contains('card')).forEach((card, cIdx) => {
+          const cid = card.dataset.layoutCard || `${gid}-c${cIdx}`;
+          card.dataset.layoutCard = cid;
+          card.dataset.homeGrid = gid;
+          card.dataset.homeIdx = String(cIdx);
+          if (!card.querySelector(':scope > .dnd-card-toolbar')) {
+            const bar = el('div', { class: 'dnd-card-toolbar' });
+            const handle = el('span', { class: 'dnd-handle', text: '⋮⋮ Drag' });
+            const acts = el('div', { class: 'dnd-actions' });
+            const up = el('button', { class: 'dnd-mini-btn', type: 'button', text: '↑' });
+            up.addEventListener('click', () => {
+              let prev = card.previousElementSibling;
+              while (prev && !prev.hasAttribute('data-layout-card')) prev = prev.previousElementSibling;
+              if (prev) { grid.insertBefore(card, prev); captureLayout(); }
+            });
+            const down = el('button', { class: 'dnd-mini-btn', type: 'button', text: '↓' });
+            down.addEventListener('click', () => {
+              let next = card.nextElementSibling;
+              while (next && !next.hasAttribute('data-layout-card')) next = next.nextElementSibling;
+              if (next) { grid.insertBefore(card, next.nextSibling); captureLayout(); }
+            });
+            const span = el('button', { class: 'dnd-mini-btn dnd-btn-span', type: 'button', text: 'Full Width' });
+            span.addEventListener('click', () => {
+              card.classList.toggle('layout-span-full');
+              syncSpanBtns();
+              captureLayout();
+            });
+            const hide = el('button', { class: 'dnd-mini-btn', type: 'button', text: 'Hide' });
+            hide.addEventListener('click', () => {
+              card.classList.add('layout-hidden-widget');
+              renderHiddenTray();
+              captureLayout();
+            });
+            acts.appendChild(up);
+            acts.appendChild(down);
+            acts.appendChild(span);
+            acts.appendChild(hide);
+            bar.appendChild(handle);
+            bar.appendChild(acts);
+            card.prepend(bar);
+          }
+
+          card.addEventListener('dragstart', (e) => {
+            if (!layoutEditMode) { e.preventDefault(); return; }
+            const tEl = e.target instanceof Element ? e.target : null;
+            if (tEl && !tEl.closest('.dnd-handle') && tEl.closest('button, input, select, textarea, pre, a')) {
+              e.preventDefault();
+              return;
+            }
+            dragCardSrc = card;
+            dragTabSrc = null;
+            card.classList.add('dnd-dragging');
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+          });
+          card.addEventListener('dragover', (e) => {
+            if (!layoutEditMode || !dragCardSrc || dragCardSrc === card || card.parentElement !== dragCardSrc.parentElement) return;
+            e.preventDefault();
+            card.classList.add('dnd-drop-target');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('dnd-drop-target'));
+          card.addEventListener('drop', (e) => {
+            if (!layoutEditMode || !dragCardSrc || dragCardSrc === card || card.parentElement !== dragCardSrc.parentElement) return;
+            e.preventDefault();
+            card.classList.remove('dnd-drop-target');
+            const rect = card.getBoundingClientRect();
+            const after = e.clientY > rect.top + rect.height * 0.65 || e.clientX > rect.left + rect.width * 0.65;
+            grid.insertBefore(dragCardSrc, after ? card.nextSibling : card);
+            captureLayout();
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dnd-dragging');
+            for (const c of document.querySelectorAll('.dnd-drop-target')) c.classList.remove('dnd-drop-target');
+            dragCardSrc = null;
+          });
+        });
+      }
+    }
+
+    $('uiModeSimpleBtn')?.addEventListener('click', () => setElectronUiMode('simple', true));
+    $('uiModeAdvBtn')?.addEventListener('click', () => setElectronUiMode('advanced', true));
+    $('uiModeSelect')?.addEventListener('change', (e) => setElectronUiMode(String(e.target?.value || 'simple'), true));
+
+    $('quickGoChatBtn')?.addEventListener('click', () => activate('viewChat'));
+    $('quickGoModelsBtn')?.addEventListener('click', () => activate('viewModels'));
+    $('quickGoToolkitsBtn')?.addEventListener('click', () => activate('viewToolkits'));
+    $('quickGoAdvBtn')?.addEventListener('click', () => setElectronUiMode('advanced', true));
+
+    $('layoutCustomizeBtn')?.addEventListener('click', () => toggleLayoutEdit());
+    $('settingsCustomizeLayoutBtn')?.addEventListener('click', () => toggleLayoutEdit(true));
+    $('layoutDoneBtn')?.addEventListener('click', () => toggleLayoutEdit(false));
+    $('layoutResetBtn')?.addEventListener('click', () => {
+      const mode = state.uiMode === 'advanced' ? 'advanced' : 'simple';
+      layoutConfigs[mode] = null;
+      saveLayouts();
+      applyLayoutSnapshot(null);
+    });
+    $('layoutPresetSelect')?.addEventListener('change', (e) => {
+      applyLayoutPreset(String(e.target?.value || 'balanced'));
+    });
+
+    let storedMode = 'simple';
+    try {
+      const saved = store?.getItem(UI_MODE_KEY);
+      if (saved === 'advanced' || saved === 'simple') storedMode = saved;
+    } catch {
+      // Ignore storage error
+    }
+    toggleLayoutEdit(false);
+    setElectronUiMode(storedMode, false);
   }
 
   function computeElectronAutoProfile(opts) {

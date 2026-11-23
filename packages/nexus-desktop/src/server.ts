@@ -1540,6 +1540,8 @@ function buildDefaultSettings(config: ResolvedDesktopConfig): DesktopSettings {
     accentColor: 'cyan',
     uiScale: 100,
     compactMode: false,
+    uiMode: 'simple',
+    layoutConfig: null,
     activePreset: 'custom',
     activeModelMode: 'native_nexus',
     activeQualityTier: 'medium',
@@ -1639,6 +1641,15 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
     }
     if (typeof parsed['compactMode'] === 'boolean') {
       settings.compactMode = parsed['compactMode'];
+    }
+    if (parsed['uiMode'] === 'simple' || parsed['uiMode'] === 'advanced') {
+      settings.uiMode = parsed['uiMode'];
+    }
+    if (parsed['layoutConfig'] && typeof parsed['layoutConfig'] === 'object' && !Array.isArray(parsed['layoutConfig'])) {
+      const rawJson = JSON.stringify(parsed['layoutConfig']);
+      if (Buffer.byteLength(rawJson, 'utf8') <= 16_384) {
+        settings.layoutConfig = parsed['layoutConfig'] as Record<string, unknown>;
+      }
     }
     if (typeof parsed['activePreset'] === 'string' && ALLOWED_PRESETS.has(parsed['activePreset'] as ProfilePresetName)) {
       settings.activePreset = parsed['activePreset'] as ProfilePresetName;
@@ -1867,6 +1878,25 @@ function applySettingsPatch(
     nextSettings.telemetryPollMs = Math.round(val);
   }
   if (typeof body['compactMode'] === 'boolean') nextSettings.compactMode = body['compactMode'];
+  if (body['uiMode'] !== undefined) {
+    if (body['uiMode'] !== 'simple' && body['uiMode'] !== 'advanced') {
+      throw new Error("uiMode must be 'simple' or 'advanced'");
+    }
+    nextSettings.uiMode = body['uiMode'];
+  }
+  if (body['layoutConfig'] !== undefined) {
+    if (body['layoutConfig'] === null) {
+      nextSettings.layoutConfig = null;
+    } else if (typeof body['layoutConfig'] === 'object' && !Array.isArray(body['layoutConfig'])) {
+      const serialized = JSON.stringify(body['layoutConfig']);
+      if (Buffer.byteLength(serialized, 'utf8') > 16_384) {
+        throw new Error('layoutConfig exceeds 16 KiB limit');
+      }
+      nextSettings.layoutConfig = JSON.parse(serialized) as Record<string, unknown>;
+    } else {
+      throw new Error('layoutConfig must be an object or null');
+    }
+  }
   if (typeof body['theme'] === 'string') {
     if (!ALLOWED_THEMES.has(body['theme'] as StudioTheme)) {
       throw new Error(`Invalid theme '${body['theme']}'. Allowed: dark, midnight, emerald, nord, contrast, light`);

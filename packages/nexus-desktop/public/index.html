@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ui-mode="simple">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,11 +15,14 @@
         <div class="brand-mark" aria-hidden="true">NX</div>
         <div>
           <h1 class="brand-title">NexusEngineLLM</h1>
-          <p class="brand-subtitle">Local Desktop Studio</p>
+          <p class="brand-subtitle">
+            <span class="lbl-simple">AI Assistant</span>
+            <span class="lbl-advanced">Local Desktop Studio</span>
+          </p>
         </div>
       </div>
 
-      <section class="sidebar-mode-ribbon" id="sidebar-mode-ribbon" aria-label="Active Execution Mode & Hardware Tier">
+      <section class="sidebar-mode-ribbon advanced-only" id="sidebar-mode-ribbon" aria-label="Active Execution Mode & Hardware Tier">
         <div class="sidebar-mode-badges">
           <span class="badge badge-cyan mono" id="sidebar-mode-pill">Mode 2 · Native</span>
           <span class="badge badge-violet mono" id="sidebar-tier-pill">MEDIUM</span>
@@ -27,38 +30,44 @@
         <div class="small mono muted" id="sidebar-hw-fit-summary">Auto-tuned for host RAM &amp; Storage</div>
       </section>
 
-      <nav class="nav-tabs" role="tablist" aria-label="Studio Sections">
-        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="chat" id="tab-btn-chat">
+      <nav class="nav-tabs" id="sidebar-nav-tabs" role="tablist" aria-label="Studio Sections">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="chat" id="tab-btn-chat" data-layout-tab="chat">
           <span class="tab-index">01</span>
-          <span>Chat Studio</span>
+          <span class="lbl-simple">Chat</span>
+          <span class="lbl-advanced">Chat Studio</span>
         </button>
-        <button class="nav-tab" role="tab" aria-selected="false" data-tab="models" id="tab-btn-models">
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="models" id="tab-btn-models" data-layout-tab="models">
           <span class="tab-index">02</span>
-          <span>Models &amp; Converter</span>
+          <span class="lbl-simple">Models</span>
+          <span class="lbl-advanced">Models &amp; Converter</span>
         </button>
-        <button class="nav-tab" role="tab" aria-selected="false" data-tab="mcp" id="tab-btn-mcp">
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="mcp" id="tab-btn-mcp" data-layout-tab="mcp">
           <span class="tab-index">03</span>
-          <span>MCP Toolkit &amp; State</span>
+          <span class="lbl-simple">Apps &amp; Plugins</span>
+          <span class="lbl-advanced">MCP Toolkit &amp; State</span>
         </button>
-        <button class="nav-tab" role="tab" aria-selected="false" data-tab="benchmarks" id="tab-btn-benchmarks">
+        <button class="nav-tab advanced-only" role="tab" aria-selected="false" data-tab="benchmarks" id="tab-btn-benchmarks" data-layout-tab="benchmarks">
           <span class="tab-index">04</span>
           <span>Hardware &amp; Benchmarks</span>
         </button>
-        <button class="nav-tab" role="tab" aria-selected="false" data-tab="fourth-mode" id="tab-btn-fourth-mode">
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="fourth-mode" id="tab-btn-fourth-mode" data-layout-tab="fourth-mode">
           <span class="tab-index">05</span>
-          <span>Fourth Mode &amp; 5T Swarm</span>
+          <span class="lbl-simple">AI Councils</span>
+          <span class="lbl-advanced">Fourth Mode &amp; 5T Swarm</span>
         </button>
-        <button class="nav-tab" role="tab" aria-selected="false" data-tab="wiki" id="tab-btn-wiki">
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="wiki" id="tab-btn-wiki" data-layout-tab="wiki">
           <span class="tab-index">06</span>
-          <span>Wiki &amp; Tutorials</span>
+          <span class="lbl-simple">Learn</span>
+          <span class="lbl-advanced">Wiki &amp; Tutorials</span>
         </button>
-        <button class="nav-tab" role="tab" aria-selected="false" data-tab="api-docs" id="tab-btn-api-docs">
+        <button class="nav-tab advanced-only" role="tab" aria-selected="false" data-tab="api-docs" id="tab-btn-api-docs" data-layout-tab="api-docs">
           <span class="tab-index">07</span>
           <span>Developer API Docs</span>
         </button>
-        <button class="nav-tab" role="tab" aria-selected="false" data-tab="settings" id="tab-btn-settings">
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="settings" id="tab-btn-settings" data-layout-tab="settings">
           <span class="tab-index">08</span>
-          <span>Settings &amp; Control</span>
+          <span class="lbl-simple">Preferences</span>
+          <span class="lbl-advanced">Settings &amp; Control</span>
         </button>
       </nav>
 
@@ -91,18 +100,18 @@
 
       <section class="sidebar-health" aria-label="Local Backend Connectivity">
         <div class="sidebar-section-header">
-          <span>Local Backends</span>
+          <span>Local Engine</span>
           <button class="btn btn-ghost btn-xs" id="btn-refresh-health" type="button">Refresh</button>
         </div>
         <div class="service-pill" id="svc-proxy">
           <span class="status-dot offline"></span>
           <div class="service-meta">
             <strong>nexus-proxy</strong>
-            <small class="mono" id="svc-port-proxy">:11435</small>
+            <small class="mono advanced-only" id="svc-port-proxy">:11435</small>
           </div>
           <span class="service-latency mono">--</span>
         </div>
-        <div class="service-pill" id="svc-runtime">
+        <div class="service-pill advanced-only" id="svc-runtime">
           <span class="status-dot offline"></span>
           <div class="service-meta">
             <strong>nexus-runtime</strong>
@@ -110,7 +119,7 @@
           </div>
           <span class="service-latency mono">--</span>
         </div>
-        <div class="service-pill" id="svc-ollama">
+        <div class="service-pill advanced-only" id="svc-ollama">
           <span class="status-dot offline"></span>
           <div class="service-meta">
             <strong>ollama</strong>
@@ -118,13 +127,50 @@
           </div>
           <span class="service-latency mono">--</span>
         </div>
-        <p class="security-badge">Loopback Only · Strict CSP · Zero Telemetry</p>
+        <p class="security-badge">Private Local Workspace · Zero Telemetry</p>
       </section>
     </aside>
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <section class="onboarding-banner" id="onboarding-banner" aria-label="First-Run Studio Checklist">
+      <header class="workspace-topbar" id="workspace-topbar" aria-label="Workspace Display Mode and Layout Controls">
+        <div class="topbar-left">
+          <strong class="workspace-crumb" id="workspace-active-title">Chat</strong>
+          <span class="topbar-status-pill" id="topbar-engine-pill">
+            <span class="status-dot offline" id="topbar-engine-dot"></span>
+            <span id="topbar-engine-text">Checking engine…</span>
+          </span>
+        </div>
+        <div class="topbar-actions">
+          <div class="segmented-control" id="ui-mode-segmented" role="group" aria-label="Interface Complexity Mode">
+            <button class="seg-btn active" id="btn-ui-mode-simple" data-ui-mode="simple" type="button">Simple</button>
+            <button class="seg-btn" id="btn-ui-mode-advanced" data-ui-mode="advanced" type="button">Advanced</button>
+          </div>
+          <select id="layout-preset-select" class="pill-select" aria-label="Layout Preset">
+            <option value="balanced" selected>Layout: Balanced</option>
+            <option value="focus">Layout: Focus Chat</option>
+            <option value="builders">Layout: Builders &amp; Councils</option>
+            <option value="ops">Layout: Ops Monitor</option>
+          </select>
+          <button class="btn btn-ghost btn-xs pill-btn" id="btn-layout-customize" type="button">⋮⋮ Customize Layout</button>
+        </div>
+      </header>
+
+      <div class="layout-customizer-bar hidden" id="layout-customizer-bar" aria-label="Drag and Drop Layout Customizer">
+        <div class="layout-customizer-row">
+          <div>
+            <strong>Customize Workspace Layout</strong>
+            <span class="muted small"> · Drag any card handle (<code>⋮⋮</code>) or sidebar item, resize cards Full/Half width, or toggle visibility.</span>
+          </div>
+          <div class="bench-controls">
+            <button class="btn btn-ghost btn-xs" id="btn-layout-reset" type="button">Reset Layout</button>
+            <button class="btn btn-primary btn-xs" id="btn-layout-done" type="button">Done</button>
+          </div>
+        </div>
+        <div class="layout-hidden-tray" id="layout-hidden-tray"></div>
+      </div>
+
+      <section class="onboarding-banner advanced-only" id="onboarding-banner" aria-label="First-Run Studio Checklist">
         <div>
           <strong>Getting Started with NexusEngineLLM Studio</strong>
           <div class="onboarding-steps" id="onboarding-steps">
@@ -143,11 +189,17 @@
       <section class="tab-panel active" id="panel-chat" role="tabpanel" aria-labelledby="tab-btn-chat">
         <header class="panel-header">
           <div>
-            <h2>Chat Studio</h2>
-            <p class="muted">OpenAI-compatible SSE streaming with NEXUS-CT prefix stability &amp; Vision Airlock deduplication</p>
+            <h2>
+              <span class="lbl-simple">Ask AI</span>
+              <span class="lbl-advanced">Chat Studio</span>
+            </h2>
+            <p class="muted">
+              <span class="lbl-simple">Private, fast local conversations tuned automatically for your device</span>
+              <span class="lbl-advanced">OpenAI-compatible SSE streaming with NEXUS-CT prefix stability &amp; Vision Airlock deduplication</span>
+            </p>
           </div>
           <div class="chat-controls">
-            <label class="field-inline">
+            <label class="field-inline advanced-only">
               <span>Backend</span>
               <select id="chat-backend">
                 <option value="proxy">NEXUS Proxy (:11435)</option>
@@ -157,10 +209,10 @@
             <label class="field-inline">
               <span>Model</span>
               <select id="chat-model-select">
-                <option value="" disabled selected>-- Discover or enter override --</option>
+                <option value="" disabled selected>-- Select a model --</option>
               </select>
             </label>
-            <label class="field-inline">
+            <label class="field-inline advanced-only">
               <span>Override</span>
               <input id="chat-model-override" type="text" placeholder="custom model tag (e.g. llama3.2:latest)" autocomplete="off">
             </label>
@@ -170,14 +222,14 @@
                 <option value="studio-session-1">studio-session-1</option>
               </select>
             </label>
-            <button class="btn btn-ghost btn-sm" id="btn-chat-new-session" type="button">New Session</button>
-            <label class="checkbox-inline">
+            <button class="btn btn-ghost btn-sm" id="btn-chat-new-session" type="button">New Chat</button>
+            <label class="checkbox-inline advanced-only">
               <input id="chat-stream-toggle" type="checkbox" checked>
               <span>SSE Stream</span>
             </label>
-            <button class="btn btn-ghost" id="btn-chat-xray" type="button">Context X-Ray</button>
-            <button class="btn btn-ghost" id="btn-chat-export-md" type="button">Export MD</button>
-            <button class="btn btn-ghost" id="btn-chat-export-json" type="button">Export JSON</button>
+            <button class="btn btn-ghost advanced-only" id="btn-chat-xray" type="button">Context X-Ray</button>
+            <button class="btn btn-ghost advanced-only" id="btn-chat-export-md" type="button">Export MD</button>
+            <button class="btn btn-ghost advanced-only" id="btn-chat-export-json" type="button">Export JSON</button>
             <button class="btn btn-ghost" id="btn-chat-clear" type="button">Clear</button>
           </div>
         </header>
@@ -185,13 +237,14 @@
         <!-- Universal 4-Mode x Low-Ultra Hardware Auto-Tuner Bar -->
         <div class="auto-run-bar" id="chat-auto-run-bar" aria-label="Model Mode and Low-Ultra Auto-Run Selector">
           <div class="auto-run-top">
-            <div class="mode-pill-group" role="group" aria-label="Model Execution Mode">
+            <div class="mode-pill-group advanced-only" role="group" aria-label="Model Execution Mode">
               <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
               <button class="mode-pill-btn active" data-auto-mode="native_nexus" type="button">2 · Native .nexus</button>
               <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3 · Mamba / SSM</button>
               <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4 · Fourth Mode (.nxm)</button>
             </div>
             <div class="tier-pill-group" role="group" aria-label="Auto Quality Preset">
+              <span class="simple-only small muted" style="padding:0 6px;">Quality / Speed:</span>
               <button class="tier-pill-btn" data-auto-tier="low" type="button">Low</button>
               <button class="tier-pill-btn active" data-auto-tier="medium" type="button">Medium</button>
               <button class="tier-pill-btn" data-auto-tier="high" type="button">High</button>
@@ -199,7 +252,8 @@
             </div>
             <div class="bench-controls">
               <button class="btn btn-primary btn-xs" id="btn-chat-auto-apply" type="button">Auto-Configure &amp; Sync</button>
-              <button class="btn btn-ghost btn-xs" id="btn-chat-open-dev-dials" type="button">Developer Dials…</button>
+              <button class="btn btn-ghost btn-xs advanced-only" id="btn-chat-open-dev-dials" type="button">Developer Dials…</button>
+              <button class="btn btn-ghost btn-xs simple-only" id="btn-switch-adv-from-chat" type="button">Advanced Controls →</button>
             </div>
           </div>
           <div class="auto-summary-chips" id="chat-auto-summary-chips">
@@ -209,7 +263,7 @@
         </div>
 
         <!-- Live NEXUS-CT Telemetry Strip -->
-        <div class="telemetry-strip" aria-label="Live NEXUS-CT Telemetry">
+        <div class="telemetry-strip advanced-only" aria-label="Live NEXUS-CT Telemetry">
           <div class="telemetry-card">
             <span class="telemetry-label">Prefix Hash</span>
             <strong class="mono" id="tel-prefix-hash">--</strong>
@@ -241,7 +295,7 @@
         </div>
 
         <!-- Telemetry Visual Sparkline, Hardware Fit & 5-Stage Pipeline Flow -->
-        <div class="telemetry-viz-row-3">
+        <div class="telemetry-viz-row-3 advanced-only">
           <div class="viz-mini-card" id="telemetry-sparkline-card">
             <div class="viz-header">
               <span>Per-Turn Token Savings &amp; Packed Footprint</span>
@@ -266,7 +320,7 @@
         </div>
 
         <!-- Generation Parameters Bar -->
-        <div class="chat-params-bar" aria-label="Generation Parameters">
+        <div class="chat-params-bar advanced-only" aria-label="Generation Parameters">
           <label>
             <span>Temperature</span>
             <input id="chat-temp" type="number" step="0.05" min="0" max="2" value="0.7">
@@ -341,16 +395,22 @@
       <section class="tab-panel" id="panel-models" role="tabpanel" aria-labelledby="tab-btn-models">
         <header class="panel-header">
           <div>
-            <h2>Model Library &amp; Unified <code>.nexus</code> Converter</h2>
-            <p class="muted">Discover Ollama, native <code>.nexus</code> runtime, and local models — convert to 1.58-bit ternary/hybrid <code>.nexus</code></p>
+            <h2>
+              <span class="lbl-simple">AI Models</span>
+              <span class="lbl-advanced">Model Library &amp; Unified <code>.nexus</code> Converter</span>
+            </h2>
+            <p class="muted">
+              <span class="lbl-simple">View local models installed on your computer and copy one-click pull commands</span>
+              <span class="lbl-advanced">Discover Ollama, native <code>.nexus</code> runtime, and local models — convert to 1.58-bit ternary/hybrid <code>.nexus</code></span>
+            </p>
           </div>
           <div class="bench-controls">
-            <button class="btn btn-ghost" id="btn-conv-apply-hw-defaults" type="button">Apply Active Low–Ultra Policy</button>
+            <button class="btn btn-ghost advanced-only" id="btn-conv-apply-hw-defaults" type="button">Apply Active Low–Ultra Policy</button>
             <button class="btn btn-primary" id="btn-refresh-models" type="button">Scan Models</button>
           </div>
         </header>
 
-        <div class="auto-run-bar" id="models-auto-run-bar" aria-label="Models Mode and Low-Ultra Auto-Run Selector">
+        <div class="auto-run-bar advanced-only" id="models-auto-run-bar" aria-label="Models Mode and Low-Ultra Auto-Run Selector">
           <div class="auto-run-top">
             <div class="mode-pill-group">
               <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
@@ -392,7 +452,7 @@
           </div>
 
           <!-- Interactive Converter Form -->
-          <div class="card">
+          <div class="card advanced-only">
             <div class="card-header">
               <h3>Convert Model → <code>.nexus</code> v1</h3>
               <span class="badge badge-cyan">Track 2 Compiler</span>
@@ -493,16 +553,22 @@
       <section class="tab-panel" id="panel-mcp" role="tabpanel" aria-labelledby="tab-btn-mcp">
         <header class="panel-header">
           <div>
-            <h2>Graphical MCP Toolkit &amp; State Inspector</h2>
-            <p class="muted">Browse ToolCards, test Hybrid Router top-k scoring, sandbox tool execution, inspect Airlock slices, and view Task Graph</p>
+            <h2>
+              <span class="lbl-simple">Apps &amp; Plugins (MCP Store)</span>
+              <span class="lbl-advanced">Graphical MCP Toolkit &amp; State Inspector</span>
+            </h2>
+            <p class="muted">
+              <span class="lbl-simple">Add verified tools and integrations to let your AI read files, search Git repositories, or connect databases</span>
+              <span class="lbl-advanced">Browse ToolCards, test Hybrid Router top-k scoring, sandbox tool execution, inspect Airlock slices, and view Task Graph</span>
+            </p>
           </div>
-          <button class="btn btn-primary" id="btn-refresh-mcp" type="button">Sync Proxy State</button>
+          <button class="btn btn-primary" id="btn-refresh-mcp" type="button">Sync Apps</button>
         </header>
 
         <div class="mcp-status-banner hidden" id="mcp-status-banner"></div>
 
         <!-- State Summary Counters -->
-        <div class="summary-counters" id="state-summary-counters">
+        <div class="summary-counters advanced-only" id="state-summary-counters">
           <div class="counter-card"><span>ToolCards</span><strong class="mono" id="cnt-tools">--</strong></div>
           <div class="counter-card"><span>Artifacts</span><strong class="mono" id="cnt-artifacts">--</strong></div>
           <div class="counter-card"><span>Task Nodes</span><strong class="mono" id="cnt-nodes">--</strong></div>
@@ -510,7 +576,7 @@
           <div class="counter-card"><span>Episodic Memories</span><strong class="mono" id="cnt-memories">--</strong></div>
         </div>
 
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <!-- ToolCard Registry & Hybrid Router Tester -->
           <div class="card">
             <div class="card-header">
@@ -560,7 +626,7 @@
           </div>
         </div>
 
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <!-- Airlock Artifact Inspector -->
           <div class="card">
             <div class="card-header">
@@ -604,7 +670,7 @@
           </div>
         </div>
 
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <!-- Interactive Task Node Updater (virtual:task.update) -->
           <div class="card">
             <div class="card-header">
@@ -667,7 +733,7 @@
           </div>
         </div>
 
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <!-- Episodic Memory CRUD Inspector -->
           <div class="card">
             <div class="card-header">
@@ -1068,14 +1134,20 @@
       <section class="tab-panel" id="panel-fourth-mode" role="tabpanel" aria-labelledby="tab-btn-fourth-mode">
         <header class="panel-header">
           <div>
-            <h2>Fourth Mode (<code>.nxm</code> v2), Self-Growing Models &amp; <code>5.00T</code> Distributed Swarm</h2>
-            <p class="muted">Configure <em>M</em> &times; #B Shared-Trunk slices, compute live determined scale (<code>600B -&gt; 5.00T+</code>), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</p>
+            <h2>
+              <span class="lbl-simple">AI Councils &amp; Advisory Boards</span>
+              <span class="lbl-advanced">Fourth Mode (<code>.nxm</code> v2), Self-Growing Models &amp; <code>5.00T</code> Distributed Swarm</span>
+            </h2>
+            <p class="muted">
+              <span class="lbl-simple">Load community-verified AI advisory councils, preview voting roles, or design your own multi-perspective board</span>
+              <span class="lbl-advanced">Configure <em>M</em> &times; #B Shared-Trunk slices, compute live determined scale (<code>600B -&gt; 5.00T+</code>), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</span>
+            </p>
           </div>
-          <span class="badge badge-cyan" id="fm-source-badge">Ready (Live Runtime + Local Math Mirror)</span>
+          <span class="badge badge-cyan advanced-only" id="fm-source-badge">Ready (Live Runtime + Local Math Mirror)</span>
         </header>
 
         <!-- Live KPI Summary Strip -->
-        <div class="kpi-grid-5">
+        <div class="kpi-grid-5 advanced-only">
           <div class="counter-card"><span>Determined Model Size</span><strong class="mono" id="fm-kpi-scale">600.00B</strong></div>
           <div class="counter-card accent-emerald"><span>Active Local RAM</span><strong class="mono" id="fm-kpi-ram">734.6 MiB</strong></div>
           <div class="counter-card"><span>Total Slices (<em>N</em><sub>slices</sub>)</span><strong class="mono" id="fm-kpi-slices">600</strong></div>
@@ -1084,7 +1156,7 @@
         </div>
 
         <!-- Synced Low-Ultra Auto-Tuner Strip & Shared-Trunk Zero-Duplication Visual Gauge -->
-        <div class="auto-run-bar" id="fm-auto-run-bar" aria-label="Fourth Mode Low-Ultra Quick Tuner">
+        <div class="auto-run-bar advanced-only" id="fm-auto-run-bar" aria-label="Fourth Mode Low-Ultra Quick Tuner">
           <div class="auto-run-top">
             <div class="mode-pill-group">
               <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
@@ -1103,7 +1175,7 @@
           <div id="fm-trunk-savings-viz" aria-label="Shared-Trunk RAM vs Naive Stacked Models"></div>
         </div>
 
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <!-- Card A: Elastic M x #B Slicer & Live Determined Model Size -->
           <div class="card">
             <div class="card-header">
@@ -1187,12 +1259,18 @@
         <div class="card" id="fm-quorum-studio-card">
           <div class="card-header">
             <div>
-              <h3>Graphical Custom &amp; Community Quorum Designer</h3>
-              <p class="muted small">Browse, pull, fork, simulate per-seat VETO gates, build custom multi-slice councils, or publish directly to Community Quorums.</p>
+              <h3>
+                <span class="lbl-simple">AI Councils &amp; Advisory Boards</span>
+                <span class="lbl-advanced">Graphical Custom &amp; Community Quorum Designer</span>
+              </h3>
+              <p class="muted small">
+                <span class="lbl-simple">Browse community AI councils, preview voting roles, or build your own council.</span>
+                <span class="lbl-advanced">Browse, pull, fork, simulate per-seat VETO gates, build custom multi-slice councils, or publish directly to Community Quorums.</span>
+              </p>
             </div>
             <div class="bench-controls">
-              <input id="qhub-sync-repo" class="mono input-compact" type="text" value="Shatoshinakamoto/nexus-engine" aria-label="Community quorum repo" placeholder="owner/repo">
-              <input id="qhub-sync-branch" class="mono input-xs" type="text" value="main" aria-label="Community quorum branch" placeholder="branch">
+              <input id="qhub-sync-repo" class="mono input-compact advanced-only" type="text" value="Shatoshinakamoto/nexus-engine" aria-label="Community quorum repo" placeholder="owner/repo">
+              <input id="qhub-sync-branch" class="mono input-xs advanced-only" type="text" value="main" aria-label="Community quorum branch" placeholder="branch">
               <button class="btn btn-ghost btn-xs" id="btn-quorum-sync-github" type="button">Sync Community Quorums</button>
               <button class="btn btn-ghost btn-xs" id="btn-qhub-import-toggle" type="button">Import .nxquorum.json</button>
               <button class="btn btn-ghost btn-xs" id="btn-quorum-fork" type="button">Fork Preset</button>
@@ -1334,11 +1412,11 @@
               </label>
             </div>
             <div class="form-row-3">
-              <label>
+              <label class="advanced-only">
                 <span>Target GitHub Repo</span>
                 <input id="qpub-repo" class="mono" type="text" value="Shatoshinakamoto/nexus-engine">
               </label>
-              <label>
+              <label class="advanced-only">
                 <span>Target Branch</span>
                 <input id="qpub-branch" class="mono" type="text" value="main">
               </label>
@@ -1347,7 +1425,7 @@
                 <input id="qpub-notes" type="text" placeholder="Describe strengths, veto rules, and slice fit">
               </label>
             </div>
-            <div class="bench-controls">
+            <div class="bench-controls advanced-only">
               <label class="checkbox-inline">
                 <input id="qpub-stage-repo" type="checkbox">
                 <span>Stage to local <code>registry/</code> (<code>generate-registry.mjs --merge &amp;&amp; --check</code>)</span>
@@ -1369,7 +1447,7 @@
         </div>
 
         <!-- Card C: Network-Wide Distributed Parallel 5T Swarm & Extra-Run Deficit Scheduler -->
-        <div class="card">
+        <div class="card advanced-only">
           <div class="card-header">
             <h3>Network-Wide Distributed Parallel Slice Swarm (<code>5.00T</code> &amp; Custom Heterogeneous Clients)</h3>
             <div class="bench-controls">
@@ -1417,7 +1495,7 @@
         </div>
 
         <!-- Card D: 6-Port Compute Trap & Cognitive Git Quick Workbench -->
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <div class="card">
             <div class="card-header">
               <h3>6-Port Typed Output Head &amp; <code>&lt;COMPUTE_TRAP&gt;</code> Evaluator</h3>
@@ -1476,7 +1554,7 @@
         </div>
 
         <!-- Card E & F: .nxdataset Provenance & SLA Hardware Tuner -->
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <div class="card">
             <div class="card-header">
               <h3><code>.nxdataset</code> Verifier Ledger &amp; Surgical Unlearn</h3>
@@ -1553,7 +1631,7 @@
         </div>
 
         <!-- Card G: Configurable Domain Safeguards & Policy Controls -->
-        <div class="card" id="fm-sg-card">
+        <div class="card advanced-only" id="fm-sg-card">
           <div class="card-header">
             <div>
               <h3>Configurable Domain Safeguards &amp; Policy Controls</h3>
@@ -1728,11 +1806,17 @@
       <section class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-btn-settings">
         <header class="panel-header">
           <div>
-            <h2>Settings, Process Supervision &amp; Day-One Control</h2>
-            <p class="muted">Configure validated loopback backends, apply hardware presets, start/stop binaries safely, prune SQLite WAL state, and export scrubbed diagnostics</p>
+            <h2>
+              <span class="lbl-simple">Preferences &amp; Quick Setup</span>
+              <span class="lbl-advanced">Settings, Process Supervision &amp; Day-One Control</span>
+            </h2>
+            <p class="muted">
+              <span class="lbl-simple">Choose your Display Mode (Simple or Advanced), theme colors, performance tier, and custom drag-and-drop workspace layout</span>
+              <span class="lbl-advanced">Configure validated loopback backends, apply hardware presets, start/stop binaries safely, prune SQLite WAL state, and export scrubbed diagnostics</span>
+            </p>
           </div>
           <div class="bench-controls">
-            <button class="btn btn-ghost" id="btn-settings-reload" type="button">Reload Control Plane</button>
+            <button class="btn btn-ghost advanced-only" id="btn-settings-reload" type="button">Reload Control Plane</button>
             <button class="btn btn-primary" id="btn-settings-diag-dl" type="button">Download Diagnostics JSON</button>
           </div>
         </header>
@@ -1741,15 +1825,25 @@
         <div class="grid-two">
           <div class="card">
             <div class="card-header">
-              <h3>Profile Presets, Studio Theme &amp; Accent</h3>
-              <span class="badge badge-cyan mono" id="settings-active-preset-badge">custom</span>
+              <h3>
+                <span class="lbl-simple">Appearance &amp; Display Mode</span>
+                <span class="lbl-advanced">Profile Presets, Studio Theme &amp; Accent</span>
+              </h3>
+              <span class="badge badge-cyan mono advanced-only" id="settings-active-preset-badge">custom</span>
             </div>
-            <div class="preset-strip">
+            <div class="preset-strip advanced-only">
               <button class="btn btn-ghost btn-sm" id="btn-preset-fast-8gb" type="button">Fast Edge (8 GB · 0.5B×2)</button>
               <button class="btn btn-ghost btn-sm" id="btn-preset-workstation-32gb" type="button">Workstation (32 GB · 1.0B×4)</button>
               <button class="btn btn-ghost btn-sm" id="btn-preset-swarm" type="button">5.00T Swarm Coordinator</button>
             </div>
             <div class="form-row">
+              <label>
+                <span>Display Mode</span>
+                <select id="settings-ui-mode">
+                  <option value="simple" selected>Simple (Consumer Friendly)</option>
+                  <option value="advanced">Advanced (Full Developer Studio)</option>
+                </select>
+              </label>
               <label>
                 <span>Theme (6 Palettes)</span>
                 <select id="settings-theme">
@@ -1779,7 +1873,7 @@
                   <option value="110">Large (110%)</option>
                 </select>
               </label>
-              <label>
+              <label class="advanced-only">
                 <span>Auto Health Poll</span>
                 <select id="settings-poll-interval">
                   <option value="5000">Every 5s</option>
@@ -1788,10 +1882,13 @@
                 </select>
               </label>
             </div>
-            <label class="checkbox-inline">
-              <input id="settings-compact-mode" type="checkbox">
-              <span>Compact Density UI</span>
-            </label>
+            <div class="bench-controls" style="justify-content: space-between; margin-top: 6px;">
+              <label class="checkbox-inline">
+                <input id="settings-compact-mode" type="checkbox">
+                <span>Compact Density UI</span>
+              </label>
+              <button class="btn btn-ghost btn-sm" id="btn-settings-customize-layout" type="button">Customize Drag &amp; Drop Layout</button>
+            </div>
           </div>
 
           <div class="card" id="settings-auto-config-card">
@@ -1833,7 +1930,7 @@
         </div>
 
         <!-- Hardware Capacity Preflight Advisor -->
-        <div class="card">
+        <div class="card advanced-only">
           <div class="card-header">
             <h3>Hardware Capacity Preflight Advisor</h3>
             <span class="badge badge-emerald mono" id="preflight-host-ram-badge">--</span>
@@ -1856,7 +1953,7 @@
         </div>
 
         <!-- Loopback Settings & Process Supervision -->
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <div class="card">
             <div class="card-header">
               <h3>Loopback Backend &amp; Middleware Settings</h3>
@@ -1971,7 +2068,7 @@
         </div>
 
         <!-- Full Developer Backend, Core Runtime & Middleware Control Plane -->
-        <div class="card" id="dev-control-plane-card">
+        <div class="card advanced-only" id="dev-control-plane-card">
           <div class="card-header">
             <div>
               <h3>Developer Control Plane: Core Runtime, Middleware &amp; Compiler Dials</h3>
@@ -2204,7 +2301,7 @@
         </div>
 
         <!-- SQLite Storage & Secret-Scrubbed Diagnostics -->
-        <div class="grid-two">
+        <div class="grid-two advanced-only">
           <div class="card">
             <div class="card-header">
               <h3>SQLite Storage &amp; WAL Pruner</h3>

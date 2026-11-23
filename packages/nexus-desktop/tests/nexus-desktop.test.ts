@@ -1153,6 +1153,12 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       assert.match(htmlText, /id="sup-log-filter"/);
       assert.match(htmlText, /id="btn-clear-logs-proxy"/);
       assert.match(htmlText, /id="btn-clear-logs-runtime"/);
+      assert.match(htmlText, /id="btn-ui-mode-simple"/);
+      assert.match(htmlText, /id="btn-ui-mode-advanced"/);
+      assert.match(htmlText, /id="layout-preset-select"/);
+      assert.match(htmlText, /id="btn-layout-customize"/);
+      assert.match(htmlText, /id="settings-ui-mode"/);
+      assert.match(htmlText, /data-ui-mode="simple"/);
       assert.doesNotMatch(htmlText, /\$M \\times #B\$/);
 
       const appJsText = fs.readFileSync(path.join(srv.config.publicDir, 'app.js'), 'utf8');
@@ -1163,6 +1169,8 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       assert.match(appJsText, /syncSidebarPortLabels/);
       assert.match(appJsText, /loadChatSessionsFromStorage/);
       assert.match(appJsText, /DEFAULT_SAFEGUARD_CATALOG/);
+      assert.match(appJsText, /setUiDisplayMode/);
+      assert.match(appJsText, /initStudioUiModeAndLayout/);
       assert.match(appJsText, /pentesting_offensive_security/);
     } finally {
       await srv.close();
@@ -1424,6 +1432,43 @@ describe('NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, 
         assert.equal(body.settings.accentColor, 'emerald');
         assert.equal(body.settings.uiScale, 110);
       }
+
+      // Verify uiMode ('simple' / 'advanced') & layoutConfig persistence + bounds rejection
+      const initSettingsRes = await fetch(`${srv.url}/api/desktop/settings`);
+      const initSettings = (await initSettingsRes.json()) as { settings: { uiMode: string; layoutConfig: unknown } };
+      assert.equal(initSettings.settings.uiMode, 'simple');
+      assert.equal(initSettings.settings.layoutConfig, null);
+
+      const badUiModeRes = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uiMode: 'invalid_mode' }),
+      });
+      assert.equal(badUiModeRes.status, 400);
+
+      const oversizedLayoutRes = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ layoutConfig: { blob: 'x'.repeat(20000) } }),
+      });
+      assert.equal(oversizedLayoutRes.status, 400);
+
+      const advLayout = {
+        simple: { preset: 'focus', tabOrder: ['chat', 'models'], hiddenCards: [], wideCards: ['fm-quorum-studio-card'] },
+        advanced: { preset: 'ops', tabOrder: ['benchmarks', 'settings'], hiddenCards: [], wideCards: ['dev-control-plane-card'] },
+      };
+      const advModeRes = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uiMode: 'advanced', layoutConfig: advLayout }),
+      });
+      assert.equal(advModeRes.status, 200);
+      const advModeBody = (await advModeRes.json()) as {
+        settings: { uiMode: string; layoutConfig: { simple?: { preset?: string }; advanced?: { preset?: string } } };
+      };
+      assert.equal(advModeBody.settings.uiMode, 'advanced');
+      assert.equal(advModeBody.settings.layoutConfig?.simple?.preset, 'focus');
+      assert.equal(advModeBody.settings.layoutConfig?.advanced?.preset, 'ops');
 
       // 2. Test all 4 modes x 4 tiers through POST /api/desktop/auto-configure & verify live sync
       for (const modelMode of ['standard_proxy', 'native_nexus', 'mamba_hybrid', 'fourth_mode']) {

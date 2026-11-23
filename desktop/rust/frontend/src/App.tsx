@@ -4,7 +4,7 @@
  *          Models (+ pull planner), Swarm Graph editor, Chat & Tools, and
  *          Fourth Mode M x #B Fit Calculator wired to the Rust backend.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   api,
   formatBytes,
@@ -21,6 +21,24 @@ type ThemeMode = 'dark' | 'midnight' | 'emerald' | 'contrast' | 'light';
 type ModelExecMode = 'standard_proxy' | 'native_nexus' | 'mamba_hybrid' | 'fourth_mode';
 type AutoTier = 'low' | 'medium' | 'high' | 'ultra';
 type StorageKind = 'nvme' | 'sata_ssd' | 'hdd' | 'ramdisk';
+type UiDisplayMode = 'simple' | 'advanced';
+type LayoutPreset = 'balanced' | 'focus' | 'builders' | 'ops';
+
+interface TabLayoutState {
+  preset: LayoutPreset;
+  tabOrder: Tab[];
+  cardOrder: Record<string, string[]>;
+  wideCards: string[];
+  hiddenCards: string[];
+}
+
+const DEFAULT_TAB_LAYOUT: TabLayoutState = {
+  preset: 'balanced',
+  tabOrder: ['overview', 'models', 'graph', 'chat', 'fit', 'toolkits', 'docs'],
+  cardOrder: {},
+  wideCards: [],
+  hiddenCards: [],
+};
 
 function computeTauriAutoProfile(opts: {
   mode: ModelExecMode;
@@ -92,14 +110,14 @@ function computeTauriAutoProfile(opts: {
   };
 }
 
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'models', label: 'Models' },
-  { id: 'graph', label: 'Swarm graph' },
-  { id: 'chat', label: 'Chat & Tools' },
-  { id: 'fit', label: 'Fit & Settings' },
-  { id: 'toolkits', label: 'Toolkits & Quorums' },
-  { id: 'docs', label: 'Wiki & API Docs' },
+const TABS: Array<{ id: Tab; label: string; simpleLabel: string; advOnly?: boolean }> = [
+  { id: 'overview', label: 'Overview', simpleLabel: 'Home' },
+  { id: 'models', label: 'Models', simpleLabel: 'AI Models' },
+  { id: 'graph', label: 'Swarm graph', simpleLabel: 'Swarm graph', advOnly: true },
+  { id: 'chat', label: 'Chat & Tools', simpleLabel: 'Ask AI' },
+  { id: 'fit', label: 'Fit & Settings', simpleLabel: 'Performance' },
+  { id: 'toolkits', label: 'Toolkits & Quorums', simpleLabel: 'Apps & AI Councils' },
+  { id: 'docs', label: 'Wiki & API Docs', simpleLabel: 'Learn' },
 ];
 
 const WIKI_TOPICS = [
@@ -222,9 +240,254 @@ export default function App() {
   const [autoConfigOut, setAutoConfigOut] = useState<string>('');
   const [diagOut, setDiagOut] = useState<string>('Click "Safe Diagnostic Summary" to generate.');
 
+  const [uiMode, setUiMode] = useState<UiDisplayMode>(() => {
+    try {
+      const stored = window.localStorage?.getItem('nexus.tauri.uiMode');
+      return stored === 'advanced' ? 'advanced' : 'simple';
+    } catch {
+      return 'simple';
+    }
+  });
+  const [layoutEditMode, setLayoutEditMode] = useState(false);
+  const [dragCardId, setDragCardId] = useState<string | null>(null);
+  const [dragOverCardId, setDragOverCardId] = useState<string | null>(null);
+  const [dragTabId, setDragTabId] = useState<Tab | null>(null);
+  const [dragOverTabId, setDragOverTabId] = useState<Tab | null>(null);
+  const [layouts, setLayouts] = useState<Record<UiDisplayMode, TabLayoutState>>(() => {
+    const fallback = (): Record<UiDisplayMode, TabLayoutState> => ({
+      simple: { ...DEFAULT_TAB_LAYOUT, tabOrder: [...DEFAULT_TAB_LAYOUT.tabOrder] },
+      advanced: { ...DEFAULT_TAB_LAYOUT, tabOrder: [...DEFAULT_TAB_LAYOUT.tabOrder] },
+    });
+    try {
+      const raw = window.localStorage?.getItem('nexus.tauri.layout.v1');
+      if (!raw) return fallback();
+      const parsed = JSON.parse(raw) as Partial<Record<UiDisplayMode, Partial<TabLayoutState>>>;
+      const base = fallback();
+      for (const m of ['simple', 'advanced'] as UiDisplayMode[]) {
+        if (parsed[m]) {
+          base[m] = {
+            preset: parsed[m]?.preset || 'balanced',
+            tabOrder: Array.isArray(parsed[m]?.tabOrder) && parsed[m]!.tabOrder!.length ? parsed[m]!.tabOrder! : base[m].tabOrder,
+            cardOrder: parsed[m]?.cardOrder || {},
+            wideCards: Array.isArray(parsed[m]?.wideCards) ? parsed[m]!.wideCards! : [],
+            hiddenCards: Array.isArray(parsed[m]?.hiddenCards) ? parsed[m]!.hiddenCards! : [],
+          };
+        }
+      }
+      return base;
+    } catch {
+      return fallback();
+    }
+  });
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ui-mode', uiMode);
+    try {
+      window.localStorage?.setItem('nexus.tauri.uiMode', uiMode);
+    } catch {
+      // ignore storage write
+    }
+  }, [uiMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage?.setItem('nexus.tauri.layout.v1', JSON.stringify(layouts));
+    } catch {
+      // ignore storage write
+    }
+  }, [layouts]);
+
+  const activeLayout = layouts[uiMode];
+
+  const switchUiMode = (nextMode: UiDisplayMode) => {
+    setUiMode(nextMode);
+    if (nextMode === 'simple' && tab === 'graph') {
+      setTab('overview');
+    }
+  };
+
+  const updateActiveLayout = (updater: (cur: TabLayoutState) => TabLayoutState) => {
+    setLayouts((prev) => ({ ...prev, [uiMode]: updater(prev[uiMode]) }));
+  };
+
+  const applyLayoutPreset = (preset: LayoutPreset) => {
+    let tabOrder: Tab[] = [...DEFAULT_TAB_LAYOUT.tabOrder];
+    let wideCards: string[] = [];
+    if (preset === 'focus') {
+      tabOrder = ['chat', 'models', 'toolkits', 'overview', 'docs', 'graph', 'fit'];
+      wideCards = ['chat-main', 'ov-status'];
+    } else if (preset === 'builders') {
+      tabOrder = ['toolkits', 'chat', 'models', 'graph', 'docs', 'overview', 'fit'];
+    } else if (preset === 'ops') {
+      tabOrder = ['fit', 'overview', 'graph', 'models', 'chat', 'toolkits', 'docs'];
+      wideCards = ['fit-auto', 'fit-calc', 'ov-inspector'];
+    }
+    updateActiveLayout(() => ({
+      preset,
+      tabOrder,
+      cardOrder: {},
+      wideCards,
+      hiddenCards: [],
+    }));
+  };
+
+  const resetActiveLayout = () => {
+    updateActiveLayout(() => ({
+      preset: 'balanced',
+      tabOrder: [...DEFAULT_TAB_LAYOUT.tabOrder],
+      cardOrder: {},
+      wideCards: [],
+      hiddenCards: [],
+    }));
+  };
+
+  interface CardSpec {
+    id: string;
+    title: string;
+    simpleTitle?: string;
+    advOnly?: boolean;
+    simpleOnly?: boolean;
+    defaultWide?: boolean;
+    render: () => ReactNode;
+  }
+
+  const CARD_CATALOG_TITLES: Record<string, string> = {
+    'ov-status': 'Engine Status',
+    'ov-inspector': 'Proxy & State Inspector',
+    'mod-local': 'Local Models',
+    'mod-pull': 'Pull & Conversion Planner',
+    'chat-main': uiMode === 'simple' ? 'Ask AI' : 'Chat',
+    'chat-tools': 'Execute Tool & Data Airlock',
+    'fit-auto': 'Auto-Configurator',
+    'fit-calc': 'M x #B Fit Calculator',
+    'fit-diag': 'Safe Diagnostic Summary',
+    'docs-wiki': 'Knowledge Wiki',
+    'docs-api': 'Guided Tutorials & API Ref',
+  };
+
+  const renderCustomCards = (zoneId: string, specs: CardSpec[], gridClass = 'grid2') => {
+    const modeVisible = specs.filter((c) => {
+      if (uiMode === 'simple' && c.advOnly) return false;
+      if (uiMode === 'advanced' && c.simpleOnly) return false;
+      return !activeLayout.hiddenCards.includes(c.id);
+    });
+    const order = activeLayout.cardOrder[zoneId] || [];
+    const sorted = [...modeVisible].sort((a, b) => {
+      const ia = order.indexOf(a.id);
+      const ib = order.indexOf(b.id);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+
+    const moveCard = (cardId: string, delta: -1 | 1) => {
+      const ids = sorted.map((c) => c.id);
+      const idx = ids.indexOf(cardId);
+      const nextIdx = idx + delta;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= ids.length) return;
+      const copy = [...ids];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(nextIdx, 0, item);
+      updateActiveLayout((cur) => ({ ...cur, cardOrder: { ...cur.cardOrder, [zoneId]: copy } }));
+    };
+
+    const reorderOnDrop = (targetId: string) => {
+      if (!dragCardId || dragCardId === targetId) return;
+      const ids = sorted.map((c) => c.id);
+      const from = ids.indexOf(dragCardId);
+      const to = ids.indexOf(targetId);
+      if (from < 0 || to < 0) return;
+      const copy = [...ids];
+      const [moved] = copy.splice(from, 1);
+      copy.splice(to, 0, moved);
+      updateActiveLayout((cur) => ({ ...cur, cardOrder: { ...cur.cardOrder, [zoneId]: copy } }));
+    };
+
+    return (
+      <div className={gridClass}>
+        {sorted.map((cardSpec) => {
+          const isWide = activeLayout.wideCards.includes(cardSpec.id) || Boolean(cardSpec.defaultWide && !activeLayout.wideCards.length && activeLayout.cardOrder[zoneId] === undefined);
+          const classes = [
+            'card',
+            isWide ? 'card-wide' : '',
+            layoutEditMode ? 'card-dnd-active' : '',
+            dragCardId === cardSpec.id ? 'dnd-dragging' : '',
+            dragOverCardId === cardSpec.id ? 'dnd-drop-target' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <section
+              key={cardSpec.id}
+              className={classes}
+              draggable={layoutEditMode}
+              onDragStart={(e) => {
+                if (!layoutEditMode) return;
+                setDragCardId(cardSpec.id);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              onDragOver={(e) => {
+                if (!layoutEditMode || !dragCardId || dragCardId === cardSpec.id) return;
+                e.preventDefault();
+                setDragOverCardId(cardSpec.id);
+              }}
+              onDragLeave={() => setDragOverCardId(null)}
+              onDrop={(e) => {
+                if (!layoutEditMode) return;
+                e.preventDefault();
+                reorderOnDrop(cardSpec.id);
+                setDragCardId(null);
+                setDragOverCardId(null);
+              }}
+              onDragEnd={() => {
+                setDragCardId(null);
+                setDragOverCardId(null);
+              }}
+            >
+              {layoutEditMode && (
+                <div className="dnd-card-toolbar">
+                  <span className="dnd-handle">⋮⋮ {uiMode === 'simple' && cardSpec.simpleTitle ? cardSpec.simpleTitle : cardSpec.title}</span>
+                  <div className="dnd-actions">
+                    <button type="button" className="dnd-mini-btn" onClick={() => moveCard(cardSpec.id, -1)}>↑</button>
+                    <button type="button" className="dnd-mini-btn" onClick={() => moveCard(cardSpec.id, 1)}>↓</button>
+                    <button
+                      type="button"
+                      className="dnd-mini-btn"
+                      onClick={() =>
+                        updateActiveLayout((cur) => ({
+                          ...cur,
+                          wideCards: cur.wideCards.includes(cardSpec.id)
+                            ? cur.wideCards.filter((id) => id !== cardSpec.id)
+                            : [...cur.wideCards, cardSpec.id],
+                        }))
+                      }
+                    >
+                      {activeLayout.wideCards.includes(cardSpec.id) ? 'Half Width' : 'Full Width'}
+                    </button>
+                    <button
+                      type="button"
+                      className="dnd-mini-btn"
+                      onClick={() =>
+                        updateActiveLayout((cur) => ({
+                          ...cur,
+                          hiddenCards: cur.hiddenCards.includes(cardSpec.id) ? cur.hiddenCards : [...cur.hiddenCards, cardSpec.id],
+                        }))
+                      }
+                    >
+                      Hide
+                    </button>
+                  </div>
+                </div>
+              )}
+              {cardSpec.render()}
+            </section>
+          );
+        })}
+      </div>
+    );
+  };
 
   // Wiki & API Docs
   const [wikiTopicId, setWikiTopicId] = useState(WIKI_TOPICS[0].id);
@@ -367,10 +630,46 @@ export default function App() {
         <div>
           <h1>NEXUS Command Center</h1>
           <p className="mono">
-            Tauri shell · {health.base_url || 'http://127.0.0.1:11435'} · proxy {health.status}
+            {uiMode === 'simple'
+              ? `Private Local AI · ${health.status === 'ok' ? 'Ready' : health.status}`
+              : `Tauri shell · ${health.base_url || 'http://127.0.0.1:11435'} · proxy ${health.status}`}
           </p>
         </div>
-        <div className="row">
+        <div className="row wrap">
+          <div className="segmented-control" role="group" aria-label="Interface Complexity Mode">
+            <button
+              type="button"
+              className={uiMode === 'simple' ? 'seg-btn active' : 'seg-btn'}
+              onClick={() => switchUiMode('simple')}
+            >
+              Simple
+            </button>
+            <button
+              type="button"
+              className={uiMode === 'advanced' ? 'seg-btn active' : 'seg-btn'}
+              onClick={() => switchUiMode('advanced')}
+            >
+              Advanced
+            </button>
+          </div>
+          <select
+            aria-label="Layout Preset"
+            className="pill-select"
+            value={activeLayout.preset}
+            onChange={(e) => applyLayoutPreset(e.target.value as LayoutPreset)}
+          >
+            <option value="balanced">Layout: Balanced</option>
+            <option value="focus">Layout: Focus Chat</option>
+            <option value="builders">Layout: Builders &amp; Quorums</option>
+            <option value="ops">Layout: Ops Monitor</option>
+          </select>
+          <button
+            type="button"
+            className={layoutEditMode ? 'btn small pill-btn active' : 'btn small pill-btn'}
+            onClick={() => setLayoutEditMode((v) => !v)}
+          >
+            ⋮⋮ Customize Layout
+          </button>
           <select aria-label="Theme" value={theme} onChange={(e) => setTheme(e.target.value as ThemeMode)}>
             <option value="dark">Nexus Dark</option>
             <option value="midnight">Midnight Slate</option>
@@ -401,34 +700,124 @@ export default function App() {
       </header>
 
       <nav className="tabs" role="tablist">
-        {TABS.map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === entry.id}
-            className={tab === entry.id ? 'tab active' : 'tab'}
-            onClick={() => setTab(entry.id)}
-          >
-            {entry.label}
-          </button>
-        ))}
+        {activeLayout.tabOrder
+          .map((id) => TABS.find((t) => t.id === id))
+          .filter((entry): entry is (typeof TABS)[number] => Boolean(entry) && !(uiMode === 'simple' && entry.advOnly))
+          .map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              role="tab"
+              draggable={layoutEditMode}
+              aria-selected={tab === entry.id}
+              className={[
+                tab === entry.id ? 'tab active' : 'tab',
+                layoutEditMode ? 'tab-dnd-active' : '',
+                dragTabId === entry.id ? 'dnd-dragging' : '',
+                dragOverTabId === entry.id ? 'dnd-drop-target' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onDragStart={(e) => {
+                if (!layoutEditMode) return;
+                setDragTabId(entry.id);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              onDragOver={(e) => {
+                if (!layoutEditMode || !dragTabId || dragTabId === entry.id) return;
+                e.preventDefault();
+                setDragOverTabId(entry.id);
+              }}
+              onDragLeave={() => setDragOverTabId(null)}
+              onDrop={(e) => {
+                if (!layoutEditMode || !dragTabId || dragTabId === entry.id) return;
+                e.preventDefault();
+                updateActiveLayout((cur) => {
+                  const list = [...cur.tabOrder];
+                  const from = list.indexOf(dragTabId);
+                  const to = list.indexOf(entry.id);
+                  if (from < 0 || to < 0) return cur;
+                  const [moved] = list.splice(from, 1);
+                  list.splice(to, 0, moved);
+                  return { ...cur, tabOrder: list };
+                });
+                setDragTabId(null);
+                setDragOverTabId(null);
+              }}
+              onDragEnd={() => {
+                setDragTabId(null);
+                setDragOverTabId(null);
+              }}
+              onClick={() => setTab(entry.id)}
+            >
+              {uiMode === 'simple' ? entry.simpleLabel : entry.label}
+            </button>
+          ))}
       </nav>
+
+      {layoutEditMode && (
+        <div className="layout-customizer-bar">
+          <div className="layout-customizer-row">
+            <span>
+              <strong>Customize Workspace Layout</strong>{' '}
+              <span className="meta">
+                · Drag card handles (<code>⋮⋮</code>) or navigation tabs, switch Half/Full width, or Hide/Restore widgets.
+              </span>
+            </span>
+            <div className="row">
+              <button type="button" className="btn small" onClick={resetActiveLayout}>
+                Reset Layout
+              </button>
+              <button type="button" className="btn small primary" onClick={() => setLayoutEditMode(false)}>
+                Done
+              </button>
+            </div>
+          </div>
+          <div className="layout-hidden-tray">
+            {activeLayout.hiddenCards.length === 0 ? (
+              <span className="meta">All cards visible. Click Hide on any card toolbar to stash it here.</span>
+            ) : (
+              <>
+                <span className="meta">Hidden widgets ({activeLayout.hiddenCards.length}):</span>
+                {activeLayout.hiddenCards.map((cid) => (
+                  <button
+                    key={cid}
+                    type="button"
+                    className="layout-restore-chip"
+                    onClick={() =>
+                      updateActiveLayout((cur) => ({
+                        ...cur,
+                        hiddenCards: cur.hiddenCards.filter((id) => id !== cid),
+                      }))
+                    }
+                  >
+                    + Show {CARD_CATALOG_TITLES[cid] || cid}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {error && <p className="error">{error}</p>}
 
       {tab !== 'docs' && (
         <section className="card" style={{ marginBottom: '0.75rem', padding: '0.6rem 0.9rem' }}>
           <div className="row wrap" style={{ gap: '0.5rem', alignItems: 'center' }}>
-            <label className="meta">
-              Mode{' '}
-              <select value={autoMode} onChange={(e) => setAutoMode(e.target.value as ModelExecMode)}>
-                <option value="standard_proxy">1: Standard Proxy</option>
-                <option value="native_nexus">2: Native .nexus</option>
-                <option value="mamba_hybrid">3: Mamba / SSM</option>
-                <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
-              </select>
-            </label>
+            {uiMode === 'advanced' ? (
+              <label className="meta">
+                Mode{' '}
+                <select value={autoMode} onChange={(e) => setAutoMode(e.target.value as ModelExecMode)}>
+                  <option value="standard_proxy">1: Standard Proxy</option>
+                  <option value="native_nexus">2: Native .nexus</option>
+                  <option value="mamba_hybrid">3: Mamba / SSM</option>
+                  <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+                </select>
+              </label>
+            ) : (
+              <span className="meta">Performance Profile:</span>
+            )}
             {(['low', 'medium', 'high', 'ultra'] as AutoTier[]).map((t) => (
               <button
                 key={t}
@@ -463,115 +852,174 @@ export default function App() {
             <button type="button" className="btn small" onClick={applyAutoProfile}>
               Sync &amp; Apply
             </button>
-            <span className="meta mono">
-              {autoProfile.determined_settings.quantization} · ctx={autoProfile.determined_settings.context_length} · {autoProfile.determined_settings.worker_threads}T · {autoProfile.hardware_inputs.storage_kind.toUpperCase()}
-            </span>
+            {uiMode === 'advanced' && (
+              <span className="meta mono">
+                {autoProfile.determined_settings.quantization} · ctx={autoProfile.determined_settings.context_length} · {autoProfile.determined_settings.worker_threads}T · {autoProfile.hardware_inputs.storage_kind.toUpperCase()}
+              </span>
+            )}
           </div>
         </section>
       )}
 
       <main className="view">
-        {tab === 'overview' && (
-          <section className="card">
-            <h2>Proxy &amp; State Inspector</h2>
-            <div className="row wrap">
-              <button type="button" className="btn small" onClick={() => void refreshHealth()}>
-                Probe /health
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('stateSummary')}>
-                State Summary
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('stateDetails')}>
-                SQLite Details
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('toolsList')}>
-                ToolCards
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('memoriesList')}>
-                Memories
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('failuresList')}>
-                Failures
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('ps')}>
-                Running /api/ps
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('openaiModels')}>
-                Models /v1/models
-              </button>
-              <button type="button" className="btn small" onClick={() => void invokeProxyAction('statePrune', {})}>
-                Prune WAL
-              </button>
-            </div>
-            <pre className="out">{stateOut}</pre>
-          </section>
-        )}
-
-        {tab === 'models' && (
-          <section className="card">
-            <div className="row">
-              <h2>Local models</h2>
-              <input
-                type="text"
-                value={customRoots}
-                placeholder="Optional roots (comma-separated)..."
-                onChange={(e) => setCustomRoots(e.target.value)}
-              />
-              <button type="button" className="btn small" onClick={() => void scan()} disabled={scanning}>
-                {scanning ? 'Scanning…' : 'Scan disk'}
-              </button>
-            </div>
-            <p className="meta">
-              {totals.count} files · {formatBytes(totals.bytes)} · {totals.convertible} convertible
-            </p>
-            <ul className="list">
-              {models.map((model) => (
-                <li key={model.path} className="row-item">
-                  <div className="row-main">
-                    <span className="name">{model.name}</span>
-                    <span className="badges">
-                      <span className="badge violet">{model.format}</span>
-                      <span className="badge muted">{formatBytes(model.bytes)}</span>
-                      <span className="badge muted">{model.arch}</span>
-                      {model.convertible && <span className="badge teal">convertible</span>}
-                    </span>
+        {tab === 'overview' &&
+          renderCustomCards('overview', [
+            {
+              id: 'ov-status',
+              title: 'Engine Status & Quick Actions',
+              simpleTitle: 'Engine Status & Quick Start',
+              render: () => (
+                <>
+                  <h2>{uiMode === 'simple' ? 'Engine Status & Quick Start' : 'Engine Health'}</h2>
+                  <p className="meta">
+                    {uiMode === 'simple'
+                      ? 'Run private local AI models, install MCP apps, or customize cards using drag-and-drop.'
+                      : 'Local loopback proxy telemetry and fast shortcuts.'}
+                  </p>
+                  <div className="row wrap">
+                    <button type="button" className="btn primary small" onClick={() => setTab('chat')}>
+                      {uiMode === 'simple' ? 'Ask AI' : 'Open Chat'}
+                    </button>
+                    <button type="button" className="btn small" onClick={() => setTab('models')}>
+                      AI Models
+                    </button>
+                    <button type="button" className="btn small" onClick={() => setTab('toolkits')}>
+                      {uiMode === 'simple' ? 'Apps & AI Councils' : 'Toolkits & Quorums'}
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void refreshHealth()}>
+                      {uiMode === 'simple' ? 'Check Status' : 'Probe /health'}
+                    </button>
+                    {uiMode === 'simple' && (
+                      <button type="button" className="btn small" onClick={() => switchUiMode('advanced')}>
+                        Advanced Controls →
+                      </button>
+                    )}
                   </div>
-                </li>
-              ))}
-              {!models.length && !scanning && <li className="empty">No model files found.</li>}
-            </ul>
+                </>
+              ),
+            },
+            {
+              id: 'ov-inspector',
+              title: 'Proxy & State Inspector',
+              advOnly: true,
+              render: () => (
+                <>
+                  <h2>Proxy &amp; State Inspector</h2>
+                  <div className="row wrap">
+                    <button type="button" className="btn small" onClick={() => void refreshHealth()}>
+                      Probe /health
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('stateSummary')}>
+                      State Summary
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('stateDetails')}>
+                      SQLite Details
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('toolsList')}>
+                      ToolCards
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('memoriesList')}>
+                      Memories
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('failuresList')}>
+                      Failures
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('ps')}>
+                      Running /api/ps
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('openaiModels')}>
+                      Models /v1/models
+                    </button>
+                    <button type="button" className="btn small" onClick={() => void invokeProxyAction('statePrune', {})}>
+                      Prune WAL
+                    </button>
+                  </div>
+                  <pre className="out">{stateOut}</pre>
+                </>
+              ),
+            },
+          ])}
 
-            <h3>Pull &amp; Conversion Planner</h3>
-            <div className="row">
-              <select value={planSource} onChange={(e) => setPlanSource(e.target.value)}>
-                {sources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label} ({s.status})
-                  </option>
-                ))}
-              </select>
-              <input type="text" value={planRef} onChange={(e) => setPlanRef(e.target.value)} />
-              <select value={planTarget} onChange={(e) => setPlanTarget(e.target.value)}>
-                <option value="nexus-ternary">nexus-ternary</option>
-                <option value="nexus-gguf">nexus-gguf</option>
-                <option value="nxm-v2">nxm-v2</option>
-              </select>
-              <button
-                type="button"
-                className="btn primary small"
-                onClick={() =>
-                  void api
-                    .catalogPlan(planSource, planRef, planTarget)
-                    .then(setPullPlan)
-                    .catch((e) => setError(String(e)))
-                }
-              >
-                Build Plan
-              </button>
-            </div>
-            {pullPlan && <pre className="out">{JSON.stringify(pullPlan, null, 2)}</pre>}
-          </section>
-        )}
+        {tab === 'models' &&
+          renderCustomCards('models', [
+            {
+              id: 'mod-local',
+              title: 'Local Models',
+              render: () => (
+                <>
+                  <div className="row">
+                    <h2>{uiMode === 'simple' ? 'Your Local AI Models' : 'Local models'}</h2>
+                    <input
+                      type="text"
+                      value={customRoots}
+                      placeholder={uiMode === 'simple' ? 'Optional folders...' : 'Optional roots (comma-separated)...'}
+                      onChange={(e) => setCustomRoots(e.target.value)}
+                    />
+                    <button type="button" className="btn small" onClick={() => void scan()} disabled={scanning}>
+                      {scanning ? 'Scanning…' : 'Scan disk'}
+                    </button>
+                  </div>
+                  <p className="meta">
+                    {totals.count} files · {formatBytes(totals.bytes)} · {totals.convertible} convertible
+                  </p>
+                  <ul className="list">
+                    {models.map((model) => (
+                      <li key={model.path} className="row-item">
+                        <div className="row-main">
+                          <span className="name">{model.name}</span>
+                          <span className="badges">
+                            <span className="badge violet">{model.format}</span>
+                            <span className="badge muted">{formatBytes(model.bytes)}</span>
+                            <span className="badge muted">{model.arch}</span>
+                            {model.convertible && <span className="badge teal">convertible</span>}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                    {!models.length && !scanning && <li className="empty">No model files found.</li>}
+                  </ul>
+                </>
+              ),
+            },
+            {
+              id: 'mod-pull',
+              title: 'Pull & Conversion Planner',
+              advOnly: true,
+              render: () => (
+                <>
+                  <h3>Pull &amp; Conversion Planner</h3>
+                  <div className="row">
+                    <select value={planSource} onChange={(e) => setPlanSource(e.target.value)}>
+                      {sources.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label} ({s.status})
+                        </option>
+                      ))}
+                    </select>
+                    <input type="text" value={planRef} onChange={(e) => setPlanRef(e.target.value)} />
+                    <select value={planTarget} onChange={(e) => setPlanTarget(e.target.value)}>
+                      <option value="nexus-ternary">nexus-ternary</option>
+                      <option value="nexus-gguf">nexus-gguf</option>
+                      <option value="nxm-v2">nxm-v2</option>
+                    </select>
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      onClick={() =>
+                        void api
+                          .catalogPlan(planSource, planRef, planTarget)
+                          .then(setPullPlan)
+                          .catch((e) => setError(String(e)))
+                      }
+                    >
+                      Build Plan
+                    </button>
+                  </div>
+                  {pullPlan && <pre className="out">{JSON.stringify(pullPlan, null, 2)}</pre>}
+                </>
+              ),
+            },
+          ])}
 
         {tab === 'graph' && (
           <section className="card">
@@ -676,282 +1124,341 @@ export default function App() {
           </section>
         )}
 
-        {tab === 'chat' && (
-          <section className="card">
-            <h2>Chat &amp; Tool Sandbox ({chatHistory.length} turns)</h2>
-            <div className="row wrap">
-              <input type="text" value={chatModel} onChange={(e) => setChatModel(e.target.value)} />
-              <input
-                type="text"
-                className="grow"
-                value={chatInput}
-                placeholder="Ask the proxied model..."
-                onChange={(e) => setChatInput(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn primary small"
-                onClick={() => {
-                  const next = [...chatHistory, { role: 'user', content: chatInput || 'hello' }];
-                  setChatHistory(next);
-                  void invokeProxyAction(
-                    'chat',
-                    { model: chatModel, messages: next, stream: false },
-                    (txt) => {
-                      setChatOut(txt);
-                      try {
-                        const parsed = JSON.parse(txt) as { message?: { content?: string } };
-                        if (parsed?.message?.content) {
-                          setChatHistory((h) => [...h, { role: 'assistant', content: String(parsed.message?.content) }]);
+        {tab === 'chat' &&
+          renderCustomCards('chat', [
+            {
+              id: 'chat-main',
+              title: 'Chat',
+              simpleTitle: 'Ask AI',
+              render: () => (
+                <>
+                  <h2>{uiMode === 'simple' ? `Ask AI (${chatHistory.length} turns)` : `Chat (${chatHistory.length} turns)`}</h2>
+                  <div className="row wrap">
+                    <input type="text" value={chatModel} onChange={(e) => setChatModel(e.target.value)} />
+                    <input
+                      type="text"
+                      className="grow"
+                      value={chatInput}
+                      placeholder={uiMode === 'simple' ? 'Ask anything...' : 'Ask the proxied model...'}
+                      onChange={(e) => setChatInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      onClick={() => {
+                        const next = [...chatHistory, { role: 'user', content: chatInput || 'hello' }];
+                        setChatHistory(next);
+                        void invokeProxyAction(
+                          'chat',
+                          { model: chatModel, messages: next, stream: false },
+                          (txt) => {
+                            setChatOut(txt);
+                            try {
+                              const parsed = JSON.parse(txt) as { message?: { content?: string } };
+                              if (parsed?.message?.content) {
+                                setChatHistory((h) => [...h, { role: 'assistant', content: String(parsed.message?.content) }]);
+                              }
+                            } catch {
+                              // ignore raw response
+                            }
+                          },
+                        );
+                      }}
+                    >
+                      {uiMode === 'simple' ? 'Send Message' : 'POST /api/chat'}
+                    </button>
+                    {uiMode === 'advanced' && (
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() =>
+                          void invokeProxyAction(
+                            'generate',
+                            { model: chatModel, prompt: chatInput || 'hello', stream: false },
+                            setChatOut,
+                          )
                         }
-                      } catch {
-                        // ignore raw response
+                      >
+                        POST /api/generate
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => {
+                        setChatHistory([]);
+                        setChatOut('Thread cleared.');
+                      }}
+                    >
+                      Clear Thread
+                    </button>
+                  </div>
+                  <pre className="out">{chatOut}</pre>
+                </>
+              ),
+            },
+            {
+              id: 'chat-tools',
+              title: 'Execute Tool & Data Airlock',
+              advOnly: true,
+              render: () => (
+                <>
+                  <h3>Execute Tool &amp; Data Airlock Ingest</h3>
+                  <div className="row wrap">
+                    <input type="text" value={toolName} onChange={(e) => setToolName(e.target.value)} />
+                    <input type="text" className="grow" value={toolArgs} onChange={(e) => setToolArgs(e.target.value)} />
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => {
+                        try {
+                          const parsed = JSON.parse(toolArgs || '{}') as Record<string, unknown>;
+                          void invokeProxyAction('executeTool', { tool_name: toolName, args: parsed }, setToolOut);
+                        } catch {
+                          setToolOut('Invalid JSON in arguments');
+                        }
+                      }}
+                    >
+                      POST /nexus/tools/execute
+                    </button>
+                  </div>
+                  <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                    <input
+                      type="text"
+                      className="grow"
+                      value={airlockText}
+                      placeholder="Paste >250-token payload for Data Airlock archive..."
+                      onChange={(e) => setAirlockText(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() =>
+                        void invokeProxyAction(
+                          'airlockIngest',
+                          { tool_name: toolName || 'fs.read', payload: airlockText || '{"sample":"airlock"}' },
+                          setToolOut,
+                        )
                       }
-                    },
-                  );
-                }}
-              >
-                POST /api/chat
-              </button>
-              <button
-                type="button"
-                className="btn small"
-                onClick={() =>
-                  void invokeProxyAction(
-                    'generate',
-                    { model: chatModel, prompt: chatInput || 'hello', stream: false },
-                    setChatOut,
-                  )
-                }
-              >
-                POST /api/generate
-              </button>
-              <button
-                type="button"
-                className="btn small"
-                onClick={() => {
-                  setChatHistory([]);
-                  setChatOut('Thread cleared.');
-                }}
-              >
-                Clear Thread
-              </button>
-            </div>
-            <pre className="out">{chatOut}</pre>
+                    >
+                      POST /nexus/airlock/ingest
+                    </button>
+                  </div>
+                  <pre className="out">{toolOut}</pre>
+                </>
+              ),
+            },
+          ])}
 
-            <h3>Execute Tool &amp; Data Airlock Ingest</h3>
-            <div className="row wrap">
-              <input type="text" value={toolName} onChange={(e) => setToolName(e.target.value)} />
-              <input type="text" className="grow" value={toolArgs} onChange={(e) => setToolArgs(e.target.value)} />
-              <button
-                type="button"
-                className="btn small"
-                onClick={() => {
-                  try {
-                    const parsed = JSON.parse(toolArgs || '{}') as Record<string, unknown>;
-                    void invokeProxyAction('executeTool', { tool_name: toolName, args: parsed }, setToolOut);
-                  } catch {
-                    setToolOut('Invalid JSON in arguments');
-                  }
-                }}
-              >
-                POST /nexus/tools/execute
-              </button>
-            </div>
-            <div className="row wrap" style={{ marginTop: '0.5rem' }}>
-              <input
-                type="text"
-                className="grow"
-                value={airlockText}
-                placeholder="Paste >250-token payload for Data Airlock archive..."
-                onChange={(e) => setAirlockText(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn small"
-                onClick={() =>
-                  void invokeProxyAction(
-                    'airlockIngest',
-                    { tool_name: toolName || 'fs.read', payload: airlockText || '{"sample":"airlock"}' },
-                    setToolOut,
-                  )
-                }
-              >
-                POST /nexus/airlock/ingest
-              </button>
-            </div>
-            <pre className="out">{toolOut}</pre>
-          </section>
-        )}
-
-        {tab === 'fit' && (
-          <div className="grid2">
-            <section className="card">
-              <h2>Universal 4-Mode &times; Low–Ultra Auto-Configurator</h2>
-              <div className="row wrap">
-                <label>
-                  Mode{' '}
-                  <select value={autoMode} onChange={(e) => setAutoMode(e.target.value as ModelExecMode)}>
-                    <option value="standard_proxy">1: Standard Proxy</option>
-                    <option value="native_nexus">2: Native .nexus</option>
-                    <option value="mamba_hybrid">3: Mamba / SSM</option>
-                    <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
-                  </select>
-                </label>
-                <label>
-                  Tier{' '}
-                  <select value={autoTier} onChange={(e) => setAutoTier(e.target.value as AutoTier)}>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="ultra">Ultra</option>
-                  </select>
-                </label>
-                <label>
-                  Storage{' '}
-                  <select value={autoStorage} onChange={(e) => setAutoStorage(e.target.value as StorageKind)}>
-                    <option value="nvme">NVMe SSD</option>
-                    <option value="sata_ssd">SATA SSD</option>
-                    <option value="hdd">HDD</option>
-                    <option value="ramdisk">Ramdisk / tmpfs</option>
-                  </select>
-                </label>
-              </div>
-              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
-                <label>
-                  CPU Cores <input type="number" min={1} max={512} value={autoCpuCores} onChange={(e) => setAutoCpuCores(Number(e.target.value) || 8)} style={{ width: '76px' }} />
-                </label>
-                <label>
-                  RAM (GiB) <input type="number" min={2} max={2048} value={fitHostGb} onChange={(e) => setFitHostGb(Number(e.target.value) || 16)} style={{ width: '76px' }} />
-                </label>
-                <label>
-                  <input type="checkbox" checked={autoGpu} onChange={(e) => setAutoGpu(e.target.checked)} />
-                  GPU / WGPU
-                </label>
-                <button type="button" className="btn primary small" onClick={applyAutoProfile}>
-                  Auto-Configure &amp; Apply
-                </button>
-              </div>
-              <div className="row wrap" style={{ marginTop: '0.6rem' }}>
-                <label>
-                  Budget <input type="number" value={cfgTokenBudget} onChange={(e) => setCfgTokenBudget(Number(e.target.value) || 2048)} style={{ width: '84px' }} />
-                </label>
-                <label>
-                  Airlock <input type="number" value={cfgAirlockThreshold} onChange={(e) => setCfgAirlockThreshold(Number(e.target.value) || 250)} style={{ width: '76px' }} />
-                </label>
-                <label>
-                  Top-K <input type="number" value={cfgTopKTools} onChange={(e) => setCfgTopKTools(Number(e.target.value) || 5)} style={{ width: '64px' }} />
-                </label>
-                <label>
-                  WM Words <input type="number" value={cfgWmWords} onChange={(e) => setCfgWmWords(Number(e.target.value) || 450)} style={{ width: '76px' }} />
-                </label>
-                <label>
-                  Episodic (tok) <input type="number" value={cfgEpisodicBudget} onChange={(e) => setCfgEpisodicBudget(Number(e.target.value) || 256)} style={{ width: '76px' }} />
-                </label>
-                <label>
-                  <input type="checkbox" checked={cfgFailureGuard} onChange={(e) => setCfgFailureGuard(e.target.checked)} />
-                  Failure Guard
-                </label>
-                <label>
-                  <input type="checkbox" checked={cfgVisionDedup} onChange={(e) => setCfgVisionDedup(e.target.checked)} />
-                  Vision Dedup
-                </label>
-                <button
-                  type="button"
-                  className="btn small"
-                  onClick={() =>
-                    void invokeProxyAction(
-                      'configPost',
-                      {
-                        token_budget: cfgTokenBudget,
-                        airlock_threshold: cfgAirlockThreshold,
-                        top_k_tools: cfgTopKTools,
-                        working_memory_max_words: cfgWmWords,
-                        episodic_recall_budget_tokens: cfgEpisodicBudget,
-                        failure_loop_guard: cfgFailureGuard,
-                        vision_dedup_enabled: cfgVisionDedup,
-                        active_model_mode: autoMode,
-                        quality_tier: autoTier,
-                      },
-                      setAutoConfigOut
-                    ).catch((e) => setError(String(e)))
-                  }
-                >
-                  Push /nexus/config
-                </button>
-                <button
-                  type="button"
-                  className="btn small"
-                  onClick={() => {
-                    setAutoMode('native_nexus');
-                    setAutoTier('medium');
-                    setCfgTokenBudget(2048);
-                    setCfgAirlockThreshold(250);
-                    setCfgTopKTools(5);
-                    setCfgWmWords(450);
-                    setCfgEpisodicBudget(256);
-                    setCfgFailureGuard(true);
-                    setCfgVisionDedup(true);
-                    void invokeProxyAction('configReset', {}, setAutoConfigOut).catch((e) => setError(String(e)));
-                  }}
-                >
-                  Reset /nexus/config
-                </button>
-              </div>
-              <pre className="out">{autoConfigOut || JSON.stringify(autoProfile, null, 2)}</pre>
-            </section>
-
-            <section className="card">
-              <h2>Fourth Mode M &times; #B Fit Calculator, Proxy Config &amp; Diagnostics</h2>
-              <div className="row wrap">
-                <label>
-                  Port <input type="number" value={proxyPort} onChange={(e) => setProxyPort(Number(e.target.value) || 11435)} />
-                </label>
-                <label>
-                  <input type="checkbox" checked={mockOllama} onChange={(e) => setMockOllama(e.target.checked)} />
-                  Mock Ollama mode
-                </label>
-                <button
-                  type="button"
-                  className="btn small"
-                  onClick={() => {
-                    const safeSummary = {
-                      endpoint: health.base_url || 'http://127.0.0.1:11435',
-                      proxy_status: health.status,
-                      theme,
-                      auto_mode: autoMode,
-                      auto_tier: autoTier,
-                      discovered_models: models.length,
-                      total_bytes: totals.bytes,
-                      graph_nodes: graphSnap?.graph.nodes.length || 0,
-                      fit_verdict: fitReport.verdict,
-                      note: 'Secret-free loopback summary; environment variables excluded.',
-                    };
-                    setDiagOut(JSON.stringify(safeSummary, null, 2));
-                  }}
-                >
-                  Safe Diagnostic Summary
-                </button>
-              </div>
-              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
-                <label>
-                  Model #B <input type="number" value={fitModelB} onChange={(e) => setFitModelB(Number(e.target.value))} />
-                </label>
-                <label>
-                  Slice #B <input type="number" step="0.25" value={fitSliceB} onChange={(e) => setFitSliceB(Number(e.target.value))} />
-                </label>
-                <label>
-                  M <input type="number" value={fitConcurrencyM} onChange={(e) => setFitConcurrencyM(Number(e.target.value))} />
-                </label>
-                <label>
-                  RAM (GiB) <input type="number" value={fitHostGb} onChange={(e) => setFitHostGb(Number(e.target.value))} />
-                </label>
-              </div>
-              <pre className="out">{JSON.stringify(fitReport, null, 2)}</pre>
-              <pre className="out">{diagOut}</pre>
-            </section>
-          </div>
-        )}
+        {tab === 'fit' &&
+          renderCustomCards('fit', [
+            {
+              id: 'fit-auto',
+              title: 'Universal 4-Mode × Low–Ultra Auto-Configurator',
+              simpleTitle: '1-Click Performance Auto-Configurator',
+              render: () => (
+                <>
+                  <h2>
+                    {uiMode === 'simple'
+                      ? '1-Click Performance Auto-Configurator'
+                      : 'Universal 4-Mode × Low–Ultra Auto-Configurator'}
+                  </h2>
+                  <div className="row wrap">
+                    {uiMode === 'advanced' && (
+                      <label>
+                        Mode{' '}
+                        <select value={autoMode} onChange={(e) => setAutoMode(e.target.value as ModelExecMode)}>
+                          <option value="standard_proxy">1: Standard Proxy</option>
+                          <option value="native_nexus">2: Native .nexus</option>
+                          <option value="mamba_hybrid">3: Mamba / SSM</option>
+                          <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+                        </select>
+                      </label>
+                    )}
+                    <label>
+                      {uiMode === 'simple' ? 'Quality Tier' : 'Tier'}{' '}
+                      <select value={autoTier} onChange={(e) => setAutoTier(e.target.value as AutoTier)}>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="ultra">Ultra</option>
+                      </select>
+                    </label>
+                    <label>
+                      Storage{' '}
+                      <select value={autoStorage} onChange={(e) => setAutoStorage(e.target.value as StorageKind)}>
+                        <option value="nvme">NVMe SSD</option>
+                        <option value="sata_ssd">SATA SSD</option>
+                        <option value="hdd">HDD</option>
+                        <option value="ramdisk">Ramdisk / tmpfs</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                    {uiMode === 'advanced' && (
+                      <label>
+                        CPU Cores <input type="number" min={1} max={512} value={autoCpuCores} onChange={(e) => setAutoCpuCores(Number(e.target.value) || 8)} style={{ width: '76px' }} />
+                      </label>
+                    )}
+                    <label>
+                      RAM (GiB) <input type="number" min={2} max={2048} value={fitHostGb} onChange={(e) => setFitHostGb(Number(e.target.value) || 16)} style={{ width: '76px' }} />
+                    </label>
+                    <label>
+                      <input type="checkbox" checked={autoGpu} onChange={(e) => setAutoGpu(e.target.checked)} />
+                      GPU / WGPU
+                    </label>
+                    <button type="button" className="btn primary small" onClick={applyAutoProfile}>
+                      Auto-Configure &amp; Apply
+                    </button>
+                  </div>
+                  {uiMode === 'advanced' && (
+                    <div className="row wrap" style={{ marginTop: '0.6rem' }}>
+                      <label>
+                        Budget <input type="number" value={cfgTokenBudget} onChange={(e) => setCfgTokenBudget(Number(e.target.value) || 2048)} style={{ width: '84px' }} />
+                      </label>
+                      <label>
+                        Airlock <input type="number" value={cfgAirlockThreshold} onChange={(e) => setCfgAirlockThreshold(Number(e.target.value) || 250)} style={{ width: '76px' }} />
+                      </label>
+                      <label>
+                        Top-K <input type="number" value={cfgTopKTools} onChange={(e) => setCfgTopKTools(Number(e.target.value) || 5)} style={{ width: '64px' }} />
+                      </label>
+                      <label>
+                        WM Words <input type="number" value={cfgWmWords} onChange={(e) => setCfgWmWords(Number(e.target.value) || 450)} style={{ width: '76px' }} />
+                      </label>
+                      <label>
+                        Episodic (tok) <input type="number" value={cfgEpisodicBudget} onChange={(e) => setCfgEpisodicBudget(Number(e.target.value) || 256)} style={{ width: '76px' }} />
+                      </label>
+                      <label>
+                        <input type="checkbox" checked={cfgFailureGuard} onChange={(e) => setCfgFailureGuard(e.target.checked)} />
+                        Failure Guard
+                      </label>
+                      <label>
+                        <input type="checkbox" checked={cfgVisionDedup} onChange={(e) => setCfgVisionDedup(e.target.checked)} />
+                        Vision Dedup
+                      </label>
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() =>
+                          void invokeProxyAction(
+                            'configPost',
+                            {
+                              token_budget: cfgTokenBudget,
+                              airlock_threshold: cfgAirlockThreshold,
+                              top_k_tools: cfgTopKTools,
+                              working_memory_max_words: cfgWmWords,
+                              episodic_recall_budget_tokens: cfgEpisodicBudget,
+                              failure_loop_guard: cfgFailureGuard,
+                              vision_dedup_enabled: cfgVisionDedup,
+                              active_model_mode: autoMode,
+                              quality_tier: autoTier,
+                            },
+                            setAutoConfigOut
+                          ).catch((e) => setError(String(e)))
+                        }
+                      >
+                        Push /nexus/config
+                      </button>
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() => {
+                          setAutoMode('native_nexus');
+                          setAutoTier('medium');
+                          setCfgTokenBudget(2048);
+                          setCfgAirlockThreshold(250);
+                          setCfgTopKTools(5);
+                          setCfgWmWords(450);
+                          setCfgEpisodicBudget(256);
+                          setCfgFailureGuard(true);
+                          setCfgVisionDedup(true);
+                          void invokeProxyAction('configReset', {}, setAutoConfigOut).catch((e) => setError(String(e)));
+                        }}
+                      >
+                        Reset /nexus/config
+                      </button>
+                    </div>
+                  )}
+                  <pre className="out">{autoConfigOut || JSON.stringify(autoProfile, null, 2)}</pre>
+                </>
+              ),
+            },
+            {
+              id: 'fit-calc',
+              title: 'Fourth Mode M × #B Fit Calculator',
+              advOnly: true,
+              render: () => (
+                <>
+                  <h2>Fourth Mode M &times; #B Fit Calculator &amp; Proxy Config</h2>
+                  <div className="row wrap">
+                    <label>
+                      Port <input type="number" value={proxyPort} onChange={(e) => setProxyPort(Number(e.target.value) || 11435)} />
+                    </label>
+                    <label>
+                      <input type="checkbox" checked={mockOllama} onChange={(e) => setMockOllama(e.target.checked)} />
+                      Mock Ollama mode
+                    </label>
+                  </div>
+                  <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                    <label>
+                      Model #B <input type="number" value={fitModelB} onChange={(e) => setFitModelB(Number(e.target.value))} />
+                    </label>
+                    <label>
+                      Slice #B <input type="number" step="0.25" value={fitSliceB} onChange={(e) => setFitSliceB(Number(e.target.value))} />
+                    </label>
+                    <label>
+                      M <input type="number" value={fitConcurrencyM} onChange={(e) => setFitConcurrencyM(Number(e.target.value))} />
+                    </label>
+                    <label>
+                      RAM (GiB) <input type="number" value={fitHostGb} onChange={(e) => setFitHostGb(Number(e.target.value))} />
+                    </label>
+                  </div>
+                  <pre className="out">{JSON.stringify(fitReport, null, 2)}</pre>
+                </>
+              ),
+            },
+            {
+              id: 'fit-diag',
+              title: 'Safe Diagnostic Summary & Display Preferences',
+              simpleTitle: 'Display Preferences & Diagnostics',
+              render: () => (
+                <>
+                  <h2>{uiMode === 'simple' ? 'Display Mode & System Check' : 'Safe Diagnostic Summary'}</h2>
+                  <div className="row wrap">
+                    <button type="button" className="btn small" onClick={() => switchUiMode(uiMode === 'simple' ? 'advanced' : 'simple')}>
+                      Switch to {uiMode === 'simple' ? 'Advanced Mode' : 'Simple Mode'}
+                    </button>
+                    <button type="button" className="btn small" onClick={() => setLayoutEditMode((v) => !v)}>
+                      Customize Drag &amp; Drop Layout
+                    </button>
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => {
+                        const safeSummary = {
+                          endpoint: health.base_url || 'http://127.0.0.1:11435',
+                          proxy_status: health.status,
+                          theme,
+                          ui_mode: uiMode,
+                          auto_mode: autoMode,
+                          auto_tier: autoTier,
+                          discovered_models: models.length,
+                          total_bytes: totals.bytes,
+                          graph_nodes: graphSnap?.graph.nodes.length || 0,
+                          fit_verdict: fitReport.verdict,
+                          note: 'Secret-free loopback summary; environment variables excluded.',
+                        };
+                        setDiagOut(JSON.stringify(safeSummary, null, 2));
+                      }}
+                    >
+                      Safe Diagnostic Summary
+                    </button>
+                  </div>
+                  <pre className="out">{diagOut}</pre>
+                </>
+              ),
+            },
+          ])}
 
         {tab === 'toolkits' && (
           <div className="grid2">
@@ -1230,84 +1737,100 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'docs' && (
-          <div className="grid2">
-            <section className="card">
-              <h2>Offline Dual-Mode Knowledge Wiki</h2>
-              <div className="row wrap">
-                <select className="grow" value={wikiTopicId} onChange={(e) => setWikiTopicId(e.target.value)}>
-                  {WIKI_TOPICS.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className={wikiMode === 'simplified' ? 'btn primary small' : 'btn small'}
-                  onClick={() => setWikiMode('simplified')}
-                >
-                  Simplified
-                </button>
-                <button
-                  type="button"
-                  className={wikiMode === 'depth' ? 'btn primary small' : 'btn small'}
-                  onClick={() => setWikiMode('depth')}
-                >
-                  In-Depth
-                </button>
-              </div>
-              <div className="docs-box">
-                <h3>{activeTopic.title}</h3>
-                {wikiMode === 'simplified' ? (
-                  <>
-                    <p>{activeTopic.simplified}</p>
-                    <p className="docs-callout">Analogy: {activeTopic.analogy}</p>
-                    <ul className="docs-bullets">
-                      {activeTopic.bullets.map((b) => (
-                        <li key={b}>{b}</li>
+        {tab === 'docs' &&
+          renderCustomCards('docs', [
+            {
+              id: 'docs-wiki',
+              title: 'Offline Dual-Mode Knowledge Wiki',
+              simpleTitle: 'Learning Center & Guides',
+              render: () => (
+                <>
+                  <h2>{uiMode === 'simple' ? 'Learning Center & Guides' : 'Offline Dual-Mode Knowledge Wiki'}</h2>
+                  <div className="row wrap">
+                    <select className="grow" value={wikiTopicId} onChange={(e) => setWikiTopicId(e.target.value)}>
+                      {WIKI_TOPICS.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.title}
+                        </option>
                       ))}
-                    </ul>
-                  </>
-                ) : (
-                  <p>{activeTopic.depth}</p>
-                )}
-                <pre className="out">{activeTopic.example}</pre>
-              </div>
-            </section>
-
-            <section className="card">
-              <h2>Guided Walkthroughs &amp; API Reference</h2>
-              <ul className="docs-bullets">
-                {WALKTHROUGH_TUTORIALS.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ul>
-              <div className="row" style={{ marginTop: '0.6rem' }}>
-                <span className="meta">Filter API Family</span>
-                <select value={apiFamily} onChange={(e) => setApiFamily(e.target.value)}>
-                  <option value="all">All endpoint families</option>
-                  <option value="slicer">Elastic Slicer</option>
-                  <option value="growth">Self-Growth &amp; Size</option>
-                  <option value="swarm">Distributed 5.00T Swarm</option>
-                  <option value="cognitive">Airlock &amp; Track 1</option>
-                  <option value="safeguards">Configurable Safeguards</option>
-                </select>
-              </div>
-              <ul className="list">
-                {filteredApis.map((ep) => (
-                  <li key={ep.path} className="row-item">
-                    <div className="row-main">
-                      <span className="badge teal">{ep.method}</span>{' '}
-                      <span className="mono">{ep.path}</span>
-                    </div>
-                    <div className="meta">{ep.summary}</div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-        )}
+                    </select>
+                    <button
+                      type="button"
+                      className={wikiMode === 'simplified' ? 'btn primary small' : 'btn small'}
+                      onClick={() => setWikiMode('simplified')}
+                    >
+                      Simplified
+                    </button>
+                    <button
+                      type="button"
+                      className={wikiMode === 'depth' ? 'btn primary small' : 'btn small'}
+                      onClick={() => setWikiMode('depth')}
+                    >
+                      In-Depth
+                    </button>
+                  </div>
+                  <div className="docs-box">
+                    <h3>{activeTopic.title}</h3>
+                    {wikiMode === 'simplified' ? (
+                      <>
+                        <p>{activeTopic.simplified}</p>
+                        <p className="docs-callout">Analogy: {activeTopic.analogy}</p>
+                        <ul className="docs-bullets">
+                          {activeTopic.bullets.map((b) => (
+                            <li key={b}>{b}</li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : (
+                      <p>{activeTopic.depth}</p>
+                    )}
+                    <pre className="out">{activeTopic.example}</pre>
+                  </div>
+                </>
+              ),
+            },
+            {
+              id: 'docs-api',
+              title: 'Guided Walkthroughs & API Reference',
+              simpleTitle: 'Step-by-Step Walkthroughs',
+              render: () => (
+                <>
+                  <h2>{uiMode === 'simple' ? 'Step-by-Step Walkthroughs' : 'Guided Walkthroughs & API Reference'}</h2>
+                  <ul className="docs-bullets">
+                    {WALKTHROUGH_TUTORIALS.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ul>
+                  {uiMode === 'advanced' && (
+                    <>
+                      <div className="row" style={{ marginTop: '0.6rem' }}>
+                        <span className="meta">Filter API Family</span>
+                        <select value={apiFamily} onChange={(e) => setApiFamily(e.target.value)}>
+                          <option value="all">All endpoint families</option>
+                          <option value="slicer">Elastic Slicer</option>
+                          <option value="growth">Self-Growth &amp; Size</option>
+                          <option value="swarm">Distributed 5.00T Swarm</option>
+                          <option value="cognitive">Airlock &amp; Track 1</option>
+                          <option value="safeguards">Configurable Safeguards</option>
+                        </select>
+                      </div>
+                      <ul className="list">
+                        {filteredApis.map((ep) => (
+                          <li key={ep.path} className="row-item">
+                            <div className="row-main">
+                              <span className="badge teal">{ep.method}</span>{' '}
+                              <span className="mono">{ep.path}</span>
+                            </div>
+                            <div className="meta">{ep.summary}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </>
+              ),
+            },
+          ])}
       </main>
     </div>
   );

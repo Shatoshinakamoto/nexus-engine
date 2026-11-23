@@ -106,7 +106,9 @@ class FakeNode {
 function buildDocument() {
   const nodes = new Map();
   for (const id of htmlIds()) nodes.set(id, new FakeNode('div', id));
+  const documentElement = new FakeNode('html', null);
   const document = {
+    documentElement,
     getElementById: (id) => nodes.get(id) || null,
     createElement: (tag) => new FakeNode(tag),
   };
@@ -664,6 +666,55 @@ test('Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/conf
   await tutButtons[5].click();
   assert.match(nodes.get('docsTutorialDetail').textContent, /Quality Tier \(Low\/Medium\/High\/Ultra\)/);
 });
+
+test('supports Simple/Advanced display mode switching and customizable layout persistence', async () => {
+  const { document, nodes, storage } = await boot();
+
+  // Boots in Simple Mode by default
+  assert.equal(document.documentElement.getAttribute('data-ui-mode'), 'simple');
+  assert.equal(nodes.get('uiModeSimpleBtn').classList.contains('active'), true);
+  assert.equal(nodes.get('uiModeAdvBtn').classList.contains('active'), false);
+
+  // Quick start buttons navigate cleanly
+  await nodes.get('quickGoChatBtn').click();
+  assert.equal(nodes.get('viewChat').hidden, false);
+  await nodes.get('quickGoAdvBtn').click();
+  assert.equal(document.documentElement.getAttribute('data-ui-mode'), 'advanced');
+  assert.equal(storage.getItem('nexus.electron.uiMode'), 'advanced');
+  assert.equal(nodes.get('uiModeAdvBtn').classList.contains('active'), true);
+
+  // Viewing Graph in Advanced then switching back to Simple redirects safely to Overview
+  await nodes.get('tabGraph').click();
+  assert.equal(nodes.get('viewGraph').hidden, false);
+  await nodes.get('uiModeSimpleBtn').click();
+  assert.equal(document.documentElement.getAttribute('data-ui-mode'), 'simple');
+  assert.equal(nodes.get('viewOverview').hidden, false);
+
+  // Settings dropdown also controls UI Mode
+  nodes.get('uiModeSelect').value = 'advanced';
+  await nodes.get('uiModeSelect').handlers.change({ target: nodes.get('uiModeSelect') });
+  assert.equal(document.documentElement.getAttribute('data-ui-mode'), 'advanced');
+
+  // Toggle drag-and-drop Customize Layout bar & change preset
+  assert.equal(nodes.get('layoutCustomizerBar').hidden, true);
+  await nodes.get('layoutCustomizeBtn').click();
+  assert.equal(document.documentElement.getAttribute('data-layout-edit'), 'true');
+  assert.equal(nodes.get('layoutCustomizerBar').hidden, false);
+
+  nodes.get('layoutPresetSelect').value = 'ops';
+  await nodes.get('layoutPresetSelect').handlers.change({ target: nodes.get('layoutPresetSelect') });
+  const savedLayout = JSON.parse(storage.getItem('nexus.electron.layout.v1'));
+  assert.equal(savedLayout.advanced.preset, 'ops');
+
+  await nodes.get('layoutDoneBtn').click();
+  assert.equal(document.documentElement.getAttribute('data-layout-edit'), 'false');
+  assert.equal(nodes.get('layoutCustomizerBar').hidden, true);
+
+  await nodes.get('layoutResetBtn').click();
+  const afterReset = JSON.parse(storage.getItem('nexus.electron.layout.v1'));
+  assert.equal(afterReset.advanced, null);
+});
+
 
 
 
