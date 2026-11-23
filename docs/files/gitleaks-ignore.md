@@ -6,9 +6,10 @@ folder it is started in (its `--gitleaks-ignore-path`, default `.`), so scans mu
 root, as every scan in [`HistoryTest/`](../../HistoryTest/README.md) is. No product code reads it.
 
 **Format.** One finding fingerprint per line; lines that start with `#` are comments. With `gitleaks detect
---no-git` a fingerprint is `<file>:<rule id>:<line>`; for scans of git history it is
-`<commit>:<file>:<rule id>:<line>`. An entry hides only that rule on that line of that file: every other rule
-still applies to the line, and every rule still applies to the rest of the file.
+--no-git` (or `gitleaks dir`) a fingerprint is `<file>:<rule id>:<line>`; scans of git history (`gitleaks git`)
+report `<commit>:<file>:<rule id>:<line>`, and an entry written without the commit matches that finding in every
+commit. An entry hides only that rule on that line of that file: every other rule still applies to the line, and
+every rule still applies to the rest of the file.
 
 ```text
 # comment
@@ -35,8 +36,11 @@ the same text.
 ## Verify
 
 ```sh
-# From the repository root. Expect "no leaks found".
-gitleaks detect --no-git --no-banner --redact --source claude-rust
-# Without the ignore list, the two reviewed findings appear (and nothing else):
-gitleaks detect --no-git --no-banner --redact --source claude-rust/parity --gitleaks-ignore-path /nonexistent
+# From the repository root. The commits of the branch: expect "no leaks found".
+gitleaks git --no-banner --redact --log-opts="origin/main..HEAD"
+# The same without the ignore list: only the reviewed finding on line 10 of the fixtures appears.
+gitleaks git --no-banner --redact --log-opts="origin/main..HEAD" --gitleaks-ignore-path /nonexistent
 ```
+
+Scan commits or a fresh clone rather than the working folder: `gitleaks detect --no-git --source claude-rust` also
+reads the git-ignored build output in `claude-rust/target/`, where generated build files can match gitleaks rules.

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "344729e70e636022db6655f458d0b14824ae7a0baca6abe47ab86b43a8611f54",
+   "size": 2970
+  },
+  "artifacts/pc-report-6845144.md": {
+   "sha256": "2adf12d002c7bf8ee85a3eabea1b7a9f0c2e8a98cdc4d25da86559fc2b58f226",
+   "size": 3077
+  },
+  "command.txt": {
+   "sha256": "1a5f2aa089fdfdc76190728dac142b7f28c9cd1a85478531d0b4b14f334b3c5d",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "7e79e53254c1998803a9cbd34e3fec065b7768fc17a561fecd4321ce673486eb",
+   "size": 343
+  },
+  "logs/C2-cargo-test.log": {
+   "sha256": "df60f4fb763bc45b80445759b89b71dffb106788f1385541981d07f8ba8b130c",
+   "size": 7635
+  },
+  "results/summary.txt": {
+   "sha256": "5cfc92ba660cc1e707dbadcc6f5acc1cb5722cf7368d5e2291f571715f3799ea",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:30:03Z",
+  "dirty": false,
+  "duration_s": 100.7,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_193003Z_claude-rust_6845144-2",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/C2-cargo-test.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs-6845144 on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "claude-rust workspace tests on Windows (112 tests)",
+  "verdict": "pass",
+  "verdict_reason": "Exit code 0 and every test passed."
+ },
+ "schema": 1
+}

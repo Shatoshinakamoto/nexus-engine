@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2edeb0cd1b8a5759fcfc500201a6dbc1f6befa91a7ee34862da984c385bb602d",
+   "size": 3320
+  },
+  "artifacts/pc-report-4eeb097.md": {
+   "sha256": "88ac4928cefd088fccc5b48e5081e3fb05a6187199f421a413cb594e924fee7e",
+   "size": 4770
+  },
+  "command.txt": {
+   "sha256": "1a5f2aa089fdfdc76190728dac142b7f28c9cd1a85478531d0b4b14f334b3c5d",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "26fd4e3970079b55489646d4ac2df2e82c048078ae93114f14b5d5339a9c12da",
+   "size": 399
+  },
+  "logs/R2-cargo-test-no-fail-fast.log": {
+   "sha256": "f77e77d83dbd72629dcbe7ca7adbdc43008d63cd16fcb4e624e8de0d57f91e09",
+   "size": 1658
+  },
+  "results/summary.txt": {
+   "sha256": "cf471392e89057f64c144bbb58ad5f9322be69f2379252100d9b44cbd644191c",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "4eeb097aade8bd919c5779a147a3adcd9aa31360",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:06:17Z",
+  "dirty": false,
+  "duration_s": 9.2,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_190617Z_claude-rust_4eeb097-3",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 110,
+  "record": "imported",
+  "redactions": {
+   "artifacts/pc-report-4eeb097.md": {
+    "username": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "claude-rust workspace tests on Windows, all test binaries (110 of 111)",
+  "verdict": "fail",
+  "verdict_reason": "Exit code 101 and one failing test."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-23_190617Z_claude-rust_4eeb097-3
+verdict: fail
+verdict_reason: Exit code 101 and one failing test.
+passed: 110
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 9.2
+commit: 4eeb097aade8bd919c5779a147a3adcd9aa31360
+machine: pc

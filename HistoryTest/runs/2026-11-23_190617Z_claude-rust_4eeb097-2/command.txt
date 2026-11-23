@@ -1,0 +1,2 @@
+cd claude-rust
+cargo test --workspace

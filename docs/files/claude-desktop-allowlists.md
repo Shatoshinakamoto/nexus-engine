@@ -3,8 +3,10 @@
 **What this is.** Every fixed list the redesigned desktop app uses to decide what is allowed: web hosts, request
 schemes, the Content-Security-Policy, window permissions, bridge methods, actions that need the person's
 confirmation, service flags and environment variables. The lists live in code (TypeScript constants), not in files
-a person edits, so changing one is a code change that goes through review. The Electron variant enforces them
-today; `claude-rust/` will mirror each list in its `core` crate with a parity test that fails when the two differ.
+a person edits, so changing one is a code change that goes through review. Both shells enforce them: the Electron
+variant from the TypeScript constants, the Tauri variant from Rust copies in `claude-rust/core/src/`, where
+`claude-rust/core/tests/parity.rs` fails when an answer differs from the TypeScript code. Lists that exist only in
+one shell are marked (Electron) or (Tauri).
 
 Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
 
@@ -20,9 +22,9 @@ settings file more power than the person intended.
 
 ## 1. Web hosts the app opens in the browser
 
-`EXTERNAL_HOSTS` in [`claude-ui/src/shared/links.ts`](../../claude-ui/src/shared/links.ts). Read by the Electron main
-process for `app.openExternal` and for links a page tries to open in a new window; the interface uses it only to
-decide whether to show a link.
+`EXTERNAL_HOSTS` in [`claude-ui/src/shared/links.ts`](../../claude-ui/src/shared/links.ts) (Rust copy:
+`claude-rust/core/src/links.rs`). Read by the shell for `app.openExternal` and for links a page tries to open in a
+new window; the interface uses it only to decide whether to show a link.
 
 | Host | Why | Asked for by | Added |
 |---|---|---|---|
@@ -59,8 +61,9 @@ URL-encoded, answers capped in size and time and normalised to at most 50 rows w
 
 `STRICT_CSP` in [`claude-ui/src/shared/csp.ts`](../../claude-ui/src/shared/csp.ts). Written into the built
 `index.html` by `claude-ui/vite.config.ts`, sent as a response header by the Electron `app://` handler
-(`claude-electron/src/main/ui-files.ts`, which adds `frame-ancestors 'none'`), and to be copied into
-`tauri.conf.json` by the Rust variant.
+(`claude-electron/src/main/ui-files.ts`, which adds `frame-ancestors 'none'`), and sent as a header by the Tauri
+shell from `tauri.conf.json` (`claude-rust/core/src/csp.rs` holds the Rust copy; every key of that file:
+[`docs/configuration/claude-rust-tauri-conf.md`](../configuration/claude-rust-tauri-conf.md)).
 
 | Directive | Value | Why |
 |---|---|---|
@@ -69,7 +72,7 @@ URL-encoded, answers capped in size and time and normalised to at most 50 rows w
 | `style-src` | `'self'` | Only the bundled style sheet; React sets `style` props through the CSSOM, so no `'unsafe-inline'`. |
 | `img-src` | `'self' data:` | Bundled images and small inline icons. |
 | `font-src` | `'self'` | Bundled fonts only; no font CDN. |
-| `connect-src` | `'self' ipc: http://ipc.localhost` | The two Tauri 2 IPC origins (Rust variant). Electron talks to its shell over contextBridge, and its request filter (section 4) cancels `ipc:` and `http:` anyway. |
+| `connect-src` | `'self' ipc: http://ipc.localhost` | The two Tauri 2 IPC origins. Electron talks to its shell over contextBridge, and its request filter (section 4) cancels `ipc:` and `http:` anyway. The Tauri shell sends `'self' ipc:` on Linux and macOS and adds `http://ipc.localhost` only on Windows, where WebView2 serves Tauri's IPC at that address; elsewhere it would only let the page send requests to port 80 on the loopback address (CWE-918; changed 2026-11-23, found by the end-to-end test). |
 | `object-src` | `'none'` | No plugins. |
 | `base-uri` | `'none'` | A page cannot change where relative links point. |
 | `form-action` | `'none'` | No form posts anywhere. |
@@ -121,6 +124,21 @@ network log on 2026-11-23, see the security log).
 
 Navigation away from the app, redirects, new windows, `<webview>` and frames are refused for every web contents
 (`hardenContents`). Downloads are allowed only for `blob:app://nexus/` URLs and always go through the save dialog.
+
+### 6a. Window rules of the Tauri shell (Tauri)
+
+`claude-rust/core/src/window_rules.rs`, applied by `claude-rust/src-tauri/src/window.rs`; the page's Tauri commands
+are limited by the capability ([`docs/files/claude-rust-capabilities.md`](claude-rust-capabilities.md)).
+
+| Rule | Allowed | Why | Added |
+|---|---|---|---|
+| App origins (navigation and bridge callers) | `tauri://localhost` (Linux, macOS), `http://tauri.localhost` and `https://tauri.localhost` (Windows); in development builds only, `http://127.0.0.1:5173` | Tauri serves the bundled interface from these origins. The origin must match exactly: look-alikes such as `tauri.localhost.example`, other ports and addresses with a user name or password are refused (CWE-346). | 2026-11-23, plan §9.4 |
+| Navigation | the app origins and `blob:` URLs of an app origin | Everything else, including `file://` from a dropped file and any remote page, is refused (CWE-601). | 2026-11-23 |
+| New windows | none | An allow-listed https link (section 1) opens in the system browser through `app.openExternal`; any other link is dropped. | 2026-11-23 |
+| Bridge callers | the window labelled `main` showing an app origin | Checked inside `bridge_call`, after Tauri's own capability check (CWE-346). | 2026-11-23 |
+| Downloads | `blob:` URLs of an app origin (the settings export) | Saved in the Downloads folder under a cleaned name (no path parts, reserved Windows device names or control characters) that never replaces an existing file (CWE-22, CWE-73). | 2026-11-23 |
+| Web permissions | none | Camera, microphone, location, notifications, clipboard reads, screen capture, MIDI, sensors and the rest are all denied (CWE-250, NIST AC-6). | 2026-11-23 |
+| Drag and drop | no file paths | Tauri's drop events are turned off, so file paths are never sent to the page. | 2026-11-23 |
 
 ## 7. Bridge methods
 
@@ -202,7 +220,7 @@ expose a service on the network or point it at another database (NIST SC-7, CWE-
 
 | List | Where | Entries | Why | Added |
 |---|---|---|---|---|
-| Environment removed from services | `childEnv` in `claude-electron/src/main/spawn.ts` | `NODE_OPTIONS`, every `ELECTRON_*`, every inherited `NEXUS_*` | Options from outside the app must not preload code or change a service's address, database or upstream (CWE-15, CWE-454). | 2026-11-23 |
+| Environment removed from services | `childEnv` in `claude-electron/src/main/spawn.ts` (Rust: `child_env` in `claude-rust/core/src/netenv.rs`) | `NODE_OPTIONS`, every `ELECTRON_*`, every inherited `NEXUS_*`; on Windows in every spelling (names compared with the full Unicode upper case) | Options from outside the app must not preload code or change a service's address, database or upstream (CWE-15, CWE-454, CWE-178). | 2026-11-23 |
 | Loopback names added to `NO_PROXY` and `no_proxy` | `LOOPBACK_NAMES` in the same file | `127.0.0.1`, `localhost`, `::1` | Traffic between the services (prompts, tool results) must never reach an HTTP proxy from the environment (CWE-668). Existing entries are kept; duplicates are dropped case-insensitively. | 2026-11-23 |
 | Vault slots | `VAULT_NAMES` in `claude-ui/src/bridge/types.ts` | `conversations`, `ledger`, `workflows`, `prompts` | Slot names never come from a path (CWE-22). | 2026-11-23, plan §4.7 |
 | Refused key-store backends (Linux) | `WEAK_BACKENDS` in `claude-electron/src/main/electron-adapters.ts` | `basic_text`, `unknown` | These only obfuscate; keys and the vault key are never stored that way (CWE-312). | 2026-11-23, plan §9.3 |

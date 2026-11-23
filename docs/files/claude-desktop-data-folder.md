@@ -1,9 +1,11 @@
 # NEXUS Desktop (redesign): the data folder
 
 **What this is.** The one folder where the redesigned NEXUS Desktop keeps everything it stores: settings, the activity
-log, encrypted keys and app data, service databases and logs, support bundles and Chromium's own profile. Written by
-the Electron main process (`claude-electron/src/main/paths.ts` and the stores next to it) and by the services it
-starts; the page in the window never names a path. Plan: §4.2 and §4.7 of
+log, encrypted keys and app data, service databases and logs, support bundles and the web view's own profile. Written
+by the Electron main process (`claude-electron/src/main/paths.ts` and the stores next to it), by the Tauri variant's
+core crate (`claude-rust/core/src/paths.rs` and the stores next to it; differences in
+[The Tauri variant](#the-tauri-variant-claude-rust)) and by the services they start; the page in the window never
+names a path. Plan: §4.2 and §4.7 of
 [`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md).
 Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
 
@@ -16,8 +18,8 @@ Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md)
 | Windows | `%APPDATA%\dev.nexusengine.claude-electron\` |
 | Any, with `--nexus-data-dir=<absolute path>` | that folder (portable use, tests) |
 
-The folder is named after the app's bundle id. The old desktop app uses `nexus-desktop`, and the Rust variant will
-use `dev.nexusengine.claude-rust`, so two apps never write the same files or append to one hash-chained activity log.
+The folder is named after the app's bundle id. The old desktop app uses `nexus-desktop`, and the Rust variant uses
+`dev.nexusengine.claude-rust`, so two apps never write the same files or append to one hash-chained activity log.
 
 ## Permissions
 
@@ -52,6 +54,26 @@ The headless smoke test checks these modes on every run (`HistoryTest/runs/2026-
 | `logs/<service>.log` | text, one line per entry | the app | Service output, cleaned of control characters and redacted (tokens, keys, passwords, emails, home folder names, private addresses) before it is written. Rotated at 5 MiB to `<service>.1.log` ... `<service>.3.log`; files older than 7 days are removed at start. |
 | `diagnostics/nexus-diagnostics-<time>.json` | JSON, at most 2 MiB | the app (Help › About › Save diagnostics) | Versions, service states, the last 500 log lines per service, settings with MCP environment values replaced by their names, the activity log check. No prompts, chats, memories, keys or tool output. Redacted. |
 | `Partitions/nexus-ui/` and other Chromium files (`Local State`, `Preferences`, caches, `Singleton*` on Linux) | Chromium's own formats | Electron | The window's browser profile. The page keeps only one convenience in web storage (whether the sidebar is collapsed); app data goes to the vault. `Partitions/` and the caches can be deleted while the app is closed. Keep `Local State`: on Windows it holds the DPAPI-protected key that `safeStorage` uses for `secrets.json` and `vault-key.bin`. |
+
+## The Tauri variant (`claude-rust`)
+
+The same layout and rules, with these differences:
+
+| | Tauri variant |
+|---|---|
+| Linux | `~/.local/share/dev.nexusengine.claude-rust/` (or `$XDG_DATA_HOME/...`) |
+| macOS | `~/Library/Application Support/dev.nexusengine.claude-rust/` |
+| Windows | `%APPDATA%\dev.nexusengine.claude-rust\` |
+| Any | `--nexus-data-dir=<absolute path>`, as for Electron |
+| `secrets.json` | JSON `{v: 1, items: {name: {setAt, iv, ct}}}`: each value sealed by the app with AES-256-GCM under a key kept in the operating system's key store, with `nexus-secret/v1/<name>` as additional authenticated data, so a value moved to another name does not open. |
+| `vault-key.bin` | Not used. Both data keys, one for `secrets.json` and one for the vault, live only in the operating system's key store (macOS Keychain, Windows Credential Manager, Linux Secret Service) under the service name `dev.nexusengine.claude-rust` and the accounts `secrets-key/v1` and `vault-key/v1`. With no key store, keys and vault data are refused, never written in plain text. |
+| `vault/<slot>.enc` | The same format `{v: 1, alg: "A256GCM", iv, ct}`, with `nexus-vault/v1/<slot>` as additional authenticated data. |
+| `webview/` | Instead of Chromium's files: the web storage and cache of WebKitGTK (Linux) or WebView2 (Windows). WKWebView on macOS cannot be given a folder, so there WebKit keeps the app's store in the account's Library folder. The page keeps only the sidebar state in web storage. Safe to delete while the app is closed. |
+| Permissions | `umask 077` before anything starts (Linux, macOS), so WebKit's files and the services' files are owner-only too; the end-to-end test checks the modes of every file on each run. |
+
+To start fresh, quit the app, delete the folder and remove the two key-store entries named
+`dev.nexusengine.claude-rust` with the system's key manager (Keychain Access, Credential Manager, Seahorse or
+KWalletManager). Without those entries, a copied `secrets.json` or vault cannot be opened.
 
 ## Backing up, moving and removing
 

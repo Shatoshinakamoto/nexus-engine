@@ -1,0 +1,11 @@
+id: 2026-11-23_192033Z_claude-rust_4eeb097
+verdict: fail
+verdict_reason: The command ended with exit code 2.
+passed: 0
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 2
+duration_s: 120.5
+commit: 4eeb097aade8bd919c5779a147a3adcd9aa31360
+machine: cloud

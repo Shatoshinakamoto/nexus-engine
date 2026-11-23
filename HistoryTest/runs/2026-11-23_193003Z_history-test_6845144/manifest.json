@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "73611e55a1fe1566df6d71e419f65bdf42b0044432df27d5720da18c9c5b16ce",
+   "size": 2593
+  },
+  "artifacts/pc-report-6845144.md": {
+   "sha256": "2adf12d002c7bf8ee85a3eabea1b7a9f0c2e8a98cdc4d25da86559fc2b58f226",
+   "size": 3077
+  },
+  "command.txt": {
+   "sha256": "f7ebf5de58eb9c2a9b9aae7d81114fc0bf016adf37fc5fa92a5c0697ddf01f6b",
+   "size": 38
+  },
+  "environment.md": {
+   "sha256": "b4aaa74e84804cb1f4c5fd934f54a30669b9b7d2412e33dffb0e4cb072d339fe",
+   "size": 342
+  },
+  "logs/E1-history-verify.log": {
+   "sha256": "117eb0baeb487c66ca6adc49083718e73e9261ff8483f03a3f3281ff5a2af79f",
+   "size": 1775
+  },
+  "results/summary.txt": {
+   "sha256": "72d7fecb208478319d201c806805a29dae5a4212419872220fd2e811d86367a5",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:30:03Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_193003Z_history-test_6845144",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": 34,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs-6845144 on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "Test archive integrity check on a Windows checkout (34 runs)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0 and every run was intact."
+ },
+ "schema": 1
+}

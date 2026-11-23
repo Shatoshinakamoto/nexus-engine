@@ -1,0 +1,2 @@
+> claude-ui\node_modules\.bin\tsx claude-rust\parity\generate-fixtures.ts --check
+parity: fixtures.json is up to date

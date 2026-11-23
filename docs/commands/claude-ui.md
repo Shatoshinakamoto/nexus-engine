@@ -1,7 +1,7 @@
 # `claude-ui` - build and test the shared NEXUS Desktop interface
 
 **Purpose.** The npm scripts in `claude-ui/package.json` build the React interface that both redesigned desktop apps
-show (`claude-electron/` and, later, `claude-rust/`), type check and test it, and run it in a browser for
+show (`claude-electron/` and `claude-rust/`), type check and test it, and run it in a browser for
 development with a demo bridge (made-up data, a "Demo data" banner, nothing reaches a real service). Feature page:
 [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
 

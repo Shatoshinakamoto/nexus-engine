@@ -1,0 +1,32 @@
+   Compiling ghash v0.6.0
+   Compiling windows-sys v0.59.0
+   Compiling aes v0.9.4
+   Compiling tower-http v0.6.11
+   Compiling ctr v0.10.1
+   Compiling aead v0.6.1
+   Compiling keyboard-types v0.7.0
+   Compiling http-body-util v0.1.5
+   Compiling rfd v0.18.0
+   Compiling keyring v4.2.0
+   Compiling hyper-util v0.1.21
+   Compiling aes-gcm v0.11.1
+   Compiling global-hotkey v0.8.0
+   Compiling tauri-plugin v2.7.4
+   Compiling tauri-codegen v2.7.6
+   Compiling tauri-build v2.7.6
+   Compiling tauri v2.12.7
+   Compiling tauri-plugin-global-shortcut v2.4.1
+   Compiling tauri-macros v2.7.6
+   Compiling claude-rust v0.1.0 (%USERPROFILE%\AppData\Local\Temp\nexus-wt-6845144\claude-rust\src-tauri)
+   Compiling tao v0.37.3
+   Compiling rustls-webpki v0.103.17
+   Compiling webview2-com v0.39.1
+   Compiling tokio-rustls v0.26.6
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.13.5
+   Compiling claude-rust-core v0.1.0 (%USERPROFILE%\AppData\Local\Temp\nexus-wt-6845144\claude-rust\core)
+   Compiling tauri-plugin-single-instance v2.5.5
+    Finished `release` profile [optimized] target(s) in 3m 42s
+
+claude-rust.exe: 15536128 bytes, SHA-256 99FBA2E2D6690073A4B3C1DD85CA6B6C6227C280839747D732A067C035D53B1C

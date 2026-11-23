@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6ed5132cfe4cefe12de184a047c40a90ed1563ea25d40c4d49b3d125f4474125",
+   "size": 2194
+  },
+  "artifacts/pc-report-6845144.md": {
+   "sha256": "2adf12d002c7bf8ee85a3eabea1b7a9f0c2e8a98cdc4d25da86559fc2b58f226",
+   "size": 3077
+  },
+  "command.txt": {
+   "sha256": "0f84eeec27c542aa78993c8fb1e63e5e290728f28aaec0924102a710b42e6888",
+   "size": 39
+  },
+  "environment.md": {
+   "sha256": "d9ce491d87bce535408b8f121ec31c79286179d99ca03d9e779991b54ba5b23e",
+   "size": 341
+  },
+  "logs/C1-cargo-fmt.log": {
+   "sha256": "b883288735892772a6a3981d74cbed1066da6948a9f66646cc0e711176f003f0",
+   "size": 52
+  },
+  "results/summary.txt": {
+   "sha256": "cf42e5bb4bf8717c49ed7b063649cc9feba3d3e4cb8fb107cb34f460aa47a3d1",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:30:03Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_193003Z_claude-rust_6845144",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs-6845144 on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "rustfmt check of the claude-rust workspace on Windows",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

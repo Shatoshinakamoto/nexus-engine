@@ -1,0 +1,3 @@
+cd claude-ui
+npm ci
+npm run build

@@ -1,0 +1,11 @@
+id: 2026-11-23_193003Z_history-test_6845144
+verdict: pass
+verdict_reason: The command ended with exit code 0 and every run was intact.
+passed: 34
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 4.0
+commit: 6845144e0aff5b47d0ec6918891058ef6f2e8ae7
+machine: pc

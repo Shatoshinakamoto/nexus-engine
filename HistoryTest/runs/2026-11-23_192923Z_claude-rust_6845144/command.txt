@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+su claude -s /bin/bash -c cd /home/user/nexus-engine/claude-rust && xvfb-run -a -s '-screen 0 1440x900x24' dbus-run-session -- node tests/e2e/tauri-smoke.mjs --app target/debug/claude-rust --out '/tmp/nexus-tauri-e2e-debug.9vmbq7'

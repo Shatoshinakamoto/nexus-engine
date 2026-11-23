@@ -28,16 +28,19 @@ xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-
 repository's root workspace (`crates/*`) does not include it, and `cargo build --workspace` at the root is
 unaffected. Build artifacts go to `claude-rust/target/`, which is git-ignored, as is `claude-rust/test-output/`.
 
-**Privileges.** An ordinary user for every command. Never run the app or the end-to-end test as root: WebKit's page
-sandbox and the owner-only checks assume a normal account, and the app needs no administrator rights, opens no
-port of its own and binds every service it starts to 127.0.0.1.
+**Privileges.** An ordinary user for every command (least privilege, CWE-250). The app needs no administrator
+rights, opens no port of its own and binds every service it starts to 127.0.0.1, so there is no reason to run it, or
+the end-to-end test, as root or as an administrator. The archived end-to-end runs use an ordinary account.
 
 **Build requirements.** Rust 1.92 or newer (Tauri 2.12 needs 1.90; the macOS and Windows dialog crate rfd 0.18
-needs 1.92; the build here used 1.97), Node.js 22.5 or newer and npm for the interface. On Linux, to build: the
-WebKitGTK 4.1 development files and what they bring (Debian and Ubuntu: `libwebkit2gtk-4.1-dev`, which pulls in
-GTK 3, libsoup 3 and JavaScriptCore), `libdbus-1-dev`, `build-essential` and `pkg-config` (the build here used
-Ubuntu 24.04 with WebKitGTK 2.52.6 and GTK 3.24.41). To run: `bubblewrap` (`/usr/bin/bwrap`) and `xdg-dbus-proxy`
-for WebKit's page sandbox, and a Secret Service keyring (GNOME Keyring or KWallet) for keys and the vault. The NEXUS services come from the repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`.
+needs 1.92; the cloud builds used 1.97, the Windows builds 1.99.1), Node.js 22.5 or newer and npm for the
+interface. On Linux, to build: the WebKitGTK 4.1 development files and what they bring (Debian and Ubuntu:
+`libwebkit2gtk-4.1-dev`, which pulls in GTK 3, libsoup 3 and JavaScriptCore), `libdbus-1-dev`, `build-essential`
+and `pkg-config` (the cloud builds used Ubuntu 24.04 with WebKitGTK 2.52.6 and GTK 3.24.41). To run: `bubblewrap`
+(`/usr/bin/bwrap`) and `xdg-dbus-proxy` for WebKit's page sandbox, and a Secret Service keyring (GNOME Keyring or
+KWallet) for keys and the vault. On Windows, to build: the MSVC C++ build tools (the Windows builds used Visual
+Studio Community 2026); to run: the WebView2 runtime, which Windows 11 includes. The NEXUS services come from the
+repository root: `cargo build --release -p nexus-proxy -p nexus-runtime`.
 
 ## Commands
 
@@ -134,10 +137,13 @@ install `webkit2gtk-driver`, `xdotool`, `x11-utils` (xprop), ImageMagick, Python
 (`dbus`). The test stops with exit code 2 and a message naming what is missing.
 
 What it does: picks free ports, writes a fresh `claude-desktop.json` (proxy on, mock upstream, privacy switches off)
-into a new temporary home and data folder, points every proxy variable at a local canary server, removes
-`NEXUS_*`, `TAURI_*`, `WEBKIT_*`, the XDG folder variables and `WAYLAND_DISPLAY`, starts the app through
-WebKitWebDriver with `TAURI_WEBVIEW_AUTOMATION=true`, samples the sockets of every process of the app every 200 ms
-from `/proc`, and runs 26 checks:
+into a new temporary home and data folder, and gives the app an allow-listed environment: only `DISPLAY`,
+`XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS`, `LANG`, `LANGUAGE`, `LC_*`, `TZ` and `TMPDIR` come from the caller;
+`HOME` is the temporary home, `GDK_BACKEND=x11`, `PATH` starts with the services folder, and every proxy variable
+points at a local canary server. Nothing else of the caller's environment (`NEXUS_*`, `TAURI_*`, `WEBKIT_*`, the XDG
+folder variables, `WAYLAND_DISPLAY`) reaches the app. The test then starts the app through WebKitWebDriver with
+`TAURI_WEBVIEW_AUTOMATION=true` (set for the driver only), samples the sockets of every process of the app every
+200 ms from `/proc`, and runs 26 checks:
 
 1. the window shows the shared interface from `tauri://localhost`;
 2. the page has no Tauri API, no Node.js and frozen prototypes;
@@ -183,6 +189,9 @@ Notes on the method:
   rules and on Xvfb without a window manager; under a real desktop, focus stealing prevention could need a click.
 - The canary proxy is set only for the app; WebKitWebDriver itself and the app's connection back to it need
   loopback without a proxy, so `NO_PROXY` holds the loopback names.
+- The environment is an allow-list rather than the caller's environment minus some names: started with `su` from
+  root, the app once inherited an `XDG_DATA_DIRS` entry under root's home, WebKit's sandbox refused to bind it and
+  the page never started (two runs at 4eeb097, kept as fail with a note; fixed in 6845144).
 
 ## Examples
 
@@ -228,3 +237,4 @@ python3 ../scripts/history_test.py run --area claude-rust --kind e2e --title "Ta
 | End-to-end test: `... is needed (...); see docs/commands/claude-rust.md` | Install the named tool (see End-to-end test). |
 | End-to-end test: `No D-Bus session bus` | Run it under `dbus-run-session --`. |
 | End-to-end test: `# watchdog: the smoke test took longer than 300 s` | The app or the driver did not start. Read `driver.log` in the output folder. |
+| `bwrap: Can't find source path ...: Permission denied`, then the app closes | An entry in `XDG_DATA_DIRS` names a folder this account cannot read (for example after `su` from another account without a login shell). WebKit's sandbox binds the folders listed there and refuses to start, and the app closes rather than show the page without it (fail closed). Remove that entry, or start the app from the account's own login session (`su - <account>`). |

@@ -1,0 +1,8 @@
+2026-11-23T19:32:43.892Z system Starting /home/[USER]/nexus-engine/target/release/nexus-proxy --host 127.0.0.1 --port 43905 --db-path /tmp/nexus-tauri-e2e-r4XiFU/data/services/nexus_state.db --ollama-url http://127.0.0.1:41707 --mock-ollama
+2026-11-23T19:32:43.902Z stdout Starting nexus-proxy on 127.0.0.1:43905 -> upstream http://127.0.0.1:41707 (mock_ollama: true)
+2026-11-23T19:32:43.909Z system Running on 127.0.0.1:43905
+2026-11-23T19:32:59.109Z system Stopped (ended by signal SIGTERM).
+2026-11-23T19:32:59.519Z system Starting /home/[USER]/nexus-engine/target/release/nexus-proxy --host 127.0.0.1 --port 43905 --db-path /tmp/nexus-tauri-e2e-r4XiFU/data/services/nexus_state.db --ollama-url http://127.0.0.1:41707 --mock-ollama
+2026-11-23T19:32:59.531Z stdout Starting nexus-proxy on 127.0.0.1:43905 -> upstream http://127.0.0.1:41707 (mock_ollama: true)
+2026-11-23T19:32:59.539Z system Running on 127.0.0.1:43905
+2026-11-23T19:33:00.733Z system Stopped (ended by signal SIGTERM).

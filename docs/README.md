@@ -54,7 +54,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 |---|---|
 | [`docs/CHANGELOG.md`](./CHANGELOG.md) | Chronological record of all additions, changes, fixes, and security hardening across milestones ([Keep a Changelog](https://keepachangelog.com) format). |
 | [`docs/SECURITY-LOG.md`](./SECURITY-LOG.md) | Audit log of every security control, hardening measure, CWE mitigation, and dependency CVE check. |
-| [`HistoryTest/README.md`](../HistoryTest/README.md) | Test history archive: one folder per test run (unit, build, browser, scans) with what was tested, how, the results, logs and SHA-256 checksums, from 2026-11-23 on. |
+| [`HistoryTest/README.md`](../HistoryTest/README.md) | Test history archive: one folder per test run (unit, build, browser, end-to-end, scans; in the cloud and on the owner's Windows PC) with what was tested, how, the results, logs and SHA-256 checksums, from 2026-11-23 on. |
 
 ---
 
@@ -87,7 +87,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
 | [`docs/features/desktop-app.md`](./features/desktop-app.md) | Desktop surfaces: parallel Studio/Tauri scaffold (`F-27`) plus Electron Command Center (`F-29`), local catalog (`F-30`) and swarm graph editor (`F-31`). |
-| [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: shared interface (`claude-ui/`) and the hardened Electron shell (`claude-electron/`): how it works, security controls, use, dependencies, limits, troubleshooting and test evidence. |
+| [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: shared interface (`claude-ui/`), the hardened Electron shell (`claude-electron/`) and the Tauri 2 shell (`claude-rust/`): how they work, security controls, use, dependencies, limits, troubleshooting and test evidence. |
 
 ---
 
@@ -104,6 +104,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/claude-electron.md`](./commands/claude-electron.md) | npm scripts of the Electron variant (build, type check, test, start, headless smoke test), the `--nexus-data-dir` option and the environment variables it reads. |
+| [`docs/commands/claude-rust.md`](./commands/claude-rust.md) | Cargo commands of the Tauri variant (build, test, lint, start), its options and environment variables, the icon and parity-fixture checks, and the end-to-end test of the real window. |
 | [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |
 
 ---
@@ -114,7 +115,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 |---|---|
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
-| [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop: every key with type, default, allowed values and security impact, plus an annotated example. |
+| [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
+| [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
 
 ---
 
@@ -125,6 +127,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |
-| [`docs/files/claude-desktop-allowlists.md`](./files/claude-desktop-allowlists.md) | Every allow-list and deny-list of the redesigned NEXUS Desktop (web hosts, CSP, request filters, permissions, bridge methods, confirmed actions, reserved flags) with the reason and date of each entry. |
-| [`docs/files/claude-desktop-data-folder.md`](./files/claude-desktop-data-folder.md) | The redesigned NEXUS Desktop's data folder: location, permissions, every file and folder, backups and risks. |
+| [`docs/files/claude-desktop-allowlists.md`](./files/claude-desktop-allowlists.md) | Every allow-list and deny-list of the redesigned NEXUS Desktop, for both shells (web hosts, CSP, request filters, permissions, window rules, bridge methods, confirmed actions, reserved flags) with the reason and date of each entry. |
+| [`docs/files/claude-desktop-data-folder.md`](./files/claude-desktop-data-folder.md) | The redesigned NEXUS Desktop's data folder, for both shells: location, permissions, every file and folder, backups and risks. |
+| [`docs/files/claude-rust-capabilities.md`](./files/claude-rust-capabilities.md) | The Tauri variant's window capability (`capabilities/main.json`): the three permissions it grants and why, what it does not grant, and how to change it safely. |
 | [`docs/files/gitleaks-ignore.md`](./files/gitleaks-ignore.md) | The secret-scan ignore list (`.gitleaksignore`): format, every reviewed finding with its date and reason, and how to change it safely. |
+| [`docs/files/gitattributes.md`](./files/gitattributes.md) | Line-ending rules (`.gitattributes`, `HistoryTest/.gitattributes`) for files that are compared byte for byte: every entry with its date and reason, and the Windows check. |

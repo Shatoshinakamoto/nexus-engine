@@ -1,15 +1,18 @@
-# NEXUS Desktop (redesign): shared interface and Electron shell
+# NEXUS Desktop (redesign): shared interface, Electron and Tauri shells
 
-Status: in development on branch `claude/project-thread-4nhwej`. The shared interface (`claude-ui/`) and the Electron
-shell (`claude-electron/`) are built and tested. The Tauri shell (`claude-rust/`), installers and signed packages
-come next (plan PRs 3 to 5). The current desktop apps in `desktop/electron`, `desktop/rust` and
-`packages/nexus-desktop` are unchanged and keep working side by side.
+Status: in development on branch `claude/project-thread-4nhwej`. The shared interface (`claude-ui/`), the Electron
+shell (`claude-electron/`) and the Tauri shell (`claude-rust/`) are built and tested. The remaining shell features,
+installers and signed packages come next (plan PRs 4 and 5). The current desktop apps in `desktop/electron`,
+`desktop/rust` and `packages/nexus-desktop` are unchanged and keep working side by side.
 
 Plan: [`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md).
-Settings file: [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md).
-Commands: [`docs/commands/claude-electron.md`](../commands/claude-electron.md), [`docs/commands/claude-ui.md`](../commands/claude-ui.md).
+Settings file: [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md); the Tauri
+shell's build-time configuration: [`docs/configuration/claude-rust-tauri-conf.md`](../configuration/claude-rust-tauri-conf.md).
+Commands: [`docs/commands/claude-electron.md`](../commands/claude-electron.md), [`docs/commands/claude-rust.md`](../commands/claude-rust.md),
+[`docs/commands/claude-ui.md`](../commands/claude-ui.md).
 Allow-lists and stored files: [`docs/files/claude-desktop-allowlists.md`](../files/claude-desktop-allowlists.md),
-[`docs/files/claude-desktop-data-folder.md`](../files/claude-desktop-data-folder.md).
+[`docs/files/claude-desktop-data-folder.md`](../files/claude-desktop-data-folder.md),
+[`docs/files/claude-rust-capabilities.md`](../files/claude-rust-capabilities.md).
 
 ## 1. Overview
 
@@ -22,9 +25,11 @@ change settings with a review step. One React interface (`claude-ui/`) is shared
 |---|---|---|
 | `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 88 unit tests, browser smoke test |
 | `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services, asks for confirmations, keeps the stores | Built, 100 unit tests, 19-check headless smoke test |
-| `claude-rust/` | Tauri 2 shell with the same bridge | Next (plan PR 3) |
+| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 27 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux | Built: 99 core, 10 parity and 11 app unit tests and a 26-check end-to-end test of the real window on Linux; on Windows the release build, 112 unit and parity tests, clippy and the fixtures check pass |
 
 ## 2. How it works
+
+### Electron shell (`claude-electron/`)
 
 ```mermaid
 flowchart LR
@@ -69,6 +74,54 @@ flowchart LR
    `x-nexus-*` receipt headers), `delta`, `done` or `error` events to the window.
 7. Events (service status, log lines, audit entries, chat, download progress) reach the window on `nexus:event`.
 
+### Tauri shell (`claude-rust/`)
+
+```mermaid
+flowchart LR
+  subgraph Window["App window (WebKitGTK, WKWebView or WebView2), tauri://localhost"]
+    UI2["claude-ui views"] --> T2["bridge/transport.ts"]
+  end
+  T2 -- "invoke('bridge_call', {method, payload})" --> ACL["Tauri capability check\nwindow main, local pages"]
+  ACL --> BC["src-tauri main.rs bridge_call\nsender check"]
+  BC --> BR["core bridge.rs\nallow-list, caps, validation"]
+  BR --> AP["approvals.rs + dialog.rs\nnative dialog, digest"]
+  AP --> AL["audit_log.rs\nhash chain"]
+  BR --> SV["supervisor.rs"]
+  SV -- "spawn.rs: no shell, 127.0.0.1" --> PX2["nexus-proxy"]
+  SV --> RT2["nexus-runtime"]
+  SV -- "Node.js" --> GW2["MCP gateway"]
+  BR -- "http.rs (hyper), loopback only" --> PX2
+  BR --> CH["chat.rs streams"] --> PX2
+  BR --> KS["keystore.rs (OS key store)"]
+  BR --> VA["vault.rs, secrets.rs (AES-256-GCM)"]
+  BR --> CS["config_store.rs"]
+  BR -- "reqwest, https only" --> HF2["huggingface.co (catalog search, opt-in)"]
+  BR -. "events: nexus://event" .-> T2
+```
+
+1. The window loads the interface that was embedded into the program at build time, from `tauri://localhost`
+   (`http://tauri.localhost` on Windows). Tauri sends the strict CSP and the security headers with every response
+   ([configuration](../configuration/claude-rust-tauri-conf.md)). On Linux the page runs inside WebKit's
+   bubblewrap and seccomp sandbox.
+2. The interface calls `invoke("bridge_call", { method, payload })`. Tauri first checks the window's capability
+   ([`capabilities/main.json`](../files/claude-rust-capabilities.md): the one command and event listening, for the
+   `main` window's own pages only) and refuses every other Tauri or plugin command.
+3. `bridge_call` checks again that the caller is the `main` window showing the app's own origin, then the core's
+   bridge (`core/src/bridge.rs`) checks the method against the same 27 names, caps the payload per method and
+   validates it, as the Electron main process does. Results and errors have the same shape.
+4. Sensitive actions ask through a native dialog (GTK 3 on Linux, NSAlert on macOS, TaskDialog on Windows) whose
+   keyboard default is Cancel; the decision is bound to the SHA-256 digest of the request and written to the
+   hash-chained activity log.
+5. The supervisor, chat streams, model scan and pulls, catalog search, settings, keys, vault and diagnostics are
+   Rust ports of the Electron modules (`core/src/`). `core/tests/parity.rs` checks them against the TypeScript
+   rules with 2,000+ generated and hostile inputs (allow-lists, settings validation and change lists, endpoints,
+   approval texts and digests, launch plans, redaction, text cleaning, streams, catalog rules, child environments
+   under both POSIX and Windows rules, the activity-log chain).
+6. Events reach the window as Tauri events named `nexus://event`.
+7. Quitting (Cmd+Q on macOS, closing the window on Linux and Windows, SIGTERM, SIGINT) runs one sequence: cancel
+   chats and downloads, stop the services the app started (at most 9 s), flush the logs, exit. On macOS closing the
+   window only hides it.
+
 ## 3. How it is secure
 
 Threat model: the renderer shows model output and text from services and catalogs, so it is treated as possibly
@@ -93,6 +146,21 @@ still bounded and cleaned. Other local users must not read the app's data.
 | Vault (conversations, ledger, workflows, prompts): AES-256-GCM with a random key kept in the OS key store, names as associated data, one key creation at a time | `vault.ts` | NIST SC-28, CWE-311, CWE-362 |
 | Owner-only data: folders 0700, files 0600 written atomically with `O_EXCL` temporary files, umask 077 for the app and its services | `fsutil.ts`, `main.ts` | CWE-276, CWE-367, CWE-59 |
 | Logs and diagnostics redacted (tokens, keys, emails, home folder names, private addresses), terminal escapes removed, bounded | `service-logs.ts`, `diagnostics.ts`, `claude-ui/src/shared/redact.ts` | CWE-532, CWE-117, CWE-150, NIST AU-9 |
+
+The Tauri shell keeps the same threat model and the same bridge rules (ported and parity-tested). Its own controls:
+
+| Control | Where | Standard |
+|---|---|---|
+| One app command (`bridge_call`) that needs the `allow-bridge-call` permission; one capability (window `main`, local pages, the command plus event listen and unlisten); a second sender check inside the command | `src-tauri/build.rs`, `capabilities/main.json`, `src/main.rs`, `core/src/bridge.rs` | CWE-346, CWE-749, NIST AC-3, AC-6 |
+| Strict CSP as a header (Tauri adds hashes of its own scripts), `connect-src 'self' ipc:` (Windows adds `http://ipc.localhost`), frozen `Object.prototype`, no global Tauri object, no asset protocol, COOP and CORP same-origin, `nosniff`, a Permissions-Policy that turns off device features | `tauri.conf.json`, `tauri.windows.conf.json`, `core/src/csp.rs` | CWE-79, CWE-918, CWE-1321, ASVS V14.4 |
+| Window guards: the app's own pages only; no new windows (allow-listed links go to the browser through `app.openExternal`); downloads only for the settings export, under a cleaned name in Downloads that never replaces a file; every web permission denied; no file paths on drag and drop; the inspector only in development builds | `src-tauri/src/window.rs`, `core/src/window_rules.rs` | CWE-601, CWE-22, CWE-73, CWE-250 |
+| WebKitGTK page sandbox (bubblewrap, seccomp, own namespaces) turned on before WebKit starts; its state is logged | `src-tauri/src/webkit_sandbox.rs` | NIST SC-39, CWE-653 |
+| Confirmations: Cancel is the keyboard default (Return and Escape decline), modal, plain text; the GTK dialog closes itself when the question expires | `src-tauri/src/dialog.rs`, `core/src/approvals.rs` | CWE-1188, CWE-451, NIST AC-3 |
+| One running copy per user (a second launch's arguments are ignored), `umask 077`, one quit sequence that stops every service the app started | `src-tauri/src/main.rs` | CWE-88, CWE-276, NIST SI-17 |
+| Both data keys from the OS CSPRNG and kept only in the OS key store, with no file fallback; secrets and vault slots sealed with AES-256-GCM, names bound as additional data | `core/src/keystore.rs`, `secrets.rs`, `vault.rs`, `crypto.rs` | CWE-312, CWE-321, CWE-345, NIST SC-28, SP 800-57 |
+| Loopback HTTP with hyper: the request line is sent exactly as the endpoint table built it (no `.` or `..` resolution), fixed host, size caps and timeouts | `core/src/http.rs`, `endpoints.rs` | CWE-22, CWE-918, CWE-400 |
+| Service environment under Windows rules: names compared without case, as in the Electron shell | `core/src/netenv.rs`, `spawn.rs` | CWE-15, CWE-454, CWE-178 |
+| Exact dependency pins, committed `Cargo.lock`, overflow checks in release builds | `claude-rust/Cargo.toml` | SSDF PS.3, CWE-190 |
 
 Standards applied: NIST SP 800-218 PW.1, PW.5, PW.7, PW.8; NIST SP 800-53 AC-3, AC-6, AU-2, AU-9, AU-10, CM-7, IA-5,
 SC-7, SC-28, SI-10; OWASP ASVS 4.0.3 V1.14, V5.1, V12, V14; CWE Top 25 items above. Following these does not by itself
@@ -123,6 +191,17 @@ Ollama runs. Unpackaged builds look for `nexus-proxy` and `nexus-runtime` in `ta
 Development: `cd claude-ui && npm run dev` runs the interface in a browser with the demo bridge (a "Demo data"
 banner shows). `NEXUS_DESKTOP_DEV=1 npm start` enables reload and DevTools in an unpackaged build only.
 
+Tauri shell: Rust 1.92 or newer; on Linux the WebKitGTK 4.1, GTK 3, libsoup 3 and D-Bus development packages, a
+Secret Service keyring (GNOME Keyring or KWallet) and bubblewrap for the page sandbox. Every command, option and
+variable: [`docs/commands/claude-rust.md`](../commands/claude-rust.md).
+
+```bash
+cd claude-ui && npm ci && npm run build          # the interface is embedded at compile time
+cd ../claude-rust && cargo build -p claude-rust --release
+./target/release/claude-rust                     # Linux data: ~/.local/share/dev.nexusengine.claude-rust
+./target/release/claude-rust --nexus-data-dir="$HOME/nexus-desktop-rust-test"
+```
+
 ## 5. Dependencies
 
 | Package | Version | Purpose | CVE check |
@@ -136,21 +215,67 @@ banner shows). `NEXUS_DESKTOP_DEV=1 npm start` enables reload and DevTools in an
 | vite | 8.3.8 | interface build (claude-ui) | same: none |
 | playwright | 1.63.0 (preinstalled on the test machine, not a dependency) | smoke tests | not shipped |
 
-All versions are exact and locked with integrity hashes in each `package-lock.json`. In the build environment
+All npm versions are exact and locked with integrity hashes in each `package-lock.json`. In the build environment
 GitHub downloads are blocked, so the Electron binary zip was fetched from the npmmirror.com mirror; it was accepted
 because its SHA-256 (`e1d077c7…60b875` for `electron-v45.4.1-linux-x64.zip`) matches `checksums.json` inside the
 `electron` npm package, which comes from registry.npmjs.org and is pinned by the lockfile's integrity hash. The
 mirror therefore cannot substitute a different binary; see the security log.
+
+Tauri shell (`claude-rust/Cargo.toml`, every direct dependency pinned with `=`, `Cargo.lock` committed with
+checksums). `osv-scanner` 2.7.1 over `Cargo.lock` (566 packages: 564 from crates.io and the two workspace crates) on
+2026-11-23: one advisory and five unmaintained notices, all reviewed and accepted (security log); every other
+package: none. The newest stable version of each crate was looked up on crates.io the same day: every direct
+dependency is pinned to the newest stable release except gtk (0.18.2; 0.19 exists), which must match the GTK bindings
+of Tauri 2.12.7, the newest stable Tauri (it also cannot use webkit2gtk 3.0 yet). Tauri 3 exists only as alpha
+releases and is not used.
+
+| Crate | Version | Purpose | Advisories (osv-scanner, 2026-11-23) |
+|---|---|---|---|
+| tauri | 2.12.7 (wry 0.57.3, tao 0.37.3) | window, IPC, capabilities | none |
+| tauri-build | 2.7.6 | build step, command permissions | none |
+| tauri-plugin-single-instance | 2.5.5 | one copy per user | none (brings zbus 5, below) |
+| tauri-plugin-global-shortcut | 2.4.1 | Quick Ask | none |
+| gtk | 0.18.2 (glib 0.18.5) | Linux dialogs | glib: RUSTSEC-2024-0429, accepted risk |
+| rfd | 0.18.0 | macOS and Windows dialogs | none |
+| tokio | 1.54.1 | async runtime, processes, signals | none |
+| hyper, hyper-util, http-body-util | 1.12.0, 0.1.21, 0.1.5 | loopback HTTP to the services | none |
+| reqwest | 0.13.5 (rustls on aws-lc-rs) | catalog search | none |
+| serde, serde_json | 1.0.229, 1.0.154 | JSON | none |
+| regex | 1.13.2 | allow-list patterns (linear time) | none |
+| sha2 | 0.11.1 | approval digests, activity-log chain | none |
+| aes-gcm | 0.11.1 | vault and key-store values | none |
+| base64 | 0.23.1 | file encodings | none |
+| getrandom | 0.4.3 | CSPRNG | none |
+| url | 2.5.9 | URL allow-lists | none |
+| keyring | 4.2.0 | OS key store | none (brings zbus 5: unmaintained notices for zbus_names, zvariant, zvariant_derive, accepted) |
+| libc | 0.2.191 | POSIX calls | none |
+
+Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not built) and proc-macro-error 1.0.4
+(unmaintained notice; build time only, through glib-macros).
 
 ## 6. Limitations and known risks
 
 - Not packaged or signed yet: fuses (no RunAsNode, no `NODE_OPTIONS`, no inspect flags, asar integrity), installers
   and code signing land in plan PR 5. Until then an unpackaged build accepts Electron's debugging flags.
 - The MCP gateway bundle is not built yet; the gateway shows "Unavailable" until PR 4.
-- Windows and macOS are not tested yet in this environment (Linux under Xvfb only). Permission modes are POSIX; on
-  Windows the per-user profile ACL protects the data folder.
+- Electron shell: driven end to end only on Linux under Xvfb. Its unit tests also pass on Windows (96 of 100; 4
+  need POSIX file modes or symbolic links); macOS is not tested yet. Permission modes are POSIX; on Windows the
+  per-user profile ACL protects the data folder.
 - Linux without a keyring: keys and the vault are refused (by design) and the interface says so.
-- The Tauri shell does not exist yet; both shells will share the same settings format but separate data folders.
+- Tauri shell: driven end to end only on Linux (WebKitGTK 2.52.6 under Xvfb). On Windows (WebView2 158) the
+  release build, 112 unit and parity tests and clippy pass on a PC; 5 core tests and 3 app tests are compiled only on
+  Linux or POSIX systems and run in the cloud. Its window has not been driven end to end on Windows or macOS yet.
+- Tauri shell on macOS and Windows: the native dialogs cannot be closed by the app, so an expired question may stay
+  on screen; its later answer is ignored, the dialog says so, and the next question waits until it is closed.
+- Tauri shell on macOS: WKWebView cannot be given the data folder, so its web storage stays in WebKit's own store
+  for the app in the account's Library folder (the page keeps only the sidebar state there).
+- Tauri shell on Linux: where bubblewrap is missing or user namespaces are turned off, the page runs without
+  WebKit's sandbox, like any Tauri app; the log and the version list say so. Where `XDG_DATA_DIRS` names a folder
+  the account cannot read, WebKit's sandbox refuses to start and the app closes (fail closed; see Troubleshooting).
+- Tauri shell dependencies: glib 0.18.5 has an advisory for a function nothing in the build calls, and five crates
+  carry unmaintained notices; both are accepted until Tauri moves to newer GTK bindings (security log).
+- Both shells share the settings format but keep separate data folders (`dev.nexusengine.claude-electron`,
+  `dev.nexusengine.claude-rust`), so they never write the same files.
 
 ## 7. Troubleshooting
 
@@ -162,6 +287,10 @@ mirror therefore cannot substitute a different binary; see the security log.
 | "No keyring is running (basic_text)" | Linux session without GNOME Keyring or KWallet | Start a keyring, then restart the app |
 | "Cancelled. Nothing was done." | The confirmation was cancelled or timed out (120 s) | Run the action again and choose the action button |
 | "Settings were saved by a newer NEXUS Desktop" | `claude-desktop.json` has a newer format version | Update the app; the file is left untouched and saving is refused until then |
+| Tauri shell on Linux: `bwrap: Can't find source path …: Permission denied`, then the app closes | An entry in `XDG_DATA_DIRS` names a folder this account cannot read (for example after `su` without a login shell); WebKit's sandbox binds the font folders listed there and refuses to start | Remove that entry, or start the app from the account's own session |
+| Tauri shell on Linux: the log says the page sandbox is off | `/usr/bin/bwrap` is missing or user namespaces are turned off | Install bubblewrap and allow unprivileged user namespaces, or accept the unsandboxed page |
+| Tauri shell: a blank window right after a build | `claude-ui/dist` was missing or old when the program was built | `npm run build` in `claude-ui/`, then build the app again |
+| "Secure key storage is not available: …" | No OS key store answers (Linux without a running Secret Service) | Start GNOME Keyring or KWallet, then try again |
 
 ## 8. Test evidence
 
@@ -176,4 +305,15 @@ mirror therefore cannot substitute a different binary; see the security log.
 | npm audit, osv-scanner, gitleaks | [`2026-11-23_151502Z_security-scan_e5cadeb`](../../HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb/RUN.md), [`-2`](../../HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb-2/RUN.md), [`2026-11-23_151516Z_security-scan_e5cadeb`](../../HistoryTest/runs/2026-11-23_151516Z_security-scan_e5cadeb/RUN.md), [`2026-11-23_151517Z_security-scan_e5cadeb`](../../HistoryTest/runs/2026-11-23_151517Z_security-scan_e5cadeb/RUN.md) |
 | Spell-check dictionary finding (net log, kept as invalid: uncommitted code) | [`2026-11-23_144000Z_claude-electron_f244495`](../../HistoryTest/runs/2026-11-23_144000Z_claude-electron_f244495/RUN.md) |
 | Hidden Unicode scan and gitleaks after the docs change | [`2026-11-23_153520Z_security-scan_d0a5f67`](../../HistoryTest/runs/2026-11-23_153520Z_security-scan_d0a5f67/RUN.md), [`2026-11-23_153529Z_security-scan_d0a5f67`](../../HistoryTest/runs/2026-11-23_153529Z_security-scan_d0a5f67/RUN.md) |
+| Tauri shell: core crate unit tests (91 at e5b8dde, 98 at 4eeb097, 99 at 6845144) | [`2026-11-23_172906Z_claude-rust_e5b8dde`](../../HistoryTest/runs/2026-11-23_172906Z_claude-rust_e5b8dde/RUN.md), [`2026-11-23_191255Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191255Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_192909Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192909Z_claude-rust_6845144/RUN.md) |
+| Tauri shell: parity tests against the TypeScript rules, 10 of 10 (2,000+ cases) | [`2026-11-23_172916Z_claude-rust_e5b8dde`](../../HistoryTest/runs/2026-11-23_172916Z_claude-rust_e5b8dde/RUN.md), [`2026-11-23_191256Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191256Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_192910Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192910Z_claude-rust_6845144/RUN.md) |
+| Tauri shell: app unit tests, 11 of 11 (configuration, capability, dialog, sandbox rules) | [`2026-11-23_191257Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191257Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_192911Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192911Z_claude-rust_6845144/RUN.md) |
+| Tauri shell: clippy with warnings as errors, rustfmt, parity fixtures up to date | e5b8dde: [`2026-11-23_172924Z_claude-rust_e5b8dde`](../../HistoryTest/runs/2026-11-23_172924Z_claude-rust_e5b8dde/RUN.md), [`2026-11-23_172929Z_claude-rust_e5b8dde`](../../HistoryTest/runs/2026-11-23_172929Z_claude-rust_e5b8dde/RUN.md), [`2026-11-23_172929Z_claude-rust_e5b8dde-2`](../../HistoryTest/runs/2026-11-23_172929Z_claude-rust_e5b8dde-2/RUN.md); 4eeb097: [`2026-11-23_191307Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191307Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_191310Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191310Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_191311Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191311Z_claude-rust_4eeb097/RUN.md); 6845144: [`2026-11-23_192913Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192913Z_claude-rust_6845144/RUN.md), [`2026-11-23_192914Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192914Z_claude-rust_6845144/RUN.md), [`2026-11-23_192915Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192915Z_claude-rust_6845144/RUN.md) |
+| Tauri shell: icons match their SVG source | [`2026-11-23_191311Z_claude-rust_4eeb097-2`](../../HistoryTest/runs/2026-11-23_191311Z_claude-rust_4eeb097-2/RUN.md) |
+| Tauri shell: debug and release builds (Linux) | 4eeb097: [`2026-11-23_191313Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191313Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_191523Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191523Z_claude-rust_4eeb097/RUN.md); 6845144: [`2026-11-23_192915Z_claude-rust_6845144-2`](../../HistoryTest/runs/2026-11-23_192915Z_claude-rust_6845144-2/RUN.md), [`2026-11-23_192941Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192941Z_claude-rust_6845144/RUN.md) |
+| Tauri shell: end-to-end test of the real window as an ordinary account, 26 of 26 (debug and release builds) | [`2026-11-23_192923Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_192923Z_claude-rust_6845144/RUN.md), [`2026-11-23_193243Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_193243Z_claude-rust_6845144/RUN.md) |
+| Tauri shell: end-to-end runs that could not start because the test passed on the caller's environment (kept as fail, with a note) | [`2026-11-23_191323Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_191323Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_192033Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_192033Z_claude-rust_4eeb097/RUN.md) |
+| Windows PC at 4eeb097: shared interface 88 of 88 and Electron shell 96 passed, 4 skipped (written report); Tauri shell rustfmt and release build pass, 1 test, clippy and the fixtures check fail (portability faults, fixed in 6845144) | [`2026-11-23_190617Z_claude-ui_4eeb097`](../../HistoryTest/runs/2026-11-23_190617Z_claude-ui_4eeb097/RUN.md), [`2026-11-23_190617Z_claude-electron_4eeb097`](../../HistoryTest/runs/2026-11-23_190617Z_claude-electron_4eeb097/RUN.md), [`2026-11-23_190617Z_claude-rust_4eeb097`](../../HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097/RUN.md), [`2026-11-23_190617Z_claude-rust_4eeb097-2`](../../HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-2/RUN.md), [`2026-11-23_190617Z_claude-rust_4eeb097-3`](../../HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-3/RUN.md), [`2026-11-23_190617Z_claude-rust_4eeb097-4`](../../HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-4/RUN.md), [`2026-11-23_190617Z_claude-rust_4eeb097-5`](../../HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-5/RUN.md), [`2026-11-23_190617Z_claude-rust_4eeb097-6`](../../HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-6/RUN.md) |
+| Windows PC at 6845144: Tauri shell 112 of 112 unit and parity tests, clippy, rustfmt, release build, fixtures kept at LF and up to date, test archive intact (34 runs) | [`2026-11-23_193003Z_claude-ui_6845144`](../../HistoryTest/runs/2026-11-23_193003Z_claude-ui_6845144/RUN.md), [`2026-11-23_193003Z_claude-rust_6845144`](../../HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144/RUN.md), [`2026-11-23_193003Z_claude-rust_6845144-2`](../../HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-2/RUN.md), [`2026-11-23_193003Z_claude-rust_6845144-3`](../../HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-3/RUN.md), [`2026-11-23_193003Z_claude-rust_6845144-4`](../../HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-4/RUN.md), [`2026-11-23_193003Z_claude-rust_6845144-5`](../../HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-5/RUN.md), [`2026-11-23_193003Z_history-test_6845144`](../../HistoryTest/runs/2026-11-23_193003Z_history-test_6845144/RUN.md) |
+| Tauri shell: osv-scanner on `Cargo.lock` (partial: 6 accepted advisories), gitleaks over the branch, hidden Unicode scan | [`2026-11-23_192234Z_security-scan_4eeb097`](../../HistoryTest/runs/2026-11-23_192234Z_security-scan_4eeb097/RUN.md), [`2026-11-23_192235Z_security-scan_4eeb097`](../../HistoryTest/runs/2026-11-23_192235Z_security-scan_4eeb097/RUN.md), [`2026-11-23_192239Z_security-scan_4eeb097`](../../HistoryTest/runs/2026-11-23_192239Z_security-scan_4eeb097/RUN.md) |
 | Development checks not archived when they ran (proxy probe, early smoke attempts; kept as invalid) | [`2026-11-23_153552Z_claude-electron_7071daf`](../../HistoryTest/runs/2026-11-23_153552Z_claude-electron_7071daf/RUN.md) |

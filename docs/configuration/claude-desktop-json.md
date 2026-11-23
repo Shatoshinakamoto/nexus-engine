@@ -5,12 +5,13 @@
 | Shell | Default location |
 |---|---|
 | claude-electron | `<app data>/dev.nexusengine.claude-electron/claude-desktop.json` (Linux `~/.config/…`, macOS `~/Library/Application Support/…`, Windows `%APPDATA%\…`), or `<folder>/claude-desktop.json` with `--nexus-data-dir=<absolute folder>` |
-| claude-rust | its own data folder (plan PR 3); the format is the same |
+| claude-rust | `<app data>/dev.nexusengine.claude-rust/claude-desktop.json` (Linux `~/.local/share/…` or `$XDG_DATA_HOME/…`, macOS `~/Library/Application Support/…`, Windows `%APPDATA%\…`), or `<folder>/claude-desktop.json` with `--nexus-data-dir=<absolute folder>`; the format and the validator are the same (ported to `claude-rust/core/src/config.rs`, parity-tested) |
 
 - Format: one JSON object, at most 64 KiB, UTF-8. Comments are not allowed (JSON), so every key is described here.
-- Validation: `claude-ui/src/shared/config.ts` (`validateConfig`), used by the interface, the Electron main process
-  and mirrored in Rust. Every key is checked for type, range, length and format; unknown keys are dropped; a missing
-  key takes its default. The first bad key is named in the error.
+- Validation: `claude-ui/src/shared/config.ts` (`validateConfig`), used by the interface and the Electron main
+  process, and its Rust port `claude-rust/core/src/config.rs` (`claude-rust/core/tests/parity.rs` checks that both
+  give the same answers). Every key is checked for type, range, length and format; unknown keys are dropped; a
+  missing key takes its default. The first bad key is named in the error.
 - Loading: read once at start-up with a size cap and without following symbolic links. A damaged or invalid file
   is kept as `claude-desktop.invalid-<time>.json` and the defaults are used (the app says so). A file written by a
   newer version (`version` greater than 1) is left untouched: the app runs with defaults and refuses to save until

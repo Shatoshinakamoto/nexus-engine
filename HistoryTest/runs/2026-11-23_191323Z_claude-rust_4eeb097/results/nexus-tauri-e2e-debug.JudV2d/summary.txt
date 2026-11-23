@@ -1,0 +1,4 @@
+NEXUS Desktop (Tauri) end-to-end smoke test
+app /home/user/nexus-engine/claude-rust/target/debug/claude-rust
+driver present (its WebKitGTK version is the app's, see versions.webview)
+passed 0, failed 0

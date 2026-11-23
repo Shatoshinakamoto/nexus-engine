@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f47dc1a62ca2f274c4118e3c8e1f5a46e1225595134823c6554c2ba818cbea44",
+   "size": 2793
+  },
+  "artifacts/pc-report-6845144.md": {
+   "sha256": "2adf12d002c7bf8ee85a3eabea1b7a9f0c2e8a98cdc4d25da86559fc2b58f226",
+   "size": 3077
+  },
+  "command.txt": {
+   "sha256": "78e0ead5745dd5fd49f9ae30f1583530c431805612af18a665912a522596cbb6",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "b32139454fbb9f8893272c8154d8f62511831ea235b9103ba846316c9b48ce85",
+   "size": 343
+  },
+  "logs/D1-ls-files-eol.log": {
+   "sha256": "327d6d18a8bc2201ebad2379363be67a7c9aa5bb4ceb57c6d4f94d3565f0398d",
+   "size": 126
+  },
+  "logs/D2-fixtures-check.log": {
+   "sha256": "6c518128b0f690e38473bcd86345fe7c5e10e9ea813844bd22ba96e3d4e00ec5",
+   "size": 118
+  },
+  "results/summary.txt": {
+   "sha256": "1f8496e8ff2950d34523365509f1b62ed148ca877f9c847bc5459a0357371d0f",
+   "size": 360
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:30:03Z",
+  "dirty": false,
+  "duration_s": 3.2,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_193003Z_claude-rust_6845144-5",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs-6845144 on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "Parity fixtures keep LF and are up to date on a Windows checkout",
+  "verdict": "pass",
+  "verdict_reason": "Both commands ended with exit code 0 and the file is byte-identical to the generator's output."
+ },
+ "schema": 1
+}

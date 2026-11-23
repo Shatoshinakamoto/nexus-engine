@@ -1,0 +1,139 @@
+> cargo test --workspace  (in %USERPROFILE%\AppData\Local\Temp\nexus-wt-4eeb097\claude-rust)
+    Updating crates.io index
+warning: unused import: `crate::fsutil::test_dir`
+   --> core\src\spawn.rs:740:9
+    |
+740 |     use crate::fsutil::test_dir;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `claude-rust-core` (lib test) generated 1 warning (run `cargo fix --lib -p claude-rust-core --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 15s
+     Running unittests src\main.rs (target\debug\deps\claude_rust-d7b996c02b1a7636.exe)
+
+running 8 tests
+test dialog::tests::an_allow_label_must_not_read_as_cancel ... ok
+test shortcut::tests::accelerators_map_to_fixed_keys ... ok
+test shortcut::tests::anything_outside_the_settings_grammar_is_refused ... ok
+test dialog::tests::texts_are_plain_and_complete ... ok
+test tests::the_window_may_call_one_command_and_listen_for_events ... ok
+test tests::release_builds_accept_no_dev_server ... ok
+test tests::the_window_gets_the_shared_strict_csp ... ok
+test shortcut::tests::this_grammar_is_the_settings_validator_grammar ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running unittests src\lib.rs (target\debug\deps\claude_rust_core-89e9571b6f7bca93.exe)
+
+running 93 tests
+test app::tests::a_slow_disk_drops_lines_without_blocking_and_marks_the_gap ... ok
+test canonical::tests::depth_is_bounded ... ok
+test canonical::tests::sorts_keys_and_formats_numbers ... ok
+test catalog::tests::builds_and_checks_requests ... ok
+test catalog::tests::normalises_rows ... ok
+test audit::tests::chain_links_and_detects_edits ... ok
+test catalog_search::tests::privacy_lock_validation_and_rows ... ok
+test audit::tests::parses_only_well_formed_lines ... ok
+test config::tests::missing_tool_policy_is_destructive ... ok
+test chat::tests::validates_like_the_typescript_code ... ok
+test chat::tests::reports_proxy_errors_and_limits ... ok
+test config_diff::tests::guard_off_is_sensitive ... ok
+test approvals::tests::records_each_decision ... ok
+test crypto::tests::round_trip_and_tamper_detection ... ok
+test csp::tests::only_the_windows_build_allows_the_http_ipc_origin ... ok
+test csp::tests::the_header_form_matches_the_typescript_constant ... ok
+test describe::tests::quotes_strip_spoofing_characters ... ok
+test describe::tests::unknown_tool_is_destructive ... ok
+test app::tests::log_lines_reach_their_files_in_order_and_quit_flushes_them ... ok
+test endpoints::tests::resolves_and_encodes ... ok
+test errors::tests::cleans_untrusted_text ... ok
+test bridge::tests::only_the_app_window_and_known_methods_get_through ... ok
+test fsutil::tests::normalises_like_path_resolve ... ok
+test approvals::tests::bounds_the_queue ... ok
+test http::tests::body_checks ... ok
+test http::tests::sends_exact_paths_and_maps_replies ... ok
+test js::tests::dates_print_like_to_iso_string ... ok
+test bridge::tests::upstream_calls_go_only_to_allow_listed_routes ... ok
+test js::tests::json_matches_javascript ... ok
+test js::tests::number_conversion ... ok
+test js::tests::numbers_print_like_javascript ... ok
+test js::tests::uri_encoding ... ok
+test js::tests::utf16_rules ... ok
+test keystore::tests::creates_once_and_refuses_without_a_store ... ok
+test launch::tests::proxy_plan_binds_loopback ... ok
+test links::tests::allows_only_exact_https_hosts ... ok
+test fsutil::tests::atomic_write_and_capped_read ... ok
+test models::tests::checks_pull_references ... ok
+test models::tests::formats_and_roots ... FAILED
+test config_diff::tests::binary_change_is_sensitive_and_first ... ok
+test config::tests::defaults_round_trip ... ok
+test audit_log::tests::edited_and_garbage_lines_break_the_chain ... ok
+test netenv::tests::merges_no_proxy_and_drops_variables ... ok
+test paths::tests::layout_stays_inside_the_root ... ok
+test paths::tests::switch_must_be_absolute ... ok
+test rng::tests::hex_and_lengths ... ok
+test redact::tests::masks_known_secrets ... ok
+test service_logs::tests::ring_gate_and_names ... ok
+test service_logs::tests::splits_lines_across_chunks ... ok
+test config::tests::reports_the_first_bad_key ... ok
+test spawn::tests::scrubs_the_environment_on_each_platform ... ok
+test launch::tests::gateway_needs_a_secret_from_the_keychain ... ok
+test stream::tests::decodes_split_lines ... ok
+test stream::tests::receipt_from_headers ... ok
+test diagnostics::tests::leaves_out_keys_and_custom_prompts ... ok
+test chat::tests::streams_deltas_and_done ... ok
+test app::tests::pids_are_kept_in_the_services_folder ... ok
+test supervisor::tests::a_taken_port_or_missing_program_starts_nothing ... ok
+test service_logs::tests::cleans_escapes_controls_and_secrets ... ok
+test supervisor::tests::a_leftover_service_is_adopted_only_when_the_orphan_check_matches ... ok
+test app::tests::opens_an_owner_only_data_folder_and_answers_the_window ... ok
+test supervisor::tests::a_start_binds_loopback_and_reaches_running ... ok
+test stream::tests::refuses_long_lines ... ok
+test supervisor::tests::an_external_service_is_never_stopped ... ok
+test supervisor::tests::one_state_change_at_a_time ... ok
+test models::tests::scans_without_leaving_the_root ... ok
+test window_rules::tests::blob_urls_count_only_when_the_app_made_them ... ok
+test window_rules::tests::download_names_match_the_electron_rules ... ok
+test supervisor::tests::a_start_that_never_gets_healthy_is_stopped_and_retried ... ok
+test window_rules::tests::navigation_and_downloads_follow_the_same_origins ... ok
+test window_rules::tests::only_the_app_origin_is_an_app_page ... ok
+test supervisor::tests::the_gateway_needs_a_server_and_a_tool_and_secrets_never_reach_the_log ... ok
+test supervisor::tests::failed_health_checks_make_a_service_unhealthy_until_it_answers ... ok
+test supervisor::tests::stop_sends_term_then_kill_after_five_seconds ... ok
+test window_rules::tests::downloads_never_replace_a_file ... ok
+test bridge::tests::the_vault_honours_keep_history_and_keeps_newer_writes ... ok
+test app::tests::the_support_bundle_has_versions_and_states_but_no_keys ... ok
+test bridge::tests::links_open_only_on_allow_listed_hosts_and_at_most_five_a_minute ... ok
+test secrets:[REDACTED:secret] ... ok
+test audit_log::tests::appends_rotates_and_verifies_across_files ... ok
+test bridge::tests::downloads_limits_catalog_and_diagnostics ... ok
+test bridge::tests::keys_are_write_only_and_removal_asks ... ok
+test models::tests::pull_reports_progress_and_success ... ok
+test app::tests::settings_saves_move_stopped_services_and_report_shortcut_changes ... ok
+test supervisor::tests::crashes_back_off_and_the_crash_loop_guard_stops ... ok
+test bridge::tests::service_replies_map_onto_the_stable_codes ... ok
+test config_store::tests::first_run_save_history_and_damage ... ok
+test bridge::tests::settings_changes_that_alter_what_runs_need_approval ... ok
+test vault::tests::slots_round_trip_and_refuse_swaps ... ok
+test bridge::tests::sensitive_actions_ask_first_and_failures_after_approval_are_recorded ... ok
+test spawn::tests::checks_ports_and_versions ... ok
+test app::tests::saved_tuning_is_sent_again_and_recorded ... ok
+test http::tests::caps_replies_and_reports_closed_ports ... ok
+
+failures:
+
+---- models::tests::formats_and_roots stdout ----
+
+thread 'models::tests::formats_and_roots' (38896) panicked at core\src\models.rs:540:59:
+called `Result::unwrap()` on an `Err` value: "Folders must be absolute paths."
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    models::tests::formats_and_roots
+
+test result: FAILED. 92 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+error: test failed, to rerun pass `-p claude-rust-core --lib`
+EXIT=101 DURATION=79.8s

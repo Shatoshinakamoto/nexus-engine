@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cfc94ab5527760b0abeadef30c8481f030114e2da860d14c5a543f7bf6c503b3",
+   "size": 1728
+  },
+  "command.txt": {
+   "sha256": "ea6f3bb92e7f185d1693a86474e2859baa2430ad6508e40193652679c9aec36c",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "6c108cb987a5cb443430a3b7befd879a6171d45b0d72eaba844dee1f46ed0d8e",
+   "size": 391
+  },
+  "logs/output.log": {
+   "sha256": "a2497ed4d2c34d3c6f700e2f1ce85d3c6313741796d3d2f3446d26f732e014a8",
+   "size": 21
+  },
+  "results/summary.txt": {
+   "sha256": "a30a05445b8f08d9bd8a03238f7293dc13c6f21a3611cd4d3d1abfd40b4e3b02",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c8438c142fb8eaf18e2306f223720e0323972cd5c690feda980e48895406910",
+  "run_id": "2026-11-23_191311Z_claude-rust_4eeb097"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "4eeb097aade8bd919c5779a147a3adcd9aa31360",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:13:11Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_191311Z_claude-rust_4eeb097-2",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Rust port step: Tauri app)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "App icons match their SVG source",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
