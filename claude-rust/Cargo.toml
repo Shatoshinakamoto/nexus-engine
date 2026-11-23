@@ -1,0 +1,83 @@
+# =============================================================================
+# File: claude-rust/Cargo.toml
+# Purpose: Cargo workspace of the Rust (Tauri 2) variant of the redesigned NEXUS Desktop app
+#          (plan: docs/architecture/claude-desktop-redesign-plan.md, section 4).
+#            core/       claude-rust-core: everything the app checks, decides and stores, without Tauri, so its
+#                        unit and parity tests run without a display or WebKitGTK.
+#            src-tauri/  claude-rust: the Tauri 2 window, the one `bridge_call` command, events and native
+#                        dialogs, built on core.
+#          The `[workspace]` table keeps this folder out of the repository's root workspace (`crates/*`), the
+#          same way desktop/rust does, so `cargo build --workspace` at the root is unaffected.
+# Inputs/outputs: read by cargo; Cargo.lock next to this file records every resolved version and checksum.
+# Security:
+#   - Every direct dependency is pinned with `=` and Cargo.lock is committed, so a build cannot silently pick up
+#     a new release (NIST SSDF PS.3, SP 800-161, SLSA build integrity, CLAUDE.md section 2). Versions were
+#     looked up on crates.io and checked with osv-scanner on 2026-11-23 (docs/SECURITY-LOG.md).
+#   - Release builds keep integer overflow checks on (CWE-190) and use one codegen unit with LTO.
+#   - Tauri 3 alphas exist on crates.io; they are not used (pre-release, CISA Secure by Design).
+# Dependencies: see [workspace.dependencies]; each line says why it is needed.
+# =============================================================================
+
+[workspace]
+resolver = "2"
+members = ["core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# Tauri 2.12 needs Rust 1.90 or newer.
+rust-version = "1.90"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+# Serialisation of bridge payloads, settings and log files. `preserve_order` keeps object keys in the order they
+# were read, which matches JavaScript objects (parity with claude-electron, see core/src/js.rs).
+serde = { version = "=1.0.229", features = ["derive"] }
+# `float_roundtrip` parses every number to the nearest double, as JSON.parse does; without it serde_json may be
+# one bit off, which changed approval digests and forwarded values (found by the parity test, 2026-11-23).
+# Cargo unifies features, so Tauri's own IPC parsing gets the same behaviour.
+serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundtrip"] }
+# Allow-list patterns ported from the TypeScript validators. The regex crate runs in linear time, so no pattern
+# can cause catastrophic backtracking (CWE-1333).
+regex = "=1.13.2"
+# SHA-256 for the activity-log hash chain and approval digests (FIPS 180-4).
+sha2 = "=0.11.1"
+# AES-256-GCM for the local vault (NIST SP 800-38D); RustCrypto, constant-time AES where the CPU allows.
+aes-gcm = "=0.11.1"
+# Base64 for vault files (`{v, alg, iv, ct}`) and random tokens.
+base64 = "=0.23.1"
+# CSPRNG access (OS randomness) for vault keys, IVs, gateway tokens and stream ids. 0.4.3 is the version aes-gcm
+# already uses, so only one copy is built.
+getrandom = "=0.4.3"
+# WHATWG URL parsing for link and catalog allow-lists (the same parser rules as the TypeScript `URL` class).
+url = "=2.5.9"
+# Async runtime shared with Tauri; process, timer and I/O support for the service supervisor.
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "fs", "net"] }
+# HTTP client for the loopback services and the model catalog. Default TLS is rustls on aws-lc-rs (which has a
+# FIPS 140-3 validated build) with the platform certificate verifier; `stream` reads chat streams incrementally.
+reqwest = { version = "=0.13.5", features = ["stream"] }
+# HTTP/1.1 client for the loopback services. Used directly (not through reqwest) because the request line must
+# be sent exactly as the endpoint table built it: a URL parser would resolve "." and ".." segments and could turn
+# an allow-listed path into another route (CWE-22). These are the versions reqwest already brings in, so no new
+# crate enters the build; `tokio` in hyper-util is the TokioIo adapter.
+hyper = { version = "=1.12.0", features = ["client", "http1"] }
+hyper-util = { version = "=0.1.21", features = ["tokio"] }
+http-body-util = "=0.1.5"
+# Operating-system key stores (macOS Keychain, Windows Credential Manager, Linux Secret Service).
+keyring = "=4.2.0"
+# POSIX calls the standard library does not expose: umask, process groups, signals, statvfs.
+libc = "=0.2.191"
+# Tauri 2 and the two official plugins the app uses.
+tauri = { version = "=2.12.7", features = [] }
+tauri-build = { version = "=2.7.6", features = [] }
+tauri-plugin-dialog = "=2.8.4"
+tauri-plugin-single-instance = "=2.5.5"
+
+[profile.release]
+# SECURITY: keep arithmetic overflow checks in release builds (CWE-190).
+overflow-checks = true
+lto = true
+codegen-units = 1
+# Debug information is not shipped; symbols stay for readable crash reports.
+strip = "debuginfo"

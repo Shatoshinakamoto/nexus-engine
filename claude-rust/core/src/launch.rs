@@ -1,0 +1,379 @@
+//! File: claude-rust/core/src/launch.rs
+//!
+//! Purpose: builds the exact program, arguments and environment each supervised service is started with, from
+//! the validated settings. The supervisor uses it to start services; the Settings view shows the same plan as a
+//! preview with secrets masked. Port of claude-ui `src/shared/launch.ts`; `tests/parity.rs` compares plans.
+//! Inputs: a DesktopConfig that passed `validate_config`, the app's data folder, and (for a real start) a fresh
+//! gateway token and a keychain lookup.
+//! Outputs: a LaunchPlan or a plain-English error.
+//! Security:
+//!  - Services always bind 127.0.0.1; the reserved flags (bind address, port, database, models folder) are refused
+//!    in user arguments, so a settings change cannot expose a service on the network (NIST SC-7, CWE-15).
+//!  - Arguments are a list for a shell-less spawn (CWE-78); nothing here is joined into a command line.
+//!  - The gateway token and `${secret:NAME}` values are only filled in at spawn time; previews show "••••" plus
+//!    the keychain name, and plan entries holding them are marked `secret` so they are never logged (CWE-532,
+//!    CWE-798). A missing keychain entry stops the start instead of running a server with an empty credential.
+//!
+//! Dependencies: serde_json, crate::config, crate::js.
+
+use serde_json::{json, Map, Value};
+
+use crate::config::{reserved_flag_in, DesktopConfig, McpServer, ServiceKind, SECRET_REF};
+use crate::js::to_js_json;
+
+/// One environment variable of a launch plan.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LaunchEnv {
+    pub name: String,
+    pub value: String,
+    /// True when the value is a credential: never logged, previewed as a mask.
+    pub secret: bool,
+}
+
+/// Everything needed to start one service.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LaunchPlan {
+    pub service: ServiceKind,
+    pub program: String,
+    pub args: Vec<String>,
+    pub env: Vec<LaunchEnv>,
+    /// Working directory: the app data folder, so relative paths never land somewhere unexpected.
+    pub cwd: String,
+    pub port: u16,
+    pub health_url: String,
+}
+
+impl LaunchPlan {
+    /// The plan for the window (preview) or the parity test; secret values must already be masked.
+    pub fn to_value(&self) -> Value {
+        json!({
+            "service": self.service.as_str(),
+            "program": self.program,
+            "args": self.args,
+            "env": self.env.iter().map(|e| json!({"name": e.name, "value": e.value, "secret": e.secret})).collect::<Vec<_>>(),
+            "cwd": self.cwd,
+            "port": self.port,
+            "healthUrl": self.health_url,
+        })
+    }
+}
+
+/// Where the app keeps its files and helpers.
+#[derive(Clone, Debug, Default)]
+pub struct LaunchPaths {
+    /// The app data root, already created owner-only.
+    pub data_dir: String,
+    /// Path separator of the host OS ('/' or '\\'); '/' when None.
+    pub sep: Option<char>,
+    /// Bundled gateway script.
+    pub gateway_script: Option<String>,
+    /// Absolute path of a Node.js 22.13+ binary for the gateway; overrides `services.gateway.binary`.
+    pub node_path: Option<String>,
+}
+
+/// Looks up one stored key by name for a start; `None` when no key by that name is stored.
+/// SECURITY: borrowed only for the duration of `build_launch_plan`, so a resolved value is never kept by the
+/// plan builder itself (CWE-316).
+pub type SecretLookup<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+/// Real values for a start; leave empty for a preview.
+#[derive(Default)]
+pub struct LaunchSecrets<'a> {
+    /// Fresh 32-byte gateway token (hex or base64url) from the CSPRNG, new for each start.
+    pub gateway_token: Option<String>,
+    /// Keychain lookup; returns None when the entry is missing.
+    pub resolve_secret: Option<SecretLookup<'a>>,
+}
+
+const MASK: &str = "••••";
+
+fn join(paths: &LaunchPaths, parts: &[&str]) -> String {
+    let sep = paths.sep.unwrap_or('/');
+    let root = paths.data_dir.trim_end_matches(['/', '\\']);
+    let mut out = root.to_string();
+    for p in parts {
+        out.push(sep);
+        out.push_str(p);
+    }
+    out
+}
+
+fn gateway_env(
+    config: &DesktopConfig,
+    secrets: &LaunchSecrets<'_>,
+    preview: bool,
+) -> Result<Vec<LaunchEnv>, String> {
+    let mut servers: Vec<Value> = Vec::new();
+    for s in &config.mcp.servers {
+        match s {
+            McpServer::Sse { name, url } => {
+                servers.push(json!({"name": name, "options": {"type": "sse", "url": url}}))
+            }
+            McpServer::Stdio {
+                name,
+                command,
+                args,
+                env,
+            } => {
+                let mut resolved = Map::new();
+                for (k, v) in env {
+                    let Some(cap) = SECRET_REF.captures(v) else {
+                        resolved.insert(k.clone(), Value::String(v.clone()));
+                        continue;
+                    };
+                    let secret_name = &cap[1];
+                    if preview {
+                        resolved.insert(
+                            k.clone(),
+                            Value::String(format!("{MASK} (keychain: {secret_name})")),
+                        );
+                        continue;
+                    }
+                    let value = secrets.resolve_secret.and_then(|f| f(secret_name));
+                    // SECURITY: a missing credential stops the launch instead of starting with an empty secret.
+                    let Some(value) = value else {
+                        return Err(format!("The key {secret_name} used by {name} is not in the keychain. Add it in Settings › Keys."));
+                    };
+                    resolved.insert(k.clone(), Value::String(value));
+                }
+                servers.push(json!({"name": name, "options": {"type": "stdio", "command": command, "args": args, "env": resolved}}));
+            }
+        }
+    }
+    let has_secret_env = config
+        .mcp
+        .servers
+        .iter()
+        .any(|s| matches!(s, McpServer::Stdio { env, .. } if env.iter().any(|(_, v)| SECRET_REF.is_match(v))));
+    Ok(vec![
+        LaunchEnv {
+            name: "NEXUS_MCP_SERVERS".into(),
+            value: to_js_json(&Value::Array(servers)),
+            secret: has_secret_env && !preview,
+        },
+        LaunchEnv {
+            name: "NEXUS_MCP_ALLOWED_TOOLS".into(),
+            value: config.mcp.allowed_tools.join(","),
+            secret: false,
+        },
+        LaunchEnv {
+            name: "NEXUS_MCP_TOOL_POLICIES".into(),
+            value: to_js_json(&config.mcp.policies_value()),
+            secret: false,
+        },
+    ])
+}
+
+fn token_env(name: &str, secrets: &LaunchSecrets<'_>, preview: bool) -> Result<LaunchEnv, String> {
+    if preview {
+        return Ok(LaunchEnv {
+            name: name.into(),
+            value: format!("{MASK} (new random token each start)"),
+            secret: true,
+        });
+    }
+    let token = secrets.gateway_token.clone().unwrap_or_default();
+    // SECURITY: the gateway and proxy both refuse tokens under 32 bytes; check here so the error is clear.
+    if token.len() < 32 {
+        return Err("The gateway token must be at least 32 bytes.".to_string());
+    }
+    Ok(LaunchEnv {
+        name: name.into(),
+        value: token,
+        secret: true,
+    })
+}
+
+/// Builds the launch plan for one service.
+/// @param preview when true, never needs secrets and masks them.
+pub fn build_launch_plan(
+    config: &DesktopConfig,
+    service: ServiceKind,
+    paths: &LaunchPaths,
+    secrets: &LaunchSecrets<'_>,
+    preview: bool,
+) -> Result<LaunchPlan, String> {
+    let svc = config.services.get(service);
+    if let Some(flag) = reserved_flag_in(service, &svc.args) {
+        return Err(format!(
+            "{flag} is set by NEXUS Desktop itself and cannot be added as an argument."
+        ));
+    }
+    let port = svc.port;
+    let health_url = format!("http://127.0.0.1:{port}/health");
+    let cwd = paths.data_dir.clone();
+    match service {
+        ServiceKind::Proxy => {
+            let mut args: Vec<String> = vec![
+                "--host".into(),
+                "127.0.0.1".into(),
+                "--port".into(),
+                port.to_string(),
+                "--db-path".into(),
+                join(paths, &["services", "nexus_state.db"]),
+                "--ollama-url".into(),
+                format!("http://127.0.0.1:{}", config.services.ollama_port),
+            ];
+            if config.mock_upstream {
+                args.push("--mock-ollama".into());
+            }
+            args.extend(svc.args.iter().cloned());
+            let mut env = Vec::new();
+            if config.services.gateway.enabled {
+                let token = token_env("NEXUS_MCP_GATEWAY_TOKEN", secrets, preview)?;
+                env.push(LaunchEnv {
+                    name: "NEXUS_MCP_GATEWAY_URL".into(),
+                    value: format!("http://127.0.0.1:{}", config.services.gateway.port),
+                    secret: false,
+                });
+                env.push(token);
+                env.push(LaunchEnv {
+                    name: "NEXUS_MCP_TOOL_POLICIES".into(),
+                    value: to_js_json(&config.mcp.policies_value()),
+                    secret: false,
+                });
+            }
+            Ok(LaunchPlan {
+                service,
+                program: svc.binary.clone(),
+                args,
+                env,
+                cwd,
+                port,
+                health_url,
+            })
+        }
+        ServiceKind::Runtime => {
+            let models_dir = config
+                .model_roots
+                .first()
+                .cloned()
+                .unwrap_or_else(|| join(paths, &["models"]));
+            let mut args: Vec<String> = vec![
+                "serve".into(),
+                "--models-dir".into(),
+                models_dir,
+                "--host".into(),
+                "127.0.0.1".into(),
+                "--port".into(),
+                port.to_string(),
+            ];
+            args.extend(svc.args.iter().cloned());
+            Ok(LaunchPlan {
+                service,
+                program: svc.binary.clone(),
+                args,
+                env: vec![],
+                cwd,
+                port,
+                health_url,
+            })
+        }
+        ServiceKind::Gateway => {
+            // The gateway needs at least one server and one allowed tool, or it refuses to start.
+            if config.mcp.servers.is_empty() || config.mcp.allowed_tools.is_empty() {
+                return Err("Add at least one MCP server and tool (Tools › Toolkits) before starting the gateway.".to_string());
+            }
+            let token = token_env("NEXUS_MCP_GATEWAY_TOKEN", secrets, preview)?;
+            let gw = gateway_env(config, secrets, preview)?;
+            let mut env = vec![
+                LaunchEnv {
+                    name: "NEXUS_MCP_GATEWAY_HOST".into(),
+                    value: "127.0.0.1".into(),
+                    secret: false,
+                },
+                LaunchEnv {
+                    name: "NEXUS_MCP_GATEWAY_PORT".into(),
+                    value: port.to_string(),
+                    secret: false,
+                },
+                token,
+                LaunchEnv {
+                    name: "NEXUS_DB_PATH".into(),
+                    value: join(paths, &["services", "gateway_state.db"]),
+                    secret: false,
+                },
+            ];
+            env.extend(gw);
+            // The gateway is a Node.js program: `program` is a Node.js 22.13+ binary and `args[0]` its script.
+            let script = paths
+                .gateway_script
+                .clone()
+                .unwrap_or_else(|| join(paths, &["gateway", "gateway.js"]));
+            let program = paths
+                .node_path
+                .clone()
+                .unwrap_or_else(|| svc.binary.clone());
+            let mut args = vec![script];
+            args.extend(svc.args.iter().cloned());
+            Ok(LaunchPlan {
+                service,
+                program,
+                args,
+                env,
+                cwd,
+                port,
+                health_url,
+            })
+        }
+    }
+}
+
+/// The preview shown in Settings: the same plan with secrets masked and nothing resolved.
+pub fn launch_preview(
+    config: &DesktopConfig,
+    service: ServiceKind,
+    paths: &LaunchPaths,
+) -> Result<LaunchPlan, String> {
+    build_launch_plan(config, service, paths, &LaunchSecrets::default(), true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{default_config, validate_config};
+
+    #[test]
+    fn proxy_plan_binds_loopback() {
+        let paths = LaunchPaths {
+            data_dir: "/data/".into(),
+            ..Default::default()
+        };
+        let plan = launch_preview(&default_config(), ServiceKind::Proxy, &paths).unwrap();
+        assert_eq!(plan.args[..4], ["--host", "127.0.0.1", "--port", "11435"]);
+        assert_eq!(plan.args[5], "/data/services/nexus_state.db");
+        assert_eq!(plan.args.last().unwrap(), "--mock-ollama");
+    }
+
+    #[test]
+    fn gateway_needs_a_secret_from_the_keychain() {
+        let c = validate_config(&json!({"services": {"gateway": {"enabled": true}}, "mcp": {"servers": [{"name": "gh", "type": "stdio", "command": "npx", "env": {"GITHUB_TOKEN": "${secret:gh}"}}], "allowedTools": ["gh:issues"]}})).unwrap();
+        let paths = LaunchPaths {
+            data_dir: "/d".into(),
+            ..Default::default()
+        };
+        let preview = launch_preview(&c, ServiceKind::Gateway, &paths).unwrap();
+        assert!(preview
+            .env
+            .iter()
+            .any(|e| e.value.contains("•••• (keychain: gh)")));
+        let none = |_: &str| None;
+        let secrets = LaunchSecrets {
+            gateway_token: Some("t".repeat(64)),
+            resolve_secret: Some(&none),
+        };
+        let err = build_launch_plan(&c, ServiceKind::Gateway, &paths, &secrets, false).unwrap_err();
+        assert_eq!(
+            err,
+            "The key gh used by gh is not in the keychain. Add it in Settings › Keys."
+        );
+        let short = LaunchSecrets {
+            gateway_token: Some("short".into()),
+            resolve_secret: None,
+        };
+        assert_eq!(
+            build_launch_plan(&c, ServiceKind::Proxy, &paths, &short, false).unwrap_err(),
+            "The gateway token must be at least 32 bytes."
+        );
+    }
+}

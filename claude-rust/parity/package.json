@@ -1,0 +1,6 @@
+{
+  "name": "claude-rust-parity",
+  "private": true,
+  "type": "module",
+  "description": "Marks generate-fixtures.ts as an ES module. No dependencies: it runs with claude-ui's pinned tsx (see docs/commands/claude-rust.md)."
+}

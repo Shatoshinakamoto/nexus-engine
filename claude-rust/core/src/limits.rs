@@ -1,0 +1,120 @@
+//! File: claude-rust/core/src/limits.rs
+//!
+//! Purpose: every size, count, time and rate limit the Rust shell enforces on bridge calls, in one place (plan
+//! section 4.6). The same numbers as claude-electron `src/main/limits.ts`; `tests/parity.rs` checks they match.
+//! Inputs/outputs: constants only.
+//! Security: bounded inputs and outputs stop a compromised or buggy renderer, a misbehaving service or a hostile
+//! catalog answer from exhausting memory, disk or the person's attention (CWE-400, CWE-770, NIST SC-5).
+//! Dependencies: none.
+
+const KIB: usize = 1024;
+const MIB: usize = 1024 * KIB;
+
+/// Largest serialised payload accepted for any bridge call (the vault's 8 MiB value plus envelope).
+pub const MAX_IPC_PAYLOAD_BYTES: usize = 8 * MIB + 64 * KIB;
+
+/// Largest serialised (JSON, UTF-8) payload per method; see the TypeScript file for how each cap was chosen.
+pub fn method_payload_bytes(method: &str) -> usize {
+    match method {
+        "proxy.call" | "runtime.call" => 256 * KIB + KIB,
+        "chat.start" => 2 * MIB + 16 * KIB,
+        "config.set" => 64 * KIB + KIB,
+        "config.importJson" => 2 * 64 * KIB + KIB,
+        "secrets.set" => 2 * 16 * KIB + KIB,
+        "vault.write" => MAX_IPC_PAYLOAD_BYTES,
+        "models.scan" => 16 * 3 * 4 * KIB + KIB,
+        _ => DEFAULT_PAYLOAD_BYTES,
+    }
+}
+
+/// Methods with their own payload cap (for the parity test).
+pub const METHODS_WITH_OWN_CAP: [&str; 8] = [
+    "proxy.call",
+    "runtime.call",
+    "chat.start",
+    "config.set",
+    "config.importJson",
+    "secrets.set",
+    "vault.write",
+    "models.scan",
+];
+
+/// Payload cap for every other method (they take ids, names, limits or nothing).
+pub const DEFAULT_PAYLOAD_BYTES: usize = 4 * KIB;
+
+/// proxy.call / runtime.call request body and reply.
+pub const MAX_BODY_BYTES: usize = 256 * KIB;
+pub const MAX_BODY_DEPTH: usize = 32;
+pub const MAX_REPLY_BYTES: usize = 8 * MIB;
+pub const CALL_TIMEOUT_MS: u64 = 30_000;
+/// Tool and workflow runs can take longer than other calls.
+pub const LONG_CALL_TIMEOUT_MS: u64 = 120_000;
+/// Error text taken from a service reply (sanitised and cut to this length).
+pub const MAX_UPSTREAM_ERROR_CHARS: usize = 300;
+
+/// chat.start
+pub const MAX_CHAT_MESSAGES: usize = 500;
+pub const MAX_CHAT_MESSAGE_CHARS: usize = 100_000;
+pub const MAX_CHAT_REQUEST_BYTES: usize = 2 * MIB;
+pub const MAX_CHAT_STREAM_BYTES: usize = 16 * MIB;
+pub const CHAT_IDLE_TIMEOUT_MS: u64 = 120_000;
+pub const MAX_CHAT_STREAMS: usize = 4;
+/// Model names: `^[A-Za-z0-9._:/@-]{1,256}$`.
+pub const MODEL_NAME: &str = r"^[A-Za-z0-9._:/@-]{1,256}$";
+/// Chat stream ids: `^stream_[0-9a-f]{16}$`.
+pub const STREAM_ID: &str = r"^stream_[0-9a-f]{16}$";
+
+/// models.scan
+pub const MAX_SCAN_ROOTS: usize = 16;
+pub const MAX_SCAN_ROOT_CHARS: usize = 4096;
+pub const MAX_SCAN_DEPTH: usize = 6;
+pub const MAX_SCAN_ENTRIES: usize = 20_000;
+pub const SCAN_TIMEOUT_MS: u64 = 10_000;
+
+/// models.pull
+pub const MAX_PULLS: usize = 2;
+/// Free space required in the home folder's volume before a download starts.
+pub const MIN_FREE_BYTES_FOR_PULL: u64 = 2 * 1024 * MIB as u64;
+pub const PULL_IDLE_TIMEOUT_MS: u64 = 120_000;
+
+/// catalog.search
+pub const MAX_CATALOG_QUERY_CHARS: usize = 200;
+pub const MAX_CATALOG_REPLY_BYTES: usize = 2 * MIB;
+pub const CATALOG_TIMEOUT_MS: u64 = 10_000;
+
+/// secrets: names `^[A-Za-z0-9_.-]{1,64}$`.
+pub const SECRET_NAME: &str = r"^[A-Za-z0-9_.-]{1,64}$";
+pub const MAX_SECRET_BYTES: usize = 16 * KIB;
+pub const MAX_SECRETS: usize = 256;
+
+/// audit.list and audit file rotation.
+pub const MAX_AUDIT_LIST: usize = 1000;
+pub const AUDIT_ROTATE_BYTES: u64 = 5 * MIB as u64;
+pub const AUDIT_KEEP_FILES: usize = 5;
+
+/// services.logs and per-service ring buffers.
+pub const MAX_LOG_LINES: usize = 4000;
+pub const MAX_LOG_LINE_CHARS: usize = 2000;
+/// At most this many log events per second per service are forwarded live; the ring buffer keeps the rest.
+pub const MAX_LOG_EVENTS_PER_SECOND: usize = 200;
+/// Service log files: rotated at this size, this many old files kept, deleted after 7 days.
+pub const LOG_FILE_ROTATE_BYTES: u64 = 5 * MIB as u64;
+pub const LOG_FILE_KEEP: usize = 3;
+pub const LOG_FILE_MAX_AGE_MS: u64 = 7 * 24 * 3_600_000;
+
+/// app.openExternal: at most this many links per minute.
+pub const OPEN_EXTERNAL_PER_MINUTE: usize = 5;
+
+/// app.diagnostics bundle.
+pub const MAX_DIAGNOSTICS_BYTES: usize = 2 * MIB;
+pub const DIAGNOSTICS_LOG_LINES: usize = 500;
+
+/// Approvals: how long a native confirmation stays open, and how many may wait at once.
+pub const APPROVAL_TIMEOUT_MS: u64 = 120_000;
+pub const MAX_PENDING_APPROVALS: usize = 5;
+
+/// Saved config history (plan idea 35).
+pub const CONFIG_HISTORY_KEEP: usize = 10;
+
+/// Most bridge calls running at once (the Electron dispatcher's MAX_INFLIGHT_CALLS).
+pub const MAX_INFLIGHT_CALLS: usize = 64;

@@ -1,0 +1,657 @@
+//! File: claude-rust/core/src/describe.rs
+//!
+//! Purpose: the wording of every native confirmation the app shows (plan sections 4.3 and 4.6): one question and a
+//! few plain-English detail lines per sensitive action, built by the shell from the validated request, so the
+//! person sees what will really happen and not what the window claims. Port of claude-electron
+//! `src/main/describe.ts` and `quote` from `src/main/approvals.ts`; `tests/parity.rs` compares the texts and the
+//! request each decision is bound to.
+//! Inputs: the resolved request (action, the call that will be sent), the saved settings (tool risk levels), and
+//! config changes from `crate::config_diff`.
+//! Outputs: ApprovalRequest values for `crate::approvals`.
+//! Security:
+//!  - The digest is taken over the exact HTTP call the shell will send (method, path, body), so an allowed
+//!    decision cannot be reused for a different request (NIST AU-10, CWE-345).
+//!  - Values from the window are only quoted: control characters, line and paragraph separators and
+//!    bidirectional controls are removed and the text is shortened, so a crafted tool name cannot add lines,
+//!    display reversed or hide part of itself ("Trojan Source" style spoofing; CWE-451, CWE-117).
+//!  - Unknown tools are described as destructive, the same fail-closed rule the Tools view uses (CWE-636).
+//!  - Settings changes that alter what runs show the old and the new command line (CWE-78, NIST CM-5).
+//!
+//! Dependencies: regex, serde_json, crate::config, crate::config_diff, crate::endpoints, crate::js.
+
+use regex::Regex;
+use serde_json::{json, Map, Value};
+use std::sync::LazyLock;
+
+use crate::config::{DesktopConfig, ServiceKind, ToolRisk};
+use crate::config_diff::ConfigChange;
+use crate::endpoints::EndpointCall;
+use crate::js::{js_entries, js_to_string, js_trim, nullish_or, shorten, to_js_json, truthy};
+
+/// A request for the person's consent.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ApprovalRequest {
+    /// Bridge action, for example "proxy.toolsExecute" or "config.set".
+    pub action: String,
+    /// What the action applies to, shown in the dialog and stored in the activity log.
+    pub target: String,
+    /// The question, verb first.
+    pub title: String,
+    /// Plain-English detail lines.
+    pub detail: Vec<String>,
+    /// The validated request the decision applies to; its canonical SHA-256 is recorded.
+    pub body: Value,
+    /// Label of the button that allows the action (default "Allow once").
+    pub allow_label: Option<String>,
+}
+
+impl ApprovalRequest {
+    /// For the parity test: the same shape as the TypeScript object.
+    pub fn to_value(&self) -> Value {
+        let mut m = Map::new();
+        m.insert("action".into(), json!(self.action));
+        m.insert("target".into(), json!(self.target));
+        m.insert("title".into(), json!(self.title));
+        m.insert("detail".into(), json!(self.detail));
+        m.insert("body".into(), self.body.clone());
+        if let Some(l) = &self.allow_label {
+            m.insert("allowLabel".into(), json!(l));
+        }
+        Value::Object(m)
+    }
+}
+
+static QUOTE_STRIP: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[\x00-\x1f\x7f-\x{9f}\x{2028}\x{2029}\x{202a}-\x{202e}\x{2066}-\x{2069}]+")
+        .expect("static pattern")
+});
+
+/// Cleans one value quoted in a dialog: no control, separator or bidi characters, at most `max` UTF-16 units.
+/// `None` stands for JavaScript's `undefined`.
+pub fn quote_value(value: Option<&Value>, max: usize) -> String {
+    let text = match value {
+        Some(Value::String(s)) => s.clone(),
+        None => "undefined".to_string(),
+        Some(other) => to_js_json(other),
+    };
+    // SECURITY: U+2028/U+2029 and the bidi overrides U+202A-202E, U+2066-2069 go too (CWE-451).
+    let flat = QUOTE_STRIP.replace_all(&text, " ");
+    shorten(js_trim(&flat), max)
+}
+
+/// [`quote_value`] for text.
+pub fn quote(text: &str, max: usize) -> String {
+    quote_value(Some(&Value::String(text.to_string())), max)
+}
+
+/// Short JSON for a dialog line (never the full value); `None` (undefined) is written as null.
+fn brief(value: Option<&Value>, max: usize) -> String {
+    let text = match value {
+        None => "null".to_string(),
+        Some(v) => to_js_json(v),
+    };
+    quote(&text, max)
+}
+
+const MAX_LISTED: usize = 8;
+
+fn risk_words(r: ToolRisk) -> &'static str {
+    match r {
+        ToolRisk::Readonly => "read-only",
+        ToolRisk::Write => "writes data",
+        ToolRisk::Destructive => "can delete or overwrite data",
+    }
+}
+
+/// Risk level of a tool from the saved policies; unknown tools count as destructive (fail closed).
+pub fn tool_risk(config: &DesktopConfig, tool: &str) -> ToolRisk {
+    config.mcp.policy(tool).unwrap_or(ToolRisk::Destructive)
+}
+
+fn o(body: Option<&Value>) -> Map<String, Value> {
+    match body {
+        Some(Value::Object(m)) => m.clone(),
+        _ => Map::new(),
+    }
+}
+
+fn s(text: &str) -> Value {
+    Value::String(text.to_string())
+}
+
+fn req(
+    action: String,
+    body: Value,
+    target: String,
+    title: String,
+    detail: Vec<String>,
+    allow: &str,
+) -> ApprovalRequest {
+    ApprovalRequest {
+        action,
+        target,
+        title,
+        detail,
+        body,
+        allow_label: Some(allow.to_string()),
+    }
+}
+
+/// The confirmation for a sensitive proxy action.
+/// @param call the resolved call that will be sent if the person allows it.
+pub fn describe_proxy(
+    action: &str,
+    call: &EndpointCall,
+    config: &DesktopConfig,
+) -> ApprovalRequest {
+    let b = o(call.body.as_ref());
+    let act = format!("proxy.{action}");
+    let body = call.to_value();
+    let empty = s("");
+    match action {
+        "statePrune" => req(
+            act,
+            body,
+            "engine store".into(),
+            "Remove expired artifacts from the engine's store?".into(),
+            vec![
+                "Artifacts whose time to live has passed are deleted from the proxy's database."
+                    .into(),
+                "This cannot be undone.".into(),
+            ],
+            "Remove",
+        ),
+        "memoriesDelete" => {
+            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), 80);
+            let session = quote_value(
+                nullish_or(b.get("session_id"), Some(&s("default-session"))),
+                80,
+            );
+            req(
+                act,
+                body,
+                if id.is_empty() {
+                    "memory".into()
+                } else {
+                    id.clone()
+                },
+                "Delete this memory?".into(),
+                vec![
+                    format!("Memory: {id}"),
+                    format!("Session: {session}"),
+                    "The engine stops recalling it. This cannot be undone.".into(),
+                ],
+                "Delete",
+            )
+        }
+        "failuresClear" => {
+            let has = truthy(b.get("session_id"));
+            let session = if has {
+                quote_value(b.get("session_id"), 80)
+            } else {
+                String::new()
+            };
+            req(
+                act,
+                body,
+                if has {
+                    session.clone()
+                } else {
+                    "all sessions".into()
+                },
+                "Clear the failure memory?".into(),
+                vec![
+                    "The engine forgets which tool calls failed before, so it may try them again."
+                        .into(),
+                    if has {
+                        format!("Session: {session}")
+                    } else {
+                        "Applies to every session.".into()
+                    },
+                ],
+                "Clear",
+            )
+        }
+        "toolsExecute" => {
+            let tool = quote_value(nullish_or(b.get("tool_name"), Some(&empty)), 120);
+            let tool_name = js_to_string(nullish_or(b.get("tool_name"), Some(&empty)));
+            let risk = tool_risk(config, &tool_name);
+            let note = if config.mcp.policy(&tool_name).is_some() {
+                ""
+            } else {
+                " (no policy set, so it is treated as destructive)"
+            };
+            let empty_obj = Value::Object(Map::new());
+            req(
+                act,
+                body,
+                if tool.is_empty() {
+                    "tool".into()
+                } else {
+                    tool.clone()
+                },
+                format!("Run the tool {tool}?"),
+                vec![
+                    format!("Risk: {}{note}", risk_words(risk)),
+                    format!(
+                        "Arguments: {}",
+                        brief(nullish_or(b.get("args"), Some(&empty_obj)), 160)
+                    ),
+                    "The proxy runs it through the MCP gateway with your tool policies.".into(),
+                ],
+                "Run once",
+            )
+        }
+        "workflowsExecute" => {
+            let steps: Vec<Value> = match b.get("steps") {
+                Some(Value::Array(a)) => a.clone(),
+                _ => vec![],
+            };
+            let mut lines: Vec<String> = steps
+                .iter()
+                .take(MAX_LISTED)
+                .enumerate()
+                .map(|(i, st)| {
+                    let step = o(Some(st));
+                    let name = js_to_string(nullish_or(step.get("tool_name"), Some(&empty)));
+                    format!(
+                        "{}. {} ({})",
+                        i + 1,
+                        quote(&name, 100),
+                        risk_words(tool_risk(config, &name))
+                    )
+                })
+                .collect();
+            if steps.len() > MAX_LISTED {
+                lines.push(format!("…and {} more steps", steps.len() - MAX_LISTED));
+            }
+            lines.push(
+                "Steps that write or delete still pause unless the proxy was allowed to run them."
+                    .into(),
+            );
+            let n = steps.len();
+            req(
+                act,
+                body,
+                format!("{n} steps"),
+                format!(
+                    "Run a workflow with {n} {}?",
+                    if n == 1 { "step" } else { "steps" }
+                ),
+                lines,
+                "Run once",
+            )
+        }
+        "configSet" => {
+            let mut lines: Vec<String> = Vec::new();
+            for (k, v) in js_entries(&b).into_iter().take(MAX_LISTED) {
+                if k == "system_instructions_override" {
+                    lines.push(match v {
+                        Value::String(text) => {
+                            format!("New system instructions: {}", quote(text, 120))
+                        }
+                        _ => "System instructions: back to the default".into(),
+                    });
+                } else if *v == Value::Bool(false)
+                    && crate::config_diff::GUARD_KEYS.contains(&k.as_str())
+                {
+                    lines.push(format!("Turns off the guard {k}"));
+                } else {
+                    lines.push(format!("{}: {}", quote(k, 60), brief(Some(v), 80)));
+                }
+            }
+            if b.len() > MAX_LISTED {
+                lines.push(format!("…and {} more keys", b.len() - MAX_LISTED));
+            }
+            lines.push("The running proxy uses these values until it stops.".into());
+            req(
+                act,
+                body,
+                "proxy tuning".into(),
+                "Change the engine's live tuning?".into(),
+                lines,
+                "Apply",
+            )
+        }
+        "configReset" => req(
+            act,
+            body,
+            "proxy tuning".into(),
+            "Reset the engine's live tuning to its defaults?".into(),
+            vec![
+                "The running proxy goes back to its built-in budgets, caches and guards.".into(),
+                "Tuning saved in Settings is not changed.".into(),
+            ],
+            "Reset",
+        ),
+        // Only SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
+        _ => req(
+            act,
+            body,
+            action.to_string(),
+            format!("Allow the proxy action {action}?"),
+            vec![format!(
+                "Request: {} {}",
+                call.method,
+                quote(&call.path, 120)
+            )],
+            "Allow once",
+        ),
+    }
+}
+
+/// The confirmation for a sensitive runtime action.
+pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
+    let b = o(call.body.as_ref());
+    let act = format!("runtime.{action}");
+    let body = call.to_value();
+    let empty = s("");
+    match action {
+        "safeguardsToggle" => {
+            let on = b.get("enabled") == Some(&Value::Bool(true));
+            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), 80);
+            req(
+                act,
+                body,
+                if id.is_empty() {
+                    "safeguard".into()
+                } else {
+                    id.clone()
+                },
+                format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" }),
+                vec![if on {
+                    "The runtime adds this check to its answers again."
+                } else {
+                    "The runtime stops making this check on its answers."
+                }
+                .into()],
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
+        "safeguardsProfile" => {
+            let id = quote_value(nullish_or(b.get("profile_id"), Some(&empty)), 80);
+            req(
+                act,
+                body,
+                if id.is_empty() {
+                    "profile".into()
+                } else {
+                    id.clone()
+                },
+                format!("Apply the safeguard profile {id}?"),
+                vec!["A profile switches several safeguards on or off at once.".into()],
+                "Apply",
+            )
+        }
+        "governorSet" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model_id"), Some(&s("governor"))), 80),
+            "Save the governor settings?".into(),
+            vec![
+                format!(
+                    "Model: {} · {}",
+                    quote_value(nullish_or(b.get("model_id"), Some(&empty)), 80),
+                    if b.get("enabled") == Some(&Value::Bool(false)) {
+                        "governor off"
+                    } else {
+                        "governor on"
+                    }
+                ),
+                format!(
+                    "Targets: CPU {} %, GPU {} %, memory {} MB",
+                    brief(b.get("target_cpu_pct"), 12),
+                    brief(b.get("target_gpu_pct"), 12),
+                    brief(b.get("target_ram_mb"), 16)
+                ),
+                if b.get("allow_p2p_sweep_offload") == Some(&Value::Bool(true)) {
+                    "Work may be offloaded to sweep peers.".into()
+                } else {
+                    "No work is offloaded to peers.".into()
+                },
+            ],
+            "Save",
+        ),
+        "sweepPeersAdd" => {
+            let url = quote_value(nullish_or(b.get("endpoint_url"), Some(&empty)), 200);
+            let raw_url = js_to_string(nullish_or(b.get("endpoint_url"), Some(&empty)));
+            let plain =
+                raw_url.len() >= 5 && raw_url.as_bytes()[..5].eq_ignore_ascii_case(b"http:");
+            let shown = nullish_or(
+                b.get("display_name"),
+                nullish_or(b.get("peer_id"), Some(&empty)),
+            );
+            let mut detail = vec![
+                format!("Address: {url}"),
+                format!(
+                    "Trust: {}",
+                    quote_value(nullish_or(b.get("trust_tier"), Some(&empty)), 20)
+                ),
+                "The runtime may send model work to this address.".into(),
+            ];
+            if plain {
+                detail.push("The address uses http, so that traffic is not encrypted.".into());
+            }
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("peer_id"), Some(&s("peer"))), 80),
+                format!("Add the peer {}?", quote_value(shown, 80)),
+                detail,
+                "Add peer",
+            )
+        }
+        "sweepPeersRemove" => {
+            // The id was checked against [A-Za-z0-9._-]{1,64} when the path was built.
+            let id = call.path.rsplit('/').next().unwrap_or("").to_string();
+            req(
+                act,
+                body,
+                quote(&id, 80),
+                format!("Remove the peer {}?", quote(&id, 80)),
+                vec!["The runtime stops sending work to it.".into()],
+                "Remove",
+            )
+        }
+        "tuneForDeviceApply" => req(
+            act,
+            body,
+            "runtime settings".into(),
+            "Apply the recommended settings for this device?".into(),
+            vec![
+                "The runtime changes its own settings to the recommendation you saw.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), 160)),
+            ],
+            "Apply",
+        ),
+        _ => req(
+            act,
+            body,
+            action.to_string(),
+            format!("Allow the runtime action {action}?"),
+            vec![format!(
+                "Request: {} {}",
+                call.method,
+                quote(&call.path, 120)
+            )],
+            "Allow once",
+        ),
+    }
+}
+
+/// The command line a service will run with, for the settings approval (never includes environment values).
+pub fn command_line(config: &DesktopConfig, kind: ServiceKind) -> String {
+    let s = config.services.get(kind);
+    std::iter::once(s.binary.as_str())
+        .chain(s.args.iter().map(String::as_str))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn changes_body(changes: &[ConfigChange], next: &DesktopConfig) -> Value {
+    json!({ "changes": changes.iter().map(|c| c.path.clone()).collect::<Vec<_>>(), "next": next.to_value() })
+}
+
+/// The confirmation for saving settings with sensitive changes (plan §4.6).
+pub fn describe_config_save(
+    prev: &DesktopConfig,
+    next: &DesktopConfig,
+    changes: &[ConfigChange],
+    action: &str,
+) -> ApprovalRequest {
+    let sensitive: Vec<&ConfigChange> = changes.iter().filter(|c| c.sensitive).collect();
+    let mut lines: Vec<String> = sensitive
+        .iter()
+        .take(MAX_LISTED)
+        .map(|c| c.label.clone())
+        .collect();
+    if sensitive.len() > MAX_LISTED {
+        lines.push(format!(
+            "…and {} more changes like these",
+            sensitive.len() - MAX_LISTED
+        ));
+    }
+    for kind in ServiceKind::ALL {
+        let (before, after) = (command_line(prev, kind), command_line(next, kind));
+        if before != after {
+            let name = match kind {
+                ServiceKind::Gateway => "MCP Gateway",
+                ServiceKind::Proxy => "Proxy",
+                ServiceKind::Runtime => "Runtime",
+            };
+            lines.push(format!("{name} now runs: {after}"));
+            lines.push(format!("  (before: {before})"));
+        }
+    }
+    let others = changes.len() - sensitive.len();
+    if others > 0 {
+        lines.push(format!(
+            "{others} other {} (appearance, chat and similar).",
+            if others == 1 { "change" } else { "changes" }
+        ));
+    }
+    lines.push("Programs, arguments and MCP servers run as you, with your files.".into());
+    let importing = action == "config.importJson";
+    ApprovalRequest {
+        action: action.to_string(),
+        target: if importing {
+            "settings file"
+        } else {
+            "settings"
+        }
+        .into(),
+        title: if importing {
+            "Import settings that change what NEXUS Desktop runs?"
+        } else {
+            "Save settings that change what NEXUS Desktop runs?"
+        }
+        .into(),
+        detail: lines,
+        body: changes_body(changes, next),
+        allow_label: Some(if importing { "Import" } else { "Save" }.into()),
+    }
+}
+
+/// The confirmation for an import without sensitive changes (an import is always confirmed, plan §4.6).
+pub fn describe_import(changes: &[ConfigChange], next: &DesktopConfig) -> ApprovalRequest {
+    let mut lines: Vec<String> = changes
+        .iter()
+        .take(MAX_LISTED)
+        .map(|c| c.label.clone())
+        .collect();
+    if changes.len() > MAX_LISTED {
+        lines.push(format!("…and {} more changes", changes.len() - MAX_LISTED));
+    }
+    ApprovalRequest {
+        action: "config.importJson".into(),
+        target: "settings file".into(),
+        title: "Import these settings?".into(),
+        detail: if lines.is_empty() {
+            vec!["The file matches your current settings.".into()]
+        } else {
+            lines
+        },
+        body: changes_body(changes, next),
+        allow_label: Some("Import".into()),
+    }
+}
+
+/// The confirmation for resetting every setting.
+pub fn describe_reset() -> ApprovalRequest {
+    ApprovalRequest {
+        action: "config.reset".into(),
+        target: "settings".into(),
+        title: "Reset every setting to its default?".into(),
+        detail: vec![
+            "Services, model folders, MCP servers, tool policies and saved tuning go back to their defaults.".into(),
+            "Keys in the keychain and your conversations are kept.".into(),
+            "The current settings stay in the settings history.".into(),
+        ],
+        body: json!({ "reset": true }),
+        allow_label: Some("Reset".into()),
+    }
+}
+
+/// The confirmation for removing a key from the keychain.
+pub fn describe_secret_remove(name: &str) -> ApprovalRequest {
+    ApprovalRequest {
+        action: "secrets.remove".into(),
+        target: name.to_string(),
+        title: format!("Remove the key {} from the keychain?", quote(name, 64)),
+        detail: vec![format!(
+            "MCP servers that use ${{secret:{}}} will not start until you add it again.",
+            quote(name, 64)
+        )],
+        body: json!({ "name": name }),
+        allow_label: Some("Remove".into()),
+    }
+}
+
+/// The confirmation for downloading a model with Ollama.
+pub fn describe_pull(model: &str) -> ApprovalRequest {
+    ApprovalRequest {
+        action: "models.pull".into(),
+        target: model.to_string(),
+        title: format!("Download {} with Ollama?", quote(model, 120)),
+        detail: vec![
+            "Ollama downloads the model from its registry into its own models folder.".into(),
+            "Large models can be many gigabytes.".into(),
+        ],
+        body: json!({ "model": model }),
+        allow_label: Some("Download".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::default_config;
+    use crate::endpoints::{resolve_endpoint, Table};
+
+    #[test]
+    fn quotes_strip_spoofing_characters() {
+        assert_eq!(
+            quote("abc\u{202e}dcba\u{2066}x\u{2069}\u{2028}y", 120),
+            "abc dcba x y"
+        );
+        assert_eq!(quote_value(Some(&json!({"a": 1})), 120), "{\"a\":1}");
+        assert_eq!(quote(&"x".repeat(10), 5), "xxxx…");
+    }
+
+    #[test]
+    fn unknown_tool_is_destructive() {
+        let call = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("toolsExecute")),
+            Some(&json!({"tool_name": "fs:rm", "args": {"p": "/"}})),
+        )
+        .unwrap();
+        let r = describe_proxy("toolsExecute", &call, &default_config());
+        assert_eq!(r.title, "Run the tool fs:rm?");
+        assert_eq!(
+            r.detail[0],
+            "Risk: can delete or overwrite data (no policy set, so it is treated as destructive)"
+        );
+        assert_eq!(r.detail[1], "Arguments: {\"p\":\"/\"}");
+    }
+}

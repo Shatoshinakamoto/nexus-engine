@@ -1,0 +1,46 @@
+# =============================================================================
+# File: claude-rust/core/Cargo.toml
+# Purpose: claude-rust-core, the part of the Rust NEXUS Desktop app that decides and stores things: the settings
+#          validator, launch plans, endpoint table, approval wording, activity-log chain, redaction, the keychain
+#          and vault stores, the service supervisor and the bridge dispatcher. It has no Tauri dependency, so its
+#          tests run anywhere `cargo test` runs.
+# Inputs/outputs: a library used by ../src-tauri; tests in tests/ compare it with the TypeScript code through
+#          parity/fixtures.json (written by ../parity/generate-fixtures.ts).
+# Security: dependencies are pinned in ../Cargo.toml (`workspace = true`); see that file for why each is used.
+# =============================================================================
+
+[package]
+name = "claude-rust-core"
+description = "NEXUS Desktop (Rust variant): settings, approvals, activity log, keychain, vault and service supervisor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "claude_rust_core"
+path = "src/lib.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+sha2.workspace = true
+aes-gcm.workspace = true
+base64.workspace = true
+getrandom.workspace = true
+url.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+http-body-util.workspace = true
+keyring.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+# Tests run async code on the same runtime as the app.
+tokio = { workspace = true, features = ["test-util"] }

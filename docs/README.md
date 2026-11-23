@@ -127,3 +127,4 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |
 | [`docs/files/claude-desktop-allowlists.md`](./files/claude-desktop-allowlists.md) | Every allow-list and deny-list of the redesigned NEXUS Desktop (web hosts, CSP, request filters, permissions, bridge methods, confirmed actions, reserved flags) with the reason and date of each entry. |
 | [`docs/files/claude-desktop-data-folder.md`](./files/claude-desktop-data-folder.md) | The redesigned NEXUS Desktop's data folder: location, permissions, every file and folder, backups and risks. |
+| [`docs/files/gitleaks-ignore.md`](./files/gitleaks-ignore.md) | The secret-scan ignore list (`.gitleaksignore`): format, every reviewed finding with its date and reason, and how to change it safely. |
