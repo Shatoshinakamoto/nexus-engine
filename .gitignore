@@ -46,6 +46,8 @@ scratch/
 e2e-reports/
 coverage/
 *.log
+# ...except the redacted logs archived with each recorded test run (HistoryTest/README.md, scripts/history_test.py).
+!HistoryTest/runs/**/*.log
 
 # Local Docker build output
 .docker/

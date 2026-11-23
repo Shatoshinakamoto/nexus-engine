@@ -1,0 +1,148 @@
+/**
+ * File: claude-ui/src/App.tsx
+ * Purpose: Root component: loads app info, config, services, audit and vault data from the bridge, subscribes to
+ *          shell events, applies the theme, and renders the current view inside the Shell.
+ * Inputs: Bridge events (service, log, chat, audit, pull, navigate).
+ * Security: events are shape-checked in transport.ts; navigation events may only select a known view id
+ *          (allow-list), so a shell deep link cannot inject arbitrary UI state (plan idea 30).
+ */
+
+import { Suspense, lazy, useCallback, useEffect, useState, type ComponentType } from "react";
+import { useBridge } from "./lib/bridge-context";
+import { handleChatEvent, newConversation } from "./lib/chat";
+import { getState, navigate, pushAudit, pushLog, setState, toast, upsertService, useApp, type Conversation, type LedgerDay, type ViewId } from "./lib/store";
+import { CommandPalette } from "./layout/CommandPalette";
+import { NAV } from "./layout/nav";
+import { Shell } from "./layout/Shell";
+import { HomeView } from "./views/Home";
+import { Skeleton } from "./components/ui";
+import type { ThemePref } from "./bridge/types";
+
+// Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
+// runtime fixtures are only parsed when needed.
+const ChatView = lazy(() => import("./views/Chat").then((m) => ({ default: m.ChatView })));
+const ModelsView = lazy(() => import("./views/Models").then((m) => ({ default: m.ModelsView })));
+const ToolsView = lazy(() => import("./views/Tools").then((m) => ({ default: m.ToolsView })));
+const WorkflowsView = lazy(() => import("./views/Workflows").then((m) => ({ default: m.WorkflowsView })));
+const MemoryView = lazy(() => import("./views/Memory").then((m) => ({ default: m.MemoryView })));
+const RuntimeView = lazy(() => import("./views/Runtime").then((m) => ({ default: m.RuntimeView })));
+const ActivityView = lazy(() => import("./views/Activity").then((m) => ({ default: m.ActivityView })));
+const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
+const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
+
+const VIEWS: Record<ViewId, ComponentType> = {
+  home: HomeView,
+  chat: ChatView,
+  models: ModelsView,
+  tools: ToolsView,
+  workflows: WorkflowsView,
+  memory: MemoryView,
+  runtime: RuntimeView,
+  activity: ActivityView,
+  help: HelpView,
+  settings: SettingsView,
+};
+
+function useTheme() {
+  const appearance = useApp((s) => s.config?.appearance);
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
+  useEffect(() => {
+    const q = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!q) return;
+    const on = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  useEffect(() => {
+    const pref = appearance?.theme ?? "system";
+    const theme = pref === "system" ? (systemDark ? "dark" : "light") : pref;
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.dataset.density = appearance?.density ?? "comfortable";
+    root.dataset.reduceMotion = String(appearance?.reduceMotion ?? false);
+  }, [appearance, systemDark]);
+}
+
+export function App() {
+  const bridge = useBridge();
+  const view = useApp((s) => s.view);
+  useTheme();
+
+  useEffect(() => {
+    const off = bridge.events.on((e) => {
+      switch (e.type) {
+        case "service":
+          upsertService(e.status);
+          if (e.status.state === "crashed") toast("danger", `${e.status.label} stopped unexpectedly`, e.status.lastError ?? undefined);
+          break;
+        case "log":
+          pushLog(e.entry);
+          break;
+        case "chat":
+          handleChatEvent(bridge, e.event);
+          break;
+        case "audit":
+          pushAudit(e.entry);
+          break;
+        case "pull":
+          setState((s) => ({ pulls: { ...s.pulls, [e.progress.pullId]: e.progress } }));
+          if (e.progress.done) {
+            if (e.progress.error) toast("danger", `Download of ${e.progress.model} failed`, e.progress.error);
+            else toast("ok", `${e.progress.model} is ready`);
+          }
+          break;
+        case "navigate":
+          // SECURITY: only known view ids are accepted from the shell (allow-list).
+          if (NAV.some((n) => n.id === e.view)) navigate(e.view as ViewId);
+          break;
+      }
+    });
+    void (async () => {
+      const [config, services, audit, conversations, ledger] = await Promise.all([
+        bridge.config.get(),
+        bridge.services.list(),
+        bridge.audit.list(200),
+        bridge.vault.read<Conversation[]>("conversations"),
+        bridge.vault.read<LedgerDay[]>("ledger"),
+      ]);
+      const convs = conversations.ok && Array.isArray(conversations.value) ? conversations.value : [];
+      setState({
+        config,
+        services,
+        audit,
+        conversations: convs,
+        activeConversation: convs[0]?.id ?? null,
+        ledger: ledger.ok && Array.isArray(ledger.value) ? ledger.value : [],
+        vaultAvailable: conversations.ok,
+      });
+    })().catch((e: unknown) => toast("danger", "Could not load the app state", e instanceof Error ? e.message : String(e)));
+    return off;
+  }, [bridge]);
+
+  const onNewChat = useCallback(() => {
+    const cfg = getState().config;
+    newConversation(cfg?.chat.defaultModel || "llama3.2");
+  }, []);
+
+  const onTheme = useCallback(
+    (theme: ThemePref) => {
+      const cfg = getState().config;
+      if (!cfg) return;
+      const next = { ...cfg, appearance: { ...cfg.appearance, theme } };
+      void bridge.config.set(next).then((r) => r.ok && setState({ config: r.config }));
+    },
+    [bridge],
+  );
+
+  const View = VIEWS[view] ?? HomeView;
+  return (
+    <>
+      <Shell onNewChat={onNewChat}>
+        <Suspense fallback={<Skeleton lines={6} />}>
+          <View key={view} />
+        </Suspense>
+      </Shell>
+      <CommandPalette onNewChat={onNewChat} onTheme={onTheme} />
+    </>
+  );
+}

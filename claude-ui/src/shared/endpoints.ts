@@ -1,0 +1,161 @@
+/**
+ * File: claude-ui/src/shared/endpoints.ts
+ * Purpose: Maps each allow-listed proxy/runtime action name onto an HTTP method and a path on the loopback
+ *          service. Used by claude-electron's main process (bundled with esbuild); claude-rust keeps the same
+ *          table in `core/src/endpoints.rs` and a parity test checks both stay in sync.
+ * Inputs: an action name and an optional JSON body from the renderer (untrusted).
+ * Outputs: `{ method, path, body }` ready for the privileged HTTP client.
+ * Security:
+ *  - Only names in the table resolve; anything else throws (CWE-749, deny by default).
+ *  - Query values and path segments are encoded with encodeURIComponent and length-capped, so a renderer cannot
+ *    inject extra path segments or query keys (CWE-74, CWE-22).
+ *  - The base URL is never taken from the renderer; it comes from the shell's own config (CWE-918).
+ * Dependencies: none (pure TypeScript, runs in Node and the browser).
+ */
+
+import type { ProxyAction, RuntimeAction } from "../bridge/types";
+
+export interface EndpointCall {
+  method: "GET" | "POST" | "DELETE";
+  path: string;
+  body?: unknown;
+}
+
+/** Longest string accepted for a query value or path segment. */
+const MAX_PARAM = 512;
+
+/** Returns `value` as a bounded string, or the fallback for missing/non-scalar values. */
+function param(value: unknown, fallback: string): string {
+  if (typeof value !== "string" && typeof value !== "number") return fallback;
+  const text = String(value).trim();
+  // SECURITY: length cap stops oversized query strings from reaching the service (CWE-400).
+  return text.length === 0 ? fallback : text.slice(0, MAX_PARAM);
+}
+
+/** Bounded positive integer used for limits/top-k. */
+function intParam(value: unknown, fallback: number, max: number): number {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(Math.max(1, Math.trunc(n)), max);
+}
+
+function obj(body: unknown): Record<string, unknown> {
+  return body !== null && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+}
+
+const enc = encodeURIComponent;
+
+/** Copies only the allow-listed keys of `o` (prototype keys can never be listed, so they never pass; CWE-1321). */
+function pick(o: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (Object.hasOwn(o, k)) out[k] = o[k];
+  return out;
+}
+
+/** Fields of a governor "what if" sample that cannot change stored settings (see `governorEvaluate`). */
+export const GOVERNOR_SAMPLE_KEYS = ["observed_cpu_pct", "observed_gpu_pct", "observed_ram_mb", "prompt", "turn_nonce", "connected_peer_count"] as const;
+
+type Builder = (body: unknown) => EndpointCall;
+
+export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
+  health: () => ({ method: "GET", path: "/health" }),
+  stateSummary: () => ({ method: "GET", path: "/nexus/state/summary" }),
+  stateDetails: () => ({ method: "GET", path: "/nexus/state/details" }),
+  statePrune: (b) => ({ method: "POST", path: "/nexus/state/prune", body: obj(b) }),
+  memoriesList: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    if (o.session_id !== undefined) q.set("session_id", param(o.session_id, ""));
+    q.set("limit", String(intParam(o.limit, 50, 500)));
+    return { method: "GET", path: `/nexus/memories?${q.toString()}` };
+  },
+  memoriesUpsert: (b) => ({ method: "POST", path: "/nexus/memories", body: obj(b) }),
+  memoriesDelete: (b) => ({ method: "POST", path: "/nexus/memories/delete", body: obj(b) }),
+  failuresList: (b) => {
+    const o = obj(b);
+    return {
+      method: "GET",
+      path: o.session_id !== undefined ? `/nexus/failures?session_id=${enc(param(o.session_id, ""))}` : "/nexus/failures",
+    };
+  },
+  failuresClear: (b) => ({ method: "POST", path: "/nexus/failures/clear", body: obj(b) }),
+  toolsList: () => ({ method: "GET", path: "/nexus/tools" }),
+  toolsRoute: (b) => {
+    const o = obj(b);
+    return {
+      method: "GET",
+      path: `/nexus/tools/route?q=${enc(param(o.q, ""))}&top_k=${intParam(o.top_k, 5, 50)}`,
+    };
+  },
+  toolsExecute: (b) => ({ method: "POST", path: "/nexus/tools/execute", body: obj(b) }),
+  workflowsExecute: (b) => ({ method: "POST", path: "/nexus/workflows/execute", body: obj(b) }),
+  artifactsList: (b) => ({ method: "GET", path: `/nexus/artifacts?limit=${intParam(obj(b).limit, 50, 500)}` }),
+  airlockQuery: (b) => ({ method: "POST", path: "/nexus/airlock/query", body: obj(b) }),
+  airlockIngest: (b) => ({ method: "POST", path: "/nexus/airlock/ingest", body: obj(b) }),
+  graphGet: (b) => ({
+    method: "GET",
+    path: `/nexus/graph?session_id=${enc(param(obj(b).session_id, "default-session"))}`,
+  }),
+  packerPreview: (b) => ({ method: "POST", path: "/nexus/packer/preview", body: obj(b) }),
+  tags: () => ({ method: "GET", path: "/api/tags" }),
+  ps: () => ({ method: "GET", path: "/api/ps" }),
+  show: (b) => ({ method: "POST", path: "/api/show", body: obj(b) }),
+  openaiModels: () => ({ method: "GET", path: "/v1/models" }),
+  embed: (b) => ({ method: "POST", path: "/api/embed", body: obj(b) }),
+  configGet: () => ({ method: "GET", path: "/nexus/config" }),
+  configSet: (b) => ({ method: "POST", path: "/nexus/config", body: obj(b) }),
+  configReset: (b) => ({ method: "POST", path: "/nexus/config/reset", body: obj(b) }),
+};
+
+export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
+  health: () => ({ method: "GET", path: "/health" }),
+  models: () => ({ method: "GET", path: "/v1/models" }),
+  safeguardsGet: () => ({ method: "GET", path: "/v1/nexus/safeguards" }),
+  safeguardsToggle: (b) => ({ method: "POST", path: "/v1/nexus/safeguards/toggle", body: obj(b) }),
+  safeguardsProfile: (b) => ({ method: "POST", path: "/v1/nexus/safeguards/profile", body: obj(b) }),
+  governorGet: () => ({ method: "GET", path: "/v1/nexus/governor/config" }),
+  governorSet: (b) => ({ method: "POST", path: "/v1/nexus/governor/config", body: obj(b) }),
+  // SECURITY: the runtime's evaluate route also accepts `config` (replaces the governor config), and
+  // `model_growth_delta_b` / `active_context_tokens` (permanently grow the stored model size and context). Any of
+  // those would let a non-sensitive "what if" call change settings without the native approval `governorSet`
+  // needs, so only the sample fields are forwarded (allow-list, deny by default; CWE-639, ASVS V4.1.3).
+  governorEvaluate: (b) => ({ method: "POST", path: "/v1/nexus/governor/evaluate", body: pick(obj(b), GOVERNOR_SAMPLE_KEYS) }),
+  quorumsList: () => ({ method: "GET", path: "/v1/nexus/quorums" }),
+  quorumsEvaluate: (b) => ({ method: "POST", path: "/v1/nexus/quorums/evaluate", body: obj(b) }),
+  sweepPeersList: () => ({ method: "GET", path: "/v1/nexus/distributed/sweep/peers" }),
+  sweepPeersAdd: (b) => ({ method: "POST", path: "/v1/nexus/distributed/sweep/peers", body: obj(b) }),
+  sweepPeersRemove: (b) => {
+    const id = param(obj(b).peer_id, "");
+    // SECURITY: a peer id is a single path segment; the pattern is the runtime's own rule (`P2pSweepPeer::validate`),
+    // and separators are rejected instead of encoded (CWE-22).
+    if (!/^[A-Za-z0-9._-]{1,64}$/.test(id)) throw new Error("Invalid peer_id");
+    return { method: "DELETE", path: `/v1/nexus/distributed/sweep/peers/${enc(id)}` };
+  },
+  sweepPlan: (b) => ({ method: "POST", path: "/v1/nexus/distributed/sweep/plan", body: obj(b) }),
+  formatVerify: (b) => ({ method: "POST", path: "/v1/nexus/format/verify", body: obj(b) }),
+  // SECURITY: the dry run can never apply; applying is a separate, sensitive action that the shell confirms
+  // (`apply` is forced here rather than trusted from the renderer).
+  tuneForDevice: (b) => ({ method: "POST", path: "/v1/nexus/tune-for-device", body: { ...obj(b), apply: false } }),
+  tuneForDeviceApply: (b) => ({ method: "POST", path: "/v1/nexus/tune-for-device", body: { ...obj(b), apply: true } }),
+  stateCommits: () => ({ method: "GET", path: "/v1/nexus/state/commits" }),
+  runtimeConfigGet: () => ({ method: "GET", path: "/v1/nexus/runtime/config" }),
+};
+
+/**
+ * Resolves a renderer-supplied action into an HTTP call.
+ * @param table PROXY_ENDPOINTS or RUNTIME_ENDPOINTS.
+ * @param action Untrusted action name.
+ * @param body Untrusted JSON body.
+ * @throws Error when the action is not allow-listed or a parameter is invalid.
+ */
+export function resolveEndpoint<A extends string>(
+  table: Record<A, Builder>,
+  action: unknown,
+  body: unknown,
+): EndpointCall {
+  // SECURITY: Object.hasOwn blocks prototype keys such as "__proto__" or "constructor" (CWE-1321).
+  if (typeof action !== "string" || !Object.hasOwn(table, action)) {
+    throw new Error(`Action is not allowed: ${String(action).slice(0, 64)}`);
+  }
+  return table[action as A](body);
+}

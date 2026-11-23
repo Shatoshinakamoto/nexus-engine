@@ -1,0 +1,515 @@
+/**
+ * File: claude-ui/src/bridge/mock.ts
+ * Purpose: In-browser stand-in for the desktop shells, used by the browser preview, documentation screenshots and
+ *          UI tests. Response shapes were captured from a real `nexus-proxy` (mock upstream) on 2026-11-23 so views
+ *          are exercised against the real contract. The UI shows a permanent "Demo data" banner when it runs.
+ * Inputs: Bridge calls from views. Outputs: canned, in-memory data; nothing leaves the page.
+ * Security: no network access, no storage outside memory; never bundled as the bridge inside a shell
+ *          (transport.ts only falls back to it when neither shell transport exists).
+ */
+
+import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
+import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
+import { configChanges } from "../shared/config-diff";
+import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
+import RT from "./fixtures/runtime.json";
+import type {
+  AuditEntry,
+  Bridge,
+  BridgeEvent,
+  CallResult,
+  DesktopConfig,
+  ErrorCode,
+  LocalModel,
+  ProxyAction,
+  RuntimeAction,
+  ServiceId,
+  ServiceStatus,
+} from "./types";
+
+const NOW = Date.now();
+const LABELS: Record<ServiceId, string> = { proxy: "NEXUS Proxy", runtime: "NEXUS Runtime", gateway: "MCP Gateway", ollama: "Ollama" };
+
+function svc(id: ServiceId, state: ServiceStatus["state"], port: number, extra: Partial<ServiceStatus> = {}): ServiceStatus {
+  return {
+    id,
+    label: LABELS[id],
+    state,
+    managed: id !== "ollama",
+    port,
+    url: `http://127.0.0.1:${port}`,
+    pid: state === "running" ? 40000 + port % 1000 : null,
+    restarts: 0,
+    startedAt: state === "running" ? NOW - 42 * 60_000 : null,
+    lastError: null,
+    version: state === "running" || state === "external" ? "0.1.0" : null,
+    ...extra,
+  };
+}
+
+/** ToolCard shape from crates/nexus-store (`ToolCard`). */
+function card(server: string, tool: string, purpose: string, level: string, tags: string, sig: string, props: Record<string, unknown>, required: string[]) {
+  return {
+    id: `${server}:${tool}`,
+    server_name: server,
+    tool_name: tool,
+    capability_tags: tags,
+    one_line_purpose: purpose,
+    compact_signature: sig,
+    full_schema_json: JSON.stringify({ type: "object", properties: props, required }),
+    side_effect_level: level,
+  };
+}
+
+const TOOLS = [
+  card("filesystem", "read_file", "Read complete UTF-8 contents of an allow-listed file", "readonly", "filesystem,read,text,source", "read_file(path: string) -> string", { path: { type: "string", description: "File path inside the workspace" } }, ["path"]),
+  card("filesystem", "list_directory", "List files and folders inside an allowed directory", "readonly", "filesystem,list", "list_directory(path: string) -> string[]", { path: { type: "string" } }, ["path"]),
+  card("filesystem", "write_file", "Create or overwrite a file inside workspace roots", "write", "filesystem,write", "write_file(path: string, content: string)", { path: { type: "string" }, content: { type: "string" } }, ["path", "content"]),
+  card("git", "git_status", "Show the working tree status of a repository", "readonly", "git,vcs,status", "git_status(repo_path: string)", { repo_path: { type: "string" } }, ["repo_path"]),
+  card("git", "git_commit", "Record staged changes to the repository", "write", "git,vcs,commit", "git_commit(repo_path: string, message: string)", { repo_path: { type: "string" }, message: { type: "string" } }, ["repo_path", "message"]),
+  card("fetch", "fetch", "Fetch a URL and return it as Markdown", "readonly", "web,http,fetch", "fetch(url: string, max_length?: int)", { url: { type: "string" }, max_length: { type: "integer", minimum: 1, maximum: 100000 } }, ["url"]),
+  card("sqlite", "read_query", "Run a read-only SELECT against a local SQLite database", "readonly", "database,sql,read", "read_query(query: string)", { query: { type: "string" } }, ["query"]),
+  card("sqlite", "drop_table", "Drop a table from the database", "destructive", "database,sql,delete", "drop_table(table: string)", { table: { type: "string" } }, ["table"]),
+];
+
+const MODELS: LocalModel[] = [
+  { name: "qwen2.5-coder-7b-instruct-q4_k_m.gguf", path: "~/models/qwen2.5-coder-7b-instruct-q4_k_m.gguf", root: "~/models", format: "gguf", sizeBytes: 4_683_000_000, modifiedAt: NOW - 6 * 86400_000 },
+  { name: "llama-3.2-3b.nexus", path: "~/.cache/nexus/models/llama-3.2-3b.nexus", root: "~/.cache/nexus/models", format: "nexus-ternary", sizeBytes: 812_000_000, modifiedAt: NOW - 2 * 86400_000 },
+  { name: "phi-4-mini.nxm", path: "~/.cache/nexus/models/phi-4-mini.nxm", root: "~/.cache/nexus/models", format: "nxm", sizeBytes: 1_950_000_000, modifiedAt: NOW - 86400_000 },
+  { name: "mistral-7b-v0.3/model.safetensors", path: "~/.cache/huggingface/hub/mistral-7b-v0.3/model.safetensors", root: "~/.cache/huggingface/hub", format: "safetensors", sizeBytes: 14_480_000_000, modifiedAt: NOW - 20 * 86400_000 },
+];
+
+function delay<T>(value: T, ms = 120): Promise<T> {
+  return new Promise((resolve) => setTimeout(() => resolve(value), ms));
+}
+
+function hex(n: number): string {
+  const bytes = new Uint8Array(n);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Live tuning defaults reported by a real nexus-proxy 0.1.0 (`GET /nexus/config`, 2026-11-23). */
+const TUNING_DEFAULTS: Record<string, unknown> = { active_model_mode: "standard_proxy", airlock_threshold: 250, episodic_recall_budget_tokens: 256, failure_loop_guard: true, quality_tier: "medium", readonly_cache_ttl_ms: 60000, require_fact_provenance: true, semantic_cache_enabled: true, semantic_cache_threshold: 0.85, strict_schema_validation: true, system_instructions_override: null, token_budget: 2048, top_k_tools: 5, vision_dedup_enabled: true, working_memory_max_words: 650 };
+
+export function createMockBridge(): Bridge {
+  let tuningState: Record<string, unknown> = { ...TUNING_DEFAULTS };
+  const listeners = new Set<(e: BridgeEvent) => void>();
+  const emit = (e: BridgeEvent) => listeners.forEach((l) => l(e));
+  let config: DesktopConfig = { ...defaultConfig(), chat: { ...defaultConfig().chat, defaultModel: "llama3.2:latest" } };
+  const services: Record<ServiceId, ServiceStatus> = {
+    proxy: svc("proxy", "running", 11435),
+    runtime: svc("runtime", "stopped", 11436),
+    gateway: svc("gateway", "stopped", 11437),
+    ollama: svc("ollama", "external", 11434, { managed: false }),
+  };
+  const secrets = new Map<string, number>([["HF_TOKEN", NOW - 3 * 86400_000]]);
+  const vault = new Map<string, unknown>();
+  let memories = [
+    { id: "mem_1795436805978", session_id: "default-session", entry_type: "fact", content: "The user prefers Rust for backend services and TypeScript for UI.", confidence: 0.9, created_at: NOW - 3_600_000, source_artifact_id: null },
+    { id: "mem_1795436805979", session_id: "default-session", entry_type: "decision", content: "Desktop apps talk to services only through IPC; no local HTTP server.", confidence: 0.95, created_at: NOW - 7_200_000, source_artifact_id: null },
+    { id: "mem_1795436805980", session_id: "default-session", entry_type: "observation", content: "Ollama is reachable on 127.0.0.1:11434 with 2 models installed.", confidence: 0.8, created_at: NOW - 9_000_000, source_artifact_id: null },
+  ];
+  let failures = [{ session_id: "default-session", tool_name: "filesystem:write_file", args_hash: "5d41402abc4b2a76b9719d911017c592", failure_count: 2, last_error: "Write tools are disabled (NEXUS_ALLOW_WRITE_TOOLS is not set)", failed_at_ms: NOW - 1_800_000 }];
+  const artifacts = [
+    { id: "49e7f0b9bbb69be4331721a5f3837fae9660460042f4f38acec70945fc8beec6", tool_name: "filesystem:read_file", byte_size: 68_000, created_at: NOW - 600_000, ttl: null, structure_map: '{"kind":"text","line_count":1421}' },
+    { id: "a03f6b1e0c2f3cbd5b7a5d1f0e9c3b8d7a6e5f4c3b2a1908f7e6d5c4b3a29180", tool_name: "git:git_status", byte_size: 12_400, created_at: NOW - 1_200_000, ttl: 3600, structure_map: '{"kind":"text","line_count":212}' },
+  ];
+  // Newest first, like the shells return it. Entries form a real SHA-256 hash chain (shared/audit.ts), so the
+  // Activity view's "Check the log" exercises the same code the Electron shell runs.
+  const audit: AuditEntry[] = [];
+  let auditTail: Promise<void> = Promise.resolve();
+  const addAudit = (action: string, target: string, decision: AuditEntry["decision"], detail: string) => {
+    auditTail = auditTail.then(async () => {
+      const digest = await requestDigest(action, { target }, webSha256Hex);
+      const entry = await chainEntry(audit[0] ?? null, { action, target, decision, detail, digest }, webSha256Hex);
+      audit.unshift(entry);
+      emit({ type: "audit", entry });
+    });
+  };
+  addAudit("services.start", "proxy", "auto", "Auto-start at launch");
+  addAudit("proxy.toolsExecute", "filesystem:read_file", "allowed", "Approved in dialog");
+  addAudit("proxy.memoriesDelete", "mem_1795436805900", "declined", "Declined in dialog");
+
+  const logs = (id: ServiceId) =>
+    [
+      "NEXUS proxy listening on 127.0.0.1:11435",
+      "SQLite state opened (journal_mode=wal)",
+      "Mock upstream enabled (NEXUS_MOCK_OLLAMA=1)",
+      "POST /api/chat 200 412 packed tokens (saved 4,400)",
+      "GET /nexus/tools 200",
+    ].map((line, i) => ({ ts: NOW - (5 - i) * 60_000, service: id, stream: "stdout" as const, line }));
+
+  const ok = <T>(data: T, headers: Record<string, string> = {}): CallResult<T> => ({ ok: true, data, headers });
+
+  async function proxyCall(action: ProxyAction, body: unknown): Promise<CallResult> {
+    if (services.proxy.state !== "running") return { ok: false, error: "Cannot reach nexus-proxy at http://127.0.0.1:11435", code: "E_UNAVAILABLE" };
+    if (SENSITIVE_PROXY_ACTIONS.includes(action)) addAudit(`proxy.${action}`, JSON.stringify(body ?? {}).slice(0, 80), "allowed", "Approved in dialog (demo)");
+    const b = (body ?? {}) as Record<string, unknown>;
+    switch (action) {
+      case "health":
+        return ok({ status: "ok", service: "nexus-proxy" });
+      case "stateSummary":
+        return ok({ artifacts: artifacts.length, episodic_memories: memories.length, task_edges: 3, task_nodes: 4, tool_cards: TOOLS.length });
+      case "stateDetails":
+        return ok({ database: { active_sessions_count: 2, freelist_count: 3, journal_mode: "wal", page_count: 412, page_size: 4096, total_artifact_bytes: 80_400 }, recent_artifacts: artifacts, sessions: ["default-session", "s1"], summary: {} });
+      case "statePrune":
+        return ok({ ok: true, pruned_artifacts: 1 });
+      case "memoriesList":
+        return ok({ count: memories.length, memories });
+      case "memoriesUpsert": {
+        const id = typeof b.id === "string" ? b.id : `mem_${Date.now()}`;
+        memories = [{ id, session_id: String(b.session_id ?? "default-session"), entry_type: String(b.entry_type ?? "fact"), content: String(b.content ?? ""), confidence: 0.9, created_at: Date.now(), source_artifact_id: null }, ...memories.filter((m) => m.id !== id)];
+        return ok({ id, ok: true });
+      }
+      case "memoriesDelete":
+        memories = memories.filter((m) => m.id !== b.id);
+        return ok({ ok: true });
+      case "failuresList":
+        return ok({ count: failures.length, failures });
+      case "failuresClear":
+        failures = [];
+        return ok({ ok: true });
+      case "toolsList":
+        return ok({ count: TOOLS.length, tools: TOOLS });
+      case "toolsRoute": {
+        const q = String(b.q ?? "").toLowerCase();
+        const words = q.split(/\s+/).filter(Boolean);
+        const results = TOOLS.map((t) => {
+          const hits = words.reduce((acc, w) => acc + (t.one_line_purpose.toLowerCase().includes(w) || t.capability_tags.includes(w) ? 1 : 0), 0);
+          return { card: t, hits };
+        })
+          .filter((r) => r.hits > 0)
+          .sort((a, c) => c.hits - a.hits)
+          .slice(0, Number(b.top_k ?? 5))
+          .map((r) => {
+            const score = Math.round((r.hits / Math.max(1, words.length)) * 1000) / 1000;
+            return { card: r.card, score, bm25_score: Math.round(score * 760) / 100, vector_score: Math.round(score * 810) / 1000, low_confidence: score < 0.5 };
+          });
+        return ok({ query: b.q ?? "", results, top_k: b.top_k ?? 5 });
+      }
+      case "toolsExecute":
+        return ok({ tool_call_id: `call_${Date.now()}`, success: true, summary: `{"demo":true,"tool":"${String(b.tool_name ?? "")}"}`, extracted_facts: [], error: null, raw_artifact_id: null, next_capabilities: [], cache_hit: false });
+      case "workflowsExecute": {
+        // Mirrors the real pipeline: virtual and read-only tools run; write/destructive tools pause unless the proxy
+        // was granted them (NEXUS_ALLOW_WRITE_TOOLS / NEXUS_ALLOW_DESTRUCTIVE_TOOLS), which the demo never is.
+        const steps = Array.isArray(b.steps) ? (b.steps as { tool_name?: string; args?: Record<string, unknown> }[]) : [];
+        const sid = String(b.session_id ?? "default-session");
+        const results: unknown[] = [];
+        for (const [i, step] of steps.entries()) {
+          const name = String(step.tool_name ?? "");
+          const virtual = name.replace(/^virtual:/, "");
+          const level = ["capability.find", "artifact.query", "memory.recall"].includes(virtual) ? "readonly" : virtual === "task.update" ? "write" : TOOLS.find((t) => t.id === name)?.side_effect_level ?? "destructive";
+          if (level !== "readonly" && virtual !== "task.update") {
+            return ok({ status: "paused", completed_steps: i, paused_at_step: i, results, error: `Workflow paused: server policy has not granted ${level} execution for ${name}` });
+          }
+          const args = step.args ?? {};
+          const summary =
+            virtual === "capability.find"
+              ? JSON.stringify({ description: String(args.description ?? args.query ?? ""), matched_count: 2, tools: ["filesystem:read_file", "filesystem:list_directory"] })
+              : virtual === "memory.recall"
+                ? JSON.stringify({ budget_tokens: Number(args.budget_tokens ?? 256), memories: memories.slice(0, 2).map((m) => m.content), query: String(args.query ?? ""), used_tokens: 31 })
+                : virtual === "artifact.query"
+                  ? JSON.stringify({ artifact_id: String(args.artifact_id ?? ""), query: String(args.query ?? ""), slice: "line 1: demo slice of the archived output" })
+                  : JSON.stringify({ demo: true, tool: name });
+          results.push({ tool_call_id: `wf-step-${sid}-${i}`, success: true, summary, extracted_facts: [], error: null, raw_artifact_id: null, next_capabilities: [], cache_hit: false });
+        }
+        return ok({ status: "completed", completed_steps: steps.length, results });
+      }
+      case "artifactsList":
+        return ok({ count: artifacts.length, artifacts });
+      case "airlockQuery":
+        return ok({ artifact_id: b.artifact_id, query: b.query, slice: "line 1: demo slice of the archived output\nline 2: …", tokens: 18 });
+      case "airlockIngest":
+        return ok({ artifact_id: hex(32), byte_size: String(b.payload ?? "").length, intercepted: true, original_tokens: 1600, compressed_tokens: 32, outcome: "Intercepted" });
+      case "graphGet":
+        return ok({ session_id: "default-session", nodes: [{ id: "goal", kind: "Goal", label: "Ship the redesigned desktop apps", status: "active" }, { id: "sg1", kind: "Subgoal", label: "Shared UI", status: "active" }, { id: "sg2", kind: "Subgoal", label: "Electron shell", status: "pending" }, { id: "f1", kind: "Fact", label: "Owner chose claude-ui/", status: "completed" }], edges: [{ from: "goal", to: "sg1" }, { from: "goal", to: "sg2" }, { from: "sg1", to: "f1" }] });
+      case "packerPreview":
+        return ok({ original_tokens: 4812, packed_tokens: 412, tokens_saved: 4400, prefix_hash: "9f3c2a71b0e44d1c8a5b6f7e8d9c0b1a2f3e4d5c6b7a8091a2b3c4d5e6f70812", sections: { system_instructions: "[SYSTEM_INSTRUCTIONS]\nYou are operating inside the NEXUS-CT runtime…", goal_and_constraints: "[GOAL_AND_CONSTRAINTS]\n- [Goal] (id=default, status=active)…", stable_task_graph_slice: "[STABLE_TASK_GRAPH_SLICE]\n- Shared UI (active)", episodic_concepts: "[EPISODIC_CONCEPTS]\n- The user prefers Rust…", available_tool_engrams: "[AVAILABLE_TOOL_ENGRAMS]\n- filesystem:read_file(path) …", dynamic_working_memory: "[DYNAMIC_WORKING_MEMORY]\n- [user]: " + String((b.messages as { content?: string }[] | undefined)?.at(-1)?.content ?? "") }, mounted_tool_schemas: [], working_memory_words: 9 });
+      case "tags":
+        return ok({ models: [{ name: "llama3.2:latest", model: "llama3.2:latest", size: 2_048_000_000, digest: "sha256:a1b2c3d4", modified_at: "2026-11-18T00:00:00Z", details: { family: "llama", parameter_size: "3.2B", quantization_level: "Q4_K_M", format: "gguf" } }, { name: "qwen2.5-coder:7b", model: "qwen2.5-coder:7b", size: 4_680_000_000, digest: "sha256:b2c3d4e5", modified_at: "2026-11-20T00:00:00Z", details: { family: "qwen2", parameter_size: "7.6B", quantization_level: "Q4_K_M", format: "gguf" } }, { name: "nomic-embed-text:latest", model: "nomic-embed-text:latest", size: 274_000_000, digest: "sha256:c3d4e5f6", modified_at: "2026-11-18T00:00:00Z", details: { family: "nomic", parameter_size: "137M", quantization_level: "F16", format: "gguf" } }] });
+      case "ps":
+        return ok({ models: [{ name: "llama3.2:latest", size: 3_100_000_000, size_vram: 2_400_000_000, expires_at: new Date(NOW + 240_000).toISOString() }], nexus_execution_mode: "mock" });
+      case "show":
+        return ok({ modelfile: "FROM llama3.2", parameters: "temperature 0.7", details: { family: "llama" } });
+      case "openaiModels":
+        return ok({ data: [{ id: "llama3.2:latest" }, { id: "qwen2.5-coder:7b" }], object: "list" });
+      case "embed":
+        return ok({ embeddings: [[0.1, 0.2, 0.3]] });
+      case "configGet":
+        return ok({ ok: true, startup: { db_path: "<app data>/services/nexus_state.db", host: "127.0.0.1", mcp_gateway_enabled: false, mock_ollama: true, ollama_url: "http://127.0.0.1:11434", port: 11435 }, tuning: tuningState });
+      case "configSet":
+        tuningState = { ...tuningState, ...b };
+        return ok({ ok: true, tuning: tuningState });
+      case "configReset":
+        tuningState = { ...TUNING_DEFAULTS };
+        return ok({ ok: true, reset: true, tuning: tuningState });
+      default:
+        return { ok: false, error: "Not available in demo", code: "E_NOT_ALLOWED" };
+    }
+  }
+
+  // Runtime state for the demo, seeded from responses captured from a real nexus-runtime (fixtures/runtime.json).
+  const rt = structuredClone(RT);
+  const peers: Record<string, unknown>[] = [];
+  const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
+
+  async function runtimeCall(action: RuntimeAction, body: unknown): Promise<CallResult> {
+    if (services.runtime.state !== "running") return err("nexus-runtime is not running. Start it from Home or Runtime.", "E_UNAVAILABLE");
+    if (SENSITIVE_RUNTIME_ACTIONS.includes(action)) addAudit(`runtime.${action}`, JSON.stringify(body ?? {}).slice(0, 80), "allowed", "Approved in dialog (demo)");
+    const b = (body ?? {}) as Record<string, unknown>;
+    switch (action) {
+      case "health":
+        return ok(rt.health);
+      case "models":
+        return ok({ data: [], object: "list" });
+      case "safeguardsGet":
+        return ok(rt.safeguards);
+      case "safeguardsToggle": {
+        // Shapes follow a real nexus-runtime 0.1.0 (captured 2026-11-23).
+        const item = rt.safeguards.safeguards.find((x) => x.id === b.id);
+        if (!item) return err("Invalid input: Unknown safeguard id", "E_UPSTREAM", 400);
+        if (!item.configurable && b.enabled === false)
+          return err(`Security violation: Safeguard '${item.title}' (${item.id}) is a locked runtime core invariant and cannot be disabled`, "E_UPSTREAM", 400);
+        item.enabled = Boolean(b.enabled);
+        rt.safeguards.active_profile = "custom";
+        rt.safeguards.enabled_count = rt.safeguards.safeguards.filter((x) => x.enabled).length;
+        return ok({
+          status: "updated",
+          active_profile: "custom",
+          enabled_count: rt.safeguards.enabled_count,
+          total_safeguards: rt.safeguards.safeguards.length,
+          updated: item,
+          latest_audit: { decision: item.enabled ? "enabled" : "disabled", detail: `enabled=${item.enabled}, require_confirmation=false, scopes=0`, event: "toggle", receipt_id: `nxguard_${hex(12)}`, safeguard_id: item.id, target_scope: null },
+        });
+      }
+      case "safeguardsProfile": {
+        const profile = rt.safeguards.profiles.find((x) => x.id === b.profile_id);
+        if (!profile) return err("Failed to deserialize the JSON body into the target type: profile_id: unknown variant", "E_BAD_REQUEST", 422);
+        rt.safeguards.active_profile = profile.id;
+        for (const x of rt.safeguards.safeguards) x.enabled = x.configurable ? (profile.id === "authorized_pentest_lab" && x.id === "pentesting_offensive_security" ? false : x.id === "offline_airgap_lockdown" ? profile.id === "strict_airgap" : true) : true;
+        rt.safeguards.enabled_count = rt.safeguards.safeguards.filter((x) => x.enabled).length;
+        return ok({ status: "profile_applied", active_profile: profile.id, total_safeguards: rt.safeguards.safeguards.length, enabled_count: rt.safeguards.enabled_count, profiles: rt.safeguards.profiles, safeguards: rt.safeguards.safeguards, audit_log: [] });
+      }
+      case "governorGet":
+        return ok(rt.governor);
+      case "governorSet":
+        rt.governor.governor_config = { ...rt.governor.governor_config, ...(b as object) };
+        return ok({ ok: true, persisted: true, governor_config: rt.governor.governor_config });
+      case "governorEvaluate":
+        return ok(rt.governorEvaluate);
+      case "quorumsList":
+        return ok(rt.quorums);
+      case "quorumsEvaluate": {
+        const q = rt.quorums.quorums.find((x) => x.id === b.quorum_id) ?? rt.quorums.quorums[0];
+        return ok({ ...rt.quorumEvaluate, quorum_id: q.id, quorum_name: q.name, voting_rule: q.voting_rule });
+      }
+      case "sweepPeersList":
+        return ok({ ok: true, count: peers.length, online_count: peers.filter((x) => x.online !== false).length, peers });
+      case "sweepPeersAdd": {
+        const peer = { ...b, online: true, role: "audit_worker" };
+        const i = peers.findIndex((x) => x.peer_id === b.peer_id);
+        if (i >= 0) peers[i] = peer;
+        else peers.push(peer);
+        return ok({ ok: true, persisted: true, peer, count: peers.length, online_count: peers.length, peers });
+      }
+      case "sweepPeersRemove": {
+        const i = peers.findIndex((x) => x.peer_id === b.peer_id);
+        if (i >= 0) peers.splice(i, 1);
+        return ok({ ok: true, deleted: i >= 0, peer_id: b.peer_id, persisted: true, count: peers.length, peers });
+      }
+      case "sweepPlan": {
+        if (peers.length === 0) return err(rt.sweepPlanNoPeers.error.message, "E_UPSTREAM", 400);
+        // Same arithmetic as compute_p2p_audit_sweep_plan for whole-number slice sizes (enough for the demo).
+        const total = Number(b.total_model_b ?? 600);
+        const ctx = Number(b.context_tokens ?? 1_000_000_000);
+        const wave = peers.reduce((a, x) => a + Number(x.slice_size_b ?? 1) * Number(x.concurrency_m ?? 1), 0);
+        const waves = Math.ceil(total / Math.max(wave, 0.1));
+        const solo = Math.ceil(total / Math.max(Number(peers[0].slice_size_b ?? 1) * Number(peers[0].concurrency_m ?? 1), 0.1));
+        return ok({
+          session_id: `nxsweep_p2p_${hex(8)}`,
+          total_model_b: total,
+          context_tokens: ctx,
+          online_peers_count: peers.length,
+          aggregate_wave_capacity_b: wave,
+          solo_steps_without_network: solo,
+          network_waves_required: waves,
+          speedup_factor: Math.round((solo / waves) * 100) / 100,
+          context_chunks_total: 8,
+          context_chunks_per_peer: Math.ceil(8 / peers.length),
+          schedule: { full_cycle_coverage_guaranteed: true, node_plans: peers.map((x) => ({ node_id: x.peer_id, slice_size_b: x.slice_size_b, concurrency_m: x.concurrency_m, total_runs_assigned: waves, local_active_ram_mb: 434.3 })) },
+        });
+      }
+      case "formatVerify":
+        return ok(rt.formatVerify);
+      case "tuneForDevice":
+        return ok(rt.tune);
+      case "tuneForDeviceApply":
+        return ok({ ...rt.tune, applied: true, persisted: true });
+      case "stateCommits":
+        return ok(rt.commits);
+      case "runtimeConfigGet":
+        return ok(rt.runtimeConfig);
+      default:
+        return err("Not available in demo", "E_NOT_ALLOWED");
+    }
+  }
+
+  const streams = new Map<string, ReturnType<typeof setInterval>>();
+
+  const bridge: Bridge = {
+    kind: "mock",
+    app: {
+      info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)" }),
+      openExternal: async (url) => {
+        window.open(url, "_blank", "noopener,noreferrer");
+        return { ok: true };
+      },
+      diagnostics: () => delay({ ok: true, path: "(demo) nexus-diagnostics.json" }),
+    },
+    services: {
+      list: () => delay(Object.values(services)),
+      async start(id) {
+        if (id === "ollama") return services.ollama;
+        services[id] = { ...services[id], state: "starting" };
+        emit({ type: "service", status: services[id] });
+        await delay(null, 700);
+        services[id] = svc(id, "running", services[id].port);
+        emit({ type: "service", status: services[id] });
+        addAudit("services.start", id, "allowed", "Started from the app");
+        return services[id];
+      },
+      async stop(id) {
+        if (id === "ollama") return services.ollama;
+        services[id] = svc(id, "stopped", services[id].port);
+        emit({ type: "service", status: services[id] });
+        addAudit("services.stop", id, "allowed", "Stopped from the app");
+        return services[id];
+      },
+      async restart(id) {
+        await bridge.services.stop(id);
+        return bridge.services.start(id);
+      },
+      logs: (id) => delay(logs(id)),
+    },
+    proxy: { call: (action, body) => delay(null, 90).then(() => proxyCall(action, body)) as never },
+    runtime: { call: (action, body) => delay(null, 90).then(() => runtimeCall(action, body)) as never },
+    chat: {
+      async start(request) {
+        if (services.proxy.state !== "running") return { ok: false, error: "The proxy is not running. Start it on Home." };
+        const streamId = `stream_${hex(6)}`;
+        const last = request.messages.at(-1)?.content ?? "";
+        const reply = `Here is what NEXUS did with your message.\n\n**Context packing** kept the prompt small: only the tools relevant to *"${last.slice(0, 60)}"* were routed, and large tool output stays in the Airlock as a bookmark instead of in the prompt.\n\n\`\`\`bash\ncurl -s http://127.0.0.1:11435/api/chat -d '{"model":"${request.model}","messages":[{"role":"user","content":"hello"}]}'\n\`\`\`\n\n- Point any Ollama or OpenAI client at \`http://127.0.0.1:11435\`\n- Open **Tools → Route** to see why each tool was chosen`;
+        const words = reply.split(/(?<=\s)/);
+        let i = 0;
+        setTimeout(() => emit({ type: "chat", event: { streamId, type: "meta", headers: { "x-nexus-original-tokens": "4812", "x-nexus-packed-tokens": "412", "x-nexus-tokens-saved": "4400", "x-nexus-prefix-hash": "9f3c2a71b0e44d1c", "x-nexus-execution-mode": "mock" } } }), 60);
+        const timer = setInterval(() => {
+          if (i >= words.length) {
+            clearInterval(timer);
+            streams.delete(streamId);
+            emit({ type: "chat", event: { streamId, type: "done", stats: { promptTokens: 412, completionTokens: words.length, totalMs: 1840 } } });
+            return;
+          }
+          emit({ type: "chat", event: { streamId, type: "delta", content: words.slice(i, i + 3).join("") } });
+          i += 3;
+        }, 45);
+        streams.set(streamId, timer);
+        return { ok: true, streamId };
+      },
+      async cancel(streamId) {
+        const t = streams.get(streamId);
+        if (t) {
+          clearInterval(t);
+          streams.delete(streamId);
+          emit({ type: "chat", event: { streamId, type: "done", stats: { promptTokens: null, completionTokens: null, totalMs: null } } });
+        }
+      },
+    },
+    models: {
+      scan: () => delay({ roots: [{ path: "~/models", exists: true, error: null }, { path: "~/.cache/nexus/models", exists: true, error: null }, { path: "~/.cache/huggingface/hub", exists: true, error: null }, { path: "~/.ollama/models", exists: true, error: null }, { path: "~/.lmstudio/models", exists: false, error: null }], models: MODELS, truncated: false }, 300),
+      async pull(model) {
+        const pullId = `pull_${hex(4)}`;
+        addAudit("models.pull", model, "allowed", "Approved in dialog (demo)");
+        let completed = 0;
+        const total = 2_000_000_000;
+        const timer = setInterval(() => {
+          completed = Math.min(total, completed + 180_000_000);
+          const done = completed >= total;
+          emit({ type: "pull", progress: { pullId, model, status: done ? "success" : "downloading", completed, total, done, error: null } });
+          if (done) clearInterval(timer);
+        }, 300);
+        return { ok: true, pullId };
+      },
+    },
+    catalog: {
+      async search(source, query) {
+        if (source === "ollama") return { ok: false, items: [], error: "Ollama has no public search API; enter a model name to pull it" };
+        const q = query.trim() || "llama";
+        return delay({ ok: true, items: [`meta-llama/${q}-3.2-3B-Instruct`, `Qwen/${q}2.5-Coder-7B-Instruct`, `mistralai/${q}-7B-v0.3`].map((id, i) => ({ source, id, title: id, description: "text-generation · safetensors · conversational", downloads: [433087, 210554, 98012][i], updatedAt: "2026-10-02", url: `https://huggingface.co/${id}` })) }, 400);
+      },
+    },
+    config: {
+      get: () => delay(structuredClone(config)),
+      async set(next) {
+        const r = validateConfig(next);
+        if (!r.ok) return { ...r, code: "E_BAD_REQUEST" };
+        // Like the shells: program, argument and tool-server changes are confirmed first and audited.
+        const sensitive = configChanges(config, r.config).filter((c) => c.sensitive);
+        if (sensitive.length) addAudit("config.set", sensitive.map((c) => c.path).join(", ").slice(0, 200), "allowed", "Approved in dialog (demo)");
+        config = r.config;
+        return { ok: true, config: structuredClone(config) };
+      },
+      async reset() {
+        config = defaultConfig();
+        addAudit("config.reset", "settings", "allowed", "Reset to defaults (demo)");
+        return structuredClone(config);
+      },
+      exportJson: async () => JSON.stringify(config, null, 2),
+      async importJson(json) {
+        const r = parseConfigJson(json);
+        if (!r.ok) return { ...r, code: "E_BAD_REQUEST" };
+        const sensitive = configChanges(config, r.config).filter((c) => c.sensitive);
+        addAudit("config.import", `${sensitive.length} confirmed change(s)`, "allowed", "Imported (demo)");
+        config = r.config;
+        return r;
+      },
+    },
+    secrets: {
+      list: () => delay([...secrets.entries()].map(([name, setAt]) => ({ name, setAt }))),
+      async set(name) {
+        secrets.set(name, Date.now());
+        addAudit("secrets.set", name, "allowed", "Stored in keychain (demo)");
+        return { ok: true };
+      },
+      async remove(name) {
+        secrets.delete(name);
+        addAudit("secrets.remove", name, "allowed", "Removed from keychain (demo)");
+        return { ok: true };
+      },
+    },
+    audit: {
+      list: async (limit) => {
+        await auditTail;
+        return delay(audit.slice(0, limit ?? 200));
+      },
+      verify: async () => {
+        await auditTail;
+        return verifyChain(audit, webSha256Hex);
+      },
+    },
+    vault: {
+      read: async (name) => ({ ok: true, value: (vault.get(name) as never) ?? null }),
+      async write(name, value) {
+        vault.set(name, structuredClone(value));
+        return { ok: true };
+      },
+    },
+    events: {
+      on(handler) {
+        listeners.add(handler);
+        return () => listeners.delete(handler);
+      },
+    },
+  };
+  return bridge;
+}

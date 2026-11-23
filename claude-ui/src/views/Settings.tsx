@@ -1,0 +1,845 @@
+/**
+ * File: claude-ui/src/views/Settings.tsx
+ * Purpose: Settings: every desktop setting, edited as a draft with Check, Discard and Save. Sections: Services
+ *          (with a preview of exactly what the next start runs), Models, Chat, Engine tuning (the proxy's live
+ *          knobs, saved and re-applied on every proxy start), Privacy, Keys, Appearance, Backup and Advanced
+ *          (plan §5.4 Settings, ideas 36, 45, P21, P49).
+ * Inputs: `bridge.config.*`, `bridge.secrets.*`, `bridge.app.info`, proxy `configGet` / `configSet` /
+ *         `configReset` / `tags`, the store's saved config.
+ * Security:
+ *  - The draft is validated with the same `validateConfig` the shells use before anything is sent (CWE-20); the
+ *    shell validates again and confirms program, argument and tool-server changes in a native dialog
+ *    (shared/config-diff.ts, CWE-78, NIST CM-5). "Check a change" shows which changes will ask.
+ *  - Keys are write-only: values go straight to the OS keychain through the shell and are never read back,
+ *    shown, logged or kept in React state after saving (CWE-522, CWE-312, CWE-532).
+ *  - The launch preview masks the gateway token and keychain values (shared/launch.ts, CWE-532).
+ *  - Exports never contain keys; imports go through the same validator and confirmation (CWE-502 safe parsing:
+ *    JSON only, size-capped).
+ * Dependencies: React, the shared component kit, shared/config, shared/config-diff, shared/launch.
+ */
+
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId } from "../bridge/types";
+import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
+import { act, asLoad, useBridge } from "../lib/bridge-context";
+import { getState, setState, toast, useApp, useAsync } from "../lib/store";
+import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, defaultConfig, validateConfig, type TuningField } from "../shared/config";
+import { configChanges } from "../shared/config-diff";
+import { launchPreview, reservedFlagIn } from "../shared/launch";
+
+type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
+
+const SECTIONS: { id: SectionId; label: string; description: string }[] = [
+  { id: "services", label: "Services", description: "Which services run, on which ports, and how they start" },
+  { id: "models", label: "Models", description: "Folders scanned for model files" },
+  { id: "chat", label: "Chat", description: "Default model, temperature and history" },
+  { id: "tuning", label: "Engine tuning", description: "The proxy's budgets, caches and guards" },
+  { id: "privacy", label: "Privacy", description: "What may leave this computer" },
+  { id: "keys", label: "Keys", description: "Tokens stored in the system keychain" },
+  { id: "appearance", label: "Appearance", description: "Theme, density and motion" },
+  { id: "backup", label: "Backup", description: "Export, import and reset settings" },
+  { id: "advanced", label: "Advanced", description: "Files, folders and the raw settings" },
+];
+
+/** Keychain entry names: the `${secret:NAME}` rule from shared/config.ts. */
+export const SECRET_NAME = /^[A-Za-z0-9_.-]{1,64}$/;
+/** Largest key value accepted (bytes); real tokens are far smaller. */
+const MAX_SECRET_BYTES = 8 * 1024;
+
+/** Splits an "one argument per line" text box into arguments, dropping empty lines. */
+export function linesToArgs(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+}
+
+/** Section props: the effective config (draft or saved) and an updater that edits the draft. */
+interface SectionProps {
+  config: DesktopConfig;
+  update: (fn: (c: DesktopConfig) => DesktopConfig) => void;
+}
+
+/* ------------------------------------------------------------------ Services */
+
+const SERVICE_COPY: Record<Exclude<ServiceId, "ollama">, { name: string; text: string }> = {
+  proxy: { name: "NEXUS Proxy", text: "Packs prompts, routes tools and keeps large output in the Airlock. Other apps connect to it." },
+  runtime: { name: "NEXUS Runtime", text: "Runs .nexus and .nxm models natively. Experimental." },
+  gateway: { name: "MCP Gateway", text: "Connects MCP tool servers. Needs at least one server and one allowed tool (Tools › Toolkits)." },
+};
+
+function LaunchPreview({ config, id }: { config: DesktopConfig; id: Exclude<ServiceId, "ollama"> }) {
+  const bridge = useBridge();
+  const info = useAsync(async () => ({ ok: true as const, data: await bridge.app.info() }), []);
+  if (!info.data) return <Skeleton lines={2} />;
+  const windows = /^win/i.test(info.data.platform);
+  const r = launchPreview(config, id, { dataDir: info.data.dataDir, sep: windows ? "\\" : "/" });
+  if (!r.ok) return <Callout tone="warn">{r.error}</Callout>;
+  const p = r.plan;
+  const lines = [
+    `# ${id === "gateway" ? "Run with Node.js (the Electron app uses its own)" : "Program"}`,
+    p.program,
+    "",
+    "# Arguments",
+    ...p.args,
+    ...(p.env.length ? ["", "# Environment", ...p.env.map((e) => `${e.name}=${e.value.length > 160 ? `${e.value.slice(0, 160)}…` : e.value}`)] : []),
+    "",
+    `# Health check: ${p.healthUrl}`,
+  ];
+  return <CodeBlock code={lines.join("\n")} label={`What the next ${SERVICE_COPY[id].name} start runs`} />;
+}
+
+function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<ServiceId, "ollama"> }) {
+  const svc = config.services[id];
+  const [argsText, setArgsText] = useState(svc.args.join("\n"));
+  const [showPreview, setShowPreview] = useState(false);
+  const reserved = reservedFlagIn(id, linesToArgs(argsText));
+  const set = (patch: Partial<typeof svc>) => update((c) => ({ ...c, services: { ...c.services, [id]: { ...c.services[id], ...patch } } }));
+  return (
+    <Card title={SERVICE_COPY[id].name} subtitle={SERVICE_COPY[id].text}>
+      <div className="stack">
+        <SettingRow title="Turned on" description="When off, the app never starts it.">
+          <Switch label={`${SERVICE_COPY[id].name} turned on`} checked={svc.enabled} onChange={(v) => set({ enabled: v })} />
+        </SettingRow>
+        <SettingRow title="Start with the app">
+          <Switch label={`Start ${SERVICE_COPY[id].name} with the app`} checked={svc.autoStart} disabled={!svc.enabled} onChange={(v) => set({ autoStart: v })} />
+        </SettingRow>
+        <div className="grid cols-2">
+          <Field label={id === "gateway" ? "Node.js program" : "Program"} htmlFor={`${id}-bin`} hint="A program name on your PATH, or a full path. Changing it asks you to confirm.">
+            <Input id={`${id}-bin`} value={svc.binary} maxLength={1024} spellCheck={false} onChange={(e) => set({ binary: e.target.value })} />
+          </Field>
+          <Field label="Port" htmlFor={`${id}-port`} hint="1024 to 65535. Always on 127.0.0.1.">
+            <Input id={`${id}-port`} type="number" min={1024} max={65535} value={String(svc.port)} onChange={(e) => set({ port: Number(e.target.value) })} />
+          </Field>
+        </div>
+        <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">
+          <TextArea
+            id={`${id}-args`}
+            rows={2}
+            spellCheck={false}
+            value={argsText}
+            onChange={(e) => {
+              setArgsText(e.target.value);
+              set({ args: linesToArgs(e.target.value) });
+            }}
+          />
+        </Field>
+        {reserved ? <Callout tone="warn">{reserved} is set by NEXUS Desktop itself, to keep the service on this computer only. Remove that line.</Callout> : null}
+        <div>
+          <Button size="sm" variant="ghost" icon={showPreview ? "chevronUp" : "chevronDown"} aria-expanded={showPreview} onClick={() => setShowPreview(!showPreview)}>
+            {showPreview ? "Hide" : "Show"} what the next start runs
+          </Button>
+        </div>
+        {showPreview ? <LaunchPreview config={config} id={id} /> : null}
+      </div>
+    </Card>
+  );
+}
+
+function Services({ config, update }: SectionProps) {
+  return (
+    <div className="stack">
+      <Card title="Replies">
+        <SettingRow
+          title="Offline demo replies"
+          description="The proxy answers with labelled demo replies and never contacts Ollama. Turn it off to chat with your own models."
+        >
+          <Switch label="Offline demo replies" checked={config.mockUpstream} onChange={(v) => update((c) => ({ ...c, mockUpstream: v }))} />
+        </SettingRow>
+      </Card>
+      {(["proxy", "runtime", "gateway"] as const).map((id) => (
+        <ServiceSettings key={id} id={id} config={config} update={update} />
+      ))}
+      <Card title="Ollama" subtitle="NEXUS Desktop does not start Ollama; it looks for it on this port.">
+        <Field label="Port" htmlFor="ollama-port">
+          <Input id="ollama-port" type="number" min={1024} max={65535} value={String(config.services.ollama.port)} onChange={(e) => update((c) => ({ ...c, services: { ...c.services, ollama: { port: Number(e.target.value) } } }))} />
+        </Field>
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Models */
+
+function Models({ config, update }: SectionProps) {
+  const [next, setNext] = useState("");
+  const add = () => {
+    const p = next.trim();
+    if (!/^(?:\/|~\/|~$|[A-Za-z]:[\\/])/.test(p)) return toast("danger", "Use a full folder path", "For example ~/models, /data/models or C:\\models.");
+    if (config.modelRoots.includes(p)) return toast("info", "That folder is already listed");
+    if (config.modelRoots.length >= 16) return toast("danger", "At most 16 folders");
+    update((c) => ({ ...c, modelRoots: [...c.modelRoots, p] }));
+    setNext("");
+  };
+  return (
+    <Card title="Model folders" subtitle="Models › On this computer scans these folders, plus the usual Ollama, Hugging Face and NEXUS folders. The first folder is also the runtime's models folder.">
+      <div className="stack">
+        {config.modelRoots.length === 0 ? <div className="muted small">No extra folders. The usual locations are still scanned.</div> : null}
+        <ul className="unstyled stack" style={{ gap: 6 }}>
+          {config.modelRoots.map((p, i) => (
+            <li key={p} className="row">
+              <span className="mono small" style={{ flex: 1 }}>
+                {p}
+              </span>
+              {i === 0 ? <Badge tone="info">Runtime folder</Badge> : null}
+              <Button size="sm" variant="ghost" icon="trash" label={`Remove ${p}`} onClick={() => update((c) => ({ ...c, modelRoots: c.modelRoots.filter((x) => x !== p) }))} />
+            </li>
+          ))}
+        </ul>
+        <div className="row">
+          <Input aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} spellCheck={false} onChange={(e) => setNext(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
+          <Button icon="plus" onClick={add}>
+            Add folder
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------------ Chat */
+
+function Chat({ config, update }: SectionProps) {
+  const bridge = useBridge();
+  const proxyUp = useApp((s) => s.services.some((x) => x.id === "proxy" && (x.state === "running" || x.state === "external")));
+  const tags = useAsync(() => asLoad(bridge.proxy.call<{ models: { name: string }[] }>("tags")), [proxyUp]);
+  const names = tags.data?.models.map((m) => m.name) ?? [];
+  const chat = config.chat;
+  const set = (patch: Partial<typeof chat>) => update((c) => ({ ...c, chat: { ...c.chat, ...patch } }));
+  const [clearing, setClearing] = useState(false);
+  return (
+    <div className="stack">
+      <Card title="Chat">
+        <div className="stack">
+          <Field label="Default model" htmlFor="chat-model" hint={names.length ? "From the models Ollama has installed." : "Type a model name, for example llama3.2. Start the proxy to pick from installed models."}>
+            {names.length ? (
+              <Select id="chat-model" value={chat.defaultModel} onChange={(e) => set({ defaultModel: e.target.value })} options={[{ value: "", label: "Ask each time" }, ...names.map((n) => ({ value: n, label: n })), ...(chat.defaultModel && !names.includes(chat.defaultModel) ? [{ value: chat.defaultModel, label: `${chat.defaultModel} (not installed)` }] : [])]} />
+            ) : (
+              <Input id="chat-model" value={chat.defaultModel} maxLength={256} spellCheck={false} onChange={(e) => set({ defaultModel: e.target.value.trim() })} />
+            )}
+          </Field>
+          <Field label={`Temperature: ${chat.temperature.toFixed(2)}`} htmlFor="chat-temp" hint="Lower is more predictable, higher is more varied. 0 to 2.">
+            <input id="chat-temp" className="range" type="range" min={0} max={2} step={0.05} value={chat.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} />
+          </Field>
+          <SettingRow title="Show savings receipts" description="A short line under each reply with the tokens NEXUS saved.">
+            <Switch label="Show savings receipts" checked={chat.showReceipts} onChange={(v) => set({ showReceipts: v })} />
+          </SettingRow>
+          <SettingRow title="Keep chat history" description="Saved encrypted on this computer. When off, chats are forgotten when you close the app.">
+            <Switch label="Keep chat history" checked={chat.keepHistory} onChange={(v) => set({ keepHistory: v })} />
+          </SettingRow>
+          <div>
+            <Button
+              size="sm"
+              variant="danger"
+              icon="trash"
+              busy={clearing}
+              onClick={async () => {
+                setClearing(true);
+                const r = await bridge.vault.write("conversations", []);
+                setClearing(false);
+                if (r.ok) {
+                  setState({ conversations: [], activeConversation: null });
+                  toast("ok", "Saved chats deleted");
+                } else toast("danger", "Could not delete saved chats", r.error);
+              }}
+            >
+              Delete saved chats
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <Card title="Global shortcut" subtitle="Opens NEXUS Desktop with a new chat from any app. Leave empty for none.">
+        <Field label="Shortcut" htmlFor="quick-ask" hint="For example CommandOrControl+Shift+Space. Up to three modifiers and one key.">
+          <Input id="quick-ask" value={config.shortcuts.quickAsk ?? ""} maxLength={64} spellCheck={false} placeholder="CommandOrControl+Shift+Space" onChange={(e) => update((c) => ({ ...c, shortcuts: { quickAsk: e.target.value.trim() === "" ? null : e.target.value.trim() } }))} />
+        </Field>
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Engine tuning */
+
+function TuningControl({ field, value, onChange }: { field: TuningField; value: unknown; onChange: (v: unknown) => void }) {
+  const id = `tune-${field.key}`;
+  if (field.kind === "bool") return <Switch label={field.label} checked={Boolean(value)} onChange={onChange} />;
+  if (field.kind === "enum")
+    return <Select id={id} aria-label={field.label} value={String(value ?? field.options[0])} onChange={(e) => onChange(e.target.value)} options={field.options.map((o) => ({ value: o, label: `${o.replace(/_/g, " ")}${field.experimental?.includes(o) ? " (experimental)" : ""}` }))} />;
+  if (field.kind === "text") return <TextArea id={id} aria-label={field.label} rows={3} maxLength={field.max} value={typeof value === "string" ? value : ""} placeholder="Engine default" onChange={(e) => onChange(e.target.value)} />;
+  return <Input id={id} aria-label={field.label} type="number" min={field.min} max={field.max} step={field.step ?? 1} value={value === undefined || value === null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} style={{ width: 140 }} />;
+}
+
+function Tuning({ config, update }: SectionProps) {
+  const bridge = useBridge();
+  const proxyUp = useApp((s) => s.services.some((x) => x.id === "proxy" && (x.state === "running" || x.state === "external")));
+  const live = useAsync(() => asLoad(bridge.proxy.call<{ tuning: Partial<ProxyTuning> }>("configGet")), [proxyUp]);
+  const [applying, setApplying] = useState(false);
+  const savedTuning = useApp((s) => s.config?.tuning);
+  const tuning = config.tuning as Record<string, unknown>;
+  const liveValues = (live.data?.tuning ?? {}) as Record<string, unknown>;
+  const setKey = (key: string, v: unknown) =>
+    update((c) => {
+      const next = { ...(c.tuning as Record<string, unknown>) };
+      if (v === undefined) delete next[key];
+      else next[key] = v;
+      return { ...c, tuning: next as Partial<ProxyTuning> };
+    });
+
+  const applyNow = async () => {
+    // Only what is saved is applied, so the proxy and the settings file never disagree.
+    const checked = validateConfig({ ...getState().config, tuning: savedTuning ?? {} });
+    if (!checked.ok) return toast("danger", "Fix the tuning first", checked.error);
+    if (Object.keys(checked.config.tuning).length === 0) return toast("info", "Nothing to apply", "Every key uses the proxy's default.");
+    setApplying(true);
+    // A renderer request to change live tuning asks the person first (SENSITIVE_PROXY_ACTIONS), so use `act`,
+    // which reports a declined confirmation as information rather than an error.
+    const r = await act(bridge.proxy.call("configSet", checked.config.tuning), "Applied to the running proxy");
+    setApplying(false);
+    if (r !== null) live.refresh();
+  };
+
+  const resetProxy = async () => {
+    const r = await act(bridge.proxy.call("configReset", {}), "The running proxy is back to its defaults");
+    if (r !== null) live.refresh();
+  };
+
+  return (
+    <div className="stack">
+      <Callout tone="info" title="How tuning is kept.">
+        The proxy forgets tuning when it restarts. NEXUS Desktop saves your choices here and sends them again every time the proxy starts. Keys you leave on Default use the proxy's own values.
+      </Callout>
+      <Card
+        title="Engine tuning"
+        subtitle={proxyUp ? (live.data ? "The live column shows what the running proxy uses now." : live.error ?? "Reading the running proxy…") : "Start the proxy to see its live values."}
+        actions={
+          <>
+            <Button size="sm" variant="ghost" disabled={!live.data} onClick={() => update((c) => ({ ...c, tuning: { ...(live.data?.tuning ?? {}) } }))} title="Copy the running proxy's values into these settings">
+              Load from proxy
+            </Button>
+            <Button size="sm" icon="zap" busy={applying} disabled={!proxyUp} onClick={() => void applyNow()} title="Send the saved values to the running proxy">
+              Apply saved now
+            </Button>
+          </>
+        }
+      >
+        <TableWrap>
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Setting</th>
+                <th scope="col">Your value</th>
+                <th scope="col">Live</th>
+                <th scope="col">
+                  <span className="sr-only">Reset</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {TUNING_FIELDS.map((f) => {
+                const custom = Object.hasOwn(tuning, f.key);
+                const liveValue = liveValues[f.key];
+                return (
+                  <tr key={f.key}>
+                    <td>
+                      <div>{f.label}</div>
+                      <div className="small muted">{f.hint}</div>
+                    </td>
+                    <td>{custom ? <TuningControl field={f} value={tuning[f.key]} onChange={(v) => setKey(f.key, f.kind === "text" && typeof v === "string" && v.trim() === "" ? null : v)} /> : <Button size="sm" variant="ghost" onClick={() => setKey(f.key, liveValue ?? (f.kind === "bool" ? true : f.kind === "enum" ? f.options[0] : f.kind === "text" ? null : f.min))}>Default · change</Button>}</td>
+                    <td className="small mono">{liveValue === undefined ? "—" : liveValue === null ? "default" : typeof liveValue === "string" && liveValue.length > 24 ? `${liveValue.slice(0, 24)}…` : String(liveValue)}</td>
+                    <td>{custom ? <Button size="sm" variant="ghost" icon="x" label={`Use the default for ${f.label}`} onClick={() => setKey(f.key, undefined)} /> : null}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableWrap>
+      </Card>
+      <Card title="Reset the running proxy" subtitle="Puts the live proxy back to its built-in defaults until the next start. Your saved values stay; asks you to confirm.">
+        <Button variant="danger" icon="refresh" disabled={!proxyUp} onClick={() => void resetProxy()}>
+          Reset live tuning
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Privacy */
+
+function Privacy({ config, update }: SectionProps) {
+  const set = (patch: Partial<DesktopConfig["privacy"]>) => update((c) => ({ ...c, privacy: { ...c.privacy, ...patch } }));
+  return (
+    <div className="stack">
+      <Card title="What may leave this computer">
+        <SettingRow title="Search model catalogs" description="Sends the words you type in Models › Get models to ollama.com or huggingface.co. Nothing else is sent.">
+          <Switch label="Search model catalogs" checked={config.privacy.allowCatalogSearch} onChange={(v) => set({ allowCatalogSearch: v })} />
+        </SettingRow>
+        <SettingRow title="Check for updates" description="Once a day, asks github.com for the latest release. Sends the app version and nothing about you.">
+          <Switch label="Check for updates" checked={config.privacy.allowUpdateChecks} onChange={(v) => set({ allowUpdateChecks: v })} />
+        </SettingRow>
+      </Card>
+      <Card title="Never sent">
+        <ul className="small checklist-plain">
+          <li>Your chats, prompts, memories and tool output stay on this computer, unless you point a chat at a model that runs elsewhere.</li>
+          <li>Keys stay in the system keychain. They are only handed to the services that need them when those services start.</li>
+          <li>No usage statistics or crash reports are collected. Diagnostics files are only written when you ask (Help › About).</li>
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Keys */
+
+function Keys() {
+  const bridge = useBridge();
+  const list = useAsync(async () => ({ ok: true as const, data: await bridge.secrets.list() }), []);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<SecretMeta | null>(null);
+  // SECURITY: the value lives only in the uncontrolled password field and is read once on save (CWE-316).
+  const valueRef = useRef<HTMLInputElement>(null);
+  // Select the stable servers array and derive from it (a selector must not build a new array on every call).
+  const servers = useApp((s) => s.config?.mcp.servers);
+  const usedBy = useMemo(
+    () => (servers ?? []).flatMap((srv) => (srv.type === "stdio" ? Object.values(srv.env).flatMap((v) => (SECRET_REF.exec(v) ? [{ server: srv.name, ref: SECRET_REF.exec(v)![1] }] : [])) : [])),
+    [servers],
+  );
+
+  const save = async () => {
+    const value = valueRef.current?.value ?? "";
+    if (!SECRET_NAME.test(name)) return toast("danger", "Name: letters, digits, dot, underscore or hyphen, up to 64.");
+    if (value.trim().length === 0) return toast("danger", "Paste the key value");
+    if (new TextEncoder().encode(value).length > MAX_SECRET_BYTES) return toast("danger", "That value is too long for a key");
+    setBusy("save");
+    const r = await bridge.secrets.set(name, value.trim());
+    setBusy(null);
+    if (valueRef.current) valueRef.current.value = "";
+    if (r.ok) {
+      toast("ok", `${name} saved to the keychain`);
+      setAdding(false);
+      setName("");
+      list.refresh();
+    } else toast("danger", "Could not save the key", r.error);
+  };
+
+  const remove = async (s: SecretMeta) => {
+    setConfirm(null);
+    setBusy(s.name);
+    const r = await bridge.secrets.remove(s.name);
+    setBusy(null);
+    if (r.ok) {
+      toast("ok", `${s.name} removed`);
+      list.refresh();
+    } else toast("danger", "Could not remove the key", r.error);
+  };
+
+  return (
+    <div className="stack">
+      <Card
+        title="Keys"
+        subtitle="Stored in your system keychain. NEXUS Desktop never shows a key again after you save it."
+        actions={
+          <Button size="sm" variant="primary" icon="plus" onClick={() => setAdding(true)}>
+            Add key
+          </Button>
+        }
+      >
+        {list.loading && !list.data ? (
+          <Skeleton lines={2} />
+        ) : (list.data ?? []).length === 0 ? (
+          <EmptyState icon="key" title="No keys yet">
+            Add a key when a tool server needs one, for example a GitHub token.
+          </EmptyState>
+        ) : (
+          <TableWrap>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Saved</th>
+                  <th scope="col">Used by</th>
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(list.data ?? []).map((s) => {
+                  const users = usedBy.filter((u) => u.ref === s.name).map((u) => u.server);
+                  return (
+                    <tr key={s.name}>
+                      <td>
+                        <span className="mono">{s.name}</span>
+                        <div className="small muted">••••••••</div>
+                      </td>
+                      <td>{fmtRelative(s.setAt)}</td>
+                      <td>{users.length ? users.join(", ") : <span className="muted">Nothing yet</span>}</td>
+                      <td>
+                        <Button size="sm" variant="ghost" icon="trash" label={`Remove ${s.name}`} busy={busy === s.name} onClick={() => setConfirm(s)} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableWrap>
+        )}
+      </Card>
+      <Card title="Using a key">
+        <p className="small">
+          In a tool server's environment, write <code className="code-inline">{"${secret:NAME}"}</code> instead of the value. NEXUS Desktop fills it in from the keychain when it starts the MCP Gateway, so the value never lands in a settings file.
+        </p>
+      </Card>
+
+      <Dialog
+        open={adding}
+        title="Add a key"
+        onClose={() => setAdding(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAdding(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" icon="lock" busy={busy === "save"} onClick={() => void save()}>
+              Save to keychain
+            </Button>
+          </>
+        }
+      >
+        <div className="stack">
+          <Field label="Name" htmlFor="key-name" hint="How settings refer to it, for example GITHUB_TOKEN.">
+            <Input id="key-name" value={name} maxLength={64} spellCheck={false} autoComplete="off" onChange={(e) => setName(e.target.value.trim())} />
+          </Field>
+          <Field label="Value" htmlFor="key-value">
+            <Input id="key-value" ref={valueRef} type="password" autoComplete="off" spellCheck={false} />
+          </Field>
+          <div className="small muted">If a key with this name exists, it is replaced.</div>
+        </div>
+      </Dialog>
+      <Dialog
+        open={confirm !== null}
+        title={`Remove ${confirm?.name ?? ""}?`}
+        onClose={() => setConfirm(null)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirm(null)}>
+              Keep it
+            </Button>
+            <Button variant="danger" icon="trash" onClick={() => confirm && void remove(confirm)}>
+              Remove
+            </Button>
+          </>
+        }
+      >
+        <p>Tool servers that use this key will fail to start until you add it again.</p>
+      </Dialog>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Appearance */
+
+function Appearance({ config, update }: SectionProps) {
+  const a = config.appearance;
+  const set = (patch: Partial<typeof a>) => update((c) => ({ ...c, appearance: { ...c.appearance, ...patch } }));
+  return (
+    <Card title="Appearance">
+      <SettingRow title="Theme">
+        <Segmented
+          label="Theme"
+          value={a.theme}
+          onChange={(theme) => set({ theme })}
+          options={[
+            { value: "system", label: "System", icon: "monitor" },
+            { value: "light", label: "Light", icon: "sun" },
+            { value: "dark", label: "Dark", icon: "moon" },
+          ]}
+        />
+      </SettingRow>
+      <SettingRow title="Density" description="Compact fits more rows on small screens.">
+        <Segmented
+          label="Density"
+          value={a.density}
+          onChange={(density) => set({ density })}
+          options={[
+            { value: "comfortable", label: "Comfortable" },
+            { value: "compact", label: "Compact" },
+          ]}
+        />
+      </SettingRow>
+      <SettingRow title="Reduce motion" description="Turns off animations. Your system setting is followed as well.">
+        <Switch label="Reduce motion" checked={a.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
+      </SettingRow>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------------ Backup */
+
+function Backup() {
+  const bridge = useBridge();
+  const [exported, setExported] = useState<string | null>(null);
+  const [importText, setImportText] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  const doExport = async () => {
+    const json = await bridge.config.exportJson();
+    setExported(json);
+  };
+  const download = () => {
+    if (!exported) return;
+    // A Blob link triggers the shell's save dialog; nothing is uploaded anywhere.
+    const url = URL.createObjectURL(new Blob([exported], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nexus-desktop-settings.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const doImport = async (json: string) => {
+    if (new TextEncoder().encode(json).length > MAX_CONFIG_BYTES) return toast("danger", "That file is larger than 64 KiB");
+    const r = await bridge.config.importJson(json);
+    if (r.ok) {
+      setState({ config: r.config });
+      setImportText("");
+      toast("ok", "Settings imported");
+    } else if (r.declined) toast("info", "Import cancelled", "You declined the confirmation.");
+    else toast("danger", "Could not import", r.error);
+  };
+  const doReset = async () => {
+    setConfirmReset(false);
+    const config = await bridge.config.reset();
+    setState({ config });
+    toast("ok", "Settings reset to defaults");
+  };
+
+  return (
+    <div className="stack">
+      <Card title="Export settings" subtitle="A JSON file with every setting. Keys are never included.">
+        <div className="stack">
+          <div className="row">
+            <Button icon="upload" onClick={() => void doExport()}>
+              Prepare export
+            </Button>
+            {exported ? (
+              <Button icon="download" onClick={download}>
+                Save as file
+              </Button>
+            ) : null}
+          </div>
+          {exported ? <CodeBlock code={exported} label="Exported settings" /> : null}
+        </div>
+      </Card>
+      <Card title="Import settings" subtitle="Replaces your settings after checking every value. Program and tool-server changes ask you to confirm.">
+        <div className="stack">
+          <div className="row">
+            <input
+              ref={file}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              aria-label="Settings file"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                if (f.size > MAX_CONFIG_BYTES) return toast("danger", "That file is larger than 64 KiB");
+                void f.text().then((t) => setImportText(t));
+              }}
+            />
+            <Button icon="folder" onClick={() => file.current?.click()}>
+              Choose file
+            </Button>
+            <span className="small muted">or paste below</span>
+          </div>
+          <TextArea aria-label="Settings JSON" rows={5} spellCheck={false} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder='{ "version": 1, … }' />
+          <div>
+            <Button variant="primary" disabled={importText.trim() === ""} onClick={() => void doImport(importText)}>
+              Import
+            </Button>
+          </div>
+        </div>
+      </Card>
+      <Card title="Reset" subtitle="Puts every setting back to its default. Keys, chats and the activity log are kept.">
+        <Button variant="danger" icon="refresh" onClick={() => setConfirmReset(true)}>
+          Reset settings
+        </Button>
+      </Card>
+      <Dialog
+        open={confirmReset}
+        title="Reset all settings?"
+        onClose={() => setConfirmReset(false)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmReset(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={() => void doReset()}>
+              Reset
+            </Button>
+          </>
+        }
+      >
+        <p>Services, tool servers, tuning, privacy and appearance go back to their defaults. Export first if you may want them back.</p>
+      </Dialog>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Advanced */
+
+function Advanced({ config }: SectionProps) {
+  const bridge = useBridge();
+  const info = useAsync(async () => ({ ok: true as const, data: await bridge.app.info() }), []);
+  return (
+    <div className="stack">
+      <Card title="Files and folders">
+        {info.data ? (
+          <KeyValues
+            items={[
+              ["Settings file", <span className="mono small">{info.data.configPath}</span>],
+              ["Data folder", <span className="mono small">{info.data.dataDir}</span>],
+              ["Proxy database", <span className="mono small">{`${info.data.dataDir}/services/nexus_state.db`}</span>],
+            ]}
+          />
+        ) : (
+          <Skeleton lines={2} />
+        )}
+      </Card>
+      <Card title="Settings as JSON" subtitle="What Save writes, including unsaved changes. Read only.">
+        <CodeBlock code={JSON.stringify(config, null, 2)} label="Settings JSON" />
+      </Card>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ view */
+
+function SaveBar({ saved, draft, onDiscard, onSaved }: { saved: DesktopConfig; draft: DesktopConfig; onDiscard: () => void; onSaved: (c: DesktopConfig) => void }) {
+  const bridge = useBridge();
+  const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const result = useMemo(() => validateConfig(draft), [draft]);
+  const changes = useMemo(() => (result.ok ? configChanges(saved, result.config) : []), [saved, result]);
+  const asks = changes.some((c) => c.sensitive);
+
+  const save = async () => {
+    if (!result.ok) return toast("danger", "Fix this first", result.error);
+    setBusy(true);
+    const r = await bridge.config.set(result.config);
+    setBusy(false);
+    if (r.ok) {
+      onSaved(r.config);
+      toast("ok", "Settings saved");
+    } else if (r.declined) toast("info", "Not saved", "You declined the confirmation.");
+    else toast("danger", "Could not save", r.error);
+  };
+
+  return (
+    <div className="save-bar" role="region" aria-label="Unsaved changes">
+      {checked ? (
+        <ScrollArea className="save-bar-detail" label="Changes to save">
+          {!result.ok ? (
+            <Callout tone="danger" title="This will not save:">
+              {result.error}
+            </Callout>
+          ) : (
+            <ul className="small unstyled stack" style={{ gap: 4 }}>
+              {changes.length === 0 ? <li className="muted">No real changes.</li> : null}
+              {changes.map((c, i) => (
+                <li key={i} className="row">
+                  {c.sensitive ? <Badge tone="warn" icon="lock">Asks you</Badge> : <Badge>Change</Badge>}
+                  <span>{c.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ScrollArea>
+      ) : null}
+      <div className="row">
+        <span className="small" style={{ flex: 1 }}>
+          {result.ok ? `${changes.length} unsaved change${changes.length === 1 ? "" : "s"}${asks ? " · some ask you to confirm" : ""}` : "Unsaved changes need fixing"}
+        </span>
+        <Button size="sm" variant="ghost" aria-expanded={checked} onClick={() => setChecked(!checked)}>
+          {checked ? "Hide changes" : "Check changes"}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onDiscard}>
+          Discard
+        </Button>
+        <Button size="sm" variant="primary" icon="check" busy={busy} disabled={!result.ok || changes.length === 0} onClick={() => void save()}>
+          Save
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsView() {
+  const saved = useApp((s) => s.config);
+  const [draft, setDraft] = useState<DesktopConfig | null>(null);
+  const [section, setSection] = useState<SectionId>("services");
+  // Bumped on Save and Discard so sections with local text state (arguments, folders) start fresh.
+  const [generation, setGeneration] = useState(0);
+  const config = draft ?? saved;
+  const update = (fn: (c: DesktopConfig) => DesktopConfig) => setDraft((d) => fn(d ?? saved ?? defaultConfig()));
+  const dirty = draft !== null && saved !== null && JSON.stringify(draft) !== JSON.stringify(saved);
+
+  if (!config) return <Page title="Settings"><Skeleton lines={6} /></Page>;
+  const props: SectionProps = { config, update };
+  const views: Record<SectionId, () => ReactNode> = {
+    services: () => <Services {...props} />,
+    models: () => <Models {...props} />,
+    chat: () => <Chat {...props} />,
+    tuning: () => <Tuning {...props} />,
+    privacy: () => <Privacy {...props} />,
+    keys: () => <Keys />,
+    appearance: () => <Appearance {...props} />,
+    backup: () => <Backup />,
+    advanced: () => <Advanced {...props} />,
+  };
+  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
+
+  return (
+    <Page title="Settings" description="Changes stay a draft until you save them.">
+      <div className="side-layout">
+        <nav className="side-nav" aria-label="Settings sections">
+          <ul className="unstyled stack" style={{ gap: 2 }}>
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <button type="button" className="side-link" aria-current={s.id === section ? "page" : undefined} onClick={() => setSection(s.id)}>
+                  {s.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="stack" style={{ minWidth: 0 }}>
+          <div>
+            <h3 className="section-title">{current.label}</h3>
+            <p className="small muted">{current.description}</p>
+          </div>
+          {/* Keys and Backup act immediately through the shell; everything else edits the draft. */}
+          <div key={generation} className="stack">
+            {views[section]()}
+          </div>
+        </div>
+      </div>
+      {dirty && saved && draft ? (
+        <SaveBar
+          saved={saved}
+          draft={draft}
+          onDiscard={() => {
+            setDraft(null);
+            setGeneration((g) => g + 1);
+          }}
+          onSaved={(c) => {
+            setState({ config: c });
+            setDraft(null);
+            setGeneration((g) => g + 1);
+          }}
+        />
+      ) : null}
+    </Page>
+  );
+}
