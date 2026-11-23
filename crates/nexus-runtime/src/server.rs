@@ -91,6 +91,54 @@ impl Default for ServerConfig {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RuntimeTuningConfig {
+    pub active_mode: crate::ModelExecutionMode,
+    pub quality_tier: String,
+    pub compute_backend: String,
+    pub kv_cache_dtype: String,
+    pub threads: usize,
+    pub context_tokens: usize,
+    pub batch_size: usize,
+    pub ram_budget_mb: u64,
+    pub gpu_offload_pct: u8,
+    pub mmap_lookahead_horizon_k: usize,
+    pub default_temperature: f32,
+    pub default_top_k: usize,
+    pub default_top_p: f32,
+    pub default_max_tokens: usize,
+    pub default_repetition_penalty: f32,
+    pub speculative_decoding: bool,
+    pub zero_skipping_enabled: bool,
+    pub model_size_b_hint: Option<f64>,
+}
+
+impl Default for RuntimeTuningConfig {
+    fn default() -> Self {
+        let gp = GenParams::default();
+        Self {
+            active_mode: crate::ModelExecutionMode::NativeNexus,
+            quality_tier: "medium".to_string(),
+            compute_backend: "auto".to_string(),
+            kv_cache_dtype: "q8_0".to_string(),
+            threads: 4,
+            context_tokens: 4096,
+            batch_size: 128,
+            ram_budget_mb: 2048,
+            gpu_offload_pct: 50,
+            mmap_lookahead_horizon_k: 4,
+            default_temperature: gp.temperature,
+            default_top_k: gp.top_k,
+            default_top_p: gp.top_p,
+            default_max_tokens: gp.max_tokens,
+            default_repetition_penalty: gp.repetition_penalty,
+            speculative_decoding: false,
+            zero_skipping_enabled: true,
+            model_size_b_hint: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct FourthModeSnapshot {
     cognitive_git: crate::fourth_mode::CognitiveGitRepo,
@@ -99,6 +147,8 @@ struct FourthModeSnapshot {
     distributed_clusters: HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>,
     #[serde(default)]
     safeguards: crate::fourth_mode_safeguards::SafeguardPolicyRegistry,
+    #[serde(default)]
+    runtime_config: RuntimeTuningConfig,
 }
 
 /// Shared runtime state held by the Axum router.
@@ -113,6 +163,7 @@ pub struct RuntimeAppState {
     pub distributed_clusters:
         RwLock<HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>>,
     pub safeguards: RwLock<crate::fourth_mode_safeguards::SafeguardPolicyRegistry>,
+    pub runtime_config: RwLock<RuntimeTuningConfig>,
     pub state_file: Option<PathBuf>,
     persist_lock: tokio::sync::Mutex<()>,
 }
@@ -134,43 +185,60 @@ impl RuntimeAppState {
         ram_budget_mb: Option<u64>,
         state_file: Option<PathBuf>,
     ) -> Self {
+        let models_dir_pb: PathBuf = models_dir.into();
+        let hardware = HardwareProfile::probe_for_path(&models_dir_pb);
         let loaded = state_file.as_ref().and_then(|path| {
             let raw = fs::read_to_string(path).ok()?;
             serde_json::from_str::<FourthModeSnapshot>(&raw).ok()
         });
-        let (cognitive_git, dataset_ledger, active_sweeps, distributed_clusters, safeguards) =
-            match loaded {
-                Some(snap) => (
-                    snap.cognitive_git,
-                    snap.dataset_ledger,
-                    snap.active_sweeps,
-                    snap.distributed_clusters,
-                    snap.safeguards,
-                ),
-                None => (
+        let (
+            cognitive_git,
+            dataset_ledger,
+            active_sweeps,
+            distributed_clusters,
+            safeguards,
+            runtime_config,
+        ) = match loaded {
+            Some(snap) => (
+                snap.cognitive_git,
+                snap.dataset_ledger,
+                snap.active_sweeps,
+                snap.distributed_clusters,
+                snap.safeguards,
+                snap.runtime_config,
+            ),
+            None => {
+                let mut cfg = RuntimeTuningConfig::default();
+                if let Some(budget) = ram_budget_mb {
+                    cfg.ram_budget_mb = budget;
+                }
+                (
                     crate::fourth_mode::CognitiveGitRepo::new(),
                     crate::fourth_mode::NxDatasetLedger::new(),
                     HashMap::new(),
                     HashMap::new(),
                     crate::fourth_mode_safeguards::SafeguardPolicyRegistry::new(),
-                ),
-            };
+                    cfg,
+                )
+            }
+        };
         Self {
-            models_dir: models_dir.into(),
+            models_dir: models_dir_pb,
             ram_budget_mb,
-            hardware: HardwareProfile::probe_cached(),
+            hardware,
             engines: RwLock::new(HashMap::new()),
             cognitive_git: RwLock::new(cognitive_git),
             dataset_ledger: RwLock::new(dataset_ledger),
             active_sweeps: RwLock::new(active_sweeps),
             distributed_clusters: RwLock::new(distributed_clusters),
             safeguards: RwLock::new(safeguards),
+            runtime_config: RwLock::new(runtime_config),
             state_file,
             persist_lock: tokio::sync::Mutex::new(()),
         }
     }
 
-    /// Atomically persists Fourth Mode Cognitive Git, `.nxdataset`, sweeps, clusters, and safeguard policies if configured.
+    /// Atomically persists Fourth Mode Cognitive Git, `.nxdataset`, sweeps, clusters, safeguards, and runtime config if configured.
     pub async fn persist_fourth_mode_state(&self) -> Result<Option<PathBuf>> {
         let Some(ref target) = self.state_file else {
             return Ok(None);
@@ -182,6 +250,7 @@ impl RuntimeAppState {
             active_sweeps: self.active_sweeps.read().await.clone(),
             distributed_clusters: self.distributed_clusters.read().await.clone(),
             safeguards: self.safeguards.read().await.clone(),
+            runtime_config: self.runtime_config.read().await.clone(),
         };
         let json_bytes = serde_json::to_vec_pretty(&snap).map_err(|e| {
             RuntimeError::InvalidInput(format!("failed to serialize Fourth Mode state: {e}"))
@@ -550,6 +619,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_capabilities_checklist),
         )
         .route("/v1/nexus/dispatch", post(handle_v1_nexus_dispatch))
+        .route(
+            "/v1/nexus/runtime/config",
+            get(handle_v1_nexus_runtime_config_get).post(handle_v1_nexus_runtime_config_post),
+        )
+        .route("/v1/nexus/auto-configure", post(handle_v1_nexus_auto_configure))
         .layer(DefaultBodyLimit::max(max_body_bytes))
         .layer(middleware::from_fn(localhost_cors_middleware))
         .with_state(state)
@@ -668,12 +742,13 @@ async fn handle_v1_chat_completions(
     }
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        req.max_tokens,
-        req.temperature,
-        req.top_k,
-        req.top_p,
-        req.repetition_penalty,
+        req.max_tokens.or(Some(rt_cfg.default_max_tokens)),
+        req.temperature.or(Some(rt_cfg.default_temperature)),
+        req.top_k.or(Some(rt_cfg.default_top_k)),
+        req.top_p.or(Some(rt_cfg.default_top_p)),
+        req.repetition_penalty.or(Some(rt_cfg.default_repetition_penalty)),
         req.seed,
         req.stop.map(StopInput::into_vec),
     )?;
@@ -788,12 +863,13 @@ async fn handle_v1_completions(
 ) -> std::result::Result<Response, ApiError> {
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        req.max_tokens,
-        req.temperature,
-        req.top_k,
-        req.top_p,
-        req.repetition_penalty,
+        req.max_tokens.or(Some(rt_cfg.default_max_tokens)),
+        req.temperature.or(Some(rt_cfg.default_temperature)),
+        req.top_k.or(Some(rt_cfg.default_top_k)),
+        req.top_p.or(Some(rt_cfg.default_top_p)),
+        req.repetition_penalty.or(Some(rt_cfg.default_repetition_penalty)),
         req.seed,
         req.stop.map(StopInput::into_vec),
     )?;
@@ -976,12 +1052,13 @@ async fn handle_api_chat(
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let opts = req.options.unwrap_or_default();
+    let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        opts.num_predict,
-        opts.temperature,
-        opts.top_k,
-        opts.top_p,
-        opts.repeat_penalty,
+        opts.num_predict.or(Some(rt_cfg.default_max_tokens)),
+        opts.temperature.or(Some(rt_cfg.default_temperature)),
+        opts.top_k.or(Some(rt_cfg.default_top_k)),
+        opts.top_p.or(Some(rt_cfg.default_top_p)),
+        opts.repeat_penalty.or(Some(rt_cfg.default_repetition_penalty)),
         opts.seed,
         opts.stop,
     )?;
@@ -1074,12 +1151,13 @@ async fn handle_api_generate(
     let clean_model = validate_model_name(&req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let opts = req.options.unwrap_or_default();
+    let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
-        opts.num_predict,
-        opts.temperature,
-        opts.top_k,
-        opts.top_p,
-        opts.repeat_penalty,
+        opts.num_predict.or(Some(rt_cfg.default_max_tokens)),
+        opts.temperature.or(Some(rt_cfg.default_temperature)),
+        opts.top_k.or(Some(rt_cfg.default_top_k)),
+        opts.top_p.or(Some(rt_cfg.default_top_p)),
+        opts.repeat_penalty.or(Some(rt_cfg.default_repetition_penalty)),
         opts.seed,
         opts.stop,
     )?;
@@ -2248,6 +2326,263 @@ async fn handle_v1_nexus_safeguards_evaluate(
     Ok(Json(decision))
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct RuntimeConfigUpdateRequest {
+    active_mode: Option<crate::ModelExecutionMode>,
+    quality_tier: Option<String>,
+    compute_backend: Option<String>,
+    kv_cache_dtype: Option<String>,
+    threads: Option<usize>,
+    context_tokens: Option<usize>,
+    batch_size: Option<usize>,
+    ram_budget_mb: Option<u64>,
+    gpu_offload_pct: Option<u8>,
+    mmap_lookahead_horizon_k: Option<usize>,
+    default_temperature: Option<f32>,
+    default_top_k: Option<usize>,
+    default_top_p: Option<f32>,
+    default_max_tokens: Option<usize>,
+    default_repetition_penalty: Option<f32>,
+    speculative_decoding: Option<bool>,
+    zero_skipping_enabled: Option<bool>,
+    model_size_b_hint: Option<f64>,
+}
+
+async fn handle_v1_nexus_runtime_config_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let cfg = state.runtime_config.read().await.clone();
+    let matrix = state.hardware.auto_configure_matrix(cfg.model_size_b_hint);
+    Json(serde_json::json!({
+        "ok": true,
+        "hardware": state.hardware,
+        "runtime_config": cfg,
+        "auto_matrix": matrix,
+    }))
+}
+
+async fn handle_v1_nexus_runtime_config_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RuntimeConfigUpdateRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut cfg = state.runtime_config.write().await;
+    if let Some(mode) = req.active_mode {
+        cfg.active_mode = mode;
+    }
+    if let Some(tier) = req.quality_tier {
+        if !matches!(tier.as_str(), "low" | "medium" | "high" | "ultra" | "custom") {
+            return Err(RuntimeError::InvalidInput(
+                "quality_tier must be low, medium, high, ultra, or custom".into(),
+            )
+            .into());
+        }
+        cfg.quality_tier = tier;
+    } else {
+        cfg.quality_tier = "custom".to_string();
+    }
+    if let Some(backend) = req.compute_backend {
+        if !matches!(backend.as_str(), "auto" | "cpu" | "simd" | "wgpu") {
+            return Err(RuntimeError::InvalidInput(
+                "compute_backend must be auto, cpu, simd, or wgpu".into(),
+            )
+            .into());
+        }
+        cfg.compute_backend = backend;
+    }
+    if let Some(kv) = req.kv_cache_dtype {
+        if !matches!(kv.as_str(), "fp16" | "q8_0" | "q4_0" | "zero_ssm") {
+            return Err(RuntimeError::InvalidInput(
+                "kv_cache_dtype must be fp16, q8_0, q4_0, or zero_ssm".into(),
+            )
+            .into());
+        }
+        cfg.kv_cache_dtype = kv;
+    }
+    if let Some(threads) = req.threads {
+        if !(1..=512).contains(&threads) {
+            return Err(
+                RuntimeError::InvalidInput("threads must be between 1 and 512".into()).into(),
+            );
+        }
+        cfg.threads = threads;
+    }
+    if let Some(ctx) = req.context_tokens {
+        if !(256..=1_048_576).contains(&ctx) {
+            return Err(RuntimeError::InvalidInput(
+                "context_tokens must be between 256 and 1048576".into(),
+            )
+            .into());
+        }
+        cfg.context_tokens = ctx;
+    }
+    if let Some(bs) = req.batch_size {
+        if !(1..=8192).contains(&bs) {
+            return Err(
+                RuntimeError::InvalidInput("batch_size must be between 1 and 8192".into()).into(),
+            );
+        }
+        cfg.batch_size = bs;
+    }
+    if let Some(mb) = req.ram_budget_mb {
+        if !(128..=16_777_216).contains(&mb) {
+            return Err(RuntimeError::InvalidInput(
+                "ram_budget_mb must be between 128 and 16777216".into(),
+            )
+            .into());
+        }
+        cfg.ram_budget_mb = mb;
+    }
+    if let Some(gpu_pct) = req.gpu_offload_pct {
+        if gpu_pct > 100 {
+            return Err(RuntimeError::InvalidInput(
+                "gpu_offload_pct must be between 0 and 100".into(),
+            )
+            .into());
+        }
+        cfg.gpu_offload_pct = gpu_pct;
+    }
+    if let Some(k) = req.mmap_lookahead_horizon_k {
+        if !(1..=64).contains(&k) {
+            return Err(RuntimeError::InvalidInput(
+                "mmap_lookahead_horizon_k must be between 1 and 64".into(),
+            )
+            .into());
+        }
+        cfg.mmap_lookahead_horizon_k = k;
+    }
+    if let Some(temp) = req.default_temperature {
+        if !temp.is_finite() || !(0.0..=5.0).contains(&temp) {
+            return Err(RuntimeError::InvalidInput(
+                "default_temperature must be finite between 0.0 and 5.0".into(),
+            )
+            .into());
+        }
+        cfg.default_temperature = temp;
+    }
+    if let Some(topk) = req.default_top_k {
+        if !(1..=2048).contains(&topk) {
+            return Err(RuntimeError::InvalidInput(
+                "default_top_k must be between 1 and 2048".into(),
+            )
+            .into());
+        }
+        cfg.default_top_k = topk;
+    }
+    if let Some(topp) = req.default_top_p {
+        if !topp.is_finite() || !(0.01..=1.0).contains(&topp) {
+            return Err(RuntimeError::InvalidInput(
+                "default_top_p must be finite between 0.01 and 1.0".into(),
+            )
+            .into());
+        }
+        cfg.default_top_p = topp;
+    }
+    if let Some(max_tok) = req.default_max_tokens {
+        if !(1..=65536).contains(&max_tok) {
+            return Err(RuntimeError::InvalidInput(
+                "default_max_tokens must be between 1 and 65536".into(),
+            )
+            .into());
+        }
+        cfg.default_max_tokens = max_tok;
+    }
+    if let Some(rep) = req.default_repetition_penalty {
+        if !rep.is_finite() || !(0.5..=3.0).contains(&rep) {
+            return Err(RuntimeError::InvalidInput(
+                "default_repetition_penalty must be finite between 0.5 and 3.0".into(),
+            )
+            .into());
+        }
+        cfg.default_repetition_penalty = rep;
+    }
+    if let Some(spec) = req.speculative_decoding {
+        cfg.speculative_decoding = spec;
+    }
+    if let Some(zs) = req.zero_skipping_enabled {
+        cfg.zero_skipping_enabled = zs;
+    }
+    if let Some(size_b) = req.model_size_b_hint {
+        if !size_b.is_finite() || size_b <= 0.0 || size_b > 1_000_000.0 {
+            return Err(RuntimeError::InvalidInput(
+                "model_size_b_hint must be finite in (0, 1000000]".into(),
+            )
+            .into());
+        }
+        cfg.model_size_b_hint = Some(size_b);
+    }
+
+    let updated = cfg.clone();
+    drop(cfg);
+    let persisted = state.persist_fourth_mode_state().await?.is_some();
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "persisted": persisted,
+        "runtime_config": updated,
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct AutoConfigureRequest {
+    model_mode: crate::ModelExecutionMode,
+    quality_tier: crate::QualityTier,
+    #[serde(default)]
+    model_size_b: Option<f64>,
+    #[serde(default)]
+    apply: Option<bool>,
+}
+
+async fn handle_v1_nexus_auto_configure(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<AutoConfigureRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if let Some(size_b) = req.model_size_b {
+        if !size_b.is_finite() || size_b <= 0.0 || size_b > 1_000_000.0 {
+            return Err(RuntimeError::InvalidInput(
+                "model_size_b must be finite in (0, 1000000]".into(),
+            )
+            .into());
+        }
+    }
+    let recommended = state
+        .hardware
+        .auto_configure(req.model_mode, req.quality_tier, req.model_size_b);
+    let apply = req.apply.unwrap_or(true);
+    let mut persisted = false;
+    if apply {
+        let mut cfg = state.runtime_config.write().await;
+        cfg.active_mode = recommended.model_mode;
+        cfg.quality_tier = recommended.quality_tier.as_str().to_string();
+        cfg.compute_backend = recommended.compute_backend.clone();
+        cfg.kv_cache_dtype = recommended.kv_cache_dtype.clone();
+        cfg.threads = recommended.threads;
+        cfg.context_tokens = recommended.context_tokens;
+        cfg.batch_size = recommended.batch_size;
+        cfg.ram_budget_mb = recommended.ram_budget_mb;
+        cfg.gpu_offload_pct = recommended.gpu_offload_pct;
+        cfg.mmap_lookahead_horizon_k = recommended.mmap_lookahead_horizon_k;
+        cfg.default_temperature = recommended.temperature;
+        cfg.default_top_k = recommended.top_k;
+        cfg.default_top_p = recommended.top_p;
+        cfg.default_max_tokens = recommended.max_tokens;
+        cfg.speculative_decoding = recommended.speculative_decoding;
+        cfg.zero_skipping_enabled = recommended.zero_skipping_enabled;
+        cfg.model_size_b_hint = req.model_size_b;
+        drop(cfg);
+        persisted = state.persist_fourth_mode_state().await?.is_some();
+    }
+    let current = state.runtime_config.read().await.clone();
+    let matrix = state.hardware.auto_configure_matrix(req.model_size_b);
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "applied": apply,
+        "persisted": persisted,
+        "hardware": state.hardware,
+        "recommended": recommended,
+        "runtime_config": current,
+        "matrix": matrix,
+    })))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2807,6 +3142,123 @@ mod tests {
             restored_sg["active_profile"],
             serde_json::json!("authorized_pentest_lab")
         );
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[tokio::test]
+    async fn test_auto_configure_and_runtime_config_endpoints() {
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_runtime_autocfg_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&base_dir).unwrap();
+        let snap_path = base_dir.join("runtime-autocfg-state.json");
+        let state = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(4096),
+            Some(snap_path.clone()),
+        ));
+
+        for mode in [
+            crate::ModelExecutionMode::StandardProxy,
+            crate::ModelExecutionMode::NativeNexus,
+            crate::ModelExecutionMode::MambaHybrid,
+            crate::ModelExecutionMode::FourthMode,
+        ] {
+            for tier in [
+                crate::QualityTier::Low,
+                crate::QualityTier::Medium,
+                crate::QualityTier::High,
+                crate::QualityTier::Ultra,
+            ] {
+                let Json(auto_res) = handle_v1_nexus_auto_configure(
+                    State(Arc::clone(&state)),
+                    Json(AutoConfigureRequest {
+                        model_mode: mode,
+                        quality_tier: tier,
+                        model_size_b: Some(7.0),
+                        apply: Some(true),
+                    }),
+                )
+                .await
+                .ok()
+                .unwrap();
+                assert_eq!(auto_res["ok"], serde_json::json!(true));
+                assert_eq!(auto_res["applied"], serde_json::json!(true));
+                assert_eq!(
+                    auto_res["recommended"]["model_mode"],
+                    serde_json::json!(mode.as_str())
+                );
+                assert_eq!(
+                    auto_res["recommended"]["quality_tier"],
+                    serde_json::json!(tier.as_str())
+                );
+                assert_eq!(
+                    auto_res["matrix"].as_array().map(|m| m.len()),
+                    Some(16)
+                );
+            }
+        }
+
+        // Manual developer override via POST /v1/nexus/runtime/config
+        let bad_threads = handle_v1_nexus_runtime_config_post(
+            State(Arc::clone(&state)),
+            Json(RuntimeConfigUpdateRequest {
+                threads: Some(0),
+                ..Default::default()
+            }),
+        )
+        .await;
+        assert!(bad_threads.is_err());
+
+        let Json(manual_res) = handle_v1_nexus_runtime_config_post(
+            State(Arc::clone(&state)),
+            Json(RuntimeConfigUpdateRequest {
+                threads: Some(6),
+                context_tokens: Some(12_288),
+                default_temperature: Some(0.45),
+                default_top_k: Some(64),
+                default_max_tokens: Some(768),
+                speculative_decoding: Some(true),
+                ..Default::default()
+            }),
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(manual_res["persisted"], serde_json::json!(true));
+        assert_eq!(
+            manual_res["runtime_config"]["quality_tier"],
+            serde_json::json!("custom")
+        );
+        assert_eq!(
+            manual_res["runtime_config"]["context_tokens"],
+            serde_json::json!(12_288)
+        );
+
+        // Reload fresh RuntimeAppState and confirm persistence
+        let restored = Arc::new(RuntimeAppState::with_persistence(
+            &base_dir,
+            Some(4096),
+            Some(snap_path),
+        ));
+        let Json(get_res) = handle_v1_nexus_runtime_config_get(State(restored)).await;
+        assert_eq!(
+            get_res["runtime_config"]["context_tokens"],
+            serde_json::json!(12_288)
+        );
+        assert_eq!(
+            get_res["runtime_config"]["default_max_tokens"],
+            serde_json::json!(768)
+        );
+        assert!(get_res["hardware"]["storage"]["estimated_read_mb_s"]
+            .as_u64()
+            .unwrap_or(0)
+            > 0);
+
         let _ = fs::remove_dir_all(&base_dir);
     }
 }

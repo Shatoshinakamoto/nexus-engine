@@ -59,6 +59,28 @@
         <span class="kbd-pill">Ctrl+K</span>
       </button>
 
+      <section class="sidebar-theme-bar" aria-label="Appearance Quick Switcher">
+        <label>
+          <span>Theme</span>
+          <select id="sidebar-theme-select" aria-label="Quick Theme Switcher">
+            <option value="dark">Nexus Dark</option>
+            <option value="midnight">Midnight Slate</option>
+            <option value="emerald">Emerald Matrix</option>
+            <option value="nord">Nord Arctic</option>
+            <option value="contrast">High Contrast</option>
+            <option value="light">Daylight Light</option>
+          </select>
+        </label>
+        <div class="accent-swatch-row" role="group" aria-label="Accent Palette">
+          <span class="small muted" style="font-size:11px;margin-right:auto;">Accent</span>
+          <button class="swatch-btn swatch-cyan active" id="accent-btn-cyan" data-accent-pick="cyan" type="button" title="Cyan"></button>
+          <button class="swatch-btn swatch-violet" id="accent-btn-violet" data-accent-pick="violet" type="button" title="Violet"></button>
+          <button class="swatch-btn swatch-emerald" id="accent-btn-emerald" data-accent-pick="emerald" type="button" title="Emerald"></button>
+          <button class="swatch-btn swatch-amber" id="accent-btn-amber" data-accent-pick="amber" type="button" title="Amber"></button>
+          <button class="swatch-btn swatch-rose" id="accent-btn-rose" data-accent-pick="rose" type="button" title="Rose"></button>
+        </div>
+      </section>
+
       <section class="sidebar-health" aria-label="Local Backend Connectivity">
         <div class="sidebar-section-header">
           <span>Local Backends</span>
@@ -152,6 +174,32 @@
           </div>
         </header>
 
+        <!-- Universal 4-Mode x Low-Ultra Hardware Auto-Tuner Bar -->
+        <div class="auto-run-bar" id="chat-auto-run-bar" aria-label="Model Mode and Low-Ultra Auto-Run Selector">
+          <div class="auto-run-top">
+            <div class="mode-pill-group" role="group" aria-label="Model Execution Mode">
+              <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
+              <button class="mode-pill-btn active" data-auto-mode="native_nexus" type="button">2 · Native .nexus</button>
+              <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3 · Mamba / SSM</button>
+              <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4 · Fourth Mode (.nxm)</button>
+            </div>
+            <div class="tier-pill-group" role="group" aria-label="Auto Quality Preset">
+              <button class="tier-pill-btn" data-auto-tier="low" type="button">Low</button>
+              <button class="tier-pill-btn active" data-auto-tier="medium" type="button">Medium</button>
+              <button class="tier-pill-btn" data-auto-tier="high" type="button">High</button>
+              <button class="tier-pill-btn" data-auto-tier="ultra" type="button">Ultra</button>
+            </div>
+            <div class="bench-controls">
+              <button class="btn btn-primary btn-xs" id="btn-chat-auto-apply" type="button">Auto-Configure &amp; Sync</button>
+              <button class="btn btn-ghost btn-xs" id="btn-chat-open-dev-dials" type="button">Developer Dials…</button>
+            </div>
+          </div>
+          <div class="auto-summary-chips" id="chat-auto-summary-chips">
+            <span class="spec-chip" id="chat-auto-spec-pill">Mode: Native .nexus · Tier: Medium (Auto)</span>
+            <span class="spec-chip" id="chat-auto-hw-pill">RAM · Storage · GPU · CPU loading…</span>
+          </div>
+        </div>
+
         <!-- Live NEXUS-CT Telemetry Strip -->
         <div class="telemetry-strip" aria-label="Live NEXUS-CT Telemetry">
           <div class="telemetry-card">
@@ -181,6 +229,24 @@
           <div class="telemetry-card">
             <span class="telemetry-label">Exec Mode</span>
             <strong class="mono" id="tel-exec-mode">--</strong>
+          </div>
+        </div>
+
+        <!-- Telemetry Visual Sparkline & Active Hardware Fit Strip -->
+        <div class="telemetry-viz-row">
+          <div class="viz-mini-card" id="telemetry-sparkline-card">
+            <div class="viz-header">
+              <span>Per-Turn Token Savings &amp; Packed Footprint Sparkline</span>
+              <span class="mono" id="tel-spark-summary">Send turns to plot live compression</span>
+            </div>
+            <div id="tel-sparkline-svg-wrap"></div>
+          </div>
+          <div class="viz-mini-card">
+            <div class="viz-header">
+              <span>Active Hardware Envelope &amp; KV/Storage Class</span>
+              <span class="mono" id="chat-env-badge">--</span>
+            </div>
+            <div id="chat-env-bars-wrap"></div>
           </div>
         </div>
 
@@ -217,6 +283,7 @@
               <button class="btn btn-ghost btn-xs" id="btn-refresh-xray" type="button">Refresh X-Ray</button>
             </div>
           </div>
+          <div id="xray-budget-viz" aria-label="Context Packer 6-Section Token Budget Bar"></div>
           <div class="xray-grid">
             <div class="xray-section-card"><strong class="small mono">1. [SYSTEM_INSTRUCTIONS]</strong><pre id="xray-sec-1">--</pre></div>
             <div class="xray-section-card"><strong class="small mono">2. [GOAL_AND_CONSTRAINTS]</strong><pre id="xray-sec-2">--</pre></div>
@@ -262,8 +329,29 @@
             <h2>Model Library &amp; Unified <code>.nexus</code> Converter</h2>
             <p class="muted">Discover Ollama, native <code>.nexus</code> runtime, and local models — convert to 1.58-bit ternary/hybrid <code>.nexus</code></p>
           </div>
-          <button class="btn btn-primary" id="btn-refresh-models" type="button">Scan Models</button>
+          <div class="bench-controls">
+            <button class="btn btn-ghost" id="btn-conv-apply-hw-defaults" type="button">Apply Active Low–Ultra Policy</button>
+            <button class="btn btn-primary" id="btn-refresh-models" type="button">Scan Models</button>
+          </div>
         </header>
+
+        <div class="auto-run-bar" id="models-auto-run-bar" aria-label="Models Mode and Low-Ultra Auto-Run Selector">
+          <div class="auto-run-top">
+            <div class="mode-pill-group">
+              <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
+              <button class="mode-pill-btn active" data-auto-mode="native_nexus" type="button">2 · Native .nexus</button>
+              <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3 · Mamba / SSM</button>
+              <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4 · Fourth Mode (.nxm)</button>
+            </div>
+            <div class="tier-pill-group">
+              <button class="tier-pill-btn" data-auto-tier="low" type="button">Low</button>
+              <button class="tier-pill-btn active" data-auto-tier="medium" type="button">Medium</button>
+              <button class="tier-pill-btn" data-auto-tier="high" type="button">High</button>
+              <button class="tier-pill-btn" data-auto-tier="ultra" type="button">Ultra</button>
+            </div>
+            <span class="spec-chip" id="models-auto-spec-pill">Quant &amp; group size synced with machine spec</span>
+          </div>
+        </div>
 
         <div class="grid-two">
           <!-- Discovered Models Table -->
@@ -624,10 +712,10 @@
           <button class="btn btn-ghost" id="btn-refresh-hardware" type="button">Refresh Hardware</button>
         </header>
 
-        <!-- Hardware Cards -->
-        <div class="hardware-grid" id="hardware-cards">
+        <!-- Hardware Telemetry Cards (CPU / RAM / Storage / GPU / Tiering / Envelope) -->
+        <div class="hardware-grid-6" id="hardware-cards">
           <div class="hw-card">
-            <span class="hw-label">Processor</span>
+            <span class="hw-label">Processor &amp; SIMD ISA</span>
             <strong id="hw-cpu">--</strong>
             <small class="muted mono" id="hw-cpu-meta">--</small>
           </div>
@@ -636,6 +724,17 @@
             <strong id="hw-ram">--</strong>
             <div class="progress-track"><div class="progress-fill" id="hw-ram-bar"></div></div>
             <small class="muted mono" id="hw-ram-meta">--</small>
+          </div>
+          <div class="hw-card">
+            <span class="hw-label">Storage &amp; Media Type (mmap)</span>
+            <strong id="hw-storage">--</strong>
+            <div class="progress-track"><div class="progress-fill" id="hw-storage-bar"></div></div>
+            <small class="muted mono" id="hw-storage-meta">--</small>
+          </div>
+          <div class="hw-card accent-violet">
+            <span class="hw-label">GPU / WGPU Adapter</span>
+            <strong id="hw-gpu">--</strong>
+            <small class="muted mono" id="hw-gpu-meta">--</small>
           </div>
           <div class="hw-card accent-cyan">
             <span class="hw-label">NEXUS Tiering Profile</span>
@@ -646,6 +745,40 @@
             <span class="hw-label">Max Pinned RAM &amp; Envelope</span>
             <strong id="hw-budget">--</strong>
             <small class="muted" id="hw-envelope">--</small>
+          </div>
+        </div>
+
+        <!-- 4-Mode x Low/Medium/High/Ultra Hardware Fit Matrix -->
+        <div class="card" id="hw-auto-matrix-card">
+          <div class="card-header">
+            <div>
+              <h3>4-Mode &times; Low–Ultra Hardware Auto-Configurator Matrix</h3>
+              <p class="muted small">Calculated from host RAM, Storage Type (NVMe/SATA/HDD), GPU availability, and CPU SIMD cores. Click Apply on any cell to configure immediately.</p>
+            </div>
+            <div class="bench-controls">
+              <label class="field-inline">
+                <span>Model Size (#B)</span>
+                <input id="hw-matrix-model-b" type="number" step="0.5" min="0.5" max="50000" value="8" style="width:76px;">
+              </label>
+              <button class="btn btn-ghost btn-xs" id="btn-hw-matrix-recalc" type="button">Recalculate Fit</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table matrix-table">
+              <thead>
+                <tr>
+                  <th>Model Mode</th>
+                  <th>Tier</th>
+                  <th>Backend · Quant · KV</th>
+                  <th>Threads · Ctx · Batch</th>
+                  <th>RAM Budget / Peak</th>
+                  <th>Mmap K · Fourth Mode</th>
+                  <th>Fit</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="hw-auto-matrix-tbody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -709,6 +842,26 @@
           <div class="counter-card"><span>Total Slices (<em>N</em><sub>slices</sub>)</span><strong class="mono" id="fm-kpi-slices">600</strong></div>
           <div class="counter-card accent-cyan"><span>Distributed Wave Cap</span><strong class="mono" id="fm-kpi-wave">5,000.0B</strong></div>
           <div class="counter-card accent-violet"><span>Full-Cycle Coverage</span><strong class="mono" id="fm-kpi-cov">0.0%</strong></div>
+        </div>
+
+        <!-- Synced Low-Ultra Auto-Tuner Strip & Shared-Trunk Zero-Duplication Visual Gauge -->
+        <div class="auto-run-bar" id="fm-auto-run-bar" aria-label="Fourth Mode Low-Ultra Quick Tuner">
+          <div class="auto-run-top">
+            <div class="mode-pill-group">
+              <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1 · Standard Proxy</button>
+              <button class="mode-pill-btn" data-auto-mode="native_nexus" type="button">2 · Native .nexus</button>
+              <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3 · Mamba / SSM</button>
+              <button class="mode-pill-btn active" data-auto-mode="fourth_mode" type="button">4 · Fourth Mode (.nxm)</button>
+            </div>
+            <div class="tier-pill-group">
+              <button class="tier-pill-btn" data-auto-tier="low" type="button">Low</button>
+              <button class="tier-pill-btn active" data-auto-tier="medium" type="button">Medium</button>
+              <button class="tier-pill-btn" data-auto-tier="high" type="button">High</button>
+              <button class="tier-pill-btn" data-auto-tier="ultra" type="button">Ultra</button>
+            </div>
+            <span class="spec-chip" id="fm-auto-spec-pill">Auto-syncs Slice #B, Concurrency M &amp; Core Trunk to host hardware</span>
+          </div>
+          <div id="fm-trunk-savings-viz" aria-label="Shared-Trunk RAM vs Naive Stacked Models"></div>
         </div>
 
         <div class="grid-two">
@@ -1160,11 +1313,11 @@
           </div>
         </header>
 
-        <!-- Presets & Preflight Advisor -->
+        <!-- Presets, Themes & Universal 4-Mode Auto-Configurator -->
         <div class="grid-two">
           <div class="card">
             <div class="card-header">
-              <h3>Profile Presets &amp; Studio Theme</h3>
+              <h3>Profile Presets, Studio Theme &amp; Accent</h3>
               <span class="badge badge-cyan mono" id="settings-active-preset-badge">custom</span>
             </div>
             <div class="preset-strip">
@@ -1174,11 +1327,32 @@
             </div>
             <div class="form-row">
               <label>
-                <span>Theme</span>
+                <span>Theme (6 Palettes)</span>
                 <select id="settings-theme">
                   <option value="dark">Nexus Dark (Default)</option>
+                  <option value="midnight">Midnight Slate</option>
+                  <option value="emerald">Emerald Matrix</option>
+                  <option value="nord">Nord Arctic</option>
                   <option value="contrast">High Contrast</option>
                   <option value="light">Daylight Light</option>
+                </select>
+              </label>
+              <label>
+                <span>Accent Color</span>
+                <select id="settings-accent">
+                  <option value="cyan" selected>Cyber Cyan</option>
+                  <option value="violet">Royal Violet</option>
+                  <option value="emerald">Signal Emerald</option>
+                  <option value="amber">Amber Gold</option>
+                  <option value="rose">Crimson Rose</option>
+                </select>
+              </label>
+              <label>
+                <span>UI Scale</span>
+                <select id="settings-ui-scale">
+                  <option value="90">Compact (90%)</option>
+                  <option value="100" selected>Standard (100%)</option>
+                  <option value="110">Large (110%)</option>
                 </select>
               </label>
               <label>
@@ -1189,34 +1363,72 @@
                   <option value="0">Paused</option>
                 </select>
               </label>
-              <label class="checkbox-inline">
-                <input id="settings-compact-mode" type="checkbox">
-                <span>Compact Density UI</span>
-              </label>
             </div>
+            <label class="checkbox-inline">
+              <input id="settings-compact-mode" type="checkbox">
+              <span>Compact Density UI</span>
+            </label>
           </div>
 
-          <div class="card">
+          <div class="card" id="settings-auto-config-card">
             <div class="card-header">
-              <h3>Hardware Capacity Preflight Advisor</h3>
-              <span class="badge badge-emerald mono" id="preflight-host-ram-badge">--</span>
+              <div>
+                <h3>Universal Auto-Configurator (Low → Ultra)</h3>
+                <p class="muted small">Auto-tunes all 4 model modes from host RAM, Storage Type (NVMe/SSD/HDD), GPU, and CPU.</p>
+              </div>
+              <span class="badge badge-violet mono" id="set-auto-tier-badge">native_nexus · medium</span>
+            </div>
+            <div class="auto-run-bar" style="margin-bottom:4px;">
+              <div class="auto-run-top">
+                <div class="mode-pill-group">
+                  <button class="mode-pill-btn" data-auto-mode="standard_proxy" type="button">1: Proxy</button>
+                  <button class="mode-pill-btn active" data-auto-mode="native_nexus" type="button">2: Native</button>
+                  <button class="mode-pill-btn" data-auto-mode="mamba_hybrid" type="button">3: Mamba</button>
+                  <button class="mode-pill-btn" data-auto-mode="fourth_mode" type="button">4: Fourth</button>
+                </div>
+                <div class="tier-pill-group">
+                  <button class="tier-pill-btn" data-auto-tier="low" type="button">Low</button>
+                  <button class="tier-pill-btn active" data-auto-tier="medium" type="button">Medium</button>
+                  <button class="tier-pill-btn" data-auto-tier="high" type="button">High</button>
+                  <button class="tier-pill-btn" data-auto-tier="ultra" type="button">Ultra</button>
+                </div>
+              </div>
             </div>
             <div class="form-row">
               <label>
-                <span>Model Size (#B)</span>
-                <input id="preflight-model-b" type="number" step="0.5" min="0.5" value="600">
+                <span>Target Model Size Hint (#B)</span>
+                <input id="set-model-size-b" type="number" step="0.5" min="0.5" max="50000" value="8">
               </label>
-              <label>
-                <span>Slice Size (#B)</span>
-                <input id="preflight-slice-b" type="number" step="0.25" min="0.25" value="1.0">
-              </label>
-              <label>
-                <span>Concurrency (M)</span>
-                <input id="preflight-m" type="number" min="1" max="32" value="4">
-              </label>
+              <div class="form-actions" style="align-items:flex-end;">
+                <button class="btn btn-primary btn-sm" id="btn-set-auto-apply" type="button">Auto-Determine &amp; Sync Backends</button>
+                <button class="btn btn-ghost btn-sm" id="btn-set-auto-preview" type="button">Preview Fit</button>
+              </div>
             </div>
-            <div class="preflight-status" id="preflight-result">Probing host hardware capacity…</div>
+            <pre class="output-box mono" id="auto-config-rationale" style="max-height:110px;">Select any Model Mode + Low/Medium/High/Ultra tier to view real RAM/Storage/GPU/CPU allocation.</pre>
           </div>
+        </div>
+
+        <!-- Hardware Capacity Preflight Advisor -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Hardware Capacity Preflight Advisor</h3>
+            <span class="badge badge-emerald mono" id="preflight-host-ram-badge">--</span>
+          </div>
+          <div class="form-row-3">
+            <label>
+              <span>Model Size (#B)</span>
+              <input id="preflight-model-b" type="number" step="0.5" min="0.5" value="600">
+            </label>
+            <label>
+              <span>Slice Size (#B)</span>
+              <input id="preflight-slice-b" type="number" step="0.25" min="0.25" value="1.0">
+            </label>
+            <label>
+              <span>Concurrency (M)</span>
+              <input id="preflight-m" type="number" min="1" max="32" value="4">
+            </label>
+          </div>
+          <div class="preflight-status" id="preflight-result">Probing host hardware capacity…</div>
         </div>
 
         <!-- Loopback Settings & Process Supervision -->
@@ -1260,15 +1472,15 @@
               <div class="form-row">
                 <label>
                   <span>Token Budget</span>
-                  <input id="set-token-budget" type="number" min="64" max="8192" value="2048">
+                  <input id="set-token-budget" type="number" min="64" max="32768" value="2048">
                 </label>
                 <label>
                   <span>Airlock Threshold</span>
-                  <input id="set-airlock-threshold" type="number" min="50" max="4096" value="250">
+                  <input id="set-airlock-threshold" type="number" min="50" max="8192" value="250">
                 </label>
                 <label>
                   <span>Top-K Tools</span>
-                  <input id="set-topk-tools" type="number" min="1" max="25" value="5">
+                  <input id="set-topk-tools" type="number" min="1" max="50" value="5">
                 </label>
               </div>
               <label>
@@ -1334,6 +1546,198 @@
           </div>
         </div>
 
+        <!-- Full Developer Backend, Core Runtime & Middleware Control Plane -->
+        <div class="card" id="dev-control-plane-card">
+          <div class="card-header">
+            <div>
+              <h3>Developer Control Plane: Core Runtime, Middleware &amp; Compiler Dials</h3>
+              <p class="muted small">Inspect and override every low-level <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, and Fourth Mode parameter live without restarting daemons.</p>
+            </div>
+            <div class="bench-controls">
+              <span class="badge badge-cyan mono" id="dev-sync-proxy-badge">proxy: standby</span>
+              <span class="badge badge-violet mono" id="dev-sync-runtime-badge">runtime: standby</span>
+              <button class="btn btn-primary btn-sm" id="btn-dev-apply-live" type="button">Apply Live Across Backends</button>
+            </div>
+          </div>
+          <div class="dev-config-grid">
+            <!-- Panel 1: nexus-proxy Middleware Controls -->
+            <div class="dev-section-card">
+              <h4>Track 1 Middleware (<code>nexus-proxy</code>)</h4>
+              <div class="form-row">
+                <label>
+                  <span>Working Memory Words</span>
+                  <input id="dev-wm-words" type="number" min="100" max="4096" value="450">
+                </label>
+                <label>
+                  <span>Readonly Cache TTL (ms)</span>
+                  <input id="dev-cache-ttl" type="number" min="0" max="86400000" value="300000">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Semantic Cache Threshold</span>
+                  <input id="dev-semantic-thresh" type="number" step="0.02" min="0.5" max="1.0" value="0.9">
+                </label>
+                <label class="checkbox-inline" style="align-self:flex-end;">
+                  <input id="dev-semantic-cache" type="checkbox" checked>
+                  <span>Semantic Query Cache</span>
+                </label>
+              </div>
+              <label class="checkbox-inline">
+                <input id="dev-failure-guard" type="checkbox" checked>
+                <span>Failure Memory Loop Guard</span>
+              </label>
+              <label class="checkbox-inline">
+                <input id="dev-strict-schema" type="checkbox" checked>
+                <span>Verifier Strict JSON Schema Enforcement</span>
+              </label>
+              <label class="checkbox-inline">
+                <input id="dev-require-prov" type="checkbox" checked>
+                <span>Require Provenance for Completed Subgoals</span>
+              </label>
+              <label class="checkbox-inline">
+                <input id="dev-vision-dedup" type="checkbox" checked>
+                <span>Vision Airlock SHA-256 Deduplication</span>
+              </label>
+            </div>
+
+            <!-- Panel 2: nexus-runtime Engine & Kernel Controls -->
+            <div class="dev-section-card">
+              <h4>Core Runtime &amp; Kernels (<code>nexus-runtime</code>)</h4>
+              <div class="form-row">
+                <label>
+                  <span>Compute Backend</span>
+                  <select id="dev-compute-backend">
+                    <option value="auto" selected>auto</option>
+                    <option value="simd">simd (AVX2 / NEON)</option>
+                    <option value="wgpu">wgpu (Vulkan / Metal)</option>
+                    <option value="cpu">cpu (scalar fallback)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>KV Cache Dtype</span>
+                  <select id="dev-kv-dtype">
+                    <option value="q8_0" selected>q8_0</option>
+                    <option value="q4_0">q4_0</option>
+                    <option value="fp16">fp16</option>
+                    <option value="zero_ssm">zero_ssm (O(1) Mamba)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row-3">
+                <label>
+                  <span>CPU Threads</span>
+                  <input id="dev-num-threads" type="number" min="1" max="512" value="4">
+                </label>
+                <label>
+                  <span>Context Tokens</span>
+                  <input id="dev-context-tokens" type="number" min="256" max="1048576" value="4096">
+                </label>
+                <label>
+                  <span>Batch Size</span>
+                  <input id="dev-batch-size" type="number" min="1" max="8192" value="128">
+                </label>
+              </div>
+              <div class="form-row-3">
+                <label>
+                  <span>GPU Offload (%)</span>
+                  <input id="dev-gpu-offload" type="number" min="0" max="100" value="50">
+                </label>
+                <label>
+                  <span>Mmap Lookahead K</span>
+                  <input id="dev-lookahead-k" type="number" min="1" max="64" value="4">
+                </label>
+                <label>
+                  <span>Default Max Tokens</span>
+                  <input id="dev-default-max-tok" type="number" min="16" max="65536" value="512">
+                </label>
+              </div>
+              <div class="form-row-3">
+                <label>
+                  <span>Default Temp</span>
+                  <input id="dev-default-temp" type="number" step="0.05" min="0" max="5" value="0.65">
+                </label>
+                <label>
+                  <span>Default Top-K</span>
+                  <input id="dev-default-topk" type="number" min="1" max="2048" value="40">
+                </label>
+                <label>
+                  <span>Default Top-P</span>
+                  <input id="dev-default-topp" type="number" step="0.02" min="0.01" max="1.0" value="0.92">
+                </label>
+              </div>
+              <div class="form-row">
+                <label class="checkbox-inline">
+                  <input id="dev-speculative" type="checkbox">
+                  <span>Speculative Decoding</span>
+                </label>
+                <label class="checkbox-inline">
+                  <input id="dev-zero-skip" type="checkbox" checked>
+                  <span>Zero-Skipping Sparse Kernel</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Panel 3: nexus-ollama Compiler & Fourth Mode Defaults -->
+            <div class="dev-section-card">
+              <h4>Compiler &amp; Fourth Mode (<code>nexus-ollama</code> / <code>.nxm</code>)</h4>
+              <div class="form-row">
+                <label>
+                  <span>Default Quant Policy</span>
+                  <select id="dev-quant-policy">
+                    <option value="ternary-hybrid" selected>ternary-hybrid</option>
+                    <option value="ternary-all">ternary-all</option>
+                    <option value="q8_0">q8_0</option>
+                    <option value="q4_0">q4_0</option>
+                    <option value="f16">f16</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Default Group Size</span>
+                  <select id="dev-group-size">
+                    <option value="32">32</option>
+                    <option value="64">64</option>
+                    <option value="128" selected>128</option>
+                    <option value="256">256</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row-3">
+                <label>
+                  <span>Slice Size (#B)</span>
+                  <input id="dev-fm-slice-b" type="number" step="0.25" min="0.25" max="100" value="1.0">
+                </label>
+                <label>
+                  <span>Concurrency M</span>
+                  <input id="dev-fm-m" type="number" min="1" max="64" value="4">
+                </label>
+                <label>
+                  <span>Core Trunk (#B)</span>
+                  <input id="dev-fm-trunk-b" type="number" step="0.05" min="0.1" max="20" value="0.5">
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Fourth Mode Quorum</span>
+                  <select id="dev-fm-quorum">
+                    <option value="red_blue_verifier_judge" selected>red_blue_verifier_judge</option>
+                    <option value="parallel_sweep">parallel_sweep</option>
+                    <option value="consensus_quorum">consensus_quorum</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Sweep Policy</span>
+                  <select id="dev-fm-sweep">
+                    <option value="incremental_turns" selected>incremental_turns</option>
+                    <option value="exhaustive_sweep">exhaustive_sweep</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-dev-pull-live" type="button">Pull Current Config from Daemons</button>
+            </div>
+          </div>
+        </div>
+
         <!-- SQLite Storage & Secret-Scrubbed Diagnostics -->
         <div class="grid-two">
           <div class="card">
@@ -1344,6 +1748,7 @@
                 <button class="btn btn-primary btn-xs" id="btn-state-prune" type="button">Prune Expired &amp; Checkpoint WAL</button>
               </div>
             </div>
+            <div id="sqlite-storage-svg-wrap" aria-label="SQLite Storage Table Breakdown Chart"></div>
             <pre class="output-box mono" id="settings-state-details-out">Connect nexus-proxy (:11435) to inspect SQLite page count, WAL journal mode, and artifact storage.</pre>
           </div>
 

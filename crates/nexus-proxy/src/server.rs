@@ -56,6 +56,14 @@ pub struct AppState {
     pub http_client: reqwest::Client,
     pub mcp_gateway: Option<McpGatewayConfig>,
     pub vision_cache: VisionSessionCache,
+    pub runtime_tuning: Arc<RwLock<crate::ProxyRuntimeTuning>>,
+}
+
+impl AppState {
+    /// Returns the active snapshot of live-mutable Track 1 middleware parameters.
+    pub async fn current_tuning(&self) -> crate::ProxyRuntimeTuning {
+        self.runtime_tuning.read().await.clone()
+    }
 }
 
 /// The qualified ID profile matches the standalone Gateway's static allow-list.
@@ -185,6 +193,10 @@ impl AppState {
             .build()?;
         let mcp_gateway = load_mcp_gateway_config()?;
 
+        let runtime_tuning = Arc::new(RwLock::new(crate::ProxyRuntimeTuning::from_proxy_config(
+            &config,
+        )));
+
         Ok(Self {
             config,
             store,
@@ -195,6 +207,7 @@ impl AppState {
             http_client,
             mcp_gateway,
             vision_cache: Arc::new(RwLock::new(HashMap::new())),
+            runtime_tuning,
         })
     }
 
@@ -345,6 +358,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/failures/clear", post(failures_clear_handler))
         .route("/nexus/graph", get(state_graph_handler))
         .route("/nexus/packer/preview", post(packer_preview_handler))
+        .route("/nexus/config", get(config_get_handler).post(config_post_handler))
         // Airlock, tool catalog/routing/execution & declarative workflows
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
         .route("/nexus/airlock/query", post(airlock_query_handler))
@@ -480,6 +494,7 @@ mod router_inspector_tests {
             http_client: reqwest::Client::new(),
             mcp_gateway: None,
             vision_cache: Arc::new(RwLock::new(HashMap::new())),
+            runtime_tuning: Default::default(),
         };
 
         let app = build_router(state);
@@ -638,6 +653,50 @@ mod router_inspector_tests {
             .await
             .unwrap();
         assert_eq!(ps_json["models"], json!([]));
+
+        // 6. GET & POST /nexus/config live middleware tuning
+        let cfg_get: serde_json::Value = client
+            .get(format!("{base}/nexus/config"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(cfg_get["ok"], true);
+        assert!(cfg_get["tuning"]["token_budget"].as_u64().unwrap() >= 64);
+
+        let bad_cfg = client
+            .post(format!("{base}/nexus/config"))
+            .json(&json!({ "token_budget": 10 }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad_cfg.status(), StatusCode::BAD_REQUEST);
+
+        let cfg_post: serde_json::Value = client
+            .post(format!("{base}/nexus/config"))
+            .json(&json!({
+                "token_budget": 1024,
+                "airlock_threshold": 320,
+                "top_k_tools": 8,
+                "active_model_mode": "mamba_hybrid",
+                "quality_tier": "high",
+                "semantic_cache_enabled": true,
+                "vision_dedup_enabled": false
+            }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(cfg_post["tuning"]["token_budget"], 1024);
+        assert_eq!(cfg_post["tuning"]["airlock_threshold"], 320);
+        assert_eq!(cfg_post["tuning"]["top_k_tools"], 8);
+        assert_eq!(cfg_post["tuning"]["active_model_mode"], "mamba_hybrid");
+        assert_eq!(cfg_post["tuning"]["quality_tier"], "high");
+        assert_eq!(cfg_post["tuning"]["vision_dedup_enabled"], false);
 
         server_task.abort();
     }

@@ -272,6 +272,8 @@ async fn normalize_messages_with_vision_airlock(
     raw_messages: &[Value],
     read_only: bool,
 ) -> Result<(Vec<NormalizedMessage>, usize, Vec<PendingVisionCommit>), ProxyError> {
+    let tuning = state.current_tuning().await;
+    let dynamic_airlock = nexus_airlock::Airlock::with_threshold(tuning.airlock_threshold);
     let mut request_seen: HashSet<String> = HashSet::new();
     let mut pending_seen: HashSet<String> = HashSet::new();
     let mut pending_commits: Vec<PendingVisionCommit> = Vec::new();
@@ -307,7 +309,7 @@ async fn normalize_messages_with_vision_airlock(
         if !read_only
             && role == "tool"
             && raw_images.is_empty()
-            && msg_tokens > state.airlock.threshold()
+            && msg_tokens > tuning.airlock_threshold
         {
             let tool_label = name.as_deref().unwrap_or("chat.tool_message");
             let args_json = serde_json::json!({
@@ -315,9 +317,8 @@ async fn normalize_messages_with_vision_airlock(
                 "tool_call_id": tool_call_id.as_deref().unwrap_or(""),
             })
             .to_string();
-            if let Ok(nexus_airlock::AirlockOutcome::Intercepted { concept_map, .. }) = state
-                .airlock
-                .intercept(tool_label, &args_json, text.as_bytes(), Some(3_600_000), &state.store)
+            if let Ok(nexus_airlock::AirlockOutcome::Intercepted { concept_map, .. }) =
+                dynamic_airlock.intercept(tool_label, &args_json, text.as_bytes(), Some(3_600_000), &state.store)
             {
                 text = concept_map;
             }
@@ -329,13 +330,14 @@ async fn normalize_messages_with_vision_airlock(
             msg_tokens = msg_tokens.saturating_add(byte_len.div_ceil(4).max(1));
             let digest = sha256_hex(payload.as_bytes());
 
-            let seen_in_session = vision_contains_digest(state, session_id, &digest).await;
-            let seen_in_req = !request_seen.insert(digest.clone());
+            let seen_in_session = tuning.vision_dedup_enabled
+                && vision_contains_digest(state, session_id, &digest).await;
+            let seen_in_req = tuning.vision_dedup_enabled && !request_seen.insert(digest.clone());
             let is_deduped = seen_in_session || seen_in_req;
 
             let artifact_id = if !is_deduped && !read_only {
                 let args_json = format!(r#"{{"sha256":"{digest}"}}"#);
-                if estimate_tokens(&payload) > state.airlock.threshold() {
+                if estimate_tokens(&payload) > tuning.airlock_threshold {
                     let args_hash = compute_args_hash(&args_json);
                     Some(compute_artifact_id("vision.image", &args_hash, payload.as_bytes()))
                 } else {
@@ -659,14 +661,17 @@ pub async fn api_chat_handler(
         .map(|m| m.packer_content.as_str())
         .unwrap_or("");
 
-    let wm_token_budget = state.config.token_budget.min(650);
-    let wm_word_budget = (wm_token_budget * 3 / 4).min(450);
+    let tuning = state.current_tuning().await;
+    let wm_token_budget = tuning.token_budget.clamp(64, 4096);
+    let wm_word_budget = (wm_token_budget * 3 / 4)
+        .min(tuning.working_memory_max_words)
+        .max(48);
 
     let mut packer = ContextPacker::new(PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
         episodic_recall_budget_tokens: 256,
-        top_k_tools: state.config.top_k_tools,
+        top_k_tools: tuning.top_k_tools,
         ..Default::default()
     });
 
@@ -862,14 +867,17 @@ pub async fn openai_chat_completions_handler(
         .map(|m| m.packer_content.as_str())
         .unwrap_or("");
 
-    let wm_token_budget = state.config.token_budget.min(650);
-    let wm_word_budget = (wm_token_budget * 3 / 4).min(450);
+    let tuning = state.current_tuning().await;
+    let wm_token_budget = tuning.token_budget.clamp(64, 4096);
+    let wm_word_budget = (wm_token_budget * 3 / 4)
+        .min(tuning.working_memory_max_words)
+        .max(48);
 
     let mut packer = ContextPacker::new(PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
         episodic_recall_budget_tokens: 256,
-        top_k_tools: state.config.top_k_tools,
+        top_k_tools: tuning.top_k_tools,
         ..Default::default()
     });
 
@@ -1086,14 +1094,17 @@ pub async fn api_generate_handler(
         .unwrap_or("default-session");
 
     let original_tokens = estimate_tokens(prompt);
-    let wm_token_budget = state.config.token_budget.min(650);
-    let wm_word_budget = (wm_token_budget * 3 / 4).min(450);
+    let tuning = state.current_tuning().await;
+    let wm_token_budget = tuning.token_budget.clamp(64, 4096);
+    let wm_word_budget = (wm_token_budget * 3 / 4)
+        .min(tuning.working_memory_max_words)
+        .max(48);
 
     let mut packer = ContextPacker::new(PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
         episodic_recall_budget_tokens: 256,
-        top_k_tools: state.config.top_k_tools,
+        top_k_tools: tuning.top_k_tools,
         ..Default::default()
     });
     packer.push_message("turn_0", "user", prompt, None);
@@ -1239,18 +1250,21 @@ pub async fn packer_preview_handler(
                 .unwrap_or_default()
         });
 
+    let tuning = state.current_tuning().await;
     let requested_budget = obj
         .get("token_budget")
         .and_then(Value::as_u64)
         .map(|n| n as usize)
-        .unwrap_or(state.config.token_budget);
-    let wm_token_budget = requested_budget.clamp(64, 650);
-    let wm_word_budget = (wm_token_budget * 3 / 4).clamp(48, 450);
+        .unwrap_or(tuning.token_budget);
+    let wm_token_budget = requested_budget.clamp(64, 4096);
+    let wm_word_budget = (wm_token_budget * 3 / 4)
+        .min(tuning.working_memory_max_words)
+        .max(48);
     let top_k_tools = obj
         .get("top_k_tools")
         .and_then(Value::as_u64)
-        .map(|n| (n as usize).clamp(1, 25))
-        .unwrap_or(state.config.top_k_tools);
+        .map(|n| (n as usize).clamp(1, 50))
+        .unwrap_or(tuning.top_k_tools);
 
     let mut packer = ContextPacker::new(PackerConfig {
         working_memory_word_budget: wm_word_budget,
@@ -1320,6 +1334,7 @@ mod tests {
             http_client: reqwest::Client::new(),
             mcp_gateway: None,
             vision_cache: Default::default(),
+            runtime_tuning: Default::default(),
         }
     }
 

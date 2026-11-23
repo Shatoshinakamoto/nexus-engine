@@ -53,6 +53,10 @@ const state = {
   sweepRunNonce: 0,
   settings: null,
   hardware: null,
+  telemetryHistory: [],
+  activeModelMode: 'native_nexus',
+  activeQualityTier: 'medium',
+  lastRecommendedProfile: null,
   lastDiagnostics: null,
   healthPollTimer: null,
   healthPollIntervalMs: 15000,
@@ -573,6 +577,109 @@ function updateTelemetry({ prefixHash, originalTokens, packedTokens, tokensSaved
   if (executionMode !== undefined) {
     const modeEl = document.getElementById('tel-exec-mode');
     if (modeEl) modeEl.textContent = executionMode || '--';
+  }
+  if (Number.isFinite(Number(originalTokens)) && Number.isFinite(Number(packedTokens))) {
+    const orig = Number(originalTokens);
+    const packed = Number(packedTokens);
+    const saved = Math.max(0, orig - packed);
+    state.telemetryHistory.push({
+      originalTokens: orig,
+      packedTokens: packed,
+      savedTokens: saved,
+      pct: orig > 0 ? Math.round((saved / orig) * 100) : 0,
+    });
+    if (state.telemetryHistory.length > 20) {
+      state.telemetryHistory.shift();
+    }
+    renderTelemetrySparkline();
+  }
+}
+
+function renderTelemetrySparkline() {
+  const wrap = document.getElementById('tel-sparkline-svg-wrap');
+  const sumEl = document.getElementById('tel-spark-summary');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const pts = state.telemetryHistory || [];
+  if (pts.length === 0) {
+    wrap.appendChild(el('span', 'muted small mono', 'No turns plotted yet — waiting for Turn 1.'));
+    if (sumEl) sumEl.textContent = '0 turns plotted';
+    return;
+  }
+  const latest = pts[pts.length - 1];
+  if (sumEl) {
+    sumEl.textContent = `${pts.length} turn(s) · Latest: ${latest.originalTokens} → ${latest.packedTokens} tok (${latest.pct}% saved)`;
+  }
+  const w = 360;
+  const h = 44;
+  const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, width: '100%', height: String(h) });
+  const maxOrig = Math.max(10, ...pts.map((p) => p.originalTokens));
+  const barSlot = Math.max(12, Math.floor((w - 8) / pts.length));
+  pts.forEach((pt, idx) => {
+    const x = 4 + idx * barSlot;
+    const origH = Math.max(4, Math.round((pt.originalTokens / maxOrig) * (h - 10)));
+    const packH = Math.max(3, Math.round((pt.packedTokens / maxOrig) * (h - 10)));
+    svg.appendChild(svgEl('rect', { x, y: h - 4 - origH, width: Math.max(4, barSlot - 6), height: origH, rx: 2, fill: 'rgba(148,163,184,0.28)' }));
+    svg.appendChild(svgEl('rect', { x, y: h - 4 - packH, width: Math.max(4, barSlot - 6), height: packH, rx: 2, fill: 'var(--accent-emerald)' }));
+  });
+  wrap.appendChild(svg);
+}
+
+function renderChatEnvBars() {
+  const wrap = document.getElementById('chat-env-bars-wrap');
+  const badge = document.getElementById('chat-env-badge');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const hw = state.hardware;
+  const s = state.settings;
+  const st = hw?.storage;
+  const gpu = hw?.gpu;
+  if (!hw) {
+    wrap.appendChild(el('span', 'muted small mono', 'Probing RAM, Storage, GPU & CPU…'));
+    return;
+  }
+  if (badge) {
+    badge.textContent = `${(st?.storageType || 'disk').toUpperCase()} · ${s?.computeBackend || 'auto'} · ${s?.kvCacheDtype || 'q8_0'}`;
+  }
+  const ramPct = Math.min(100, Math.max(5, Math.round(hw.memoryUsagePct || 0)));
+  const diskPct = st && st.totalGb > 0 ? Math.min(100, Math.max(5, Math.round(((st.totalGb - st.availableGb) / st.totalGb) * 100))) : 25;
+  const svg = svgEl('svg', { viewBox: '0 0 320 44', width: '100%', height: '44' });
+  svg.appendChild(svgEl('text', { x: 2, y: 12, fill: 'var(--chart-label)', 'font-size': 10, 'font-family': 'monospace' }, `RAM ${hw.freeMemoryGb}G/${hw.totalMemoryGb}G`));
+  svg.appendChild(svgEl('rect', { x: 112, y: 4, width: 204, height: 8, rx: 4, fill: 'var(--chart-track)' }));
+  svg.appendChild(svgEl('rect', { x: 112, y: 4, width: Math.round((ramPct / 100) * 204), height: 8, rx: 4, fill: 'var(--accent-cyan)' }));
+  svg.appendChild(svgEl('text', { x: 2, y: 31, fill: 'var(--chart-label)', 'font-size': 10, 'font-family': 'monospace' }, `DSK ${(st?.storageType || '?').toUpperCase()} ${st?.availableGb ?? 0}G`));
+  svg.appendChild(svgEl('rect', { x: 112, y: 23, width: 204, height: 8, rx: 4, fill: 'var(--chart-track)' }));
+  svg.appendChild(svgEl('rect', { x: 112, y: 23, width: Math.round((diskPct / 100) * 204), height: 8, rx: 4, fill: gpu?.wgpuAvailable ? '#a78bfa' : '#34d399' }));
+  wrap.appendChild(svg);
+}
+
+function renderXrayBudgetBar(sections, origTokens, packedTokens) {
+  const wrap = document.getElementById('xray-budget-viz');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const parts = [
+    { name: '1.Sys', val: String(sections.system_instructions || '').length, color: '#38bdf8' },
+    { name: '2.Goal', val: String(sections.goal_and_constraints || '').length, color: '#60a5fa' },
+    { name: '3.Graph', val: String(sections.stable_task_graph_slice || '').length, color: '#a78bfa' },
+    { name: '4.EpMem', val: String(sections.episodic_concepts || '').length, color: '#34d399' },
+    { name: '5.Tools', val: String(sections.available_tool_engrams || '').length, color: '#fbbf24' },
+    { name: '6.WorkMem', val: String(sections.dynamic_working_memory || '').length, color: '#fb7185' },
+  ];
+  const totalChars = Math.max(1, parts.reduce((acc, p) => acc + Math.max(1, p.val), 0));
+  const w = 640;
+  const svg = svgEl('svg', { viewBox: `0 0 ${w} 34`, width: '100%', height: '34' });
+  let cursorX = 0;
+  parts.forEach((p, idx) => {
+    const shareW = idx === parts.length - 1 ? w - cursorX : Math.max(28, Math.round((Math.max(1, p.val) / totalChars) * w));
+    svg.appendChild(svgEl('rect', { x: cursorX, y: 2, width: Math.max(2, shareW - 2), height: 14, rx: 3, fill: p.color }));
+    if (shareW >= 48) {
+      svg.appendChild(svgEl('text', { x: cursorX + 4, y: 30, fill: 'var(--text-muted)', 'font-size': 10, 'font-family': 'monospace' }, `${p.name}:${Math.ceil(p.val / 4)}t`));
+    }
+    cursorX += shareW;
+  });
+  wrap.appendChild(svg);
+  if (origTokens !== undefined && packedTokens !== undefined) {
+    wrap.appendChild(el('div', 'muted small mono', `Packed ${packedTokens} tokens (saved ${Math.max(0, origTokens - packedTokens)} from ${origTokens} original tokens)`));
   }
 }
 
@@ -1760,15 +1867,35 @@ function renderTaskGraphSvg(container, nodes, edges) {
 
 async function refreshHardware() {
   try {
+    const sizeB = numOr(document.getElementById('hw-matrix-model-b')?.value, 8);
     const resp = await fetch('/api/desktop/hardware');
     if (!resp.ok) return;
     const hw = await resp.json();
     state.hardware = hw;
     document.getElementById('hw-cpu').textContent = hw.cpuModel;
-    document.getElementById('hw-cpu-meta').textContent = `${hw.cpuCores} logical cores · ${hw.platform}/${hw.arch}`;
+    const simdLabel = hw.cpuCapabilities?.simdSupport || 'auto';
+    document.getElementById('hw-cpu-meta').textContent = `${hw.cpuCores} logical cores · ${hw.platform}/${hw.arch} · SIMD: ${simdLabel}`;
     document.getElementById('hw-ram').textContent = `${hw.freeMemoryGb} GiB free / ${hw.totalMemoryGb} GiB total`;
     document.getElementById('hw-ram-bar').style.width = `${Math.min(100, Math.max(0, hw.memoryUsagePct))}%`;
     document.getElementById('hw-ram-meta').textContent = `${hw.memoryUsagePct}% allocated`;
+
+    const st = hw.storage;
+    const storageEl = document.getElementById('hw-storage');
+    if (storageEl && st) {
+      const usedPct = st.totalGb > 0 ? Math.min(100, Math.max(2, Math.round(((st.totalGb - st.availableGb) / st.totalGb) * 100))) : 0;
+      storageEl.textContent = `${String(st.storageType || 'unknown').toUpperCase()} · ${st.availableGb} GiB free`;
+      const sBar = document.getElementById('hw-storage-bar');
+      if (sBar) sBar.style.width = `${usedPct}%`;
+      const sMeta = document.getElementById('hw-storage-meta');
+      if (sMeta) sMeta.textContent = `${st.totalGb} GiB total (${st.mountPoint || '/'}) · ~${st.estimatedReadMbS || 400} MB/s est.`;
+    }
+
+    const gpuEl = document.getElementById('hw-gpu');
+    if (gpuEl && hw.gpu) {
+      gpuEl.textContent = hw.gpu.adapterHint || 'None detected';
+      const gMeta = document.getElementById('hw-gpu-meta');
+      if (gMeta) gMeta.textContent = `${hw.gpu.backendHint} · ${hw.gpu.note}`;
+    }
 
     const tier = hw.tierRecommendation;
     document.getElementById('hw-tier').textContent = tier.profile;
@@ -1776,9 +1903,58 @@ async function refreshHardware() {
     computeHardwarePreflight();
     document.getElementById('hw-budget').textContent = `${tier.maxPinnedRamMb} MiB max pinned`;
     document.getElementById('hw-envelope').textContent = tier.suggestedMaxModelBillions;
+    renderChatEnvBars();
+    renderHardwareAutoMatrix(hw, sizeB);
+    syncUniversalAutoRunUI(state.activeModelMode, state.activeQualityTier, state.lastRecommendedProfile);
   } catch {
     // Keep existing hardware display
   }
+}
+
+function renderHardwareAutoMatrix(hw, customModelB) {
+  const tbody = document.getElementById('hw-auto-matrix-tbody');
+  if (!tbody || !hw) return;
+  clearChildren(tbody);
+  const rows = Array.isArray(hw.autoMatrix) ? hw.autoMatrix : [];
+  if (rows.length === 0) {
+    const tr = document.createElement('tr');
+    const td = el('td', 'muted small', 'Auto-matrix waiting for hardware probe…');
+    td.colSpan = 8;
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+  const activeMode = state.settings?.activeModelMode || state.activeModelMode || 'native_nexus';
+  const activeTier = state.settings?.activeQualityTier || state.activeQualityTier || 'medium';
+  rows.forEach((p) => {
+    const tr = document.createElement('tr');
+    if (p.modelMode === activeMode && p.qualityTier === activeTier) {
+      tr.classList.add('matrix-row-active');
+    }
+    tr.appendChild(el('td', 'small', p.modeLabel || p.modelMode));
+    const tdTier = document.createElement('td');
+    tdTier.appendChild(el('span', 'badge badge-cyan mono', String(p.qualityTier || '').toUpperCase()));
+    tr.appendChild(tdTier);
+    tr.appendChild(el('td', 'mono small', `${p.computeBackend} · ${p.quantPolicy} · ${p.kvCacheDtype}`));
+    tr.appendChild(el('td', 'mono small', `${p.numThreads}T · ${p.contextTokens} ctx · b${p.batchSize}`));
+    tr.appendChild(el('td', 'mono small', `${p.ramBudgetMb} MiB / ~${p.estimatedPeakRamMb} MiB`));
+    tr.appendChild(el('td', 'mono small', `K=${p.lookaheadHorizonK} · ${p.fourthModeConcurrencyM}×${p.fourthModeSliceB}B`));
+    const tdFit = document.createElement('td');
+    tdFit.appendChild(el('span', p.fitsHostRam ? 'badge badge-emerald' : 'badge badge-amber', p.fitsHostRam ? 'PASS' : 'PAGED'));
+    tr.appendChild(tdFit);
+    const tdAct = document.createElement('td');
+    const applyBtn = el('button', 'btn btn-ghost btn-xs', 'Apply');
+    applyBtn.type = 'button';
+    applyBtn.addEventListener('click', () => {
+      void applyAutoConfigureModeAndTier(p.modelMode, p.qualityTier, {
+        apply: true,
+        modelSizeB: customModelB,
+      });
+    });
+    tdAct.appendChild(applyBtn);
+    tr.appendChild(tdAct);
+    tbody.appendChild(tr);
+  });
 }
 
 function renderBarChart(title, rows, unit) {
@@ -2247,6 +2423,12 @@ function bootstrap() {
   computeDistributedSchedulePreview();
   state.safeguards = cloneDefaultSafeguardsState();
   renderSafeguardsList();
+  renderFourthModeTrunkGauge(
+    Number(document.getElementById('fm-core-b')?.value) || 0.5,
+    Number(document.getElementById('fm-slice-b')?.value) || 1.0,
+    Number(document.getElementById('fm-concurrency-m')?.value) || 4,
+    localSharedTrunkRamMb(0.5, 1.0, 4)
+  );
   void Promise.all([
     refreshHealth(),
     refreshModels(),
@@ -2387,8 +2569,32 @@ async function computeFourthModePlanAndSize() {
 
   document.getElementById('fm-source-badge').textContent = sourceMode;
   document.getElementById('fm-slicer-out').textContent = JSON.stringify(runtimePayload, null, 2);
+  renderFourthModeTrunkGauge(coreB, sliceB, m, activeRamMb);
   renderFourthModeHeatmap();
   computeDistributedSchedulePreview();
+}
+
+function renderFourthModeTrunkGauge(coreB, sliceB, m, activeRamMb) {
+  const wrap = document.getElementById('fm-trunk-savings-viz');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const naiveSliceRamMb = ((sliceB * 1_000_000_000 * 2.25) / (8 * 1024 * 1024)) * m + m * 16.0;
+  const savedPct = naiveSliceRamMb > 0 ? Math.max(0, Math.round(((naiveSliceRamMb - activeRamMb) / naiveSliceRamMb) * 100)) : 0;
+  const maxBar = Math.max(activeRamMb, naiveSliceRamMb, 1);
+  const sharedW = Math.max(24, Math.round((activeRamMb / maxBar) * 320));
+  const naiveW = Math.max(24, Math.round((naiveSliceRamMb / maxBar) * 320));
+
+  const svg = svgEl('svg', { viewBox: '0 0 640 36', width: '100%', height: '36' });
+  svg.appendChild(svgEl('text', { x: 2, y: 13, fill: 'var(--chart-label)', 'font-size': 10.5, 'font-family': 'monospace' }, `Shared Trunk (${m}x${sliceB}B)`));
+  svg.appendChild(svgEl('rect', { x: 185, y: 4, width: 320, height: 10, rx: 4, fill: 'var(--chart-track)' }));
+  svg.appendChild(svgEl('rect', { x: 185, y: 4, width: sharedW, height: 10, rx: 4, fill: 'var(--accent-emerald)' }));
+  svg.appendChild(svgEl('text', { x: 515, y: 13, fill: 'var(--chart-value)', 'font-size': 10.5, 'font-family': 'monospace' }, `${activeRamMb.toFixed(1)} MiB (-${savedPct}%)`));
+
+  svg.appendChild(svgEl('text', { x: 2, y: 31, fill: 'var(--chart-label)', 'font-size': 10.5, 'font-family': 'monospace' }, `Naive Stacked (${m}x unshared)`));
+  svg.appendChild(svgEl('rect', { x: 185, y: 22, width: 320, height: 10, rx: 4, fill: 'var(--chart-track)' }));
+  svg.appendChild(svgEl('rect', { x: 185, y: 22, width: naiveW, height: 10, rx: 4, fill: '#fb7185' }));
+  svg.appendChild(svgEl('text', { x: 515, y: 31, fill: 'var(--chart-value)', 'font-size': 10.5, 'font-family': 'monospace' }, `${naiveSliceRamMb.toFixed(1)} MiB`));
+  wrap.appendChild(svg);
 }
 
 function renderFourthModeHeatmap() {
@@ -3949,6 +4155,9 @@ async function copySelectedCurlCommand() {
 function showToast(message, kind = 'ok') {
   const region = document.getElementById('toast-region');
   if (!region) return;
+  while (region.children.length >= 2 && region.firstElementChild) {
+    region.firstElementChild.remove();
+  }
   const item = el('div', `toast-item toast-${kind}`, message);
   region.appendChild(item);
   setTimeout(() => {
@@ -3956,10 +4165,31 @@ function showToast(message, kind = 'ok') {
   }, 3600);
 }
 
-function applyStudioThemeAndDensity(theme, compactMode) {
-  const safeTheme = theme === 'contrast' || theme === 'light' ? theme : 'dark';
+function applyStudioThemeAndDensity(theme, compactMode, accentColor, uiScale) {
+  const allowedThemes = new Set(['dark', 'midnight', 'emerald', 'nord', 'contrast', 'light']);
+  const allowedAccents = new Set(['cyan', 'violet', 'emerald', 'amber', 'rose']);
+  const allowedScales = new Set([90, 100, 110]);
+  const safeTheme = allowedThemes.has(theme) ? theme : 'dark';
+  const safeAccent = allowedAccents.has(accentColor) ? accentColor : (state.settings?.accentColor || 'cyan');
+  const numScale = Number(uiScale ?? state.settings?.uiScale ?? 100);
+  const safeScale = allowedScales.has(numScale) ? numScale : 100;
+
   document.documentElement.setAttribute('data-theme', safeTheme);
+  document.documentElement.setAttribute('data-accent', safeAccent);
+  document.documentElement.setAttribute('data-scale', String(safeScale));
   document.body.classList.toggle('compact-mode', Boolean(compactMode));
+
+  const sidebarSel = document.getElementById('sidebar-theme-select');
+  if (sidebarSel) sidebarSel.value = safeTheme;
+  const settingsThemeSel = document.getElementById('settings-theme');
+  if (settingsThemeSel) settingsThemeSel.value = safeTheme;
+  const settingsAccentSel = document.getElementById('settings-accent');
+  if (settingsAccentSel) settingsAccentSel.value = safeAccent;
+  const settingsScaleSel = document.getElementById('settings-ui-scale');
+  if (settingsScaleSel) settingsScaleSel.value = String(safeScale);
+  for (const btn of document.querySelectorAll('[data-accent-pick]')) {
+    btn.classList.toggle('active', btn.dataset.accentPick === safeAccent);
+  }
 }
 
 function updateOnboardingChecklist() {
@@ -4018,18 +4248,28 @@ async function refreshChatXrayPreview() {
       document.getElementById('xray-sec-5').textContent = s.available_tool_engrams || '--';
       document.getElementById('xray-sec-6').textContent = s.dynamic_working_memory || '--';
       metaEl.textContent = `prefix_hash: ${String(data.prefix_hash || '').slice(0, 14)} · ${data.original_tokens} → ${data.packed_tokens} tok (saved ${data.tokens_saved})`;
+      renderXrayBudgetBar(s, data.original_tokens, data.packed_tokens);
       return;
     }
   } catch {
     // Offline fallback preview
   }
 
-  document.getElementById('xray-sec-1').textContent = '[SYSTEM_INSTRUCTIONS]\nNEXUS-CT deterministic instruction anchor (cached once).';
-  document.getElementById('xray-sec-2').textContent = '[GOAL_AND_CONSTRAINTS]\nConnect nexus-proxy (:11435) for live SQLite task graph slices.';
-  document.getElementById('xray-sec-3').textContent = '[STABLE_TASK_GRAPH_SLICE]\n(offline local preview)';
-  document.getElementById('xray-sec-4').textContent = '[EPISODIC_CONCEPTS]\n(0 episodic memories fetched)';
-  document.getElementById('xray-sec-5').textContent = '[AVAILABLE_TOOL_ENGRAMS]\n4 built-in virtual tools + top-K hybrid ToolCards';
-  document.getElementById('xray-sec-6').textContent = `[DYNAMIC_WORKING_MEMORY]\n${previewMessages.map((m) => `${m.role}: ${m.content}`).join('\n')}`;
+  const fallbackSections = {
+    system_instructions: '[SYSTEM_INSTRUCTIONS]\nNEXUS-CT deterministic instruction anchor (cached once).',
+    goal_and_constraints: '[GOAL_AND_CONSTRAINTS]\nConnect nexus-proxy (:11435) for live SQLite task graph slices.',
+    stable_task_graph_slice: '[STABLE_TASK_GRAPH_SLICE]\n(offline local preview)',
+    episodic_concepts: '[EPISODIC_CONCEPTS]\n(0 episodic memories fetched)',
+    available_tool_engrams: '[AVAILABLE_TOOL_ENGRAMS]\n4 built-in virtual tools + top-K hybrid ToolCards',
+    dynamic_working_memory: `[DYNAMIC_WORKING_MEMORY]\n${previewMessages.map((m) => `${m.role}: ${m.content}`).join('\n')}`,
+  };
+  document.getElementById('xray-sec-1').textContent = fallbackSections.system_instructions;
+  document.getElementById('xray-sec-2').textContent = fallbackSections.goal_and_constraints;
+  document.getElementById('xray-sec-3').textContent = fallbackSections.stable_task_graph_slice;
+  document.getElementById('xray-sec-4').textContent = fallbackSections.episodic_concepts;
+  document.getElementById('xray-sec-5').textContent = fallbackSections.available_tool_engrams;
+  document.getElementById('xray-sec-6').textContent = fallbackSections.dynamic_working_memory;
+  renderXrayBudgetBar(fallbackSections);
   metaEl.textContent = 'Offline Local Preview (start nexus-proxy :11435 for live SHA-256 X-Ray)';
 }
 
@@ -4052,10 +4292,273 @@ function syncSidebarPortLabels(urls) {
   if (oEl && urls.ollamaUrl) oEl.textContent = extractPortBadge(urls.ollamaUrl, ':11434');
 }
 
+const MODE_DISPLAY_NAMES = {
+  standard_proxy: 'Mode 1: Standard Proxy',
+  native_nexus: 'Mode 2: Native .nexus',
+  mamba_hybrid: 'Mode 3: Mamba / SSM',
+  fourth_mode: 'Mode 4: Fourth Mode (.nxm)',
+};
+
+function syncUniversalAutoRunUI(mode, tier, recommended) {
+  const safeMode = mode || state.activeModelMode || 'native_nexus';
+  const safeTier = tier || state.activeQualityTier || 'medium';
+  state.activeModelMode = safeMode;
+  state.activeQualityTier = safeTier;
+
+  for (const btn of document.querySelectorAll('[data-auto-mode]')) {
+    btn.classList.toggle('active', btn.dataset.autoMode === safeMode);
+  }
+  for (const btn of document.querySelectorAll('[data-auto-tier]')) {
+    btn.classList.toggle('active', btn.dataset.autoTier === safeTier);
+  }
+
+  const modeTitle = MODE_DISPLAY_NAMES[safeMode] || safeMode;
+  const tierTitle = String(safeTier).toUpperCase();
+  const s = state.settings;
+  const specText = recommended
+    ? `${modeTitle} · ${tierTitle} (${recommended.computeBackend} · ${recommended.quantPolicy} · ctx=${recommended.contextTokens} · ${recommended.numThreads}T)`
+    : `${modeTitle} · ${tierTitle} (${s?.computeBackend || 'auto'} · ctx=${s?.contextTokens || 4096} · ${s?.numThreads || 4}T)`;
+
+  const specPill = document.getElementById('chat-auto-spec-pill');
+  if (specPill) specPill.textContent = specText;
+  const modelsPill = document.getElementById('models-auto-spec-pill');
+  if (modelsPill) modelsPill.textContent = `Quant: ${s?.defaultQuantPolicy || 'ternary-hybrid'} · Group ${s?.defaultGroupSize || 128} (${tierTitle})`;
+  const fmPill = document.getElementById('fm-auto-spec-pill');
+  if (fmPill) fmPill.textContent = `Fourth Mode Auto: ${s?.fourthModeConcurrencyM || 4}×${s?.fourthModeSliceB || 1.0}B · Trunk ${s?.fourthModeCoreTrunkB || 0.5}B · ${s?.fourthModeSweepPolicy || 'incremental_turns'}`;
+  const setBadge = document.getElementById('set-auto-tier-badge');
+  if (setBadge) setBadge.textContent = `${safeMode} · ${safeTier}`;
+
+  const hw = state.hardware;
+  const hwPill = document.getElementById('chat-auto-hw-pill');
+  if (hwPill && hw) {
+    hwPill.textContent = `${hw.freeMemoryGb}G/${hw.totalMemoryGb}G RAM · ${(hw.storage?.storageType || 'disk').toUpperCase()} (${hw.storage?.availableGb ?? 0}G free) · ${hw.cpuCores}c ${hw.cpuCapabilities?.simdSupport || ''} · GPU: ${hw.gpu?.wgpuAvailable ? 'WGPU Ready' : 'CPU Mmap'}`;
+  }
+  renderChatEnvBars();
+  if (hw) renderHardwareAutoMatrix(hw, numOr(document.getElementById('hw-matrix-model-b')?.value, 8));
+}
+
+function populateDevControlPlane(settings) {
+  if (!settings) return;
+  const setVal = (id, v) => {
+    const node = document.getElementById(id);
+    if (node && v !== undefined && v !== null) node.value = String(v);
+  };
+  const setChk = (id, v) => {
+    const node = document.getElementById(id);
+    if (node) node.checked = Boolean(v);
+  };
+  setVal('dev-wm-words', settings.workingMemoryMaxWords ?? 450);
+  setVal('dev-cache-ttl', settings.readonlyCacheTtlMs ?? 300000);
+  setVal('dev-semantic-thresh', settings.semanticCacheThreshold ?? 0.9);
+  setChk('dev-semantic-cache', settings.semanticCacheEnabled ?? true);
+  setChk('dev-failure-guard', settings.failureLoopGuard ?? true);
+  setChk('dev-strict-schema', settings.strictSchemaValidation ?? true);
+  setChk('dev-require-prov', settings.requireFactProvenance ?? true);
+  setChk('dev-vision-dedup', settings.visionDedupEnabled ?? true);
+
+  setVal('dev-compute-backend', settings.computeBackend || 'auto');
+  setVal('dev-kv-dtype', settings.kvCacheDtype || 'q8_0');
+  setVal('dev-num-threads', settings.numThreads ?? 4);
+  setVal('dev-context-tokens', settings.contextTokens ?? 4096);
+  setVal('dev-batch-size', settings.batchSize ?? 128);
+  setVal('dev-gpu-offload', settings.gpuOffloadPct ?? 50);
+  setVal('dev-lookahead-k', settings.lookaheadHorizonK ?? 4);
+  setVal('dev-default-max-tok', settings.defaultMaxTokens ?? 512);
+  setVal('dev-default-temp', settings.defaultTemp ?? 0.65);
+  setVal('dev-default-topk', settings.defaultTopK ?? 40);
+  setVal('dev-default-topp', settings.defaultTopP ?? 0.92);
+  setChk('dev-speculative', settings.speculativeDecoding ?? false);
+  setChk('dev-zero-skip', settings.zeroSkippingEnabled ?? true);
+
+  setVal('dev-quant-policy', settings.defaultQuantPolicy || 'ternary-hybrid');
+  setVal('dev-group-size', settings.defaultGroupSize ?? 128);
+  setVal('dev-fm-slice-b', settings.fourthModeSliceB ?? 1.0);
+  setVal('dev-fm-m', settings.fourthModeConcurrencyM ?? 4);
+  setVal('dev-fm-trunk-b', settings.fourthModeCoreTrunkB ?? 0.5);
+  setVal('dev-fm-quorum', settings.fourthModeQuorumMode || 'red_blue_verifier_judge');
+  setVal('dev-fm-sweep', settings.fourthModeSweepPolicy || 'incremental_turns');
+  setVal('set-model-size-b', settings.modelSizeBHint ?? 8);
+}
+
+function collectDevControlPlanePayload() {
+  return {
+    tokenBudget: numOr(document.getElementById('set-token-budget')?.value, 2048),
+    airlockThreshold: numOr(document.getElementById('set-airlock-threshold')?.value, 250),
+    topKTools: numOr(document.getElementById('set-topk-tools')?.value, 5),
+    workingMemoryMaxWords: numOr(document.getElementById('dev-wm-words')?.value, 450),
+    readonlyCacheTtlMs: numOr(document.getElementById('dev-cache-ttl')?.value, 300000),
+    semanticCacheThreshold: numOr(document.getElementById('dev-semantic-thresh')?.value, 0.9),
+    semanticCacheEnabled: Boolean(document.getElementById('dev-semantic-cache')?.checked),
+    failureLoopGuard: Boolean(document.getElementById('dev-failure-guard')?.checked),
+    strictSchemaValidation: Boolean(document.getElementById('dev-strict-schema')?.checked),
+    requireFactProvenance: Boolean(document.getElementById('dev-require-prov')?.checked),
+    visionDedupEnabled: Boolean(document.getElementById('dev-vision-dedup')?.checked),
+    computeBackend: document.getElementById('dev-compute-backend')?.value || 'auto',
+    kvCacheDtype: document.getElementById('dev-kv-dtype')?.value || 'q8_0',
+    numThreads: numOr(document.getElementById('dev-num-threads')?.value, 4),
+    contextTokens: numOr(document.getElementById('dev-context-tokens')?.value, 4096),
+    batchSize: numOr(document.getElementById('dev-batch-size')?.value, 128),
+    gpuOffloadPct: numOr(document.getElementById('dev-gpu-offload')?.value, 50),
+    lookaheadHorizonK: numOr(document.getElementById('dev-lookahead-k')?.value, 4),
+    defaultMaxTokens: numOr(document.getElementById('dev-default-max-tok')?.value, 512),
+    defaultTemp: numOr(document.getElementById('dev-default-temp')?.value, 0.65),
+    defaultTopK: numOr(document.getElementById('dev-default-topk')?.value, 40),
+    defaultTopP: numOr(document.getElementById('dev-default-topp')?.value, 0.92),
+    speculativeDecoding: Boolean(document.getElementById('dev-speculative')?.checked),
+    zeroSkippingEnabled: Boolean(document.getElementById('dev-zero-skip')?.checked),
+    modelSizeBHint: numOr(document.getElementById('set-model-size-b')?.value, 8),
+    defaultQuantPolicy: document.getElementById('dev-quant-policy')?.value || 'ternary-hybrid',
+    defaultGroupSize: numOr(document.getElementById('dev-group-size')?.value, 128),
+    fourthModeSliceB: numOr(document.getElementById('dev-fm-slice-b')?.value, 1.0),
+    fourthModeConcurrencyM: numOr(document.getElementById('dev-fm-m')?.value, 4),
+    fourthModeCoreTrunkB: numOr(document.getElementById('dev-fm-trunk-b')?.value, 0.5),
+    fourthModeQuorumMode: document.getElementById('dev-fm-quorum')?.value || 'red_blue_verifier_judge',
+    fourthModeSweepPolicy: document.getElementById('dev-fm-sweep')?.value || 'incremental_turns',
+  };
+}
+
+function updateBackendSyncBadges(sync) {
+  const pBadge = document.getElementById('dev-sync-proxy-badge');
+  const rBadge = document.getElementById('dev-sync-runtime-badge');
+  if (pBadge) {
+    pBadge.textContent = sync?.proxySynced ? 'proxy: live synced' : 'proxy: saved locally';
+    pBadge.className = sync?.proxySynced ? 'badge badge-emerald mono' : 'badge badge-cyan mono';
+  }
+  if (rBadge) {
+    rBadge.textContent = sync?.runtimeSynced ? 'runtime: live synced' : 'runtime: saved locally';
+    rBadge.className = sync?.runtimeSynced ? 'badge badge-emerald mono' : 'badge badge-violet mono';
+  }
+}
+
+let autoConfigureSeq = 0;
+
+async function applyAutoConfigureModeAndTier(mode, tier, opts = {}) {
+  const targetMode = mode || state.activeModelMode || 'native_nexus';
+  const targetTier = (tier && tier !== 'custom') ? tier : 'medium';
+  const sizeB = numOr(opts.modelSizeB ?? document.getElementById('set-model-size-b')?.value, 8);
+  const apply = opts.apply !== false;
+  const mySeq = ++autoConfigureSeq;
+  // Optimistically update mode/tier state immediately so rapid clicks stay consistent.
+  state.activeModelMode = targetMode;
+  state.activeQualityTier = targetTier;
+  syncUniversalAutoRunUI(targetMode, targetTier, state.lastRecommendedProfile);
+  try {
+    const resp = await fetch('/api/desktop/auto-configure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        modelMode: targetMode,
+        qualityTier: targetTier,
+        modelSizeB: sizeB,
+        apply,
+      }),
+    });
+    const data = await resp.json();
+    if (mySeq !== autoConfigureSeq) return;
+    if (!resp.ok || !data.ok) {
+      showToast(`Auto-configure error: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    state.hardware = data.hardware || state.hardware;
+    state.lastRecommendedProfile = data.recommended || null;
+    const ratBox = document.getElementById('auto-config-rationale');
+    if (ratBox && data.recommended?.rationale) {
+      ratBox.textContent = data.recommended.rationale.join('\n');
+    }
+    if (apply && data.settings) {
+      populateSettingsForm(data.settings);
+      // Sync live Chat, Converter & Fourth Mode UI fields immediately
+      const cTemp = document.getElementById('chat-temp');
+      if (cTemp) cTemp.value = String(data.settings.defaultTemp ?? 0.65);
+      const cMax = document.getElementById('chat-max-tokens');
+      if (cMax) cMax.value = String(data.settings.defaultMaxTokens ?? 512);
+      const cTopP = document.getElementById('chat-top-p');
+      if (cTopP) cTopP.value = String(data.settings.defaultTopP ?? 0.92);
+      const convPol = document.getElementById('conv-policy');
+      if (convPol) convPol.value = data.settings.defaultQuantPolicy || 'ternary-hybrid';
+      const convGrp = document.getElementById('conv-group-size');
+      if (convGrp) convGrp.value = String(data.settings.defaultGroupSize ?? 128);
+      const fmSlice = document.getElementById('fm-slice-b');
+      if (fmSlice) fmSlice.value = String(data.settings.fourthModeSliceB ?? 1.0);
+      const fmM = document.getElementById('fm-concurrency-m');
+      if (fmM) fmM.value = String(data.settings.fourthModeConcurrencyM ?? 4);
+      const fmCore = document.getElementById('fm-core-b');
+      if (fmCore) fmCore.value = String(data.settings.fourthModeCoreTrunkB ?? 0.5);
+      renderFourthModeTrunkGauge(
+        Number(fmCore?.value) || 0.5,
+        Number(fmSlice?.value) || 1.0,
+        Number(fmM?.value) || 4,
+        localSharedTrunkRamMb(Number(fmCore?.value) || 0.5, Number(fmSlice?.value) || 1.0, Number(fmM?.value) || 4)
+      );
+      updateBackendSyncBadges(data.sync);
+      if (opts.showNotice !== false) {
+        showToast(`Auto-configured ${MODE_DISPLAY_NAMES[targetMode] || targetMode} @ ${targetTier.toUpperCase()}`, 'ok');
+      }
+    } else {
+      syncUniversalAutoRunUI(targetMode, targetTier, data.recommended);
+      if (opts.showNotice !== false) {
+        showToast(`Previewed ${MODE_DISPLAY_NAMES[targetMode] || targetMode} @ ${targetTier.toUpperCase()}`, 'ok');
+      }
+    }
+  } catch (err) {
+    showToast(`Auto-configure failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function applyLiveBackendConfig() {
+  try {
+    const payload = collectDevControlPlanePayload();
+    const resp = await fetch('/api/desktop/backend-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      showToast(`Live tuning rejected: ${data.error || resp.status}`, 'err');
+      return;
+    }
+    populateSettingsForm(data.settings);
+    updateBackendSyncBadges(data.sync);
+    showToast('Applied developer backend/runtime/middleware dials live', 'ok');
+  } catch (err) {
+    showToast(`Live apply failed: ${err instanceof Error ? err.message : String(err)}`, 'err');
+  }
+}
+
+async function pullLiveBackendConfig() {
+  try {
+    const resp = await fetch('/api/desktop/backend-config');
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data.hardware) state.hardware = data.hardware;
+    if (data.settings) populateSettingsForm(data.settings);
+    updateBackendSyncBadges({
+      proxySynced: Boolean(data.live?.proxyOnline),
+      runtimeSynced: Boolean(data.live?.runtimeOnline),
+    });
+    const ratBox = document.getElementById('auto-config-rationale');
+    if (ratBox && Array.isArray(data.matrix)) {
+      const match = data.matrix.find(
+        (m) => m.modelMode === (data.settings?.activeModelMode || 'native_nexus') &&
+               m.qualityTier === (data.settings?.activeQualityTier || 'medium')
+      );
+      if (match?.rationale) {
+        ratBox.textContent = match.rationale.join('\n');
+      }
+    }
+    showToast('Pulled unified backend & hardware control plane state', 'ok');
+  } catch {
+    // Non-fatal
+  }
+}
+
 function populateSettingsForm(settings, settingsFile) {
   if (!settings) return;
   state.settings = settings;
-  document.getElementById('settings-file-path').textContent = settingsFile || '--';
+  if (settingsFile) {
+    document.getElementById('settings-file-path').textContent = settingsFile;
+  }
   document.getElementById('set-proxy-url').value = settings.proxyUrl || 'http://127.0.0.1:11435';
   document.getElementById('set-runtime-url').value = settings.runtimeUrl || 'http://127.0.0.1:11436';
   document.getElementById('set-ollama-url').value = settings.ollamaUrl || 'http://127.0.0.1:11434';
@@ -4078,8 +4581,10 @@ function populateSettingsForm(settings, settingsFile) {
   if (Number.isFinite(settings.telemetryPollMs)) {
     setHealthPollInterval(settings.telemetryPollMs);
   }
+  populateDevControlPlane(settings);
+  syncUniversalAutoRunUI(settings.activeModelMode || 'native_nexus', settings.activeQualityTier || 'medium', state.lastRecommendedProfile);
   syncSidebarPortLabels(settings);
-  applyStudioThemeAndDensity(settings.theme, settings.compactMode);
+  applyStudioThemeAndDensity(settings.theme, settings.compactMode, settings.accentColor, settings.uiScale);
 }
 
 async function loadSettingsPanel() {
@@ -4088,6 +4593,7 @@ async function loadSettingsPanel() {
     if (!resp.ok) return;
     const data = await resp.json();
     populateSettingsForm(data.settings, data.settingsFile);
+    void pullLiveBackendConfig();
   } catch {
     // Ignore transient failure during startup
   }
@@ -4107,6 +4613,7 @@ async function saveSettingsForm(event, extraOverrides = {}) {
     (document.getElementById('settings-active-preset-badge')?.textContent || 'custom');
   const fsRootVal = (document.getElementById('set-fs-root')?.value || '').trim();
   const payload = {
+    ...collectDevControlPlanePayload(),
     proxyUrl: document.getElementById('set-proxy-url').value.trim(),
     runtimeUrl: document.getElementById('set-runtime-url').value.trim(),
     ollamaUrl: document.getElementById('set-ollama-url').value.trim(),
@@ -4122,6 +4629,8 @@ async function saveSettingsForm(event, extraOverrides = {}) {
     allowWriteTools: document.getElementById('set-allow-write-tools')?.checked ?? false,
     telemetryPollMs: numOr(document.getElementById('settings-poll-interval')?.value, 15000),
     theme: document.getElementById('settings-theme').value,
+    accentColor: document.getElementById('settings-accent')?.value || state.settings?.accentColor || 'cyan',
+    uiScale: numOr(document.getElementById('settings-ui-scale')?.value, 100),
     compactMode: document.getElementById('settings-compact-mode').checked,
     activePreset: currentPreset,
     ...extraOverrides,
@@ -4139,7 +4648,8 @@ async function saveSettingsForm(event, extraOverrides = {}) {
       return;
     }
     populateSettingsForm(data.settings, data.settingsFile);
-    showToast('Loopback settings saved & applied', 'ok');
+    updateBackendSyncBadges(data.sync);
+    showToast('Loopback settings & developer dials saved cleanly', 'ok');
     void refreshHealth();
     void refreshModels();
     void refreshManagedServices();
@@ -4325,6 +4835,34 @@ async function controlManagedService(service, action) {
   }
 }
 
+function renderSqliteStorageSvg(data) {
+  const wrap = document.getElementById('sqlite-storage-svg-wrap');
+  if (!wrap) return;
+  clearChildren(wrap);
+  const sum = data?.summary;
+  if (!sum) {
+    wrap.appendChild(el('span', 'muted small mono', 'Start nexus-proxy (:11435) to chart SQLite tables & WAL pages.'));
+    return;
+  }
+  const rows = [
+    { label: 'Artifacts', value: Number(sum.artifacts ?? 0), color: '#a78bfa' },
+    { label: 'Episodic Mem', value: Number(sum.episodic_memories ?? 0), color: '#34d399' },
+    { label: 'Task Nodes', value: Number(sum.task_nodes ?? 0), color: '#38bdf8' },
+    { label: 'ToolCards', value: Number(sum.tool_cards ?? 0), color: '#fbbf24' },
+  ];
+  const maxVal = Math.max(1, ...rows.map((r) => r.value));
+  const svg = svgEl('svg', { viewBox: '0 0 420 96', width: '100%', height: '96' });
+  rows.forEach((r, idx) => {
+    const y = 8 + idx * 22;
+    const barW = Math.max(4, Math.round((r.value / maxVal) * 230));
+    svg.appendChild(svgEl('text', { x: 2, y: y + 12, fill: 'var(--chart-label)', 'font-size': 11, 'font-family': 'monospace' }, r.label));
+    svg.appendChild(svgEl('rect', { x: 112, y: y + 2, width: 230, height: 12, rx: 3, fill: 'var(--chart-track)' }));
+    svg.appendChild(svgEl('rect', { x: 112, y: y + 2, width: barW, height: 12, rx: 3, fill: r.color }));
+    svg.appendChild(svgEl('text', { x: 414, y: y + 12, fill: 'var(--chart-value)', 'font-size': 11, 'font-family': 'monospace', 'text-anchor': 'end' }, String(r.value)));
+  });
+  wrap.appendChild(svg);
+}
+
 async function refreshStorageStateDetails() {
   const out = document.getElementById('settings-state-details-out');
   if (!out) return;
@@ -4332,11 +4870,14 @@ async function refreshStorageStateDetails() {
     const resp = await fetch('/api/proxy/nexus/state/details');
     if (!resp.ok) {
       out.textContent = `Proxy offline or returned HTTP ${resp.status}. Start nexus-proxy (:11435) to inspect SQLite stats.`;
+      renderSqliteStorageSvg(null);
       return;
     }
     const data = await resp.json();
+    renderSqliteStorageSvg(data);
     out.textContent = JSON.stringify(data, null, 2);
   } catch {
+    renderSqliteStorageSvg(null);
     out.textContent = 'Connect nexus-proxy (:11435) to inspect SQLite WAL journal, pages, and Airlock artifacts.';
   }
 }
@@ -4354,6 +4895,7 @@ async function pruneExpiredStorage() {
       showToast(`Prune failed: ${data.error || resp.status}`, 'err');
       return;
     }
+    renderSqliteStorageSvg(data);
     if (out) {
       out.textContent = JSON.stringify(data, null, 2);
     }
@@ -4429,13 +4971,20 @@ function getCommandPaletteEntries() {
     { id: 'tab-wiki', label: 'Go to 06 Wiki & Tutorials', kbd: 'Tab 6', run: () => activateStudioTab('wiki') },
     { id: 'tab-api', label: 'Go to 07 Developer API Docs', kbd: 'Tab 7', run: () => activateStudioTab('api-docs') },
     { id: 'tab-settings', label: 'Go to 08 Settings & Control', kbd: 'Tab 8', run: () => activateStudioTab('settings') },
+    { id: 'auto-low', label: 'Auto-Configure Current Mode: Low (Minimal RAM)', kbd: 'Low', run: () => void applyAutoConfigureModeAndTier(state.activeModelMode, 'low', { apply: true }) },
+    { id: 'auto-med', label: 'Auto-Configure Current Mode: Medium (Balanced)', kbd: 'Med', run: () => void applyAutoConfigureModeAndTier(state.activeModelMode, 'medium', { apply: true }) },
+    { id: 'auto-high', label: 'Auto-Configure Current Mode: High (Performance)', kbd: 'High', run: () => void applyAutoConfigureModeAndTier(state.activeModelMode, 'high', { apply: true }) },
+    { id: 'auto-ultra', label: 'Auto-Configure Current Mode: Ultra (Max Fidelity)', kbd: 'Ultra', run: () => void applyAutoConfigureModeAndTier(state.activeModelMode, 'ultra', { apply: true }) },
     { id: 'act-xray', label: 'Toggle Context Packer X-Ray Drawer', kbd: 'X-Ray', run: () => { activateStudioTab('chat'); void toggleChatXray(); } },
     { id: 'act-refresh', label: 'Refresh Health, Models & Daemons', kbd: 'Sync', run: () => { void refreshHealth(); void refreshModels(); void refreshManagedServices(); showToast('Refreshed local services', 'ok'); } },
     { id: 'act-prune', label: 'Prune Expired Airlock Artifacts & Checkpoint WAL', kbd: 'SQLite', run: () => { activateStudioTab('settings'); void pruneExpiredStorage(); } },
     { id: 'act-diag', label: 'Export Secret-Scrubbed Diagnostics JSON', kbd: 'Export', run: () => void captureDiagnosticsSnapshot(true) },
     { id: 'act-preset-5t', label: 'Load 600B → 5.00T Growth Preset', kbd: '5.00T', run: () => { activateStudioTab('fourth-mode'); applyFourthModePreset('preset-grow-5t'); } },
-    { id: 'act-theme-light', label: 'Switch Studio Theme: Daylight Light', kbd: 'Theme', run: () => { document.getElementById('settings-theme').value = 'light'; applyStudioThemeAndDensity('light', document.getElementById('settings-compact-mode').checked); void saveSettingsForm(null); } },
-    { id: 'act-theme-dark', label: 'Switch Studio Theme: Nexus Dark', kbd: 'Theme', run: () => { document.getElementById('settings-theme').value = 'dark'; applyStudioThemeAndDensity('dark', document.getElementById('settings-compact-mode').checked); void saveSettingsForm(null); } },
+    { id: 'act-theme-midnight', label: 'Switch Studio Theme: Midnight Slate', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('midnight', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'midnight' }); } },
+    { id: 'act-theme-emerald', label: 'Switch Studio Theme: Emerald Matrix', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('emerald', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'emerald' }); } },
+    { id: 'act-theme-nord', label: 'Switch Studio Theme: Nord Arctic', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('nord', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'nord' }); } },
+    { id: 'act-theme-light', label: 'Switch Studio Theme: Daylight Light', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('light', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'light' }); } },
+    { id: 'act-theme-dark', label: 'Switch Studio Theme: Nexus Dark', kbd: 'Theme', run: () => { applyStudioThemeAndDensity('dark', state.settings?.compactMode); void saveSettingsForm(null, { theme: 'dark' }); } },
   ];
 }
 
@@ -4498,6 +5047,72 @@ function initDayOneControls() {
 
   document.getElementById('btn-chat-xray')?.addEventListener('click', () => void toggleChatXray());
   document.getElementById('btn-refresh-xray')?.addEventListener('click', () => void refreshChatXrayPreview());
+
+  // Sidebar Quick Theme & Accent Pickers
+  document.getElementById('sidebar-theme-select')?.addEventListener('change', (e) => {
+    const nextTheme = e.target.value;
+    applyStudioThemeAndDensity(nextTheme, document.getElementById('settings-compact-mode')?.checked);
+    void saveSettingsForm(null, { theme: nextTheme });
+  });
+  for (const btn of document.querySelectorAll('[data-accent-pick]')) {
+    btn.addEventListener('click', () => {
+      const nextAccent = btn.dataset.accentPick;
+      applyStudioThemeAndDensity(
+        document.getElementById('settings-theme')?.value || 'dark',
+        document.getElementById('settings-compact-mode')?.checked,
+        nextAccent
+      );
+      void saveSettingsForm(null, { accentColor: nextAccent });
+    });
+  }
+
+  // Universal 4-Mode x Low/Medium/High/Ultra Auto-Run Controls
+  for (const modeBtn of document.querySelectorAll('[data-auto-mode]')) {
+    modeBtn.addEventListener('click', () => {
+      const nextMode = modeBtn.dataset.autoMode;
+      const tier = state.activeQualityTier && state.activeQualityTier !== 'custom' ? state.activeQualityTier : 'medium';
+      void applyAutoConfigureModeAndTier(nextMode, tier, { apply: true });
+    });
+  }
+  for (const tierBtn of document.querySelectorAll('[data-auto-tier]')) {
+    tierBtn.addEventListener('click', () => {
+      const nextTier = tierBtn.dataset.autoTier;
+      void applyAutoConfigureModeAndTier(state.activeModelMode, nextTier, { apply: true });
+    });
+  }
+  document.getElementById('btn-chat-auto-apply')?.addEventListener('click', () => {
+    const tier = state.activeQualityTier && state.activeQualityTier !== 'custom' ? state.activeQualityTier : 'medium';
+    void applyAutoConfigureModeAndTier(state.activeModelMode, tier, { apply: true });
+  });
+  document.getElementById('btn-chat-open-dev-dials')?.addEventListener('click', () => {
+    activateStudioTab('settings');
+    document.getElementById('dev-control-plane-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.getElementById('btn-conv-apply-hw-defaults')?.addEventListener('click', () => {
+    const tier = state.activeQualityTier && state.activeQualityTier !== 'custom' ? state.activeQualityTier : 'medium';
+    void applyAutoConfigureModeAndTier(state.activeModelMode, tier, { apply: true });
+  });
+  document.getElementById('btn-hw-matrix-recalc')?.addEventListener('click', () => {
+    if (state.hardware) {
+      renderHardwareAutoMatrix(state.hardware, numOr(document.getElementById('hw-matrix-model-b')?.value, 8));
+      showToast('Recalculated 4×4 mode matrix for target model size', 'ok');
+    }
+  });
+  document.getElementById('hw-matrix-model-b')?.addEventListener('input', () => {
+    if (state.hardware) {
+      renderHardwareAutoMatrix(state.hardware, numOr(document.getElementById('hw-matrix-model-b')?.value, 8));
+    }
+  });
+  document.getElementById('btn-set-auto-apply')?.addEventListener('click', () => {
+    const tier = state.activeQualityTier && state.activeQualityTier !== 'custom' ? state.activeQualityTier : 'medium';
+    void applyAutoConfigureModeAndTier(state.activeModelMode, tier, { apply: true });
+  });
+  document.getElementById('btn-set-auto-preview')?.addEventListener('click', () => {
+    const tier = state.activeQualityTier && state.activeQualityTier !== 'custom' ? state.activeQualityTier : 'medium';
+    void applyAutoConfigureModeAndTier(state.activeModelMode, tier, { apply: false });
+  });
+  document.getElementById('btn-dev-apply-live')?.addEventListener('click', () => void applyLiveBackendConfig());
+  document.getElementById('btn-dev-pull-live')?.addEventListener('click', () => void pullLiveBackendConfig());
 
   document.getElementById('btn-open-cmdk')?.addEventListener('click', openCommandPalette);
   document.getElementById('btn-close-cmdk')?.addEventListener('click', closeCommandPalette);
@@ -4574,11 +5189,39 @@ function initDayOneControls() {
   }
 
   document.getElementById('settings-theme')?.addEventListener('change', (e) => {
-    applyStudioThemeAndDensity(e.target.value, document.getElementById('settings-compact-mode').checked);
+    applyStudioThemeAndDensity(
+      e.target.value,
+      document.getElementById('settings-compact-mode').checked,
+      document.getElementById('settings-accent')?.value,
+      document.getElementById('settings-ui-scale')?.value
+    );
     void saveSettingsForm(null);
   });
+  document.getElementById('settings-accent')?.addEventListener('change', (e) => {
+    applyStudioThemeAndDensity(
+      document.getElementById('settings-theme').value,
+      document.getElementById('settings-compact-mode').checked,
+      e.target.value,
+      document.getElementById('settings-ui-scale')?.value
+    );
+    void saveSettingsForm(null, { accentColor: e.target.value });
+  });
+  document.getElementById('settings-ui-scale')?.addEventListener('change', (e) => {
+    applyStudioThemeAndDensity(
+      document.getElementById('settings-theme').value,
+      document.getElementById('settings-compact-mode').checked,
+      document.getElementById('settings-accent')?.value,
+      e.target.value
+    );
+    void saveSettingsForm(null, { uiScale: Number(e.target.value) });
+  });
   document.getElementById('settings-compact-mode')?.addEventListener('change', (e) => {
-    applyStudioThemeAndDensity(document.getElementById('settings-theme').value, e.target.checked);
+    applyStudioThemeAndDensity(
+      document.getElementById('settings-theme').value,
+      e.target.checked,
+      document.getElementById('settings-accent')?.value,
+      document.getElementById('settings-ui-scale')?.value
+    );
     void saveSettingsForm(null);
   });
   document.getElementById('settings-poll-interval')?.addEventListener('change', (e) => {

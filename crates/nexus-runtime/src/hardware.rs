@@ -22,6 +22,8 @@ use nexus_ternary_kernels::{active_simd_name, has_avx2, has_neon};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
+use std::path::Path;
+use std::process::Command;
 use std::sync::OnceLock;
 
 /// Fallback total RAM (4 GiB) if host memory cannot be queried on non-Linux targets.
@@ -32,6 +34,126 @@ const FALLBACK_AVAILABLE_RAM_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MIN_STREAM_BUFFER_BYTES: u64 = 16 * 1024 * 1024;
 
 static CACHED_HARDWARE_PROFILE: OnceLock<HardwareProfile> = OnceLock::new();
+
+/// Classified backing storage technology for model weight streaming & mmap lookahead tuning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StorageKind {
+    Nvme,
+    SataSsd,
+    Hdd,
+    Ramdisk,
+    Unknown,
+}
+
+impl Default for StorageKind {
+    fn default() -> Self {
+        Self::Unknown
+    }
+}
+
+/// Real read-only storage capability snapshot for a target models/state directory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageProfile {
+    pub mount_point: String,
+    pub total_bytes: u64,
+    pub available_bytes: u64,
+    pub storage_type: StorageKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotational: Option<bool>,
+    /// Advisory sequential class estimate in MB/s for lookahead depth heuristics.
+    pub estimated_read_mb_s: u32,
+    pub os_page_bytes: usize,
+}
+
+impl Default for StorageProfile {
+    fn default() -> Self {
+        Self {
+            mount_point: "/".to_string(),
+            total_bytes: 0,
+            available_bytes: 0,
+            storage_type: StorageKind::Unknown,
+            rotational: None,
+            estimated_read_mb_s: 400,
+            os_page_bytes: 4096,
+        }
+    }
+}
+
+/// All 4 supported NEXUS execution modes where Low-Ultra auto-tuning applies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelExecutionMode {
+    StandardProxy,
+    NativeNexus,
+    MambaHybrid,
+    FourthMode,
+}
+
+impl ModelExecutionMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::StandardProxy => "standard_proxy",
+            Self::NativeNexus => "native_nexus",
+            Self::MambaHybrid => "mamba_hybrid",
+            Self::FourthMode => "fourth_mode",
+        }
+    }
+}
+
+/// End-user preset quality/resource tiers (`Low` -> `Ultra`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QualityTier {
+    Low,
+    Medium,
+    High,
+    Ultra,
+}
+
+impl QualityTier {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+            Self::Ultra => "ultra",
+        }
+    }
+}
+
+/// Auto-determined configuration tailored to machine RAM, Storage/Type, GPU, and CPU for a given mode + tier.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AutoConfiguredProfile {
+    pub model_mode: ModelExecutionMode,
+    pub quality_tier: QualityTier,
+    pub compute_backend: String,
+    pub quant_policy: String,
+    pub kv_cache_dtype: String,
+    pub ram_budget_mb: u64,
+    pub threads: usize,
+    pub context_tokens: usize,
+    pub max_tokens: usize,
+    pub batch_size: usize,
+    pub gpu_offload_pct: u8,
+    pub mmap_lookahead_horizon_k: usize,
+    pub speculative_decoding: bool,
+    pub zero_skipping_enabled: bool,
+    pub temperature: f32,
+    pub top_k: usize,
+    pub top_p: f32,
+    pub token_budget: usize,
+    pub airlock_threshold: usize,
+    pub top_k_tools: usize,
+    pub fourth_mode_slice_size_b: f64,
+    pub fourth_mode_concurrency_m: usize,
+    pub fourth_mode_core_trunk_b: f64,
+    pub fourth_mode_quorum_mode: String,
+    pub fourth_mode_sweep_policy: String,
+    pub estimated_peak_ram_mb: f64,
+    pub fits_host_ram: bool,
+    pub rationale: Vec<String>,
+}
 
 /// Live host hardware capabilities discovered at runtime.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,21 +185,30 @@ pub struct HardwareProfile {
     /// Detected WGPU adapter device type (`DiscreteGpu`, `IntegratedGpu`, `Cpu`, etc.), if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wgpu_device_type: Option<String>,
+    /// Probed storage capacity and media classification (NVMe / SATA SSD / HDD / Ramdisk).
+    #[serde(default)]
+    pub storage: StorageProfile,
 }
 
 impl HardwareProfile {
-    /// Probes the current host machine for CPU cores, SIMD ISA, RAM, and WGPU GPU status.
+    /// Probes the current host machine for CPU cores, SIMD ISA, RAM, WGPU GPU, and storage capabilities.
     ///
     /// # Security
     /// Read-only inspection with safe fallbacks; WGPU probing is isolated via
     /// `catch_unwind` so headless environments without Vulkan/Metal drivers never panic (`CWE-755`).
     pub fn probe() -> Self {
+        Self::probe_for_path(Path::new("."))
+    }
+
+    /// Probes host capabilities including storage capacity and media type for `storage_target`.
+    pub fn probe_for_path(storage_target: &Path) -> Self {
         let cpu_logical_cores = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(1);
         let (total_ram_bytes, available_ram_bytes) = probe_system_ram();
         let (wgpu_available, wgpu_adapter_name, wgpu_backend, wgpu_device_type) =
             probe_wgpu_adapter();
+        let storage = probe_storage_profile(Some(storage_target));
 
         Self {
             cpu_logical_cores,
@@ -92,6 +223,7 @@ impl HardwareProfile {
             wgpu_adapter_name,
             wgpu_backend,
             wgpu_device_type,
+            storage,
         }
     }
 
@@ -420,6 +552,356 @@ fn probe_wgpu_adapter() -> (bool, Option<String>, Option<String>, Option<String>
     }
 }
 
+/// Probes real filesystem capacity (`df -kP`) and Linux backing storage media type (`NVMe`, `SATA SSD`, `HDD`, `Ramdisk`).
+///
+/// # Security
+/// Uses fixed argument array via `Command::new("df")` (zero shell invocation, `CWE-78`).
+fn probe_storage_profile(target: Option<&Path>) -> StorageProfile {
+    let dir = target.unwrap_or_else(|| Path::new("."));
+    let lookup_path = if dir.exists() { dir } else { Path::new("/") };
+    let mut profile = StorageProfile::default();
+
+    let output = Command::new("df").arg("-kP").arg(lookup_path).output();
+    if let Ok(out) = output {
+        if out.status.success() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            if let Some(data_line) = text.lines().nth(1) {
+                let cols: Vec<&str> = data_line.split_whitespace().collect();
+                if cols.len() >= 6 {
+                    let fs_source = cols[0];
+                    if let (Ok(total_kb), Ok(avail_kb)) =
+                        (cols[1].parse::<u64>(), cols[3].parse::<u64>())
+                    {
+                        profile.total_bytes = total_kb.saturating_mul(1024);
+                        profile.available_bytes = avail_kb.saturating_mul(1024);
+                    }
+                    profile.mount_point = cols[5..].join(" ");
+                    let (kind, rotational, est_mb_s) = classify_linux_block_device(fs_source);
+                    profile.storage_type = kind;
+                    profile.rotational = rotational;
+                    profile.estimated_read_mb_s = est_mb_s;
+                }
+            }
+        }
+    }
+
+    profile
+}
+
+fn classify_linux_block_device(fs_source: &str) -> (StorageKind, Option<bool>, u32) {
+    let lower = fs_source.to_ascii_lowercase();
+    if lower == "tmpfs" || lower == "ramfs" || lower.contains("zram") {
+        return (StorageKind::Ramdisk, Some(false), 12_000);
+    }
+    if lower.starts_with("/dev/nvme") || lower.contains("nvme") {
+        return (StorageKind::Nvme, Some(false), 3_500);
+    }
+
+    if let Some(dev_name) = fs_source.strip_prefix("/dev/") {
+        let base_owned = if dev_name.starts_with("mmcblk") {
+            dev_name.split('p').next().unwrap_or(dev_name).to_string()
+        } else {
+            dev_name
+                .trim_end_matches(|c: char| c.is_ascii_digit())
+                .to_string()
+        };
+        let base = base_owned.trim_matches('/');
+        if !base.is_empty()
+            && base
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+        {
+            let sys_path = format!("/sys/block/{base}/queue/rotational");
+            if let Ok(raw) = fs::read_to_string(&sys_path) {
+                match raw.trim() {
+                    "0" => return (StorageKind::SataSsd, Some(false), 550),
+                    "1" => return (StorageKind::Hdd, Some(true), 140),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    if lower.starts_with("/dev/vd") {
+        return (StorageKind::SataSsd, Some(false), 600);
+    }
+
+    (StorageKind::Unknown, None, 400)
+}
+
+impl HardwareProfile {
+    /// Auto-determines safe, optimal settings across `Low | Medium | High | Ultra` for any of the 4 model modes
+    /// based on real host **RAM**, **Storage + Storage Type**, **GPU**, and **CPU** capabilities.
+    pub fn auto_configure(
+        &self,
+        mode: ModelExecutionMode,
+        tier: QualityTier,
+        model_size_b: Option<f64>,
+    ) -> AutoConfiguredProfile {
+        let total_ram_mb = (self.total_ram_bytes / (1024 * 1024)).max(512);
+        let avail_ram_mb = (self.available_ram_bytes / (1024 * 1024)).max(256);
+        let cores = self.cpu_logical_cores.max(1);
+        let target_model_b = model_size_b
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(match mode {
+                ModelExecutionMode::StandardProxy => 8.0,
+                ModelExecutionMode::NativeNexus => 8.0,
+                ModelExecutionMode::MambaHybrid => 7.0,
+                ModelExecutionMode::FourthMode => 600.0,
+            });
+
+        let (ram_frac, ctx_scale, batch_base, thread_frac, gpu_frac): (f64, usize, usize, f64, u8) =
+            match tier {
+                QualityTier::Low => (0.28, 1024, 64, 0.35, 0),
+                QualityTier::Medium => (0.48, 4096, 128, 0.60, 50),
+                QualityTier::High => (0.68, 8192, 256, 0.85, 85),
+                QualityTier::Ultra => (0.82, 16384, 512, 1.00, 100),
+            };
+        let raw_budget_mb = ((avail_ram_mb as f64) * ram_frac).round() as u64;
+        let max_safe_total_mb = ((total_ram_mb as f64) * 0.88).round() as u64;
+        let ram_budget_mb = raw_budget_mb.clamp(256, max_safe_total_mb.max(256));
+        let threads = (((cores as f64) * thread_frac).round() as usize).clamp(1, cores);
+
+        let free_disk_gb = (self.storage.available_bytes as f64) / (1024.0 * 1024.0 * 1024.0);
+        let storage_lookahead_base = match self.storage.storage_type {
+            StorageKind::Ramdisk | StorageKind::Nvme => match tier {
+                QualityTier::Low => 2,
+                QualityTier::Medium => 4,
+                QualityTier::High => 6,
+                QualityTier::Ultra => 8,
+            },
+            StorageKind::SataSsd | StorageKind::Unknown => match tier {
+                QualityTier::Low => 1,
+                QualityTier::Medium => 2,
+                QualityTier::High => 4,
+                QualityTier::Ultra => 6,
+            },
+            StorageKind::Hdd => match tier {
+                QualityTier::Low | QualityTier::Medium => 1,
+                QualityTier::High | QualityTier::Ultra => 2,
+            },
+        };
+
+        let use_gpu = self.wgpu_available
+            && matches!(tier, QualityTier::Medium | QualityTier::High | QualityTier::Ultra);
+        let compute_backend = if use_gpu {
+            "wgpu".to_string()
+        } else if self.has_avx2 || self.has_neon {
+            "simd".to_string()
+        } else {
+            "cpu".to_string()
+        };
+        let gpu_offload_pct = if use_gpu { gpu_frac } else { 0 };
+
+        let high_ram_host = total_ram_mb >= 24 * 1024;
+        let (quant_policy, kv_cache_dtype, max_tokens, speculative_decoding, slice_size_b, conc_m, core_b, quorum, sweep) =
+            match (mode, tier) {
+                (ModelExecutionMode::StandardProxy, QualityTier::Low) => (
+                    "q4_0", "q4", 512, false, 0.5, 1, 0.5, "majority_fast", "incremental_turns",
+                ),
+                (ModelExecutionMode::StandardProxy, QualityTier::Medium) => (
+                    "q4_0", "q8", 1024, false, 1.0, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::StandardProxy, QualityTier::High) => (
+                    "q8_0", "q8", 2048, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::StandardProxy, QualityTier::Ultra) => (
+                    if high_ram_host { "f16" } else { "q8_0" },
+                    if high_ram_host { "f16" } else { "q8" },
+                    4096,
+                    true,
+                    2.0,
+                    if cores >= 8 { 6 } else { 4 },
+                    1.0,
+                    "weighted_epistemic_consensus",
+                    "exhaustive_sweep",
+                ),
+                (ModelExecutionMode::NativeNexus, QualityTier::Low) => (
+                    "ternary-all", "q4", 512, false, 0.25, 1, 0.25, "majority_fast", "incremental_turns",
+                ),
+                (ModelExecutionMode::NativeNexus, QualityTier::Medium) => (
+                    "ternary-hybrid", "q8", 1024, true, 0.5, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::NativeNexus, QualityTier::High) => (
+                    "ternary-hybrid", "q8", 2048, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::NativeNexus, QualityTier::Ultra) => (
+                    if high_ram_host { "q8_0" } else { "ternary-hybrid" },
+                    if high_ram_host { "f16" } else { "q8" },
+                    4096,
+                    true,
+                    2.0,
+                    if high_ram_host && cores >= 8 { 8 } else { 4 },
+                    1.0,
+                    "weighted_epistemic_consensus",
+                    "exhaustive_sweep",
+                ),
+                (ModelExecutionMode::MambaHybrid, QualityTier::Low) => (
+                    "ternary-all", "q4", 512, false, 0.5, 1, 0.25, "majority_fast", "incremental_turns",
+                ),
+                (ModelExecutionMode::MambaHybrid, QualityTier::Medium) => (
+                    "ternary-hybrid", "q8", 1536, false, 1.0, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::MambaHybrid, QualityTier::High) => (
+                    "ternary-hybrid", "q8", 3072, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::MambaHybrid, QualityTier::Ultra) => (
+                    "q8_0", "f16", 4096, true, 2.0, 4, 1.0, "weighted_epistemic_consensus", "exhaustive_sweep",
+                ),
+                (ModelExecutionMode::FourthMode, QualityTier::Low) => (
+                    "ternary-all", "q4", 512, false, 0.25, 1, 0.25, "majority_fast", "incremental_turns",
+                ),
+                (ModelExecutionMode::FourthMode, QualityTier::Medium) => (
+                    "ternary-hybrid", "q8", 1024, true, 0.5, 2, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::FourthMode, QualityTier::High) => (
+                    "ternary-hybrid", "q8", 2048, true, 1.0, 4, 0.5, "red_blue_verifier_judge", "incremental_turns",
+                ),
+                (ModelExecutionMode::FourthMode, QualityTier::Ultra) => (
+                    "ternary-hybrid",
+                    if high_ram_host { "f16" } else { "q8" },
+                    4096,
+                    true,
+                    if ram_budget_mb >= 6144 { 2.0 } else { 1.0 },
+                    if cores >= 8 && ram_budget_mb >= 8192 { 6 } else { 4 },
+                    if ram_budget_mb >= 4096 { 1.0 } else { 0.5 },
+                    "weighted_epistemic_consensus",
+                    "exhaustive_sweep",
+                ),
+            };
+
+        let context_tokens = match mode {
+            ModelExecutionMode::MambaHybrid | ModelExecutionMode::FourthMode => {
+                (ctx_scale.saturating_mul(2)).min(65_536)
+            }
+            _ => {
+                if total_ram_mb < 8192 && ctx_scale > 8192 {
+                    8192
+                } else {
+                    ctx_scale
+                }
+            }
+        };
+
+        let (token_budget, airlock_threshold, top_k_tools) = match tier {
+            QualityTier::Low => (1024, 180, 3),
+            QualityTier::Medium => (2048, 250, 5),
+            QualityTier::High => (4096, 350, 8),
+            QualityTier::Ultra => (8192, 500, 12),
+        };
+
+        let active_params_b = match mode {
+            ModelExecutionMode::FourthMode => core_b + (conc_m as f64) * slice_size_b,
+            _ => target_model_b,
+        };
+        let bytes_per_param = match quant_policy {
+            "ternary-all" => 0.25,
+            "ternary-hybrid" => 0.34,
+            "q4_0" => 0.56,
+            "q8_0" => 1.06,
+            _ => 2.0,
+        };
+        let estimated_peak_ram_mb = ((active_params_b * 1_000_000_000.0 * bytes_per_param)
+            / (1024.0 * 1024.0))
+            + ((context_tokens as f64) * 0.04);
+        let fits_host_ram = if mode == ModelExecutionMode::FourthMode {
+            estimated_peak_ram_mb <= (avail_ram_mb as f64) * 0.92
+        } else {
+            estimated_peak_ram_mb <= (ram_budget_mb as f64)
+                || matches!(
+                    self.storage.storage_type,
+                    StorageKind::Nvme | StorageKind::SataSsd | StorageKind::Ramdisk
+                )
+        };
+
+        let gpu_desc = self
+            .wgpu_adapter_name
+            .clone()
+            .unwrap_or_else(|| "None (CPU SIMD active)".to_string());
+        let rationale = vec![
+            format!(
+                "RAM: {} MiB free / {} MiB total -> {} MiB budget for {} tier.",
+                avail_ram_mb, total_ram_mb, ram_budget_mb, tier.as_str()
+            ),
+            format!(
+                "CPU: {} cores ({}, ISA: {}) -> {} worker threads.",
+                cores, self.arch, self.active_simd, threads
+            ),
+            format!(
+                "Storage: {:?} on '{}' ({:.1} GiB free, ~{} MB/s) -> lookahead_k={}.",
+                self.storage.storage_type,
+                self.storage.mount_point,
+                free_disk_gb,
+                self.storage.estimated_read_mb_s,
+                storage_lookahead_base
+            ),
+            format!(
+                "GPU: wgpu={} ({}) -> backend='{}', offload={}%, quant='{}', kv='{}'.",
+                self.wgpu_available,
+                gpu_desc,
+                compute_backend,
+                gpu_offload_pct,
+                quant_policy,
+                kv_cache_dtype
+            ),
+        ];
+
+        AutoConfiguredProfile {
+            model_mode: mode,
+            quality_tier: tier,
+            compute_backend,
+            quant_policy: quant_policy.to_string(),
+            kv_cache_dtype: kv_cache_dtype.to_string(),
+            ram_budget_mb,
+            threads,
+            context_tokens,
+            max_tokens,
+            batch_size: batch_base,
+            gpu_offload_pct,
+            mmap_lookahead_horizon_k: storage_lookahead_base,
+            speculative_decoding,
+            zero_skipping_enabled: true,
+            temperature: 0.7,
+            top_k: 40,
+            top_p: 0.9,
+            token_budget,
+            airlock_threshold,
+            top_k_tools,
+            fourth_mode_slice_size_b: slice_size_b,
+            fourth_mode_concurrency_m: conc_m,
+            fourth_mode_core_trunk_b: core_b,
+            fourth_mode_quorum_mode: quorum.to_string(),
+            fourth_mode_sweep_policy: sweep.to_string(),
+            estimated_peak_ram_mb: (estimated_peak_ram_mb * 10.0).round() / 10.0,
+            fits_host_ram,
+            rationale,
+        }
+    }
+
+    /// Generates the complete 4 Model Modes × 4 Quality Tiers (`Low | Medium | High | Ultra`) matrix for this host.
+    pub fn auto_configure_matrix(&self, model_size_b: Option<f64>) -> Vec<AutoConfiguredProfile> {
+        let modes = [
+            ModelExecutionMode::StandardProxy,
+            ModelExecutionMode::NativeNexus,
+            ModelExecutionMode::MambaHybrid,
+            ModelExecutionMode::FourthMode,
+        ];
+        let tiers = [
+            QualityTier::Low,
+            QualityTier::Medium,
+            QualityTier::High,
+            QualityTier::Ultra,
+        ];
+        let mut out = Vec::with_capacity(modes.len() * tiers.len());
+        for mode in modes {
+            for tier in tiers {
+                out.push(self.auto_configure(mode, tier, model_size_b));
+            }
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -573,10 +1055,63 @@ mod tests {
         assert!(profile.cpu_logical_cores >= 1);
         assert!(profile.total_ram_bytes > 0);
         assert!(profile.available_ram_bytes > 0);
+        assert_eq!(profile.storage.os_page_bytes, 4096);
         assert!(matches!(
             profile.active_simd.as_str(),
             "avx2" | "neon" | "scalar"
         ));
+    }
+
+    #[test]
+    fn test_auto_configure_low_ultra_all_modes_scales_with_storage_gpu_cpu_ram() {
+        let mut constrained = HardwareProfile::probe();
+        constrained.cpu_logical_cores = 4;
+        constrained.total_ram_bytes = 6 * 1024 * 1024 * 1024;
+        constrained.available_ram_bytes = 4 * 1024 * 1024 * 1024;
+        constrained.wgpu_available = false;
+        constrained.storage.storage_type = StorageKind::Hdd;
+
+        let mut workstation = constrained.clone();
+        workstation.cpu_logical_cores = 16;
+        workstation.total_ram_bytes = 64 * 1024 * 1024 * 1024;
+        workstation.available_ram_bytes = 48 * 1024 * 1024 * 1024;
+        workstation.wgpu_available = true;
+        workstation.wgpu_adapter_name = Some("Discrete Test GPU".into());
+        workstation.storage.storage_type = StorageKind::Nvme;
+
+        let matrix_work = workstation.auto_configure_matrix(None);
+        assert_eq!(matrix_work.len(), 16, "4 model modes x 4 Low-Ultra tiers");
+
+        let c_low = constrained.auto_configure(
+            ModelExecutionMode::FourthMode,
+            QualityTier::Low,
+            Some(600.0),
+        );
+        let c_ultra = constrained.auto_configure(
+            ModelExecutionMode::FourthMode,
+            QualityTier::Ultra,
+            Some(600.0),
+        );
+        assert!(c_ultra.ram_budget_mb > c_low.ram_budget_mb);
+        assert!(c_ultra.context_tokens > c_low.context_tokens);
+        assert!(
+            c_low.mmap_lookahead_horizon_k <= 2,
+            "HDD restricts random lookahead"
+        );
+        assert_eq!(c_low.gpu_offload_pct, 0);
+
+        let w_ultra = workstation.auto_configure(
+            ModelExecutionMode::NativeNexus,
+            QualityTier::Ultra,
+            None,
+        );
+        assert_eq!(w_ultra.compute_backend, "wgpu");
+        assert_eq!(w_ultra.gpu_offload_pct, 100);
+        assert_eq!(
+            w_ultra.mmap_lookahead_horizon_k, 8,
+            "NVMe unlocks deep lookahead"
+        );
+        assert!(w_ultra.rationale.iter().any(|r| r.contains("Nvme")));
     }
 
     #[test]

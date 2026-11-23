@@ -32,9 +32,15 @@ import os from 'node:os';
 import { execFile, spawn, type ChildProcess, type ExecFileException } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { detectHardwareProfile } from './hardware.js';
+import {
+  computeAllModesAutoMatrix,
+  computeAutoConfiguredProfile,
+  detectHardwareProfile,
+} from './hardware.js';
 import { getDeveloperApiCatalog, getStudioWikiData } from './knowledge.js';
 import type {
+  AccentColor,
+  AutoConfiguredModeProfile,
   BenchmarkMode,
   BenchmarkRequest,
   BenchmarkRunResponse,
@@ -47,9 +53,11 @@ import type {
   DiscoveredModel,
   ManagedServiceName,
   ManagedServiceStatus,
+  ModelExecutionMode,
   ModelSourceKind,
   ModelsResponse,
   ProfilePresetName,
+  QualityTier,
   QuantPolicy,
   ResolvedDesktopConfig,
   ServiceControlAction,
@@ -57,6 +65,7 @@ import type {
   ServiceProbeResult,
   ServicesStatusResponse,
   StudioTheme,
+  UiScale,
 } from './types.js';
 
 const execFileAsync = promisify(execFile);
@@ -1392,7 +1401,50 @@ async function handleBenchmarkRequest(
   }
 }
 
-const ALLOWED_THEMES = new Set<StudioTheme>(['dark', 'contrast', 'light']);
+const ALLOWED_THEMES = new Set<StudioTheme>([
+  'dark',
+  'midnight',
+  'emerald',
+  'nord',
+  'contrast',
+  'light',
+]);
+const ALLOWED_ACCENTS = new Set<AccentColor>(['cyan', 'violet', 'emerald', 'amber', 'rose']);
+const ALLOWED_UI_SCALES = new Set<UiScale>([90, 100, 110]);
+const ALLOWED_MODES = new Set<ModelExecutionMode>([
+  'standard_proxy',
+  'native_nexus',
+  'mamba_hybrid',
+  'fourth_mode',
+]);
+const ALLOWED_QUALITY_TIERS = new Set<QualityTier | 'custom'>([
+  'low',
+  'medium',
+  'high',
+  'ultra',
+  'custom',
+]);
+const ALLOWED_BACKENDS = new Set<DesktopSettings['computeBackend']>([
+  'auto',
+  'cpu',
+  'simd',
+  'wgpu',
+]);
+const ALLOWED_KV_DTYPES = new Set<DesktopSettings['kvCacheDtype']>([
+  'fp16',
+  'q8_0',
+  'q4_0',
+  'zero_ssm',
+]);
+const ALLOWED_QUORUMS = new Set<DesktopSettings['fourthModeQuorumMode']>([
+  'red_blue_verifier_judge',
+  'parallel_sweep',
+  'consensus_quorum',
+]);
+const ALLOWED_SWEEPS = new Set<DesktopSettings['fourthModeSweepPolicy']>([
+  'incremental_turns',
+  'exhaustive_sweep',
+]);
 const ALLOWED_PRESETS = new Set<ProfilePresetName>([
   'custom',
   'fast-8gb',
@@ -1459,8 +1511,41 @@ function buildDefaultSettings(config: ResolvedDesktopConfig): DesktopSettings {
     allowWriteTools: false,
     telemetryPollMs: 15_000,
     theme: 'dark',
+    accentColor: 'cyan',
+    uiScale: 100,
     compactMode: false,
     activePreset: 'custom',
+    activeModelMode: 'native_nexus',
+    activeQualityTier: 'medium',
+    workingMemoryMaxWords: 450,
+    semanticCacheEnabled: true,
+    semanticCacheThreshold: 0.9,
+    readonlyCacheTtlMs: 300_000,
+    failureLoopGuard: true,
+    strictSchemaValidation: true,
+    requireFactProvenance: true,
+    visionDedupEnabled: true,
+    computeBackend: 'auto',
+    kvCacheDtype: 'q8_0',
+    numThreads: 4,
+    contextTokens: 4096,
+    batchSize: 128,
+    gpuOffloadPct: 50,
+    lookaheadHorizonK: 4,
+    defaultTemp: 0.65,
+    defaultTopK: 40,
+    defaultTopP: 0.92,
+    defaultMaxTokens: 512,
+    speculativeDecoding: false,
+    zeroSkippingEnabled: true,
+    modelSizeBHint: 8,
+    defaultQuantPolicy: 'ternary-hybrid',
+    defaultGroupSize: 128,
+    fourthModeSliceB: 1.0,
+    fourthModeConcurrencyM: 4,
+    fourthModeCoreTrunkB: 0.5,
+    fourthModeQuorumMode: 'red_blue_verifier_judge',
+    fourthModeSweepPolicy: 'incremental_turns',
     updatedAt: null,
   };
 }
@@ -1482,16 +1567,16 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
         // Keep safe default
       }
     }
-    if (typeof parsed['ramBudgetMb'] === 'number' && Number.isFinite(parsed['ramBudgetMb']) && parsed['ramBudgetMb'] >= 256 && parsed['ramBudgetMb'] <= 2097152) {
+    if (typeof parsed['ramBudgetMb'] === 'number' && Number.isFinite(parsed['ramBudgetMb']) && parsed['ramBudgetMb'] >= 256 && parsed['ramBudgetMb'] <= 2_097_152) {
       settings.ramBudgetMb = Math.round(parsed['ramBudgetMb']);
     }
-    if (typeof parsed['tokenBudget'] === 'number' && Number.isFinite(parsed['tokenBudget']) && parsed['tokenBudget'] >= 64 && parsed['tokenBudget'] <= 8192) {
+    if (typeof parsed['tokenBudget'] === 'number' && Number.isFinite(parsed['tokenBudget']) && parsed['tokenBudget'] >= 64 && parsed['tokenBudget'] <= 32_768) {
       settings.tokenBudget = Math.round(parsed['tokenBudget']);
     }
-    if (typeof parsed['airlockThreshold'] === 'number' && Number.isFinite(parsed['airlockThreshold']) && parsed['airlockThreshold'] >= 50 && parsed['airlockThreshold'] <= 4096) {
+    if (typeof parsed['airlockThreshold'] === 'number' && Number.isFinite(parsed['airlockThreshold']) && parsed['airlockThreshold'] >= 50 && parsed['airlockThreshold'] <= 8_192) {
       settings.airlockThreshold = Math.round(parsed['airlockThreshold']);
     }
-    if (typeof parsed['topKTools'] === 'number' && Number.isFinite(parsed['topKTools']) && parsed['topKTools'] >= 1 && parsed['topKTools'] <= 25) {
+    if (typeof parsed['topKTools'] === 'number' && Number.isFinite(parsed['topKTools']) && parsed['topKTools'] >= 1 && parsed['topKTools'] <= 50) {
       settings.topKTools = Math.round(parsed['topKTools']);
     }
     if (typeof parsed['mockOllama'] === 'boolean') {
@@ -1516,11 +1601,96 @@ function loadOrDefaultSettings(config: ResolvedDesktopConfig, defaults: DesktopS
     if (typeof parsed['theme'] === 'string' && ALLOWED_THEMES.has(parsed['theme'] as StudioTheme)) {
       settings.theme = parsed['theme'] as StudioTheme;
     }
+    if (typeof parsed['accentColor'] === 'string' && ALLOWED_ACCENTS.has(parsed['accentColor'] as AccentColor)) {
+      settings.accentColor = parsed['accentColor'] as AccentColor;
+    }
+    if (typeof parsed['uiScale'] === 'number' && ALLOWED_UI_SCALES.has(parsed['uiScale'] as UiScale)) {
+      settings.uiScale = parsed['uiScale'] as UiScale;
+    }
     if (typeof parsed['compactMode'] === 'boolean') {
       settings.compactMode = parsed['compactMode'];
     }
     if (typeof parsed['activePreset'] === 'string' && ALLOWED_PRESETS.has(parsed['activePreset'] as ProfilePresetName)) {
       settings.activePreset = parsed['activePreset'] as ProfilePresetName;
+    }
+    if (typeof parsed['activeModelMode'] === 'string' && ALLOWED_MODES.has(parsed['activeModelMode'] as ModelExecutionMode)) {
+      settings.activeModelMode = parsed['activeModelMode'] as ModelExecutionMode;
+    }
+    if (typeof parsed['activeQualityTier'] === 'string' && ALLOWED_QUALITY_TIERS.has(parsed['activeQualityTier'] as QualityTier | 'custom')) {
+      settings.activeQualityTier = parsed['activeQualityTier'] as QualityTier | 'custom';
+    }
+    if (typeof parsed['workingMemoryMaxWords'] === 'number' && Number.isFinite(parsed['workingMemoryMaxWords']) && parsed['workingMemoryMaxWords'] >= 100 && parsed['workingMemoryMaxWords'] <= 4096) {
+      settings.workingMemoryMaxWords = Math.round(parsed['workingMemoryMaxWords']);
+    }
+    if (typeof parsed['semanticCacheEnabled'] === 'boolean') settings.semanticCacheEnabled = parsed['semanticCacheEnabled'];
+    if (typeof parsed['semanticCacheThreshold'] === 'number' && Number.isFinite(parsed['semanticCacheThreshold']) && parsed['semanticCacheThreshold'] >= 0.5 && parsed['semanticCacheThreshold'] <= 1.0) {
+      settings.semanticCacheThreshold = Number(parsed['semanticCacheThreshold']);
+    }
+    if (typeof parsed['readonlyCacheTtlMs'] === 'number' && Number.isFinite(parsed['readonlyCacheTtlMs']) && parsed['readonlyCacheTtlMs'] >= 0 && parsed['readonlyCacheTtlMs'] <= 86_400_000) {
+      settings.readonlyCacheTtlMs = Math.round(parsed['readonlyCacheTtlMs']);
+    }
+    if (typeof parsed['failureLoopGuard'] === 'boolean') settings.failureLoopGuard = parsed['failureLoopGuard'];
+    if (typeof parsed['strictSchemaValidation'] === 'boolean') settings.strictSchemaValidation = parsed['strictSchemaValidation'];
+    if (typeof parsed['requireFactProvenance'] === 'boolean') settings.requireFactProvenance = parsed['requireFactProvenance'];
+    if (typeof parsed['visionDedupEnabled'] === 'boolean') settings.visionDedupEnabled = parsed['visionDedupEnabled'];
+    if (typeof parsed['computeBackend'] === 'string' && ALLOWED_BACKENDS.has(parsed['computeBackend'] as DesktopSettings['computeBackend'])) {
+      settings.computeBackend = parsed['computeBackend'] as DesktopSettings['computeBackend'];
+    }
+    if (typeof parsed['kvCacheDtype'] === 'string' && ALLOWED_KV_DTYPES.has(parsed['kvCacheDtype'] as DesktopSettings['kvCacheDtype'])) {
+      settings.kvCacheDtype = parsed['kvCacheDtype'] as DesktopSettings['kvCacheDtype'];
+    }
+    if (typeof parsed['numThreads'] === 'number' && Number.isFinite(parsed['numThreads']) && parsed['numThreads'] >= 1 && parsed['numThreads'] <= 512) {
+      settings.numThreads = Math.round(parsed['numThreads']);
+    }
+    if (typeof parsed['contextTokens'] === 'number' && Number.isFinite(parsed['contextTokens']) && parsed['contextTokens'] >= 256 && parsed['contextTokens'] <= 1_048_576) {
+      settings.contextTokens = Math.round(parsed['contextTokens']);
+    }
+    if (typeof parsed['batchSize'] === 'number' && Number.isFinite(parsed['batchSize']) && parsed['batchSize'] >= 1 && parsed['batchSize'] <= 8192) {
+      settings.batchSize = Math.round(parsed['batchSize']);
+    }
+    if (typeof parsed['gpuOffloadPct'] === 'number' && Number.isFinite(parsed['gpuOffloadPct']) && parsed['gpuOffloadPct'] >= 0 && parsed['gpuOffloadPct'] <= 100) {
+      settings.gpuOffloadPct = Math.round(parsed['gpuOffloadPct']);
+    }
+    if (typeof parsed['lookaheadHorizonK'] === 'number' && Number.isFinite(parsed['lookaheadHorizonK']) && parsed['lookaheadHorizonK'] >= 1 && parsed['lookaheadHorizonK'] <= 64) {
+      settings.lookaheadHorizonK = Math.round(parsed['lookaheadHorizonK']);
+    }
+    if (typeof parsed['defaultTemp'] === 'number' && Number.isFinite(parsed['defaultTemp']) && parsed['defaultTemp'] >= 0 && parsed['defaultTemp'] <= 5) {
+      settings.defaultTemp = Number(parsed['defaultTemp']);
+    }
+    if (typeof parsed['defaultTopK'] === 'number' && Number.isFinite(parsed['defaultTopK']) && parsed['defaultTopK'] >= 1 && parsed['defaultTopK'] <= 2048) {
+      settings.defaultTopK = Math.round(parsed['defaultTopK']);
+    }
+    if (typeof parsed['defaultTopP'] === 'number' && Number.isFinite(parsed['defaultTopP']) && parsed['defaultTopP'] >= 0.01 && parsed['defaultTopP'] <= 1.0) {
+      settings.defaultTopP = Number(parsed['defaultTopP']);
+    }
+    if (typeof parsed['defaultMaxTokens'] === 'number' && Number.isFinite(parsed['defaultMaxTokens']) && parsed['defaultMaxTokens'] >= 1 && parsed['defaultMaxTokens'] <= 65536) {
+      settings.defaultMaxTokens = Math.round(parsed['defaultMaxTokens']);
+    }
+    if (typeof parsed['speculativeDecoding'] === 'boolean') settings.speculativeDecoding = parsed['speculativeDecoding'];
+    if (typeof parsed['zeroSkippingEnabled'] === 'boolean') settings.zeroSkippingEnabled = parsed['zeroSkippingEnabled'];
+    if (typeof parsed['modelSizeBHint'] === 'number' && Number.isFinite(parsed['modelSizeBHint']) && parsed['modelSizeBHint'] > 0 && parsed['modelSizeBHint'] <= 1_000_000) {
+      settings.modelSizeBHint = Number(parsed['modelSizeBHint']);
+    }
+    if (typeof parsed['defaultQuantPolicy'] === 'string' && ALLOWED_QUANT_POLICIES.has(parsed['defaultQuantPolicy'] as QuantPolicy)) {
+      settings.defaultQuantPolicy = parsed['defaultQuantPolicy'] as QuantPolicy;
+    }
+    if (typeof parsed['defaultGroupSize'] === 'number' && ALLOWED_GROUP_SIZES.has(parsed['defaultGroupSize'])) {
+      settings.defaultGroupSize = parsed['defaultGroupSize'] as 32 | 64 | 128 | 256;
+    }
+    if (typeof parsed['fourthModeSliceB'] === 'number' && Number.isFinite(parsed['fourthModeSliceB']) && parsed['fourthModeSliceB'] > 0 && parsed['fourthModeSliceB'] <= 100) {
+      settings.fourthModeSliceB = Number(parsed['fourthModeSliceB']);
+    }
+    if (typeof parsed['fourthModeConcurrencyM'] === 'number' && Number.isFinite(parsed['fourthModeConcurrencyM']) && parsed['fourthModeConcurrencyM'] >= 1 && parsed['fourthModeConcurrencyM'] <= 64) {
+      settings.fourthModeConcurrencyM = Math.round(parsed['fourthModeConcurrencyM']);
+    }
+    if (typeof parsed['fourthModeCoreTrunkB'] === 'number' && Number.isFinite(parsed['fourthModeCoreTrunkB']) && parsed['fourthModeCoreTrunkB'] > 0 && parsed['fourthModeCoreTrunkB'] <= 20) {
+      settings.fourthModeCoreTrunkB = Number(parsed['fourthModeCoreTrunkB']);
+    }
+    if (typeof parsed['fourthModeQuorumMode'] === 'string' && ALLOWED_QUORUMS.has(parsed['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'])) {
+      settings.fourthModeQuorumMode = parsed['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'];
+    }
+    if (typeof parsed['fourthModeSweepPolicy'] === 'string' && ALLOWED_SWEEPS.has(parsed['fourthModeSweepPolicy'] as DesktopSettings['fourthModeSweepPolicy'])) {
+      settings.fourthModeSweepPolicy = parsed['fourthModeSweepPolicy'] as DesktopSettings['fourthModeSweepPolicy'];
     }
     if (typeof parsed['updatedAt'] === 'string') {
       settings.updatedAt = parsed['updatedAt'];
@@ -1536,6 +1706,403 @@ function persistSettingsAtomic(config: ResolvedDesktopConfig, settings: DesktopS
   const tmpFile = `${config.settingsFile}.tmp-${process.pid}-${Date.now()}`;
   fs.writeFileSync(tmpFile, JSON.stringify(settings, null, 2), 'utf8');
   fs.renameSync(tmpFile, config.settingsFile);
+}
+
+function applyAutoProfileToSettings(
+  current: DesktopSettings,
+  rec: AutoConfiguredModeProfile,
+  modelSizeB?: number
+): DesktopSettings {
+  return {
+    ...current,
+    activeModelMode: rec.modelMode,
+    activeQualityTier: rec.qualityTier,
+    ramBudgetMb: rec.ramBudgetMb,
+    tokenBudget: rec.tokenBudget,
+    airlockThreshold: rec.airlockThreshold,
+    topKTools: rec.topKTools,
+    workingMemoryMaxWords: rec.workingMemoryMaxWords,
+    semanticCacheEnabled: rec.semanticCacheEnabled,
+    semanticCacheThreshold: rec.semanticCacheThreshold,
+    visionDedupEnabled: rec.visionDedupEnabled,
+    computeBackend: rec.computeBackend,
+    kvCacheDtype: rec.kvCacheDtype,
+    numThreads: rec.numThreads,
+    contextTokens: rec.contextTokens,
+    batchSize: rec.batchSize,
+    gpuOffloadPct: rec.gpuOffloadPct,
+    lookaheadHorizonK: rec.lookaheadHorizonK,
+    defaultTemp: rec.defaultTemp,
+    defaultTopK: rec.defaultTopK,
+    defaultTopP: rec.defaultTopP,
+    defaultMaxTokens: rec.maxTokens,
+    speculativeDecoding: rec.speculativeDecoding,
+    zeroSkippingEnabled: rec.zeroSkippingEnabled,
+    modelSizeBHint:
+      typeof modelSizeB === 'number' && Number.isFinite(modelSizeB) && modelSizeB > 0
+        ? modelSizeB
+        : current.modelSizeBHint,
+    defaultQuantPolicy: rec.quantPolicy,
+    defaultGroupSize: rec.defaultGroupSize,
+    fourthModeSliceB: rec.fourthModeSliceB,
+    fourthModeConcurrencyM: rec.fourthModeConcurrencyM,
+    fourthModeCoreTrunkB: rec.fourthModeCoreTrunkB,
+    fourthModeQuorumMode: rec.fourthModeQuorumMode,
+    fourthModeSweepPolicy: rec.fourthModeSweepPolicy,
+  };
+}
+
+function applySettingsPatch(
+  current: DesktopSettings,
+  body: Record<string, unknown>,
+  config: ResolvedDesktopConfig
+): DesktopSettings {
+  const nextSettings: DesktopSettings = { ...current };
+  if (typeof body['proxyUrl'] === 'string') {
+    nextSettings.proxyUrl = validateLoopbackUrl(body['proxyUrl'], 'proxyUrl').origin;
+  }
+  if (typeof body['runtimeUrl'] === 'string') {
+    nextSettings.runtimeUrl = validateLoopbackUrl(body['runtimeUrl'], 'runtimeUrl').origin;
+  }
+  if (typeof body['ollamaUrl'] === 'string') {
+    nextSettings.ollamaUrl = validateLoopbackUrl(body['ollamaUrl'], 'ollamaUrl').origin;
+  }
+  if (typeof body['modelsDir'] === 'string') {
+    nextSettings.modelsDir = validateSafePathInput(body['modelsDir'], 'modelsDir', config.repoRoot);
+  }
+  if (typeof body['dbPath'] === 'string') {
+    nextSettings.dbPath = validateSafePathInput(body['dbPath'], 'dbPath', config.repoRoot);
+  }
+  if (body['ramBudgetMb'] === null) {
+    nextSettings.ramBudgetMb = null;
+  } else if (body['ramBudgetMb'] !== undefined) {
+    const val = Number(body['ramBudgetMb']);
+    if (!Number.isFinite(val) || val < 256 || val > 2_097_152) {
+      throw new Error('ramBudgetMb must be null or between 256 and 2097152 MiB');
+    }
+    nextSettings.ramBudgetMb = Math.round(val);
+  }
+  if (body['tokenBudget'] !== undefined) {
+    const val = Number(body['tokenBudget']);
+    if (!Number.isFinite(val) || val < 64 || val > 32_768) {
+      throw new Error('tokenBudget must be between 64 and 32768');
+    }
+    nextSettings.tokenBudget = Math.round(val);
+  }
+  if (body['airlockThreshold'] !== undefined) {
+    const val = Number(body['airlockThreshold']);
+    if (!Number.isFinite(val) || val < 50 || val > 8_192) {
+      throw new Error('airlockThreshold must be between 50 and 8192');
+    }
+    nextSettings.airlockThreshold = Math.round(val);
+  }
+  if (body['topKTools'] !== undefined) {
+    const val = Number(body['topKTools']);
+    if (!Number.isFinite(val) || val < 1 || val > 50) {
+      throw new Error('topKTools must be between 1 and 50');
+    }
+    nextSettings.topKTools = Math.round(val);
+  }
+  if (typeof body['mockOllama'] === 'boolean') nextSettings.mockOllama = body['mockOllama'];
+  if (typeof body['mockTools'] === 'boolean') nextSettings.mockTools = body['mockTools'];
+  if (body['fsRoot'] === null || body['fsRoot'] === '') {
+    nextSettings.fsRoot = null;
+  } else if (typeof body['fsRoot'] === 'string') {
+    const candidateRoot = validateSafePathInput(body['fsRoot'], 'fsRoot', config.repoRoot);
+    if (!fs.existsSync(candidateRoot) || !fs.statSync(candidateRoot).isDirectory()) {
+      throw new Error(`Invalid fsRoot: directory does not exist '${candidateRoot}'`);
+    }
+    nextSettings.fsRoot = candidateRoot;
+  }
+  if (typeof body['allowWriteTools'] === 'boolean') nextSettings.allowWriteTools = body['allowWriteTools'];
+  if (body['telemetryPollMs'] !== undefined) {
+    const val = Number(body['telemetryPollMs']);
+    if (!Number.isFinite(val) || val < 1000 || val > 300_000) {
+      throw new Error('telemetryPollMs must be between 1000 and 300000 ms');
+    }
+    nextSettings.telemetryPollMs = Math.round(val);
+  }
+  if (typeof body['compactMode'] === 'boolean') nextSettings.compactMode = body['compactMode'];
+  if (typeof body['theme'] === 'string') {
+    if (!ALLOWED_THEMES.has(body['theme'] as StudioTheme)) {
+      throw new Error(`Invalid theme '${body['theme']}'. Allowed: dark, midnight, emerald, nord, contrast, light`);
+    }
+    nextSettings.theme = body['theme'] as StudioTheme;
+  }
+  if (typeof body['accentColor'] === 'string') {
+    if (!ALLOWED_ACCENTS.has(body['accentColor'] as AccentColor)) {
+      throw new Error(`Invalid accentColor '${body['accentColor']}'.`);
+    }
+    nextSettings.accentColor = body['accentColor'] as AccentColor;
+  }
+  if (body['uiScale'] !== undefined) {
+    const scaleVal = Number(body['uiScale']);
+    if (!ALLOWED_UI_SCALES.has(scaleVal as UiScale)) {
+      throw new Error('uiScale must be 90, 100, or 110');
+    }
+    nextSettings.uiScale = scaleVal as UiScale;
+  }
+  if (typeof body['activePreset'] === 'string') {
+    if (!ALLOWED_PRESETS.has(body['activePreset'] as ProfilePresetName)) {
+      throw new Error(`Invalid preset '${body['activePreset']}'`);
+    }
+    nextSettings.activePreset = body['activePreset'] as ProfilePresetName;
+  }
+  if (typeof body['activeModelMode'] === 'string') {
+    if (!ALLOWED_MODES.has(body['activeModelMode'] as ModelExecutionMode)) {
+      throw new Error(`Invalid activeModelMode '${body['activeModelMode']}'`);
+    }
+    nextSettings.activeModelMode = body['activeModelMode'] as ModelExecutionMode;
+  }
+  if (typeof body['activeQualityTier'] === 'string') {
+    if (!ALLOWED_QUALITY_TIERS.has(body['activeQualityTier'] as QualityTier | 'custom')) {
+      throw new Error(`Invalid activeQualityTier '${body['activeQualityTier']}'`);
+    }
+    nextSettings.activeQualityTier = body['activeQualityTier'] as QualityTier | 'custom';
+  }
+  if (body['workingMemoryMaxWords'] !== undefined) {
+    const val = Number(body['workingMemoryMaxWords']);
+    if (!Number.isFinite(val) || val < 100 || val > 4096) throw new Error('workingMemoryMaxWords must be 100..4096');
+    nextSettings.workingMemoryMaxWords = Math.round(val);
+  }
+  if (typeof body['semanticCacheEnabled'] === 'boolean') nextSettings.semanticCacheEnabled = body['semanticCacheEnabled'];
+  if (body['semanticCacheThreshold'] !== undefined) {
+    const val = Number(body['semanticCacheThreshold']);
+    if (!Number.isFinite(val) || val < 0.5 || val > 1.0) throw new Error('semanticCacheThreshold must be 0.50..1.00');
+    nextSettings.semanticCacheThreshold = Number(val);
+  }
+  if (body['readonlyCacheTtlMs'] !== undefined) {
+    const val = Number(body['readonlyCacheTtlMs']);
+    if (!Number.isFinite(val) || val < 0 || val > 86_400_000) throw new Error('readonlyCacheTtlMs must be 0..86400000');
+    nextSettings.readonlyCacheTtlMs = Math.round(val);
+  }
+  if (typeof body['failureLoopGuard'] === 'boolean') nextSettings.failureLoopGuard = body['failureLoopGuard'];
+  if (typeof body['strictSchemaValidation'] === 'boolean') nextSettings.strictSchemaValidation = body['strictSchemaValidation'];
+  if (typeof body['requireFactProvenance'] === 'boolean') nextSettings.requireFactProvenance = body['requireFactProvenance'];
+  if (typeof body['visionDedupEnabled'] === 'boolean') nextSettings.visionDedupEnabled = body['visionDedupEnabled'];
+  if (typeof body['computeBackend'] === 'string') {
+    if (!ALLOWED_BACKENDS.has(body['computeBackend'] as DesktopSettings['computeBackend'])) {
+      throw new Error(`Invalid computeBackend '${body['computeBackend']}'`);
+    }
+    nextSettings.computeBackend = body['computeBackend'] as DesktopSettings['computeBackend'];
+  }
+  if (typeof body['kvCacheDtype'] === 'string') {
+    if (!ALLOWED_KV_DTYPES.has(body['kvCacheDtype'] as DesktopSettings['kvCacheDtype'])) {
+      throw new Error(`Invalid kvCacheDtype '${body['kvCacheDtype']}'`);
+    }
+    nextSettings.kvCacheDtype = body['kvCacheDtype'] as DesktopSettings['kvCacheDtype'];
+  }
+  if (body['numThreads'] !== undefined) {
+    const val = Number(body['numThreads']);
+    if (!Number.isFinite(val) || val < 1 || val > 512) throw new Error('numThreads must be 1..512');
+    nextSettings.numThreads = Math.round(val);
+  }
+  if (body['contextTokens'] !== undefined) {
+    const val = Number(body['contextTokens']);
+    if (!Number.isFinite(val) || val < 256 || val > 1_048_576) throw new Error('contextTokens must be 256..1048576');
+    nextSettings.contextTokens = Math.round(val);
+  }
+  if (body['batchSize'] !== undefined) {
+    const val = Number(body['batchSize']);
+    if (!Number.isFinite(val) || val < 1 || val > 8192) throw new Error('batchSize must be 1..8192');
+    nextSettings.batchSize = Math.round(val);
+  }
+  if (body['gpuOffloadPct'] !== undefined) {
+    const val = Number(body['gpuOffloadPct']);
+    if (!Number.isFinite(val) || val < 0 || val > 100) throw new Error('gpuOffloadPct must be 0..100');
+    nextSettings.gpuOffloadPct = Math.round(val);
+  }
+  if (body['lookaheadHorizonK'] !== undefined) {
+    const val = Number(body['lookaheadHorizonK']);
+    if (!Number.isFinite(val) || val < 1 || val > 64) throw new Error('lookaheadHorizonK must be 1..64');
+    nextSettings.lookaheadHorizonK = Math.round(val);
+  }
+  if (body['defaultTemp'] !== undefined) {
+    const val = Number(body['defaultTemp']);
+    if (!Number.isFinite(val) || val < 0 || val > 5) throw new Error('defaultTemp must be 0..5.0');
+    nextSettings.defaultTemp = Number(val);
+  }
+  if (body['defaultTopK'] !== undefined) {
+    const val = Number(body['defaultTopK']);
+    if (!Number.isFinite(val) || val < 1 || val > 2048) throw new Error('defaultTopK must be 1..2048');
+    nextSettings.defaultTopK = Math.round(val);
+  }
+  if (body['defaultTopP'] !== undefined) {
+    const val = Number(body['defaultTopP']);
+    if (!Number.isFinite(val) || val < 0.01 || val > 1.0) throw new Error('defaultTopP must be 0.01..1.0');
+    nextSettings.defaultTopP = Number(val);
+  }
+  if (body['defaultMaxTokens'] !== undefined) {
+    const val = Number(body['defaultMaxTokens']);
+    if (!Number.isFinite(val) || val < 1 || val > 65536) throw new Error('defaultMaxTokens must be 1..65536');
+    nextSettings.defaultMaxTokens = Math.round(val);
+  }
+  if (typeof body['speculativeDecoding'] === 'boolean') nextSettings.speculativeDecoding = body['speculativeDecoding'];
+  if (typeof body['zeroSkippingEnabled'] === 'boolean') nextSettings.zeroSkippingEnabled = body['zeroSkippingEnabled'];
+  if (body['modelSizeBHint'] !== undefined) {
+    const val = Number(body['modelSizeBHint']);
+    if (!Number.isFinite(val) || val <= 0 || val > 1_000_000) throw new Error('modelSizeBHint must be in (0, 1000000]');
+    nextSettings.modelSizeBHint = Number(val);
+  }
+  if (typeof body['defaultQuantPolicy'] === 'string') {
+    if (!ALLOWED_QUANT_POLICIES.has(body['defaultQuantPolicy'] as QuantPolicy)) {
+      throw new Error(`Invalid defaultQuantPolicy '${body['defaultQuantPolicy']}'`);
+    }
+    nextSettings.defaultQuantPolicy = body['defaultQuantPolicy'] as QuantPolicy;
+  }
+  if (body['defaultGroupSize'] !== undefined) {
+    const val = Number(body['defaultGroupSize']);
+    if (!ALLOWED_GROUP_SIZES.has(val)) throw new Error('defaultGroupSize must be 32, 64, 128, or 256');
+    nextSettings.defaultGroupSize = val as 32 | 64 | 128 | 256;
+  }
+  if (body['fourthModeSliceB'] !== undefined) {
+    const val = Number(body['fourthModeSliceB']);
+    if (!Number.isFinite(val) || val <= 0 || val > 100) throw new Error('fourthModeSliceB must be in (0, 100]');
+    nextSettings.fourthModeSliceB = Number(val);
+  }
+  if (body['fourthModeConcurrencyM'] !== undefined) {
+    const val = Number(body['fourthModeConcurrencyM']);
+    if (!Number.isFinite(val) || val < 1 || val > 64) throw new Error('fourthModeConcurrencyM must be 1..64');
+    nextSettings.fourthModeConcurrencyM = Math.round(val);
+  }
+  if (body['fourthModeCoreTrunkB'] !== undefined) {
+    const val = Number(body['fourthModeCoreTrunkB']);
+    if (!Number.isFinite(val) || val <= 0 || val > 20) throw new Error('fourthModeCoreTrunkB must be in (0, 20]');
+    nextSettings.fourthModeCoreTrunkB = Number(val);
+  }
+  if (typeof body['fourthModeQuorumMode'] === 'string') {
+    if (!ALLOWED_QUORUMS.has(body['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'])) {
+      throw new Error(`Invalid fourthModeQuorumMode '${body['fourthModeQuorumMode']}'`);
+    }
+    nextSettings.fourthModeQuorumMode = body['fourthModeQuorumMode'] as DesktopSettings['fourthModeQuorumMode'];
+  }
+  if (typeof body['fourthModeSweepPolicy'] === 'string') {
+    if (!ALLOWED_SWEEPS.has(body['fourthModeSweepPolicy'] as DesktopSettings['fourthModeSweepPolicy'])) {
+      throw new Error(`Invalid fourthModeSweepPolicy '${body['fourthModeSweepPolicy']}'`);
+    }
+    nextSettings.fourthModeSweepPolicy = body['fourthModeSweepPolicy'] as DesktopSettings['fourthModeSweepPolicy'];
+  }
+  return nextSettings;
+}
+
+async function loopbackJsonRequest(
+  baseUrl: URL,
+  endpointPath: string,
+  method: 'GET' | 'POST',
+  payload: Record<string, unknown> | null,
+  timeoutMs: number
+): Promise<{ online: boolean; statusCode: number | null; body: Record<string, unknown> | null }> {
+  const safeBase = validateLoopbackUrl(baseUrl.origin, 'loopbackTarget');
+  const transport = safeBase.protocol === 'https:' ? https : http;
+  const serialized = payload ? JSON.stringify(payload) : null;
+  return new Promise((resolve) => {
+    const req = transport.request(
+      {
+        protocol: safeBase.protocol,
+        hostname: safeBase.hostname,
+        port: safeBase.port,
+        path: endpointPath,
+        method,
+        timeout: timeoutMs,
+        headers: serialized
+          ? {
+              'Content-Type': 'application/json',
+              'Content-Length': String(Buffer.byteLength(serialized)),
+            }
+          : { Accept: 'application/json' },
+      },
+      (upstreamRes) => {
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        upstreamRes.on('data', (c: Buffer) => {
+          bytes += c.byteLength;
+          if (bytes <= 512 * 1024) {
+            chunks.push(c);
+          }
+        });
+        upstreamRes.on('end', () => {
+          const status = upstreamRes.statusCode ?? null;
+          let parsed: Record<string, unknown> | null = null;
+          try {
+            const p = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+            if (p && typeof p === 'object' && !Array.isArray(p)) {
+              parsed = p as Record<string, unknown>;
+            }
+          } catch {
+            parsed = null;
+          }
+          resolve({
+            online: status !== null && status >= 200 && status < 300,
+            statusCode: status,
+            body: parsed,
+          });
+        });
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ online: false, statusCode: null, body: null });
+    });
+    req.on('error', () => {
+      resolve({ online: false, statusCode: null, body: null });
+    });
+    if (serialized) {
+      req.write(serialized);
+    }
+    req.end();
+  });
+}
+
+async function pushLiveBackendTuning(
+  config: ResolvedDesktopConfig,
+  settings: DesktopSettings
+): Promise<{
+  proxySynced: boolean;
+  runtimeSynced: boolean;
+}> {
+  const proxyPayload = {
+    token_budget: settings.tokenBudget,
+    airlock_threshold: settings.airlockThreshold,
+    top_k_tools: settings.topKTools,
+    working_memory_max_words: settings.workingMemoryMaxWords,
+    semantic_cache_enabled: settings.semanticCacheEnabled,
+    semantic_cache_threshold: settings.semanticCacheThreshold,
+    readonly_cache_ttl_ms: settings.readonlyCacheTtlMs,
+    failure_loop_guard: settings.failureLoopGuard,
+    strict_schema_validation: settings.strictSchemaValidation,
+    require_fact_provenance: settings.requireFactProvenance,
+    vision_dedup_enabled: settings.visionDedupEnabled,
+    active_model_mode: settings.activeModelMode,
+    quality_tier: settings.activeQualityTier,
+  };
+  const runtimePayload = {
+    active_mode: settings.activeModelMode,
+    quality_tier: settings.activeQualityTier,
+    compute_backend: settings.computeBackend,
+    kv_cache_dtype: settings.kvCacheDtype,
+    threads: settings.numThreads,
+    context_tokens: settings.contextTokens,
+    batch_size: settings.batchSize,
+    ram_budget_mb: settings.ramBudgetMb ?? undefined,
+    gpu_offload_pct: settings.gpuOffloadPct,
+    mmap_lookahead_horizon_k: settings.lookaheadHorizonK,
+    default_temperature: settings.defaultTemp,
+    default_top_k: settings.defaultTopK,
+    default_top_p: settings.defaultTopP,
+    default_max_tokens: settings.defaultMaxTokens,
+    speculative_decoding: settings.speculativeDecoding,
+    zero_skipping_enabled: settings.zeroSkippingEnabled,
+    model_size_b_hint: settings.modelSizeBHint,
+  };
+  const timeoutMs = Math.min(1200, config.probeTimeoutMs);
+  const [proxyRes, runtimeRes] = await Promise.all([
+    loopbackJsonRequest(config.proxyUrl, '/nexus/config', 'POST', proxyPayload, timeoutMs),
+    loopbackJsonRequest(config.runtimeUrl, '/v1/nexus/runtime/config', 'POST', runtimePayload, timeoutMs),
+  ]);
+  return {
+    proxySynced: proxyRes.online,
+    runtimeSynced: runtimeRes.online,
+  };
 }
 
 interface InternalManagedProcess {
@@ -1860,6 +2427,7 @@ class ServiceSupervisor {
       }
       const ready = await probeLoopbackService(service, probeTarget, '/health', Math.min(250, this.config.probeTimeoutMs));
       if (ready.online) {
+        await pushLiveBackendTuning(this.config, settings);
         break;
       }
     }
@@ -1955,7 +2523,7 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
       }
 
       if (pathname === '/api/desktop/hardware' && method === 'GET') {
-        sendJson(res, 200, detectHardwareProfile());
+        sendJson(res, 200, detectHardwareProfile(config.modelsDir));
         return;
       }
 
@@ -2007,104 +2575,15 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           return;
         }
         try {
-          const nextSettings: DesktopSettings = { ...activeSettings };
-          if (typeof body['proxyUrl'] === 'string') {
-            nextSettings.proxyUrl = validateLoopbackUrl(body['proxyUrl'], 'proxyUrl').origin;
-          }
-          if (typeof body['runtimeUrl'] === 'string') {
-            nextSettings.runtimeUrl = validateLoopbackUrl(body['runtimeUrl'], 'runtimeUrl').origin;
-          }
-          if (typeof body['ollamaUrl'] === 'string') {
-            nextSettings.ollamaUrl = validateLoopbackUrl(body['ollamaUrl'], 'ollamaUrl').origin;
-          }
-          if (typeof body['modelsDir'] === 'string') {
-            nextSettings.modelsDir = validateSafePathInput(body['modelsDir'], 'modelsDir', config.repoRoot);
-          }
-          if (typeof body['dbPath'] === 'string') {
-            nextSettings.dbPath = validateSafePathInput(body['dbPath'], 'dbPath', config.repoRoot);
-          }
-          if (body['ramBudgetMb'] === null) {
-            nextSettings.ramBudgetMb = null;
-          } else if (body['ramBudgetMb'] !== undefined) {
-            const val = Number(body['ramBudgetMb']);
-            if (!Number.isFinite(val) || val < 256 || val > 2_097_152) {
-              throw new Error('ramBudgetMb must be null or between 256 and 2097152 MiB');
-            }
-            nextSettings.ramBudgetMb = Math.round(val);
-          }
-          if (body['tokenBudget'] !== undefined) {
-            const val = Number(body['tokenBudget']);
-            if (!Number.isFinite(val) || val < 64 || val > 8192) {
-              throw new Error('tokenBudget must be between 64 and 8192');
-            }
-            nextSettings.tokenBudget = Math.round(val);
-          }
-          if (body['airlockThreshold'] !== undefined) {
-            const val = Number(body['airlockThreshold']);
-            if (!Number.isFinite(val) || val < 50 || val > 4096) {
-              throw new Error('airlockThreshold must be between 50 and 4096');
-            }
-            nextSettings.airlockThreshold = Math.round(val);
-          }
-          if (body['topKTools'] !== undefined) {
-            const val = Number(body['topKTools']);
-            if (!Number.isFinite(val) || val < 1 || val > 25) {
-              throw new Error('topKTools must be between 1 and 25');
-            }
-            nextSettings.topKTools = Math.round(val);
-          }
-          if (typeof body['mockOllama'] === 'boolean') {
-            nextSettings.mockOllama = body['mockOllama'];
-          }
-          if (typeof body['mockTools'] === 'boolean') {
-            nextSettings.mockTools = body['mockTools'];
-          }
-          if (body['fsRoot'] === null || body['fsRoot'] === '') {
-            nextSettings.fsRoot = null;
-          } else if (typeof body['fsRoot'] === 'string') {
-            const candidateRoot = validateSafePathInput(body['fsRoot'], 'fsRoot', config.repoRoot);
-            if (!fs.existsSync(candidateRoot) || !fs.statSync(candidateRoot).isDirectory()) {
-              throw new Error(`Invalid fsRoot: directory does not exist '${candidateRoot}'`);
-            }
-            nextSettings.fsRoot = candidateRoot;
-          }
-          if (typeof body['allowWriteTools'] === 'boolean') {
-            nextSettings.allowWriteTools = body['allowWriteTools'];
-          }
-          if (body['telemetryPollMs'] !== undefined) {
-            const val = Number(body['telemetryPollMs']);
-            if (!Number.isFinite(val) || val < 1000 || val > 300_000) {
-              throw new Error('telemetryPollMs must be between 1000 and 300000 ms');
-            }
-            nextSettings.telemetryPollMs = Math.round(val);
-          }
-          if (typeof body['compactMode'] === 'boolean') {
-            nextSettings.compactMode = body['compactMode'];
-          }
-          if (typeof body['theme'] === 'string') {
-            if (!ALLOWED_THEMES.has(body['theme'] as StudioTheme)) {
-              throw new Error(`Invalid theme '${body['theme']}'. Allowed: dark, contrast, light`);
-            }
-            nextSettings.theme = body['theme'] as StudioTheme;
-          }
-          if (typeof body['activePreset'] === 'string') {
-            if (!ALLOWED_PRESETS.has(body['activePreset'] as ProfilePresetName)) {
-              throw new Error(`Invalid preset '${body['activePreset']}'`);
-            }
-            nextSettings.activePreset = body['activePreset'] as ProfilePresetName;
-          }
-
+          const nextSettings = applySettingsPatch(activeSettings, body, config);
           nextSettings.updatedAt = new Date().toISOString();
           persistSettingsAtomic(config, nextSettings);
 
-          // Hot-reload active loopback endpoints and paths immediately in config.
+          // Startup CLI/env flags still trigger restart advisory badge on managed child processes.
           const proxySettingsChanged =
             nextSettings.proxyUrl !== activeSettings.proxyUrl ||
             nextSettings.ollamaUrl !== activeSettings.ollamaUrl ||
             nextSettings.dbPath !== activeSettings.dbPath ||
-            nextSettings.tokenBudget !== activeSettings.tokenBudget ||
-            nextSettings.airlockThreshold !== activeSettings.airlockThreshold ||
-            nextSettings.topKTools !== activeSettings.topKTools ||
             nextSettings.mockOllama !== activeSettings.mockOllama ||
             nextSettings.mockTools !== activeSettings.mockTools ||
             nextSettings.fsRoot !== activeSettings.fsRoot ||
@@ -2127,10 +2606,13 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
             supervisor.markSettingsChanged('nexus-runtime');
           }
 
+          const sync = await pushLiveBackendTuning(config, activeSettings);
+
           sendJson(res, 200, {
             ok: true,
             settingsFile: config.settingsFile,
             settings: activeSettings,
+            sync,
           });
         } catch (err) {
           sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid settings' });
@@ -2188,6 +2670,139 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           settingsFile: config.settingsFile,
           settings: activeSettings,
         });
+        return;
+      }
+
+      if (pathname === '/api/desktop/auto-configure' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 64 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          const modeRaw = typeof body['modelMode'] === 'string' ? body['modelMode'] : activeSettings.activeModelMode;
+          const tierRaw = typeof body['qualityTier'] === 'string' ? body['qualityTier'] : 'medium';
+          if (!ALLOWED_MODES.has(modeRaw as ModelExecutionMode)) {
+            throw new Error(`Invalid modelMode '${modeRaw}'. Allowed: standard_proxy, native_nexus, mamba_hybrid, fourth_mode`);
+          }
+          if (!new Set<string>(['low', 'medium', 'high', 'ultra']).has(tierRaw)) {
+            throw new Error(`Invalid qualityTier '${tierRaw}'. Allowed: low, medium, high, ultra`);
+          }
+          let modelSizeB: number | undefined;
+          if (body['modelSizeB'] !== undefined && body['modelSizeB'] !== null) {
+            const parsedSize = Number(body['modelSizeB']);
+            if (!Number.isFinite(parsedSize) || parsedSize <= 0 || parsedSize > 1_000_000) {
+              throw new Error('modelSizeB must be a finite positive number <= 1000000');
+            }
+            modelSizeB = parsedSize;
+          }
+          const apply = body['apply'] !== false;
+          const hardware = detectHardwareProfile(config.modelsDir);
+          const recommended = computeAutoConfiguredProfile(
+            hardware,
+            modeRaw as ModelExecutionMode,
+            tierRaw as QualityTier,
+            modelSizeB
+          );
+          const matrix = computeAllModesAutoMatrix(hardware, modelSizeB);
+
+          let sync = { proxySynced: false, runtimeSynced: false };
+          if (apply) {
+            const nextSettings = applyAutoProfileToSettings(activeSettings, recommended, modelSizeB);
+            nextSettings.updatedAt = new Date().toISOString();
+            persistSettingsAtomic(config, nextSettings);
+            activeSettings = nextSettings;
+            // Also notify runtime auto-configure endpoint directly when online (in addition to general tuning push).
+            const [syncRes] = await Promise.all([
+              pushLiveBackendTuning(config, activeSettings),
+              loopbackJsonRequest(
+                config.runtimeUrl,
+                '/v1/nexus/auto-configure',
+                'POST',
+                {
+                  model_mode: recommended.modelMode,
+                  quality_tier: recommended.qualityTier,
+                  model_size_b: modelSizeB ?? activeSettings.modelSizeBHint,
+                  apply: true,
+                },
+                Math.min(1200, config.probeTimeoutMs)
+              ),
+            ]);
+            sync = syncRes;
+          }
+
+          sendJson(res, 200, {
+            ok: true,
+            applied: apply,
+            hardware,
+            recommended,
+            matrix,
+            settings: activeSettings,
+            sync,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Auto-configure error' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/desktop/backend-config' && method === 'GET') {
+        const timeoutMs = Math.min(1200, config.probeTimeoutMs);
+        const [proxyCfg, runtimeCfg] = await Promise.all([
+          loopbackJsonRequest(config.proxyUrl, '/nexus/config', 'GET', null, timeoutMs),
+          loopbackJsonRequest(config.runtimeUrl, '/v1/nexus/runtime/config', 'GET', null, timeoutMs),
+        ]);
+        const hardware = detectHardwareProfile(config.modelsDir);
+        sendJson(res, 200, {
+          ok: true,
+          hardware,
+          settings: activeSettings,
+          live: {
+            proxyOnline: proxyCfg.online,
+            proxyConfig: proxyCfg.body,
+            runtimeOnline: runtimeCfg.online,
+            runtimeConfig: runtimeCfg.body,
+          },
+          matrix: computeAllModesAutoMatrix(hardware, activeSettings.modelSizeBHint),
+        });
+        return;
+      }
+
+      if (pathname === '/api/desktop/backend-config' && method === 'POST') {
+        if (!benchmarkRequestIsSameOrigin(req) || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
+          sendJson(res, 403, { ok: false, error: 'Same-origin JSON request required (NIST SC-7).' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody<Record<string, unknown>>(req, 256 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Bad request' });
+          return;
+        }
+        try {
+          const nextSettings = applySettingsPatch(activeSettings, body, config);
+          if (body['activeQualityTier'] === undefined) {
+            nextSettings.activeQualityTier = 'custom';
+          }
+          nextSettings.updatedAt = new Date().toISOString();
+          persistSettingsAtomic(config, nextSettings);
+          activeSettings = nextSettings;
+          const sync = await pushLiveBackendTuning(config, activeSettings);
+          sendJson(res, 200, {
+            ok: true,
+            settings: activeSettings,
+            sync,
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid backend config' });
+        }
         return;
       }
 
@@ -2303,7 +2918,7 @@ export function createDesktopServer(options: DesktopServerOptions = {}): {
           version: PACKAGE_VERSION,
           bind: { host: config.host, port: activePort },
           settings: scrubbedSettings,
-          hardware: detectHardwareProfile(),
+          hardware: detectHardwareProfile(config.modelsDir),
           probes: scrubSensitiveJson({ nexusProxy, nexusRuntime, ollama }),
           managedServices,
           localModelsCount: localScan.scannedCount,

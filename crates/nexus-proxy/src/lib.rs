@@ -58,6 +58,51 @@ pub struct ProxyConfig {
     pub mock_ollama: bool,
 }
 
+/// Live-mutable Track 1 Middleware & Proxy runtime parameters (`GET/POST /nexus/config`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProxyRuntimeTuning {
+    pub token_budget: usize,
+    pub airlock_threshold: usize,
+    pub top_k_tools: usize,
+    pub working_memory_max_words: usize,
+    pub semantic_cache_enabled: bool,
+    pub semantic_cache_threshold: f32,
+    pub readonly_cache_ttl_ms: u64,
+    pub failure_loop_guard: bool,
+    pub strict_schema_validation: bool,
+    pub require_fact_provenance: bool,
+    pub vision_dedup_enabled: bool,
+    pub active_model_mode: String,
+    pub quality_tier: String,
+}
+
+impl ProxyRuntimeTuning {
+    /// Seeds dynamic runtime tuning from startup [`ProxyConfig`].
+    pub fn from_proxy_config(cfg: &ProxyConfig) -> Self {
+        Self {
+            token_budget: cfg.token_budget,
+            airlock_threshold: cfg.airlock_threshold,
+            top_k_tools: cfg.top_k_tools,
+            working_memory_max_words: 650,
+            semantic_cache_enabled: true,
+            semantic_cache_threshold: 0.85,
+            readonly_cache_ttl_ms: 60_000,
+            failure_loop_guard: true,
+            strict_schema_validation: true,
+            require_fact_provenance: true,
+            vision_dedup_enabled: true,
+            active_model_mode: "standard_proxy".to_string(),
+            quality_tier: "medium".to_string(),
+        }
+    }
+}
+
+impl Default for ProxyRuntimeTuning {
+    fn default() -> Self {
+        Self::from_proxy_config(&ProxyConfig::default())
+    }
+}
+
 impl Default for ProxyConfig {
     /// Returns secure loopback defaults for [`ProxyConfig`].
     ///

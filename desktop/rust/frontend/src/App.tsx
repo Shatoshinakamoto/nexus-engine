@@ -17,6 +17,78 @@ import {
 type Tab = 'overview' | 'models' | 'graph' | 'chat' | 'fit' | 'docs';
 type NodeType = 'source' | 'router' | 'cluster' | 'convert' | 'runtime' | 'sink';
 type WikiMode = 'simplified' | 'depth';
+type ThemeMode = 'dark' | 'midnight' | 'emerald' | 'contrast' | 'light';
+type ModelExecMode = 'standard_proxy' | 'native_nexus' | 'mamba_hybrid' | 'fourth_mode';
+type AutoTier = 'low' | 'medium' | 'high' | 'ultra';
+type StorageKind = 'nvme' | 'sata_ssd' | 'hdd' | 'ramdisk';
+
+function computeTauriAutoProfile(opts: {
+  mode: ModelExecMode;
+  tier: AutoTier;
+  ramGb: number;
+  storageKind: StorageKind;
+  cpuCores: number;
+  hasGpu: boolean;
+}) {
+  const safeRamGb = Math.max(2, Number(opts.ramGb) || 16);
+  const cores = Math.max(1, Math.floor(Number(opts.cpuCores) || 8));
+  const tierTable: Record<AutoTier, { ramFrac: number; budget: number; airlock: number; topK: number; sliceB: number; mCap: number; ctxLen: number; chunk: number; kv: string }> = {
+    low:    { ramFrac: 0.40, budget: 1024, airlock: 180, topK: 3, sliceB: 0.5, mCap: 2, ctxLen: 2048,  chunk: 128,  kv: 'int8' },
+    medium: { ramFrac: 0.58, budget: 2048, airlock: 250, topK: 5, sliceB: 1.0, mCap: 4, ctxLen: 4096,  chunk: 256,  kv: 'int8' },
+    high:   { ramFrac: 0.72, budget: 4096, airlock: 384, topK: 7, sliceB: 1.5, mCap: 6, ctxLen: 8192,  chunk: 512,  kv: 'fp8' },
+    ultra:  { ramFrac: 0.85, budget: 8192, airlock: 512, topK: 10, sliceB: 2.0, mCap: 8, ctxLen: 16384, chunk: 1024, kv: 'fp16' },
+  };
+  const ioTable: Record<StorageKind, { preload: number; ioThreads: number; prefetchMb: number; label: string }> = {
+    ramdisk:  { preload: 6, ioThreads: Math.min(cores, 8), prefetchMb: 256, label: 'Ramdisk / tmpfs (~12000 MB/s class est.)' },
+    nvme:     { preload: 4, ioThreads: Math.min(cores, 6), prefetchMb: 128, label: 'NVMe PCIe SSD (~3500 MB/s class est.)' },
+    sata_ssd: { preload: 2, ioThreads: Math.min(cores, 4), prefetchMb: 64,  label: 'SATA SSD (~520 MB/s class est.)' },
+    hdd:      { preload: 1, ioThreads: 2,                    prefetchMb: 32,  label: 'Rotational HDD (~140 MB/s class est.)' },
+  };
+  const ts = tierTable[opts.tier];
+  const io = ioTable[opts.storageKind];
+  const gpuBoostM = opts.hasGpu ? 2 : 0;
+  const cpuM = Math.max(1, Math.min(ts.mCap + gpuBoostM, Math.max(1, Math.floor(cores / 2))));
+  const sliceB = safeRamGb <= 8 && opts.tier === 'low' ? 0.5 : ts.sliceB;
+
+  const modeSpec: Record<ModelExecMode, { label: string; modelB: number; m: number; quant: string; budget: number; airlock: number; topK: number }> = {
+    standard_proxy: { label: 'Mode 1: Standard Proxy (GGUF/Ollama)', modelB: safeRamGb >= 32 ? 32 : safeRamGb >= 16 ? 14 : 7, m: Math.min(cpuM, 4), quant: opts.tier === 'low' ? 'Q4_K_M' : opts.tier === 'ultra' ? 'Q8_0' : 'Q5_K_M', budget: ts.budget + (safeRamGb >= 32 ? 1024 : 0), airlock: ts.airlock, topK: ts.topK },
+    native_nexus:   { label: 'Mode 2: Native .nexus (1.58-bit)',      modelB: safeRamGb >= 32 ? 70 : safeRamGb >= 16 ? 32 : 14, m: cpuM,                 quant: 'I2_S_1.58bit',           budget: ts.budget,                                  airlock: ts.airlock, topK: ts.topK },
+    mamba_hybrid:   { label: 'Mode 3: Mamba / SSM Hybrid',            modelB: safeRamGb >= 32 ? 120 : safeRamGb >= 16 ? 70 : 14, m: cpuM,                 quant: 'I2_S_SSM_Hybrid',        budget: Math.round(ts.budget * 1.25),               airlock: Math.round(ts.airlock * 1.2), topK: Math.min(12, ts.topK + 1) },
+    fourth_mode:    { label: 'Mode 4: Fourth Mode (.nxm)',            modelB: opts.tier === 'ultra' || safeRamGb >= 16 ? 600 : 70, m: cpuM,                quant: 'NXM_2.25bit_SharedTrunk', budget: Math.round(ts.budget * 1.5),               airlock: ts.airlock, topK: Math.min(12, ts.topK + 2) },
+  };
+  const ms = modeSpec[opts.mode];
+
+  return {
+    mode: opts.mode,
+    mode_label: ms.label,
+    tier: opts.tier,
+    hardware_inputs: {
+      host_ram_gb: safeRamGb,
+      usable_budget_mb: Math.round(safeRamGb * 1024 * ts.ramFrac),
+      storage_kind: opts.storageKind,
+      storage_estimate: io.label,
+      cpu_cores: cores,
+      gpu_wgpu_enabled: opts.hasGpu,
+    },
+    determined_settings: {
+      model_b: ms.modelB,
+      slice_size_b: sliceB,
+      concurrency_m: ms.m,
+      quantization: ms.quant,
+      context_length: ts.ctxLen,
+      kv_cache_quant: ts.kv,
+      prefill_chunk_size: ts.chunk,
+      worker_threads: Math.max(2, Math.min(cores, Math.floor(cores * 0.85))),
+      preload_ahead_slices: opts.storageKind === 'hdd' && opts.tier === 'low' ? 1 : io.preload,
+      io_threads: io.ioThreads,
+      prefetch_window_mb: io.prefetchMb,
+      token_budget: ms.budget,
+      airlock_threshold: ms.airlock,
+      top_k_tools: ms.topK,
+      vision_dedup_enabled: true,
+    },
+  };
+}
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'overview', label: 'Overview' },
@@ -55,6 +127,15 @@ const WIKI_TOPICS = [
     depth: 'SafeguardPolicyRegistry stores overrides in RuntimeAppState snapshots, failing closed on locked core toggle-off attempts.',
     example: 'POST /v1/nexus/safeguards/profile {"profile_id":"authorized_pentest_lab"}',
   },
+  {
+    id: 'universal-low-ultra-auto-tuner',
+    title: 'Universal Low–Ultra Auto-Run Profiles Across All 4 Model Modes',
+    simplified: 'Pick Low, Medium, High, or Ultra in any of the 4 model modes to auto-tune slice budgets, context length, prefetch depth, and proxy settings from your RAM, storage speed, GPU, and CPU.',
+    analogy: 'Graphics quality presets that automatically size streaming and threads to your machine while keeping every advanced dial editable.',
+    bullets: ['Supports Standard Proxy, Native .nexus, Mamba/SSM Hybrid, and Fourth Mode.', 'Adapts I/O threads and prefetch lookahead to NVMe vs SATA vs HDD vs Ramdisk.', 'Pushes live tuning via /nexus/config and /v1/nexus/runtime/config without restarts.'],
+    depth: 'HardwareProfile::auto_configure calculates deterministic mode x tier schedules from host telemetry and keeps developer parameters unlocked.',
+    example: 'POST /v1/nexus/auto-configure {"mode":"fourth_mode","tier":"high"}',
+  },
 ];
 
 const WALKTHROUGH_TUTORIALS = [
@@ -63,13 +144,17 @@ const WALKTHROUGH_TUTORIALS = [
   '3. Orchestrate 5.00T Parallel Swarm -> POST /v1/nexus/distributed/cluster/configure (1,250 peers)',
   '4. Inspect Middleware Airlock & Tool Firewall -> POST /nexus/airlock/ingest & /nexus/tools/execute',
   '5. Configure Domain Safeguards & Authorized Pentest Lab -> POST /v1/nexus/safeguards/profile',
+  '6. Auto-Run Models with Low–Ultra Profiles & Live /nexus/config -> Fit & Settings tab',
 ];
 
 const API_QUICK_REF = [
   { family: 'slicer', method: 'POST', path: '/v1/nexus/slices/configure', summary: 'Configure M x #B Shared-Trunk slices.' },
+  { family: 'slicer', method: 'POST', path: '/v1/nexus/auto-configure', summary: 'Auto-determine Low-Ultra profile across all 4 modes.' },
+  { family: 'slicer', method: 'POST', path: '/v1/nexus/runtime/config', summary: 'Hot-update Fourth Mode context, KV quant & prefetch tuning.' },
   { family: 'growth', method: 'POST', path: '/v1/nexus/grow/determined-size', summary: 'Compute live determined model scale (#B / #T).' },
   { family: 'swarm', method: 'POST', path: '/v1/nexus/distributed/cluster/configure', summary: 'Create 5.00T distributed slice swarm.' },
   { family: 'cognitive', method: 'POST', path: '/nexus/airlock/ingest', summary: 'Archive >250-token payload into SQLite Airlock.' },
+  { family: 'cognitive', method: 'POST', path: '/nexus/config', summary: 'Hot-update proxy ContextPacker budget, airlock threshold, top-K & vision dedup.' },
   { family: 'safeguards', method: 'GET', path: '/v1/nexus/safeguards', summary: 'List all 13 safeguards w/ summaries, descriptions & audit log.' },
   { family: 'safeguards', method: 'POST', path: '/v1/nexus/safeguards/profile', summary: 'Switch profile (e.g. authorized_pentest_lab).' },
   { family: 'safeguards', method: 'POST', path: '/v1/nexus/safeguards/toggle', summary: 'Toggle domain safeguard ON/OFF + scope_allowlist.' },
@@ -111,14 +196,29 @@ export default function App() {
   const [toolOut, setToolOut] = useState('—');
   const [airlockText, setAirlockText] = useState('');
 
-  // Proxy Start & Fourth Mode Fit Calculator & Diagnostics
+  // Proxy Start, Universal Low-Ultra Auto-Tuner & Fourth Mode Fit Calculator
   const [proxyPort, setProxyPort] = useState(11435);
   const [mockOllama, setMockOllama] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>('dark');
+  const [autoMode, setAutoMode] = useState<ModelExecMode>('native_nexus');
+  const [autoTier, setAutoTier] = useState<AutoTier>('medium');
+  const [autoStorage, setAutoStorage] = useState<StorageKind>('nvme');
+  const [autoCpuCores, setAutoCpuCores] = useState(8);
+  const [autoGpu, setAutoGpu] = useState(false);
+  const [cfgTokenBudget, setCfgTokenBudget] = useState(2048);
+  const [cfgAirlockThreshold, setCfgAirlockThreshold] = useState(250);
+  const [cfgTopKTools, setCfgTopKTools] = useState(5);
+  const [cfgVisionDedup, setCfgVisionDedup] = useState(true);
   const [fitModelB, setFitModelB] = useState(600);
   const [fitSliceB, setFitSliceB] = useState(1.0);
   const [fitConcurrencyM, setFitConcurrencyM] = useState(4);
   const [fitHostGb, setFitHostGb] = useState(16);
+  const [autoConfigOut, setAutoConfigOut] = useState<string>('');
   const [diagOut, setDiagOut] = useState<string>('Click "Safe Diagnostic Summary" to generate.');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   // Wiki & API Docs
   const [wikiTopicId, setWikiTopicId] = useState(WIKI_TOPICS[0].id);
@@ -201,6 +301,31 @@ export default function App() {
     return res;
   };
 
+  const autoProfile = useMemo(
+    () =>
+      computeTauriAutoProfile({
+        mode: autoMode,
+        tier: autoTier,
+        ramGb: fitHostGb,
+        storageKind: autoStorage,
+        cpuCores: autoCpuCores,
+        hasGpu: autoGpu,
+      }),
+    [autoMode, autoTier, fitHostGb, autoStorage, autoCpuCores, autoGpu]
+  );
+
+  const applyAutoProfile = () => {
+    const s = autoProfile.determined_settings;
+    setFitModelB(s.model_b);
+    setFitSliceB(s.slice_size_b);
+    setFitConcurrencyM(s.concurrency_m);
+    setCfgTokenBudget(s.token_budget);
+    setCfgAirlockThreshold(s.airlock_threshold);
+    setCfgTopKTools(s.top_k_tools);
+    setCfgVisionDedup(s.vision_dedup_enabled);
+    setAutoConfigOut(JSON.stringify(autoProfile, null, 2));
+  };
+
   const activeTopic = WIKI_TOPICS.find((t) => t.id === wikiTopicId) || WIKI_TOPICS[0];
   const filteredApis = API_QUICK_REF.filter((a) => apiFamily === 'all' || a.family === apiFamily);
 
@@ -214,6 +339,13 @@ export default function App() {
           </p>
         </div>
         <div className="row">
+          <select aria-label="Theme" value={theme} onChange={(e) => setTheme(e.target.value as ThemeMode)}>
+            <option value="dark">Nexus Dark</option>
+            <option value="midnight">Midnight Slate</option>
+            <option value="emerald">Emerald Matrix</option>
+            <option value="contrast">High Contrast</option>
+            <option value="light">Daylight Light</option>
+          </select>
           <button
             type="button"
             className="btn primary"
@@ -568,52 +700,139 @@ export default function App() {
         )}
 
         {tab === 'fit' && (
-          <section className="card">
-            <h2>Fourth Mode M &times; #B Fit Calculator, Proxy Config &amp; Diagnostics</h2>
-            <div className="row wrap">
-              <label>
-                Port <input type="number" value={proxyPort} onChange={(e) => setProxyPort(Number(e.target.value) || 11435)} />
-              </label>
-              <label>
-                <input type="checkbox" checked={mockOllama} onChange={(e) => setMockOllama(e.target.checked)} />
-                Mock Ollama mode
-              </label>
-              <button
-                type="button"
-                className="btn small"
-                onClick={() => {
-                  const safeSummary = {
-                    endpoint: health.base_url || 'http://127.0.0.1:11435',
-                    proxy_status: health.status,
-                    discovered_models: models.length,
-                    total_bytes: totals.bytes,
-                    graph_nodes: graphSnap?.graph.nodes.length || 0,
-                    fit_verdict: fitReport.verdict,
-                    note: 'Secret-free loopback summary; environment variables excluded.',
-                  };
-                  setDiagOut(JSON.stringify(safeSummary, null, 2));
-                }}
-              >
-                Safe Diagnostic Summary
-              </button>
-            </div>
-            <div className="row wrap" style={{ marginTop: '0.5rem' }}>
-              <label>
-                Model #B <input type="number" value={fitModelB} onChange={(e) => setFitModelB(Number(e.target.value))} />
-              </label>
-              <label>
-                Slice #B <input type="number" step="0.25" value={fitSliceB} onChange={(e) => setFitSliceB(Number(e.target.value))} />
-              </label>
-              <label>
-                M <input type="number" value={fitConcurrencyM} onChange={(e) => setFitConcurrencyM(Number(e.target.value))} />
-              </label>
-              <label>
-                RAM (GiB) <input type="number" value={fitHostGb} onChange={(e) => setFitHostGb(Number(e.target.value))} />
-              </label>
-            </div>
-            <pre className="out">{JSON.stringify(fitReport, null, 2)}</pre>
-            <pre className="out">{diagOut}</pre>
-          </section>
+          <div className="grid2">
+            <section className="card">
+              <h2>Universal 4-Mode &times; Low–Ultra Auto-Configurator</h2>
+              <div className="row wrap">
+                <label>
+                  Mode{' '}
+                  <select value={autoMode} onChange={(e) => setAutoMode(e.target.value as ModelExecMode)}>
+                    <option value="standard_proxy">1: Standard Proxy</option>
+                    <option value="native_nexus">2: Native .nexus</option>
+                    <option value="mamba_hybrid">3: Mamba / SSM</option>
+                    <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+                  </select>
+                </label>
+                <label>
+                  Tier{' '}
+                  <select value={autoTier} onChange={(e) => setAutoTier(e.target.value as AutoTier)}>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="ultra">Ultra</option>
+                  </select>
+                </label>
+                <label>
+                  Storage{' '}
+                  <select value={autoStorage} onChange={(e) => setAutoStorage(e.target.value as StorageKind)}>
+                    <option value="nvme">NVMe SSD</option>
+                    <option value="sata_ssd">SATA SSD</option>
+                    <option value="hdd">HDD</option>
+                    <option value="ramdisk">Ramdisk / tmpfs</option>
+                  </select>
+                </label>
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                <label>
+                  CPU Cores <input type="number" min={1} max={512} value={autoCpuCores} onChange={(e) => setAutoCpuCores(Number(e.target.value) || 8)} style={{ width: '76px' }} />
+                </label>
+                <label>
+                  RAM (GiB) <input type="number" min={2} max={2048} value={fitHostGb} onChange={(e) => setFitHostGb(Number(e.target.value) || 16)} style={{ width: '76px' }} />
+                </label>
+                <label>
+                  <input type="checkbox" checked={autoGpu} onChange={(e) => setAutoGpu(e.target.checked)} />
+                  GPU / WGPU
+                </label>
+                <button type="button" className="btn primary small" onClick={applyAutoProfile}>
+                  Auto-Configure &amp; Apply
+                </button>
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.6rem' }}>
+                <label>
+                  Budget <input type="number" value={cfgTokenBudget} onChange={(e) => setCfgTokenBudget(Number(e.target.value) || 2048)} style={{ width: '84px' }} />
+                </label>
+                <label>
+                  Airlock <input type="number" value={cfgAirlockThreshold} onChange={(e) => setCfgAirlockThreshold(Number(e.target.value) || 250)} style={{ width: '76px' }} />
+                </label>
+                <label>
+                  Top-K <input type="number" value={cfgTopKTools} onChange={(e) => setCfgTopKTools(Number(e.target.value) || 5)} style={{ width: '64px' }} />
+                </label>
+                <label>
+                  <input type="checkbox" checked={cfgVisionDedup} onChange={(e) => setCfgVisionDedup(e.target.checked)} />
+                  Vision Dedup
+                </label>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() =>
+                    void invokeProxyAction(
+                      'configPost',
+                      {
+                        token_budget: cfgTokenBudget,
+                        airlock_threshold: cfgAirlockThreshold,
+                        top_k_tools: cfgTopKTools,
+                        vision_dedup_enabled: cfgVisionDedup,
+                      },
+                      setAutoConfigOut
+                    ).catch((e) => setError(String(e)))
+                  }
+                >
+                  Push /nexus/config
+                </button>
+              </div>
+              <pre className="out">{autoConfigOut || JSON.stringify(autoProfile, null, 2)}</pre>
+            </section>
+
+            <section className="card">
+              <h2>Fourth Mode M &times; #B Fit Calculator, Proxy Config &amp; Diagnostics</h2>
+              <div className="row wrap">
+                <label>
+                  Port <input type="number" value={proxyPort} onChange={(e) => setProxyPort(Number(e.target.value) || 11435)} />
+                </label>
+                <label>
+                  <input type="checkbox" checked={mockOllama} onChange={(e) => setMockOllama(e.target.checked)} />
+                  Mock Ollama mode
+                </label>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => {
+                    const safeSummary = {
+                      endpoint: health.base_url || 'http://127.0.0.1:11435',
+                      proxy_status: health.status,
+                      theme,
+                      auto_mode: autoMode,
+                      auto_tier: autoTier,
+                      discovered_models: models.length,
+                      total_bytes: totals.bytes,
+                      graph_nodes: graphSnap?.graph.nodes.length || 0,
+                      fit_verdict: fitReport.verdict,
+                      note: 'Secret-free loopback summary; environment variables excluded.',
+                    };
+                    setDiagOut(JSON.stringify(safeSummary, null, 2));
+                  }}
+                >
+                  Safe Diagnostic Summary
+                </button>
+              </div>
+              <div className="row wrap" style={{ marginTop: '0.5rem' }}>
+                <label>
+                  Model #B <input type="number" value={fitModelB} onChange={(e) => setFitModelB(Number(e.target.value))} />
+                </label>
+                <label>
+                  Slice #B <input type="number" step="0.25" value={fitSliceB} onChange={(e) => setFitSliceB(Number(e.target.value))} />
+                </label>
+                <label>
+                  M <input type="number" value={fitConcurrencyM} onChange={(e) => setFitConcurrencyM(Number(e.target.value))} />
+                </label>
+                <label>
+                  RAM (GiB) <input type="number" value={fitHostGb} onChange={(e) => setFitHostGb(Number(e.target.value))} />
+                </label>
+              </div>
+              <pre className="out">{JSON.stringify(fitReport, null, 2)}</pre>
+              <pre className="out">{diagOut}</pre>
+            </section>
+          </div>
         )}
 
         {tab === 'docs' && (

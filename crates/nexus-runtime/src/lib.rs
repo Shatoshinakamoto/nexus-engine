@@ -81,7 +81,10 @@ pub use fourth_mode_safeguards::{
     SafeguardPolicyRegistry, SafeguardProfileId, SafeguardProfileSummary, SafeguardRiskTier,
 };
 pub use gpu_inference::{GpuQ8Device, GpuQ8Options};
-pub use hardware::{HardwareProfile, LayerResidency, LayerTierAssignment, TierPlan, TierPlanner};
+pub use hardware::{
+    AutoConfiguredProfile, HardwareProfile, LayerResidency, LayerTierAssignment,
+    ModelExecutionMode, QualityTier, StorageKind, StorageProfile, TierPlan, TierPlanner,
+};
 pub use sampler::{GenParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS};
 pub use server::{
     build_router, build_router_with_limit, is_allowed_localhost_origin, resolve_model_path,

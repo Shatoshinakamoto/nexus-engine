@@ -96,6 +96,8 @@ impl ProxyClient {
             "tags" => ("GET", "/api/tags".to_string(), None),
             "airlockIngest" => ("POST", "/nexus/airlock/ingest".to_string(), body.cloned()),
             "executeTool" => ("POST", "/nexus/tools/execute".to_string(), body.cloned()),
+            "configGet" => ("GET", "/nexus/config".to_string(), None),
+            "configPost" => ("POST", "/nexus/config".to_string(), body.cloned()),
             "chat" => ("POST", "/api/chat".to_string(), body.cloned()),
             "generate" => ("POST", "/api/generate".to_string(), body.cloned()),
             other => return Err(format!("Blocked proxy action: {other}")),
@@ -273,5 +275,24 @@ mod tests {
         assert_eq!(res.headers.get("x-nexus-prefix-hash").unwrap(), "abcd1234");
         assert!(client.call_action("forbiddenAction", None).is_err());
         handle.join().unwrap();
+
+        // Also confirm configGet and configPost are permitted by call_action allow-list
+        let cfg_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let cfg_port = cfg_listener.local_addr().unwrap().port();
+        let cfg_handle = thread::spawn(move || {
+            let (mut sock, _) = cfg_listener.accept().unwrap();
+            let mut buf = [0u8; 2048];
+            let n = sock.read(&mut buf).unwrap();
+            let req = String::from_utf8_lossy(&buf[..n]);
+            assert!(req.starts_with("POST /nexus/config "));
+            let body = r#"{"status":"updated","token_budget":4096}"#;
+            let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
+            sock.write_all(resp.as_bytes()).unwrap();
+        });
+        let cfg_client = ProxyClient::new(&format!("http://127.0.0.1:{cfg_port}"), 3000, false).unwrap();
+        let cfg_res = cfg_client.call_action("configPost", Some(&json!({"token_budget": 4096}))).unwrap();
+        assert_eq!(cfg_res.status, 200);
+        assert_eq!(cfg_res.data["token_budget"], 4096);
+        cfg_handle.join().unwrap();
     }
 }

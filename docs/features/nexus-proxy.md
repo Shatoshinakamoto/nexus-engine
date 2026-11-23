@@ -56,6 +56,7 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/nexus/state/prune` | `POST` | Atomically prunes expired Airlock artifacts (bounded `now_ms <= now + 60s`, clearing dependent foreign keys safely) and runs a passive WAL checkpoint |
 | `/nexus/graph` | `GET` | Returns the Task State Graph nodes and edges for a session (`?session_id=...`) |
 | `/nexus/packer/preview` | `POST` | Read-only Context Packer X-Ray dry-run returning all 6 prompt sections, SHA-256 `prefix_hash`, and token savings |
+| `/nexus/config` | `GET` / `POST` | Inspects startup settings and inspects/updates live-mutable Track 1 middleware tuning parameters (`token_budget`, `airlock_threshold`, `top_k_tools`, caching, loop guard, verification, active mode & Low–Ultra tier) |
 
 ---
 

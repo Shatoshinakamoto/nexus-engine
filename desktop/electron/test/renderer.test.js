@@ -572,4 +572,75 @@ test('Overview inspect/prune buttons and Graph disconnect/reset actions wire thr
   assert.equal(tinyFit.shared_core_trunk_b, 0.25);
 });
 
+test('Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/config tuning work end-to-end', async () => {
+  const { nodes, calls, storage } = await boot();
+
+  // Theme selection & persistence & reset
+  nodes.get('themeSelect').value = 'emerald';
+  nodes.get('themeSelect').handlers.change({ target: { value: 'emerald' } });
+  const savedAfterTheme = JSON.parse(storage.getItem('nexus.settings'));
+  assert.equal(savedAfterTheme.theme, 'emerald');
+
+  nodes.get('themeSelect').value = 'midnight';
+  await nodes.get('saveSettingsBtn').click();
+  assert.equal(JSON.parse(storage.getItem('nexus.settings')).theme, 'midnight');
+
+  await nodes.get('resetSettingsBtn').click();
+  assert.equal(nodes.get('themeSelect').value, 'dark');
+
+  // Verify all 4 modes across low -> ultra calculate storage/CPU/GPU/RAM tailored settings
+  const modes = ['standard_proxy', 'native_nexus', 'mamba_hybrid', 'fourth_mode'];
+  const tiers = ['low', 'medium', 'high', 'ultra'];
+  for (const mode of modes) {
+    for (const tier of tiers) {
+      nodes.get('autoModeSelect').value = mode;
+      nodes.get('autoTierSelect').value = tier;
+      nodes.get('autoStorageSelect').value = tier === 'low' ? 'hdd' : 'nvme';
+      nodes.get('autoCpuCores').value = tier === 'ultra' ? '16' : '8';
+      nodes.get('autoGpuCheckbox').checked = tier === 'high' || tier === 'ultra';
+      nodes.get('fitHostRamGb').value = tier === 'ultra' ? '64' : '16';
+      await nodes.get('autoApplyBtn').click();
+
+      const out = JSON.parse(nodes.get('autoConfigOut').textContent);
+      assert.equal(out.mode, mode);
+      assert.equal(out.tier, tier);
+      assert.ok(out.determined_settings.packer_token_budget >= 1024);
+      assert.ok(out.determined_settings.preload_ahead_slices >= 1);
+      if (tier === 'low') {
+        assert.equal(out.determined_settings.preload_ahead_slices, 1, 'HDD + low restricts prefetch lookahead');
+      }
+    }
+  }
+
+  // Pushing while proxy is running forwards /nexus/config automatically and on manual Push Live
+  nodes.get('stateLabel').textContent = 'running';
+  await nodes.get('autoApplyBtn').click();
+  assert.ok(calls.some((c) => c.action === 'configPost' && c.body.token_budget >= 1024));
+
+  nodes.get('cfgTokenBudget').value = '6144';
+  nodes.get('cfgAirlockThreshold').value = '420';
+  nodes.get('cfgTopKTools').value = '9';
+  nodes.get('cfgVisionDedup').checked = false;
+  await nodes.get('cfgApplyLiveBtn').click();
+  assert.ok(
+    calls.some(
+      (c) =>
+        c.action === 'configPost' &&
+        c.body.token_budget === 6144 &&
+        c.body.airlock_threshold === 420 &&
+        c.body.top_k_tools === 9 &&
+        c.body.vision_dedup_enabled === false
+    )
+  );
+
+  // Verify new Offline Wiki topic & 6th Tutorial are present
+  await nodes.get('tabDocs').click();
+  const tutButtons = nodes.get('docsTutorialList').find((n) => n.tag === 'button');
+  assert.ok(tutButtons.length >= 6);
+  assert.match(tutButtons[5].textContent, /Low–Ultra Profiles/);
+  await tutButtons[5].click();
+  assert.match(nodes.get('docsTutorialDetail').textContent, /Quality Tier \(Low\/Medium\/High\/Ultra\)/);
+});
+
+
 

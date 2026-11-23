@@ -264,6 +264,7 @@ mod tests {
             http_client: reqwest::Client::new(),
             mcp_gateway: None,
             vision_cache: Default::default(),
+            runtime_tuning: Default::default(),
         }
     }
 

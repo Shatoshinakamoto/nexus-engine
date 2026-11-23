@@ -146,6 +146,8 @@ function createProxyClient(options = {}) {
     generate: (payload) => ['/api/generate', { method: 'POST', body: payload }],
     openaiChat: (payload) => ['/v1/chat/completions', { method: 'POST', body: payload }],
     embed: (payload) => ['/api/embed', { method: 'POST', body: payload }],
+    configGet: () => ['/nexus/config'],
+    configPost: (payload) => ['/nexus/config', { method: 'POST', body: payload }],
   };
 
   const api = {

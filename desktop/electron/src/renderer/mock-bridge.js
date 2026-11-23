@@ -132,7 +132,11 @@
                           ? { count: 2, tools: ['filesystem:read_file', 'math:calculate'] }
                           : action === 'generate'
                             ? { model: body?.model || 'llama3.2', response: `Preview response for: ${body?.prompt || ''}`, done: true }
-                            : { preview: true, action },
+                            : action === 'configGet'
+                              ? { ok: true, tuning: { token_budget: 2048, airlock_threshold: 250, top_k_tools: 5, active_model_mode: 'native_nexus', quality_tier: 'medium', vision_dedup_enabled: true } }
+                              : action === 'configPost'
+                                ? { ok: true, tuning: body }
+                                : { preview: true, action },
     }),
     start: async () => ({ state: 'running' }),
     stop: async () => ({ state: 'stopped' }),

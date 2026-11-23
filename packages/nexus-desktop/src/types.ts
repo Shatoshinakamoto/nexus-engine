@@ -79,6 +79,49 @@ export type ModelSourceKind = 'auto' | 'ollama' | 'gguf' | 'safetensors' | 'mamb
 /** Allowed execution modes for the comparative benchmark runner (`CWE-20`). */
 export type BenchmarkMode = 'mock' | 'live';
 
+/** Detected disk / storage tier backing `.nexus` mmap streaming. */
+export type StorageKind = 'nvme' | 'sata_ssd' | 'hdd' | 'ramdisk' | 'unknown';
+
+/** Real storage capacity and media classification backing `modelsDir`. */
+export interface StorageProfile {
+  mountPoint: string;
+  totalBytes: number;
+  availableBytes: number;
+  totalGb: number;
+  availableGb: number;
+  storageType: StorageKind;
+  rotational: boolean | null;
+  estimatedReadMbS: number;
+}
+
+/** GPU / WebGPU capability summary reported on the local host. */
+export interface GpuCapabilitySummary {
+  wgpuAvailable: boolean;
+  adapterHint: string;
+  backendHint: string;
+  vramEstimateMb: number | null;
+  note: string;
+}
+
+/** CPU instruction set & core capability summary. */
+export interface CpuCapabilitySummary {
+  model: string;
+  logicalCores: number;
+  speedMhz: number;
+  arch: string;
+  simdSupport: string;
+}
+
+/** All 4 supported NEXUS execution modes where Low-Ultra auto-tuning applies. */
+export type ModelExecutionMode =
+  | 'standard_proxy'
+  | 'native_nexus'
+  | 'mamba_hybrid'
+  | 'fourth_mode';
+
+/** Universal end-user quality/performance preset tiers across all 4 model modes. */
+export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
+
 /** Hardware-adaptive tiering recommendation derived from host CPU and RAM. */
 export interface HardwareTierRecommendation {
   profile: HardwareTierName;
@@ -89,6 +132,45 @@ export interface HardwareTierRecommendation {
   recommendedContextTokens: number;
   suggestedMaxModelBillions: string;
   notes: string;
+}
+
+/** Auto-determined configuration tailored to host RAM, Storage/Type, GPU, and CPU. */
+export interface AutoConfiguredModeProfile {
+  modelMode: ModelExecutionMode;
+  qualityTier: QualityTier;
+  modeLabel: string;
+  tierLabel: string;
+  computeBackend: 'auto' | 'cpu' | 'simd' | 'wgpu';
+  quantPolicy: QuantPolicy;
+  kvCacheDtype: 'fp16' | 'q8_0' | 'q4_0' | 'zero_ssm';
+  ramBudgetMb: number;
+  numThreads: number;
+  contextTokens: number;
+  maxTokens: number;
+  batchSize: number;
+  gpuOffloadPct: number;
+  lookaheadHorizonK: number;
+  speculativeDecoding: boolean;
+  zeroSkippingEnabled: boolean;
+  defaultTemp: number;
+  defaultTopK: number;
+  defaultTopP: number;
+  tokenBudget: number;
+  airlockThreshold: number;
+  topKTools: number;
+  workingMemoryMaxWords: number;
+  semanticCacheEnabled: boolean;
+  semanticCacheThreshold: number;
+  visionDedupEnabled: boolean;
+  defaultGroupSize: 32 | 64 | 128 | 256;
+  fourthModeSliceB: number;
+  fourthModeConcurrencyM: number;
+  fourthModeCoreTrunkB: number;
+  fourthModeQuorumMode: 'red_blue_verifier_judge' | 'parallel_sweep' | 'consensus_quorum';
+  fourthModeSweepPolicy: 'incremental_turns' | 'exhaustive_sweep';
+  estimatedPeakRamMb: number;
+  fitsHostRam: boolean;
+  rationale: string[];
 }
 
 /** Host machine hardware profile reported by `GET /api/desktop/hardware`. */
@@ -106,6 +188,10 @@ export interface HardwareProfile {
   freeMemoryGb: number;
   memoryUsagePct: number;
   uptimeSeconds: number;
+  storage: StorageProfile;
+  gpu: GpuCapabilitySummary;
+  cpuCapabilities: CpuCapabilitySummary;
+  autoMatrix?: AutoConfiguredModeProfile[];
   tierRecommendation: HardwareTierRecommendation;
   detectedAt: string;
 }
@@ -221,7 +307,13 @@ export interface BenchmarkRunResponse {
 }
 
 /** Allowed UI color themes for Desktop Studio (`CWE-20`). */
-export type StudioTheme = 'dark' | 'contrast' | 'light';
+export type StudioTheme = 'dark' | 'midnight' | 'emerald' | 'nord' | 'contrast' | 'light';
+
+/** Allowed UI accent palette tokens (`CWE-20`). */
+export type AccentColor = 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose';
+
+/** Allowed UI density/scale zoom percentages (`CWE-20`). */
+export type UiScale = 90 | 100 | 110;
 
 /** Allowed hardware configuration preset identifiers (`CWE-20`). */
 export type ProfilePresetName =
@@ -247,8 +339,45 @@ export interface DesktopSettings {
   allowWriteTools: boolean;
   telemetryPollMs: number;
   theme: StudioTheme;
+  accentColor: AccentColor;
+  uiScale: UiScale;
   compactMode: boolean;
   activePreset: ProfilePresetName;
+  activeModelMode: ModelExecutionMode;
+  activeQualityTier: QualityTier | 'custom';
+  // nexus-proxy middleware tuning
+  workingMemoryMaxWords: number;
+  semanticCacheEnabled: boolean;
+  semanticCacheThreshold: number;
+  readonlyCacheTtlMs: number;
+  failureLoopGuard: boolean;
+  strictSchemaValidation: boolean;
+  requireFactProvenance: boolean;
+  visionDedupEnabled: boolean;
+  // nexus-runtime engine & kernel tuning
+  computeBackend: 'auto' | 'cpu' | 'simd' | 'wgpu';
+  kvCacheDtype: 'fp16' | 'q8_0' | 'q4_0' | 'zero_ssm';
+  numThreads: number;
+  contextTokens: number;
+  batchSize: number;
+  gpuOffloadPct: number;
+  lookaheadHorizonK: number;
+  defaultTemp: number;
+  defaultTopK: number;
+  defaultTopP: number;
+  defaultMaxTokens: number;
+  speculativeDecoding: boolean;
+  zeroSkippingEnabled: boolean;
+  modelSizeBHint: number;
+  // nexus-ollama compiler defaults
+  defaultQuantPolicy: QuantPolicy;
+  defaultGroupSize: 32 | 64 | 128 | 256;
+  // Fourth Mode swarm & sweep defaults
+  fourthModeSliceB: number;
+  fourthModeConcurrencyM: number;
+  fourthModeCoreTrunkB: number;
+  fourthModeQuorumMode: 'red_blue_verifier_judge' | 'parallel_sweep' | 'consensus_quorum';
+  fourthModeSweepPolicy: 'incremental_turns' | 'exhaustive_sweep';
   updatedAt: string | null;
 }
 

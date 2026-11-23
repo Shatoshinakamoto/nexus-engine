@@ -46,7 +46,7 @@
     nodeTypes: {},
     selected: null,
     chatHistory: [],
-    settings: { autoStart: false, followLogs: true, refresh: 5, logLines: 400 },
+    settings: { autoStart: false, followLogs: true, refresh: 5, logLines: 400, theme: 'dark' },
   };
 
   // ---------------------------------------------------------------- tabs
@@ -814,8 +814,22 @@
     }
   })();
 
+  const VALID_THEMES = ['dark', 'midnight', 'emerald', 'contrast', 'light'];
+
+  function applyThemePreference(theme) {
+    const chosen = VALID_THEMES.includes(theme) ? theme : 'dark';
+    state.settings.theme = chosen;
+    if (typeof document !== 'undefined' && document.documentElement && typeof document.documentElement.setAttribute === 'function') {
+      document.documentElement.setAttribute('data-theme', chosen);
+    }
+    if ($('themeSelect')) $('themeSelect').value = chosen;
+  }
+
   function loadSettings() {
-    if (!store) return;
+    if (!store) {
+      applyThemePreference(state.settings.theme);
+      return;
+    }
     try {
       const saved = JSON.parse(store.getItem('nexus.settings') || 'null');
       if (saved && typeof saved === 'object') Object.assign(state.settings, saved);
@@ -826,6 +840,7 @@
     if ($('followLogsToggle')) $('followLogsToggle').checked = Boolean(state.settings.followLogs);
     if ($('refreshRange')) $('refreshRange').value = String(state.settings.refresh);
     if ($('logLinesRange')) $('logLinesRange').value = String(state.settings.logLines);
+    applyThemePreference(state.settings.theme);
     paintSettingValues();
   }
 
@@ -853,6 +868,7 @@
       state.settings.followLogs = Boolean($('followLogsToggle').checked);
       state.settings.refresh = Number($('refreshRange')?.value || state.settings.refresh);
       state.settings.logLines = Number($('logLinesRange')?.value || state.settings.logLines);
+      applyThemePreference(String($('themeSelect')?.value || state.settings.theme || 'dark'));
       if (store) store.setItem('nexus.settings', JSON.stringify(state.settings));
       paintSettingValues();
       applyRuntimePreferences();
@@ -862,7 +878,7 @@
 
   if ($('resetSettingsBtn')) {
     $('resetSettingsBtn').addEventListener('click', () => {
-      state.settings = { autoStart: false, followLogs: true, refresh: 5, logLines: 400 };
+      state.settings = { autoStart: false, followLogs: true, refresh: 5, logLines: 400, theme: 'dark' };
       if (store) store.removeItem('nexus.settings');
       loadSettings();
       applyRuntimePreferences();
@@ -983,6 +999,27 @@
       ],
       commandExample: 'POST /v1/nexus/safeguards/profile {"profile_id":"authorized_pentest_lab"}',
     },
+    {
+      id: 'universal-low-ultra-auto-tuner',
+      title: 'Universal Low–Ultra Auto-Run Profiles Across All 4 Model Modes',
+      simplifiedSummary:
+        'Pick one of 4 simple presets (Low, Medium, High, Ultra) inside any of the 4 model modes and NEXUS measures your host RAM, storage tier (NVMe, SATA SSD, HDD, or Ramdisk), GPU, and CPU cores to tune model size, slice concurrency, context length, prefetch depth, and proxy budgets automatically.',
+      simplifiedAnalogy:
+        'Like graphics quality presets in a modern PC game that automatically match texture streaming and worker budgets to your GPU, RAM, and SSD speed while leaving every advanced developer dial unlocked.',
+      simplifiedBullets: [
+        'Supports all 4 Model Modes: Standard Proxy, Native .nexus, Mamba/SSM Hybrid, and Fourth Mode (.nxm).',
+        'Adapts slice prefetch look-ahead and I/O threads directly to NVMe vs SATA vs HDD vs Ramdisk media.',
+        'Applies computed budgets locally and pushes live tuning to /nexus/config and /v1/nexus/runtime/config.',
+      ],
+      depthSummary:
+        'HardwareProfile::auto_configure computes deterministic mode x tier schedules from live RAM headroom, StorageKind throughput class, WGPU adapter presence, and CPU SIMD/core count, keeping every developer override editable at runtime.',
+      depthInvariants: [
+        'Low caps memory fraction at 40% to keep desktop responsiveness smooth alongside large IDE builds.',
+        'Storage-aware prefetch reduces I/O thrashing on rotational HDDs while maximizing pipelined NVMe waves.',
+        'Live endpoints: POST /v1/nexus/auto-configure, GET/POST /v1/nexus/runtime/config, and GET/POST /nexus/config.',
+      ],
+      commandExample: 'POST /v1/nexus/auto-configure {"mode":"fourth_mode","tier":"high"}',
+    },
   ];
 
   const OFFLINE_TUTORIALS = [
@@ -1010,6 +1047,11 @@
       id: 'tut-safeguards-pentest',
       title: '5. Configure Domain Safeguards & Authorized Pentest Lab Mode (3 min)',
       detail: 'Steps:\n1) Call GET /v1/nexus/safeguards to inspect all 13 self-describing safeguards with summaries and When-ON/When-OFF examples.\n2) Apply Authorized Pentest / CTF Lab Mode via POST /v1/nexus/safeguards/profile {"profile_id":"authorized_pentest_lab"} or toggle individual rules in Studio Tab 05.\n3) Verify POST /v1/nexus/safeguards/evaluate permits 127.0.0.1 with an nxguard_* receipt while blocking unapproved internet IPs and preserving locked core protections.',
+    },
+    {
+      id: 'tut-auto-run-low-ultra',
+      title: '6. Auto-Run Models with Low–Ultra Profiles & Live Tuning (2 min)',
+      detail: 'Steps:\n1) Open the Settings tab above or Studio Tabs 01/04/08.\n2) Select your Model Mode (1-4), Quality Tier (Low/Medium/High/Ultra), Storage Type, CPU Cores, and GPU flag.\n3) Click Auto-Configure & Apply to compute your active slice budget and push live /nexus/config settings without restarting.',
     },
   ];
 
@@ -1123,6 +1165,30 @@
       summary: 'Track 1 Middleware Context Airlock & AST summarizer with PII redaction.',
       payload: { tool_name: 'fs.read', payload: '{"lines":["alpha","beta"]}' },
       response: { scrubbed: true, provenance_tag: 'sandbox_verified' },
+    },
+    {
+      family: 'cognitive',
+      method: 'POST',
+      path: '/nexus/config',
+      summary: 'Hot-update proxy runtime tuning (ContextPacker token_budget, airlock_threshold, top_k_tools, vision_dedup_enabled).',
+      payload: { token_budget: 4096, airlock_threshold: 384, top_k_tools: 7, vision_dedup_enabled: true },
+      response: { status: 'updated', token_budget: 4096, airlock_threshold: 384, top_k_tools: 7, vision_dedup_enabled: true },
+    },
+    {
+      family: 'cognitive',
+      method: 'POST',
+      path: '/v1/nexus/auto-configure',
+      summary: 'Auto-determine Low/Medium/High/Ultra run profile from live host RAM, storage tier, GPU, and CPU SIMD across any of the 4 model modes.',
+      payload: { mode: 'fourth_mode', tier: 'high' },
+      response: { mode: 'fourth_mode', tier: 'high', applied_config: { slice_size_b: 1.5, concurrency_m: 4, context_length: 8192 } },
+    },
+    {
+      family: 'cognitive',
+      method: 'POST',
+      path: '/v1/nexus/runtime/config',
+      summary: 'Inspect or hot-update Fourth Mode / runtime tuning parameters (context length, KV quant, prefill chunk, prefetch lookahead).',
+      payload: { slice_size_b: 1.0, concurrency_m: 4, context_length: 8192, kv_cache_quant: 'fp8' },
+      response: { status: 'updated', active_ram_mb: 734.56 },
     },
     {
       family: 'safeguards',
@@ -1422,6 +1488,119 @@
     activate('viewOverview');
   }
 
+  function computeElectronAutoProfile(opts) {
+    const mode = String(opts?.mode || 'native_nexus');
+    const tier = String(opts?.tier || 'medium');
+    const safeRamGb = Math.max(2, Number(opts?.ramGb) || 16);
+    const cores = Math.max(1, Math.floor(Number(opts?.cpuCores) || 8));
+    const gpuEnabled = Boolean(opts?.hasGpu);
+    const kind = ['nvme', 'sata_ssd', 'hdd', 'ramdisk'].includes(opts?.storageKind) ? opts.storageKind : 'nvme';
+
+    const tierTable = {
+      low:    { ramFrac: 0.40, budgetBase: 1024, airlockBase: 180, topKBase: 3, sliceB: 0.5, mCap: 2, ctxLen: 2048,  prefillChunk: 128,  kvQuant: 'int8' },
+      medium: { ramFrac: 0.58, budgetBase: 2048, airlockBase: 250, topKBase: 5, sliceB: 1.0, mCap: 4, ctxLen: 4096,  prefillChunk: 256,  kvQuant: 'int8' },
+      high:   { ramFrac: 0.72, budgetBase: 4096, airlockBase: 384, topKBase: 7, sliceB: 1.5, mCap: 6, ctxLen: 8192,  prefillChunk: 512,  kvQuant: 'fp8' },
+      ultra:  { ramFrac: 0.85, budgetBase: 8192, airlockBase: 512, topKBase: 10, sliceB: 2.0, mCap: 8, ctxLen: 16384, prefillChunk: 1024, kvQuant: 'fp16' },
+    };
+    const tierSpec = tierTable[tier] || tierTable.medium;
+
+    const ioTable = {
+      ramdisk:  { preloadAhead: 6, ioThreads: Math.min(cores, 8), prefetchMb: 256, label: 'Ramdisk / tmpfs (~12000 MB/s class est.)' },
+      nvme:     { preloadAhead: 4, ioThreads: Math.min(cores, 6), prefetchMb: 128, label: 'NVMe PCIe SSD (~3500 MB/s class est.)' },
+      sata_ssd: { preloadAhead: 2, ioThreads: Math.min(cores, 4), prefetchMb: 64,  label: 'SATA SSD (~520 MB/s class est.)' },
+      hdd:      { preloadAhead: 1, ioThreads: 2,                    prefetchMb: 32,  label: 'Rotational HDD (~140 MB/s class est.)' },
+    };
+    const ioSpec = ioTable[kind];
+
+    const usableMb = Math.round(safeRamGb * 1024 * tierSpec.ramFrac);
+    const gpuBoostM = gpuEnabled ? 2 : 0;
+    const cpuM = Math.max(1, Math.min(tierSpec.mCap + gpuBoostM, Math.max(1, Math.floor(cores / 2))));
+    const sliceB = safeRamGb <= 8 && tier === 'low' ? 0.5 : tierSpec.sliceB;
+
+    const modeTable = {
+      standard_proxy: {
+        label: 'Mode 1: Standard Proxy (GGUF / Ollama Middleware)',
+        modelB: safeRamGb >= 32 ? 32 : safeRamGb >= 16 ? 14 : 7,
+        sliceB,
+        concurrencyM: Math.min(cpuM, 4),
+        quantization: tier === 'low' ? 'Q4_K_M' : tier === 'ultra' ? 'Q8_0' : 'Q5_K_M',
+        packerBudget: tierSpec.budgetBase + (safeRamGb >= 32 ? 1024 : 0),
+        airlockThreshold: tierSpec.airlockBase,
+        topKTools: tierSpec.topKBase,
+        visionDedup: true,
+        workerThreads: Math.max(2, Math.min(cores, Math.floor(cores * (tier === 'ultra' ? 0.9 : 0.75)))),
+      },
+      native_nexus: {
+        label: 'Mode 2: Native .nexus (1.58-bit Ternary + Sparse Router)',
+        modelB: safeRamGb >= 32 ? 70 : safeRamGb >= 16 ? 32 : 14,
+        sliceB,
+        concurrencyM: cpuM,
+        quantization: 'I2_S_1.58bit',
+        packerBudget: tierSpec.budgetBase,
+        airlockThreshold: tierSpec.airlockBase,
+        topKTools: tierSpec.topKBase,
+        visionDedup: true,
+        workerThreads: Math.max(2, Math.min(cores, Math.floor(cores * 0.85))),
+      },
+      mamba_hybrid: {
+        label: 'Mode 3: Mamba / SSM Linear Hybrid (O(1) State)',
+        modelB: safeRamGb >= 32 ? 120 : safeRamGb >= 16 ? 70 : 14,
+        sliceB,
+        concurrencyM: cpuM,
+        quantization: 'I2_S_SSM_Hybrid',
+        packerBudget: Math.round(tierSpec.budgetBase * 1.25),
+        airlockThreshold: Math.round(tierSpec.airlockBase * 1.2),
+        topKTools: Math.min(12, tierSpec.topKBase + 1),
+        visionDedup: true,
+        workerThreads: Math.max(2, Math.min(cores, Math.floor(cores * 0.85))),
+      },
+      fourth_mode: {
+        label: 'Mode 4: Fourth Mode (.nxm Shared-Trunk Quorum Slicer)',
+        modelB: tier === 'ultra' || safeRamGb >= 16 ? 600 : 70,
+        sliceB,
+        concurrencyM: cpuM,
+        quantization: 'NXM_2.25bit_SharedTrunk',
+        packerBudget: Math.round(tierSpec.budgetBase * 1.5),
+        airlockThreshold: tierSpec.airlockBase,
+        topKTools: Math.min(12, tierSpec.topKBase + 2),
+        visionDedup: true,
+        workerThreads: Math.max(2, Math.min(cores, Math.floor(cores * (gpuEnabled ? 0.8 : 0.9)))),
+      },
+    };
+    const spec = modeTable[mode] || modeTable.native_nexus;
+
+    return {
+      mode,
+      mode_label: spec.label,
+      tier,
+      hardware_inputs: {
+        host_ram_gb: safeRamGb,
+        usable_budget_mb: usableMb,
+        storage_kind: kind,
+        storage_estimate: ioSpec.label,
+        cpu_cores: cores,
+        gpu_wgpu_enabled: gpuEnabled,
+      },
+      determined_settings: {
+        model_b: spec.modelB,
+        slice_size_b: spec.sliceB,
+        concurrency_m: spec.concurrencyM,
+        quantization: spec.quantization,
+        context_length: tierSpec.ctxLen,
+        kv_cache_quant: tierSpec.kvQuant,
+        prefill_chunk_size: tierSpec.prefillChunk,
+        worker_threads: spec.workerThreads,
+        preload_ahead_slices: kind === 'hdd' && tier === 'low' ? 1 : ioSpec.preloadAhead,
+        io_threads: ioSpec.ioThreads,
+        prefetch_window_mb: ioSpec.prefetchMb,
+        packer_token_budget: spec.packerBudget,
+        airlock_threshold: spec.airlockThreshold,
+        top_k_tools: spec.topKTools,
+        vision_dedup_enabled: spec.visionDedup,
+      },
+    };
+  }
+
   function initDayOneSettingsExtras() {
     const computeFit = () => {
       const modelB = Math.max(0.1, Number($('fitModelB')?.value) || 600);
@@ -1450,10 +1629,83 @@
       });
     };
 
+    const readLiveConfigPayload = () => ({
+      token_budget: Math.max(64, Math.floor(Number($('cfgTokenBudget')?.value) || 2048)),
+      airlock_threshold: Math.max(50, Math.floor(Number($('cfgAirlockThreshold')?.value) || 250)),
+      top_k_tools: Math.max(1, Math.min(50, Math.floor(Number($('cfgTopKTools')?.value) || 5))),
+      vision_dedup_enabled: Boolean($('cfgVisionDedup') ? $('cfgVisionDedup').checked : true),
+    });
+
+    const runAutoConfigure = async ({ syncControls, pushIfRunning }) => {
+      const profile = computeElectronAutoProfile({
+        mode: $('autoModeSelect')?.value || 'native_nexus',
+        tier: $('autoTierSelect')?.value || 'medium',
+        ramGb: $('fitHostRamGb')?.value || 16,
+        storageKind: $('autoStorageSelect')?.value || 'nvme',
+        cpuCores: $('autoCpuCores')?.value || 8,
+        hasGpu: Boolean($('autoGpuCheckbox')?.checked),
+      });
+      if (syncControls) {
+        const s = profile.determined_settings;
+        if ($('fitModelB')) $('fitModelB').value = String(s.model_b);
+        if ($('fitSliceB')) $('fitSliceB').value = String(s.slice_size_b);
+        if ($('fitConcurrencyM')) $('fitConcurrencyM').value = String(s.concurrency_m);
+        if ($('cfgTokenBudget')) $('cfgTokenBudget').value = String(s.packer_token_budget);
+        if ($('cfgAirlockThreshold')) $('cfgAirlockThreshold').value = String(s.airlock_threshold);
+        if ($('cfgTopKTools')) $('cfgTopKTools').value = String(s.top_k_tools);
+        if ($('cfgVisionDedup')) $('cfgVisionDedup').checked = Boolean(s.vision_dedup_enabled);
+        computeFit();
+      }
+      let liveSync = 'offline_preview';
+      if (pushIfRunning) {
+        const isRunning = $('stateLabel')?.textContent === 'running';
+        if (isRunning) {
+          try {
+            const res = await call('configPost', readLiveConfigPayload());
+            liveSync = { status: 'pushed_to_running_proxy', response: res };
+          } catch (err) {
+            liveSync = { status: 'proxy_push_error', error: err.message };
+          }
+        } else {
+          liveSync = 'applied_locally_proxy_stopped';
+        }
+      }
+      render($('autoConfigOut'), { ...profile, live_proxy_sync: liveSync });
+    };
+
+    if ($('themeSelect')) {
+      $('themeSelect').addEventListener('change', (e) => {
+        applyThemePreference(String(e.target?.value || 'dark'));
+        if (store) store.setItem('nexus.settings', JSON.stringify(state.settings));
+      });
+    }
+
+    if ($('autoModeSelect')) {
+      $('autoModeSelect').addEventListener('change', () => runAutoConfigure({ syncControls: true, pushIfRunning: false }));
+    }
+    if ($('autoTierSelect')) {
+      $('autoTierSelect').addEventListener('change', () => runAutoConfigure({ syncControls: true, pushIfRunning: false }));
+    }
+    if ($('autoApplyBtn')) {
+      $('autoApplyBtn').addEventListener('click', () => runAutoConfigure({ syncControls: true, pushIfRunning: true }));
+    }
+    if ($('cfgApplyLiveBtn')) {
+      $('cfgApplyLiveBtn').addEventListener('click', async () => {
+        const payload = readLiveConfigPayload();
+        try {
+          const res = await call('configPost', payload);
+          render($('autoConfigOut'), { live_proxy_config: payload, response: res });
+        } catch (err) {
+          render($('autoConfigOut'), { live_proxy_config: payload, error: err.message });
+        }
+      });
+    }
+
     if ($('fitCalcBtn')) {
       $('fitCalcBtn').addEventListener('click', computeFit);
       computeFit();
     }
+    runAutoConfigure({ syncControls: false, pushIfRunning: false });
 
     if ($('copyDiagBtn')) {
       $('copyDiagBtn').addEventListener('click', async () => {

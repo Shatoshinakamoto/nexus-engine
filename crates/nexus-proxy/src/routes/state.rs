@@ -285,3 +285,137 @@ pub async fn failures_clear_handler(
         "cleared": cleared,
     })))
 }
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateProxyConfigRequest {
+    pub token_budget: Option<usize>,
+    pub airlock_threshold: Option<usize>,
+    pub top_k_tools: Option<usize>,
+    pub working_memory_max_words: Option<usize>,
+    pub semantic_cache_enabled: Option<bool>,
+    pub semantic_cache_threshold: Option<f32>,
+    pub readonly_cache_ttl_ms: Option<u64>,
+    pub failure_loop_guard: Option<bool>,
+    pub strict_schema_validation: Option<bool>,
+    pub require_fact_provenance: Option<bool>,
+    pub vision_dedup_enabled: Option<bool>,
+    pub active_model_mode: Option<String>,
+    pub quality_tier: Option<String>,
+}
+
+/// `GET /nexus/config` handler returning full startup + live-tunable middleware & proxy config.
+pub async fn config_get_handler(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let tuning = state.current_tuning().await;
+    Ok(Json(json!({
+        "ok": true,
+        "startup": {
+            "host": state.config.host,
+            "port": state.config.port,
+            "ollama_url": state.config.ollama_url,
+            "db_path": state.config.db_path,
+            "mock_ollama": state.config.mock_ollama,
+            "mcp_gateway_enabled": state.mcp_gateway.is_some(),
+        },
+        "tuning": tuning,
+    })))
+}
+
+/// `POST /nexus/config` handler validating and applying live middleware parameters (`CWE-20`, `CWE-400`).
+pub async fn config_post_handler(
+    State(state): State<AppState>,
+    Json(req): Json<UpdateProxyConfigRequest>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let mut guard = state.runtime_tuning.write().await;
+    if let Some(tb) = req.token_budget {
+        if !(64..=32_768).contains(&tb) {
+            return Err(ProxyError::BadRequest(
+                "token_budget must be between 64 and 32768".to_string(),
+            ));
+        }
+        guard.token_budget = tb;
+    }
+    if let Some(at) = req.airlock_threshold {
+        if !(50..=8_192).contains(&at) {
+            return Err(ProxyError::BadRequest(
+                "airlock_threshold must be between 50 and 8192".to_string(),
+            ));
+        }
+        guard.airlock_threshold = at;
+    }
+    if let Some(topk) = req.top_k_tools {
+        if !(1..=50).contains(&topk) {
+            return Err(ProxyError::BadRequest(
+                "top_k_tools must be between 1 and 50".to_string(),
+            ));
+        }
+        guard.top_k_tools = topk;
+    }
+    if let Some(wm) = req.working_memory_max_words {
+        if !(100..=4_096).contains(&wm) {
+            return Err(ProxyError::BadRequest(
+                "working_memory_max_words must be between 100 and 4096".to_string(),
+            ));
+        }
+        guard.working_memory_max_words = wm;
+    }
+    if let Some(sc) = req.semantic_cache_enabled {
+        guard.semantic_cache_enabled = sc;
+    }
+    if let Some(sct) = req.semantic_cache_threshold {
+        if !sct.is_finite() || !(0.50..=1.0).contains(&sct) {
+            return Err(ProxyError::BadRequest(
+                "semantic_cache_threshold must be between 0.50 and 1.00".to_string(),
+            ));
+        }
+        guard.semantic_cache_threshold = sct;
+    }
+    if let Some(ttl) = req.readonly_cache_ttl_ms {
+        if ttl > 86_400_000 {
+            return Err(ProxyError::BadRequest(
+                "readonly_cache_ttl_ms must be <= 86400000 ms".to_string(),
+            ));
+        }
+        guard.readonly_cache_ttl_ms = ttl;
+    }
+    if let Some(flg) = req.failure_loop_guard {
+        guard.failure_loop_guard = flg;
+    }
+    if let Some(ssv) = req.strict_schema_validation {
+        guard.strict_schema_validation = ssv;
+    }
+    if let Some(rfp) = req.require_fact_provenance {
+        guard.require_fact_provenance = rfp;
+    }
+    if let Some(vde) = req.vision_dedup_enabled {
+        guard.vision_dedup_enabled = vde;
+    }
+    if let Some(mode) = req.active_model_mode {
+        if !matches!(
+            mode.as_str(),
+            "standard_proxy" | "native_nexus" | "mamba_hybrid" | "fourth_mode"
+        ) {
+            return Err(ProxyError::BadRequest(
+                "active_model_mode must be standard_proxy, native_nexus, mamba_hybrid, or fourth_mode".to_string(),
+            ));
+        }
+        guard.active_model_mode = mode;
+    }
+    if let Some(tier) = req.quality_tier {
+        if !matches!(tier.as_str(), "low" | "medium" | "high" | "ultra" | "custom") {
+            return Err(ProxyError::BadRequest(
+                "quality_tier must be low, medium, high, ultra, or custom".to_string(),
+            ));
+        }
+        guard.quality_tier = tier;
+    }
+
+    let updated = guard.clone();
+    drop(guard);
+
+    Ok(Json(json!({
+        "ok": true,
+        "tuning": updated,
+    })))
+}

@@ -55,6 +55,8 @@ const PROXY_ACTIONS = {
   generate: 'generate',
   openaiChat: 'openaiChat',
   embed: 'embed',
+  configGet: 'configGet',
+  configPost: 'configPost',
 };
 
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024; // 1 MiB

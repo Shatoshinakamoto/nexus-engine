@@ -22,7 +22,15 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computeTierRecommendation, detectHardwareProfile } from '../src/hardware.js';
+import {
+  computeAllModesAutoMatrix,
+  computeAutoConfiguredProfile,
+  computeTierRecommendation,
+  detectCpuCapabilities,
+  detectGpuCapabilities,
+  detectHardwareProfile,
+  detectStorageProfile,
+} from '../src/hardware.js';
 import {
   STRICT_CSP_HEADER,
   createDesktopServer,
@@ -1057,10 +1065,11 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
         version: string;
         endpoints: Array<{ id: string; path: string }>;
       };
-      assert.equal(cat.version, '2.3.0');
+      assert.equal(cat.version, '2.4.0');
       assert.equal(new Set(cat.endpoints.map((e) => e.id)).size, cat.endpoints.length);
       const paths = new Set(cat.endpoints.map((e) => e.path));
       assert.ok(paths.has('/nexus/state/details'));
+      assert.ok(paths.has('/nexus/config'));
       assert.ok(paths.has('/nexus/workflows/execute'));
       assert.ok(paths.has('/nexus/memories'));
       assert.ok(paths.has('/nexus/memories/delete'));
@@ -1073,11 +1082,24 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
       assert.ok(paths.has('/v1/nexus/safeguards/profile'));
       assert.ok(paths.has('/v1/nexus/safeguards/toggle'));
       assert.ok(paths.has('/v1/nexus/safeguards/evaluate'));
+      assert.ok(paths.has('/v1/nexus/auto-configure'));
+      assert.ok(paths.has('/v1/nexus/runtime/config'));
+      assert.ok(paths.has('/api/desktop/auto-configure'));
+      assert.ok(paths.has('/api/desktop/backend-config'));
       assert.ok(paths.has('/api/desktop/services/logs/clear'));
 
       const htmlText = fs.readFileSync(path.join(srv.config.publicDir, 'index.html'), 'utf8');
       assert.match(htmlText, /id="chat-temp"/);
       assert.match(htmlText, /id="btn-chat-export-md"/);
+      assert.match(htmlText, /id="sidebar-theme-select"/);
+      assert.match(htmlText, /id="accent-btn-cyan"/);
+      assert.match(htmlText, /id="chat-auto-run-bar"/);
+      assert.match(htmlText, /id="models-auto-run-bar"/);
+      assert.match(htmlText, /id="fm-auto-run-bar"/);
+      assert.match(htmlText, /id="hw-auto-matrix-tbody"/);
+      assert.match(htmlText, /id="settings-auto-config-card"/);
+      assert.match(htmlText, /id="dev-control-plane-card"/);
+      assert.match(htmlText, /id="btn-dev-apply-live"/);
       assert.match(htmlText, /id="workflow-form"/);
       assert.match(htmlText, /id="task-update-form"/);
       assert.match(htmlText, /id="memory-form"/);
@@ -1220,5 +1242,234 @@ describe('Desktop Studio Server HTTP & SSE Integration (F-27)', () => {
     }
   });
 });
+
+describe('NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane', () => {
+  it('detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles', () => {
+    const storage = detectStorageProfile(process.cwd());
+    assert.ok(storage.mountPoint.length > 0);
+    assert.ok(storage.totalBytes > 0);
+    assert.ok(storage.estimatedReadMbS > 0);
+    assert.ok(['nvme', 'sata_ssd', 'hdd', 'ramdisk', 'unknown'].includes(storage.storageType));
+
+    const cpu = detectCpuCapabilities('Mock AVX2 CPU', 16, 3600, process.arch);
+    assert.equal(cpu.logicalCores, 16);
+    assert.ok(cpu.simdSupport.length > 0);
+
+    const gpu = detectGpuCapabilities();
+    assert.equal(typeof gpu.wgpuAvailable, 'boolean');
+    assert.ok(gpu.backendHint.length > 0);
+
+    const hw = detectHardwareProfile(process.cwd());
+    assert.ok(hw.storage);
+    assert.ok(hw.gpu);
+    assert.ok(hw.cpuCapabilities);
+    assert.ok(Array.isArray(hw.autoMatrix));
+    assert.equal(hw.autoMatrix.length, 16);
+
+    // Compare NVMe vs HDD + GPU vs CPU-only scaling across modes
+    const syntheticNvme = {
+      ...hw,
+      cpuCores: 16,
+      totalMemoryBytes: 64 * 1024 ** 3,
+      freeMemoryBytes: 48 * 1024 ** 3,
+      totalMemoryGb: 64,
+      freeMemoryGb: 48,
+      storage: { ...hw.storage, storageType: 'nvme' as const, rotational: false, estimatedReadMbS: 3500 },
+      gpu: { wgpuAvailable: true, adapterHint: 'Mock GPU', backendHint: 'Vulkan', vramEstimateMb: 8192, note: 'mock' },
+    };
+    const syntheticHdd = {
+      ...hw,
+      cpuCores: 4,
+      totalMemoryBytes: 8 * 1024 ** 3,
+      freeMemoryBytes: 4 * 1024 ** 3,
+      totalMemoryGb: 8,
+      freeMemoryGb: 4,
+      storage: { ...hw.storage, storageType: 'hdd' as const, rotational: true, estimatedReadMbS: 140 },
+      gpu: { wgpuAvailable: false, adapterHint: 'None', backendHint: 'CPU SIMD', vramEstimateMb: 0, note: 'cpu' },
+    };
+
+    const nvmeUltraFourth = computeAutoConfiguredProfile(syntheticNvme, 'fourth_mode', 'ultra', 600);
+    const hddLowFourth = computeAutoConfiguredProfile(syntheticHdd, 'fourth_mode', 'low', 600);
+    assert.ok(nvmeUltraFourth.tokenBudget > hddLowFourth.tokenBudget);
+    assert.ok(nvmeUltraFourth.fourthModeConcurrencyM >= hddLowFourth.fourthModeConcurrencyM);
+    assert.ok(nvmeUltraFourth.lookaheadHorizonK > hddLowFourth.lookaheadHorizonK);
+    assert.ok(nvmeUltraFourth.gpuOffloadPct > hddLowFourth.gpuOffloadPct);
+
+    const matrix = computeAllModesAutoMatrix(syntheticNvme, 70);
+    assert.equal(matrix.length, 16);
+    assert.equal(new Set(matrix.map((m) => `${m.modelMode}:${m.qualityTier}`)).size, 16);
+  });
+
+  it('serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime', async () => {
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-studio-v24-'));
+    const proxyCalls: Array<{ method: string; url: string; body: Record<string, unknown> | null }> = [];
+    const runtimeCalls: Array<{ method: string; url: string; body: Record<string, unknown> | null }> = [];
+    let currentProxyCfg: Record<string, unknown> = { token_budget: 2048, airlock_threshold: 250 };
+    let currentRuntimeCfg: Record<string, unknown> = { context_tokens: 4096, concurrency_m: 4 };
+
+    const readReqJson = (req: http.IncomingMessage): Promise<Record<string, unknown> | null> =>
+      new Promise((resolve) => {
+        const chunks: Buffer[] = [];
+        req.on('data', (c) => chunks.push(c));
+        req.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8').trim();
+          resolve(text ? (JSON.parse(text) as Record<string, unknown>) : null);
+        });
+      });
+
+    const mockProxy = http.createServer(async (req, res) => {
+      const url = req.url ?? '/';
+      const body = await readReqJson(req);
+      proxyCalls.push({ method: req.method ?? 'GET', url, body });
+      if (url === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok', service: 'nexus-proxy' }));
+        return;
+      }
+      if (url === '/nexus/config') {
+        if (req.method === 'POST' && body) currentProxyCfg = { ...currentProxyCfg, ...body };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(currentProxyCfg));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+
+    const mockRuntime = http.createServer(async (req, res) => {
+      const url = req.url ?? '/';
+      const body = await readReqJson(req);
+      runtimeCalls.push({ method: req.method ?? 'GET', url, body });
+      if (url === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok', service: 'nexus-runtime' }));
+        return;
+      }
+      if (url === '/v1/nexus/runtime/config' || url === '/v1/nexus/auto-configure') {
+        if (req.method === 'POST' && body) currentRuntimeCfg = { ...currentRuntimeCfg, ...body };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(currentRuntimeCfg));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+
+    await new Promise<void>((r) => mockProxy.listen(0, '127.0.0.1', () => r()));
+    await new Promise<void>((r) => mockRuntime.listen(0, '127.0.0.1', () => r()));
+    const proxyPort = (mockProxy.address() as { port: number }).port;
+    const runtimePort = (mockRuntime.address() as { port: number }).port;
+
+    const srv = await startDesktopServer({
+      port: 0,
+      host: '127.0.0.1',
+      modelsDir: isolatedDir,
+      settingsFile: path.join(isolatedDir, 'settings.json'),
+      proxyUrl: `http://127.0.0.1:${proxyPort}`,
+      runtimeUrl: `http://127.0.0.1:${runtimePort}`,
+    });
+
+    try {
+      // 1. Validate themes, accents & uiScale persistence & bad theme rejection
+      const badTheme = await fetch(`${srv.url}/api/desktop/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: 'invalid-theme' }),
+      });
+      assert.equal(badTheme.status, 400);
+
+      for (const theme of ['dark', 'midnight', 'emerald', 'nord', 'contrast', 'light']) {
+        const res = await fetch(`${srv.url}/api/desktop/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ theme, accentColor: 'emerald', uiScale: 110 }),
+        });
+        assert.equal(res.status, 200);
+        const body = (await res.json()) as { settings: { theme: string; accentColor: string; uiScale: number } };
+        assert.equal(body.settings.theme, theme);
+        assert.equal(body.settings.accentColor, 'emerald');
+        assert.equal(body.settings.uiScale, 110);
+      }
+
+      // 2. Test all 4 modes x 4 tiers through POST /api/desktop/auto-configure & verify live sync
+      for (const modelMode of ['standard_proxy', 'native_nexus', 'mamba_hybrid', 'fourth_mode']) {
+        for (const qualityTier of ['low', 'medium', 'high', 'ultra']) {
+          const autoRes = await fetch(`${srv.url}/api/desktop/auto-configure`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ modelMode, qualityTier, modelSizeB: 70, apply: true }),
+          });
+          assert.equal(autoRes.status, 200);
+          const autoBody = (await autoRes.json()) as {
+            ok: boolean;
+            applied: boolean;
+            matrix: unknown[];
+            recommended: { modelMode: string; qualityTier: string };
+            sync: { proxySynced: boolean; runtimeSynced: boolean };
+          };
+          assert.equal(autoBody.ok, true);
+          assert.equal(autoBody.applied, true);
+          assert.equal(autoBody.matrix.length, 16);
+          assert.equal(autoBody.recommended.modelMode, modelMode);
+          assert.equal(autoBody.recommended.qualityTier, qualityTier);
+          assert.equal(autoBody.sync.proxySynced, true);
+          assert.equal(autoBody.sync.runtimeSynced, true);
+        }
+      }
+
+      assert.ok(proxyCalls.some((c) => c.method === 'POST' && c.url === '/nexus/config'));
+      assert.ok(runtimeCalls.some((c) => c.method === 'POST' && c.url === '/v1/nexus/auto-configure'));
+      assert.ok(runtimeCalls.some((c) => c.method === 'POST' && c.url === '/v1/nexus/runtime/config'));
+
+      // 3. Test GET & POST /api/desktop/backend-config custom developer overrides
+      const getBg = await fetch(`${srv.url}/api/desktop/backend-config`);
+      assert.equal(getBg.status, 200);
+      const getBgBody = (await getBg.json()) as {
+        live: { proxyOnline: boolean; runtimeOnline: boolean };
+        matrix: unknown[];
+      };
+      assert.equal(getBgBody.live.proxyOnline, true);
+      assert.equal(getBgBody.live.runtimeOnline, true);
+      assert.equal(getBgBody.matrix.length, 16);
+
+      const postBg = await fetch(`${srv.url}/api/desktop/backend-config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tokenBudget: 6144,
+          workingMemoryMaxWords: 720,
+          contextTokens: 16384,
+          fourthModeConcurrencyM: 6,
+          fourthModeSliceB: 1.5,
+          zeroSkippingEnabled: true,
+        }),
+      });
+      assert.equal(postBg.status, 200);
+      const postBgBody = (await postBg.json()) as {
+        ok: boolean;
+        settings: {
+          activeQualityTier: string;
+          tokenBudget: number;
+          contextTokens: number;
+          fourthModeConcurrencyM: number;
+        };
+        sync: { proxySynced: boolean; runtimeSynced: boolean };
+      };
+      assert.equal(postBgBody.ok, true);
+      assert.equal(postBgBody.settings.activeQualityTier, 'custom');
+      assert.equal(postBgBody.settings.tokenBudget, 6144);
+      assert.equal(postBgBody.settings.contextTokens, 16384);
+      assert.equal(postBgBody.settings.fourthModeConcurrencyM, 6);
+      assert.equal(postBgBody.sync.proxySynced, true);
+      assert.equal(postBgBody.sync.runtimeSynced, true);
+    } finally {
+      await srv.close();
+      await new Promise<void>((r) => mockProxy.close(() => r()));
+      await new Promise<void>((r) => mockRuntime.close(() => r()));
+      fs.rmSync(isolatedDir, { recursive: true, force: true });
+    }
+  });
+});
+
 
 

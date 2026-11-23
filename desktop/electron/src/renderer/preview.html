@@ -232,6 +232,16 @@
             <span>Log lines kept <b id="logLinesValue" class="mono">400</b></span>
             <input id="logLinesRange" type="range" min="50" max="2000" step="50" value="400" />
           </label>
+          <label class="field" for="themeSelect">
+            <span>Theme</span>
+            <select id="themeSelect">
+              <option value="dark">Nexus Dark</option>
+              <option value="midnight">Midnight Slate</option>
+              <option value="emerald">Emerald Matrix</option>
+              <option value="contrast">High Contrast</option>
+              <option value="light">Daylight Light</option>
+            </select>
+          </label>
           <div class="row">
             <button id="saveSettingsBtn" class="btn primary small" type="button">Save preferences</button>
             <button id="resetSettingsBtn" class="btn small" type="button">Reset</button>
@@ -243,6 +253,54 @@
           <h2>Effective configuration</h2>
           <pre id="envOut" class="out">—</pre>
           <p class="meta">These come from the environment of the supervised proxy; restart the app to change them.</p>
+        </section>
+
+        <section class="card wide">
+          <h2>Universal 4-Mode &times; Low–Ultra Auto-Configurator &amp; Live Proxy Tuning</h2>
+          <div class="row">
+            <label for="autoModeSelect" class="meta">Model Mode</label>
+            <select id="autoModeSelect">
+              <option value="standard_proxy">1: Standard Proxy</option>
+              <option value="native_nexus" selected>2: Native .nexus</option>
+              <option value="mamba_hybrid">3: Mamba / SSM</option>
+              <option value="fourth_mode">4: Fourth Mode (.nxm)</option>
+            </select>
+            <label for="autoTierSelect" class="meta">Tier</label>
+            <select id="autoTierSelect">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="ultra">Ultra</option>
+            </select>
+            <label for="autoStorageSelect" class="meta">Storage</label>
+            <select id="autoStorageSelect">
+              <option value="nvme" selected>NVMe SSD</option>
+              <option value="sata_ssd">SATA SSD</option>
+              <option value="hdd">HDD (Rotational)</option>
+              <option value="ramdisk">Ramdisk / tmpfs</option>
+            </select>
+            <label for="autoCpuCores" class="meta">CPU Cores</label>
+            <input id="autoCpuCores" class="num-xs" type="number" min="1" max="512" value="8" />
+            <label class="field row">
+              <input id="autoGpuCheckbox" type="checkbox" />
+              <span>GPU / WGPU</span>
+            </label>
+            <button id="autoApplyBtn" class="btn primary small" type="button">Auto-Configure &amp; Apply</button>
+          </div>
+          <div class="row">
+            <label for="cfgTokenBudget" class="meta">Token Budget</label>
+            <input id="cfgTokenBudget" class="num-sm" type="number" min="64" max="32768" value="2048" />
+            <label for="cfgAirlockThreshold" class="meta">Airlock Threshold</label>
+            <input id="cfgAirlockThreshold" class="num-sm" type="number" min="50" max="8192" value="250" />
+            <label for="cfgTopKTools" class="meta">Top-K Tools</label>
+            <input id="cfgTopKTools" class="num-xs" type="number" min="1" max="50" value="5" />
+            <label class="field row">
+              <input id="cfgVisionDedup" type="checkbox" checked />
+              <span>Vision Dedup</span>
+            </label>
+            <button id="cfgApplyLiveBtn" class="btn small" type="button">Push Live /nexus/config</button>
+          </div>
+          <pre id="autoConfigOut" class="out">—</pre>
         </section>
 
         <section class="card wide">
