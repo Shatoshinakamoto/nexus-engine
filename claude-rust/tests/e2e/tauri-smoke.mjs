@@ -10,7 +10,9 @@
  *         <repo>/target/release), --out <folder> (default test-output/tauri-smoke), --driver <WebKitWebDriver>.
  *         Needs an X display, a D-Bus session bus, xdotool, xprop, ImageMagick `import` and Python 3:
  *         `xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-smoke.mjs`.
- *         A fresh temporary home and data folder with a pre-written claude-desktop.json on free ports are used.
+ *         A fresh temporary home and data folder with a pre-written claude-desktop.json on free ports are used,
+ *         and the app gets an allow-listed environment (display, session bus, locale, temporary folder), never
+ *         the caller's own variables. Run it as an ordinary account, not root.
  * Outputs: TAP lines on stdout ("ok N - name"); in --out: results.json, summary.txt, driver.log (WebKitWebDriver
  *          and app output), sockets.json (every socket the app's processes held, sampled every 200 ms),
  *          screens/*.png, and data/ (the settings, service logs and activity log of the run). Exit code 0 when
@@ -338,13 +340,15 @@ canary.on("connect", (req, socket) => {
 await new Promise((r) => canary.listen(0, "127.0.0.1", r));
 const canaryUrl = `http://127.0.0.1:${canary.address().port}`;
 
-// The app must not depend on, or be changed by, the test machine's own settings.
+// The app must not depend on, or be changed by, the test machine's own settings, so it gets an allow-listed
+// environment: the display and session bus of this run, the locale, and a fresh home. Everything else the caller
+// had (font and data folder lists, CA bundle overrides, tokens, an inspector or sandbox switch) is left out, so a
+// run gives the same result on every machine and nothing personal reaches the app (CWE-15, CWE-526). Found when
+// the test first ran as an ordinary account through `su`: the caller's XDG_DATA_DIRS named a folder that account
+// cannot read, and WebKit's sandbox refused to start (fail closed), 2026-11-23.
+const KEEP_ENV = /^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|LANG|LANGUAGE|LC_[A-Z]+|TZ|TMPDIR)$/;
 const env = {};
-for (const [k, v] of Object.entries(process.env)) {
-  if (/^(NEXUS_|TAURI_|WEBKIT_)/.test(k) || /^XDG_(CONFIG|DATA|CACHE|STATE)_HOME$/.test(k) || k === "WAYLAND_DISPLAY") continue;
-  env[k] = v;
-}
-for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy"]) delete env[k];
+for (const [k, v] of Object.entries(process.env)) if (KEEP_ENV.test(k) && v !== undefined) env[k] = v;
 Object.assign(env, { HOME: home, GDK_BACKEND: "x11", PATH: `${servicesDir}:${process.env.PATH ?? "/usr/bin:/bin"}` });
 // The driver and the app's remote inspector talk over loopback HTTP, which libsoup would otherwise send to the
 // proxy too, so loopback is exempt (as it is in every desktop's default settings); everything else goes to the

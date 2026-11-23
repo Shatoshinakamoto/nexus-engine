@@ -121,10 +121,11 @@ pub fn scrub_env(
     let mut opaque: Vec<(OsString, OsString)> = Vec::new();
     for (name, value) in vars {
         let lossy = name.to_string_lossy();
-        // SECURITY: on Windows "Node_Options" is the same variable as NODE_OPTIONS, so it is dropped too
-        // (CWE-15, CWE-454).
+        // SECURITY: on Windows "Node_Options" is the same variable as NODE_OPTIONS, so it is dropped too; the
+        // full Unicode upper case is used, as in netenv::child_env (CWE-15, CWE-454, CWE-178). This check also
+        // covers names that are not Unicode, which child_env never sees.
         let check = if windows {
-            lossy.to_ascii_uppercase()
+            lossy.to_uppercase()
         } else {
             lossy.into_owned()
         };
@@ -132,15 +133,8 @@ pub fn scrub_env(
             continue;
         }
         match (name.into_string(), value.into_string()) {
-            (Ok(n), Ok(v)) => {
-                // Windows: one spelling for the proxy bypass list, so the merge below sees the person's entries.
-                let n = if windows && n.eq_ignore_ascii_case("NO_PROXY") && n != "no_proxy" {
-                    "NO_PROXY".to_string()
-                } else {
-                    n
-                };
-                text.push((n, v));
-            }
+            // child_env applies the rest of the Windows rules (one NO_PROXY spelling, plan variables win).
+            (Ok(n), Ok(v)) => text.push((n, v)),
             (n, v) => opaque.push((
                 n.map_or_else(|raw| raw, OsString::from),
                 v.map_or_else(|raw| raw, OsString::from),
@@ -149,7 +143,7 @@ pub fn scrub_env(
     }
     let mut out = opaque;
     out.extend(
-        child_env(text, plan_env)
+        child_env(text, plan_env, windows)
             .into_iter()
             .map(|(k, v)| (OsString::from(k), OsString::from(v))),
     );
@@ -737,6 +731,8 @@ pub(crate) mod testspawn {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Used only by the POSIX-only tests below; on Windows the import would be unused (clippy -D warnings).
+    #[cfg(unix)]
     use crate::fsutil::test_dir;
 
     fn os(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {

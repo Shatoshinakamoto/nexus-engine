@@ -1,0 +1,12 @@
+# File: .gitattributes
+# Purpose: how git stores and checks out files whose exact bytes matter (docs/files/gitattributes.md).
+# Security: keeps checked files byte-identical on every system, so integrity checks give the same answer on
+#           Windows as on Linux and macOS (NIST AU-10, SI-7).
+
+# Generated parity fixtures: `generate-fixtures.ts --check` compares bytes, so the file keeps LF line endings in
+# every checkout, also with core.autocrlf=true on Windows (found by the Windows run, 2026-11-23).
+claude-rust/parity/fixtures.json text eol=lf
+
+# Test history archive: manifest.json holds the SHA-256 of every archived file, so git must never change their
+# line endings (`history_test.py verify` would fail on a Windows checkout otherwise).
+HistoryTest/** -text

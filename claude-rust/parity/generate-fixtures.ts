@@ -495,11 +495,20 @@ out.pullRefs = ["llama3.2", "llama3.2:latest", "ns/model:Q4_K_M", "Llama", "a/b/
 
 // Service environment.
 out.noProxy = [[" corp.example, LOCALHOST", undefined], ["", "a,,b , A"], [undefined, undefined], ["127.0.0.1,::1", "LocalHost"], ["\ufeffx\ufeff,\u0085y", "İ"]].map((lists) => ({ lists: lists.map((l) => l ?? null), output: noProxyWithLoopback(lists) }));
-out.childEnv = [
+// Every case runs under both POSIX and Windows rules, named explicitly, so the file is the same whichever system
+// generates it (childEnv's default follows process.platform; found by the Windows run, 2026-11-23).
+const CHILD_ENV_CASES = [
   { base: { PATH: "/usr/bin", NODE_OPTIONS: "--require x", NEXUS_DB_PATH: "/tmp/evil", ELECTRON_RUN_AS_NODE: "1", no_proxy: "corp", HTTP_PROXY: "http://proxy:3128" }, plan: [{ name: "NEXUS_DB_PATH", value: "/data/db", secret: false }] },
   { base: { NO_PROXY: "a", no_proxy: "b" }, plan: [{ name: "NO_PROXY", value: "c", secret: false }] },
   { base: {}, plan: [] },
-].map(({ base, plan }) => ({ base, plan, env: childEnv(base, { service: "proxy", program: "x", args: [], env: plan, cwd: "/", port: 1, healthUrl: "" }) }));
+  // Spellings Windows treats as the same variable; "\u0131" is the dotless i, whose upper case is I.
+  { base: { node_options: "--require x", "NODE_OPT\u0131ONS": "-r y", Nexus_Db_Path: "/tmp/evil", electron_run_as_node: "1", Path: "C:\\bin", No_Proxy: "corp" }, plan: [{ name: "NEXUS_DB_PATH", value: "/data/db", secret: false }] },
+  { base: { hf_token: "inherited", HF_TOKEN: "upper", nO_pRoXy: "x" }, plan: [{ name: "HF_TOKEN", value: "plan", secret: false }] },
+  { base: { no_proxy: "b" }, plan: [{ name: "NO_PROXY", value: "c", secret: false }] },
+];
+out.childEnv = [false, true].flatMap((windows) =>
+  CHILD_ENV_CASES.map(({ base, plan }) => ({ windows, base, plan, env: childEnv(base, { service: "proxy", program: "x", args: [], env: plan, cwd: "/", port: 1, healthUrl: "" }, windows) })),
+);
 
 // Activity-log chain.
 const auditEntries = [];

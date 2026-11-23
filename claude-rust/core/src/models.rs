@@ -535,10 +535,16 @@ mod tests {
         );
         assert_eq!(format_of("pytorch_model.bin"), Some("pytorch"));
         assert_eq!(format_of("other.bin"), None);
-        let home = Path::new("/home/me");
+        // A home folder that is absolute on this platform: "/home/me" has no drive letter, so Windows treats it as
+        // relative and the root would be refused (found by the Windows run, 2026-11-23).
+        let home = if cfg!(windows) {
+            Path::new(r"C:\Users\me")
+        } else {
+            Path::new("/home/me")
+        };
         assert_eq!(
             normalise_root(&json!("~/models/../m"), home).unwrap(),
-            PathBuf::from("/home/me/m")
+            home.join("m")
         );
         assert_eq!(
             normalise_root(&json!("models"), home).unwrap_err(),

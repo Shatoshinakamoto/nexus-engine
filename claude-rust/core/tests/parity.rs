@@ -737,7 +737,12 @@ fn service_environment() {
                 secret: false,
             })
             .collect();
-        let mut got: Vec<(String, String)> = child_env(base, &plan);
+        // Each case names the rules it was generated with (POSIX or Windows), so the comparison is the same on
+        // every system.
+        let windows = c["windows"]
+            .as_bool()
+            .expect("childEnv case without a windows flag");
+        let mut got: Vec<(String, String)> = child_env(base, &plan, windows);
         got.sort();
         let mut want: Vec<(String, String)> = c["env"]
             .as_object()

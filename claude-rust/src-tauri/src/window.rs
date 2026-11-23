@@ -18,7 +18,9 @@
 //!    sensors and the rest): all denied (CWE-250, NIST AC-6).
 //!  - Tauri's file drag-and-drop events are turned off, so file paths are never sent to the page; a dropped file
 //!    cannot navigate the window either (see Navigation).
-//!  - Web storage lives in the owner-only data folder (`webview/`), not in a shared default location (CWE-276).
+//!  - Web storage and the web cache live in the owner-only data folder (`webview/`) on Linux and Windows, not in
+//!    a shared default location (CWE-276). WKWebView on macOS cannot be given a folder, so there WebKit keeps
+//!    the app's store in the account's own Library folder; the page keeps only the sidebar state in web storage.
 //!  - The web inspector is on only in development builds that use the dev server.
 //!
 //! Dependencies: tauri 2.12.7, claude_rust_core (window_rules, links, app).
@@ -85,7 +87,7 @@ pub fn create<R: Runtime>(
         .center()
         // Shown by on_page_load once the page has loaded, so there is no blank frame.
         .visible(false)
-        // SECURITY: web storage inside the owner-only data folder (CWE-276).
+        // SECURITY: web storage inside the owner-only data folder (CWE-276); WKWebView (macOS) ignores it.
         .data_directory(app.layout().webview_dir.clone())
         // SECURITY: the inspector only in development builds against the dev server.
         .devtools(DEV_ORIGIN.is_some())
