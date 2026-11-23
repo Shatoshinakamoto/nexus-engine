@@ -1,0 +1,590 @@
+
+> @nexus-engine/claude-electron@0.1.0 test
+> tsx --test test/*.test.ts
+
+TAP version 13
+# Subtest: approvals record each decision with the digest of the exact request
+ok 1 - approvals record each decision with the digest of the exact request
+  ---
+  duration_ms: 43.058769
+  type: 'test'
+  ...
+# Subtest: an unanswered approval expires and only one dialog shows at a time
+ok 2 - an unanswered approval expires and only one dialog shows at a time
+  ---
+  duration_ms: 57.801544
+  type: 'test'
+  ...
+# Subtest: at most 5 approvals can wait
+ok 3 - at most 5 approvals can wait
+  ---
+  duration_ms: 1008.781833
+  type: 'test'
+  ...
+# Subtest: quoted values cannot add lines or reverse text
+ok 4 - quoted values cannot add lines or reverse text
+  ---
+  duration_ms: 0.389257
+  type: 'test'
+  ...
+# Subtest: the audit log is append-only, owner-only and detects edits
+ok 5 - the audit log is append-only, owner-only and detects edits
+  ---
+  duration_ms: 11.752587
+  type: 'test'
+  ...
+# Subtest: rotation keeps the chain unbroken across files
+ok 6 - rotation keeps the chain unbroken across files
+  ---
+  duration_ms: 17.353647
+  type: 'test'
+  ...
+# Subtest: settings: defaults on first run, damaged files kept aside, newer files never overwritten
+ok 7 - settings: defaults on first run, damaged files kept aside, newer files never overwritten
+  ---
+  duration_ms: 11.530655
+  type: 'test'
+  ...
+# Subtest: settings: saves are validated, atomic and keep 10 history copies
+ok 8 - settings: saves are validated, atomic and keep 10 history copies
+  ---
+  duration_ms: 63.160403
+  type: 'test'
+  ...
+# Subtest: keys are write-only and never stored without a real keyring
+ok 9 - keys are write-only and never stored without a real keyring
+  ---
+  duration_ms: 5.781756
+  type: 'test'
+  ...
+# Subtest: the vault encrypts each slot, binds it to its name and fails closed
+ok 10 - the vault encrypts each slot, binds it to its name and fails closed
+  ---
+  duration_ms: 54.802276
+  type: 'test'
+  ...
+# Subtest: data folders and files are owner-only and symlinks are refused
+ok 11 - data folders and files are owner-only and symlinks are refused
+  ---
+  duration_ms: 7.696662
+  type: 'test'
+  ...
+# Subtest: proxy and runtime calls go only to allow-listed routes on the service's own port
+ok 12 - proxy and runtime calls go only to allow-listed routes on the service's own port
+  ---
+  duration_ms: 19.377037
+  type: 'test'
+  ...
+# Subtest: request bodies are capped at 256 KiB and depth 32
+ok 13 - request bodies are capped at 256 KiB and depth 32
+  ---
+  duration_ms: 7.110734
+  type: 'test'
+  ...
+# Subtest: governor what-if samples cannot carry stored settings
+ok 14 - governor what-if samples cannot carry stored settings
+  ---
+  duration_ms: 10.210475
+  type: 'test'
+  ...
+# Subtest: every sensitive action asks first and sends nothing when declined
+ok 15 - every sensitive action asks first and sends nothing when declined
+  ---
+  duration_ms: 26.219981
+  type: 'test'
+  ...
+# Subtest: an allowed tool run is described with its risk, then sent with the long timeout
+ok 16 - an allowed tool run is described with its risk, then sent with the long timeout
+  ---
+  duration_ms: 10.089592
+  type: 'test'
+  ...
+# Subtest: no dialog appears for a sensitive action while its service is stopped
+ok 17 - no dialog appears for a sensitive action while its service is stopped
+  ---
+  duration_ms: 4.03431
+  type: 'test'
+  ...
+# Subtest: service replies map onto the stable error codes
+ok 18 - service replies map onto the stable error codes
+  ---
+  duration_ms: 9.409625
+  type: 'test'
+  ...
+# Subtest: every proxy action in the contract resolves to a route
+ok 19 - every proxy action in the contract resolves to a route
+  ---
+  duration_ms: 19.59482
+  type: 'test'
+  ...
+# Subtest: settings changes that alter what runs need approval; others are saved and recorded
+ok 20 - settings changes that alter what runs need approval; others are saved and recorded
+  ---
+  duration_ms: 14.094502
+  type: 'test'
+  ...
+# Subtest: imports and resets always ask, and a decline changes nothing
+ok 21 - imports and resets always ask, and a decline changes nothing
+  ---
+  duration_ms: 17.10912
+  type: 'test'
+  ...
+# Subtest: keys: set is audited without the value, remove asks, nothing reads a value back
+ok 22 - keys: set is audited without the value, remove asks, nothing reads a value back
+  ---
+  duration_ms: 9.620678
+  type: 'test'
+  ...
+# Subtest: the vault refuses chat history while Keep chat history is off
+ok 23 - the vault refuses chat history while Keep chat history is off
+  ---
+  duration_ms: 9.49568
+  type: 'test'
+  ...
+# Subtest: links open only on allow-listed https hosts, 5 a minute, logged without query strings
+ok 24 - links open only on allow-listed https hosts, 5 a minute, logged without query strings
+  ---
+  duration_ms: 21.470953
+  type: 'test'
+  ...
+# Subtest: model downloads need a valid name, a running Ollama and approval
+ok 25 - model downloads need a valid name, a running Ollama and approval
+  ---
+  duration_ms: 5.864339
+  type: 'test'
+  ...
+# Subtest: list limits follow section 4.6
+ok 26 - list limits follow section 4.6
+  ---
+  duration_ms: 26.20165
+  type: 'test'
+  ...
+# Subtest: catalog search respects the privacy switch in the shell
+ok 27 - catalog search respects the privacy switch in the shell
+  ---
+  duration_ms: 26.250726
+  type: 'test'
+  ...
+# Subtest: diagnostics are written and recorded
+ok 28 - diagnostics are written and recorded
+  ---
+  duration_ms: 18.864386
+  type: 'test'
+  ...
+# Subtest: catalog search is refused while the privacy switch is off, and nothing is sent
+ok 29 - catalog search is refused while the privacy switch is off, and nothing is sent
+  ---
+  duration_ms: 1.404343
+  type: 'test'
+  ...
+# Subtest: a search goes to the fixed host with no credentials, no redirects, a generic user agent and an encoded query
+ok 30 - a search goes to the fixed host with no credentials, no redirects, a generic user agent and an encoded query
+  ---
+  duration_ms: 17.07158
+  type: 'test'
+  ...
+# Subtest: catalog input checks: unknown source, Ollama (no search API), and query type and length
+ok 31 - catalog input checks: unknown source, Ollama (no search API), and query type and length
+  ---
+  duration_ms: 0.310251
+  type: 'test'
+  ...
+# Subtest: catalog answers are bounded: status errors, too large, not JSON, too many rows, slow, unreachable
+ok 32 - catalog answers are bounded: status errors, too large, not JSON, too many rows, slow, unreachable
+  ---
+  duration_ms: 52.28511
+  type: 'test'
+  ...
+# Subtest: readCapped stops reading (and cancels the body) once the cap is passed
+ok 33 - readCapped stops reading (and cancels the body) once the cap is passed
+  ---
+  duration_ms: 1.334448
+  type: 'test'
+  ...
+# Subtest: diagnostics replace MCP environment values and custom system instructions
+ok 34 - diagnostics replace MCP environment values and custom system instructions
+  ---
+  duration_ms: 0.534852
+  type: 'test'
+  ...
+# Subtest: the diagnostics bundle is built from allowed fields only, redacted, and keeps the last 500 log lines
+ok 35 - the diagnostics bundle is built from allowed fields only, redacted, and keeps the last 500 log lines
+  ---
+  duration_ms: 4.613234
+  type: 'test'
+  ...
+# Subtest: an oversized bundle keeps 100 lines per service and stays under 2 MiB
+ok 36 - an oversized bundle keeps 100 lines per service and stays under 2 MiB
+  ---
+  duration_ms: 53.224759
+  type: 'test'
+  ...
+# Subtest: the bundle file is owner-only and named after its time
+ok 37 - the bundle file is owner-only and named after its time
+  ---
+  duration_ms: 11.087932
+  type: 'test'
+  ...
+# Subtest: log lines lose terminal escapes and control characters, are capped and redacted
+ok 38 - log lines lose terminal escapes and control characters, are capped and redacted
+  ---
+  duration_ms: 1.215158
+  type: 'test'
+  ...
+# Subtest: child output is split into lines across chunks, CRLF is handled, and an endless line is flushed
+ok 39 - child output is split into lines across chunks, CRLF is handled, and an endless line is flushed
+  ---
+  duration_ms: 0.327011
+  type: 'test'
+  ...
+# Subtest: the log ring keeps only the newest entries and tail() never returns more than asked
+ok 40 - the log ring keeps only the newest entries and tail() never returns more than asked
+  ---
+  duration_ms: 0.190965
+  type: 'test'
+  ...
+# Subtest: live log events are limited per second
+ok 41 - live log events are limited per second
+  ---
+  duration_ms: 0.106477
+  type: 'test'
+  ...
+# Subtest: log files are owner-only, rotate by size and keep the lines written during rotation
+ok 42 - log files are owner-only, rotate by size and keep the lines written during rotation
+  ---
+  duration_ms: 41.475905
+  type: 'test'
+  ...
+# Subtest: pruning deletes only old regular log files, never links or other files
+ok 43 - pruning deletes only old regular log files, never links or other files
+  ---
+  duration_ms: 3.590299
+  type: 'test'
+  ...
+# Subtest: requests go to 127.0.0.1 with a JSON body, the shell's own headers and the reply's headers in order
+ok 44 - requests go to 127.0.0.1 with a JSON body, the shell's own headers and the reply's headers in order
+  ---
+  duration_ms: 21.563222
+  type: 'test'
+  ...
+# Subtest: request paths that could smuggle a second header or request line are refused before connecting
+ok 45 - request paths that could smuggle a second header or request line are refused before connecting
+  ---
+  duration_ms: 2.874567
+  type: 'test'
+  ...
+# Subtest: request bodies are checked for nesting depth (without recursion) and size before sending
+ok 46 - request bodies are checked for nesting depth (without recursion) and size before sending
+  ---
+  duration_ms: 16.270616
+  type: 'test'
+  ...
+# Subtest: replies are cut off at their cap, and silent or slow services time out
+ok 47 - replies are cut off at their cap, and silent or slow services time out
+  ---
+  duration_ms: 410.220007
+  type: 'test'
+  ...
+# Subtest: transport failures map to codes with plain-English text
+ok 48 - transport failures map to codes with plain-English text
+  ---
+  duration_ms: 1.941907
+  type: 'test'
+  ...
+# Subtest: service error replies become short, clean messages with the right code
+ok 49 - service error replies become short, clean messages with the right code
+  ---
+  duration_ms: 1.819182
+  type: 'test'
+  ...
+# Subtest: reply bodies: empty is null, JSON is parsed, broken JSON is an upstream error, text stays text
+ok 50 - reply bodies: empty is null, JSON is parsed, broken JSON is an upstream error, text stays text
+  ---
+  duration_ms: 0.683996
+  type: 'test'
+  ...
+# Subtest: health probes report ok only for a 2xx answer and never throw
+ok 51 - health probes report ok only for a 2xx answer and never throw
+  ---
+  duration_ms: 6.977172
+  type: 'test'
+  ...
+# Subtest: chat requests are validated: model pattern, roles, counts, lengths and option ranges
+ok 52 - chat requests are validated: model pattern, roles, counts, lengths and option ranges
+  ---
+  duration_ms: 26.838477
+  type: 'test'
+  ...
+# Subtest: only the known message fields and sampling options are forwarded; everything else is dropped
+ok 53 - only the known message fields and sampling options are forwarded; everything else is dropped
+  ---
+  duration_ms: 0.528491
+  type: 'test'
+  ...
+# Subtest: a reply streams as meta (x-nexus-* headers only), deltas split across chunks, then done with stats
+ok 54 - a reply streams as meta (x-nexus-* headers only), deltas split across chunks, then done with stats
+  ---
+  duration_ms: 42.288557
+  type: 'test'
+  ...
+# Subtest: stream ids are unique, unguessable and checked on cancel
+ok 55 - stream ids are unique, unguessable and checked on cancel
+  ---
+  duration_ms: 43.493249
+  type: 'test'
+  ...
+# Subtest: a service error reply ends the stream with a clean, redacted message
+ok 56 - a service error reply ends the stream with a clean, redacted message
+  ---
+  duration_ms: 12.142743
+  type: 'test'
+  ...
+# Subtest: an error object inside the stream ends it as an error; a stream without done still ends with done
+ok 57 - an error object inside the stream ends it as an error; a stream without done still ends with done
+  ---
+  duration_ms: 21.067044
+  type: 'test'
+  ...
+# Subtest: streams are capped in size, in line length and in idle time
+ok 58 - streams are capped in size, in line length and in idle time
+  ---
+  duration_ms: 327.376699
+  type: 'test'
+  ...
+# Subtest: at most 4 streams run at once; cancel ends one with done and nothing after it; cancelAll ends the rest
+ok 59 - at most 4 streams run at once; cancel ends one with done and nothing after it; cancelAll ends the rest
+  ---
+  duration_ms: 154.94295
+  type: 'test'
+  ...
+# Subtest: a stream cancelled before it starts sends no request; an unreachable proxy ends with a clear error
+ok 60 - a stream cancelled before it starts sends no request; an unreachable proxy ends with a clear error
+  ---
+  duration_ms: 113.310934
+  type: 'test'
+  ...
+# Subtest: only the top frame of the app's own window on app://nexus/ may call
+ok 61 - only the top frame of the app's own window on app://nexus/ may call
+  ---
+  duration_ms: 0.944042
+  type: 'test'
+  ...
+# Subtest: the dispatcher refuses other senders before reading the payload
+ok 62 - the dispatcher refuses other senders before reading the payload
+  ---
+  duration_ms: 0.813831
+  type: 'test'
+  ...
+# Subtest: unknown method names, including prototype keys, are refused
+ok 63 - unknown method names, including prototype keys, are refused
+  ---
+  duration_ms: 0.529642
+  type: 'test'
+  ...
+# Subtest: payloads become plain JSON data
+ok 64 - payloads become plain JSON data
+  ---
+  duration_ms: 13.164067
+  type: 'test'
+  ...
+# Subtest: each method has its own payload cap
+ok 65 - each method has its own payload cap
+  ---
+  duration_ms: 1.581479
+  type: 'test'
+  ...
+# Subtest: errors become envelopes: bridge errors keep their code, others say nothing about internals
+ok 66 - errors become envelopes: bridge errors keep their code, others say nothing about internals
+  ---
+  duration_ms: 0.928915
+  type: 'test'
+  ...
+# Subtest: at most 64 calls run at once
+ok 67 - at most 64 calls run at once
+  ---
+  duration_ms: 1.276239
+  type: 'test'
+  ...
+# Subtest: app:// URLs map only to files inside the UI folder
+ok 68 - app:// URLs map only to files inside the UI folder
+  ---
+  duration_ms: 14.267522
+  type: 'test'
+  ...
+# Subtest: every app:// response carries the strict security headers
+ok 69 - every app:// response carries the strict security headers
+  ---
+  duration_ms: 0.549277
+  type: 'test'
+  ...
+# Subtest: the window may request only its own files; the shell session only the catalog hosts
+ok 70 - the window may request only its own files; the shell session only the catalog hosts
+  ---
+  duration_ms: 0.414543
+  type: 'test'
+  ...
+# Subtest: download names cannot leave the chosen folder
+ok 71 - download names cannot leave the chosen folder
+  ---
+  duration_ms: 0.262335
+  type: 'test'
+  ...
+# Subtest: model formats come from file names only
+ok 72 - model formats come from file names only
+  ---
+  duration_ms: 0.945315
+  type: 'test'
+  ...
+# Subtest: scan roots must be absolute (or ~/…), short and free of control characters
+ok 73 - scan roots must be absolute (or ~/…), short and free of control characters
+  ---
+  duration_ms: 0.807316
+  type: 'test'
+  ...
+# Subtest: a scan lists model files with sizes and dates, newest first, and skips small, non-model and .git files
+ok 74 - a scan lists model files with sizes and dates, newest first, and skips small, non-model and .git files
+  ---
+  duration_ms: 8.834586
+  type: 'test'
+  ...
+# Subtest: folder links are never entered and file links count only when they stay inside the root
+ok 75 - folder links are never entered and file links count only when they stay inside the root
+  ---
+  duration_ms: 6.32357
+  type: 'test'
+  ...
+# Subtest: the walk is bounded by depth and entry count, and reports when it stopped early
+ok 76 - the walk is bounded by depth and entry count, and reports when it stopped early
+  ---
+  duration_ms: 4.263805
+  type: 'test'
+  ...
+# Subtest: bad, missing, duplicate and non-folder roots are reported per root; too many roots are refused
+ok 77 - bad, missing, duplicate and non-folder roots are reported per root; too many roots are refused
+  ---
+  duration_ms: 3.899456
+  type: 'test'
+  ...
+# Subtest: with no folders given, the scan uses the configured folders and then the common model caches in the home folder
+ok 78 - with no folders given, the scan uses the configured folders and then the common model caches in the home folder
+  ---
+  duration_ms: 3.051232
+  type: 'test'
+  ...
+# Subtest: only plain Ollama model references can be pulled
+ok 79 - only plain Ollama model references can be pulled
+  ---
+  duration_ms: 0.609944
+  type: 'test'
+  ...
+# Subtest: a pull streams progress and ends with one final event that says success
+ok 80 - a pull streams progress and ends with one final event that says success
+  ---
+  duration_ms: 16.198527
+  type: 'test'
+  ...
+# Subtest: pull failures end with a clear final event: Ollama's error, a bad status, an early end, no progress, quitting
+ok 81 - pull failures end with a clear final event: Ollama's error, a bad status, an early end, no progress, quitting
+  ---
+  duration_ms: 361.80351
+  type: 'test'
+  ...
+# Subtest: at most 2 pulls run at once, and a pull needs 2 GB of free disk space
+ok 82 - at most 2 pulls run at once, and a pull needs 2 GB of free disk space
+  ---
+  duration_ms: 10.776005
+  type: 'test'
+  ...
+# Subtest: an unreachable Ollama ends the pull with an error instead of hanging
+ok 83 - an unreachable Ollama ends the pull with an error instead of hanging
+  ---
+  duration_ms: 11.083981
+  type: 'test'
+  ...
+# Subtest: a start runs the program bound to 127.0.0.1 and reaches Running when healthy
+ok 84 - a start runs the program bound to 127.0.0.1 and reaches Running when healthy
+  ---
+  duration_ms: 17.287783
+  type: 'test'
+  ...
+# Subtest: a port taken by another program stops nothing and says what to do
+ok 85 - a port taken by another program stops nothing and says what to do
+  ---
+  duration_ms: 1.440352
+  type: 'test'
+  ...
+# Subtest: a service that already answers is External and is never stopped by the app
+ok 86 - a service that already answers is External and is never stopped by the app
+  ---
+  duration_ms: 5.676219
+  type: 'test'
+  ...
+# Subtest: a missing program is Unavailable with the next step
+ok 87 - a missing program is Unavailable with the next step
+  ---
+  duration_ms: 1.049958
+  type: 'test'
+  ...
+# Subtest: crashes restart with back-off and the crash-loop guard stops after 5 restarts
+ok 88 - crashes restart with back-off and the crash-loop guard stops after 5 restarts
+  ---
+  duration_ms: 140.417487
+  type: 'test'
+  ...
+# Subtest: stop sends SIGTERM to the group, then SIGKILL after 5 seconds
+ok 89 - stop sends SIGTERM to the group, then SIGKILL after 5 seconds
+  ---
+  duration_ms: 3.291263
+  type: 'test'
+  ...
+# Subtest: one state change at a time per service
+ok 90 - one state change at a time per service
+  ---
+  duration_ms: 2.160244
+  type: 'test'
+  ...
+# Subtest: three failed health checks make a service Unhealthy until it answers again
+ok 91 - three failed health checks make a service Unhealthy until it answers again
+  ---
+  duration_ms: 4.197946
+  type: 'test'
+  ...
+# Subtest: a service left running is adopted only when the orphan check matches
+ok 92 - a service left running is adopted only when the orphan check matches
+  ---
+  duration_ms: 3.853305
+  type: 'test'
+  ...
+# Subtest: the gateway needs its bundled script, a server and a tool; secrets never reach the log
+ok 93 - the gateway needs its bundled script, a server and a tool; secrets never reach the log
+  ---
+  duration_ms: 3.237776
+  type: 'test'
+  ...
+# Subtest: children never inherit NODE_OPTIONS, ELECTRON_* or NEXUS_* from the app
+ok 94 - children never inherit NODE_OPTIONS, ELECTRON_* or NEXUS_* from the app
+  ---
+  duration_ms: 0.297478
+  type: 'test'
+  ...
+# Subtest: an HTTP proxy from the environment is kept for internet hosts but never gets loopback traffic
+ok 95 - an HTTP proxy from the environment is kept for internet hosts but never gets loopback traffic
+  ---
+  duration_ms: 0.172155
+  type: 'test'
+  ...
+# Subtest: bare program names are found only in absolute PATH entries
+ok 96 - bare program names are found only in absolute PATH entries
+  ---
+  duration_ms: 2.661242
+  type: 'test'
+  ...
+1..96
+# tests 96
+# suites 0
+# pass 96
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1760.242218

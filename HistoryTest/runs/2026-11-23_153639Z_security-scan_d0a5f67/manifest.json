@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "58251e639c90e60da47169100a9026205c73bfc1dacbef0c9857a8a92f2a316c",
+   "size": 1663
+  },
+  "command.txt": {
+   "sha256": "742f103ddd4df615b13d2f2d9e47d42dc16d5998e4eeda5ef761bf5af8d817a8",
+   "size": 254
+  },
+  "environment.md": {
+   "sha256": "063c3a2844ca825cf3b92bca99152cd73ec3f63946abdf218b672d59f8e0dad6",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "dbec1b7245c756f60ca60672f42f999c90a678c8a7cc10dfa3810a888a8240a8",
+   "size": 132
+  },
+  "results/glh.PXfPtU/gitleaks-historytest.json": {
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "size": 3
+  },
+  "results/summary.txt": {
+   "sha256": "9d305aec9549930cc1594ad72a71a5f078def7b7fe590da3f5400fe196acb554",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c96a92d94a79bbeff0df8d70f0724e409c57538b5a4936de5bf1e8f49bf661f",
+  "run_id": "2026-11-23_153552Z_claude-electron_7071daf"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "d0a5f6710aefe270882a9bd03452767264dc292b",
+  "count_unit": "",
+  "date_utc": "2026-11-23T15:36:39Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_153639Z_security-scan_d0a5f67",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron docs step)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gitleaks over HistoryTest/ before committing the docs-step runs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

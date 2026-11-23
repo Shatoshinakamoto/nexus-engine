@@ -19,3 +19,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_151502Z_security-scan_e5cadeb-2,2026-11-23T15:15:02Z,security-scan,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,osv-scanner of claude-electron/package-lock.json against OSV.dev
 2026-11-23_151516Z_security-scan_e5cadeb,2026-11-23T15:15:16Z,security-scan,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch commits (origin/main..HEAD)
 2026-11-23_151517Z_security-scan_e5cadeb,2026-11-23T15:15:17Z,security-scan,e5cadeb,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over HistoryTest/ before committing the Electron runs
+2026-11-23_153450Z_claude-electron_d0a5f67,2026-11-23T15:34:50Z,claude-electron,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,96,0,0,Electron unit tests after the docs change (escaped bidi test)
+2026-11-23_153503Z_claude-ui_d0a5f67,2026-11-23T15:35:03Z,claude-ui,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,88,0,0,Shared UI unit tests after the proxy guide corrections
+2026-11-23_153520Z_security-scan_d0a5f67,2026-11-23T15:35:20Z,security-scan,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden Unicode scan (bidi controls, separators, zero-width, BOM)"
+2026-11-23_153529Z_security-scan_d0a5f67,2026-11-23T15:35:29Z,security-scan,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch commits (origin/main..HEAD) after the docs commit
+2026-11-23_153552Z_claude-electron_7071daf,2026-11-23T15:35:52Z,claude-electron,7071daf,claude/project-thread-4nhwej,cloud container,invalid,,,,Development checks of the Electron shell that were not archived when they ran
+2026-11-23_153639Z_security-scan_d0a5f67,2026-11-23T15:36:39Z,security-scan,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over HistoryTest/ before committing the docs-step runs
