@@ -21,7 +21,7 @@ python3 scripts/history_test.py [--dir DIR] verify     [RUN_ID...] [--base REF] 
 
 | Command | What it does |
 |---|---|
-| `run` | Runs COMMAND (an argument list, no shell), saves its whole output to `logs/output.log`, records exit code, duration and, when the log is Python `unittest` or `go test` output, the pass/fail/skip counts. Verdict `pass` when the exit code is 0, else `fail`. Record type **captured**. |
+| `run` | Runs COMMAND (an argument list, no shell), saves its whole output to `logs/output.log`, records exit code, duration and, when the log is Python `unittest`, Node test runner (`node --test`, `tsx --test`), `cargo test` or `go test` output, the pass/fail/skip counts (for `cargo test`, the `test result:` lines of every test binary are summed and ignored tests count as skipped). Verdict `pass` when the exit code is 0, else `fail`. Record type **captured**. |
 | `add` | Records a run made elsewhere. With `--log` the record type is **imported**; without logs it is **reported** and needs `--results-text` or `--results`. |
 | `note` | Appends a dated note or correction to the run's `NOTES.md`. |
 | `invalidate` | Appends a dated reason to the run's `INVALID.md` and shows the run as `invalid` in the index. No recorded file is touched. |
@@ -125,4 +125,4 @@ python3 scripts/history_test.py index
 
 ## Tests
 
-`python3 -I scripts/test_history_test.py` (17 tests): redaction and what must stay readable, copy rules (symlinks, names, secret-looking files, weights, limits), checksum and chain checks, index generation and formula guard, notes and the invalid mark, the wrapped command. Evidence: see the `history-test` runs in [HistoryTest/README.md](../../HistoryTest/README.md).
+`python3 -I scripts/test_history_test.py` (20 tests): test counts read from unittest, Node test runner, `cargo test` and `go test` logs, redaction and what must stay readable, copy rules (symlinks, names, secret-looking files, weights, limits), checksum and chain checks, index generation and formula guard, notes and the invalid mark, the wrapped command. Evidence: see the `history-test` runs in [HistoryTest/README.md](../../HistoryTest/README.md).

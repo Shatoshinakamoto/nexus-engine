@@ -101,6 +101,13 @@ class Redaction(unittest.TestCase):
                          {"passed": 1, "failed": 1, "skipped": 1, "unit": "packages"})
         self.assertIsNone(H.count_results("nothing to count here"))
 
+    def test_counts_from_cargo_test(self) -> None:
+        log = ("running 3 tests\ntest a ... ok\ntest b ... FAILED\ntest c ... ignored\n\n"
+               "test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 4 filtered out; finished in 0.01s\n\n"
+               "running 10 tests\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.2s\n")
+        self.assertEqual(H.count_results(log), {"passed": 11, "failed": 1, "skipped": 1, "unit": "tests"})
+        self.assertNotEqual(H.count_results("test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out")["unit"], "packages")
+
 
 class PackAndVerify(unittest.TestCase):
     def setUp(self) -> None:

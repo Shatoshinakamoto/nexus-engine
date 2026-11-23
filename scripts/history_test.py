@@ -354,7 +354,7 @@ def make_diff(folder, limit):
 
 
 def count_results(text):
-    """Best-effort pass/fail/skip counts from a test log (Python unittest, Node test runner, Go test). Returns a dict or None.
+    """Best-effort pass/fail/skip counts from a test log (Python unittest, Node test runner, cargo test, Go test). Returns a dict or None.
 
     The counts are a convenience for the index; the saved log is the evidence. Explicit --passed/--failed/--skipped
     always win. Units: tests for unittest and `go test -v`, packages for plain `go test`.
@@ -371,6 +371,13 @@ def count_results(text):
     if "pass" in tap and "fail" in tap:
         return {"passed": int(tap["pass"]), "failed": int(tap["fail"]), "skipped": int(tap.get("skipped", 0)),
                 "unit": "tests"}
+    # Rust's libtest (`cargo test`) prints one summary per test binary, e.g. "test result: ok. 91 passed; 0 failed;
+    # 2 ignored; 0 measured; 0 filtered out; finished in 0.35s"; the lines are summed and ignored tests count as
+    # skipped. A binary that did not build prints no summary, so its tests are not counted (the exit code tells).
+    cargo = re.findall(r"(?m)^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;", text)
+    if cargo:
+        return {"passed": sum(int(p) for p, _, _ in cargo), "failed": sum(int(f) for _, f, _ in cargo),
+                "skipped": sum(int(i) for _, _, i in cargo), "unit": "tests"}
     marks = re.findall(r"(?m)^\s*--- (PASS|FAIL|SKIP): ", text)
     if marks:
         return {"passed": marks.count("PASS"), "failed": marks.count("FAIL"), "skipped": marks.count("SKIP"),
