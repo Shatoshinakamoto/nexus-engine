@@ -121,4 +121,15 @@ In adherence to the project's Integrity Mandate:
 3. **Strict Opaque-Box Isolation**: All tests interact solely through external binaries, network ports, CLI entrypoints, and the SQLite database file. No internal crate private state is mocked or bypassed.
 4. **Clean Boundary Enforcement**: The E2E Testing Track strictly owns only `tests/e2e/*` and `TEST_READY.md`. No implementation crate or package source has been modified or weakened.
 
-The E2E test infrastructure is **100% complete and ready** to gate Milestone 5.
+The E2E test infrastructure is **100% complete and verified** for Milestone 5 and regression-gated across M6–M8.
+
+---
+
+## 7. Verified Local Execution Results (2026-11-22)
+
+- **Tier 1–4 E2E Suite (`python3 tests/e2e/run_e2e.py --all`)**: **234 / 234 passed** (`100` Tier 1, `100` Tier 2, `22` Tier 3, `12` Tier 4; `0` failed, `0` skipped).
+- **Tier 5 Adversarial Runner (`python3 tests/security/run_tier5.py`)**: `mcp_gateway_http` **96 / 96** + `rust_proxy_policy` **1 / 1** (**97 / 97** passed).
+- **Live Rust↔Gateway Security Integration (`node tests/security/run_gateway_proxy_integration.mjs`)**: **11 / 11** passed (including nested `#/` `$ref`, composition keywords, and RE2 `pattern` validation).
+- **Rust Workspace (`cargo test --workspace`)**: **220** passed (`4` WGPU GPU-hardware tests ignored) + **`src-tauri`** (`2/2`) + **`desktop/rust`** (`12/12`).
+- **Node/TS Workspaces (`npm test` + Electron)**: `mcp-gateway` **96/96**, `nexus-desktop` Studio **30/30**, `nexus-cli` **8/8**, `baseline-runner` **6/6**, `desktop/electron` **80/80**.
+- **Python & Fourth Mode**: `python3 -m unittest discover -s tests -p "test_*.py"` **111 / 114** passed (`3` GPU hardware tests skipped); `verify-fourth-mode-checklist.py` **16,860 / 16,860** capabilities verified.

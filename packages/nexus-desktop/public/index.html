@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NexusEngineLLM Desktop Studio</title>
+  <link rel="icon" href="/icon.png" type="image/png">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -258,8 +259,8 @@
       <section class="tab-panel" id="panel-models" role="tabpanel" aria-labelledby="tab-btn-models">
         <header class="panel-header">
           <div>
-            <h2>Model Library &amp; Unified `.nexus` Converter</h2>
-            <p class="muted">Discover Ollama, native `.nexus` runtime, and local models — convert to 1.58-bit ternary/hybrid `.nexus`</p>
+            <h2>Model Library &amp; Unified <code>.nexus</code> Converter</h2>
+            <p class="muted">Discover Ollama, native <code>.nexus</code> runtime, and local models — convert to 1.58-bit ternary/hybrid <code>.nexus</code></p>
           </div>
           <button class="btn btn-primary" id="btn-refresh-models" type="button">Scan Models</button>
         </header>
@@ -290,7 +291,7 @@
           <!-- Interactive Converter Form -->
           <div class="card">
             <div class="card-header">
-              <h3>Convert Model → `.nexus` v1</h3>
+              <h3>Convert Model → <code>.nexus</code> v1</h3>
               <span class="badge badge-cyan">Track 2 Compiler</span>
             </div>
             <form id="convert-form" class="stack-form">
@@ -335,7 +336,7 @@
               </div>
               <label class="checkbox-inline">
                 <input id="conv-verify-digest" type="checkbox">
-                <span>Verify SHA-256 Digest (`--verify-digest` integrity verification)</span>
+                <span>Verify SHA-256 Digest (--verify-digest integrity verification)</span>
               </label>
               <label class="checkbox-inline">
                 <input id="conv-dry-run" type="checkbox" checked>
@@ -343,14 +344,14 @@
               </label>
               <button class="btn btn-primary" type="submit" id="btn-convert-run">Run Converter</button>
             </form>
-            <div class="output-box mono" id="conv-output-log">Ready to validate or compile a model into unified `.nexus` format.</div>
+            <div class="output-box mono" id="conv-output-log">Ready to validate or compile a model into unified .nexus format.</div>
           </div>
         </div>
 
         <!-- Deep Native Model Inspector Drawer / Card -->
         <div class="card hidden" id="model-inspect-card">
           <div class="card-header">
-            <h3 id="model-inspect-title">Model Inspector (`/nexus/models/inspect`)</h3>
+            <h3 id="model-inspect-title">Model Inspector (/nexus/models/inspect)</h3>
             <button class="btn btn-ghost btn-xs" id="btn-model-inspect-close" type="button">Close</button>
           </div>
           <pre class="output-box mono" id="model-inspect-out">Select Inspect on a discovered native model to inspect TierPlanner layers or .nxm v2 segments.</pre>
@@ -504,7 +505,7 @@
           <!-- Interactive Task Node Updater (virtual:task.update) -->
           <div class="card">
             <div class="card-header">
-              <h3>Task Node Manager (`virtual:task.update`)</h3>
+              <h3>Task Node Manager (<code>virtual:task.update</code>)</h3>
               <span class="badge badge-cyan">Provenance-Gated</span>
             </div>
             <form id="task-update-form" class="stack-form">
@@ -695,8 +696,8 @@
       <section class="tab-panel" id="panel-fourth-mode" role="tabpanel" aria-labelledby="tab-btn-fourth-mode">
         <header class="panel-header">
           <div>
-            <h2>Fourth Mode (`.nxm` v2), Self-Growing Models &amp; `5.00T` Distributed Swarm</h2>
-            <p class="muted">Configure <em>M</em> &times; #B Shared-Trunk slices, compute live determined scale (`600B -&gt; 5.00T+`), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</p>
+            <h2>Fourth Mode (<code>.nxm</code> v2), Self-Growing Models &amp; <code>5.00T</code> Distributed Swarm</h2>
+            <p class="muted">Configure <em>M</em> &times; #B Shared-Trunk slices, compute live determined scale (<code>600B -&gt; 5.00T+</code>), sweep progressive slices, balance distributed client extra runs, and inspect Cognitive Git &amp; 6-Port proofs</p>
           </div>
           <span class="badge badge-cyan" id="fm-source-badge">Ready (Live Runtime + Local Math Mirror)</span>
         </header>
@@ -793,7 +794,7 @@
         <!-- Card C: Network-Wide Distributed Parallel 5T Swarm & Extra-Run Deficit Scheduler -->
         <div class="card">
           <div class="card-header">
-            <h3>Network-Wide Distributed Parallel Slice Swarm (`5.00T` &amp; Custom Heterogeneous Clients)</h3>
+            <h3>Network-Wide Distributed Parallel Slice Swarm (<code>5.00T</code> &amp; Custom Heterogeneous Clients)</h3>
             <div class="bench-controls">
               <button class="btn btn-ghost btn-xs" id="btn-dist-preset-1250" type="button">Preset: 1,250 × (4×1.0B) = 5.00T</button>
               <button class="btn btn-ghost btn-xs" id="btn-dist-preset-het" type="button">Preset: Heterogeneous Mixed Cluster</button>
@@ -842,7 +843,7 @@
         <div class="grid-two">
           <div class="card">
             <div class="card-header">
-              <h3>6-Port Typed Output Head &amp; `&lt;COMPUTE_TRAP&gt;` Evaluator</h3>
+              <h3>6-Port Typed Output Head &amp; <code>&lt;COMPUTE_TRAP&gt;</code> Evaluator</h3>
               <span class="badge badge-amber">nxproof_SHA256</span>
             </div>
             <div class="form-row">
@@ -851,17 +852,17 @@
                 <input id="fm-port-text" type="text" value="Verified 4x1B shared-trunk active RAM MB:">
               </label>
               <label>
-                <span>`&lt;COMPUTE_TRAP&gt;` Expression</span>
+                <span><code>&lt;COMPUTE_TRAP&gt;</code> Expression</span>
                 <input id="fm-port-expr" class="mono" type="text" value="140 + 4 * 140 + 4 * 16">
               </label>
             </div>
-            <button class="btn btn-primary btn-sm" id="btn-fm-eval-ports" type="button">Evaluate 6 Typed Ports (`nexus-runtime`)</button>
+            <button class="btn btn-primary btn-sm" id="btn-fm-eval-ports" type="button">Evaluate 6 Typed Ports (<code>nexus-runtime</code>)</button>
             <pre class="output-box mono" id="fm-port-out">Calls POST /v1/nexus/ports/evaluate on local nexus-runtime (:11436).</pre>
           </div>
 
           <div class="card">
             <div class="card-header">
-              <h3>Cognitive Git (`fork` · `diff` · `merge` · `revert`)</h3>
+              <h3>Cognitive Git (<code>fork</code> · <code>diff</code> · <code>merge</code> · <code>revert</code>)</h3>
               <span class="badge badge-violet">&lt; 1 ms SSM Snapshot</span>
             </div>
             <div class="form-row">
@@ -901,7 +902,7 @@
         <div class="grid-two">
           <div class="card">
             <div class="card-header">
-              <h3>`.nxdataset` Verifier Ledger &amp; Surgical Unlearn</h3>
+              <h3><code>.nxdataset</code> Verifier Ledger &amp; Surgical Unlearn</h3>
               <span class="badge badge-emerald">Fail-Closed Merkle</span>
             </div>
             <div class="form-row">
@@ -1011,7 +1012,7 @@
             </label>
             <div class="form-actions" style="align-items:flex-end;">
               <button class="btn btn-primary btn-sm" id="btn-fm-sg-apply-profile" type="button">Apply Preset Profile</button>
-              <button class="btn btn-ghost btn-sm" id="btn-fm-sg-toggle-detail" type="button">Full Details</button>
+              <button class="btn btn-ghost btn-sm" id="btn-fm-sg-toggle-detail" type="button">Compact View</button>
               <button class="btn btn-ghost btn-sm" id="btn-fm-sg-refresh" type="button">Refresh Live</button>
             </div>
           </div>
@@ -1093,7 +1094,7 @@
         <header class="panel-header">
           <div>
             <h2>Built-In Developer API Docs &amp; Live Loopback Playground</h2>
-            <p class="muted">Browse request/response contracts across all NEXUS Fourth Mode (`/v1/nexus/*`), Middleware (`/nexus/*`), and Studio APIs — and test them live</p>
+            <p class="muted">Browse request/response contracts across all NEXUS Fourth Mode (<code>/v1/nexus/*</code>), Middleware (<code>/nexus/*</code>), and Studio APIs — and test them live</p>
           </div>
           <button class="btn btn-ghost" id="btn-api-docs-refresh" type="button">Reload Catalog</button>
         </header>
@@ -1271,21 +1272,21 @@
                 </label>
               </div>
               <label>
-                <span>Sandbox Filesystem Root (`NEXUS_FS_ROOT`, optional directory)</span>
+                <span>Sandbox Filesystem Root (<code>NEXUS_FS_ROOT</code>, optional directory)</span>
                 <input id="set-fs-root" class="mono" type="text" placeholder="leave empty to keep host FS disabled">
               </label>
               <label class="checkbox-inline">
                 <input id="set-mock-ollama" type="checkbox">
-                <span>Launch managed `nexus-proxy` in `--mock-ollama` mode (for offline testing)</span>
+                <span>Launch managed <code>nexus-proxy</code> in <code>--mock-ollama</code> mode (for offline testing)</span>
               </label>
               <div class="form-row">
                 <label class="checkbox-inline">
                   <input id="set-mock-tools" type="checkbox">
-                  <span>Enable deterministic mock tools (`NEXUS_MOCK_TOOLS=1`)</span>
+                  <span>Enable deterministic mock tools (<code>NEXUS_MOCK_TOOLS=1</code>)</span>
                 </label>
                 <label class="checkbox-inline">
                   <input id="set-allow-write-tools" type="checkbox">
-                  <span>Allow approved write/destructive tools (`NEXUS_ALLOW_WRITE_TOOLS=1`)</span>
+                  <span>Allow approved write/destructive tools (<code>NEXUS_ALLOW_WRITE_TOOLS=1</code>)</span>
                 </label>
               </div>
               <div class="form-actions">

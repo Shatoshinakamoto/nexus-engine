@@ -59,3 +59,25 @@ body {
 .badge.teal { color: var(--teal); border-color: rgba(45, 212, 191, 0.4); }
 .badge.violet { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.4); }
 .empty { color: var(--dim); font-size: 0.85rem; }
+
+input, select, textarea {
+  background: #0a1020; color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 0.4rem 0.55rem; font: inherit;
+}
+.grow { flex: 1; min-width: 140px; }
+.wrap { flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0.9rem; }
+.out {
+  margin: 0.7rem 0 0; padding: 0.75rem; border-radius: 10px;
+  border: 1px solid var(--line); background: #070b15; color: #c7d5f0;
+  font: 12px/1.45 var(--mono); max-height: 280px; overflow: auto; white-space: pre-wrap;
+}
+.docs-box {
+  margin-top: 0.75rem; padding: 0.85rem; border-radius: 10px;
+  border: 1px solid var(--line); background: rgba(7, 11, 21, 0.75);
+}
+.docs-callout {
+  padding: 0.55rem 0.75rem; border-left: 3px solid var(--teal);
+  background: rgba(45, 212, 191, 0.08); margin: 0.5rem 0;
+}
+.docs-bullets { margin: 0.4rem 0; padding-left: 1.1rem; color: var(--muted); }

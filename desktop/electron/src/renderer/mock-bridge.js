@@ -14,9 +14,9 @@
   const NODE_TYPES = {
     source: { label: 'Model source', accent: 'teal', fields: { model: { type: 'text', label: 'Model' }, format: { type: 'select', label: 'Format', options: ['gguf', 'safetensors', 'pytorch', 'onnx', 'numpy', 'raw', 'nexus-ternary', 'nxm-v2'], default: 'gguf' } } },
     router: { label: 'MoE router', accent: 'violet', fields: { experts: { type: 'range', label: 'Experts', min: 2, max: 64, step: 1, default: 8 }, topK: { type: 'range', label: 'Active experts (top-k)', min: 1, max: 16, step: 1, default: 2 }, temperature: { type: 'range', label: 'Routing temperature', min: 0, max: 2, step: 0.05, default: 1 }, balanceLoss: { type: 'checkbox', label: 'Load-balancing auxiliary loss', default: true } } },
-    cluster: { label: 'Cluster shard', accent: 'blue', fields: { nodes: { type: 'range', label: 'Nodes', min: 1, max: 64, step: 1, default: 4 }, strategy: { type: 'select', label: 'Partition strategy', options: ['tensor', 'pipeline', 'data'], default: 'tensor' }, offload: { type: 'checkbox', label: 'Allow RAM offload', default: true } } },
+    cluster: { label: 'Cluster shard', accent: 'blue', fields: { nodes: { type: 'range', label: 'Nodes', min: 1, max: 64, step: 1, default: 4 }, strategy: { type: 'select', label: 'Partition strategy', options: ['tensor', 'pipeline', 'data'], default: 'tensor' }, vramBudget: { type: 'range', label: 'VRAM per node (GB)', min: 1, max: 128, step: 1, default: 16 }, offload: { type: 'checkbox', label: 'Allow RAM offload', default: true } } },
     convert: { label: 'Convert to NEXUS', accent: 'violet', fields: { target: { type: 'select', label: 'Target', options: ['nexus-ternary', 'nexus-gguf'], default: 'nexus-ternary' }, calibration: { type: 'select', label: 'Calibration', options: ['none', 'svd', 'absmean', 'absmean+svd'], default: 'absmean+svd' } } },
-    runtime: { label: 'Runtime', accent: 'teal', fields: { backend: { type: 'select', label: 'Backend', options: ['auto', 'cpu', 'simd', 'wgpu'], default: 'simd' }, contextTokens: { type: 'range', label: 'Context tokens', min: 512, max: 131072, step: 512, default: 8192 }, speculative: { type: 'checkbox', label: 'Speculative decoding', default: false } } },
+    runtime: { label: 'Runtime', accent: 'teal', fields: { backend: { type: 'select', label: 'Backend', options: ['auto', 'cpu', 'simd', 'wgpu'], default: 'simd' }, contextTokens: { type: 'range', label: 'Context tokens', min: 512, max: 131072, step: 512, default: 8192 }, kvCache: { type: 'select', label: 'KV cache', options: ['f16', 'q8', 'q4'], default: 'q8' }, speculative: { type: 'checkbox', label: 'Speculative decoding', default: false } } },
     sink: { label: 'OpenAI-compatible endpoint', accent: 'teal', fields: { port: { type: 'number', label: 'Port', min: 1, max: 65535, default: 11435 }, stream: { type: 'checkbox', label: 'Stream SSE responses', default: true } } },
   };
 
@@ -33,8 +33,8 @@
     nodes: [
       { id: 'n1', type: 'source', label: 'Model source', params: { model: 'llama3.2:3b', format: 'gguf' }, position: { x: 40, y: 40 } },
       { id: 'n2', type: 'router', label: 'MoE router', params: { experts: 8, topK: 2, temperature: 1, balanceLoss: true }, position: { x: 290, y: 40 } },
-      { id: 'n3', type: 'cluster', label: 'Cluster shard', params: { nodes: 4, strategy: 'tensor', offload: true }, position: { x: 540, y: 40 } },
-      { id: 'n4', type: 'runtime', label: 'Runtime', params: { backend: 'simd', contextTokens: 8192, speculative: false }, position: { x: 290, y: 200 } },
+      { id: 'n3', type: 'cluster', label: 'Cluster shard', params: { nodes: 4, strategy: 'tensor', vramBudget: 16, offload: true }, position: { x: 540, y: 40 } },
+      { id: 'n4', type: 'runtime', label: 'Runtime', params: { backend: 'simd', contextTokens: 8192, kvCache: 'q8', speculative: false }, position: { x: 290, y: 200 } },
       { id: 'n5', type: 'sink', label: 'OpenAI-compatible endpoint', params: { port: 11435, stream: true }, position: { x: 540, y: 200 } },
     ],
     edges: [

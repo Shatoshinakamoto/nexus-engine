@@ -11,7 +11,7 @@
 name = "nexus-desktop-tauri"
 version = "0.1.0"
 edition = "2021"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 description = "Native Tauri v2 desktop wrapper for NexusEngineLLM Desktop Studio"
 
 # SECURITY: Standalone empty workspace table prevents Cargo from traversing up

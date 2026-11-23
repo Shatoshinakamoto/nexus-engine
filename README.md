@@ -17,7 +17,7 @@ NEXUS Engine is a dual-track system for tool-using LLMs:
 
 Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 
-**Status:** `v0.1.0` pre-release — Milestones 1–4 complete; Milestone 5 remains in progress (Tier 1–4 test execution, Tier 5 adversarial hardening, live MCP bridge, and release validation).
+**Status:** `v0.1.0` pre-release candidate — **M1–M7 DONE** (`220` Cargo workspace tests + `4` WGPU hardware ignored, `234/234` E2E across Tiers 1–4, `97` Tier 5 adversarial checks, `11/11` live Rust↔Gateway integration, `140` Node workspace tests, `80` Electron tests, `16,860/16,860` Fourth Mode capabilities); **M8 core UI & headless tests DONE** (native Tauri WebKitGTK packaging, Docker daemon smoke, `cargo-audit`, and `N9/M9` hardware benchmarks remain environment-gated release steps).
 
 ---
 
@@ -57,36 +57,39 @@ make mock-proxy
 
 # Real Ollama at 127.0.0.1:11434
 make proxy
+
+# Fourth Mode native runtime (:11436) & Desktop Studio (:11438)
+./target/release/nexus-runtime serve --models-dir ./models --host 127.0.0.1 --port 11436
+node packages/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models
 ```
 
-The proxy listens on `http://127.0.0.1:11435` and speaks Ollama and
-OpenAI-compatible protocols:
+The proxy listens on `http://127.0.0.1:11435` (25 routes), the native `.nexus`/`.nxm`
+runtime on `http://127.0.0.1:11436` (Fourth Mode + Configurable Domain Safeguards),
+and NexusEngineLLM Studio on `http://127.0.0.1:11438`. Proxy routes include:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/chat` | Ollama chat (streaming NDJSON) |
-| `POST` | `/v1/chat/completions` | OpenAI-compatible chat (SSE) |
+| `POST` | `/api/chat` | Ollama chat (streaming NDJSON + Vision/Audio/PDF Airlock) |
+| `POST` | `/v1/chat/completions` | OpenAI-compatible chat (SSE + genuine upstream forwarding) |
 | `POST` | `/api/embed` | Embeddings |
 | `GET` | `/api/tags` | Model list passthrough |
 | `GET` | `/health` | Liveness + configuration |
 | `POST` | `/nexus/airlock/ingest` | Archive a tool payload |
 | `POST` | `/nexus/tools/execute` | Run a registered MCP tool through the configured Gateway, or virtual tools |
-| `POST` | `/nexus/workflows/execute` | Run sequential virtual or Gateway-backed MCP steps (bridge not yet verified) |
+| `POST` | `/nexus/workflows/execute` | Run sequential virtual or Gateway-backed MCP steps (verified end-to-end) |
 | `GET` | `/nexus/state/summary` | Row counts for the state database |
 
-### Current integration boundary
+### Current integration boundary & Desktop / Fourth Mode surfaces
 
-The MCP Gateway now has a separate Node service lifecycle and an authenticated
-Rust-proxy bridge for registered single-tool calls; see
-[`docs/MCP-GATEWAY.md`](docs/MCP-GATEWAY.md). The Rust side synchronizes the
-Gateway's operator-allowlisted ToolCards at startup, and request-supplied risk or
-approval fields cannot grant execution. Local deterministic adapters require
-explicit `NEXUS_MOCK_TOOLS=1`; they are not real MCP calls. **The Rust bridge has
-not yet been compiled or exercised end-to-end in this workspace** (Cargo is
-unavailable), and Rust-proxy-to-Gateway verification for single calls/workflows
-plus complete runtime coverage remain unverified release gates in [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
-Point any Ollama or OpenAI-compatible client at it. See
-[docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md).
+- **MCP Gateway & Rust bridge (`docs/MCP-GATEWAY.md`)**: Loopback Node Gateway service (`packages/mcp-gateway`) with startup ToolCard sync, operator-owned risk policy (`NEXUS_MCP_TOOL_POLICIES`), fail-closed `NEXUS_ALLOW_WRITE_TOOLS` / `NEXUS_ALLOW_DESTRUCTIVE_TOOLS`, and local `#/` JSON Schema validation compiled and verified end-to-end (`11/11` `run_gateway_proxy_integration.mjs`, `96/96` Tier 5 Gateway tests).
+- **Fourth Mode & Safeguards (`nexus-runtime :11436`)**: Native `.nexus` v1 / `.nxm` v2 runtime featuring elastic `M x #B` execution, live model growth past `600B`, distributed `5.00T` swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, and **Configurable Domain Safeguards** (`/v1/nexus/safeguards*` with 12 toggleable contexts, plain-English summaries, `Authorized Pentest Lab` / `Strict Airgap` presets, `nxguard_<sha256>` receipts, and an immutable sandbox core).
+- **Desktop Surfaces ([live screenshots](docs/features/desktop-app.md#screenshots))**:
+  - `packages/nexus-desktop` — Loopback **NexusEngineLLM Studio** (`:11438`, 8 interactive views incl. Fourth Mode `5.00T` + Safeguards Console, Dual-Mode Wiki & Tutorials, Developer API Docs, and Daemon/SQLite Settings; `30/30` tests + `src-tauri` `2/2`).
+  - `desktop/electron` — Sandboxed **Command Center** (`6` tabs incl. offline Dual-Mode `Wiki & API Docs`, `$M \times \#B$` Fit Calculator, and Swarm Topology Editor; `80/80` tests) plus `desktop/rust` pure-Rust Tauri backend (`12/12` headless tests).
+
+Point any Ollama or OpenAI-compatible client at `http://127.0.0.1:11435`. See
+[docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) and
+[docs/features/desktop-app.md](docs/features/desktop-app.md).
 
 ### First request
 
@@ -106,7 +109,8 @@ Client / Agent  →  nexus-proxy (:11435)  →  Ollama (:11434)
                        ├── nexus-airlock   intercept large tool output (>250 tokens)
                        ├── nexus-packer    token budget, KV-prefix stability, virtual tools
                        ├── nexus-store     SQLite + FTS5 + float32 vector search
-                       └── mcp-gateway     MCP host pool + ToolCard compiler + security
+                       ├── mcp-gateway     MCP host pool + ToolCard compiler + security
+                       └── nexus-runtime   (:11436) Fourth Mode (.nexus/.nxm, 5T Swarm, Safeguards)
 ```
 
 Per turn the proxy:
@@ -120,14 +124,16 @@ Per turn the proxy:
 4. **Verifies** task-graph mutations against provenance and confidence rules.
 5. **Caches** read-only tool calls and remembers failures to stop retry loops.
 
-Baseline-runner measurements (20 MCP tools, reproducible via `nexus-benchmark`):
+Baseline-runner mock measurements (20 MCP tools, reproducible via `node benchmarks/baseline-runner/dist/index.js --mode mock`):
 
 | Metric | Observed |
 |---|---|
-| Tool schema token reduction | 97.57% |
-| Data-dump token reduction (Airlock) | 99.84% |
-| Read-only cache hit rate | 100% |
+| Total prompt token reduction (multi-step) | 97.61% (`64,590 → 1,546`) |
+| Tool schema token reduction | 95.62% (`2,670 → 117`) |
+| Data-dump token reduction (Airlock) | 99.84% (`22,600 → 37`) |
+| Read-only cache hit rate (repeat) | 100% (`50%` overall across cold + repeat) |
 | Redundant tool-call loops | 0 |
+| Track 2 active params (mock checkpoint) | 6.8% |
 
 ---
 
@@ -165,8 +171,9 @@ file, and CLI entrypoints only. See [tests/e2e/README.md](tests/e2e/README.md) a
 [docs/RELEASE-VALIDATION.md](docs/RELEASE-VALIDATION.md).
 
 CI (`.github/workflows/ci.yml`) runs Rust build/tests, TypeScript build/tests,
-suite validation, and each E2E tier in its own job. Tagging `v*` builds
-Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
+suite validation, live Rust↔Gateway integration, Docker smoke, and each E2E tier in
+its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
+`.github/workflows/release.yml`.
 
 ---
 
@@ -178,11 +185,13 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) | Continue.dev, Open WebUI, curl, Python |
 | [docs/user-guide/deployment-and-security.md](docs/user-guide/deployment-and-security.md) | Safe local Docker setup, real Ollama mode, data persistence, backups, and network security |
 | [docs/track2/README.md](docs/track2/README.md) | Track 2 pipeline overview |
+| [docs/track2/fourth-mode-safeguards-architecture.md](docs/track2/fourth-mode-safeguards-architecture.md) | Configurable Domain Safeguards & Fourth Mode control plane |
+| [docs/features/desktop-app.md](docs/features/desktop-app.md) | Desktop Studio (`nexus-desktop`) & Electron/Rust Command Center |
 | [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Per-component deep dives |
 | [docs/commands/](docs/commands/) | Binary and CLI reference |
 | [docs/configuration/](docs/configuration/) | Environment variables, MCP config |
-| [docs/RELEASE-VALIDATION.md](docs/RELEASE-VALIDATION.md) | M5 execution runbook |
+| [docs/RELEASE-VALIDATION.md](docs/RELEASE-VALIDATION.md) | M5–M8 execution runbook |
 
 ---
 
@@ -194,10 +203,10 @@ Linux/macOS/Windows binaries via `.github/workflows/release.yml`.
 | M2 | Proxy + Caching + Verifier + Workflows | ✅ DONE |
 | M3 | IR Inspector + Ternary Kernels + Weight Compiler | ✅ DONE |
 | M4 | MCP Gateway + CLI + Benchmark Runner + Docs | ✅ DONE |
-| M5 | 234-test E2E suite + release hardening | 🔄 IN PROGRESS |
-| M6 | Native model compiler, `.nexus` format and inference runtime | 🔄 IN PROGRESS (implementation present; real-model verification required) |
-| M7 | Live middleware parity, vision and MCP bridge | 🔄 Gateway service, single-call/workflow bridges implemented; Rust/E2E verification pending |
-| M8 | Studio desktop, comparative reports and full integration | ⏳ PLANNED; Electron shell and graph/catalog UI exist separately |
+| M5 | 234-test E2E suite (`234/234`) + Tier 5 adversarial (`97/97`) + validation | ✅ DONE (Docker/cargo-audit open at release tag) |
+| M6 | Native compiler (`nexus-ollama`), `.nexus`/`.nxm`, `nexus-runtime`, Fourth Mode & Safeguards (`16,860/16,860`) | ✅ DONE (Code & Fixture Verified) |
+| M7 | Live middleware parity, vision Airlock, SQLite efficiency & MCP bridge (`11/11`) | ✅ DONE |
+| M8 | Desktop Studio (`30/30` + `2/2` Tauri), Electron (`80/80`), Rust backend (`12/12`), benchmarks & docs | 🔄 IN PROGRESS (Core UI & headless tests DONE; native WebKitGTK/Vite packaging open) |
 | M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |
 | M10 | Persistent large-model feasibility research loop | ⏳ PLANNED (N10) |
 

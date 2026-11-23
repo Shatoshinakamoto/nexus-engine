@@ -48,6 +48,8 @@ COPY --from=js /build/benchmarks/baseline-runner/dist benchmarks/baseline-runner
 # SECURITY: use the actual Cargo binary target names; fail the image build if
 # any advertised executable is missing rather than shipping a partial image.
 COPY --from=rust /build/target/release/nexus-proxy /usr/local/bin/nexus-proxy
+COPY --from=rust /build/target/release/nexus-runtime /usr/local/bin/nexus-runtime
+COPY --from=rust /build/target/release/nexus-ollama /usr/local/bin/nexus-ollama
 COPY --from=rust /build/target/release/nexus-ir /usr/local/bin/nexus-ir
 COPY --from=rust /build/target/release/nexus-ternary /usr/local/bin/nexus-ternary
 

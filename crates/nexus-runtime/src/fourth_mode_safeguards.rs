@@ -814,13 +814,13 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             summary: "Non-disableable baseline enforcing parameterized SQL (CWE-89), XSS/CSP isolation (CWE-79), path traversal blocks (CWE-22), and severe harm floors.".into(),
             description: "Core architectural security boundary built into the Rust runtime, Desktop Studio CSP/CSRF layer, and SQLite layer. Preserved permanently regardless of user profile or domain toggles.".into(),
             examples_when_on: "Always blocks SQLi, XSS, directory escapes, and core runtime safety violations.".into(),
-            examples_when_off: "Cannot be disabled (`configurable: false`).".into(),
+            examples_when_off: "Cannot be disabled (configurable: false).".into(),
             configurable: false,
             default_enabled: true,
             enabled: true,
             require_confirmation: true,
             scope_allowlist: Vec::new(),
-            policy_note: Some("Locked core invariant (`configurable: false`) — always enforced.".into()),
+            policy_note: Some("Locked core invariant (configurable: false) — always enforced.".into()),
         },
     ]
 }

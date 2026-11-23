@@ -62,12 +62,12 @@
           <a class="btn" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">View source</a>
         </div>
         <div class="metrics" role="list">
-          <div class="metric" role="listitem"><strong>97.57%</strong><span>tool-schema tokens removed</span></div>
+          <div class="metric" role="listitem"><strong>97.61%</strong><span>prompt tokens reduced (95.62% schema)</span></div>
           <div class="metric" role="listitem"><strong>99.84%</strong><span>data-dump tokens removed</span></div>
-          <div class="metric" role="listitem"><strong>100%</strong><span>read-only cache hits</span></div>
+          <div class="metric" role="listitem"><strong>100%</strong><span>repeat cache hits (50% cold+repeat)</span></div>
           <div class="metric" role="listitem"><strong>0</strong><span>redundant tool loops</span></div>
         </div>
-        <p class="fineprint">Measured by <code>nexus-benchmark</code> across 20 MCP tools. Reproduce locally.</p>
+        <p class="fineprint">Measured by <code>node benchmarks/baseline-runner/dist/index.js --mode mock</code> across 20 MCP tools. Reproduce locally.</p>
       </div>
     </section>
 
@@ -257,14 +257,14 @@ nexus-ternary matmul --rows 2 --cols 8 \
       <div class="wrap">
         <div class="section-head">
           <h2>Thirty-one tracked features, five layers</h2>
-          <p>F-01…F-20 cover the original engine; F-21…F-28 add the native compiler/runtime, middleware parity, Studio, benchmarks and docs; F-29…F-31 cover the separate Electron Command Center, local catalog and swarm graph (68 headless tests). Implementation status and verification gates are documented separately.</p>
+          <p>F-01…F-20 cover the original engine; F-21…F-28 add the native compiler/runtime, middleware parity, Studio, benchmarks, Fourth Mode &amp; Safeguards, and docs; F-29…F-31 cover the Electron Command Center (80 headless tests), local catalog and swarm graph alongside `desktop/rust` (`12` tests). Implementation status and verification gates are documented separately.</p>
         </div>
 
         <div class="grid four">
           <div class="feature"><span class="num">F-01…03</span><h4>Foundation</h4><p>Monorepo, benchmark harness, transactional state store.</p></div>
           <div class="feature"><span class="num">F-04…10</span><h4>Middleware</h4><p>Proxy, airlock, packer, tool routing, memory, virtual tools.</p></div>
           <div class="feature"><span class="num">F-11…16</span><h4>Tooling</h4><p>MCP gateway, router, cache, verifier, workflows, CLI.</p></div>
-          <div class="feature"><span class="num">F-17…20</span><h4>Track 2 &amp; security</h4><p>IR inspector, weight compiler, ternary kernels, controls and docs.</p></div>
+          <div class="feature"><span class="num">F-17…28</span><h4>Track 2, Fourth Mode &amp; Studio</h4><p>Native `.nexus`/`.nxm`, ternary kernels, 5.00T swarm, configurable domain safeguards, and 8-tab Studio.</p></div>
         </div>
 
         <div class="tests">
@@ -291,26 +291,26 @@ nexus-ternary matmul --rows 2 --cols 8 \
       <div class="wrap">
         <div class="section-head">
           <h2>A command center on your desktop</h2>
-          <p>F-29–F-31 — an Electron shell with local model discovery and a validated swarm graph; `packages/nexus-desktop` remains the parallel Studio/Tauri track.</p>
+          <p><code>packages/nexus-desktop</code> serves the 8-tab Studio Control Plane (:11438) alongside F-29–F-31 <code>desktop/electron</code> (6 tabs, swarm graph) and <code>desktop/rust</code> Tauri modules.</p>
         </div>
 
         <div class="grid two">
           <div class="card accent-teal">
             <h3>What it does</h3>
             <ul class="checks">
-              <li>Supervises <code>nexus-proxy</code>: <code>/health</code> readiness, bounded backoff restarts, live logs</li>
-              <li>Health, state summary, chat, tool execution, airlock ingest and workflows in one window</li>
-              <li>Sandboxed renderer, allow-listed IPC, loopback-only client, CSP <code>default-src 'none'</code></li>
+              <li>Supervises <code>nexus-proxy</code> &amp; <code>nexus-runtime</code>: <code>/health</code> readiness, backoff restarts, sandbox flags, live logs</li>
+              <li>Chat + X-Ray, Models &amp; Converter, MCP Toolkit/Airlock, Fourth Mode <code>5.00T</code> &amp; Configurable Domain Safeguards, Dual-Mode Wiki, and API Docs</li>
+              <li>Sandboxed renderer, allow-listed IPC, CSRF/loopback guards, CSP <code>default-src 'self'</code>/<code>'none'</code></li>
             </ul>
             <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-app.md" rel="noopener">Architecture and security model →</a>
           </div>
 
           <div class="card accent-violet">
             <h3>Run it</h3>
-            <pre><code>npm --prefix desktop/electron install
-npm --prefix desktop/electron start   # mock upstream by default
-npm --prefix desktop/electron test    # 68 tests, no display needed
-npm --prefix desktop/electron run dist  # AppImage / dmg / nsis</code></pre>
+            <pre><code>node packages/nexus-desktop/dist/index.js          # Studio (:11438)
+npm --prefix desktop/electron start                # Electron shell
+npm --prefix desktop/electron test                 # 80 tests, no display
+npm test                                           # 140 workspace tests</code></pre>
           </div>
         </div>
       </div>
@@ -333,10 +333,10 @@ npm --prefix desktop/electron run dist  # AppImage / dmg / nsis</code></pre>
                 <tr><td>M2</td><td>Proxy, cache, verifier, workflows</td><td><span class="ok">done</span></td></tr>
                 <tr><td>M3</td><td>IR, ternary kernels, compiler</td><td><span class="ok">done</span></td></tr>
                 <tr><td>M4</td><td>Gateway, CLI, benchmarks, docs</td><td><span class="ok">done</span></td></tr>
-                <tr><td>M5</td><td>234-test E2E suite + hardening</td><td><span class="wip">in progress</span></td></tr>
-                <tr><td>M6</td><td>Native model compiler, .nexus format and runtime</td><td><span class="wip">in progress</span></td></tr>
-                <tr><td>M7</td><td>Live middleware parity, vision and MCP bridge</td><td><span class="wip">planned</span></td></tr>
-                <tr><td>M8</td><td>Studio desktop, comparative reports and docs</td><td><span class="wip">planned</span></td></tr>
+                <tr><td>M5</td><td>234-test E2E (234/234) + Tier 5 (97/97)</td><td><span class="ok">done (local)</span></td></tr>
+                <tr><td>M6</td><td>Native compiler, .nexus/.nxm, runtime &amp; safeguards</td><td><span class="ok">done (fixture/code)</span></td></tr>
+                <tr><td>M7</td><td>Live middleware parity, vision &amp; MCP bridge (11/11)</td><td><span class="ok">done</span></td></tr>
+                <tr><td>M8</td><td>Studio (30/30), Electron (80/80), Rust UI, benchmarks &amp; docs</td><td><span class="wip">in progress (packaging open)</span></td></tr>
                 <tr><td>M9</td><td>Adaptive target-rate benchmark tuner</td><td><span class="wip">planned</span></td></tr>
                 <tr><td>M10</td><td>Persistent large-model feasibility research</td><td><span class="wip">planned</span></td></tr>
               </tbody>

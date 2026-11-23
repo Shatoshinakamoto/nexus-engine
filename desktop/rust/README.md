@@ -12,7 +12,7 @@ Chromium.
 | `src/models.rs` | pure-std scanner + format classifier (`nxm-v2` + precise numeric `-A3B`/`-A2.7B` MoE tagging), mirrors `electron/src/lib/model-registry.js` |
 | `src/catalog.rs`, `src/graph.rs`, `src/proxy_client.rs`, `src/lib.rs` | pure-Rust ports of source catalog + pull plans, `SwarmGraph` + `GraphSession` cycle validation & persistence, pure-`TcpStream` loopback SSRF-guarded `nexus-proxy` client (`x-nexus-*` header capture), and `ProxyProcess` launch spec + `Drop` child reaper (`12/12` `cargo test` passing) |
 | `src/main.rs` | CLI diagnostic entrypoint + `#[cfg(feature = "native-webview")]` Tauri v2 command handlers wired for health, models, catalog, graph, and proxy calls |
-| `frontend/` | React 18 + TS + Vite (`App.tsx`, `api.ts`), interactive Overview, Models + Catalog Planner, Swarm Graph editor, Chat & Tools, and Fit Calculator + Settings views written (0 TS syntax diagnostics; Vite bundle needs `frontend/npm install`) |
+| `frontend/` | React 18 + TS + Vite (`App.tsx`, `api.ts`), interactive 6-tab Command Center (`Overview` w/ `/v1/models`, `Models + Catalog Planner`, `Swarm Graph`, `Chat & Tools` w/ multi-turn history + `/api/generate` + `/nexus/airlock/ingest`, `Fit & Settings` + Safe Diagnostics, and `Wiki & API Docs` incl. Configurable Safeguards) written alongside bundled `icons/icon.png` (Vite bundle requires `frontend/npm install`) |
 | CI / GUI build | `cargo test` runs standalone (`12/12`); `--features native-webview` requires `webkit2gtk-4.1` / `libsoup-3.0` on Linux |
 
 The pure-Rust modules (`models`, `catalog`, `graph`, `proxy_client`, `lib`) are compiled and unit-tested here; Vite frontend bundling and full GUI `tauri build` require an online npm registry / OS WebKit libraries.
@@ -34,5 +34,6 @@ cargo tauri build -- --features native-webview
 - [x] pure-std `proxy_client` (`TcpStream`) with loopback guard and header capture
 - [x] `ProxyProcess` child launch validation & `Drop` reaper in `src/lib.rs`
 - [x] `graph.rs` ported: node catalogue, Kahn cycle checks, integer port coercion, `unlinkNode`, JSON persistence
-- [ ] React Overview, Models + Pull Planner, Swarm Graph editor, Chat & Tools, and Fit & Settings UIs (`src/App.tsx` + `src/api.ts` written; `npm --prefix frontend install && run build` pending online registry / host)
+- [x] 256×256 RGBA PNG app icons generated for `desktop/rust/icons/icon.png` & `packages/nexus-desktop/src-tauri/icons/icon.png`
+- [ ] React 6-tab UI (`src/App.tsx` + `src/api.ts` written with full Electron parity; `npm --prefix frontend install && run build` pending online registry / host)
 - [ ] `--features native-webview` Tauri GUI bundling & real-display launch on Linux/macOS/Windows targets

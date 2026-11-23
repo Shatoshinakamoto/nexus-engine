@@ -62,12 +62,17 @@ jobs:
       - name: cargo test --workspace
         run: cargo test --workspace
 
+      - name: cargo test desktop crates (headless)
+        run: |
+          cargo test --manifest-path desktop/rust/Cargo.toml
+          cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml
+
       - name: Stage runtime binaries
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifacts/bin
-          for bin in nexus-proxy nexus-ir nexus-ternary; do
+          for bin in nexus-proxy nexus-runtime nexus-ollama nexus-ir nexus-ternary; do
             if [[ -f "target/release/$bin" ]]; then
               cp "target/release/$bin" "artifacts/bin/"
             else
@@ -124,6 +129,9 @@ jobs:
 
       - name: Scope coverage audit
         run: python3 scripts/coverage-audit.py --check
+
+      - name: Fourth Mode capability checklist verification
+        run: python3 scripts/verify-fourth-mode-checklist.py
 
       - name: Verify CLI entrypoints
         run: |
@@ -229,6 +237,7 @@ jobs:
           .venv/bin/pip install --quiet -r research/weight-compiler/requirements.txt
           .venv/bin/python research/converter/test_gguf_reader.py
           .venv/bin/python research/weight-compiler/test_compile_weights.py
+          .venv/bin/python -m unittest discover -s tests -p "test_*.py"
 
   # ---------------------------------------------------------------------------
   # E2E: each tier in its own job so failures are isolated and visible
@@ -337,6 +346,8 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11435/api/tags
+          docker exec nexus-engine-ci nexus-runtime --help
+          docker exec nexus-engine-ci nexus-ollama --help
           docker exec nexus-engine-ci nexus-ir --help
           docker exec nexus-engine-ci nexus-ternary --help
           docker exec nexus-engine-ci python -c "import numpy, scipy, safetensors"

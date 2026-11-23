@@ -17,6 +17,35 @@ sections and speak the same `nexus-proxy` contract.
 
 ---
 
+## Screenshots
+
+Captured from live headless Chromium (`1440×900`, zero console or network errors) connected to compiled `nexus-proxy --mock-ollama`, `nexus-runtime serve` with `.nexus` models, `packages/nexus-desktop`, and `desktop/electron` `preview.html`:
+
+### NexusEngineLLM Desktop Studio (`packages/nexus-desktop`)
+
+| View | Capture | Highlights Observed |
+|---|---|---|
+| Chat Studio + 6-Section X-Ray | ![Chat Studio and X-Ray](../screenshots/studio_01_chat_xray.png) | Live `nexus-proxy` SSE turn, prefix hash `0173c209f58251`, and 6-section packer X-Ray |
+| Models & `.nexus` Converter | ![Models and Converter](../screenshots/studio_02_models_converter.png) | Discovered `mixtral-moe` & `qwen-demo-ternary` `.nexus` models + Track 2 converter |
+| MCP Toolkit & Data Airlock | ![MCP Toolkit and Airlock](../screenshots/studio_03_mcp_airlock.png) | Airlock concept-map ingestion (`studio:sample_log`), tool sandbox & task graph |
+| Hardware & Benchmarks | ![Hardware and Benchmarks](../screenshots/studio_04_benchmarks.png) | Host CPU/RAM profile + comparative token reduction SVG charts |
+| Fourth Mode `5.00T` Swarm & Heatmap | ![Fourth Mode 5.00T Swarm](../screenshots/studio_05a_fourth_mode_swarm.png) | Grown `5.00T` scale, `734.6 MiB` RAM window, 20% Cortical Heatmap & `nxcert_` receipt |
+| Configurable Safeguards (Profiles) | ![Configurable Safeguards](../screenshots/studio_05b_safeguards.png) | `authorized_pentest_lab` preset, plain-English descriptions, ON/OFF examples & scopes |
+| Safeguards Core & Audit Receipt | ![Safeguards Dry-Run Evaluation](../screenshots/studio_05c_safeguards_eval.png) | Locked Immutable Core (`configurable: false`) + live `nxguard_` policy receipt |
+| Dual-Mode Wiki & Tutorials | ![Dual-Mode Wiki and Tutorials](../screenshots/studio_06_wiki_tutorials.png) | Offline Plain-English / In-Depth toggleable concepts + interactive tutorials |
+| Developer API Docs Playground | ![Developer API Docs](../screenshots/studio_07_api_docs.png) | Filterable `/v1/nexus/safeguards*` catalog executing `HTTP 200` against loopback runtime |
+| Settings, Daemons & SQLite WAL | ![Settings and Control](../screenshots/studio_08_settings_control.png) | Hardware preflight advisor, daemon controls, SQLite WAL stats & scrubbed diagnostics |
+
+### NEXUS Command Center (`desktop/electron`)
+
+| View | Capture |
+|---|---|
+| Overview (`/health`, state summary, proxy logs) | ![Electron Overview](../screenshots/electron_01_overview.png) |
+| Swarm Graph Topology Editor (`16 GB`, `kv q8`) | ![Electron Swarm Graph](../screenshots/electron_02_graph.png) |
+| Offline Dual-Mode Wiki & API Reference | ![Electron Wiki and API Docs](../screenshots/electron_03_docs.png) |
+
+---
+
 ## 1. Process model
 
 ```
