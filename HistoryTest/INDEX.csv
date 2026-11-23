@@ -27,3 +27,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_153639Z_security-scan_d0a5f67,2026-11-23T15:36:39Z,security-scan,d0a5f67,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over HistoryTest/ before committing the docs-step runs
 2026-11-23_172401Z_claude-electron_3e7f10c,2026-11-23T17:24:01Z,claude-electron,3e7f10c,,cloud container,pass,100,0,0,Electron main-process unit tests after the fixes found by the Rust port (100 tests)
 2026-11-23_172408Z_claude-electron_3e7f10c,2026-11-23T17:24:08Z,claude-electron,3e7f10c,,cloud container,pass,,,,Electron shell type check after the Rust-port fixes
+2026-11-23_172906Z_claude-rust_e5b8dde,2026-11-23T17:29:06Z,claude-rust,e5b8dde,,cloud container,pass,91,0,0,claude-rust core crate unit tests (91 tests)
+2026-11-23_172906Z_history-test_e5b8dde,2026-11-23T17:29:06Z,history-test,e5b8dde,,cloud container,pass,20,0,0,Recorder self-tests with cargo test counting (20 tests)
+2026-11-23_172916Z_claude-rust_e5b8dde,2026-11-23T17:29:16Z,claude-rust,e5b8dde,,cloud container,pass,10,0,0,"claude-rust parity tests against the TypeScript rules (10 tests, 2,000+ cases)"
+2026-11-23_172924Z_claude-rust_e5b8dde,2026-11-23T17:29:24Z,claude-rust,e5b8dde,,cloud container,pass,,,,clippy with warnings as errors on the claude-rust core crate
+2026-11-23_172929Z_claude-rust_e5b8dde,2026-11-23T17:29:29Z,claude-rust,e5b8dde,,cloud container,pass,,,,rustfmt check of the claude-rust workspace
+2026-11-23_172929Z_claude-rust_e5b8dde-2,2026-11-23T17:29:29Z,claude-rust,e5b8dde,,cloud container,pass,,,,Parity fixtures are up to date with the TypeScript generator
