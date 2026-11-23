@@ -4,6 +4,101 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-23 — Electron shell for the redesigned desktop app: sandbox, deny-by-default and confirmed actions (`claude-electron/`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new code). Weaknesses addressed: CWE-94 (code injection into a privileged renderer), CWE-346 (origin validation of IPC calls), CWE-749 (exposed dangerous method), CWE-862 (missing authorization), CWE-918 (SSRF), CWE-601 (open redirect), CWE-1021 (framing), CWE-250 (unneeded permissions), CWE-22 and CWE-59 (path traversal and links in the `app://` handler), CWE-78 and CWE-427 (command injection, search path), CWE-15 and CWE-454 (external control of settings through inherited environment variables), CWE-283 (stopping a process the app does not own), CWE-312 and CWE-522 (weakly stored keys), CWE-400 (unbounded input), CWE-532 and CWE-117 (secrets and injection in logs).
+- **Severity:** not scored (new code, hardened before release; no CVSS, EPSS or KEV entry applies).
+- **Affected:** `claude-electron/src/main/*.ts`, `claude-electron/src/preload.ts`, `claude-electron/scripts/build.mjs`. New code only; `desktop/electron`, `desktop/rust` and `packages/nexus-desktop` are unchanged.
+- **What changed:**
+  1. Renderer: `app.enableSandbox()`, `contextIsolation`, no Node.js in any frame or worker, no `<webview>`, no navigation on drag and drop, DevTools only for an unpackaged build with `NEXUS_DESKTOP_DEV=1`; the page is served from a privileged `app://nexus/` scheme (no `file://`) whose handler serves only regular files inside `ui/` (real path checked), `GET`/`HEAD` only, with the strict CSP plus `frame-ancestors 'none'`, `nosniff`, `no-referrer`, same-origin isolation and `no-store` headers.
+  2. Deny by default: every permission is refused except clipboard writes from the app page; navigation, redirects, new windows, frames and `<webview>` are refused for every web contents; the window session cancels every request that is not an `app://nexus/`, `blob:app://nexus/` or `data:image/` URL, and the shell's own session allows only https to the catalog hosts. Lists and reasons: [`docs/files/claude-desktop-allowlists.md`](files/claude-desktop-allowlists.md).
+  3. IPC: one channel; the sender must be the main frame of the app window on `app://nexus/`; the method must be one of the 27 in `BRIDGE_METHODS`; each payload is size-capped per method and re-encoded as plain JSON before handlers see it; at most 64 calls in flight.
+  4. Sensitive actions (`SENSITIVE_PROXY_ACTIONS`, `SENSITIVE_RUNTIME_ACTIONS`, model pulls, settings changes that alter what runs or weaken a guard, reset, import, key removal) run only after a native dialog whose default and timeout answer is Cancel; the decision is bound to the SHA-256 of the exact request and written to the hash-chained activity log, declines and failures included.
+  5. Services: started without a shell from absolute paths (bare names only through absolute `PATH` entries), bound to 127.0.0.1 with flags the settings cannot override, without inherited `NODE_OPTIONS`, `ELECTRON_*` or `NEXUS_*`, in their own process group; stopped with SIGTERM then SIGKILL; a leftover process is adopted only when its program and start time match the app's own record.
+  6. Keys and data: keys are encrypted with Electron `safeStorage` and refused when the Linux backend is `basic_text` or `unknown`; no bridge method returns a key; the vault uses AES-256-GCM with a fresh IV per write and the slot name as additional authenticated data; every store writes atomically (`O_EXCL` temporary file, fsync, rename) with mode `0600` inside a `0700` folder.
+  7. Limits and logs: request and reply sizes, depth, stream sizes, idle timeouts, counts and rates are fixed in `limits.ts`; service output is cleaned of control characters and redacted before it is shown, stored or put in a diagnostics bundle.
+- **Why it is secure now:** a compromised page or a hostile model reply has no Node.js, no network, no file access and no way to act without the person's recorded consent; only the 27 checked bridge methods reach privileged code (NIST SP 800-53 AC-3, AC-6, AU-2, AU-3, AU-9, SC-7, SC-28, SI-10; OWASP ASVS 4.0.3 V1.14, V5.1, V12, V14.4; plan section 9.3).
+- **Verification:** `cd claude-electron && npm test` (96 of 96 pass) and `npm run build`; the headless smoke test of the built app under Xvfb as a normal user (19 of 19 checks: sandbox with seccomp and no-new-privileges on the renderer, no Node.js, CSP and `eval` blocked, no network or file access from the page, navigation, windows, frames and permissions refused, method allow-list and payload caps, approvals with the audit chain verified, owner-only files, clean quit). Evidence: [`HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf`](../HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md) (unit), [`HistoryTest/runs/2026-11-23_151345Z_claude-electron_e5cadeb`](../HistoryTest/runs/2026-11-23_151345Z_claude-electron_e5cadeb/RUN.md) (build), [`HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb`](../HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb/RUN.md) (smoke). Formal STIG or ASVS conformance needs an assessment; these checks cover the controls listed above only.
+
+---
+
+## 2026-11-23 — No spell-check dictionary download at start-up (`claude-electron/src/main/main.ts`)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (Chromium behaviour, not a vulnerability in Chromium). CWE-359 (exposure of private information: the app contacted an outside server without being asked).
+- **Severity:** low (privacy; the request carried no user data, but it showed that the app runs and from which address). Not scored with CVSS; no EPSS or KEV entry applies.
+- **Affected:** the Electron shell before commit 7071daf (uncommitted development code only; never released).
+- **What changed:** Chromium's spell checker downloads a Hunspell dictionary (`https://redirector.gvt1.com/edgedl/chrome/dict/en-us-10-2.bdic`) as soon as a session starts. The request does not pass through `webRequest` filters, and turning the spell checker off does not stop it. `quietSpellChecker` now points the dictionary download at `file:///nonexistent-nexus-dictionaries/`, which the browser-process loader refuses, right after each session is created, and turns spell checking off. The app's text fields do not use spell checking.
+- **Why it is secure now:** an idle app makes no connection to any host; the only internet request left is catalog search when the person searches (NIST SC-7 boundary protection; plan section 4.6).
+- **Verification:** Chromium network logs of three manual launches (before the fix: the dictionary request in both; after: only the refused `file:` URL) in [`HistoryTest/runs/2026-11-23_144000Z_claude-electron_f244495`](../HistoryTest/runs/2026-11-23_144000Z_claude-electron_f244495/RUN.md), kept but marked **invalid** because it ran on uncommitted code. The committed fix is verified by the smoke test's network check (only loopback and the refused `file:` URL in the net log; a canary HTTP proxy set in every proxy variable received 0 requests): [`HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb`](../HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb/RUN.md).
+
+---
+
+## 2026-11-23 — Owner-only files for the services and Chromium: `umask 077` (`claude-electron/src/main/main.ts`)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-276 (incorrect default permissions), CWE-732.
+- **Severity:** medium for a shared computer (other local accounts could read the proxy's database: memories, failure records and state); not scored with CVSS; no EPSS or KEV entry applies.
+- **Affected:** the Electron shell at 7071daf (unreleased): `services/nexus_state.db` was created by `nexus-proxy` with mode `0644` because the process umask was the system default `022`. The app's own files were already `0600` in a `0700` folder, so the folder mode limited access on Linux and macOS, but any copy, backup or file created outside the folder would have kept the wide mode.
+- **What changed:** the main process sets `umask 077` on Linux and macOS before anything else starts; services and Chromium inherit it.
+- **Why it is secure now:** every file the app, Chromium or a service creates is owner-only by default, in addition to the owner-only folder (NIST SP 800-53 AC-3, AC-6).
+- **Verification:** found by the smoke test's owner-only files check while the test was being written; that attempt ran on uncommitted code and is recorded as a reported, invalid run in `HistoryTest/` (see the run list). After the fix, the check passes with `services/nexus_state.db` at `600` and every folder at `700`: [`HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb`](../HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb/RUN.md).
+
+---
+
+## 2026-11-23 — Loopback traffic kept away from HTTP proxies in the environment (`claude-electron/src/main/spawn.ts`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-668 (exposure of a resource to the wrong sphere), CWE-200.
+- **Severity:** medium when an HTTP proxy is configured in the environment (prompts and tool results between the services could pass through it); not scored with CVSS; no EPSS or KEV entry applies.
+- **Affected:** services started by the Electron shell. Node.js 24 (inside Electron 45) sends requests made with the default HTTP agent through `HTTP_PROXY` when `NODE_USE_ENV_PROXY=1` is set, including requests to 127.0.0.1 (checked with a probe on 2026-11-23); many Rust HTTP clients read the proxy variables by default. The shell's own HTTP client uses `agent: false` and stays direct.
+- **What changed:** `childEnv` always appends `127.0.0.1`, `localhost` and `::1` to both `NO_PROXY` and `no_proxy` (keeping existing entries, without duplicates), so a proxy still applies to internet hosts but never to traffic between the services.
+- **Why it is secure now:** local traffic stays on the loopback interface (NIST SC-7).
+- **Verification:** unit test in `claude-electron/test/supervisor.test.ts` (merging, case-insensitive duplicates); the smoke test sets a canary proxy in every proxy variable with `NODE_USE_ENV_PROXY=1` and an empty `NO_PROXY` and counts 0 requests to it: [`HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf`](../HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md) (unit), [`HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb`](../HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb/RUN.md) (smoke). Limit: the smoke test runs the proxy with a mock upstream, so the proxy-to-Ollama path is covered by the environment rule, not by a live request.
+
+---
+
+## 2026-11-23 — Vault key created once when two slots are written at the same time (`claude-electron/src/main/vault.ts`)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-362 (race condition).
+- **Severity:** medium for data integrity (a slot sealed with the key that lost the race could never be opened again); not scored with CVSS; no EPSS or KEV entry applies.
+- **Affected:** the vault during development, before commit 7071daf (never released).
+- **What changed:** loading or creating the vault key is serialised through one promise chain, so the first writes to two different slots share one key.
+- **Why it is secure now:** every slot is sealed with the one key stored wrapped by the operating system's key store (NIST SP 800-57 key management).
+- **Verification:** unit test of concurrent first writes in `claude-electron/test/approvals-audit-stores.test.ts`: [`HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf`](../HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md).
+
+---
+
+## 2026-11-23 — Approval dialog text cannot add lines or reorder itself (`claude-electron/src/main/approvals.ts`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none in NEXUS. CWE-451 (user interface misrepresentation of critical information), CWE-117. The characters involved are the ones used by the "Trojan Source" research (CVE-2021-42574, which concerns source code, not this app).
+- **Severity:** medium (a crafted tool, memory or session name could make a confirmation dialog show something other than what will run); not scored with CVSS; no EPSS or KEV entry applies.
+- **Affected:** `quote()` in `claude-electron/src/main/approvals.ts`, used for every value from the page that a confirmation dialog shows.
+- **What changed:** control characters, the line and paragraph separators U+2028 and U+2029, and the bidirectional overrides and isolates U+202A to U+202E and U+2066 to U+2069 are replaced by a space, and values are cut to a fixed length. On the same day the unit test was changed to write those characters as `\u` escapes: it had held them raw, which hid part of the test line in editors and review tools. A scan of `claude-ui/`, `claude-electron/`, `docs/`, `scripts/` and `HistoryTest/` found no other such characters.
+- **Why it is secure now:** a dialog shows the request on fixed lines in reading order, so the person approves what will actually run (NIST SP 800-53 SI-10; OWASP ASVS 4.0.3 V5.3).
+- **Verification:** unit test "quoted values cannot add lines or reverse text" (`claude-electron/test/approvals-audit-stores.test.ts`), in [`HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf`](../HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md); the escaped version of the test is in the unit run archived with this change (see `HistoryTest/INDEX.csv`).
+
+---
+
+## 2026-11-23 — Dependency and secret scans for the Electron shell (`claude-electron/`)
+- **Type:** hardening (dependency check)
+- **CVE / CWE / advisory:** none found. CWE-1104 and CWE-798 checked.
+- **Severity:** informational (no findings).
+- **Affected:** `claude-electron/package.json`, `claude-electron/package-lock.json` (63 packages, exact versions with integrity hashes): Electron 45.4.1, esbuild 0.28.2, TypeScript 7.0.2, tsx 4.23.15, `@types/node` 24.19.2.
+- **What changed:** checked live on 2026-11-23 with `npm audit` (0 vulnerabilities) and `osv-scanner` 2.7.1 against OSV.dev (no issues); `gitleaks` 8.30.1 over the branch commits and over `HistoryTest/` (no leaks). The Electron binary could not be downloaded from GitHub in the build environment, so it came from the npmmirror mirror; its SHA-256 (`e1d077c7a087d7e344350ea0c5cd2b7dc5af3d9bf7979474f38e0fc1a560b875` for `electron-v45.4.1-linux-x64.zip`) matches `checksums.json` inside the `electron` package from registry.npmjs.org, which the lock file pins by integrity hash. Release builds must download from the official source and verify the same way.
+- **Why it is secure now:** no known vulnerabilities in the locked packages, no secrets in the branch, and the binary is the one the official package lists (NIST SSDF PW.4, RV.1; NIST SP 800-161; SLSA source and build integrity).
+- **Verification:** [`HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb`](../HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb/RUN.md) (npm audit), [`HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb-2`](../HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb-2/RUN.md) (osv-scanner), [`HistoryTest/runs/2026-11-23_151516Z_security-scan_e5cadeb`](../HistoryTest/runs/2026-11-23_151516Z_security-scan_e5cadeb/RUN.md) (gitleaks, branch), [`HistoryTest/runs/2026-11-23_151517Z_security-scan_e5cadeb`](../HistoryTest/runs/2026-11-23_151517Z_security-scan_e5cadeb/RUN.md) (gitleaks, HistoryTest).
+
+---
+
+## 2026-11-23 — Accepted risk until packaging: Electron fuses not set in development builds (`claude-electron/`)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none. CWE-489 (active debug code), CWE-15.
+- **Severity:** low for development (an unpackaged build is started by the developer); must not ship.
+- **Affected:** unpackaged builds started with `npm start` or `electron .`. Without fuses, Electron honours `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` and the `--inspect` flags, and does not check an asar archive's integrity. The smoke test relies on this: Playwright adds `--remote-debugging-port` and `--inspect` to drive the app (with a throw-away data folder).
+- **What changed:** nothing yet. The packaging step will set the fuses with `@electron/fuses` (`RunAsNode` off, `EnableNodeOptionsEnvironmentVariable` off, `EnableNodeCliInspectArguments` off, `EnableEmbeddedAsarIntegrityValidation` and `OnlyLoadAppFromAsar` on, `EnableCookieEncryption` on, `GrantFileProtocolExtraPrivileges` off) and a test will check them in the packaged app (plan section 9.3).
+- **Why it is acceptable now:** no installer or packaged build exists yet; services started by the app never inherit `NODE_OPTIONS` or `ELECTRON_*`, and DevTools stay off unless `NEXUS_DESKTOP_DEV=1` is set on an unpackaged build. Do not start a development build with debugging flags on a real data folder ([`docs/commands/claude-electron.md`](commands/claude-electron.md)).
+- **Verification:** to be added with the packaging change.
+
+---
+
 ## 2026-11-23 — Shared desktop interface: confirmations for weakening changes, governor allow-list, linear-time Markdown, strict CSP (`claude-ui/`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new code). Weaknesses addressed: CWE-862 (Missing Authorization), CWE-915 (mass assignment), CWE-1333 (ReDoS), CWE-79 (XSS), CWE-601 (open redirect / unsafe external links), CWE-532 (sensitive data in exported logs), CWE-1321 (prototype pollution), CWE-918 (SSRF in peer URLs).

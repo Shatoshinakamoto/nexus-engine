@@ -1,0 +1,174 @@
+# `claude-desktop.json`: NEXUS Desktop (redesign) settings
+
+## Location, format and loading
+
+| Shell | Default location |
+|---|---|
+| claude-electron | `<app data>/dev.nexusengine.claude-electron/claude-desktop.json` (Linux `~/.config/…`, macOS `~/Library/Application Support/…`, Windows `%APPDATA%\…`), or `<folder>/claude-desktop.json` with `--nexus-data-dir=<absolute folder>` |
+| claude-rust | its own data folder (plan PR 3); the format is the same |
+
+- Format: one JSON object, at most 64 KiB, UTF-8. Comments are not allowed (JSON), so every key is described here.
+- Validation: `claude-ui/src/shared/config.ts` (`validateConfig`), used by the interface, the Electron main process
+  and mirrored in Rust. Every key is checked for type, range, length and format; unknown keys are dropped; a missing
+  key takes its default. The first bad key is named in the error.
+- Loading: read once at start-up with a size cap and without following symbolic links. A damaged or invalid file
+  is kept as `claude-desktop.invalid-<time>.json` and the defaults are used (the app says so). A file written by a
+  newer version (`version` greater than 1) is left untouched: the app runs with defaults and refuses to save until
+  it is updated.
+- Changes: made in Settings (draft, review, save). Each save is atomic (temporary file, flush, rename), mode 0600,
+  and the previous 10 versions are kept in `config-history/`. The shortcut applies at once; service settings,
+  ports included, apply the next time the service starts (restart a running service to use them). Editing the
+  file by hand while the app runs is not supported: the next save overwrites it.
+- Sensitive changes need a native confirmation (see "Security impact"); importing a file or resetting always asks
+  when anything changes. Each decision is in the audit log.
+- Secrets never go in this file. API keys and tokens live in the OS key store (Settings › Keys) and are referenced
+  as `${secret:NAME}` in MCP server environments.
+
+## Keys
+
+### Top level
+
+| Key | Type | Default | Allowed | Required | Description |
+|---|---|---|---|---|---|
+| `version` | integer | `1` | `1` | no | Format version. |
+| `services` | object | see below | | no | The local services the app runs. |
+| `mockUpstream` | boolean | `true` | | no | Starts nexus-proxy with `--mock-ollama`: answers come from a built-in deterministic mock, so the app works without a model. Turn off to use Ollama. |
+| `modelRoots` | string[] | `[]` | at most 16 absolute paths (or `~/…`), 1,024 characters each | no | Extra folders for Models › On this computer. The usual folders (`~/models`, `~/.cache/nexus/models`, the Hugging Face cache, Ollama's and LM Studio's model folders) are always scanned. The first folder listed is also the runtime's models folder (`--models-dir`); with none, the runtime uses `models/` in the data folder. |
+| `appearance` | object | | | no | Look of the interface. |
+| `chat` | object | | | no | Chat defaults. |
+| `privacy` | object | | | no | What may use the internet. |
+| `shortcuts` | object | | | no | Global keyboard shortcut. |
+| `mcp` | object | | | no | MCP servers, allowed tools and their risk levels. |
+| `tuning` | object | `{}` | | no | Saved live tuning for nexus-proxy, re-applied when the proxy starts. |
+
+### `services.proxy`, `services.runtime`, `services.gateway`
+
+| Key | Type | Default (proxy / runtime / gateway) | Allowed | Description |
+|---|---|---|---|---|
+| `enabled` | boolean | `true` / `true` / `false` | | The app may start this service. |
+| `autoStart` | boolean | `true` / `false` / `false` | | Started with the app. |
+| `binary` | string | `nexus-proxy` / `nexus-runtime` / `node` | a bare program name (letters, digits, `._-`, at most 64) or an absolute path without shell characters or `..` | Program to run. Bare names are looked up in the bundled `bin/` (packaged) or `target/release/` (development), then in absolute `PATH` entries. The Electron shell runs the gateway with its own Node.js and ignores `binary` for it. |
+| `port` | integer | `11435` / `11436` / `11437` | 1024–65535, different for every service | Loopback port. |
+| `args` | string[] | `[]` | at most 32, 512 characters each, no control characters; reserved flags refused | Extra arguments, passed as a list (never through a shell). |
+
+Reserved flags (the app sets them itself and refuses them in `args`): proxy `--host`, `--port`, `--db-path`,
+`--ollama-url`, `--mock-ollama`; runtime `--host`, `--port`, `--models-dir`.
+
+### `services.ollama`
+
+| Key | Type | Default | Allowed | Description |
+|---|---|---|---|---|
+| `port` | integer | `11434` | 1024–65535 | Where the person's Ollama listens (the app never starts or stops Ollama). |
+
+### `appearance`
+
+| Key | Type | Default | Allowed | Description |
+|---|---|---|---|---|
+| `theme` | string | `system` | `system`, `light`, `dark` | Colour theme. |
+| `density` | string | `comfortable` | `comfortable`, `compact` | Spacing. |
+| `reduceMotion` | boolean | `false` | | Turns off animations (the system setting is honoured too). |
+
+### `chat`
+
+| Key | Type | Default | Allowed | Description |
+|---|---|---|---|---|
+| `defaultModel` | string | `""` | up to 256 of `A-Z a-z 0-9 . _ : / @ -` | Model chosen for new chats. |
+| `temperature` | number | `0.7` | 0–2 | Default sampling temperature. |
+| `showReceipts` | boolean | `true` | | Shows the per-reply receipt (tokens saved, prefix hash, mode). |
+| `keepHistory` | boolean | `true` | | Saves conversations in the encrypted vault. When `false`, the shell also refuses vault writes of conversations. |
+
+### `privacy`
+
+| Key | Type | Default | Allowed | Description |
+|---|---|---|---|---|
+| `allowCatalogSearch` | boolean | `true` | | Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. |
+| `allowUpdateChecks` | boolean | `false` | | Reserved for update checks (not implemented yet; nothing is sent). |
+
+### `shortcuts`
+
+| Key | Type | Default | Allowed | Description |
+|---|---|---|---|---|
+| `quickAsk` | string or null | `null` | 1–3 modifiers (`CommandOrControl`, `Control`, `Alt`, `Shift`, `Super`, …) plus a letter, digit, `Space` or `F1`–`F12` | Global shortcut that shows the window on Chat. |
+
+### `mcp`
+
+| Key | Type | Default | Allowed | Description |
+|---|---|---|---|---|
+| `servers` | array | `[]` | at most 32, unique names | MCP servers the gateway connects to. |
+| `servers[].name` | string | | 1–64 of `A-Z a-z 0-9 _ -` | Server name, also the prefix of its tool ids. |
+| `servers[].type` | string | | `stdio`, `sse` | How to reach the server. |
+| `servers[].command` | string | | stdio: 1–2,048 characters | Program to start. |
+| `servers[].args` | string[] | `[]` | stdio: at most 32, 512 characters each | Its arguments (a list, no shell). |
+| `servers[].env` | object | `{}` | stdio: at most 64 names matching `[A-Za-z_][A-Za-z0-9_]*`, values up to 4,096 characters | Environment for the server. Names that look like credentials (`token`, `secret`, `password`, `api_key`, `auth`, `credential`, `private_key`) must hold a `${secret:NAME}` reference. |
+| `servers[].url` | string | | sse: http(s) URL without user name or password | Server address. The gateway accepts loopback addresses only unless it is configured otherwise. |
+| `allowedTools` | string[] | `[]` | at most 512 unique `server:tool` ids of configured servers | Tools the model may call. Nothing is allowed by default. |
+| `toolPolicies` | object | `{}` | `readonly`, `write`, `destructive` per allowed tool; missing means `destructive` | Risk level per tool, passed to the proxy and the gateway (`NEXUS_MCP_TOOL_POLICIES`) for their workflow policy. A tool run started from the app always asks first, and the dialog states the risk level. |
+
+### `tuning` (nexus-proxy live tuning)
+
+Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are stored and re-applied.
+
+| Key | Type | Allowed | Proxy default | Description |
+|---|---|---|---|---|
+| `token_budget` | integer | 64–32,768 | 2,048 | Tokens the packed prompt may use. |
+| `airlock_threshold` | integer | 50–8,192 | 250 | Tool output larger than this goes to the Airlock as a bookmark. |
+| `top_k_tools` | integer | 1–50 | 5 | Routed tools offered per prompt. |
+| `working_memory_max_words` | integer | 100–4,096 | 650 | Recent conversation kept verbatim. |
+| `episodic_recall_budget_tokens` | integer | 32–8,192 | 256 | Space for recalled memories. |
+| `semantic_cache_enabled` | boolean | | | Reuse answers for near-identical read-only tool calls. |
+| `semantic_cache_threshold` | number | 0.5–1.0 | 0.85 | Similarity needed to share a cached answer. |
+| `readonly_cache_ttl_ms` | integer | 0–86,400,000 | 60,000 | Lifetime of cached read-only results. |
+| `failure_loop_guard` | boolean | | on | Stops repeating a tool call that already failed. |
+| `strict_schema_validation` | boolean | | on | Rejects tool arguments that do not match the schema. |
+| `require_fact_provenance` | boolean | | on | Keeps only facts that point back to their source. |
+| `vision_dedup_enabled` | boolean | | on | Sends an identical image once per conversation. |
+| `active_model_mode` | string | `standard_proxy`, `native_nexus`, `mamba_hybrid`, `fourth_mode` | `standard_proxy` | Model mode; the last three are experimental. |
+| `quality_tier` | string | `low`, `medium`, `high`, `ultra`, `custom` | | Preset for budgets and thresholds. |
+| `system_instructions_override` | string or null | up to 16,384 characters, no control characters except tab and newline; empty means null | null | Replaces the engine's system instructions. |
+
+## Security impact
+
+| Setting | Risk | Secure recommendation | Confirmation |
+|---|---|---|---|
+| `services.*.binary` | Runs a program as you | Keep the bare default names, or an absolute path you control | Yes (dialog shows the new command line and the old one) |
+| `services.*.args` | Changes service behaviour | Leave empty; reserved flags keep services on 127.0.0.1 with the app's own ports and databases (NIST SC-7, CWE-15) | Yes |
+| `services.*.port` | None beyond a clash | Unprivileged ports only (1024+), enforced | No |
+| `mockUpstream` | Off: chats go to your Ollama | Either is safe; mock is for trying the app | No |
+| `privacy.allowCatalogSearch` | On: your search text goes to huggingface.co | Turn off for offline or private use (CWE-359) | No |
+| `mcp.servers` | Runs programs or connects to servers with access to your data | Only servers you trust; credentials as `${secret:NAME}` (CWE-798, CWE-312) | Yes for an added or changed server; removing one does not ask |
+| `mcp.allowedTools`, `mcp.toolPolicies` | Lets the model call tools; lower risk levels skip per-run questions | Allow few tools; keep `destructive` unless sure | Yes for a newly allowed tool or a lowered risk level |
+| `tuning.system_instructions_override` | Replaces the engine's safety-relevant instructions | Leave null | Yes for new text |
+| `tuning.failure_loop_guard`, `strict_schema_validation`, `require_fact_provenance` | Off weakens guards | Keep on | Yes when switched off |
+| `chat.keepHistory` | On: conversations are kept (encrypted) | Off on shared computers | No |
+| `shortcuts.quickAsk` | Shows the window from anywhere | Any | No |
+
+## Example (placeholder values, no secrets)
+
+```json
+{
+  "version": 1,
+  "services": {
+    "proxy": { "enabled": true, "autoStart": true, "binary": "nexus-proxy", "port": 11435, "args": [] },
+    "runtime": { "enabled": true, "autoStart": false, "binary": "nexus-runtime", "port": 11436, "args": [] },
+    "gateway": { "enabled": false, "autoStart": false, "binary": "node", "port": 11437, "args": [] },
+    "ollama": { "port": 11434 }
+  },
+  "mockUpstream": false,
+  "modelRoots": ["~/models", "/data/models"],
+  "appearance": { "theme": "system", "density": "comfortable", "reduceMotion": false },
+  "chat": { "defaultModel": "llama3.2", "temperature": 0.7, "showReceipts": true, "keepHistory": true },
+  "privacy": { "allowCatalogSearch": false, "allowUpdateChecks": false },
+  "shortcuts": { "quickAsk": "CommandOrControl+Shift+Space" },
+  "mcp": {
+    "servers": [
+      { "name": "files", "type": "stdio", "command": "/usr/local/bin/mcp-files", "args": ["--root", "/data/shared"], "env": { "FILES_TOKEN": "${secret:files-token}" } }
+    ],
+    "allowedTools": ["files:read_file"],
+    "toolPolicies": { "files:read_file": "readonly" }
+  },
+  "tuning": { "token_budget": 4096, "failure_loop_guard": true }
+}
+```
+
+`${secret:files-token}` names a key saved in Settings › Keys; the shell resolves it only when it starts the server
+and never writes the value to disk or logs.

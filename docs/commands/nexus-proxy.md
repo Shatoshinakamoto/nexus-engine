@@ -63,7 +63,7 @@ curl -s localhost:11435/health
 | POST | `/nexus/tools/execute` | Run a tool through verifier → cache → airlock |
 | POST | `/nexus/workflows/execute` | Declarative multi-step workflow with pause semantics |
 | POST | `/api/chat` | Ollama chat (`stream=true` yields NDJSON) |
-| POST | `/v1/chat/completions` | Mock-only OpenAI-shaped fixture (`stream=true` yields SSE + `[DONE]`); live returns 501 |
+| POST | `/v1/chat/completions` | OpenAI-shaped chat: a labeled synthetic fixture in mock mode (`stream=true` yields SSE + `[DONE]`); in live mode forwarded to `<ollama-url>/v1/chat/completions`, HTTP 502 on upstream failure |
 | POST | `/api/embed` | Forwards live embeddings or returns 502; mock mode returns labeled 64-dim feature hashes |
 | GET | `/api/tags` | Live upstream catalogue or 502; labeled fixture in mock mode |
 

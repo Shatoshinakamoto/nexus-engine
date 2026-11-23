@@ -87,6 +87,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
 | [`docs/features/desktop-app.md`](./features/desktop-app.md) | Desktop surfaces: parallel Studio/Tauri scaffold (`F-27`) plus Electron Command Center (`F-29`), local catalog (`F-30`) and swarm graph editor (`F-31`). |
+| [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: shared interface (`claude-ui/`) and the hardened Electron shell (`claude-electron/`): how it works, security controls, use, dependencies, limits, troubleshooting and test evidence. |
 
 ---
 
@@ -102,6 +103,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
+| [`docs/commands/claude-electron.md`](./commands/claude-electron.md) | npm scripts of the Electron variant (build, type check, test, start, headless smoke test), the `--nexus-data-dir` option and the environment variables it reads. |
+| [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |
 
 ---
 
@@ -111,6 +114,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 |---|---|
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
+| [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop: every key with type, default, allowed values and security impact, plus an annotated example. |
 
 ---
 
@@ -121,3 +125,5 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |
+| [`docs/files/claude-desktop-allowlists.md`](./files/claude-desktop-allowlists.md) | Every allow-list and deny-list of the redesigned NEXUS Desktop (web hosts, CSP, request filters, permissions, bridge methods, confirmed actions, reserved flags) with the reason and date of each entry. |
+| [`docs/files/claude-desktop-data-folder.md`](./files/claude-desktop-data-folder.md) | The redesigned NEXUS Desktop's data folder: location, permissions, every file and folder, backups and risks. |

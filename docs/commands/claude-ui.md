@@ -1,0 +1,89 @@
+# `claude-ui` - build and test the shared NEXUS Desktop interface
+
+**Purpose.** The npm scripts in `claude-ui/package.json` build the React interface that both redesigned desktop apps
+show (`claude-electron/` and, later, `claude-rust/`), type check and test it, and run it in a browser for
+development with a demo bridge (made-up data, a "Demo data" banner, nothing reaches a real service). Feature page:
+[`docs/features/claude-desktop.md`](../features/claude-desktop.md).
+
+**Synopsis.**
+
+```
+cd claude-ui
+npm ci
+npm run dev                              # http://127.0.0.1:5173, demo bridge
+npm run build                            # type check, then build into dist/
+npm run typecheck
+npm test
+npm run preview                          # serve dist/ on http://127.0.0.1:4173
+npm run ui-smoke [-- --out <folder>] [-- --shots]
+npm run contrast
+```
+
+**Privileges.** An ordinary user. No root, no network once `npm ci` has installed the pinned packages. The dev and
+preview servers bind to 127.0.0.1 only and fail when their port is taken (`strictPort`), so they are never reachable
+from other machines and never move to a surprise port. Node.js 22.5 or newer.
+
+## Scripts
+
+| Script | Runs | What it does | Exit code |
+|---|---|---|---|
+| `dev` | `vite` | Development server on `127.0.0.1:5173` with hot reload and the demo bridge. It may read files outside `claude-ui/` only from `docs/` (help pages) and `registry/` (toolkit registry). SECURITY-WARNING: INSECURE — DEV ONLY: this server alone uses a relaxed Content-Security-Policy that allows inline scripts and styles, because hot reload needs them. That policy is never written into `dist/`. | 0 on Ctrl+C, non-zero when the port is taken |
+| `build` | `npm run typecheck && vite build` | Builds `dist/` with relative asset paths (so the same files load from Electron's `app://`, Tauri's protocol and the preview server), no source maps, and the strict CSP written into `index.html`. The build fails when `index.html` lost its CSP placeholder. | 0 when built |
+| `typecheck` | `tsc -p tsconfig.json --noEmit` | Strict TypeScript check. Writes nothing. | 0 clean |
+| `test` | `tsx --import ./tests/support/register.mjs --test tests/*.test.ts` | The unit tests (Node's test runner): settings validation, the endpoint table, the stream parser, redaction, catalog normalising, audit hashing, the settings diff, links, Markdown rendering, launch plans, views and the bridge contract. `register.mjs` adds the `?raw` import that bundled help pages use. | 0 when all pass, 1 otherwise |
+| `preview` | `vite preview --host 127.0.0.1 --port 4173 --strictPort` | Serves the built `dist/` with its real strict CSP. Run `build` first. | 0 on Ctrl+C |
+| `ui-smoke` | `node tests/ui-smoke.mjs` | Browser smoke test of `dist/` with Playwright's Chromium against the demo bridge. See [UI smoke test](#ui-smoke-test). | 0 when every check passed, 1 otherwise |
+| `contrast` | `node scripts/contrast-check.mjs` | Checks WCAG 2.2 contrast for every text and background token pair in `src/styles/tokens.css`, light and dark: 4.5:1 for text (SC 1.4.3), 3:1 for focus rings, status dots and switch tracks (SC 1.4.11). Prints a table. | 0 when every pair passes, 1 otherwise |
+
+`dist/` and `node_modules/` are git-ignored.
+
+## UI smoke test
+
+`npm run build && node tests/ui-smoke.mjs [--out <folder>] [--shots]`
+
+| Option | Type, default | What it does |
+|---|---|---|
+| `--out <folder>` | path; default a new temporary folder | Where `report.json` (and screenshots) go. |
+| `--shots` | flag, off | Also saves one screenshot per view and theme. |
+
+The test starts `vite preview` on 127.0.0.1:4173 itself and stops it at the end. It opens every view (Home, Chat,
+Models, Tools, Workflows, Memory, Runtime, Activity, Help, Settings) in the light and dark themes, drives the main
+flows (a chat reply, the runtime tabs, the audit check, help links, a settings draft) and fails on any console
+error, page error, CSP violation, or serious or critical axe-core finding (WCAG 2.2 A and AA rules). axe-core runs
+through the DevTools protocol, so the page keeps its real strict CSP during the test. It needs the Playwright
+package and its Chromium (`require("playwright")` must resolve).
+
+## Third-party commands used
+
+| Command and flags | What the flags do | Link |
+|---|---|---|
+| `npm ci` | Installs exactly what `package-lock.json` pins, with integrity hashes. | [npm ci](https://docs.npmjs.com/cli/commands/npm-ci) |
+| `vite` / `vite build` / `vite preview --host 127.0.0.1 --port 4173 --strictPort` | `--host` is the address to bind (keep it 127.0.0.1: `0.0.0.0` or `--host` without a value would expose the server to the network); `--port` the port; `--strictPort` fails instead of trying the next port. | [Vite CLI](https://vite.dev/guide/cli) |
+| `tsc -p tsconfig.json --noEmit` | Project file; check only. | [tsc options](https://www.typescriptlang.org/docs/handbook/compiler-options.html) |
+| `tsx --import <file> --test <files>` | `--import` loads a module before the tests (the `?raw` hooks); `--test` runs Node's test runner. | [tsx](https://tsx.is/), [Node test runner](https://nodejs.org/api/test.html) |
+
+## Examples
+
+```bash
+# Basic: work on the interface in a browser with demo data.
+cd claude-ui && npm ci && npm run dev
+
+# Common: checks before a commit.
+npm run typecheck && npm test && npm run contrast
+
+# Advanced: build, then the browser smoke test with screenshots, archived in HistoryTest.
+npm run build
+OUT="$(mktemp -d)"
+node tests/ui-smoke.mjs --out "$OUT" --shots
+python3 ../scripts/history_test.py add --area claude-ui --kind e2e --title "UI smoke test" \
+  --verdict pass --results "$OUT/report.json" --artifact "$OUT" --what "..." --how "..."
+```
+
+## Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `Port 5173 is in use` or `Port 4173 is in use` | Another dev or preview server runs. Stop it; the port does not move on purpose. |
+| `index.html lost its CSP placeholder` | `__NEXUS_CSP__` was removed from `index.html`. Put it back in the CSP meta tag. |
+| The page shows "Demo data" in an app | The app did not provide its bridge (for example the preload script is missing). Rebuild the app. |
+| `Cannot find module 'playwright'` | Install Playwright for the smoke test, or run it where Playwright is installed. |

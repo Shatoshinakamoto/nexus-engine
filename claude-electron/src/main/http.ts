@@ -13,7 +13,7 @@
  *  - Redirects are not followed (node:http never does), so a service cannot bounce a request elsewhere (CWE-601).
  *  - Request bodies are checked for size and nesting depth before sending; replies are cut off at a cap and
  *    abort on timeout (CWE-400, CWE-674).
- *  - No proxy environment variables are read: loopback traffic must never leave the machine (CWE-441).
+ *  - No proxy environment variables are read: loopback traffic must never leave the machine (CWE-668).
  * Dependencies: node:http.
  */
 

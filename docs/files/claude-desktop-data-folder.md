@@ -1,0 +1,75 @@
+# NEXUS Desktop (redesign): the data folder
+
+**What this is.** The one folder where the redesigned NEXUS Desktop keeps everything it stores: settings, the activity
+log, encrypted keys and app data, service databases and logs, support bundles and Chromium's own profile. Written by
+the Electron main process (`claude-electron/src/main/paths.ts` and the stores next to it) and by the services it
+starts; the page in the window never names a path. Plan: §4.2 and §4.7 of
+[`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md).
+Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
+
+## Where it is
+
+| System | Folder |
+|---|---|
+| Linux | `~/.config/dev.nexusengine.claude-electron/` (or `$XDG_CONFIG_HOME/...`) |
+| macOS | `~/Library/Application Support/dev.nexusengine.claude-electron/` |
+| Windows | `%APPDATA%\dev.nexusengine.claude-electron\` |
+| Any, with `--nexus-data-dir=<absolute path>` | that folder (portable use, tests) |
+
+The folder is named after the app's bundle id. The old desktop app uses `nexus-desktop`, and the Rust variant will
+use `dev.nexusengine.claude-rust`, so two apps never write the same files or append to one hash-chained activity log.
+
+## Permissions
+
+- The folder and every sub-folder are created with mode `0700`; an existing folder with wider rights is tightened to
+  `0700`, and a symbolic link in its place is refused (`ensurePrivateDir` in `fsutil.ts`).
+- Files the app writes get mode `0600`. On Linux and macOS the app also sets `umask 077` before anything starts, so
+  files the services and Chromium create are owner-only too (the proxy's `nexus_state.db` was `0644` before this was
+  added; see the security log, 2026-11-23).
+- On Windows the folder sits in the person's own profile, whose access list already limits it to that account.
+- Every store writes through a temporary file `.<16 hex characters>.tmp` in the same folder (created with `O_EXCL`,
+  flushed, then renamed over the target), so a crash never leaves a half-written file. A leftover `.tmp` file after a
+  crash is safe to delete while the app is closed.
+
+The headless smoke test checks these modes on every run (`HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb`).
+
+## What is inside
+
+| Path | Format | Written by | Contents and rules |
+|---|---|---|---|
+| `claude-desktop.json` | JSON, at most 64 KiB | the app | Settings. Validated on every load and save; unknown keys dropped; no secrets. Every key: [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md). |
+| `claude-desktop.invalid-<ms>.json` | as found | the app | A damaged settings file, moved aside (not deleted) when it could not be read; the app starts with defaults. |
+| `config-history/<time>.json` | JSON | the app | The settings file as it was before each save; the newest 10 are kept (plan idea 35). |
+| `audit.jsonl` | one JSON object per line | the app | The activity log: who asked for what, the decision (`allowed`, `declined`, `expired`, `auto`, `failed`) and when. Each line holds the SHA-256 of the line before it, so a change or a removed line is detected by Activity › Check the log. Opened append-only without following symbolic links. |
+| `audit.1.jsonl` ... `audit.5.jsonl` | same | the app | Older parts of the log, rotated at 5 MiB; 5 are kept. The first line of a new file links to the last line of the old one. |
+| `secrets.json` | JSON `{v: 1, items: {name: {setAt, ct}}}` | the app | Keys added in Settings › Keys, each encrypted by the operating system's key store (macOS Keychain, Windows DPAPI, Linux Secret Service or KWallet through Electron `safeStorage`). At most 256 names, 16 KiB per value. No bridge method returns a value. |
+| `vault-key.bin` | bytes | the app | The vault's 256-bit AES key from the CSPRNG, stored only wrapped by the operating system's key store. Without the same keyring it cannot be unwrapped. |
+| `vault/<slot>.enc` | JSON `{v: 1, alg: "A256GCM", iv, ct}` | the app | Encrypted app data: `conversations`, `ledger`, `workflows`, `prompts`. AES-256-GCM with a fresh 96-bit IV per write; the slot name is bound as additional authenticated data, so a file copied into another slot does not open. At most 8 MiB each. Chat history is written only while Settings › Chat › Keep chat history is on. |
+| `services/nexus_state.db` | SQLite | `nexus-proxy` (`--db-path`) | The proxy's memory, failure records and state. Schema: [`docs/files/sqlite-schema.md`](sqlite-schema.md). |
+| `services/gateway_state.db` | SQLite | the MCP gateway (`NEXUS_DB_PATH`) | The gateway's own state, when the gateway runs. |
+| `services/pids.json` | JSON `{v: 1, services: {...}}` | the app | Process id, program path and start time of each service the app started, so the next launch can tell its own leftover processes from someone else's (plan §4.8). Emptied on a clean quit. |
+| `models/` | model files | `nexus-runtime` (`--models-dir`) | Used only when no folder is listed in Settings › Models › Model folders (the first listed folder is the runtime's models folder otherwise). |
+| `logs/<service>.log` | text, one line per entry | the app | Service output, cleaned of control characters and redacted (tokens, keys, passwords, emails, home folder names, private addresses) before it is written. Rotated at 5 MiB to `<service>.1.log` ... `<service>.3.log`; files older than 7 days are removed at start. |
+| `diagnostics/nexus-diagnostics-<time>.json` | JSON, at most 2 MiB | the app (Help › About › Save diagnostics) | Versions, service states, the last 500 log lines per service, settings with MCP environment values replaced by their names, the activity log check. No prompts, chats, memories, keys or tool output. Redacted. |
+| `Partitions/nexus-ui/` and other Chromium files (`Local State`, `Preferences`, caches, `Singleton*` on Linux) | Chromium's own formats | Electron | The window's browser profile. The page keeps only one convenience in web storage (whether the sidebar is collapsed); app data goes to the vault. `Partitions/` and the caches can be deleted while the app is closed. Keep `Local State`: on Windows it holds the DPAPI-protected key that `safeStorage` uses for `secrets.json` and `vault-key.bin`. |
+
+## Backing up, moving and removing
+
+- **Back up**: copy the whole folder while the app is closed. `secrets.json` and `vault-key.bin` only open with the
+  same operating system account and keyring; on another computer, keys must be added again and the vault starts
+  empty.
+- **Move to another computer**: Settings › Backup › Export settings, then import the file there. Keys are never
+  exported.
+- **Start fresh**: quit the app and delete the folder. Outside the folder, only the encryption key Electron keeps
+  for `safeStorage` remains: a macOS Keychain or Linux keyring item named after the app, which you can remove with
+  the system's key manager. On Windows that key is inside the folder (`Local State`).
+- **Never** edit `audit.jsonl` by hand: the chain check will report the change, by design.
+
+## Risks of misconfiguring it
+
+- A data folder on a shared or network drive, or one other accounts can write, lets someone else change the
+  settings the app starts services with. Keep it on a local disk under your own account.
+- Copying the folder into a place with wider permissions (for example an unencrypted backup readable by others)
+  exposes the activity log, service databases and logs; keys and vault data stay encrypted.
+- Chromium's `--password-store=basic` (Linux) makes keys unprotected; the app then refuses to store keys and vault
+  data instead of writing them that way.

@@ -16,7 +16,7 @@
  *    service's bind address, database or upstream (CWE-15, CWE-454).
  *  - The loopback names are always added to `NO_PROXY`/`no_proxy`, so an HTTP proxy configured in the environment
  *    never receives the traffic the services send each other on 127.0.0.1 (prompts, tool results), while it still
- *    applies to internet hosts (CWE-441, CWE-200, NIST SC-7).
+ *    applies to internet hosts (CWE-668, CWE-200, NIST SC-7).
  *  - Each child leads its own process group (POSIX), so stop signals reach helpers it started; on Windows
  *    `taskkill /T` ends the tree (no orphaned helpers, CWE-404).
  *  - The orphan check reads `/proc/<pid>/exe` and the start time in `/proc/<pid>/stat`, so a reused PID that now
@@ -58,7 +58,7 @@ export function childEnv(base: NodeJS.ProcessEnv, plan: LaunchPlan): Record<stri
   for (const e of plan.env) env[e.name] = e.value;
   // SECURITY: loopback traffic between the services must never reach an HTTP proxy from the environment (Node 24
   // honours HTTP_PROXY when NODE_USE_ENV_PROXY is set; Rust HTTP clients read it by default). Both spellings are
-  // set because programs differ in which one they read (CWE-441, NIST SC-7).
+  // set because programs differ in which one they read (CWE-668, NIST SC-7).
   const noProxy = noProxyWithLoopback([env.NO_PROXY, env.no_proxy]);
   env.NO_PROXY = noProxy;
   env.no_proxy = noProxy;

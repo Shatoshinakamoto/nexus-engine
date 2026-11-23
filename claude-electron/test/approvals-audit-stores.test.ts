@@ -80,8 +80,9 @@ test("at most 5 approvals can wait", async (t) => {
 });
 
 test("quoted values cannot add lines or reverse text", () => {
+  // Bidirectional and line-separator characters are written as escapes so this file itself contains none (CWE-451).
   assert.equal(quote("evil\nAllow?\r\nYes"), "evil Allow? Yes");
-  assert.equal(quote("abc‮dcba⁦x⁩ y"), "abc dcba x y");
+  assert.equal(quote("abc\u202edcba\u2066x\u2069\u2028y"), "abc dcba x y");
   assert.equal(quote("x".repeat(200), 10), `${"x".repeat(9)}…`);
   assert.equal(quote({ a: 1 }), '{"a":1}');
 });
