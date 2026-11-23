@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7e46d9c14785f017f32cc74f2bfb40103e1852aa0d7eff49fbeab1fcf6382d48",
+   "size": 1630
+  },
+  "command.txt": {
+   "sha256": "b03acd89904045539df5c92389bc4e16b97d1928dfd06066eac5fb466b1d01ed",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "9e410391d75ebed308423e39601cc823033f9f9c9497de20125355e448d238fb",
+   "size": 224
+  },
+  "logs/output.log": {
+   "sha256": "6f42c685bb0be4ae24c20164ff42152af702340d1fe982132e5d40e04cd3796b",
+   "size": 3533
+  },
+  "results/summary.txt": {
+   "sha256": "00937fc1079fc28aa9ea19b910bf34c2755ba532b63ca72ebc4105503924ee67",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4563568b4db80820232c37bfe81488bb9e7614d582dbf696e71700af776483bc",
+  "run_id": "2026-11-23_200022Z_security-scan_0a5d877"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0a5d877fe2f5f0aac52e9590999cf4063d9fc5e7",
+  "count_unit": "packages",
+  "date_utc": "2026-11-23T20:00:23Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_200023Z_history-test_0a5d877",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 77,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: final scans before push",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Test archive integrity check with gitleaks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,15 +1,26 @@
 # Secret-scan ignore list (`.gitleaksignore`)
 
 **What this is.** A list of [gitleaks](https://github.com/gitleaks/gitleaks) findings that were reviewed and are
-not secrets. It lives at the repository root, [`.gitleaksignore`](../../.gitleaksignore). gitleaks reads it from the
-folder it is started in (its `--gitleaks-ignore-path`, default `.`), so scans must be started from the repository
-root, as every scan in [`HistoryTest/`](../../HistoryTest/README.md) is. No product code reads it.
+not secrets. It lives at the repository root, [`.gitleaksignore`](../../.gitleaksignore). No product code reads it.
 
-**Format.** One finding fingerprint per line; lines that start with `#` are comments. With `gitleaks detect
---no-git` (or `gitleaks dir`) a fingerprint is `<file>:<rule id>:<line>`; scans of git history (`gitleaks git`)
-report `<commit>:<file>:<rule id>:<line>`, and an entry written without the commit matches that finding in every
-commit. An entry hides only that rule on that line of that file: every other rule still applies to the line, and
-every rule still applies to the rest of the file.
+**What reads it.** gitleaks 8.30.1 reads ignore entries from two places and uses both (`cmd/root.go`):
+
+- the path given with `--gitleaks-ignore-path` (`-i`): a file, or a folder that holds a `.gitleaksignore`. The
+  default is `.`, the folder gitleaks is started in.
+- the folder it scans: the repository folder for `gitleaks git` (default `.`), the given folder for
+  `gitleaks dir <folder>`. gitleaks reads `<that folder>/.gitleaksignore` whatever `--gitleaks-ignore-path` says.
+
+Start scans from the repository root, as every scan in [`HistoryTest/`](../../HistoryTest/README.md) is, so that
+the list applies both to scans of the commits and to folder scans such as `gitleaks dir claude-rust/parity`.
+
+**Format.** One finding fingerprint per line; lines that start with `#` are comments. With `gitleaks dir` (or
+`gitleaks detect --no-git`) a fingerprint is `<file>:<rule id>:<line>`; scans of git history (`gitleaks git`)
+report `<commit>:<file>:<rule id>:<line>`. gitleaks checks the fingerprint without the commit first
+(`detect/detect.go`), so an entry written without the commit hides that finding in every commit: the entry below
+hides line 10 of the fixtures both in ddec7f5, which added the file, and in 4eeb097, which changed that line
+([`2026-11-23_201231Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_201231Z_security-scan_0a5d877/RUN.md)).
+An entry hides only that rule on that line of that file: every other rule still applies to the line, and every rule
+still applies to the rest of the file.
 
 ```text
 # comment
@@ -19,13 +30,18 @@ claude-rust/parity/fixtures.json:generic-api-key:10
 **Who approves changes.** The project owner, in a reviewed pull request. Add an entry only for a finding that is
 provably not a secret (a fake value made for a test, a hash, an example), never to get past a real key: a real key
 is removed from the code and the history, and rotated. When you add an entry, add a row below with the date, the
-finding, why it is not a secret and who asked for it. Remove an entry when the line it names changes meaning; run
-the scan without the file (`--gitleaks-ignore-path /nonexistent`) to see every finding again.
+finding, why it is not a secret and who asked for it. Remove an entry when the line it names changes meaning.
+
+**Seeing every finding again.** `--gitleaks-ignore-path /nonexistent` turns the list off only when the scanned
+folder holds no `.gitleaksignore` of its own, as in `gitleaks dir claude-rust/parity`. A scan of the commits scans
+the repository folder, which holds the list, so it still hides the entries there. Scan a clone made without a
+checkout instead: it has the same commits but no working files, so no `.gitleaksignore` (see Verify).
 
 **Risks.** A fingerprint names a whole line. On a long generated line, a real secret pasted into the same line under
 the same rule would be hidden too, so entries for generated files must point at data that comes only from the
-generator. The ignore file does not stop other scanners (GitHub secret scanning, pre-commit hooks) from reporting
-the same text.
+generator. An entry without a commit also hides that rule on that line in every later commit, so remove it as soon
+as the line stops holding generated test data. The ignore file does not stop other scanners (GitHub secret
+scanning, pre-commit hooks) from reporting the same text.
 
 ## Entries
 
@@ -38,9 +54,29 @@ the same text.
 ```sh
 # From the repository root. The commits of the branch: expect "no leaks found".
 gitleaks git --no-banner --redact --log-opts="origin/main..HEAD"
-# The same without the ignore list: only the reviewed finding on line 10 of the fixtures appears.
-gitleaks git --no-banner --redact --log-opts="origin/main..HEAD" --gitleaks-ignore-path /nonexistent
+# The parity folder with the list: expect "no leaks found".
+gitleaks dir --no-banner --redact claude-rust/parity
+# The same without the list: expect 2 findings, both claude-rust/parity/fixtures.json:generic-api-key:10.
+gitleaks dir --no-banner --redact --gitleaks-ignore-path /nonexistent claude-rust/parity
+# The commits without the list, in a clone without a checkout (no .gitleaksignore in the scanned folder): expect
+# only claude-rust/parity/fixtures.json:generic-api-key:10 (at 0a5d877: twice in ddec7f5, twice in 4eeb097).
+tmp="$(mktemp -d)"
+git clone --quiet --no-checkout --shared . "$tmp/clone"
+gitleaks git --no-banner --redact --gitleaks-ignore-path /nonexistent \
+  --log-opts="$(git rev-parse origin/main)..$(git rev-parse HEAD)" "$tmp/clone"
+rm -rf -- "$tmp"
 ```
 
-Scan commits or a fresh clone rather than the working folder: `gitleaks detect --no-git --source claude-rust` also
-reads the git-ignored build output in `claude-rust/target/`, where generated build files can match gitleaks rules.
+`--shared` lets the clone read the repository's objects instead of copying them; the clone is only read, and
+removing it does not touch the repository. Scan commits or such a clone rather than the working folder:
+`gitleaks detect --no-git --source claude-rust` also reads the git-ignored build output in `claude-rust/target/`,
+where generated build files can match gitleaks rules.
+
+## Test evidence
+
+| Check | Runs |
+|---|---|
+| The branch's commits with the list: no leaks (20 commits at 0a5d877; 18 at 4eeb097) | [`2026-11-23_200014Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200014Z_security-scan_0a5d877/RUN.md), [`2026-11-23_192235Z_security-scan_4eeb097`](../../HistoryTest/runs/2026-11-23_192235Z_security-scan_4eeb097/RUN.md) |
+| The commits with and without the list, in a clone without a checkout: none with it; without it 4, all the entry (2 in ddec7f5, 2 in 4eeb097) | [`2026-11-23_201231Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_201231Z_security-scan_0a5d877/RUN.md) |
+| The parity folder with the list (no leaks) and without it (2 findings, both the entry) | [`2026-11-23_200151Z_security-scan_0a5d877-2`](../../HistoryTest/runs/2026-11-23_200151Z_security-scan_0a5d877-2/RUN.md), [`2026-11-23_200152Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200152Z_security-scan_0a5d877/RUN.md) |
+| First check of the commits without the list, which did not turn the list off (kept as fail, with a note) | [`2026-11-23_200018Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200018Z_security-scan_0a5d877/RUN.md) |
