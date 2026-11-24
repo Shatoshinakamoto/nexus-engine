@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a16fa7ce1c65ef94fee61dabb4c90a7758eec7550fb03e58571c913ae5414e2",
+   "size": 1473
+  },
+  "command.txt": {
+   "sha256": "5aa08a6a45e88409817f0bf819071cf1c3fea2311326a0c2a00f936d08f0e606",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "8e59268ddbb42ca041ebdabf27be3ab7e4ae24b2229ed9a315e1fef0365f25b9",
+   "size": 294
+  },
+  "logs/output.log": {
+   "sha256": "308285e5482a1a79f10c4738e515d5536bddaf74f899f32b95e9d5a3c45d4c18",
+   "size": 8348
+  },
+  "results/summary.txt": {
+   "sha256": "567af0581fe98f5eeb520cb08eccda8872450f58996f4f4317f41b0cb4696086",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43248abbd8155433ddd9f6d65f25c35d1af14213adecb7a709e80b72f876cb17",
+  "run_id": "2026-11-24_062841Z_proxy_36c8a98"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "36c8a98221f2e034ff618922a14139100e183adc",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T06:28:41Z",
+  "dirty": false,
+  "duration_s": 38.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_062841Z_proxy_36c8a98-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 5, packaging and release",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy tests after the url 2.5.9 lock file change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

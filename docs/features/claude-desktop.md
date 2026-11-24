@@ -18,6 +18,9 @@ Allow-lists and stored files: [`docs/files/claude-desktop-allowlists.md`](../fil
 
 ## 1. Overview
 
+> **2026-11-24:** the Tauri shell (`claude-rust/`) is the universal app; the Electron shell is frozen at plan PR 5
+> and kept only as a reference until it is removed (plan section 11.2).
+
 NEXUS Desktop is a desktop app for running and using the NEXUS engine on your own computer: it starts the local
 services (nexus-proxy, nexus-runtime, the MCP gateway), lets you chat through the proxy with a receipt of what the
 engine did to each prompt, find and download models, manage tools and workflows, look at memory and logs, and
@@ -451,6 +454,8 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 | What | Run |
 |---|---|
+| PR 5: Tauri deb and rpm from a clean tree with the gateway and services; installed deb in a real window, 30 of 30; service build and nexus-proxy tests (33 of 33) after url 2.5.9; Electron unit tests 132 of 133 (1 skipped) | [`2026-11-24_062926Z_claude-rust_36c8a98`](../../HistoryTest/runs/2026-11-24_062926Z_claude-rust_36c8a98/RUN.md), [`2026-11-24_063434Z_claude-rust_36c8a98`](../../HistoryTest/runs/2026-11-24_063434Z_claude-rust_36c8a98/RUN.md), [`2026-11-24_062841Z_proxy_36c8a98`](../../HistoryTest/runs/2026-11-24_062841Z_proxy_36c8a98/RUN.md), [`2026-11-24_062841Z_proxy_36c8a98-2`](../../HistoryTest/runs/2026-11-24_062841Z_proxy_36c8a98-2/RUN.md), [`2026-11-24_062920Z_claude-electron_36c8a98`](../../HistoryTest/runs/2026-11-24_062920Z_claude-electron_36c8a98/RUN.md) |
+| PR 5, failed on test setup and not repeated (Electron frozen): Electron package and package-check runs; the first installed-deb run | [`2026-11-24_063230Z_claude-electron_36c8a98`](../../HistoryTest/runs/2026-11-24_063230Z_claude-electron_36c8a98/RUN.md), [`2026-11-24_063400Z_claude-electron_36c8a98`](../../HistoryTest/runs/2026-11-24_063400Z_claude-electron_36c8a98/RUN.md), [`2026-11-24_063501Z_claude-electron_36c8a98`](../../HistoryTest/runs/2026-11-24_063501Z_claude-electron_36c8a98/RUN.md), [`2026-11-24_063227Z_claude-rust_36c8a98`](../../HistoryTest/runs/2026-11-24_063227Z_claude-rust_36c8a98/RUN.md) |
 | Electron unit tests, 96 of 96 | [`HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf`](../../HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md), again after the docs change: [`2026-11-23_153450Z_claude-electron_d0a5f67`](../../HistoryTest/runs/2026-11-23_153450Z_claude-electron_d0a5f67/RUN.md) |
 | Electron unit tests after the fixes found by the Rust port, 100 of 100, and type check | [`2026-11-23_172401Z_claude-electron_3e7f10c`](../../HistoryTest/runs/2026-11-23_172401Z_claude-electron_3e7f10c/RUN.md), [`2026-11-23_172408Z_claude-electron_3e7f10c`](../../HistoryTest/runs/2026-11-23_172408Z_claude-electron_3e7f10c/RUN.md) |
 | Electron build | [`2026-11-23_150702Z_claude-electron_7071daf`](../../HistoryTest/runs/2026-11-23_150702Z_claude-electron_7071daf/RUN.md), [`2026-11-23_151345Z_claude-electron_e5cadeb`](../../HistoryTest/runs/2026-11-23_151345Z_claude-electron_e5cadeb/RUN.md) |

@@ -1,0 +1,2 @@
+# run in repository folder `claude-electron`, as an argument list (no shell)
+bash -c mkdir -p "$1" && chown claude "$1" && su claude -s /bin/bash -c "cd /home/user/nexus-engine/claude-electron && env -u NODE_OPTIONS xvfb-run -a node test/package-check.mjs --app pkg-work/out/linux-unpacked --out \"$1\"" _ /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/pkg-rec-12/el-check

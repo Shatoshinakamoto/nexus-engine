@@ -3,14 +3,14 @@
 **Location and format.** GitHub Actions workflow (YAML) at `.github/workflows/claude-desktop.yml`, added in plan PR 5
 (section 10.1) on 2026-11-24. The older `release.yml` and `ci.yml` are unchanged. Changes take effect on the next run.
 
-**What it does.** On a manual run or a pushed tag `desktop-v*`, two jobs build the installers of both variants with
-the package scripts ([`claude-rust-package`](../commands/claude-rust-package.md),
-[`claude-electron-package`](../commands/claude-electron-package.md)), with the service programs bundled:
+**What it does.** On a manual run or a pushed tag `desktop-v*`, two jobs build the installers of the Tauri app (the
+universal app; the Electron variant is frozen since 2026-11-24 and no longer built here) with
+[`claude-rust-package`](../commands/claude-rust-package.md), with the service programs bundled:
 
 | Job | Runner | Builds | Checks |
 |---|---|---|---|
-| `linux` | `ubuntu-24.04` | Tauri deb + rpm, Electron deb + rpm | `package-check.mjs` on the packaged Electron app; the installed Tauri deb in a real window (`tauri-smoke.mjs`) |
-| `windows` | `windows-2025` | Tauri NSIS, Electron NSIS | the fuse read-back inside the Electron package script |
+| `linux` | `ubuntu-24.04` | Tauri deb + rpm | the installed deb in a real window (`tauri-smoke.mjs`) |
+| `windows` | `windows-2025` | Tauri NSIS | none beyond the package script's own checks |
 
 Each job keeps its output folders (installers, SBOMs, `package-manifest.json`, `SHA256SUMS`) as a workflow artifact
 for 14 days. Nothing is published and no release is created.
@@ -24,7 +24,7 @@ for 14 days. Nothing is published and no release is created.
 | `concurrency` | per ref, cancel in progress | One build per ref. |
 | action pins | full commit SHAs: `actions/checkout` v7.0.1 `3d3c42e5…`, `actions/setup-node` v7.1.0 `949feb24…`, `actions/upload-artifact` v7.0.2 `cf430e03…` (read with `git ls-remote` on 2026-11-24) | A moved tag cannot change what runs (SLSA, CWE-829). No third-party actions; Rust comes from rustup and `rust-toolchain.toml`. |
 | `persist-credentials` | `false` | Later steps cannot push with the checkout token. |
-| installs | `npm ci` from lock files; `--ignore-scripts` except `claude-electron` (Electron's binary download, checked by its SHA-256 list); `cargo --locked` | Only locked, hash-checked code is installed (CWE-494). |
+| installs | `npm ci --ignore-scripts` from lock files; `cargo --locked` | Only locked, hash-checked code is installed (CWE-494). |
 | `NODE_VERSION` | `22` | Node.js 22.13+ is needed by the gateway (`node:sqlite`). |
 | `timeout-minutes` | 90 | A hung build does not hold a runner. |
 | `retention-days` | 14 | Unsigned test installers do not linger. |

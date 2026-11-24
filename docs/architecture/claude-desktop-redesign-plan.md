@@ -972,6 +972,25 @@ released twice.
 | Same language as the services | `nexus-proxy` and `nexus-runtime` are Rust, so the core can later share their crates instead of re-declaring their types. |
 | Less code | The merge removes `claude-electron/src/main` rather than adding anything new. |
 
+**Changed 2026-11-24 by the owner: the Tauri app is the universal app from now on.** To save time and usage, new
+work goes only into `claude-rust/` (and `claude-ui/`); the Electron variant is frozen as it stands at PR 5 (no new
+features, no new tests, no CI builds; it stays in the repository as a reference until step U4 removes it). A feature
+check on 2026-11-24 found nothing to port: the Rust core answers every bridge method the Electron shell has (39
+names against 37, the extra two being file names), with the same PR 4 features (first-run wizard, Studio import,
+approvals inbox, paged confirmations, left-running offer) and the same parity-tested rules. The one thing only the
+Electron variant can do is run the MCP gateway without a separately installed Node.js (gate check 2), so that is
+the first task of the new order:
+
+| New step | What | Done when |
+|---|---|---|
+| N1 | Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of `node gateway.js`, with its SHA-256 in the manifest | The installed deb and the Windows installer run the gateway on a machine without Node.js |
+| N2 | U2 now: final name **NEXUS Desktop** and bundle id (section 12), first run imports from `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust` including the vault with the person's approval | Import tested from both on Linux and Windows |
+| N3 | Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available | Recorded runs |
+| N4 | Signing and the update feed (section 10.4), when the owner supplies certificates and keys | Signed install and update tested |
+| N5 | Remove `claude-electron/` (U4) and the parity cases that only served it | One app, one set of docs |
+
+Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.
+
 **Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):
 
 1. The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows

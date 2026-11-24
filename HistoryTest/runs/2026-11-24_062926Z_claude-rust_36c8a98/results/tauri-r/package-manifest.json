@@ -1,0 +1,72 @@
+{
+  "app": "NEXUS Desktop (Tauri variant)",
+  "identifier": "dev.nexusengine.claude-rust",
+  "version": "1.0.0",
+  "commit": "36c8a98221f2e034ff618922a14139100e183adc",
+  "clean": true,
+  "platform": "linux-x64",
+  "tools": {
+    "node": "v22.23.5",
+    "tauriCli": "tauri-cli 2.12.4",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "signed": false,
+  "installers": [
+    {
+      "file": "nexus-desktop-tauri_0.1.0_amd64.deb",
+      "built": "NEXUS Desktop_0.1.0_amd64.deb",
+      "type": "deb",
+      "bytes": 18862816,
+      "sha256": "fef6ae6da1eff9eb32f8efbb71b4d9d46099eddc80d64fffdfd5d2c9d144c9eb"
+    },
+    {
+      "file": "nexus-desktop-tauri-0.1.0-1.x86_64.rpm",
+      "built": "NEXUS Desktop-0.1.0-1.x86_64.rpm",
+      "type": "rpm",
+      "bytes": 18871114,
+      "sha256": "1eb69a4bcf82db552f9aad82ddd427ad67e6dc761cc9039c725c7ef3ae51c600"
+    }
+  ],
+  "resources": [
+    {
+      "path": "bin/nexus-proxy",
+      "sha256": "4eb294d6751c43dbf3df5aa21cc0c543e3f14f6e65d5a85ec6021a9427faf6a7"
+    },
+    {
+      "path": "bin/nexus-runtime",
+      "sha256": "8679139518b34a3136d8c9a31675e3c8eab846087fc67f7fe79bc8a8132e569c"
+    },
+    {
+      "path": "gateway/THIRD-PARTY-NOTICES.txt",
+      "sha256": "23ff05950a4b430ceb525a9001cea1c79f6d0fa7640bba99afe45c6f72d3fb3c"
+    },
+    {
+      "path": "gateway/gateway-packages.json",
+      "sha256": "a1d3b93d764c46a4f53fa17442d4626196949237a44e116e63c13f74e2676cc1"
+    },
+    {
+      "path": "gateway/gateway.js",
+      "sha256": "9d127de12fa2d0d354e99de6b48fa338bcded623bef523ee2e99e879c474730d"
+    },
+    {
+      "path": "gateway/re2.wasm",
+      "sha256": "79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72"
+    }
+  ],
+  "services": [
+    {
+      "file": "bin/nexus-proxy",
+      "version": "0.1.0",
+      "sha256": "4eb294d6751c43dbf3df5aa21cc0c543e3f14f6e65d5a85ec6021a9427faf6a7"
+    },
+    {
+      "file": "bin/nexus-runtime",
+      "version": "0.1.0",
+      "sha256": "8679139518b34a3136d8c9a31675e3c8eab846087fc67f7fe79bc8a8132e569c"
+    }
+  ],
+  "sbom": {
+    "file": "nexus-desktop-tauri-1.0.0.cdx.json",
+    "sha256": "a7aca7ac55c1dabde849b44ac8f0b602cce4c46d5f2bbf93f6254618ccdffae7"
+  }
+}

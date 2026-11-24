@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "05771dde50ab3fdf46a5cdac6605f7f654c18e4b04de17b961da2fa49f6f3ffd",
+   "size": 2016
+  },
+  "command.txt": {
+   "sha256": "8773c280b4996b9360d15cd314d5fcea7ef8c623ea2c05d5b37144b90c967f3e",
+   "size": 551
+  },
+  "environment.md": {
+   "sha256": "e225580a307b101785bbe902c306ca9a0ce0af8db4fb0229c2215160d2aeb9c2",
+   "size": 321
+  },
+  "logs/output.log": {
+   "sha256": "b27750eb7c9ec596f7d6fe04c8c61a0878447b6d01cdceceea5429ec40934f1d",
+   "size": 6600
+  },
+  "results/summary.txt": {
+   "sha256": "160d3743d42df0df035c1018750dbecee044efa969c0d130f64dae6020e19620",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b7349fd705424900414264a4b35c323b6b696a1928ee07194674e8f9cb4504b8",
+  "run_id": "2026-11-24_063227Z_claude-rust_36c8a98"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "36c8a98221f2e034ff618922a14139100e183adc",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:32:30Z",
+  "dirty": false,
+  "duration_s": 90.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_063230Z_claude-electron_36c8a98",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 5, packaging and release",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron installers (deb, rpm) with fuses, from a clean tree with the service programs",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

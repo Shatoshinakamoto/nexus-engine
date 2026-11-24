@@ -1,0 +1,18 @@
+dbus-daemon[10743]: Cannot setup inotify for '/root/.nix-profile/share/dbus-1/services'; error 'Permission denied'
+node:fs:1370
+  const result = binding.mkdir(
+                         ^
+
+Error: EACCES: permission denied, mkdir '/tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/pkg-rec-12/tauri-e2e/screens'
+    at mkdirSync (node:fs:1370:26)
+    at file:///home/user/nexus-engine/claude-rust/tests/e2e/tauri-smoke.mjs:348:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  errno: -13,
+  code: 'EACCES',
+  syscall: 'mkdir',
+  path: '/tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/pkg-rec-12/tauri-e2e/screens'
+}
+
+Node.js v22.23.5
