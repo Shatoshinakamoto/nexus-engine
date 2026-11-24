@@ -1,0 +1,1541 @@
+{
+ "research": [
+  {
+   "key": "repo",
+   "facts": [
+    {
+     "topic": "conversion",
+     "claim": "The only model writer that is wired up is `nexus-ollama compile <source> --output <model.nexus> [--policy] [--group-size 128] [--verify-digest]`. It takes GGUF, safetensors or an Ollama store and writes .nexus v1, nothing else.",
+     "label": "R",
+     "source": "crates/nexus-ollama/src/main.rs:6-9, 63-88; crates/nexus-ollama/src/compiler.rs:1-8, 187, 209, 295"
+    },
+    {
+     "topic": "quantisation",
+     "claim": "QuantPolicy has five values: ternary-hybrid (the default), ternary-all, q8_0, q4_0 and f16. ternary-hybrid packs bulk 2D projections as Ternary2BitGrouped and keeps 'sensitive' tensors in F16/F32. Sensitive means embeddings, norms, output.weight, biases, MoE routers and SSM conv1d/a_log/d_skip/dt_proj/x_proj.",
+     "label": "R",
+     "source": "crates/nexus-ollama/src/compiler.rs:40-56, 505-540; crates/nexus-ollama/src/arch.rs:135-160"
+    },
+    {
+     "topic": "quantisation",
+     "claim": "Ternary quantisation is round-to-nearest post-training quantisation with an absmean scale: alpha = mean|W|, then W~ = clip(round(W/alpha),-1,1). It exists as one scale per matrix (QuantizedTernaryMatrix) and per group (GroupedTernaryMatrix, default group 128 in the compiler, 64 for cells). No calibration data, activation statistics or gradient step is used.",
+     "label": "R",
+     "source": "crates/nexus-ternary-kernels/src/lib.rs:147-200; crates/nexus-ternary-kernels/src/grouped.rs:3-6, 47-49; crates/nexus-ollama/src/compiler.rs:568-574; crates/nexus-ollama/src/safetensors_nx.rs:29"
+    },
+    {
+     "topic": "quantisation",
+     "claim": "The quant module dequantises 21 GGML block formats to FP32 and has encoders only for Q8_0 and Q4_0. There is also a standalone `nexus-ternary quantize --rows --cols --input <json>` CLI.",
+     "label": "R",
+     "source": "crates/nexus-ollama/src/quant.rs:3-7; crates/nexus-ternary-kernels/src/main.rs:6-7, 40"
+    },
+    {
+     "topic": "fidelity",
+     "claim": "For every tensor the compiler computes cosine similarity and MSE between the dequantised source and the reconstruction. It stores them in ConversionReport inside the manifest (per-layer metrics plus an unweighted mean_cosine_similarity and mean_mse). The runtime convert route returns mean_cosine_similarity. There is no pass/fail gate: no threshold check was found in nexus-ollama, so a conversion with low fidelity still writes a file.",
+     "label": "R",
+     "source": "crates/nexus-ollama/src/compiler.rs:644-648, 680-745; crates/nexus-ollama/src/nexus_format.rs:300-340; crates/nexus-runtime/src/server.rs:1482-1525 (grep for threshold/min_cos in crates/nexus-ollama/src found only an unrelated outlier threshold at safetensors_nx.rs:382)"
+    },
+    {
+     "topic": "fidelity",
+     "claim": "The docs give two different typical ternary cosine figures, and neither is a recorded measurement on a real model: weight-compiler.md says '> 0.90 typical for well-conditioned layers; below 0.75 poor'. nexus-format.md section on PTQ discusses dense-to-ternary PTQ loss.",
+     "label": "R",
+     "source": "docs/track2/weight-compiler.md:161; docs/specs/nexus-format.md:219"
+    },
+    {
+     "topic": "SVD calibration",
+     "claim": "'SVD calibration' is not implemented in Rust. It exists only as (a) an analysis option in the Python research compiler: `--calibrate` runs svdvals and reports singular values, effective rank and energy ratio without changing any weight, and (b) desktop UI labels: a graph Convert node field `calibration` with options none/svd/absmean/absmean+svd (default absmean+svd), and a registry note 'GGUF tensors -> 1.58-bit ternary (Absmean + SVD calibration)' and 'safetensors: Dense transformer -> ternary distillation'. The Electron/Rust desktop code does not call the compiler with that field (no execFile/nexus-ollama call found in desktop/electron/src or desktop/rust/src). The web Studio convert passes only policy and groupSize.",
+     "label": "R",
+     "source": "research/weight-compiler/compile_weights.py:50-54, 211-256, 333-334; docs/track2/weight-compiler.md:23-31; desktop/rust/src/graph.rs:157-160, 248-250; desktop/electron/src/lib/graph.js:65; desktop/electron/src/lib/model-registry.js:35-37; packages/nexus-desktop/src/server.ts:111, 125, 1104-1148"
+    },
+    {
+     "topic": "research Python",
+     "claim": "research/weight-compiler/compile_weights.py (F-18) writes a ternary manifest and compilation report as JSON, not a runnable model. Its requirements use ranges, not pins: numpy>=1.26,<3, scipy>=1.11,<2, safetensors>=0.4,<1. research/converter/convert.py is inspection only ('never writes a model file'). prototype_unified_container.py is a toy and 'NOT a model compiler'.",
+     "label": "R",
+     "source": "research/weight-compiler/requirements.txt:1-5; research/converter/convert.py:9-11; research/weight-compiler/prototype_unified_container.py:2-6"
+    },
+    {
+     "topic": "training code",
+     "claim": "The only gradient-based training loop in the repo is a toy: research/shard-routing/toy_learned_router.py trains a linear softmax router on synthetic data with a hand-written SGD update (lr 0.15). No real-model training, fine-tuning, LoRA or distillation code exists: no torch, PEFT or trainer code was found under crates/, research/ or scripts/, and there is no python/ directory.",
+     "label": "R",
+     "source": "research/shard-routing/toy_learned_router.py:2-8, 59-72"
+    },
+    {
+     "topic": "training primitives",
+     "claim": "Runtime 'Domain IV/V' helpers are standalone math functions that are exported and exercised only in unit tests: lion_4bit_single_cell_step (a sign-momentum Lion update), fisher_merge_cells (Fisher-weighted merge of two weight vectors), linearize_attention_to_ssm_weights (an elementwise heuristic labelled SUPRA/MambaInLlama), sinkhorn_vocab_align, compute_block_influence (ShortGPT BI), and TttFastWeightCell. None is wired to a model file or an HTTP route.",
+     "label": "R",
+     "source": "crates/nexus-runtime/src/fourth_mode_domains.rs:224, 352-420, 1377-1391; crates/nexus-runtime/src/lib.rs:67-68"
+    },
+    {
+     "topic": "API catalogue",
+     "claim": "V1_NEXUS_API_ENDPOINTS is a list of 80 strings that includes /v1/nexus/grow/{mitosis,unlearn,rollback,consolidate,canary-eval}, /v1/nexus/assimilate/{convert,distill,align-vocab,graft,prune-layers,verify-fidelity} and /v1/nexus/verify/calibration. The axum router registers none of these. The production-related routes it does register are /nexus/models/convert, /v1/nexus/datasets/append, /v1/nexus/datasets/ledger, /v1/nexus/growth/unlearn, /v1/nexus/grow/determined-size and /v1/nexus/distributed/grow.",
+     "label": "R",
+     "source": "crates/nexus-runtime/src/fourth_mode_domains.rs:1120, 1140-1200; crates/nexus-runtime/src/server.rs:581-660"
+    },
+    {
+     "topic": "unlearning",
+     "claim": "The HTTP route /v1/nexus/growth/unlearn removes rows from the .nxdataset ledger whose lineage hash or peer key matches. It does not touch any weights or cells.",
+     "label": "R",
+     "source": "crates/nexus-runtime/src/server.rs:1974-1989; crates/nexus-runtime/src/fourth_mode.rs:1290-1296"
+    },
+    {
+     "topic": "training data ledger",
+     "claim": "NxDatasetLedger is a 'Self-Training Ledger' that holds DPO-style rows (failed_attempt_dpo_negative, verified_solution_dpo_positive). Each row carries spdx_license, merkle_lineage_hash and origin_trust. Rows are accepted fail-closed: a row is rejected if the verifier failed, if it is an UnverifiedModelHypothesis, or if it has no verifier_proof_hash, and secrets are scrubbed before storage. Nothing in the repo consumes the ledger for training.",
+     "label": "R",
+     "source": "crates/nexus-runtime/src/fourth_mode.rs:1194-1265"
+    },
+    {
+     "topic": "cell allocation table",
+     "claim": "CellAllocationTable (generation, cells, growth_events) provides trigger_expert_mitosis, surgical_unlearn_by_lineage and rollback_to_generation. Mitosis clones the parent cell, flips the sign of every odd centroid element, sets down_scales to 0 and clears super_weights, so the child has no effect until it is trained. No code ever trains it. Unlearning deletes cells whose lineage hash matches. Rollback drops cells and events newer than the target generation. The table is capped at MAX_CAT_CELLS = 65,536. All of this is exercised only by unit tests on synthetic cells, and no route calls it.",
+     "label": "R",
+     "source": "crates/nexus-ollama/src/safetensors_nx.rs:36, 659-668, 786-875, 1378-1464"
+    },
+    {
+     "topic": "cell compilation",
+     "claim": "compile_ffn_to_cell_major takes FP32 gate/up/down FFN weights plus a lineage hash and an SPDX licence, and returns ternary CellMajorMicroCells (group 64, with super-weight outliers kept). It is used in the runtime self-check, not in any converter that writes a file.",
+     "label": "R",
+     "source": "crates/nexus-ollama/src/safetensors_nx.rs:81-84, 251-270, 382-387; crates/nexus-runtime/src/server.rs:41-44"
+    },
+    {
+     "topic": "adapters",
+     "claim": "The only thing called an adapter in model storage is the opaque .nxm v2 byte slot SEG7 `seg7_cow_episodic_adapter_ring`. No LoRA format, loader, merge step or apply step exists. 'adapter' elsewhere in the code refers to WGPU GPU adapters.",
+     "label": "R",
+     "source": "crates/nexus-ollama/src/safetensors_nx.rs:893, 909, 1005; crates/nexus-ternary-kernels/src/lib.rs:242-413"
+    },
+    {
+     "topic": "desktop",
+     "claim": "The web Studio's POST /api/desktop/convert calls `nexus-ollama compile` through execFile(shell:false). It allows the policies ternary-hybrid, ternary-all, q8_0, q4_0 and f16, and the group sizes 32, 64, 128 and 256. The Rust desktop marks only unconverted formats as convertible (GGUF yes; NexusTernary and NxmV2 no).",
+     "label": "R",
+     "source": "packages/nexus-desktop/src/server.ts:111, 125, 999, 1104-1148; desktop/rust/src/models.rs:56-68, 185-188"
+    },
+    {
+     "topic": "docs: training plans",
+     "claim": "PROJECT.md describes research/weight-compiler as an 'SVD & Ternary Weight Distillation Pipeline' (F-18). The code does PTQ plus SVD analysis, so 'distillation' in that name is not backed by code.",
+     "label": "R",
+     "source": "PROJECT.md:15, 45, 213"
+    },
+    {
+     "topic": "docs: training plans",
+     "claim": "ROADMAP_STATUS and NXLLM-ROADMAP state that converting a dense model to MoE or Mamba/SSM needs training or distillation, not file rewriting. They also note that BitNet b1.58 quality comes from models trained or QAT'd as ternary, not from casting any dense checkpoint.",
+     "label": "R",
+     "source": "docs/ROADMAP_STATUS.md:12; docs/roadmap/NXLLM-ROADMAP.md:17-18, 63, 75, 189-190, 444-446"
+    },
+    {
+     "topic": "docs: training plans",
+     "claim": "track2/nexus-brain-desktop-continuous-learning.md section 3 defines learning levels L0-L4. L4 is a parameter update: fine-tune a separate candidate adapter or model on approved licensed data, gated by evaluation, with rollback and no automatic federation. It also sets per-category off/idle-only/anytime controls, revocation epochs and quarantine of candidates when an input is revoked. track2/nexus-native-model-research.md section 5 proposes a research sequence: a pinned open-weight base, a baseline, then fine-tuning a versioned adapter, evaluated against the same locked tool host. N10 says the model must not self-authorise training.",
+     "label": "R",
+     "source": "docs/track2/nexus-brain-desktop-continuous-learning.md:82-116; docs/track2/nexus-native-model-research.md:122-127, 134-164"
+    },
+    {
+     "topic": "plan page 01",
+     "claim": "Page 01 covers .nexus v1, the .nxm v2 envelope, the runtime and ingest gaps, and evidence levels: mitosis, unlearning and rollback are 'unit tests on synthetic cells', and no real model has been compiled to .nxm. It lists the CAT as something that already helps and keeps cell-level ops as invariant UNX-INV-06. It does not mention fidelity reports or gates, the QuantPolicy set, the missing calibration or SVD, the research Python compiler, the toy router, the Lion/Fisher helpers, the .nxdataset ledger, or the fact that the unlearn route touches the ledger rather than cells.",
+     "label": "R",
+     "source": "docs/roadmap/universal-nxm/01-current-state-and-gaps.md:11-135, 153, 172, 193"
+    },
+    {
+     "topic": "plan page 05 s11",
+     "claim": "The page 05 section 11 table marks ternary encoding as 'R without training-aware quantisation' and cites both cosine figures as unverified until UNX-P7. Mitosis and unlearning are 'A for native cell-major models', R for encoders, DiTs and ASR, and N for adapters. The copy-on-write adapter ring is A for LMs, M for encoders, DiTs, denoisers and ASR, and N for projectors/adapters and autoencoders. The text says low-bit components 'start as passthrough' and that UNX-P7 is a go/no-go study.",
+     "label": "R",
+     "source": "docs/roadmap/universal-nxm/05-composite-nxm-container.md:334-365"
+    },
+    {
+     "topic": "plan page 09",
+     "claim": "Non-goal 1 on page 09 still reads 'Training a jointly multi-modal model. The container can carry one; this plan does not produce one.'",
+     "label": "R",
+     "source": "docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:28"
+    }
+   ],
+   "implications": [
+    "Rewrite page 09 non-goal 1 (09:28) to match the owner's 2026-11-24 decision, and add a model-production phase with its own exit gates.",
+    "Page 01 should get a 'model production today' section stating that the repo only converts and quantises by post-training quantisation (PTQ; absmean RTN ternary, Q8_0, Q4_0, F16, into .nexus v1). It has no training, fine-tuning, LoRA, merging or distillation for real models. The only gradient code is a toy router and test-only helpers.",
+    "Correct the label drift: the desktop 'absmean+svd' calibration option and the 'ternary distillation' note (and PROJECT.md 'Distillation Pipeline') describe things that do not exist. Add a gap such as UNX-GAP-xx: the UI calibration field is ignored, and SVD is analysis only.",
+    "Add a fidelity gate task. ConversionReport records per-tensor cosine and MSE but nothing rejects a bad conversion. Also, cosine on weights is not a task-quality metric; production needs eval-based gates (perplexity or task suites per modality).",
+    "Real calibration data (activation-aware PTQ such as GPTQ/AWQ-style methods [K]) and QAT/distillation for ternary are new work. Plan a calibration-dataset spec with licence and lineage fields; spdx_license and lineage_merkle_hash already exist on cells and .nxdataset rows and can be reused.",
+    "Adapters/LoRA need a defined format, loader, merge and unmerge, and a place in the composite container. Today SEG7 is an opaque byte slot, and page 05 s11 marks adapters 'N' for several mechanisms. Revisit that table now that producing adapters is in scope.",
+    "Mitosis creates zero-scaled children that nothing trains. Treat CAT growth as 'needs a trainer' and do not present it as a working self-training capability. The component-level ledger and rollback [P] can record training, merge and quantise lineage.",
+    "Clarify that /v1/nexus/growth/unlearn removes rows from the dataset ledger only, not weights. Machine unlearning of trained weights is a separate, research-level item.",
+    "The 80-entry endpoint catalogue (grow/*, assimilate/distill, verify-fidelity, verify/calibration) is not routed. The plan should not cite it as existing capability.",
+    "Reuse the governance already written in track2/nexus-brain-desktop-continuous-learning.md s3 (L4 parameter update: candidate isolation, consent per purpose, revocation epoch, gated promotion, rollback) and nexus-native-model-research.md s5 (baseline -> adapter fine-tune -> eval) as the policy basis for the production pipeline.",
+    "If the research Python compiler becomes part of the production path, its dependencies need exact pins with hashes. requirements.txt uses ranges today."
+   ],
+   "could_not_check": [
+    "Did not build or run any crate or test, so the claim that the unit tests pass is not re-verified today.",
+    "Did not read all of fourth-mode-500-plus-capabilities-encyclopedia.md (3508 training-related matches) or nexus-anti-degradation-and-repair.md in detail; they may hold more training or distillation proposals.",
+    "Did not inspect packages/nexus-cli, desktop/electron supervisor.js or proxy-client.js line by line for a hidden convert path. A grep for nexus-ollama/execFile in desktop/electron/src and desktop/rust/src found none.",
+    "No live lookups were done (no OSV or PyPI queries), because the task was repository-only."
+   ]
+  },
+  {
+   "key": "llm",
+   "facts": [
+    {
+     "topic": "Unsloth",
+     "claim": "Latest PyPI unsloth 2026.11.10 (uploaded 2026-11-23), license_expression Apache-2.0, requires_python >=3.9,<3.15; companion unsloth_zoo 2026.11.10 is LGPL-3.0-or-later.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/unsloth/json and https://pypi.org/pypi/unsloth_zoo/json, read 2026-11-24"
+    },
+    {
+     "topic": "Unsloth",
+     "claim": "Repo root LICENSE is Apache 2.0, but a separate studio/LICENSE.AGPL-3.0 file (GNU AGPL v3) exists for the Studio web UI code; embedding or redistributing Studio has different obligations from the Apache core.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/unslothai/unsloth/main/LICENSE and .../main/studio/LICENSE.AGPL-3.0, read 2026-11-24"
+    },
+    {
+     "topic": "Unsloth",
+     "claim": "README lists LoRA, QLoRA, full fine-tuning, pretraining, RL, GRPO, DPO and FP8; it covers LLM, vision, diffusion, embedding and audio models; it exports to GGUF, NVFP4, FP8 and more; it runs on Windows/Linux/WSL/macOS with NVIDIA, AMD, Intel GPUs, CPU and Vulkan. Ships as Unsloth Core (code), Studio (web UI) and a Desktop app.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/unslothai/unsloth/main/README.md lines 89-106,129, read 2026-11-24"
+    },
+    {
+     "topic": "Unsloth",
+     "claim": "The recommended installers pipe a remote script into a shell: `curl -fsSL https://unsloth.ai/install.sh | sh` and on Windows `irm https://unsloth.ai/install.ps1 | iex`. The Docker docs pipe the NVIDIA toolkit script into `sudo -E bash`. winget is offered as the alternative for managed PCs.",
+     "label": "L",
+     "source": "unsloth README.md lines 60,65,80,182, read 2026-11-24"
+    },
+    {
+     "topic": "Unsloth",
+     "claim": "Studio is a local HTTP web UI (default port 8888). It can bind 0.0.0.0 (`unsloth studio -H 0.0.0.0`), has a `--secure` mode with a password (UNSLOTH_STUDIO_PASSWORD), supports TLS cert/key environment variables, can open a public Cloudflare HTTPS link (UNSLOTH_STUDIO_SECURE=1), and has 'sandboxing' that limits file access for commands the model runs. Data Recipes builds datasets from PDFs, CSVs and DOCX files.",
+     "label": "L",
+     "source": "unsloth README.md lines 95,106,160,188,208,221,233-249, read 2026-11-24"
+    },
+    {
+     "topic": "Unsloth",
+     "claim": "Unsloth Core's Python API is built on TRL trainers (SFTTrainer etc.). It saves via save_pretrained (PEFT adapter), save_pretrained_merged (16-bit/4-bit merged) and save_pretrained_gguf (calls llama.cpp conversion).",
+     "label": "K",
+     "source": "general knowledge, not re-checked today"
+    },
+    {
+     "topic": "Axolotl",
+     "claim": "Latest PyPI axolotl 0.21.1 (uploaded 2026-10-27), requires_python >=3.12. The PyPI licence field is empty but the README says Apache 2.0.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/axolotl/json; https://raw.githubusercontent.com/axolotl-ai-cloud/axolotl/main/README.md line 256, read 2026-11-24"
+    },
+    {
+     "topic": "Axolotl",
+     "claim": "Methods: full fine-tuning, LoRA, QLoRA, GPTQ, QAT (int8/int4/FP8/NVFP4/MXFP4), FP8 mixed precision, preference tuning (DPO, IPO, KTO, ORPO, SimPO, GDPO) and RL (GRPO, async GRPO). A single YAML config drives preprocessing, training, eval, quantization and inference (`axolotl config-schema` dumps the schema). Hardware: NVIDIA (Ampere+ for bf16/FlashAttention) or AMD GPU.",
+     "label": "L",
+     "source": "axolotl README.md lines 60,67,101-102,113,205-213, read 2026-11-24"
+    },
+    {
+     "topic": "Axolotl",
+     "claim": "Datasets: pre-tokenized, template-free, and conversation datasets (`messages` list with role/content, legacy 'sharegpt' style) formatted with Jinja2 chat_templates, including `chat_template: tokenizer_default` and custom `chat_template_jinja`. Local JSONL paths or HF datasets, with a streaming mode.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/axolotl-ai-cloud/axolotl/main/docs/dataset-formats/index.qmd lines 23-264, read 2026-11-24"
+    },
+    {
+     "topic": "Axolotl",
+     "claim": "Output: `axolotl merge-lora config.yml` gives merged safetensors (serve with vLLM/SGLang/TGI). `axolotl export config.yml --quantize Q4_K_M,Q8_0` gives GGUF by shelling out to an external llama.cpp checkout ($LLAMA_CPP_DIR, convert_hf_to_gguf.py, llama-quantize). The docs warn not to pip-install llama.cpp requirements into the training env.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/axolotl-ai-cloud/axolotl/main/docs/export.qmd lines 9-63, read 2026-11-24"
+    },
+    {
+     "topic": "Axolotl",
+     "claim": "Telemetry is opt-out, ON by default, implemented with PostHog. It collects usage patterns, configs, model info (whitelisted orgs only, axolotl/telemetry/whitelist.yaml) and GPU metrics; the docs say no PII. Disable with AXOLOTL_DO_NOT_TRACK=1 or DO_NOT_TRACK=1. The install docs use `curl -LsSf https://astral.sh/uv/install.sh | sh`. `axolotl fetch` downloads example and deepspeed configs.",
+     "label": "L",
+     "source": "axolotl README.md lines 125,137-139,229-234; docs/telemetry.qmd lines 14-27,113-126, read 2026-11-24"
+    },
+    {
+     "topic": "LLaMA-Factory",
+     "claim": "Latest PyPI llamafactory 0.9.5 (uploaded 2026-05-30), Apache-2.0, requires_python >=3.11. README: Apache-2.0 for the code; model weights carry their own licences.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/llamafactory/json; https://raw.githubusercontent.com/hiyouga/LLaMA-Factory/main/README.md License section, read 2026-11-24"
+    },
+    {
+     "topic": "LLaMA-Factory",
+     "claim": "Methods: continued pre-training, multimodal SFT, reward modeling, PPO, DPO, KTO, ORPO, SimPO; 16-bit full, freeze, LoRA, OFT and 2-8-bit QLoRA via AQLM/AWQ/GPTQ/LLM.int8/HQQ/EETQ. GRPO lives in the sister project EasyR1. Covers image, video and audio understanding models (e.g. LLaVA-NeXT-Video, Qwen2-Audio). Supports NVIDIA, AMD ROCm, Ascend NPU and Windows (manual torch install).",
+     "label": "L",
+     "source": "LLaMA-Factory README.md lines 107-111,175,321,339,367-373,564-582,678, read 2026-11-24"
+    },
+    {
+     "topic": "LLaMA-Factory",
+     "claim": "Datasets: 'alpaca' and 'sharegpt' formats (OpenAI messages is a special case of sharegpt), with file types json, jsonl, csv, parquet and arrow, registered in data/dataset_info.json. Preference data uses chosen/rejected columns, KTO uses kto_tag, and multimodal data uses images/videos/audios columns.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/hiyouga/LLaMA-Factory/main/data/README.md lines 5,14,47,122,154-168,227,435, read 2026-11-24"
+    },
+    {
+     "topic": "LLaMA-Factory",
+     "claim": "Config: YAML files run through `llamafactory-cli train|chat|export <yaml>`. Also offers a Gradio `llamafactory-cli webui` and an OpenAI-style `llamafactory-cli api` server. Export merges LoRA into safetensors and can write an Ollama Modelfile. Remote model hubs are selectable with USE_MODELSCOPE_HUB / USE_OPENMIND_HUB, and W&B logging is optional.",
+     "label": "L",
+     "source": "LLaMA-Factory README.md lines 177,559,696-711,831-861, read 2026-11-24"
+    },
+    {
+     "topic": "LLaMA-Factory",
+     "claim": "OSV lists advisories for PyPI llamafactory: GHSA-hj3w-wrh4-44vp / CVE-2024-52803 (remote OS command injection, fixed 0.9.1); GHSA-f2f7-gj54-6vpv / CVE-2025-46567 (unsafe deserialization in llamafy_baichuan2.py, fixed 0.9.3); GHSA-xj56-p8mm-qmxj / CVE-2025-53002 (code injection via vhead_file, last_affected 0.9.3); GHSA-527m-2xhr-j27g / CVE-2025-61784 (Chat API SSRF and LFI, fixed 0.9.4). These are reported with PYSEC-2026-1573..1576 aliases. The current 0.9.5 is outside all listed ranges.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query package llamafactory PyPI, queried 2026-11-24"
+    },
+    {
+     "topic": "Hugging Face TRL",
+     "claim": "Latest PyPI trl 1.18.2 (uploaded 2026-11-19), Apache-2.0, requires_python >=3.11. It is classed 'Development Status :: 2 - Pre-Alpha' despite the 1.x version.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/trl/json, read 2026-11-24"
+    },
+    {
+     "topic": "Hugging Face TRL",
+     "claim": "Trainers include SFTTrainer, GRPOTrainer, AsyncGRPOTrainer (now stable, uses a vLLM server), DPOTrainer and reward/other trainers. LoRA/QLoRA comes via the PEFT integration. A `trl sft` / `trl dpo` CLI accepts flags or a YAML config. Training is Python-API first.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/trl/main/README.md lines 25-37,89-155,198-213, read 2026-11-24"
+    },
+    {
+     "topic": "Hugging Face TRL",
+     "claim": "Dataset formats are 'standard' (text, prompt/completion, prompt/chosen/rejected, unpaired preference with label) or 'conversational' (`messages` / prompt lists of {role, content}), loaded via HF datasets (Hub id or local JSON/JSONL/parquet).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/trl/main/docs/source/dataset_formats.md lines 5-115, read 2026-11-24"
+    },
+    {
+     "topic": "Hugging Face PEFT",
+     "claim": "Latest PyPI peft 0.22.0 (uploaded 2026-11-19), Apache, requires_python >=3.11.0, Production/Stable.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/peft/json, read 2026-11-24"
+    },
+    {
+     "topic": "Hugging Face PEFT",
+     "claim": "Adapter folder = adapter_config.json plus adapter_model.safetensors (the default). The legacy adapter_model.bin is pickle-based and the docs warn about it. merge_and_unload() folds the adapter into the base model, giving a plain model you save as safetensors. PEFT is a library (LoRA and many other adapter types), not a trainer.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/peft/main/docs/source/developer_guides/checkpoint.md lines 27-35,76,211-217, read 2026-11-24"
+    },
+    {
+     "topic": "torchtune",
+     "claim": "NOT maintained. The README banner says: 'Torchtune is no longer actively maintained: torchtune development wound down in 2025' (see meta-pytorch/torchtune issue 2883). The last PyPI release is 0.6.1 (2025-04-07), BSD 3-Clause.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/pytorch/torchtune/main/README.md line 4; https://pypi.org/pypi/torchtune/json, read 2026-11-24"
+    },
+    {
+     "topic": "torchtune",
+     "claim": "Historically offered YAML-configured `tune run` recipes for full, LoRA/QLoRA, knowledge distillation, DPO, PPO, GRPO (full only) and QAT.",
+     "label": "L",
+     "source": "torchtune README.md lines 32-85, read 2026-11-24"
+    },
+    {
+     "topic": "MLX LM",
+     "claim": "Latest PyPI mlx-lm 0.32.2 (uploaded 2026-10-16), MIT, requires_python >=3.11. Apple silicon only.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/mlx-lm/json; https://raw.githubusercontent.com/ml-explore/mlx-lm/main/README.md line 4, read 2026-11-24"
+    },
+    {
+     "topic": "MLX LM",
+     "claim": "`mlx_lm.lora` does LoRA, or QLoRA automatically if --model is a quantized model. Config is CLI flags or YAML (`-c/--config`). Data: a directory with train.jsonl / valid.jsonl / test.jsonl in `chat` (messages), `tools`, `completions` or `text` format, or HF datasets set in YAML. The adapter is saved to adapters/ (--adapter-path). `mlx_lm.fuse` merges it, can upload to the HF Hub, and can export GGUF (`--export-gguf`), limited to Mistral/Mixtral/Llama-style models in fp16.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ml-explore/mlx-lm/main/mlx_lm/LORA.md lines 1-20,44-80,130-174,186-200, read 2026-11-24"
+    },
+    {
+     "topic": "MLX LM",
+     "claim": "In mlx_lm/lora.py, trust_remote_code defaults to False and is passed to tokenizer/model loading. report_to defaults to None (optional wandb/swanlab).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ml-explore/mlx-lm/main/mlx_lm/lora.py lines 80-82,209,356-357, read 2026-11-24"
+    },
+    {
+     "topic": "llama.cpp finetune",
+     "claim": "Exists today as examples/training (`llama-finetune`); the old examples/finetune path returns 404. The README says finetuning is 'technically functional (for FP32 models and limited hardware setups) but the code is very much WIP'. It was shown working on Stories 260K and Llama 3.2 1B with 24 GB; flash attention is disabled.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/examples/training/README.md; .../examples/finetune/README.md (HTTP 404), read 2026-11-24"
+    },
+    {
+     "topic": "llama.cpp finetune",
+     "claim": "finetune.cpp tokenizes a raw text file (--file) into one dataset, trains all parameters (llama_opt_param_filter_all) and writes a full GGUF model via llama_model_save_to_file. It does not produce a LoRA adapter, and there is no chat or JSONL format.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/examples/training/finetune.cpp lines 44-95, read 2026-11-24"
+    },
+    {
+     "topic": "Advisories",
+     "claim": "OSV returned no advisories today for PyPI packages unsloth, axolotl, trl, peft, torchtune or mlx-lm (empty result). This does not cover their transitive dependencies (transformers, torch, datasets, vllm, gradio etc.).",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query per package, queried 2026-11-24"
+    },
+    {
+     "topic": "Cross-cutting security",
+     "claim": "HF-based tools (TRL, Axolotl, LLaMA-Factory, Unsloth) load models via transformers, where trust_remote_code=True runs Python from the model repo. Hub model ids and dataset ids are downloaded at run time. Trainer checkpoints (optimizer.pt, scheduler.pt, rng_state.pth, training_args.bin) are torch/pickle files even when the weights are safetensors.",
+     "label": "K",
+     "source": "general knowledge, not re-checked today"
+    }
+   ],
+   "implications": [
+    "Page 09 must drop 'Training a jointly multi-modal model' as a non-goal and add a production section. Recommend wrapping existing tools behind one job interface rather than writing a trainer: TRL+PEFT as the reference library, Unsloth/Axolotl/LLaMA-Factory as optional backends, MLX LM for Apple silicon, and llama.cpp finetune only as experimental (FP32 and work in progress).",
+    "Exclude torchtune from new work: it is unmaintained (README banner, last release 0.6.1 from April 2025). If it appears at all, list it as deprecated in the software catalog.",
+    "Define one canonical internal dataset format: JSONL with OpenAI-style `messages` (plus `tools`), plus prompt/chosen/rejected for preference data. Add importers for Alpaca and ShareGPT; LLaMA-Factory, Axolotl, TRL and MLX all accept these or close variants. For multimodal rows, reference media by relative path (LLaMA-Factory uses images/videos/audios columns).",
+    "Model the outputs as three artifact kinds the .nxm container must represent: (a) a PEFT adapter folder (adapter_config.json + adapter_model.safetensors) with a pinned base-model hash, (b) merged safetensors, (c) GGUF, including quantised variants. Reject adapter_model.bin and other pickle files by default, or convert them in a sandbox.",
+    "Security controls the plan needs for production: trust_remote_code forced to False unless the user explicitly allows it per model; an offline/allowlisted mode for Hub model and dataset downloads (HF_HUB_OFFLINE etc. [K]); treat trainer checkpoint .pt/.bin files as untrusted pickle (resume only from your own runs); set AXOLOTL_DO_NOT_TRACK=1 / DO_NOT_TRACK=1 by default and document it; never use curl|sh / irm|iex installers. Install pinned wheels with hashes in an isolated venv or container instead.",
+    "Any bundled training web UI (Unsloth Studio, LLaMA-Factory webui/api) must bind to 127.0.0.1 only, with authentication. Pin LLaMA-Factory >= 0.9.5 because of its OSV-listed SSRF/LFI, command-injection and deserialization advisories, and note that CVE-2025-53002 is listed as last_affected 0.9.3.",
+    "Licence check in the catalog: Unsloth core is Apache-2.0, but unsloth_zoo is LGPL-3.0-or-later and Unsloth Studio is AGPL-3.0. Flag these before bundling or redistributing in the desktop app. Axolotl, TRL, PEFT and LLaMA-Factory are Apache-2.0, MLX LM is MIT, torchtune is BSD-3.",
+    "Record a hardware matrix in the backend requirements: CUDA is the primary target for all tools; AMD ROCm for Axolotl, LLaMA-Factory and Unsloth; Intel GPUs for Unsloth; Apple silicon only through MLX LM (or Unsloth's macOS claim, unverified); CPU training realistic only for tiny models (llama.cpp).",
+    "GGUF export in Axolotl and MLX depends on an external llama.cpp checkout or covers only some architectures. The plan should own one pinned llama.cpp conversion step (convert_hf_to_gguf.py + llama-quantize) rather than relying on each trainer's exporter."
+   ],
+   "could_not_check": [
+    "GitHub API was blocked (403, repo access not enabled), so torchtune issue 2883, repo archive status and release tags were not read. Torchtune status comes from its README banner and PyPI only.",
+    "Unsloth telemetry or analytics behaviour (the README does not mention it) and the exact scope of Studio's AGPL licence (only the file's existence and header were confirmed).",
+    "Unsloth macOS/Apple-silicon training support beyond the README's one-line claim.",
+    "trust_remote_code defaults in Axolotl, LLaMA-Factory and Unsloth configs (only MLX LM was verified in source).",
+    "LLaMA-Factory and Unsloth Studio telemetry, if any; CVSS/EPSS scores for the LLaMA-Factory advisories (not fetched).",
+    "Advisories for transitive dependencies (transformers, torch, datasets, bitsandbytes, vllm, gradio, deepspeed), which were not queried.",
+    "Unsloth save_pretrained_merged/save_pretrained_gguf API details, which are [K] only."
+   ]
+  },
+  {
+   "key": "media",
+   "facts": [
+    {
+     "topic": "kohya sd-scripts: version",
+     "claim": "README changelog lists Version 0.13.1 (2026-11-23) and 0.13.0 (2026-11-21) as the newest entries. GitHub API and release listing were blocked in this session, so no tag was confirmed.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/kohya-ss/sd-scripts/main/README.md (read 2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: model families",
+     "claim": "Supported models: Stable Diffusion 1.x/2.x, SDXL, SD3/SD3.5, FLUX.1, LUMINA, HunyuanImage-2.1, Anima, MOSS-Image. Image only, no video or audio.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/kohya-ss/sd-scripts/main/README.md 'Supported Models' (2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: training methods",
+     "claim": "LoRA training; fine-tuning (native, DreamBooth) for everything except HunyuanImage-2.1; textual inversion for SD/SDXL only; inpainting model training for SD1.5 and SDXL; utilities for model conversion, image tagging and LoRA merging. networks/loha.py and networks/lokr.py exist (HTTP 200). The changelog adds OFTv2 and BOFT modules (networks.oft_v2, networks.boft) for SD1.x/2.x/SDXL. It also adds networks/resize_lora.py --svd_method qr. 'dora' does not appear in networks/lora.py.",
+     "label": "L",
+     "source": "sd-scripts README.md 'Features' and changelog; raw.githubusercontent.com/kohya-ss/sd-scripts/main/networks/{loha,lokr,lora}.py (2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: dataset layout and config",
+     "claim": "The dataset config is TOML or JSON (TOML recommended), with [general], [[datasets]] and [[datasets.subsets]] tables. Image directories hold captions as sidecar files chosen by caption_extension (example '.txt'). Fine-tuning can use metadata_file JSON instead. enable_multiline_caption allows several caption candidates separated by '---===---'.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/kohya-ss/sd-scripts/main/docs/config_README-en.md lines 20-89,190; README changelog line 102-103 (2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: ss_* keys actually found in train_network.py",
+     "claim": "String literals found in train_network.py (_build_metadata at line 639, keys written at lines 666-890, and on save at lines 1021-1030): ss_adaptive_noise_scale, ss_base_model_version, ss_batch_size_per_device, ss_bucket_info, ss_bucket_no_upscale, ss_cache_latents, ss_caption_dropout_every_n_epochs, ss_caption_dropout_rate, ss_caption_tag_dropout_rate, ss_clip_skip, ss_color_aug, ss_dataset_dirs, ss_datasets, ss_debiased_estimation, ss_enable_bucket, ss_epoch, ss_face_crop_aug_range, ss_flip_aug, ss_fp8_base, ss_fp8_base_unet, ss_full_fp16, ss_gradient_accumulation_steps, ss_gradient_checkpointing, ss_huber_c, ss_huber_scale, ss_huber_schedule, ss_ip_noise_gamma, ss_ip_noise_gamma_random_strength, ss_keep_tokens, ss_learning_rate, ss_loss_type, ss_lowram, ss_lr_scheduler, ss_lr_warmup_steps, ss_max_bucket_reso, ss_max_grad_norm, ss_max_token_length, ss_max_train_steps, ss_max_validation_steps, ss_min_bucket_reso, ss_min_snr_gamma, ss_mixed_precision, ss_multires_noise_discount, ss_multires_noise_iterations, ss_network_alpha, ss_network_args, ss_network_dim, ss_network_dropout, ss_network_module, ss_new_sd_model_hash, ss_new_vae_hash, ss_noise_offset, ss_noise_offset_random_strength, ss_num_batches_per_epoch, ss_num_epochs, ss_num_reg_images, ss_num_train_images, ss_num_validation_images, ss_optimizer, ss_output_name, ss_prior_loss_weight, ss_random_crop, ss_reg_dataset_dirs, ss_resize_interpolation, ss_resolution, ss_scale_weight_norms, ss_sd_model_hash, ss_sd_model_name, ss_sd_scripts_commit_hash, ss_seed, ss_session_id, ss_shuffle_caption, ss_skip_image_resolution, ss_steps, ss_tag_frequency, ss_text_encoder_lr, ss_total_batch_size, ss_training_comment, ss_training_finished_at, ss_training_started_at, ss_unet_lr, ss_v2, ss_vae_hash, ss_vae_name, ss_validate_every_n_epochs, ss_validate_every_n_steps, ss_validation_seed, ss_validation_split, ss_zero_terminal_snr. All values are converted to str. ss_datasets, ss_tag_frequency, ss_dataset_dirs, ss_reg_dataset_dirs, ss_bucket_info and ss_network_args hold JSON strings.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/kohya-ss/sd-scripts/main/train_network.py lines 639-890, 1021-1030 (2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: metadata privacy-relevant keys",
+     "claim": "ss_sd_model_name and ss_vae_name hold the basename when the path exists locally, and otherwise the value as given. ss_dataset_dirs and ss_datasets hold dataset directory info. ss_tag_frequency holds caption-tag counts. ss_session_id is a random integer and ss_training_started_at/finished_at are unix timestamps. --no_metadata writes only SS_METADATA_MINIMUM_KEYS = ss_v2, ss_base_model_version, ss_network_module, ss_network_dim, ss_network_alpha, ss_network_args, with modelspec.* keys added in both cases.",
+     "label": "L",
+     "source": "sd-scripts train_network.py lines 666-668, 872-893, 1025-1028; library/model_io.py lines 166-180 (2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: hashes and ModelSpec",
+     "claim": "networks/lora.py save_weights adds sshs_model_hash and sshs_legacy_hash, computed by model_io.precalculate_safetensors_hashes. ss_sd_model_hash/ss_vae_hash use model_io.model_hash and ss_new_sd_model_hash/ss_new_vae_hash use model_io.calculate_sha256. library/sai_model_spec.py writes modelspec.* keys with BASE_METADATA modelspec.sai_model_spec '1.0.1': architecture, implementation, title, resolution (MUST); description, author, date, hash_sha256 (SHOULD); implementation_version, license, usage_hint, thumbnail, tags, merged_from, trigger_phrase, prediction_type, timestep_range, encoder_layer, preprocessor, is_negative_embedding, unet_dtype, vae_dtype (CAN). Its architecture ids include stable-diffusion-v1, stable-diffusion-v2-512, stable-diffusion-v2-768-v, stable-diffusion-xl-v1-base, stable-diffusion-3[-suffix], flux-1-dev, flux-1-schnell, chroma, flux-1, lumina-2, hunyuan-image-2.1, anima-preview, moss-image-base.",
+     "label": "L",
+     "source": "sd-scripts networks/lora.py lines 1255-1280; library/sai_model_spec.py lines 15-60, 70-100 (2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: output format",
+     "claim": "save_weights writes safetensors (save_file with metadata) for a .safetensors filename, and otherwise falls back to torch.save, a pickle .pt/.ckpt with no metadata. A production pipeline should force the .safetensors output extension.",
+     "label": "L",
+     "source": "sd-scripts networks/lora.py lines 1268-1280 (2026-11-24)"
+    },
+    {
+     "topic": "kohya sd-scripts: licence",
+     "claim": "LICENSE.md is Apache License 2.0. The README says most code is ASL 2.0, with portions under other licences: Memory Efficient Attention Pytorch MIT, bitsandbytes MIT, BLIP BSD-3-Clause.",
+     "label": "L",
+     "source": "raw.githubusercontent.com/kohya-ss/sd-scripts/main/LICENSE.md and README.md line 347+ (2026-11-24)"
+    },
+    {
+     "topic": "Kohya's GUI (bmaltais/kohya_ss)",
+     "claim": "A Gradio GUI over sd-scripts. It supports LoRA, LoHa, LoKr, DreamBooth, fine-tuning and textual inversion, for SD 1.5/2.x, SDXL, SD3, Flux.1, Lumina Image 2.0, Anima and HunyuanImage-2.1. It reads an optional config.toml for default paths. The README's upcoming-release section is v26.0.0, which upgrades the sd-scripts submodule to v0.11.1. It says the local Gradio shell makes no third-party CDN fetches and has no Gradio analytics by default. Licence file: Apache 2.0.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/bmaltais/kohya_ss/master/README.md lines 10-18, 113-180, 340-372; LICENSE.md (2026-11-24)"
+    },
+    {
+     "topic": "OneTrainer: models and methods",
+     "claim": "Supported models: Ernie Image, Z-Image, Qwen Image, FLUX.1, Flux.2 Dev and Klein, Chroma, SD 1.5/2.0/2.1/3.0/3.5, SDXL, Wuerstchen-v2, Stable Cascade, PixArt-Alpha/Sigma, Sana, Hunyuan Video and inpainting models. The ModelType enum also lists FLUX_FILL_DEV_1, HI_DREAM_FULL, ANIMA, KREA_2, IDEOGRAM_4. TrainingMethod is FINE_TUNE, LORA, EMBEDDING or FINE_TUNE_VAE. PeftType is LORA, LOHA, OFT_2 or LOKR. TrainConfig has lora_decompose* fields, which [K] means DoRA. It includes captioning (BLIP, BLIP2, WD-1.4), mask generation (ClipSeg, Rembg), model conversion and CLI scripts (train.py, convert_model.py, generate_captions.py, ...).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/Nerogar/OneTrainer/master/README.md lines 9-24, 95-115; modules/util/enum/{ModelType,TrainingMethod}.py; modules/util/config/TrainConfig.py lines 535-552 (2026-11-24)"
+    },
+    {
+     "topic": "OneTrainer: output formats",
+     "claim": "The ModelFormat enum has DIFFUSERS (multi-folder), ORIGINAL_SINGLE_FILE, ORIGINAL_TRANSFORMER, COMFY_TRANSFORMER, LEGACY_SAFETENSORS, DIFFUSERS_LORA (PEFT lora_A/lora_B keys), KOHYA_LORA (lora_down/lora_up with .alpha), ORIGINAL_LORA, COMFY_LORA (diffusion_model. prefix), LEGACY_LORA, SAFETENSORS and INTERNAL (a resume-training directory). Single-file formats use .safetensors. Licence: AGPL-3.0 (LICENSE.txt). The training config is JSON per [K] (the format was not read from source). No version or release tag was read.",
+     "label": "L",
+     "source": "OneTrainer modules/util/enum/ModelFormat.py; LICENSE.txt (2026-11-24)"
+    },
+    {
+     "topic": "SimpleTuner: version, licence, scope",
+     "claim": "PyPI simpletuner 4.12.1 was uploaded 2026-11-17, licence AGPL-3.0-or-later, requires_python >=3.12,<3.14 (LICENSE is AGPL v3). The README describes one pipeline for Image, Video and Audio generative models. Its model table includes ACE-Step (audio), Cosmos2/3, Flux.1, Flux.2, HiDream, Hunyuan Video, LTX Video and LTX Video 2, Qwen Image, Sana, Sana Video, Wan Video, Wan S2V, Z-Image and others, each with its upstream model licence. Guides exist for HeartMuLa (text-to-audio), Ideogram 4, SD3, SDXL, Kolors and LongCat-Image. The README also lists a web UI, multi-user features (LDAP/OIDC SSO), worker orchestration and S3 training.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/simpletuner/json; https://raw.githubusercontent.com/bghira/SimpleTuner/main/README.md lines 50-185 (2026-11-24)"
+    },
+    {
+     "topic": "SimpleTuner: adapters, dataset, output",
+     "claim": "Adapters: LoRA, LyCORIS (and full training through LyCORIS 'full'), concept sliders. LoRAs are saved as PEFT in Diffusers layout or with ComfyUI-style diffusion_model.* keys. The dataloader config is a JSON list of backends (type local/aws/memory/webshart). caption_strategy is textfile (image.png next to image.txt in the same directory, one caption per line), instanceprompt, filename, parquet or webshart. Caption discovery defaults to the txt, json and jsonl extensions. Audio sidecars are matched to video by stem or relative_path.",
+     "label": "L",
+     "source": "SimpleTuner README.md lines 58,142; documentation/DATALOADER.md lines 9-86, 232, 320-332 (2026-11-24)"
+    },
+    {
+     "topic": "musubi-tuner",
+     "claim": "pyproject.toml gives name musubi-tuner, version 0.3.6. It provides LoRA training for HunyuanVideo, HunyuanVideo 1.5, Wan2.1/2.2, FramePack, FLUX.1 Kontext, FLUX.2 dev/klein, Qwen-Image (including Layered), Z-Image, Kandinsky 5, Krea 2 and MiniMax-H3 (experimental joint video/audio). docs/loha_lokr.md exists. The dataset config is TOML with image_directory or video_directory plus caption_extension sidecars (image1.jpg + image1.txt) or metadata JSONL. An update dated September 27, 2026 moved to transformers 5.17.0 / diffusers 0.40.0 'mainly a security maintenance update'. Licence: no LICENSE file at the paths probed. The README says other code is Apache 2.0, while code under hunyuan_model and hunyuan_video_1_5 follows Tencent's HunyuanVideo licences. The ss_* key literals were not found in src/musubi_tuner/hv_train_network.py, so its metadata keys are unverified.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/kohya-ss/musubi-tuner/main/{README.md lines 45,67-98,156-172,333-345; pyproject.toml; docs/dataset_config.md lines 7-47,160; docs/loha_lokr.md} (2026-11-24)"
+    },
+    {
+     "topic": "ostris ai-toolkit",
+     "claim": "version.py has VERSION = '0.13.43'. It runs as a GUI or CLI with YAML configs (config/examples/train_lora_flux_24gb.yaml). Model families: image (FLUX.1, FLUX.2 and klein, FLUX.3 Image Klein, Chroma, Qwen-Image and Edit variants, Z-Image, HiDream I1, SDXL, SD 1.5), video (Wan 2.1/2.2, LTX-2/2.3/2.5, MiniMax-H3), audio (ACE-Step 1.5, YuE2) and LLM (Qwen2.5-Omni-7B). The dataset is .jpg/.jpeg/.png with same-name .txt captions and an optional [trigger] token. The network type can be lora or lokr (lokr_full_rank, lokr_factor). toolkit/metadata.py writes the safetensors keys 'software' (name and version JSON), 'format'='pt', sshs_model_hash and sshs_legacy_hash, ss_base_model, ss_v2 and ss_base_model_version (sd_1.5 / sd_2.1 / sdxl_1.0). Licence: MIT.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ostris/ai-toolkit/main/{README.md lines 3-85,214,268-365; version.py; info.py; toolkit/metadata.py lines 13-67; LICENSE} (2026-11-24)"
+    },
+    {
+     "topic": "Hugging Face diffusers training examples",
+     "claim": "PyPI diffusers 0.43.0 was uploaded 2026-11-12, Apache 2.0, requires_python >=3.11. These example scripts return HTTP 200: dreambooth/train_dreambooth.py, train_dreambooth_lora.py, train_dreambooth_lora_{sdxl,sd3,flux,flux2,sana,hidream,qwen_image,lumina2,z_image}.py, text_to_image/train_text_to_image{,_lora,_sdxl}.py, textual_inversion/textual_inversion.py, advanced_diffusion_training/train_dreambooth_lora_sdxl_advanced.py, cogvideo/train_cogvideox_lora.py. The examples README lists text-to-image fine-tuning, textual inversion, DreamBooth, ControlNet and InstructPix2Pix. LoRA uses peft LoraConfig and <Pipeline>.save_lora_weights, giving pytorch_lora_weights.safetensors plus a generated README.md model card. Datasets are --instance_data_dir folders or a datasets 'imagefolder' with metadata.jsonl and --caption_column. 'use_dora' does not appear in train_dreambooth_lora_flux.py.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/diffusers/json; raw.githubusercontent.com/huggingface/diffusers/main/examples/{README.md, dreambooth/README.md, dreambooth/train_dreambooth_lora_flux.py lines 55,100-174,1273-1315, text_to_image/README.md lines 79,226} (2026-11-24)"
+    },
+    {
+     "topic": "Piper voice training",
+     "claim": "Development moved from rhasspy/piper to OHF-Voice/piper1-gpl. PyPI piper-tts 1.8.0 was uploaded 2026-09-04, GPL-3.0-or-later. Training is 'python3 -m piper.train fit' (PyTorch Lightning LightningCLI, VITS), installed with pip install -e '.[train]'. The dataset is a '|'-delimited metadata.csv (utt.wav|text; multi-speaker utt.wav|speaker|text; or phoneme / phoneme_ids variants) plus data.audio_dir of wav files. espeak-ng does phonemisation (data.espeak_voice). model.sample_rate is usually 22050. Fine-tuning from an existing medium checkpoint via --ckpt_path is recommended. Export is 'python3 -m piper.train.export_onnx --checkpoint x.ckpt --output-file model.onnx', which ships as <lang>-<name>-medium.onnx plus a .onnx.json config. The config holds the speaker id map and phoneme_counts. Training checkpoints are Lightning .ckpt (pickle).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/OHF-Voice/piper1-gpl/main/docs/TRAINING.md lines 3-135, 401-420; https://raw.githubusercontent.com/rhasspy/piper/master/README.md line 1; https://pypi.org/pypi/piper-tts/json (2026-11-24)"
+    },
+    {
+     "topic": "RVC / Applio training flow",
+     "claim": "The Applio CLI (core.py) runs preprocess (dataset path, sample rate 32000/40000/44100/48000), then extract (f0 method crepe/rmvpe/fcpe, embedder), then train (vocoder HiFi-GAN / MRF HiFi-GAN / RefineGAN, sample rate 32000/40000/48000), then index (Auto/Faiss/KMeans). Other commands: model_information, ONNX export, and a model blender that merges two .pth files. Output is an RVC .pth written by torch.save. extract_model.py stores the keys weight, config, epoch, step, sr, f0, version, creation_date, model_hash, dataset_length, model_name, author, embedder_model, speakers_id and vocoder. model_hash is sha256 of the string name-epoch-step-sr-version-config, not of the weights. model_information.py loads .pth with a custom tolerant Unpickler and has weights_only=False fallbacks. Applio version: 3.7.2 (assets/config_template.json). Licence MIT, plus a Terms of Use for the official build.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/IAHispano/Applio/main/{core.py lines 382-620, 940-1183; rvc/train/process/extract_model.py lines 55-100; rvc/train/process/model_information.py lines 38-60; assets/config_template.json; LICENSE; README.md lines 48-56} (2026-11-24)"
+    },
+    {
+     "topic": "RVC WebUI (upstream)",
+     "claim": "The original Retrieval-based-Voice-Conversion-WebUI provides a training and inference WebUI. It recommends 10 minutes or more of low-noise speech, uses RMVPE pitch extraction and top-1 retrieval through an index, and its pretrained base used about 50 hours of VCTK. Licence MIT (2023 liujing04). Its requirements files point at China mirror indexes by default.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/main/docs/en/README.en.md lines 25-55, 122-124; LICENSE (2026-11-24)"
+    },
+    {
+     "topic": "OSV advisories",
+     "claim": "OSV PyPI queries returned no advisories for diffusers 0.43.0, simpletuner 4.12.1, piper-tts 1.8.0 or musubi-tuner 0.3.6. This covers the packages only, not their transitive dependencies.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query (2026-11-24)"
+    },
+    {
+     "topic": "Plan cross-reference",
+     "claim": "Page 09 lists 'Training a jointly multi-modal model' as non-goal 1. Page 06 labels the kohya ss_* keys [K], and page 04 lists a subset of ss_* and modelspec.* keys as [L].",
+     "label": "R",
+     "source": "docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:28; 06-ecosystem-software-catalog.md:357; 04-automatic-detection-and-tagging.md:97"
+    }
+   ],
+   "implications": [
+    "Page 06:357 can upgrade the kohya ss_* claim from [K] to [L] using the key list read from train_network.py, and page 04:97 can add sshs_model_hash, sshs_legacy_hash, ss_new_sd_model_hash, ss_sd_scripts_commit_hash, ss_training_comment and the ModelSpec 1.0.1 MUST/SHOULD/CAN set.",
+    "Production output policy: always write .safetensors. kohya falls back to torch.save pickle for other extensions, RVC/Applio .pth and Piper Lightning .ckpt are pickle, and Applio's info reader uses weights_only=False. Treat these as S2/untrusted, convert or sandbox them, and never load them in-process (CWE-502).",
+    "Metadata hygiene step: ss_dataset_dirs, ss_datasets, ss_tag_frequency, ss_sd_model_name, ss_vae_name, ss_training_comment, RVC 'author'/'model_name' and timestamps can leak local paths, captions and identity. The plan needs a strip/redact step before packaging into .nxm (kohya --no_metadata keeps only six ss_ keys plus modelspec), and should map the remaining fields to the Tag Record.",
+    "Dataset-ingest spec: support the common sidecar layout (media file + same-stem .txt caption, newline-separated multi-captions) used by kohya, musubi, ai-toolkit and SimpleTuner textfile, plus metadata JSON/JSONL (kohya fine-tune, musubi, diffusers imagefolder metadata.jsonl), Piper '|' CSV + wav dir, and RVC raw audio folders.",
+    "Config-format matrix for a backend adapter layer: kohya/musubi use TOML (or JSON for kohya datasets), ai-toolkit uses YAML, SimpleTuner uses JSON backends, Piper uses LightningCLI flags, Applio uses click CLI flags, and diffusers uses argparse flags.",
+    "Adapter taxonomy tags: lora, loha, lokr, oft/oft_v2/boft (kohya, OneTrainer OFT_2), dora (OneTrainer lora_decompose), embedding/textual-inversion, full fine-tune, LyCORIS 'full', concept sliders. LoRA key layouts are kohya (lora_down/up + alpha), PEFT/Diffusers (lora_A/B) and Comfy (diffusion_model. prefix).",
+    "Licence gating: OneTrainer and SimpleTuner are AGPL-3.0 and Piper is GPL-3.0, so run them as separate processes and do not link them into the product. kohya/musubi/diffusers are Apache-2.0 (musubi also carries Tencent-licensed subdirs), and ai-toolkit/Applio/RVC are MIT. Trained outputs inherit the base model licence (e.g. FLUX.1 dev non-commercial), so record the base licence in the Tag Record.",
+    "Speech production scope: Piper gives TTS voices exported to ONNX + .onnx.json. RVC/Applio gives voice conversion .pth + .index. Both raise voice-cloning consent issues, so the plan needs a consent/provenance field and a policy.",
+    "Multi-modal trainers SimpleTuner (image/video/audio) and ai-toolkit (image/video/audio/Omni LLM) cover more modalities than the others. They are candidates for video and audio adapter production, but they do not train a 'jointly multi-modal' model in the plan's sense."
+   ],
+   "could_not_check": [
+    "GitHub API (repo licence SPDX, latest release tags, push dates) was blocked for all repos: gh and api.github.com returned 'GitHub access to this repository is not enabled for this session'. Versions come from README changelogs, pyproject, version.py, config_template.json and PyPI only.",
+    "OneTrainer version/release tag and the exact on-disk training config format (believed JSON, [K]).",
+    "musubi-tuner LICENSE file (404 at LICENSE, LICENSE.md, LICENSE.txt, license) and which safetensors metadata keys it writes (none were found in hv_train_network.py).",
+    "Whether kohya sd-scripts or the diffusers examples support DoRA: no 'dora' string was found in networks/lora.py or train_dreambooth_lora_flux.py. LyCORIS DoRA via network_args was not checked.",
+    "SimpleTuner's exact LoRA safetensors metadata keys and its main config file format (config.json vs .toml/.env), which was not read from source.",
+    "Kohya's GUI latest published release tag (only the README's upcoming v26.0.0 section was read).",
+    "OSV advisories for transitive dependencies (torch, transformers, gradio, etc.) and for the non-PyPI GitHub projects (sd-scripts, OneTrainer, ai-toolkit, Applio, RVC)."
+   ]
+  },
+  {
+   "key": "merge",
+   "facts": [
+    {
+     "topic": "mergekit version/licence",
+     "claim": "Latest PyPI release is mergekit 0.1.5, licence LGPL-3.0-only (also SPDX header in mergekit/card.py and the LGPL v3 LICENSE file), requires Python >=3.10.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/mergekit/json ; https://raw.githubusercontent.com/arcee-ai/mergekit/main/LICENSE (2026-11-24)"
+    },
+    {
+     "topic": "mergekit merge methods",
+     "claim": "Methods in the README table: linear, slerp, nuslerp, multislerp, karcher, task_arithmetic, ties, dare_linear, dare_ties, della, della_linear, breadcrumbs, breadcrumbs_ties, sce, model_stock, nearswap, arcee_fusion, passthrough. docs/merge_methods.md also lists ram and ramplus_tl. base_model is required for task-vector methods, slerp, model_stock, nearswap and arcee_fusion; optional for nuslerp/multislerp; not used by linear, karcher, passthrough.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/arcee-ai/mergekit/main/README.md lines 344-364; docs/merge_methods.md line 281 (2026-11-24)"
+    },
+    {
+     "topic": "mergekit YAML keys",
+     "claim": "Top-level config keys documented: merge_method, slices or models, base_model, parameters, dtype (input cast), out_dtype (output cast), tokenizer (new, fields source and embedding handling) or legacy tokenizer_source (union | base | model path; mutually exclusive with tokenizer), chat_template. Extra tools: mergekit-yaml, mergekit-extract-lora, mergekit-moe, mergekit-multi (multi-stage), mergekit-pytorch (raw .pt/.safetensors, no slicing or tokenizer config), mergekit-tokensurgeon, evolutionary merge.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/arcee-ai/mergekit/main/README.md lines 139-330, 366-400 (2026-11-24)"
+    },
+    {
+     "topic": "mergekit recipe metadata",
+     "claim": "A merge writes README.md (model card) and mergekit_config.yml into the output directory. The card has YAML front matter {base_model: [HF ids of all referenced models and LoRAs], tags: [mergekit, merge], library_name: transformers}, the merge method name with paper link, the base model, a list of merged models, and the full YAML config verbatim. Local paths (not HF repos) are listed as plain text. LoRA extraction cards use tags [mergekit, peft] and record the exact extraction command line.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/arcee-ai/mergekit/main/mergekit/card.py (CARD_TEMPLATE, generate_card, generate_card_lora); mergekit/merge.py lines 103-112 (2026-11-24)"
+    },
+    {
+     "topic": "mergekit LoRA extraction",
+     "claim": "mergekit-extract-lora --model <finetuned> --base-model <base> --out-path <dir> [--max-rank N] [--sv-epsilon tol] [--cuda] produces a PEFT-compatible low-rank adapter approximating finetuned minus base. No calibration data.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/arcee-ai/mergekit/main/README.md lines 366-374 (2026-11-24)"
+    },
+    {
+     "topic": "mergekit is_hf network call",
+     "claim": "While generating the card, mergekit calls huggingface_hub.repo_exists() for model paths that look like repo ids, i.e. it contacts the Hub even for a local merge unless the path starts with / or ~ or has more than one slash.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/arcee-ai/mergekit/main/mergekit/card.py is_hf() (2026-11-24)"
+    },
+    {
+     "topic": "llama.cpp licence",
+     "claim": "llama.cpp is MIT licensed. Python helper package gguf latest on PyPI is 0.19.0 (Python >=3.10).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/LICENSE ; https://pypi.org/pypi/gguf/json (2026-11-24)"
+    },
+    {
+     "topic": "convert_hf_to_gguf.py",
+     "claim": "Input: HF model directory (or --remote repo id). Output: one GGUF (optionally split with --split-max-tensors/--split-max-size). --outtype choices f32, f16, bf16, q8_0, tq1_0, tq2_0, auto (default). Other flags include --vocab-only, --mmproj (multimodal encoder/projector as separate GGUF), --mtp, --metadata <file> (override metadata), --model-name, --dry-run, --mistral-format, --fp8-as-q8. Multimodal models need encoders/projectors converted and quantised separately.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/convert_hf_to_gguf.py lines 52-174; tools/quantize/README.md 'Overview' (2026-11-24)"
+    },
+    {
+     "topic": "GGUF provenance keys",
+     "claim": "gguf-py defines general.file_type, general.quantization_version, general.quantized_by, general.license, general.source.url/doi/uuid/repo_url, general.base_model.count and general.base_model.{id}.name/author/version/organization/url/doi/uuid/repo_url, plus adapter.lora.* keys and imatrix.chunk_count, imatrix.chunk_size, imatrix.datasets.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/gguf-py/gguf/constants.py lines 22-90, 450-457 (2026-11-24)"
+    },
+    {
+     "topic": "llama-quantize",
+     "claim": "Input: high-precision GGUF; output: quantised GGUF. Types in quantize.cpp: Q1_0, Q2_0, Q4_0, Q4_1, MXFP4_MOE, Q5_0, Q5_1, IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ2_M, IQ3_XXS, IQ3_XS, IQ3_S, IQ3_M, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, Q2_K, Q2_K_S, Q3_K_S/M/L, Q4_K_S/M, Q5_K_S/M, Q6_K, Q8_0, F16, BF16, F32, COPY. Options include --imatrix, --include-weights/--exclude-weights, --allow-requantize (quality warning), --leave-output-tensor, --pure, --output-tensor-type, --override-kv, --dry-run, --target-bpw, --target-size.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/quantize/quantize.cpp lines 35-74, 125; tools/quantize/README.md (2026-11-24)"
+    },
+    {
+     "topic": "llama-quantize recipe metadata",
+     "claim": "When --imatrix is used, llama-quantize writes KV keys quantize.imatrix.file (string, truncated to 127 chars), quantize.imatrix.dataset (string), quantize.imatrix.entries_count and quantize.imatrix.chunks_count into the output GGUF. The file key records the imatrix file name as given (may embed a local path).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/quantize/quantize.cpp lines 77-80, 748-780 (2026-11-24)"
+    },
+    {
+     "topic": "llama-imatrix",
+     "claim": "Requires -m model.gguf and -f calibration text file (mandatory). Output -o defaults to imatrix.gguf; --output-format gguf (default) or dat (legacy). --in-file combines multiple imatrix files; --show-statistics; --chunks, --process-output, --parse-special. GGUF imatrix files carry imatrix.chunk_count, imatrix.chunk_size and imatrix.datasets.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/imatrix/README.md lines 9-37, 60-86; gguf-py constants.py 454-457 (2026-11-24)"
+    },
+    {
+     "topic": "llm-compressor",
+     "claim": "llmcompressor 0.15.0 on PyPI, Apache 2.0, Python >=3.11, vLLM project. Input: HF transformers model + recipe (modifiers) + calibration dataset for calibrated algorithms; output: compressed-tensors format checkpoint for vLLM. Algorithms: simple PTQ, GPTQ, AWQ, SmoothQuant, AutoRound, SpinQuant/QuIP rotations, REAP expert pruning, QADModifier. Schemes: W8A8 int8/fp8, W4AFP8, NVFP4, MXFP4, MXFP6A8, MXFP8, W4A16, W8A16, *A16 microscale, FP8/NVFP4 KV cache.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/llmcompressor/json ; https://raw.githubusercontent.com/vllm-project/llm-compressor/main/README.md lines 31, 55, 112-125 (2026-11-24)"
+    },
+    {
+     "topic": "llm-compressor recipe metadata",
+     "claim": "save_pretrained saves the applied recipe as recipe.yaml in the output directory, appending to any recipe already present in the source model (so a chain of compressions is recorded).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/vllm-project/llm-compressor/main/src/llmcompressor/transformers/compression/compressed_tensors_utils.py lines 101, 187-188, 258-267; src/llmcompressor/transformers/utils/helpers.py line 28 (2026-11-24)"
+    },
+    {
+     "topic": "GPTQModel",
+     "claim": "gptqmodel 7.12.2 on PyPI, Apache-2.0, Python >=3.10. Methods include GPTQ, AWQ, RTN (calibration-free), QQQ (W4A8), FP8/NVFP4, EXL3, GGUF, CPTC, EoRA low-rank compensation; calibration via CalibrationConfig. GPTQModel.export() and public MLX conversion were removed.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/gptqmodel/json ; https://raw.githubusercontent.com/ModelCloud/GPTQModel/main/README.md lines 61, 92-139 (2026-11-24)"
+    },
+    {
+     "topic": "GPTQModel recipe metadata",
+     "claim": "Writes quantize_config.json (also reads quant_config.json/config.json) with a 'meta' field holding quantizer (tool that did the quantisation), uri, damp_percent, damp_auto_increment, static_groups, true_sequential, mse, act_group_aware, gptaq, foem and calibration_exclude_attention_sinks.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/ModelCloud/GPTQModel/main/gptqmodel/quantization/config.py lines 93-125 (2026-11-24)"
+    },
+    {
+     "topic": "AutoAWQ maintenance",
+     "claim": "AutoAWQ README states it is officially deprecated and no longer maintained; last tested with Torch 2.6.0 and Transformers 4.51.3; adopted by vLLM llm-compressor; MLX-LM supports AWQ on Mac. Last PyPI release 0.2.9, MIT.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/casper-hansen/AutoAWQ/main/README.md lines 1-11 ; https://pypi.org/pypi/autoawq/json (2026-11-24)"
+    },
+    {
+     "topic": "Hugging Face Optimum",
+     "claim": "optimum 2.3.0 on PyPI, Apache. Exports Transformers, Diffusers, Sentence Transformers and timm models to ONNX (moved to separate optimum-onnx package), OpenVINO/NNCF (optimum-intel) and ExecuTorch (optimum-executorch); graph optimisation and quantisation via CLI or Python.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/optimum/json ; https://raw.githubusercontent.com/huggingface/optimum/main/README.md lines 43-105 (2026-11-24)"
+    },
+    {
+     "topic": "Microsoft Olive",
+     "claim": "olive-ai 0.13.0 on PyPI, MIT, Python >=3.10; summary: finetuning, conversion, quantization and optimisation for CPUs, GPUs and NPUs. GitHub README could not be fetched (raw path 404) so passes/metadata not verified.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/olive-ai/json (2026-11-24)"
+    },
+    {
+     "topic": "coremltools",
+     "claim": "coremltools 9.0 on PyPI, BSD. Converts TensorFlow 1.x/2.x, PyTorch, scikit-learn, XGBoost, LibSVM models to Core ML; can read, write and optimise Core ML models; prediction verification on macOS only.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/coremltools/json ; https://raw.githubusercontent.com/apple/coremltools/main/README.md (2026-11-24)"
+    },
+    {
+     "topic": "mlx_lm.convert",
+     "claim": "mlx-lm 0.32.2 on PyPI, MIT, Python >=3.11. mlx_lm.convert --hf-path/--model <repo> --mlx-path (default mlx_model) [-q --q-bits --q-group-size --q-mode (default affine) --quant-predicate --dtype --dequantize --upload-repo --trust-remote-code]. No calibration for plain convert; quantisation settings are written into the output config by quantize_model.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/mlx-lm/json ; https://raw.githubusercontent.com/ml-explore/mlx-lm/main/mlx_lm/convert.py lines 85-252 (2026-11-24)"
+    },
+    {
+     "topic": "ExLlamaV3 conversion",
+     "claim": "exllamav3 1.6.7 on PyPI, MIT, Python >=3.10.11. convert.py -i <unquantised HF dir with config.json, tokenizer.json, safetensors> -o <out> -w <work dir> -b <target bpw>; -hb head bits (default 6), -mb MTP bits, -vb vision bits, -eb embed bits, -hq, -rcp per-tensor recipe YAML, -cd calibration data file (otherwise a bundled corpus mix is used; default 250 rows x 2048 cols), resumable checkpoints (-r).",
+     "label": "L",
+     "source": "https://pypi.org/pypi/exllamav3/json ; https://raw.githubusercontent.com/turboderp-org/exllamav3/master/doc/convert.md lines 1-90 (2026-11-24)"
+    },
+    {
+     "topic": "ComfyUI merge nodes",
+     "claim": "comfy_extras/nodes_model_merging.py provides ModelMergeSimple (ratio), ModelMergeBlocks, ModelMergeSubtract, ModelMergeAdd, CLIPMergeSimple/Subtract/Add, and save nodes CheckpointSave, CLIPSave, VAESave, ModelSave. ComfyUI licence GPL-3.0.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy_extras/nodes_model_merging.py lines 14-374 ; ComfyUI LICENSE (2026-11-24)"
+    },
+    {
+     "topic": "ComfyUI recipe metadata",
+     "claim": "save_checkpoint writes safetensors metadata: modelspec.* keys (sai_model_spec 1.0.0, architecture for SDXL/SVD/SD3, title, predict_key) and, unless --disable-metadata, 'prompt' (the full workflow graph as JSON) plus every extra_pnginfo entry (the UI workflow). This records the merge recipe inside the file but can also leak prompts and local file names.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy_extras/nodes_model_merging.py lines 170-226 (2026-11-24)"
+    },
+    {
+     "topic": "OSV advisories",
+     "claim": "api.osv.dev PyPI queries returned no advisories for mergekit, llmcompressor, gptqmodel, autoawq, optimum, olive-ai, coremltools, mlx-lm, exllamav3, gguf (either at the latest version or any version). llama.cpp C++ binaries were not queried.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query (2026-11-24)"
+    },
+    {
+     "topic": "pickle risk on inputs",
+     "claim": "Merge/convert tools that accept .bin/.pt checkpoints load PyTorch pickles; mergekit exposes --no-lazy-unpickle, meaning it has a custom lazy unpickler. Inputs should be safetensors where possible.",
+     "label": "K",
+     "source": "general knowledge; flag name seen in mergekit README line 371"
+    }
+   ],
+   "implications": [
+    "Add a 'producer recipe' section to the .nxm manifest that can carry each tool's native recipe verbatim: mergekit_config.yml + card front matter (base_model list, tags), llm-compressor recipe.yaml (chained), GPTQModel quantize_config.json 'meta', GGUF general.* / quantize.imatrix.* / imatrix.* keys, ExLlamaV3 recipe YAML and bpw settings, mlx quantization config, ComfyUI 'prompt'/workflow metadata.",
+    "Record calibration-data provenance as a first-class field (dataset name/hash, chunk count/size), since llama-imatrix, llm-compressor, GPTQModel, AutoAWQ and ExLlamaV3 all depend on it and only llama.cpp records it in-file.",
+    "Sanitise imported metadata: quantize.imatrix.file, mergekit local paths and ComfyUI prompt/workflow JSON can contain local paths, usernames and prompts (CWE-200/CWE-532); strip or hash before packing.",
+    "Mark AutoAWQ as deprecated/unmaintained in the software catalog and route AWQ to llm-compressor, GPTQModel or mlx-lm.",
+    "Plan licence handling: mergekit LGPL-3.0, ComfyUI GPL-3.0 (copyleft; invoke as external tools rather than linking), llama.cpp/mlx-lm/exllamav3/olive MIT, llm-compressor/GPTQModel/optimum Apache-2.0, coremltools BSD.",
+    "mergekit card generation calls the Hugging Face Hub (repo_exists) for repo-like paths; offline/air-gapped builds must use absolute local paths or expect network calls.",
+    "Multimodal GGUF needs separate --mmproj files; the container must hold several GGUF parts per model and link them.",
+    "Treat model-tag 'base_model' lineage (mergekit, GGUF general.base_model.*) as input to automatic tagging of merged/quantised derivatives.",
+    "Require safetensors inputs for merge/convert jobs to avoid pickle deserialisation (CWE-502); sandbox the tools."
+   ],
+   "could_not_check": [
+    "Microsoft Olive README/passes and what metadata Olive writes (GitHub raw README returned 404; GitHub API returned 403).",
+    "ExLlamaV3 output metadata (quantization_config in config.json): source path guessed wrong, not verified.",
+    "Latest llama.cpp release tag/date (GitHub API 403).",
+    "Advisories for llama.cpp binaries and ComfyUI (not PyPI packages; not queried).",
+    "Other SD checkpoint mergers (e.g. sd-webui supermerger) not researched.",
+    "Hugging Face Optimum metadata written on export, and coremltools model metadata fields, not verified from source."
+   ]
+  },
+  {
+   "key": "security",
+   "facts": [
+    {
+     "topic": "OSV query scope",
+     "claim": "OSV v1/query (ecosystem PyPI) was run on 2026-11-24 for unsloth, axolotl, llamafactory, llama-factory, trl, peft, mergekit, llmcompressor, llm-compressor, gptqmodel, autoawq, optimum, olive-ai, coremltools, plus datasets. Results: 4 distinct advisories (each listed twice, as a GHSA id and a PYSEC id) for llamafactory, 1 distinct advisory (2 ids) for datasets, and 0 for every other package. In total that is 5 distinct advisories and 10 ids. A 0 means only that OSV has no PyPI record under that name. It does not mean the package is free of flaws.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query, 2026-11-24 (raw JSON in <session scratch file>"
+    },
+    {
+     "topic": "OSV llamafactory",
+     "claim": "GHSA-527m-2xhr-j27g / PYSEC-2026-1573 (CVE-2025-61784): SSRF and local file inclusion in the Chat API. Fixed in 0.9.4. Vector CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:L.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query {llamafactory, PyPI}, 2026-11-24"
+    },
+    {
+     "topic": "OSV llamafactory",
+     "claim": "GHSA-f2f7-gj54-6vpv / PYSEC-2026-1574 (CVE-2025-46567): arbitrary code execution through unsafe deserialisation in a conversion script (llamafy_baichuan2.py). Fixed in 0.9.3. Vector CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:L/A:L.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query, 2026-11-24"
+    },
+    {
+     "topic": "OSV llamafactory",
+     "claim": "GHSA-hj3w-wrh4-44vp / PYSEC-2026-1575 (CVE-2024-52803): remote OS command injection. Fixed in 0.9.1. Vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query, 2026-11-24"
+    },
+    {
+     "topic": "OSV llamafactory",
+     "claim": "GHSA-xj56-p8mm-qmxj / PYSEC-2026-1576 (CVE-2025-53002): code injection through improper vhead_file safeguards. The record gives last_affected 0.9.3 and no fixed version. Vector CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:H. Current PyPI release is 0.9.5. Whether 0.9.5 fixes it was not confirmed from the record.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query and https://pypi.org/pypi/llamafactory/json, 2026-11-24"
+    },
+    {
+     "topic": "OSV datasets",
+     "claim": "GHSA-379c-qx7v-6h59 / PYSEC-2026-3716 (CVE-2026-66007): path traversal through the file_name metadata in Hugging Face Datasets folder-based builders. Affects versions through 5.0.0, fixed in 5.0.1, published 2026-07-24. Vectors CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N and CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N. Current PyPI release is 5.2.0.",
+     "label": "L",
+     "source": "https://api.osv.dev/v1/query {datasets, PyPI}; https://pypi.org/pypi/datasets/json, 2026-11-24"
+    },
+    {
+     "topic": "Tool versions and licences (PyPI)",
+     "claim": "Current PyPI versions and licence fields: unsloth 2026.11.10 Apache-2.0; axolotl 0.21.1 (licence field empty); llamafactory 0.9.5 Apache-2.0; trl 1.18.2 Apache-2.0; peft 0.22.0 Apache; mergekit 0.1.5 LGPL-3.0-only; llmcompressor 0.15.0 Apache 2.0; gptqmodel 7.12.2 Apache-2.0; autoawq 0.2.9 MIT; optimum 2.3.0 Apache; olive-ai 0.13.0 MIT; coremltools 9.0 BSD; datasets 5.2.0 Apache 2.0.",
+     "label": "L",
+     "source": "https://pypi.org/pypi/<pkg>/json, 2026-11-24"
+    },
+    {
+     "topic": "AutoAWQ status",
+     "claim": "The AutoAWQ README says the project is officially deprecated and will no longer be maintained. Its last tested configuration was Torch 2.6.0 and Transformers 4.51.3. The README points to vllm-project/llm-compressor as the successor, and to MLX-LM for AWQ on Mac.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/casper-hansen/AutoAWQ/main/README.md, 2026-11-24"
+    },
+    {
+     "topic": "Datasets carrying code",
+     "claim": "In the current datasets main branch, load.py raises RuntimeError('Dataset scripts are no longer supported, but found <file>') when a dataset contains a loading script (load.py:1058, 1060, 1142). Passing trust_remote_code=True raises an error saying '`trust_remote_code` is not supported anymore' and asks the dataset author to convert to a standard format such as Parquet (load.py:1640-1645). The release in which this started was not confirmed, because the GitHub releases API was blocked.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/datasets/main/src/datasets/load.py, 2026-11-24"
+    },
+    {
+     "topic": "Datasets carrying code",
+     "claim": "Removing dataset scripts does not make datasets data-only end to end. Older datasets versions, other loaders (for example raw pickle, .pt or .npy files in a dataset repository) and tool-specific dataset preprocessors can still run code or unpickle data. Training tools also commonly accept trust_remote_code for the model being trained.",
+     "label": "K",
+     "source": "general knowledge"
+    },
+    {
+     "topic": "Pickle in checkpoints and optimizer states",
+     "claim": "The Transformers Trainer saves the optimizer state as optimizer.pt, the scheduler as scheduler.pt and RNG state with torch.save, which writes pickle (trainer.py:247, 250, 3587). On resume it loads them with torch.load(..., weights_only=True) after check_torch_load_is_safe() (trainer.py:3889-3890, 3920, 4003, 4012). A resumed or downloaded training checkpoint is therefore a pickle file, and its safety depends on PyTorch weights_only, which page 08 already lists as bypassed by CVE-2025-32434 (08-security-and-supply-chain.md:118).",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/transformers/main/src/transformers/trainer.py, 2026-11-24; docs/roadmap/universal-nxm/08-security-and-supply-chain.md:118"
+    },
+    {
+     "topic": "Pickle in adapters",
+     "claim": "PEFT loads adapters from safetensors when it can (safe_load_file). For .bin adapters it falls back to its own torch_load wrapper, which defaults to weights_only=True. A comment in the code says to remove the wrapper once torch < 2.6.0 is no longer supported.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/peft/main/src/peft/utils/save_and_load.py:28, 745-752, 782-805, 2026-11-24"
+    },
+    {
+     "topic": "Hub pickle guidance",
+     "claim": "The Hugging Face Hub security page warns that loading a pickle file can lead to arbitrary code execution. It recommends loading from trusted users and organisations, using signed commits, and using safetensors. The Hub shows the imports found in pickled files.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/hub-docs/main/docs/hub/security-pickle.md, 2026-11-24"
+    },
+    {
+     "topic": "Licence inheritance metadata",
+     "claim": "Hub model cards carry license (an identifier, or 'other' with license_name and license_link) and base_model. base_model is a single model id or a list, and a list is used for merges. The Hub infers base_model_relation as one of adapter, merge, quantized or finetune, and the field can also be set explicitly.",
+     "label": "L",
+     "source": "https://raw.githubusercontent.com/huggingface/hub-docs/main/docs/hub/model-cards.md:71, 75, 105-156, 211-222, 2026-11-24"
+    },
+    {
+     "topic": "Existing plan rules",
+     "claim": "Page 08 defines UNX-SR-01..19 (lines 162-180). Its people/content section (lines 216-227) already sets: voice cloning off by default and behind consent (220); licences shown on every model, with a composite showing the strictest flags (224); trainer metadata used for detection and never shown raw (226). Page 09 line 28 still lists 'Training a jointly multi-modal model' as a non-goal. Page 09 line 297 (UNX-RSH-08) records that producing models was put in scope on 2026-11-24.",
+     "label": "R",
+     "source": "docs/roadmap/universal-nxm/08-security-and-supply-chain.md:162-180, 216-227; 09-roadmap-goals-and-tasks.md:28, 297"
+    },
+    {
+     "topic": "Data poisoning and backdoored adapters",
+     "claim": "Poisoned fine-tuning data or a malicious published adapter or merge ingredient can plant a trigger-activated backdoor that a fixed evaluation set does not reveal. Merging spreads a backdoor from any one ingredient into the merged model.",
+     "label": "K",
+     "source": "general knowledge (no primary source fetched today)"
+    },
+    {
+     "topic": "Training-data privacy and memorisation",
+     "claim": "Language and diffusion models can memorise training examples word for word, and these can be extracted. Fine-tuning on a small private set makes this worse. Training data, checkpoints and logs (for example sample generations in TensorBoard or W&B-style trackers) can expose personal data.",
+     "label": "K",
+     "source": "general knowledge (e.g. Carlini et al., training-data extraction papers; not re-fetched)"
+    },
+    {
+     "topic": "Resource exhaustion",
+     "claim": "Training and quantisation jobs can run for hours, fill disks with checkpoints, hold all GPU memory and overheat laptops. Dataset decompression and tokenisation can blow up memory.",
+     "label": "K",
+     "source": "general knowledge"
+    },
+    {
+     "topic": "EU AI Act: fine-tuning",
+     "claim": "The Commission's GPAI Q&A says that downstream entities that fine-tune or otherwise modify an existing general-purpose AI model 'may become providers of new models' (recital 97). In that case the Article 53 obligations 'should be limited to the modification or fine-tuning', for example by adding information on the modifications to the existing technical documentation (Recital 109). The Commission's indicative criterion is that the modifier becomes the provider when 'the training compute used for the modification is greater than a third of the training compute of the original model' (Guidelines section 3.2). Article 55 systemic-risk obligations should apply only in clearly specified cases. The page shows 'Last update 9 September 2025'.",
+     "label": "L",
+     "source": "https://digital-strategy.ec.europa.eu/en/faqs/general-purpose-ai-models-ai-act-questions-answers, fetched 2026-11-24"
+    },
+    {
+     "topic": "EU AI Act: scope conditions",
+     "claim": "The same Q&A says: GPAI provider obligations apply from 2 August 2025 (Art. 113(b)). The indicative GPAI criterion is training compute above 10^23 FLOP plus the ability to generate language, text-to-image or text-to-video. Article 2(8) excludes research, testing or development before a model is placed on the market or put into service. 'Placing on the market' means first making available in the course of a commercial activity, paid or free (Art. 3(10)). For a model released under a free and open-source licence with public weights, Art. 53(1)(a)-(b) documentation duties do not apply (Art. 53(2)), but this exception does not cover systemic-risk models. The Guidelines were published 18 July 2025.",
+     "label": "L",
+     "source": "https://digital-strategy.ec.europa.eu/en/faqs/general-purpose-ai-models-ai-act-questions-answers and https://digital-strategy.ec.europa.eu/en/library/guidelines-scope-obligations-providers-general-purpose-ai-models-under-ai-act, fetched 2026-11-24"
+    }
+   ],
+   "implications": [
+    "Extend UNX-SR-01 to the production pipeline. Training, merging and quantising jobs run in an isolated worker under UNX-SR-07 rules: separate process, no network by default, read-only inputs. They never unpickle in trusted processes. A resume checkpoint (optimizer.pt, scheduler.pt, rng_state, .bin adapters) is pickle and is accepted only from checkpoints the same install produced, identified by digest. Foreign checkpoints are refused or converted to safetensors in the sandbox.",
+    "Add a dataset-intake rule (new rule, e.g. UNX-SR-20, [P]). Only data formats go in: Parquet, JSONL, CSV, Arrow, plus images, audio and video through the UNX-SR-13 decoders. Never dataset scripts or trust_remote_code. Pin datasets >= 5.0.1 because of GHSA-379c-qx7v-6h59 (path traversal through file_name metadata), and keep UNX-SR-04 checks on every path taken from dataset metadata.",
+    "Record pins and gates under UNX-SR-15. If LLaMA-Factory is a candidate, require >= 0.9.4 and confirm the GHSA-xj56-p8mm-qmxj status (last_affected 0.9.3, no fixed version in OSV) before bundling, and do not expose its web UI or Chat API beyond loopback (UNX-SR-08). Mark AutoAWQ as deprecated and do not use it; prefer llm-compressor. Note that mergekit is LGPL-3.0-only for the UNX-D6 licence review. Run a UNX-SEC-06 review for each training backend.",
+    "Add lineage and licence inheritance to Tag Records and composites (extend UNX-CMP-06, UNX-SEC-09 and UNX-SEC-14). Every produced model records its base_model list, relation (finetune/adapter/merge/quantized), each dataset with digest and licence, and the tool and version. The output's licence flags are at least as strict as the strictest input. Unknown licences block export by default.",
+    "Add poisoning and backdoor controls: provenance and digests for every dataset and merge ingredient (UNX-SR-06, UNX-SR-12); merge ingredients carry trust levels (UNX-SR-09); produced models are tagged 'produced-locally, unverified' until a conformance run. Third-party adapters are treated as untrusted components even in safetensors.",
+    "Add training-data privacy: datasets, checkpoints and sample logs stay local and outside exports. UNX-SR-11 extends to training logs and trackers, with no telemetry. Offer a PII scan or warning on datasets. Note memorisation in the model card of produced models.",
+    "Extend the voice and likeness consent in page 08 section 8 (line 220) from voice cloning to training. Fine-tuning a TTS or voice model on someone's voice, or an image or video model on someone's face, needs the same recorded consent, the sensitive: tags, and the provenance mark on outputs. UNX-SEC-07 and UNX-SEC-15 should cover training.",
+    "Add job limits for training (UNX-SR-03, job limits): caps on disk for checkpoints, GPU and RAM, wall time and temperature, and on dataset decompression size. Jobs can be cancelled, and partial outputs never enter the store (UNX-SR-14).",
+    "For EU governance, NEXUS should report rather than advise (consistent with line 224). On export or publication, show the Commission's indicative 'more than one third of the original training compute' criterion, and generate a modification record that can complement the base model's documentation. Private local use before placing on the market is the Art. 2(8) development case per the Q&A. Track this under UNX-SEC-15 with a legal read; do not claim compliance.",
+    "Update page 09 line 28: the non-goal 'Training a jointly multi-modal model' conflicts with the 2026-11-24 scope decision (UNX-RSH-08) and needs rewording or removal."
+   ],
+   "could_not_check": [
+    "GitHub Advisory Database global search (/advisories) and the GitHub releases API were blocked for this session (HTTP 403). As a result, unsloth, axolotl and others were checked only through OSV, and the datasets release in which scripts and trust_remote_code were removed is unconfirmed.",
+    "Whether llamafactory 0.9.5 fixes GHSA-xj56-p8mm-qmxj (OSV gives last_affected 0.9.3 and no fixed version).",
+    "EPSS scores and CISA KEV status for the 5 advisories found (not queried in this task).",
+    "The EU AI Act text on EUR-Lex (OJ L 2024/1689) returned HTTP 202 with an empty body. Article wording was therefore read only as the Commission Q&A quotes it, and the Guidelines PDF (sections 2.1, 3.2, 4) was not downloaded or read.",
+    "Whether Art. 2(10) (purely personal, non-professional activity) or any other exemption covers a private individual fine-tuning locally. No fetched primary EU source addressed this.",
+    "Primary sources for data poisoning, adapter backdoors and memorisation: only general knowledge [K] was used, and no papers were fetched today.",
+    "Legal requirements for consent in voice and likeness training in specific markets."
+   ]
+  }
+ ],
+ "design": {
+  "edits": [
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "replace",
+    "anchor": "1. Training a jointly multi-modal model. The container can carry one; this plan does not produce one.",
+    "text": "1. Pre-training a jointly multi-modal model from scratch. Producing models is in scope since the owner's answer of 2026-11-24 (`UNX-RSH-08`, goal `UNX-G11`, phase `UNX-P9`): fine-tuning, adapters (including trained adapters that join existing components), merging, quantising and converting, for text, image, video and speech models. Joint pre-training stays out. The research for this change found no reviewed tool that does it on one machine; the tools on page 06, section 6.4 fine-tune, continue pre-training or adapt an existing base model **[L]**, and llama.cpp calls its own fine-tuning work in progress, for FP32 models, shown on models up to 1B parameters with 24 GB **[L]** (examples/training README, 2026-11-24). The compute such models need is beyond the single machine this plan targets **[K]**. The container can still carry such a model.",
+    "why": "Owner decision of 2026-11-24 puts model production in scope; keep only joint pre-training from scratch out, with the reason."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-G10` | **Evidence before claims.** No quality or speed statement without a reproducible report. | Every number published for a new modality links to its report and says what was not measured. |",
+    "text": "\n| `UNX-G11` | **Produce models, honestly recorded.** Fine-tune, train adapters for, merge, quantise and convert text, image, video and speech models on the user's machine through isolated tools, with every output traceable to its inputs. | Every produced component carries a production record (recipe, tool and version, base and dataset digests with licences, consent where a person is involved) and an evaluation report against its base; the `UNX-P9` gate is met for each modality that is offered; nothing produced is shown as `verified` or inherits a signature. |",
+    "why": "Required goal UNX-G11 with a measure."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "  P6 --> P8[UNX-P8 Workflows, distribution, parity pass]",
+    "text": "\n  P3 --> P9[UNX-P9 Model production]",
+    "why": "Show the new phase in the phase diagram."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-P8` | Workflows, distribution and parity pass | Capability-graph executor and node editor, optional importers and API dialects, signed distribution of composites, bill of materials per composite, a full refresh of pages 06 and 07. | Every P0 and P1 row on page 07 is met or explicitly deferred with a reason. |",
+    "text": "\n| `UNX-P9` | Model production | Owner decision `UNX-D11` applied. A production job interface over isolated, user-installed tools; a canonical dataset format with importers and intake rules; adapters and fine-tunes for text, then image and video, then speech; merging from a recipe; calibrated quantisation and conversion through one pinned llama.cpp step and the native compiler; a production record and an evaluation report on every output; consent before any training on a person's voice or likeness. | For each modality offered, one adapter or fine-tune of a public base model on a public dataset with a known licence is produced, evaluated against its base with the same suite, and recorded. One merge and one calibrated quantisation are re-run from their recipes and match by digest or within a stated tolerance. Isolation, resource-limit and consent tests pass. No pickle is opened outside the sandbox. The rows of page 07, section L are judged at this gate, not at the P8 gate. |",
+    "why": "New phase for production work, placed after P3 without renumbering P0 to P8."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "**Order of P4 and P5.** They are independent after P3. If only one can be worked on at a time, decision `UNX-D8` chooses.",
+    "text": "\n\n**Order of P9 [P].** Text production can start once P3 has met its gate. Image and video production waits for the P5 gate (and P6 for video), and speech production for the P4 gate, because a produced model is evaluated with the same backend that will run it. The ternary training study `UNX-RSH-09` belongs to P7, not P9.",
+    "why": "Explain when each modality's production work may start."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "replace",
+    "anchor": "| `UNX-DOC-01` | Record owner decisions `UNX-D1` to `UNX-D10` | P0 | | Each decision has a dated entry here and, where it sets or relaxes a security rule, in the security log |",
+    "text": "| `UNX-DOC-01` | Record owner decisions `UNX-D1` to `UNX-D11` | P0 | | Each decision has a dated entry here and, where it sets or relaxes a security rule, in the security log |",
+    "why": "New decision UNX-D11 is recorded by the same task."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-DOC-10` | One verdict for each capability found in the survey that has neither a parity row nor a non-goal: distributed inference, 3D generation, cloud providers, metrics, client libraries, workflow templates, personas, code execution, model comparison, keep-alive and unload, token counting | P1 | | Each item is planned with a phase, existing, or out of scope with a reason |",
+    "text": "\n| `UNX-DOC-11` | Production specification: the job, the recipe and the production record with a JSON Schema, the canonical dataset format, and the evaluation report per modality | P0 | `UNX-DOC-02` | Specification under `docs/specs/`; the schema validates example records for an adapter, a merge, a calibrated quantisation and a voice fine-tune |\n| `UNX-DOC-12` | Correct labels that describe features that do not exist (`UNX-GAP-21`): the desktop `calibration` field and the \"Absmean + SVD calibration\" and \"ternary distillation\" registry notes, and \"Distillation\" in the research compiler's name in `PROJECT.md` | P1 | | Each label matches what the code does or says \"planned\"; desktop items are handed over with `UNX-DSK-08` |",
+    "why": "Documentation tasks for the production specification and for labels that overclaim today."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-FMT-16` | An action for every format: link as it is, convert in the sandbox, or refuse with guidance | P1 | `UNX-DOC-09` | The registry has the action for every row; S2 input is never loaded in the runtime |",
+    "text": "\n| `UNX-FMT-17` | Bounded readers and importers for the canonical dataset format and the common source layouts: JSONL `messages` and preference rows, Alpaca and ShareGPT JSON, Parquet, CSV, captions as same-stem `.txt` sidecars, Diffusers `metadata.jsonl`, Piper `metadata.csv` with a WAV folder | P9 | `UNX-DOC-11` | Each layout imports in tests with every path confined (`UNX-SR-21`); a dataset with a loading script or a pickle member is refused |\n| `UNX-FMT-18` | Recognise production artefacts (page 02, section 3.9): PEFT adapter folders, trainer checkpoint folders, merge and quantisation recipes, importance-matrix files, RVC `.pth` with `.index`, Piper `.onnx.json` | P1 | `UNX-DOC-09`, `UNX-FMT-15` | Each kind has a test file, a role and a safety class; checkpoint pickle is S2 and is never opened in a trusted process |",
+    "why": "Dataset readers for production and recognition of production artefacts."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-TAX-11` | A table of the roles each task needs, required or optional, so `incomplete` names the missing part; a contract for the `router` role | P1 | | Every task in section 9.2 of page 03 is in the table |",
+    "text": "\n| `UNX-TAX-12` | Production roles, relations and tags of page 03: roles `training-set`, `calibration-set`, `importance-matrix`, `production-recipe`, `optimizer-state`; relation `extracted`; `calibrated-on:`; `adapter-kind:` and `adapter-layout:`; provenance `local-production` | P1 | `UNX-TAX-03` | Each entry is in the registry with its export mapping to the Hub's four relation values, and each has a test |",
+    "why": "Taxonomy entries needed to describe produced models and their inputs."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-DET-16` | Tag Records for models that are not local files: location `local`, `upstream-local` or `remote`, provider-declared trust, always marked, hidden in offline mode, never counted in a composite | P2 | | A remote model never makes a local composite `available` |",
+    "text": "\n| `UNX-DET-17` | Lineage from producer metadata: the mergekit card and `mergekit_config.yml`, GGUF `general.base_model.*` and `quantize.imatrix.*` keys, kohya `ss_*` hashes, ModelSpec `merged_from`, llm-compressor `recipe.yaml`, GPTQModel `meta` | P1 | `UNX-DET-07`, `UNX-TAX-12` | A merged, a quantised and a LoRA file from the corpus each get `derived-from` entries at trust level `declared`, with no local path in the record |",
+    "why": "Read lineage that production tools already write."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-CON-16` | Identity root versus location part of the directory, and the run-defaults record (page 05, section 12, items 9 and 10) | P0 | `UNX-D1` | The specification states what a signature covers and keeps signatures across relink and compaction in tests |",
+    "text": "\n| `UNX-CON-17` | Production records in the container specification: the `productions` section of page 05, its link to the ledger entry, its limits, and recipes stored as blobs by digest | P0 | `UNX-CON-01`, `UNX-DOC-11` | The specification fixes the fields and limits; a record survives compaction and relink in the design review |",
+    "why": "The composite must carry production provenance."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-CMP-11` | A lineage entry and a fidelity report from every conversion | P2 | `UNX-DOC-02` | No conversion finishes without both; the report says what was measured and what was not |",
+    "text": "\n| `UNX-CMP-12` | Produced outputs enter the store as new components: own digest, provenance `local-production`, no inherited trust or signature, licence flags at least as strict as the strictest input, export blocked while any input licence is unknown | P9 | `UNX-CMP-06`, `UNX-CON-17` | Tests show a LoRA on a non-commercial base stays non-commercial and an output with an unknown dataset licence cannot be exported |\n| `UNX-CMP-13` | Adapter lifecycle in a composite: bind an adapter to its base by digest, merge it into a new component, and keep the unmerged pair until the user removes it | P9 | `UNX-RUN-15`, `UNX-CMP-03` | A merge writes a new component with a production record; the base and the adapter are unchanged and still bound |",
+    "why": "How produced outputs and adapters live in the store and the composite."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-RUN-26` | Embedding-space identity: each stored vector records embedder digest, dimension, pooling and prompt variant; mixed spaces are refused; a changed embedder starts a visible re-index job | P3 | `UNX-RUN-05` | A search across two embedders is refused in tests |",
+    "text": "\n| `UNX-RUN-27` | Production job interface: train, fine-tune, merge, quantise and convert as job kinds on the job record of `UNX-RUN-20`, run by production backends under the supervisor with the rules of `UNX-SR-24`; cancel; resume only from checkpoints this install wrote, identified by digest | P9 | `UNX-RUN-02`, `UNX-RUN-20`, `UNX-D11` | A job is started, cancelled, resumed and finished in tests; a foreign checkpoint is refused; a cancelled job leaves nothing in the store |\n| `UNX-RUN-28` | Text production backend: TRL with PEFT as the reference; Unsloth, Axolotl, LLaMA-Factory and MLX LM as optional user-installed connections; `trust_remote_code` off; telemetry switched off; a hardware row per tool in the platform table of `UNX-RUN-23` | P9 | `UNX-RUN-27`, `UNX-FMT-17`, `UNX-SEC-19` | A LoRA and a preference-tuned adapter of a small public model are produced and pass `UNX-QA-10` |\n| `UNX-RUN-29` | Image and video production backend: LoRA and related adapters and fine-tunes through kohya sd-scripts, musubi-tuner, AI Toolkit or the Diffusers examples; output forced to `.safetensors`; captions from sidecar files | P9 | `UNX-RUN-27`, `UNX-RUN-09`, `UNX-SEC-19` | An image LoRA and, after the P6 gate, a video LoRA are produced, applied through the image backend and pass `UNX-QA-10` |\n| `UNX-RUN-30` | Speech production backend: Piper voice fine-tuning with ONNX export; voice-conversion training only behind the consent record of `UNX-SEC-18` | P9 | `UNX-RUN-27`, `UNX-RUN-06`, `UNX-SEC-18` | A voice is fine-tuned on a public, licensed sample set and runs in the speech backend; a job without consent is refused in tests |\n| `UNX-RUN-31` | Merge backend: mergekit from a recipe, given absolute local paths so that its card step makes no Hub call; image checkpoint merges with the same record | P9 | `UNX-RUN-27`, `UNX-SEC-19` | A merge is re-run from its recipe to the same digest with the offline switch on |\n| `UNX-RUN-32` | Quantise and convert: one pinned llama.cpp step (`convert_hf_to_gguf.py`, `llama-imatrix`, `llama-quantize`) with separate projector files for multimodal models, the native `nexus-ollama compile`, and calibration data taken from a recorded dataset | P9 | `UNX-RUN-27`, `UNX-CMP-11`, `UNX-FMT-17` | A calibrated GGUF quantisation and a native conversion each carry a fidelity report and a production record naming the calibration data |\n| `UNX-RUN-33` | Production job limits: disk for checkpoints, memory, GPU memory, wall time, device temperature, dataset decompression | P9 | `UNX-RUN-27`, `UNX-RUN-25` | Each limit stops a job in tests and the desktop is told why |",
+    "why": "Runtime work for production: job interface, one backend per modality family, merge, quantise and convert, and limits."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-API-15` | Who renders chat templates and parses tool calls: the backend by default, fixed renderers for native components, template text as untrusted input with size and time limits | P3 | `UNX-RUN-01` | The decision is recorded and a hostile template is contained in tests |",
+    "text": "\n| `UNX-API-16` | Production routes: submit a job from a recipe, status, events, cancel, result, list datasets and production records; management token required | P9 | `UNX-RUN-27`, `UNX-API-06` | Every route is documented and refuses unauthorised and cross-origin calls in tests |",
+    "why": "API for production jobs."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-DSK-08` | Requirements to add for the desktop redesign: which new actions need approval (download, conversion, backend install, probe, recording, exposure beyond loopback), a storage view, an optional link handler with confirmation, a first-run hardware check, and a contract test per requirement group | P1 | | The requirements are written on page 07 and handed over with their tests |",
+    "text": "\n| `UNX-DSK-09` | `DR-41` to `DR-47`: fine-tune wizard, dataset library, voice-training consent, merge editor, calibrated quantisation, production record and comparison, production jobs | P9 | | Same |",
+    "why": "Every new DR is handed over by exactly one DSK task."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-SEC-16` | Interop with existing signing and packaging: verify and keep OpenSSF model signatures as provenance, decide whether the composite signature uses that manifest form, compare DDUF, `model.yaml` and OCI model artifacts with Option A | P2 | `UNX-SEC-04` | The comparison and decisions are recorded on pages 05 and 08 |",
+    "text": "\n| `UNX-SEC-17` | Dataset intake rules of `UNX-SR-21`: data formats only, no loading scripts, paths confined, decompression bounded, the Datasets library at 5.0.1 or later | P9 | `UNX-SEC-03`, `UNX-FMT-17` | Hostile datasets (traversal in `file_name`, a loading script, a pickle member, a compression bomb) are refused in tests |\n| `UNX-SEC-18` | Consent for training on a person's voice or likeness: the voice-cloning consent step and the `sensitive:` tags extended to production jobs; revoking consent quarantines the outputs | P9 | `UNX-SEC-07`, `UNX-SEC-15` | A job on a voice or face dataset without a consent record is refused, and revoking consent quarantines its outputs, in tests |\n| `UNX-SEC-19` | Review of each production tool under `UNX-SEC-06`: licence (`unsloth_zoo` LGPL 3.0 or later, Unsloth Studio AGPL 3.0, OneTrainer and SimpleTuner AGPL 3.0, Piper GPL 3.0 or later, mergekit LGPL 3.0 only), advisories, pins with hashes, telemetry, installer; AutoAWQ and torchtune are not used | P9 | `UNX-SEC-06`, `UNX-D11` | One recorded review per tool before it is offered; LLaMA-Factory only at 0.9.4 or later and only after the status of GHSA-xj56-p8mm-qmxj is confirmed |\n| `UNX-SEC-20` | Producer metadata hygiene (`UNX-SR-25`): strip or hash fields that name folders, captions, prompts, people or machines before packing or export | P9 | `UNX-DET-17` | Corpus files with `ss_dataset_dirs`, `quantize.imatrix.file` and ComfyUI `prompt` keys are packed and exported with no local detail left |\n| `UNX-SEC-21` | Modification record on export of a produced model: what changed, from which base, with which data, and the Commission's indicative one-third compute criterion shown beside it (page 08, section 8); a legal read added to `UNX-SEC-15` | P9 | `UNX-SEC-15`, `UNX-CMP-12` | The record is generated for each produced model and makes no compliance claim |",
+    "why": "Security tasks for datasets, consent, tool review, metadata hygiene and export records."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-QA-09` | A test or study for every A and M cell of the mechanism matrix (page 05, section 11), and a QA task for the P6 gate | P2, P6 | | Every A and M cell links a test or a study result |",
+    "text": "\n| `UNX-QA-10` | Evaluation gate for produced models: the same suite run on the base and on the output per modality (held-out loss and task suites for text, a fixed prompt set with reference outputs for image and video, error rate and a listening check for speech), with results in the production record | P9 | `UNX-RSH-01`, `UNX-QA-03` | No produced model reaches `available` without a report; each report states what was not measured |\n| `UNX-QA-11` | Reproducibility of recipes | P9 | `UNX-CON-17`, `UNX-RUN-27` | A merge and a quantisation re-run to the same digest; a training run re-runs within a stated tolerance, or the cause of the difference is recorded |\n| `UNX-QA-12` | A fidelity threshold for conversions (`UNX-GAP-20`): a conversion below the stated threshold is not committed unless the user accepts it, and the acceptance is recorded | P2 | `UNX-CMP-11` | Tests show a low-fidelity conversion is held and the acceptance logged; the page states the basis of the threshold |",
+    "why": "Evaluation, reproducibility and a fidelity gate, none of which exists today."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-RSH-08` | Owner answer on whether producing models (training, fine-tuning, merging, quantising) is in scope. **Answered by the owner on 2026-11-24: in scope.** The tasks, requirements and rules it needs are added from that date | P0 | | Done: the answer is recorded on pages 01, 06 and 09 |",
+    "text": "\n| `UNX-RSH-09` | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model | P7 | `UNX-RSH-01` | Report with a verdict, measured with a task-level evaluation and not with weight cosine alone |",
+    "why": "Training-aware ternary is the route the page 05 R cells point to."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-D10` | Default content rules for generated media, and which are locked? | Owner's choice, informed by law | Safe defaults on; consent for voice cloning; the locked set decided before P4 | `UNX-SEC-07` |",
+    "text": "\n| `UNX-D11` | How are models produced? | Wrap existing tools as isolated production backends; write a NEXUS trainer; both | Wrap existing tools as user-installed connections, as `UNX-D6` recommends for Python stacks, with TRL and PEFT as the reference and one pinned llama.cpp step for conversion; no NEXUS trainer before `UNX-RSH-09` reports | `UNX-RUN-27`, `UNX-SEC-19`, P9 |",
+    "why": "Decision needed before production backends are built."
+   },
+   {
+    "page": "09-roadmap-goals-and-tasks.md",
+    "action": "insert_after",
+    "anchor": "| Isolation differs per operating system | Weaker containment on some platforms | A profile per platform, tested on each; a backend is not offered where it cannot be isolated. |",
+    "text": "\n| Produced models carry poisoned data, memorised personal data or a licence they should not | Harm to users and to people in the data; licence breaches | Dataset digests and licences in every production record, consent for voices and faces, evaluation against the base, private training artefacts, inherited licence flags (`UNX-SR-20` to `UNX-SR-25`). A backdoor that a fixed evaluation does not reveal remains possible **[K]**. |\n| Production tools are large Python stacks, some copyleft, some with advisories or no longer maintained | Attack surface, licence obligations, abandoned dependencies | Isolation, user-installed connections only, one review per tool (`UNX-SEC-19`), pins with hashes. |",
+    "why": "Risks of model production."
+   },
+   {
+    "page": "07-nexus-parity-map.md",
+    "action": "insert_after",
+    "anchor": "| K. Operations and trust | Safeguards registry, loopback defaults, hardening log; no signing, no multi-user | Medium |",
+    "text": "\n| L. Model production | Conversion and round-to-nearest quantisation into `.nexus` v1; no training, fine-tuning, adapters or merging of real models (page 01, section 1.6) | Large. The reference trainers are Python stacks; the plan wraps them (page 09, `UNX-P9`). |",
+    "why": "Area summary for the new parity section."
+   },
+   {
+    "page": "07-nexus-parity-map.md",
+    "action": "insert_after",
+    "anchor": "| `PAR-K7` | Signed installers and signed models | Not stated by most | Planned (roadmap N6, next priorities) | Signature verification for `.nxm` | Signer shown; warnings for unsigned | `UNX-P2`, `UNX-P8` | P1 |",
+    "text": "\n\n### L. Model production\n\nAdded on 2026-11-24 after the owner put producing models in scope (`UNX-RSH-08`). Tools are those of page 06, sections 2.8, 6.3 and 6.4.\n\n| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |\n|---|---|---|---|---|---|---|---|\n| `PAR-L1` | Fine-tune language models: LoRA, QLoRA and full fine-tuning | Unsloth, Axolotl, LLaMA-Factory, TRL with PEFT, MLX LM, TextGen | **[R]** None. The only gradient-based loop is a toy router on synthetic data (`research/shard-routing/toy_learned_router.py`) | Production job interface and an isolated text production backend | A fine-tune wizard with base, dataset, method, preset and an estimate | `UNX-P9` | P1 |\n| `PAR-L2` | Preference tuning and reinforcement learning (DPO, KTO, ORPO, GRPO) | TRL, Axolotl, LLaMA-Factory, Unsloth | **[R]** The `.nxdataset` ledger holds DPO-style positive and negative rows with licence and lineage; nothing trains on it | Preference-data import, ledger rows usable as a dataset with consent | Dataset view shows chosen and rejected pairs and which runs used them | `UNX-P9` | P2 |\n| `PAR-L3` | Image and video adapters and fine-tunes (LoRA, LoHa, LoKr, OFT, DreamBooth, textual inversion) | kohya sd-scripts, Kohya's GUI, OneTrainer, SimpleTuner, musubi-tuner, AI Toolkit, Diffusers examples | None | Image and video production backend; `.safetensors` output only; captions from sidecar files | Training-set builder with captions; sample previews during a run | `UNX-P9` | P1 |\n| `PAR-L4` | Train or fine-tune a voice | Piper (speech synthesis), Applio and RVC WebUI (voice conversion) | None | Speech production backend; consent record before any job on a person's voice | Consent step and a recording-quality check | `UNX-P9` | P2 |\n| `PAR-L5` | Merge models | mergekit, ComfyUI merge nodes, kohya sd-scripts LoRA merging, Applio model blender | **[R]** `fisher_merge_cells` exists as a standalone helper exercised only by unit tests | Merges from a recipe, with every parent in the lineage | Merge editor with parents, method and weights | `UNX-P9` | P2 |\n| `PAR-L6` | Quantise and convert with calibration data | llama.cpp (`llama-imatrix`, `llama-quantize`), llm-compressor, GPTQModel, MLX LM, ExLlamaV3 | **[R]** `nexus-ollama compile` to `.nexus` v1 with five policies; ternary by round-to-nearest without calibration; a per-tensor fidelity report with no threshold | Calibrated quantisation, one pinned llama.cpp step, a fidelity threshold | \"Calibrate on my data\" beside the size choice, with the report | `UNX-P9`; threshold in `UNX-P2` | P1 |\n| `PAR-L7` | Training datasets | LLaMA-Factory, Axolotl, TRL, MLX LM, SimpleTuner, kohya sd-scripts (dataset formats) | **[R]** The `.nxdataset` ledger only | Canonical dataset format, importers, licence and consent per dataset | Dataset library with licence, size and consent state | `UNX-P9` | P1 |\n| `PAR-L8` | A record of how a model was produced, and its evaluation | mergekit (card and `mergekit_config.yml`), llm-compressor (`recipe.yaml`), llama.cpp (`quantize.imatrix.*` keys), kohya sd-scripts (`ss_*` keys) | **[R]** A fidelity report for conversions; `spdx_license` and a lineage hash on cells and dataset rows | Production record in the container; evaluation against the base; outputs as new, unverified components | Production record and a comparison with the base on every produced model | `UNX-P9` | P0 |\n| `PAR-L9` | Control of long production jobs | Not stated as a feature by the tools reviewed | Job record planned (`UNX-RUN-20`) | Limits on disk, memory, GPU, time and temperature; cancel; resume from own checkpoints | Progress, resource use and stop in the activity view | `UNX-P9` | P1 |",
+    "why": "Required parity section L with rows in the 8-column format."
+   },
+   {
+    "page": "07-nexus-parity-map.md",
+    "action": "insert_after",
+    "anchor": "| `BR-44` | Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite that holds both models | G8 | `UNX-P5` | `UNX-CMP-10` |",
+    "text": "\n| `BR-45` | A production job interface: train, fine-tune, merge, quantise and convert jobs run by isolated production backends on the shared job record, with cancel and resume from this install's own checkpoints | L1, L3, L4, L9 | `UNX-P9` | `UNX-RUN-27`, `UNX-API-16` |\n| `BR-46` | Text production backend with TRL and PEFT as the reference and optional user-installed tools, including preference tuning; a hardware row per tool | L1, L2 | `UNX-P9` | `UNX-RUN-28`, `UNX-SEC-19` |\n| `BR-47` | Image and video production backend with `.safetensors` output only | L3 | `UNX-P9` | `UNX-RUN-29`, `UNX-SEC-19` |\n| `BR-48` | Speech production backend with a consent check before any job on a person's voice | L4 | `UNX-P9` | `UNX-RUN-30`, `UNX-SEC-18` |\n| `BR-49` | Merges from a recipe, and adapter merge and unmerge in a composite | L5 | `UNX-P9` | `UNX-RUN-31`, `UNX-CMP-13` |\n| `BR-50` | Calibrated quantisation and conversion through one pinned llama.cpp step and the native compiler, with a fidelity threshold | L6 | `UNX-P2` for the threshold, `UNX-P9` | `UNX-QA-12`, `UNX-RUN-32` |\n| `BR-51` | Canonical dataset format, importers and intake rules | L2, L7 | `UNX-P9` | `UNX-FMT-17`, `UNX-SEC-17` |\n| `BR-52` | Production record in the container; outputs as new components with inherited licence flags; recognition of production artefacts and lineage read from producer metadata; metadata hygiene; a modification record on export | L8 | `UNX-P0` to `UNX-P9` | `UNX-CON-17`, `UNX-CMP-12`, `UNX-FMT-18`, `UNX-TAX-12`, `UNX-DET-17`, `UNX-SEC-20`, `UNX-SEC-21` |\n| `BR-53` | Evaluation of every produced model against its base, and reproducibility of recipes | L8 | `UNX-P9` | `UNX-QA-10`, `UNX-QA-11` |\n| `BR-54` | Resource limits for production jobs | L9 | `UNX-P9` | `UNX-RUN-33` |",
+    "why": "Backend requirements for section L, each naming its tasks."
+   },
+   {
+    "page": "07-nexus-parity-map.md",
+    "action": "replace",
+    "anchor": "Tasks `UNX-DSK-01` to `UNX-DSK-07` on page 09 hand these over.",
+    "text": "Tasks `UNX-DSK-01` to `UNX-DSK-07` and `UNX-DSK-09` on page 09 hand these over.",
+    "why": "DSK-09 hands over DR-41 to DR-47."
+   },
+   {
+    "page": "07-nexus-parity-map.md",
+    "action": "insert_after",
+    "anchor": "| `DR-40` | Workflow import dialog with a compatibility report that names every step that cannot be mapped | Workflows | I3 | `UNX-P8` |",
+    "text": "\n| `DR-41` | A fine-tune wizard: choose the base model, the dataset, the method (adapter or full) and a preset; see a time, memory and disk estimate and the tool that will run it before starting | Models; New: Produce | L1, L3 | `UNX-P9` |\n| `DR-42` | A dataset library: licence, size, row count, consent state and the production runs that used each dataset; preference data shown as chosen and rejected pairs | Memory; New: Produce | L2, L7 | `UNX-P9` |\n| `DR-43` | A consent step before any job that trains on a person's voice or face, and a quality check of the recordings; revoking consent shows which outputs are quarantined | New: Produce; Settings | L4 | `UNX-P9` |\n| `DR-44` | A merge editor: parents, method, weights and base, with the licence result shown before the merge runs | New: Produce | L5 | `UNX-P9` |\n| `DR-45` | The size choice of `DR-32` extended with \"calibrate on my data\", showing the calibration set and the fidelity report | Models | L6 | `UNX-P9` |\n| `DR-46` | Each produced model shows its production record (base, data, recipe, tool, consent) and a comparison with its base from the evaluation report, and is marked \"produced here, not verified\" until a conformance run | Models | L8 | `UNX-P9` |\n| `DR-47` | Production jobs in the activity view with progress, resource use (disk, memory, GPU, temperature), sample previews where the tool provides them, and stop and resume | Activity | L9 | `UNX-P9` |",
+    "why": "Desktop requirements for section L."
+   },
+   {
+    "page": "07-nexus-parity-map.md",
+    "action": "insert_after",
+    "anchor": "| Image-UI dialects | AUTOMATIC1111-style, ComfyUI-style | Reuse of existing front ends, as KoboldCpp does **[L]** | optional, `UNX-P8` |",
+    "text": "\n| Production jobs and datasets | native | Submit a fine-tune, merge, quantise or convert job from a recipe; list datasets and production records; cancel | `UNX-P9` |",
+    "why": "API table entry for UNX-API-16."
+   },
+   {
+    "page": "08-security-and-supply-chain.md",
+    "action": "insert_after",
+    "anchor": "| Elevation of privilege | Code execution through unpickling, templates, custom operators, extensions or a parser overflow; a web page driving the local API through the user's browser; model-card text read as instructions by an agent | `UNX-SR-01`, `UNX-SR-05`, `UNX-SR-07`, `UNX-SR-08`, `UNX-SR-11` |",
+    "text": "\n| Poisoning and leakage through production | A poisoned dataset, adapter or merge ingredient plants a trigger that a fixed evaluation does not reveal, and a merge carries it into the result **[K]**; a model fine-tuned on a small private set reproduces personal data from it **[K]**; a trainer checkpoint carries pickle **[L]**; a training web UI is reachable from the network | `UNX-SR-20` to `UNX-SR-25` |",
+    "why": "Threat category introduced by model production."
+   },
+   {
+    "page": "08-security-and-supply-chain.md",
+    "action": "insert_after",
+    "anchor": "A file-overwrite flaw in an onnx model-download helper is CVE-2024-5187 (`CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`, EPSS 0.012, 68th percentile).",
+    "text": "\n\n### 4.5 Model production tools\n\nOSV queries by PyPI package name, 2026-11-24 **[L]**. EPSS and the known-exploited catalogue were not queried for these ids.\n\n| Id | Product | What went wrong | Severity vector | EPSS | Rule |\n|---|---|---|---|---|---|\n| GHSA-527m-2xhr-j27g, PYSEC-2026-1573 (CVE-2025-61784) | LLaMA-Factory before 0.9.4 | Server-side request forgery and local file inclusion in the Chat API | `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:L` | not queried | `UNX-SR-08`, `UNX-SR-24` |\n| GHSA-f2f7-gj54-6vpv, PYSEC-2026-1574 (CVE-2025-46567) | LLaMA-Factory before 0.9.3 | Code execution through unsafe deserialisation in a conversion script | `CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:L/A:L` | not queried | `UNX-SR-20` |\n| GHSA-hj3w-wrh4-44vp, PYSEC-2026-1575 (CVE-2024-52803) | LLaMA-Factory before 0.9.1 | Remote operating-system command injection | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` | not queried | `UNX-SR-24` |\n| GHSA-xj56-p8mm-qmxj, PYSEC-2026-1576 (CVE-2025-53002) | LLaMA-Factory; the record gives last affected 0.9.3 and no fixed version | Code injection through improper `vhead_file` safeguards | `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:H` | not queried | `UNX-SR-20` |\n| GHSA-379c-qx7v-6h59, PYSEC-2026-3716 (CVE-2026-66007) | Hugging Face Datasets up to 5.0.0, fixed in 5.0.1 | Path traversal through `file_name` metadata in folder-based builders | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N` | not queried | `UNX-SR-21` |\n\nThe newest PyPI releases that day were LLaMA-Factory 0.9.5 and Datasets 5.2.0 **[L]**. Whether 0.9.5 fixes GHSA-xj56-p8mm-qmxj is not confirmed by the record. OSV returned no advisory for the names unsloth, axolotl, trl, peft, torchtune, mlx-lm, mergekit, llmcompressor, gptqmodel, autoawq, optimum, olive-ai, coremltools, exllamav3, gguf, diffusers, simpletuner, piper-tts and musubi-tuner **[L]**. Transitive dependencies (PyTorch, Transformers, Gradio and others) were not queried here, and no record is not evidence of safety. The current Datasets code refuses dataset loading scripts and `trust_remote_code` **[L]** (`load.py`, 2026-11-24); the release in which that started was not confirmed.",
+    "why": "Advisories the security research returned from OSV for production tools; ids only as returned."
+   },
+   {
+    "page": "08-security-and-supply-chain.md",
+    "action": "insert_after",
+    "anchor": "A fault on a truncated mapping ends a helper backend, not the runtime. | CWE-367, CWE-362 |",
+    "text": "\n| `UNX-SR-20` | **Production inputs follow the same classes.** Base models, adapters, merge ingredients and calibration sets enter a production job only as S0 data; S2 input is first converted in the sandbox of section 6. Trainer checkpoints (optimizer, scheduler and RNG state written by `torch.save`, legacy `adapter_model.bin`, Lightning `.ckpt`, RVC `.pth`) are pickle **[L]** and are accepted only from a job this install ran, identified by digest; a foreign checkpoint is refused or converted. `trust_remote_code` is always off, and no tool option that runs code from a model or dataset repository is enabled. **[P]** | CWE-502, CWE-94, CWE-829 |\n| `UNX-SR-21` | **Datasets are data.** Only data formats enter a job: JSONL, CSV, Parquet, Arrow, plain text, and images, audio and video through the bounded decoders of `UNX-SR-13`. Dataset loading scripts are never run. Every path named inside a dataset (media columns, `file_name`, caption sidecars) is checked under `UNX-SR-04`, and the Datasets library is used at 5.0.1 or later because of GHSA-379c-qx7v-6h59 **[L]**. Decompression and tokenisation are bounded. **[P]** | CWE-22, CWE-502, CWE-409, CWE-20 |\n| `UNX-SR-22` | **Licence and consent travel with the output.** Every input's licence is recorded; the output's licence flags are at least as strict as the strictest input; an unknown licence blocks export until the user records one. A job that trains on a person's voice or face starts only with the consent record of section 8. **[P]** | CWE-359 for personal data in training sets; licence inheritance is a governance rule with no CWE |\n| `UNX-SR-23` | **Produced models are new and unverified.** An output gets its own digest, provenance `local-production`, trust no higher than `declared` until a conformance run, no inherited signature, and a production record (recipe, tool and version, base and dataset digests, licences, consent ids, evaluation report). Partial outputs never enter the store (`UNX-SR-14`). Third-party adapters are untrusted components even in safetensors. **[P]** | CWE-345, CWE-1357 |\n| `UNX-SR-24` | **Production jobs are isolated and bounded.** Every production tool runs as a production backend under `UNX-SR-07`: no network during the job (models and datasets are fetched beforehand on request under `UNX-SR-12`), read-only inputs, writes only to its job folder, caps on disk, memory, GPU memory, wall time and device temperature. Telemetry is switched off (for example `AXOLOTL_DO_NOT_TRACK=1` and `DO_NOT_TRACK=1` **[L]**). A tool's own web UI or API server is not started, or binds to loopback with a token (`UNX-SR-08`). Installers that pipe a remote script into a shell are never used; tools are installed at pinned versions with hashes (`UNX-SR-15`). **[P]** | CWE-250, CWE-400, CWE-770, CWE-494, CWE-668 |\n| `UNX-SR-25` | **Training data and producer metadata stay private.** Datasets, checkpoints, sample generations and training logs stay local and outside exports. Producer metadata that names folders, captions, prompts, people or machines (`ss_dataset_dirs`, `ss_datasets`, `ss_tag_frequency`, `ss_training_comment`, `quantize.imatrix.file`, the ComfyUI `prompt` and workflow keys, the RVC `author` field) **[L]** is stripped or hashed before packing or export. The card of a produced model says that it may reproduce training data. **[P]** | CWE-200, CWE-532, CWE-359 |",
+    "why": "New production rules UNX-SR-20 to UNX-SR-25 in the rules-table format."
+   },
+   {
+    "page": "08-security-and-supply-chain.md",
+    "action": "replace",
+    "anchor": "The CWE numbers in this table were checked against the names in CWE version 5.0 **[L]** (cwe.mitre.org, 2026-11-24).",
+    "text": "The CWE numbers in rows `UNX-SR-01` to `UNX-SR-19` were checked against the names in CWE version 5.0 **[L]** (cwe.mitre.org, 2026-11-24). The numbers in rows `UNX-SR-20` to `UNX-SR-25` are **[K]** and were not re-checked against the list.",
+    "why": "Keep the evidence label honest for the new CWE ids."
+   },
+   {
+    "page": "08-security-and-supply-chain.md",
+    "action": "insert_after",
+    "anchor": "| Telemetry | None by default. |",
+    "text": "\n| Training on a person's voice or likeness | The voice-cloning consent step applies before any job that trains or fine-tunes on a person's voice (speech synthesis, voice conversion) or face (image and video adapters). The record names the person, the purpose and the date. Outputs are tagged `sensitive:voice-cloning` or `sensitive:face-identity` and carry the provenance mark. Revoking consent quarantines the outputs (`UNX-SEC-18`). |\n| Licences of produced models | Inherited and never relaxed (`UNX-SR-22`): an adapter trained on a non-commercial base stays non-commercial, and a dataset licence counts like a model licence. |\n| Modification records | The European Commission's question-and-answer page on general-purpose models says that someone who fine-tunes or modifies such a model may become the provider of a new model, with duties limited to the modification, and gives as an indicative criterion modification compute greater than one third of the original model's training compute **[L]** (digital-strategy.ec.europa.eu, read 2026-11-24). On export NEXUS generates a record of what was modified and shows that criterion; it does not decide who is a provider and gives no legal advice (`UNX-SEC-21`). |",
+    "why": "Consent, licence inheritance and EU modification record for production."
+   },
+   {
+    "page": "08-security-and-supply-chain.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-P4` to `UNX-P6` | Hostile media inputs for every decoder; resource-limit tests for jobs; safeguard and consent tests |",
+    "text": "\n| `UNX-P9` | Hostile datasets (path traversal, loading scripts, pickle members, compression bombs); a foreign checkpoint refused; isolation and no-network tests per production tool; resource-limit and cancel tests; consent and licence-inheritance tests; metadata-hygiene tests on export |",
+    "why": "Required tests before P9 closes."
+   },
+   {
+    "page": "05-composite-nxm-container.md",
+    "action": "insert_after",
+    "anchor": "  LG[Growth ledger] --> TR",
+    "text": "\n  PR[Production record] --> LG",
+    "why": "Show the production record in the model diagram."
+   },
+   {
+    "page": "05-composite-nxm-container.md",
+    "action": "insert_after",
+    "anchor": "| **Growth ledger** | The append-only history of changes, one generation per change | A table |",
+    "text": "\n| **Production record** **[P]** | How a produced component was made: job kind, recipe, tool and version, base and dataset digests with licences, calibration data, consent ids, evaluation report | A row in the `productions` section, linked to the ledger entry that added the output (section 6.1) |",
+    "why": "Production provenance as a first-class concept of the composite."
+   },
+   {
+    "page": "05-composite-nxm-container.md",
+    "action": "replace",
+    "anchor": "| Training. Not something conversion or packing can produce. The container can carry such a model as ordinary components. |",
+    "text": "| Training. Not something conversion or packing can produce. The container can carry such a model as ordinary components. **[P]** Since 2026-11-24 the plan produces the second kind locally (trained adapters that join existing components, phase `UNX-P9`); joint pre-training from scratch stays a non-goal (page 09). |",
+    "why": "C4 is now partly reachable through production."
+   },
+   {
+    "page": "05-composite-nxm-container.md",
+    "action": "insert_after",
+    "anchor": "| `licenses` | Licence ids and texts or references |",
+    "text": "\n| `productions` **[P]** | One record per produced component: job kind (train, fine-tune, merge, quantise, convert), tool name and version, the recipe as a blob by digest with the tool's own file kept verbatim (`mergekit_config.yml`, `recipe.yaml`, `quantize_config.json`, a training configuration), parent component digests with their relations (page 03, section 7), each dataset and calibration set by digest with its licence, consent record ids where a person's voice or likeness was used, the evaluation report by digest, and the ledger generation that added the output. Producer metadata that names folders, people or machines is removed first (`UNX-SR-25`). A produced component never inherits a parent's signature or trust (`UNX-SR-23`). |",
+    "why": "Where production provenance lives in the directory."
+   },
+   {
+    "page": "05-composite-nxm-container.md",
+    "action": "insert_after",
+    "anchor": "5. An **A** means the mechanism can apply to such components in principle; the label in the first column says what exists today. In the language-model column it means the mechanism is defined for such models in this repository. How far each one has been proven on real models is a separate matter, set out on page 01, section 2.",
+    "text": "\n6. **With production in scope [P].** The **R** cells for ternary encoding are the ones a training-aware route could change: quantisation-aware training or distillation into the ternary layout is study `UNX-RSH-09` in `UNX-P7`. The mitosis cells stay **R**: mitosis creates a child with zero output scale that no code trains **[R]** (`crates/nexus-ollama/src/safetensors_nx.rs`). Adapters produced in `UNX-P9` are passthrough components; they do not change the copy-on-write adapter ring row, which is an opaque byte slot today **[R]**.",
+    "why": "Revisit the mechanism matrix now that producing adapters and ternary training are possible."
+   },
+   {
+    "page": "05-composite-nxm-container.md",
+    "action": "insert_after",
+    "anchor": "11. A per-component segment table, so that a later profile can hold more than one native component (see section 6.2).",
+    "text": "\n12. **Production records [P].** The limits for the `productions` section; whether a large training configuration or evaluation report is always a blob; and how a record refers to a dataset that stays outside the file (by digest and licence only, never by path) (`UNX-CON-17`).",
+    "why": "Open question for the specification task."
+   },
+   {
+    "page": "03-capability-and-tag-taxonomy.md",
+    "action": "insert_after",
+    "anchor": "| Glue | `router`, `checkpoint-bundle` (a file that contains several roles), `adapter` (any low-rank or prefix adapter not covered above) |",
+    "text": "\n| Production inputs **[P]** | `training-set`, `calibration-set`, `importance-matrix` (a GGUF file with `general.type` = `imatrix` **[L]**, page 02), `production-recipe`, `optimizer-state`. They are never bound into a run pipeline; they are inputs of a production job and appear in its record (page 05). `optimizer-state` is pickle in the common trainers and is safety class S2 (page 08, `UNX-SR-20`). |",
+    "why": "Roles for production inputs, including the imatrix auxiliary."
+   },
+   {
+    "page": "03-capability-and-tag-taxonomy.md",
+    "action": "insert_before",
+    "anchor": "- `param-count`, `layer-count`, `width`: plain numbers from headers.",
+    "text": "- **[P] Added for model production (2026-11-24).** The relation `extracted`: a low-rank adapter computed from the difference between a fine-tune and its base, as `mergekit-extract-lora` does **[L]**; on export it becomes `adapter`. `calibrated-on:<dataset digest>` names the calibration data of a quantisation; llama.cpp records it in-file as `quantize.imatrix.dataset` **[L]**. A `derived-from` or `trained-on:` entry written by a local production job has trust level `derived`, with the production record as evidence. `adapter-kind:<kind>` takes `lora`, `loha`, `lokr`, `oft`, `boft`, `dora` or `full`, and `adapter-layout:` takes `kohya` (`lora_down`, `lora_up` and `alpha`), `peft` (`lora_A`, `lora_B`) or `comfy` (`diffusion_model.` prefix) **[L]** (OneTrainer and SimpleTuner sources, page 06, section 6.4).\n",
+    "why": "Relations and tags for produced models."
+   },
+   {
+    "page": "03-capability-and-tag-taxonomy.md",
+    "action": "replace",
+    "anchor": "| `provenance:<state>` | `local-conversion`, `hub-download`, `imported`, `unknown` | Recorded at import |",
+    "text": "| `provenance:<state>` | `local-conversion`, `local-production`, `hub-download`, `imported`, `unknown` | Recorded at import, or by the production job that wrote the file (`UNX-SR-23`) |",
+    "why": "Provenance value for locally produced models."
+   },
+   {
+    "page": "02-model-format-landscape.md",
+    "action": "insert_after",
+    "anchor": "| NEXUS `.nxt` | The Electron model registry maps `.nxt` to `nexus-ternary`, the same kind as `.nexus` **[R]** (`desktop/electron/src/lib/model-registry.js`) | As `.nexus` | As `.nexus` | No writer of `.nxt` was found in the repository **[R]**; the detector treats it by its bytes (section 1.2, rule 4). |",
+    "text": "\n| Training datasets | JSONL with `messages` (role and content), prompt and completion, or prompt, chosen and rejected rows (TRL, LLaMA-Factory, Axolotl, MLX LM) **[L]**; Alpaca and ShareGPT JSON (LLaMA-Factory) **[L]**; Parquet, CSV and Arrow; image or video files with a same-stem `.txt` caption (kohya sd-scripts, musubi-tuner, AI Toolkit, SimpleTuner) **[L]**; Diffusers `metadata.jsonl` **[L]**; Piper `metadata.csv` with `\\|` separators and a folder of WAV files **[L]** | Data; S2 when it carries a loading script or pickle, `.pt` or `.npy` members **[K]** | T3; input to production jobs (`UNX-FMT-17`) | Not a model. Every path named inside it is checked under `UNX-SR-04`. Captions and recordings can be personal data. |\n| Training and production configurations | kohya and musubi-tuner TOML dataset configurations, AI Toolkit, Axolotl and LLaMA-Factory YAML, SimpleTuner JSON backends, `mergekit_config.yml`, llm-compressor `recipe.yaml`, GPTQModel `quantize_config.json` with its `meta` field **[L]** | Text | T3 | Kept verbatim in a production record (page 05). YAML is read with a safe loader only. They name local folders, so they stay private (`UNX-SR-25`). |\n| Trainer checkpoints | Transformers Trainer folders with `optimizer.pt`, `scheduler.pt` and RNG state written by `torch.save` **[L]**; PyTorch Lightning `.ckpt` (Piper) **[L]**; RVC `.pth` written by `torch.save` **[L]**; legacy PEFT `adapter_model.bin` **[L]** | S2 | T4 | Resumed only from a job this install ran (`UNX-SR-20`); never opened in a trusted process. |\n| Production outputs | A PEFT adapter folder (`adapter_config.json` plus `adapter_model.safetensors`) **[L]**; merged safetensors; GGUF from `convert_hf_to_gguf.py` and `llama-quantize`, with separate `--mmproj` files for multimodal encoders **[L]**; compressed-tensors checkpoints from llm-compressor **[L]**; Piper `<voice>.onnx` plus `.onnx.json` **[L]**; RVC `.pth` plus `.index` **[L]** | As their format | As their format | Tagged like any other file, with provenance `local-production` and a production record. NEXUS forces `.safetensors` output where a tool would otherwise write pickle: kohya sd-scripts falls back to `torch.save` for any other extension **[L]**. |",
+    "why": "Dataset and config kinds, checkpoints and production outputs as recognised kinds."
+   },
+   {
+    "page": "06-ecosystem-software-catalog.md",
+    "action": "replace",
+    "anchor": "The `ss_*` keys in LoRA safetensors headers **[K]** that page 04 reads; the GUI's TOML configuration names model folders.",
+    "text": "The `ss_*` keys in LoRA safetensors headers that page 04 reads, now read from `train_network.py` **[L]** (2026-11-24): every value is a string, several hold JSON (`ss_datasets`, `ss_tag_frequency`, `ss_dataset_dirs`, `ss_reg_dataset_dirs`, `ss_bucket_info`, `ss_network_args`), and `ss_sd_scripts_commit_hash`, `ss_new_sd_model_hash` and `ss_training_comment` are among them. `networks/lora.py` adds `sshs_model_hash` and `sshs_legacy_hash`, and `library/sai_model_spec.py` writes ModelSpec 1.0.1 `modelspec.*` keys including `merged_from`. `--no_metadata` keeps six `ss_*` keys plus `modelspec.*`. A file name other than `.safetensors` is saved with `torch.save`, which is pickle. README changelog: 0.13.1 (2026-11-23). The GUI's TOML configuration names model folders.",
+    "why": "Upgrade the kohya claim from [K] to [L] with the media researcher's source read."
+   },
+   {
+    "page": "06-ecosystem-software-catalog.md",
+    "action": "insert_after",
+    "anchor": "| mergekit | A toolkit for merging pre-trained language models out of core, driven by a YAML merge configuration; it writes a `README.md` for the merged model | LGPL 3.0 only; 0.1.5 (2026-10-20) | The merge recipe and card, the evidence for the `merge` relation on page 03. |",
+    "text": "\n\n**mergekit, further facts [L]** (README, `docs/merge_methods.md`, `mergekit/card.py`, 2026-11-24): methods include linear, slerp, nuslerp, task_arithmetic, ties, dare_ties, della, breadcrumbs, model_stock, arcee_fusion and passthrough; `base_model` is required for the task-vector methods. A merge writes `mergekit_config.yml` and a card whose front matter lists every referenced model under `base_model`. `mergekit-extract-lora` produces a PEFT-compatible adapter from a fine-tune and its base without calibration data. While writing the card it calls the Hub's `repo_exists()` for paths that look like repository ids, so an offline merge must use absolute local paths.\n\n### 6.4 Model production tools, read 2026-11-24\n\nAdded for phase `UNX-P9` on page 09. Sources: each project's README, licence file and the named source files on its default branch, and its PyPI release record, all read on 2026-11-24. Versions are the newest PyPI release that day unless another source is named. Advisories are on page 08, section 4.5.\n\n| Tool | What it does **[L]** | Licence and version **[L]** | Worth noting for NEXUS |\n|---|---|---|---|\n| Hugging Face TRL | Trainers for supervised fine-tuning, GRPO (also asynchronous with a vLLM server), DPO and reward models; LoRA and QLoRA through PEFT; `trl sft` and `trl dpo` commands with flags or YAML; datasets in \"standard\" or \"conversational\" (`messages`) form | Apache 2.0; 1.18.2 (2026-11-19), classed \"Pre-Alpha\" despite the 1.x version | The reference library for text production (`UNX-RUN-28`). The pre-alpha class is one more reason to pin exactly. |\n| Hugging Face PEFT | An adapter library (LoRA and many other kinds), not a trainer; an adapter is `adapter_config.json` plus `adapter_model.safetensors`; `merge_and_unload()` folds an adapter into its base | Apache; 0.22.0 (2026-11-19) | The legacy `adapter_model.bin` is pickle; PEFT loads it with `weights_only=True` (`save_and_load.py`), which page 08 does not treat as safe. |\n| Axolotl | Full fine-tuning, LoRA, QLoRA, quantisation-aware training, preference tuning (DPO, IPO, KTO, ORPO, SimPO) and GRPO from one YAML file; `merge-lora`, and a GGUF `export` that calls an external llama.cpp checkout | Apache 2.0 per the README (the PyPI licence field is empty); 0.21.1 (2026-10-27) | Telemetry is on by default (PostHog) and is switched off with `AXOLOTL_DO_NOT_TRACK=1` or `DO_NOT_TRACK=1`; the install documentation pipes a script into a shell. |\n| LLaMA-Factory | Continued pre-training, supervised and multimodal fine-tuning, reward modelling, PPO, DPO, KTO, ORPO and SimPO; full, freeze, LoRA, OFT and 2- to 8-bit QLoRA; YAML through `llamafactory-cli train`, a Gradio web UI and an OpenAI-style API server; Alpaca and ShareGPT datasets with `images`, `videos` and `audios` columns | Apache 2.0; 0.9.5 (2026-05-30) | Four advisories, one through its Chat API: never expose its web UI or API beyond loopback. |\n| torchtune | YAML recipes for full, LoRA and QLoRA fine-tuning, distillation, DPO, PPO, GRPO and QAT | BSD 3-Clause; 0.6.1 (2025-04-07) | \"No longer actively maintained\" per its README: not used for new work. |\n| Unsloth (addition to section 2.8) | LoRA, QLoRA, full fine-tuning, pre-training, RL, GRPO, DPO and FP8 for language, vision, diffusion, embedding and audio models | Core Apache 2.0; the companion `unsloth_zoo` is LGPL 3.0 or later (2026.11.10); the Studio web UI has its own AGPL 3.0 licence file | Studio can bind all interfaces and open a public link; only loopback with a password fits `UNX-SR-24`. winget is offered beside the piped installers. |\n| MLX LM (addition to section 2.8) | `mlx_lm.lora` trains LoRA, or QLoRA on a quantised model, from `train.jsonl` and `valid.jsonl` in `chat`, `tools`, `completions` or `text` form; `mlx_lm.fuse` merges and exports GGUF for some architectures in fp16; `mlx_lm.convert` quantises | MIT; 0.32.2 | `trust_remote_code` defaults to off in `lora.py`. The Apple-silicon production path. |\n| llama.cpp tools | `convert_hf_to_gguf.py` (output types f32, f16, bf16, q8_0, tq1_0, tq2_0, auto; `--mmproj` for multimodal encoders); `llama-imatrix` builds an importance matrix from a calibration text; `llama-quantize` writes more than thirty types and records `quantize.imatrix.*` keys; `llama-finetune` (examples/training) trains all parameters from a raw text file into a full GGUF | MIT; Python `gguf` 0.19.0 | The one pinned conversion step of `UNX-RUN-32`. Its README calls fine-tuning \"very much WIP\", for FP32 models. `quantize.imatrix.file` can hold a local path. |\n| OneTrainer | Fine-tuning, LoRA, embeddings and autoencoder fine-tuning for many image models and Hunyuan Video; LoRA, LoHa, OFT 2 and LoKr; captioning and masking tools; outputs in Diffusers, single-file, Kohya, PEFT and Comfy layouts | AGPL 3.0; no version read | Copyleft: a separate process only. |\n| SimpleTuner | One pipeline for image, video and audio generative models (Flux, Wan, LTX Video, Hunyuan Video, ACE-Step and others); LoRA, LyCORIS and full training; JSON dataloader with text-file captions | AGPL 3.0 or later; 4.12.1 (2026-11-17) | Covers the most modalities. Its web UI, single sign-on and S3 training are not used. |\n| musubi-tuner | LoRA training for video and image models (HunyuanVideo, Wan 2.1 and 2.2, FramePack, FLUX.2, Qwen-Image and others); TOML dataset configuration with caption sidecars | Apache 2.0 for most code per the README, Tencent licences for two folders, no licence file found; 0.3.6 (`pyproject.toml`) | Metadata keys not verified. |\n| Diffusers training examples | DreamBooth and LoRA scripts for SD, SDXL, SD3, Flux, Flux 2, Sana, HiDream, Qwen Image and others, text-to-image fine-tuning, textual inversion, CogVideoX LoRA; output `pytorch_lora_weights.safetensors` and a model card | Apache 2.0; diffusers 0.43.0 (2026-11-12) | Plain scripts with flags: the simplest reference for image production. |\n| Piper (`OHF-Voice/piper1-gpl`) | `python3 -m piper.train fit` (VITS through PyTorch Lightning), fine-tuning from an existing checkpoint, `export_onnx` to `<voice>.onnx` plus `.onnx.json`; dataset `metadata.csv` with `\\|` separators | GPL 3.0 or later; piper-tts 1.8.0 (2026-09-04) | Training checkpoints are Lightning `.ckpt`, which is pickle. Development moved from `rhasspy/piper`. |\n| Applio and RVC WebUI | Voice-conversion training: preprocess, pitch extraction, train, index; a blender for two `.pth` files; ONNX export | MIT; Applio 3.7.2 (its configuration template) | Output is a pickle `.pth`, and Applio's reader falls back to `weights_only=False`. Its `model_hash` hashes settings, not weights. |\n| ComfyUI merge nodes | Simple, block-wise, add and subtract merges of models and text encoders, and checkpoint save nodes | GPL 3.0 | A saved checkpoint embeds the whole workflow and prompt as metadata unless `--disable-metadata` is set. |\n| llm-compressor | Calibrated and simple post-training quantisation (GPTQ, AWQ, SmoothQuant, AutoRound, rotations) to the compressed-tensors format; writes the applied `recipe.yaml`, appending to an earlier one | Apache 2.0; 0.15.0 | The maintained successor to AutoAWQ. |\n| GPTQModel | GPTQ, AWQ, calibration-free RTN, QQQ, FP8 and others with a calibration configuration; writes `quantize_config.json` with a `meta` field naming the quantiser | Apache 2.0; 7.12.2 | |\n| AutoAWQ | AWQ quantisation | MIT; 0.2.9 | \"Officially deprecated\" per its README: not used. |\n| ExLlamaV3 | `convert.py` to EXL3 at a target bits per weight, with per-part bit settings, a recipe file and calibration data (a bundled mix by default) | MIT; 1.6.7 | Output metadata not verified. |\n| Optimum, Olive, coremltools | Export and optimisation to ONNX, OpenVINO and ExecuTorch (Optimum); fine-tuning, conversion and quantisation for CPUs, GPUs and NPUs (Olive, from its PyPI summary only); conversion to Core ML (coremltools) | Apache, 2.3.0; MIT, 0.13.0; BSD, 9.0 | Later conversion targets; the metadata they write was not read. |",
+    "why": "Page 06 gets the tools from the research not yet listed."
+   },
+   {
+    "page": "01-current-state-and-gaps.md",
+    "action": "insert_after",
+    "anchor": "- The catalog knows four sources (Ollama, Hugging Face, Mamba, ternary) and an allow-list of hosts.",
+    "text": "\n\n### 1.6 Model production today\n\nThe owner put producing models in scope on 2026-11-24 (`UNX-RSH-08`). All items **[R]**. This is what exists to build on.\n\n| Area | What exists | What is missing |\n|---|---|---|\n| Conversion | `nexus-ollama compile <source> --output <model.nexus> [--policy] [--group-size 128] [--verify-digest]` reads GGUF, safetensors or an Ollama store and writes `.nexus` v1 only (`crates/nexus-ollama/src/main.rs`, `compiler.rs`) | Any other output; `.nxm` output (`UNX-GAP-06`) |\n| Quantisation | Five policies: `ternary-hybrid` (default), `ternary-all`, `q8_0`, `q4_0`, `f16`. Ternary is round-to-nearest with an absmean scale per matrix or per group (`crates/nexus-ternary-kernels/src/lib.rs`, `grouped.rs`). Encoders exist for Q8_0 and Q4_0 only; 21 GGML block formats can be read (`quant.rs`) | Calibration data, activation statistics, quantisation-aware training, distillation |\n| Fidelity | Per-tensor cosine similarity and mean squared error in a `ConversionReport` inside the manifest (`compiler.rs`, `nexus_format.rs`) | A threshold: a poor conversion still writes a file. Weight cosine is not a task-quality measure |\n| \"SVD calibration\" | An analysis option of the research Python compiler that reports singular values and changes no weight (`research/weight-compiler/compile_weights.py`); a desktop graph field `calibration` and registry notes \"Absmean + SVD calibration\" and \"ternary distillation\" (`desktop/rust/src/graph.rs`, `desktop/electron/src/lib/model-registry.js`) | Any code that uses that field; the web Studio passes only policy and group size (`packages/nexus-desktop/src/server.ts`) |\n| Training | A toy linear router trained with hand-written gradient steps on synthetic data (`research/shard-routing/toy_learned_router.py`); standalone helpers for a Lion-style update, a Fisher-weighted merge of two vectors and others, exercised only by unit tests and not wired to a file or route (`crates/nexus-runtime/src/fourth_mode_domains.rs`) | Training, fine-tuning, adapters, preference tuning, merging or distillation of a real model |\n| Adapters | SEG7 `seg7_cow_episodic_adapter_ring` is an opaque byte slot (`crates/nexus-ollama/src/safetensors_nx.rs`) | A LoRA format, loader, apply, merge or unmerge |\n| Growth | Mitosis clones a cell with its output scale set to zero, so the child has no effect until it is trained; no code trains it (`safetensors_nx.rs`) | A trainer |\n| Training data | `NxDatasetLedger` keeps DPO-style rows with an SPDX licence, a lineage hash and an origin-trust value, accepted fail-closed with secrets scrubbed (`crates/nexus-runtime/src/fourth_mode.rs`). `/v1/nexus/growth/unlearn` removes ledger rows, not weights (`server.rs`) | Anything that trains on the ledger |\n| Routes | `/nexus/models/convert`, `/v1/nexus/datasets/append`, `/v1/nexus/datasets/ledger` and `/v1/nexus/growth/unlearn` are routed. The list `V1_NEXUS_API_ENDPOINTS` also names `/v1/nexus/assimilate/distill`, `/v1/nexus/assimilate/verify-fidelity`, `/v1/nexus/verify/calibration` and the `grow/*` routes, which the router does not register (`fourth_mode_domains.rs`, `server.rs`) | Those names are not capability, and this plan does not cite them as such |\n\nThe repository's own roadmap already says that turning a dense model into a mixture of experts or a state-space model needs training or distillation, and that ternary quality comes from models trained as ternary, not from casting a dense checkpoint (`docs/roadmap/NXLLM-ROADMAP.md`, `docs/ROADMAP_STATUS.md`) **[R]**. The governance for training already written in [`../../track2/nexus-brain-desktop-continuous-learning.md`](../../track2/nexus-brain-desktop-continuous-learning.md), section 3 (level L4: a separate candidate adapter or model, approved licensed data, gated by evaluation, rollback, revocation and quarantine) **[R]** is the policy basis for phase `UNX-P9`.",
+    "why": "Page 01 baseline for model production, as the RSH-08 row promises."
+   },
+   {
+    "page": "01-current-state-and-gaps.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-GAP-18` | A file's extension and its content can disagree: the web Studio can write `.nexus` v1 content under an `.nxm` name | **[R]** 1.3 | Pages 02, 04 |",
+    "text": "\n| `UNX-GAP-19` | No training, fine-tuning, adapter or merge path exists for a real model | **[R]** 1.6 | Page 09, phase `UNX-P9` |\n| `UNX-GAP-20` | Quantisation uses no calibration data, and a conversion has no fidelity threshold | **[R]** 1.6 | Page 09 (`UNX-QA-12`, `UNX-RUN-32`) |\n| `UNX-GAP-21` | Labels describe features that do not exist: the desktop `calibration` field is ignored, \"SVD calibration\" is analysis only, and \"distillation\" names in the registry and in `PROJECT.md` describe post-training quantisation | **[R]** 1.6 | Page 09 (`UNX-DOC-12`) |\n| `UNX-GAP-22` | The unlearn route removes dataset-ledger rows, not weights, although its name suggests more | **[R]** 1.6 | Pages 05, 09 |",
+    "why": "Gaps found by the repository research."
+   },
+   {
+    "page": "README.md",
+    "action": "insert_after",
+    "anchor": "**Scope of this folder:** goals, design proposals, a reference catalog and a task backlog. It is a planning record. It is not a specification that code must already follow, and it makes no performance or quality claim.",
+    "text": "\n\n**Scope extended on 2026-11-24:** the owner put producing models in scope (training, fine-tuning including adapters, merging, quantising and converting, for text, image, video and speech). Page 09 adds goal `UNX-G11`, phase `UNX-P9` and its tasks; pages 01, 02, 03, 05, 06, 07 and 08 carry the matching baseline, kinds, tags, records, tools, requirements and rules.",
+    "why": "Hub scope statement records the decision."
+   },
+   {
+    "page": "README.md",
+    "action": "replace",
+    "anchor": "| Research. A file format cannot create this by gluing files together. The format must be able to *carry* such a model and must not pretend to *make* one. |",
+    "text": "| Research. A file format cannot create this by gluing files together. The format must be able to *carry* such a model and must not pretend to *make* one. Pre-training one from scratch stays out of scope; fine-tuning and trained adapters that join existing components are in scope from 2026-11-24 (page 09, `UNX-P9`). |",
+    "why": "Align the scope table with the decision."
+   },
+   {
+    "page": "README.md",
+    "action": "replace",
+    "anchor": "5.1, 6.3); one-line rows",
+    "text": "5.1, 6.3); about twenty model-production tools read the same day (section 6.4); one-line rows",
+    "why": "Index line for page 06 section 6.4."
+   },
+   {
+    "page": "README.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-G10` | Quality and speed claims only with a reproducible report. |",
+    "text": "\n| `UNX-G11` | Models are produced (fine-tuned, adapted, merged, quantised, converted) through isolated tools, each output with a production record and an evaluation against its base. |",
+    "why": "Goals at a glance."
+   },
+   {
+    "page": "README.md",
+    "action": "insert_after",
+    "anchor": "| `UNX-D10` | Default content rules for generated media | Safe defaults on, user-adjustable through the existing safeguards presets | Voice cloning and image generation carry consent and misuse risks (page 08). |",
+    "text": "\n| `UNX-D11` | How models are produced | Wrap existing training, merging and quantising tools as isolated, user-installed production backends; no NEXUS trainer for now | They already cover text, image, video and speech **[L]** (page 06, section 6.4); a trainer of our own would add attack surface and upkeep before any measurement shows a gain. |",
+    "why": "Decisions table on the hub."
+   },
+   {
+    "page": "README.md",
+    "action": "insert_after",
+    "anchor": "- It does not claim that composing files produces a jointly trained multi-modal model. It produces a container and pipelines.",
+    "text": "\n- It does not claim that NEXUS can train or fine-tune any model today. The repository converts and quantises by rounding only **[R]** (page 01, section 1.6).",
+    "why": "Honest claim about current production capability."
+   }
+  ],
+  "new_ids": [
+   "UNX-G11",
+   "UNX-P9",
+   "UNX-D11",
+   "UNX-DOC-11",
+   "UNX-DOC-12",
+   "UNX-FMT-17",
+   "UNX-FMT-18",
+   "UNX-TAX-12",
+   "UNX-DET-17",
+   "UNX-CON-17",
+   "UNX-CMP-12",
+   "UNX-CMP-13",
+   "UNX-RUN-27",
+   "UNX-RUN-28",
+   "UNX-RUN-29",
+   "UNX-RUN-30",
+   "UNX-RUN-31",
+   "UNX-RUN-32",
+   "UNX-RUN-33",
+   "UNX-API-16",
+   "UNX-DSK-09",
+   "UNX-SEC-17",
+   "UNX-SEC-18",
+   "UNX-SEC-19",
+   "UNX-SEC-20",
+   "UNX-SEC-21",
+   "UNX-QA-10",
+   "UNX-QA-11",
+   "UNX-QA-12",
+   "UNX-RSH-09",
+   "PAR-L1",
+   "PAR-L2",
+   "PAR-L3",
+   "PAR-L4",
+   "PAR-L5",
+   "PAR-L6",
+   "PAR-L7",
+   "PAR-L8",
+   "PAR-L9",
+   "BR-45",
+   "BR-46",
+   "BR-47",
+   "BR-48",
+   "BR-49",
+   "BR-50",
+   "BR-51",
+   "BR-52",
+   "BR-53",
+   "BR-54",
+   "DR-41",
+   "DR-42",
+   "DR-43",
+   "DR-44",
+   "DR-45",
+   "DR-46",
+   "DR-47",
+   "UNX-SR-20",
+   "UNX-SR-21",
+   "UNX-SR-22",
+   "UNX-SR-23",
+   "UNX-SR-24",
+   "UNX-SR-25",
+   "UNX-GAP-19",
+   "UNX-GAP-20",
+   "UNX-GAP-21",
+   "UNX-GAP-22"
+  ],
+  "counts_changed": [
+   "tasks 162 -> 189 (DOC 10->12, FMT 16->18, TAX 11->12, DET 16->17, CON 16->17, CMP 11->13, RUN 26->33, API 15->16, DSK 8->9, SEC 16->21, QA 9->12, RSH 8->9)",
+   "goals 10 -> 11 (UNX-G11)",
+   "phases 9 (P0..P8) -> 10 (adds UNX-P9; P0..P8 not renumbered)",
+   "decisions 10 -> 11 (UNX-D11; UNX-DOC-01 now covers D1 to D11)",
+   "PAR rows: adds section L with 9 rows (PAR-L1..L9); parity sections A..K -> A..L",
+   "BR 44 -> 54",
+   "DR 40 -> 47",
+   "security rules UNX-SR 19 -> 25",
+   "threat categories on page 08 section 3: 6 -> 7",
+   "advisory tables on page 08 section 4: adds 4.5 with 5 distinct advisories (10 ids)",
+   "gaps UNX-GAP 18 -> 22",
+   "page 09 risks: +2 rows",
+   "page 06: adds section 6.4 with 20 tool rows",
+   "page 02 section 3.9: +4 kinds",
+   "page 03 roles: +1 group (5 production-input roles)",
+   "page 05 open questions 11 -> 12; section 11 reading notes 5 -> 6"
+  ],
+  "open_owner_questions": [
+   "UNX-D11: should production wrap existing tools as user-installed, isolated connections (recommended), or should NEXUS write its own trainer? Bundling any Python training stack would contradict UNX-D6.",
+   "Which modality comes first in UNX-P9 after text: speech (Piper, small and CPU-friendly but needs a consent policy) or image and video (more tools, larger GPUs)?",
+   "Copyleft tools: may OneTrainer, SimpleTuner and Unsloth Studio (AGPL), Piper (GPL) and unsloth_zoo or mergekit (LGPL) be offered even as separate user-installed processes, or should they be listed only?",
+   "Is voice-conversion training (RVC or Applio, which produce pickle .pth files) in scope at all, or only Piper text-to-speech fine-tuning?",
+   "What fidelity threshold should UNX-QA-12 set for conversions, and should the user be able to override it, given that weight cosine is not a task-quality measure?",
+   "Should NEXUS generate the EU modification record on every export (UNX-SEC-21), or only when the user marks a model for publication?",
+   "Should the .nxdataset ledger rows become a usable training source (PAR-L2), and under what consent and revocation rules beyond track2 level L4?"
+  ]
+ },
+ "verdicts": [
+  {
+   "lens": "facts",
+   "problems": [
+    {
+     "edit_index": 43,
+     "severity": "medium",
+     "problem": "The mergekit paragraph says the card front matter \"lists every referenced model under `base_model`\". The research source (mergekit/card.py) says the front matter lists only the Hugging Face ids of the referenced models and LoRAs. Local paths appear as plain text in the body, not under `base_model`.",
+     "fix": "Replace \"a card whose front matter lists every referenced model under `base_model`\" with \"a card whose front matter lists the Hugging Face ids of the referenced models and LoRAs under `base_model`; local paths appear only as plain text in the card body\"."
+    },
+    {
+     "edit_index": 44,
+     "severity": "medium",
+     "problem": "In the Routes row, \"the `grow/*` routes, which the router does not register\" is too broad. Per crates/nexus-runtime/src/server.rs:581-660 the router does register /v1/nexus/grow/determined-size, and it also registers /v1/nexus/distributed/grow. Only grow/{mitosis,unlearn,rollback,consolidate,canary-eval} are unrouted.",
+     "fix": "Replace \"and the `grow/*` routes, which the router does not register\" with \"and `/v1/nexus/grow/mitosis`, `/unlearn`, `/rollback`, `/consolidate` and `/canary-eval`, which the router does not register (`/v1/nexus/grow/determined-size` and `/v1/nexus/distributed/grow` are routed)\"."
+    },
+    {
+     "edit_index": 36,
+     "severity": "medium",
+     "problem": "\"The mitosis cells stay **R**\" misstates the page 05 matrix. At 05-composite-nxm-container.md:347 the mitosis/unlearning row is \"A for native cell-major models\", R for three columns and N for the rest. The [R] for the adapter-ring slot also has no path:line.",
+     "fix": "Replace \"The mitosis cells stay **R**: mitosis creates\" with \"The mitosis row is unchanged (A only for native cell-major models, R or N elsewhere, 05:347): mitosis creates\". Cite the slot as `crates/nexus-ollama/src/safetensors_nx.rs:893, 909` after \"an opaque byte slot today **[R]**\", and add the line range `:659-668` to the mitosis citation."
+    },
+    {
+     "edit_index": 39,
+     "severity": "medium",
+     "problem": "The adapter-kind values are labelled [L] and attributed to \"OneTrainer and SimpleTuner sources\", but they come from different places. BOFT and OFT v2 come from the kohya sd-scripts changelog. OneTrainer's PeftType is LORA, LOHA, OFT_2 and LOKR. Reading `lora_decompose` as DoRA was only [K]. No reviewed source confirmed DoRA: no `dora` was found in kohya networks/lora.py or in the diffusers flux script. The layout facts (kohya, PEFT, Comfy keys) come from OneTrainer ModelFormat.py, not from SimpleTuner.",
+     "fix": "Change the source note to: \"`lora`, `loha`, `lokr`, `oft` and `full` **[L]** (OneTrainer `PeftType` and `TrainingMethod`, kohya sd-scripts `networks/`), `boft` **[L]** (kohya sd-scripts changelog), `dora` **[K]** (OneTrainer `lora_decompose`, not confirmed); layouts **[L]** from OneTrainer `modules/util/enum/ModelFormat.py`, read 2026-11-24\"."
+    },
+    {
+     "edit_index": 27,
+     "severity": "low",
+     "problem": "The OSV statement covers PyPI names only and does not say that the non-PyPI projects were not queried: llama.cpp binaries, ComfyUI, kohya sd-scripts, OneTrainer, AI Toolkit, Applio and RVC WebUI. Readers could take section 4.5 as complete for every tool on page 06, section 6.4. All 10 advisory ids, aliases and fixed or last-affected ranges were re-confirmed live on api.osv.dev on 2026-11-24.",
+     "fix": "After \"...piper-tts and musubi-tuner **[L]**.\" add: \"Tools not published on PyPI (llama.cpp, ComfyUI, kohya sd-scripts, OneTrainer, AI Toolkit, Applio, RVC WebUI) were not queried.\""
+    },
+    {
+     "edit_index": 44,
+     "severity": "low",
+     "problem": "The plan's rule is that [R] needs path:line. Section 1.6 says \"All items **[R]**\" but cites files without line numbers, and the research facts have the lines.",
+     "fix": "Add the line numbers from the research facts. Examples: main.rs:6-9, 63-88; compiler.rs:40-56, 644-648, 680-745; lib.rs:147-200; grouped.rs:3-6; quant.rs:3-7; compile_weights.py:50-54, 211-256; graph.rs:157-160; model-registry.js:35-37; server.ts:111, 125, 1104-1148; toy_learned_router.py:59-72; fourth_mode_domains.rs:352-420, 1120; safetensors_nx.rs:659-668, 893; fourth_mode.rs:1194-1265; server.rs:581-660, 1974-1989; NXLLM-ROADMAP.md:17-18, 444-446; ROADMAP_STATUS.md:12; continuous-learning.md:82-116."
+    },
+    {
+     "edit_index": 0,
+     "severity": "low",
+     "problem": "The llama.cpp claim is labelled [L] but names only \"examples/training README\", with no URL. The [L] rule requires a URL. The source also says \"limited hardware setups\" and names the models Stories 260K and Llama 3.2 1B, so \"up to 1B parameters\" is a paraphrase.",
+     "fix": "Use \"(https://raw.githubusercontent.com/ggml-org/llama.cpp/master/examples/training/README.md, read 2026-11-24)\" and write \"shown on Stories 260K and Llama 3.2 1B with 24 GB\"."
+    },
+    {
+     "edit_index": 30,
+     "severity": "low",
+     "problem": "The EU Q&A citation gives only the domain. The [L] rule needs the URL. The page itself shows 'Last update 9 September 2025'.",
+     "fix": "Replace \"(digital-strategy.ec.europa.eu, read 2026-11-24)\" with \"(https://digital-strategy.ec.europa.eu/en/faqs/general-purpose-ai-models-ai-act-questions-answers, page last updated 9 September 2025, read 2026-11-24)\"."
+    },
+    {
+     "edit_index": 26,
+     "severity": "low",
+     "problem": "\"a trainer checkpoint carries pickle **[L]**\" has no source.",
+     "fix": "Add \"(Transformers `trainer.py`, https://raw.githubusercontent.com/huggingface/transformers/main/src/transformers/trainer.py, read 2026-11-24)\" after **[L]**."
+    },
+    {
+     "edit_index": 16,
+     "severity": "low",
+     "problem": "The SimpleTuner licence is AGPL-3.0-or-later (PyPI record), not plain \"AGPL 3.0\". OneTrainer's LICENSE.txt is AGPL-3.0.",
+     "fix": "Replace \"OneTrainer and SimpleTuner AGPL 3.0\" with \"OneTrainer AGPL 3.0, SimpleTuner AGPL 3.0 or later\"."
+    },
+    {
+     "edit_index": 42,
+     "severity": "low",
+     "problem": "\"`library/sai_model_spec.py` writes ModelSpec 1.0.1 `modelspec.*` keys including `merged_from`\" overstates the source. `merged_from` is an optional (CAN) key that the module defines, not one that is always written.",
+     "fix": "Replace with \"`library/sai_model_spec.py` defines ModelSpec 1.0.1 `modelspec.*` keys (architecture, implementation, title and resolution required; `merged_from` among the optional ones)\"."
+    }
+   ],
+   "summary": "I checked the [L] and [R] claims in all 52 edits against the research facts and the plan pages, and re-ran the key ones live. A batched OSV query on 2026-11-24 confirmed all 10 advisory ids (4 for llamafactory, 1 for datasets), their aliases and their fixed or last-affected ranges. The llama.cpp imatrix.cpp source confirmed general.type = imatrix (line 950). The plan pages confirmed page 02 section 3.9, page 06 sections 2.8 and 6.3, and the TextGen LoRA claim. No invented ids, versions or counts were found: every version and licence in page 06, section 6.4 matches the research, and \"more than thirty\" quantisation types is correct (36 are listed). The problems are: the mergekit card front-matter scope (edit 43), the router's grow/* routes being overbroad (edit 44), a misread of the page 05 mitosis row (edit 36), adapter-kind sources misattributed and DoRA shown as [L] (edit 39), the OSV scope not saying non-PyPI tools were unqueried (edit 27), and minor citation gaps: [R] without line numbers, [L] without URLs, and the SimpleTuner licence wording. The scratch OSV data is in <session scratch file>"
+  },
+  {
+   "lens": "consistency",
+   "summary": "I applied all 52 edits to a scratch copy at <session scratch file> Every anchor occurs exactly once. Each new row has the same number of cells as its table (tasks 5, PAR 8, BR and DR 5, SR 3, gaps 4, goals 3, phases 4, decisions 5, README goals 2 and decisions 4).\n\nI ran check_trace.py on the copy in a patched form (PAR id pattern [A-K] widened to [A-L], decision set extended to D1..D11). The original script would not see the PAR-L rows at all, and it would fail RUN-27 and SEC-19 with \"unknown UNX-D11\". The patched run returned OK:\n- PAR 75, BR 54, DR 47, tasks 189.\n- Each workstream's numbering runs on with no gap.\n- No task depends on a later phase.\n- Every PAR-L row is cited by a BR and a DR.\n- DR-41 to DR-47 are handed over once, by DSK-09.\n\nAll totals in counts_changed match what I counted (27 new tasks; 20 tool rows in 6.4; SR 19 to 25; GAP 18 to 22; threat rows 6 to 7; notes 5 to 6; open questions 11 to 12). No new id contains F-NN.\n\nThe problems are elsewhere:\n- Two places that count phases and decisions are not updated: README line 151 and page 09 line 359.\n- SR-23 contradicts the per-tag trust rule on page 03.\n- QA-10 depends on a P7 non-text research task, so text production cannot finish after P3 as stated.\n- \"Trained adapters that join existing components\" is claimed in scope, but no task covers it.\n- GAP-22 has no owner task.\n- The importance-matrix kind is cited to page 02 but not added there.\n- The P8 gate and the phase diagram are not reconciled with P9.",
+   "problems": [
+    {
+     "edit_index": 5,
+     "severity": "medium",
+     "problem": "Page 09 line 359 (start-here list) still says \"get the ten decisions answered\". No edit updates it, so it contradicts DOC-01 now covering D1 to D11.",
+     "fix": "Add a replace edit on 09-roadmap-goals-and-tasks.md, anchor \"1. `UNX-DOC-01`: get the ten decisions answered,\", text \"1. `UNX-DOC-01`: get the eleven decisions answered,\"."
+    },
+    {
+     "edit_index": 46,
+     "severity": "medium",
+     "problem": "README.md line 151 still says \"This plan adds phases `UNX-P0` to `UNX-P8` beside its N1 to N10 phases\". With P9 added this is wrong, and no edit touches it.",
+     "fix": "Add a replace edit on README.md, anchor \"This plan adds phases `UNX-P0` to `UNX-P8` beside\", text \"This plan adds phases `UNX-P0` to `UNX-P9` beside\"."
+    },
+    {
+     "edit_index": 28,
+     "severity": "medium",
+     "problem": "UNX-SR-23 says an output gets \"trust no higher than `declared` until a conformance run\", which is a per-file trust level. Page 03, section 3, rule 4 says \"Trust is per tag, not per file\". Edit 39 also makes lineage entries written by a production job `derived`. The rule contradicts both.",
+     "fix": "In the SR-23 text, replace \"trust no higher than `declared` until a conformance run\" with \"no task or capability tag above `derived` until a conformance run, and none `verified` before it; lineage entries written by the job are `derived` (page 03, section 7)\"."
+    },
+    {
+     "edit_index": 16,
+     "severity": "medium",
+     "problem": "UNX-QA-10 (P9) depends on UNX-RSH-01. RSH-01 is a P7 fidelity harness for non-text components. Text production is gated by QA-10 (through RUN-28's Done-when), so text production cannot close until P7. That contradicts edit 4 (\"Text production can start once P3 has met its gate\"), and text evaluation does not need a non-text harness.",
+     "fix": "Change the QA-10 dependencies cell from \"`UNX-RSH-01`, `UNX-QA-03`\" to \"`UNX-QA-03`\". Add to its task text: \"for image, video and speech the measures of `UNX-RSH-01` are reused once it exists\"."
+    },
+    {
+     "edit_index": 34,
+     "severity": "medium",
+     "problem": "Edits 34, 0 and 47 say trained adapters that join existing components (the C4 kind, such as a projector or connector between an encoder and a language model) are produced in UNX-P9. No PAR-L row, BR or task covers training such a connector: RUN-28 to RUN-30 only fine-tune or adapt single models. The scope claim has no task behind it.",
+     "fix": "Either add task `UNX-RUN-34` | Connector training: train a projector or adapter that joins an existing encoder to an existing language model, recorded as a new component bound to both by digest | P9 | `UNX-RUN-28`, `UNX-CMP-13` | One connector of public models is trained and passes `UNX-QA-10`, then add `UNX-RUN-34` to BR-45's task list and update counts (RUN 26->34, tasks 190). Or delete \"(trained adapters that join existing components, phase `UNX-P9`)\" from edit 34 and \"(including trained adapters that join existing components)\" from edit 0, and change edit 47 to \"fine-tuning and adapters of existing models are in scope\"."
+    },
+    {
+     "edit_index": 45,
+     "severity": "low",
+     "problem": "UNX-GAP-22 (the unlearn route removes ledger rows, not weights) points to \"Pages 05, 09\". No edit to page 05 or 09 mentions unlearn, so the gap has no owner task.",
+     "fix": "In DOC-12 (edit 6) append \"and the name and description of `/v1/nexus/growth/unlearn` (`UNX-GAP-22`)\" to the task text. Change GAP-22's last cell to \"Page 09 (`UNX-DOC-12`)\"."
+    },
+    {
+     "edit_index": 41,
+     "severity": "low",
+     "problem": "Edit 38 (page 03 roles) says `importance-matrix` is \"a GGUF file with `general.type` = `imatrix` **[L]**, page 02\", and FMT-18 lists \"importance-matrix files\" among the page 02 section 3.9 kinds. None of the four rows added to page 02 mentions importance matrices. The research facts also do not support `general.type` = `imatrix` as [L]: the imatrix README read live gives only the `imatrix.chunk_count`, `imatrix.chunk_size` and `imatrix.datasets` keys.",
+     "fix": "In edit 41's \"Production outputs\" row, after the GGUF item, add: \"importance-matrix GGUF files from `llama-imatrix` with `imatrix.chunk_count`, `imatrix.chunk_size` and `imatrix.datasets` keys **[L]**\". In edit 38 replace \"(a GGUF file with `general.type` = `imatrix` **[L]**, page 02)\" with \"(a GGUF file from `llama-imatrix` carrying `imatrix.*` keys **[L]**, page 02, section 3.9)\"."
+    },
+    {
+     "edit_index": 3,
+     "severity": "low",
+     "problem": "The new P9 gate says the section L rows are judged at P9, not at P8. The P8 exit gate itself still reads \"Every P0 and P1 row on page 07 is met or explicitly deferred\". PAR-L8 is P0, and L1, L3, L6, L7 and L9 are P1, so read alone the P8 row contradicts the P9 row.",
+     "fix": "Add a replace edit on the P8 row: change \"Every P0 and P1 row on page 07 is met or explicitly deferred with a reason.\" to \"Every P0 and P1 row on page 07 outside section L is met or explicitly deferred with a reason; section L is judged at the `UNX-P9` gate.\""
+    },
+    {
+     "edit_index": 2,
+     "severity": "low",
+     "problem": "The phase diagram shows only P3 --> P9. Edit 4 and the dependencies say image and video production wait for P5 and P6 (RUN-29 depends on RUN-09, P5), speech waits for P4 (RUN-30 depends on RUN-06), and RUN-33 depends on RUN-25 (P5). The diagram understates the ordering.",
+     "fix": "Text: \"\\n  P3 --> P9[UNX-P9 Model production]\\n  P4 -.-> P9\\n  P5 -.-> P9\\n  P6 -.-> P9\". In edit 4 add: \"Dotted edges mark the per-modality waits; the resource limits of `UNX-RUN-33` build on `UNX-RUN-25` (P5).\""
+    },
+    {
+     "edit_index": 39,
+     "severity": "low",
+     "problem": "The new relation `extracted` is added in a separate bullet. The existing `derived-from` bullet on page 03, section 7 still lists the closed relation set \"`finetune`, `adapter`, `quantized`, `merge`, `distilled`, `converted`\" without it, so the relation list contradicts itself.",
+     "fix": "Add a replace edit on page 03: change \"`merge`, `distilled`, `converted`.\" in the `derived-from` bullet to \"`merge`, `distilled`, `converted`, `extracted`.\". In edit 39 keep only the explanation of `extracted`."
+    },
+    {
+     "edit_index": 6,
+     "severity": "low",
+     "problem": "UNX-DOC-12 says desktop label fixes are \"handed over with `UNX-DSK-08`\". DSK-08's task text lists a closed set of requirements (approvals, storage view, link handler, hardware check), and label corrections are not among them.",
+     "fix": "Change DOC-12's Done-when to \"Each label matches what the code does or says \\\"planned\\\"; the desktop labels are listed as a note for the desktop redesign beside `UNX-DSK-08`\". Or add \", and corrected labels from `UNX-DOC-12`\" to the DSK-08 task text in a separate replace edit."
+    }
+   ]
+  },
+  {
+   "lens": "security",
+   "problems": [
+    {
+     "edit_index": 30,
+     "severity": "high",
+     "problem": "UNX-SR-20 lets the production backend unpickle the install's own trainer checkpoints (optimizer.pt, scheduler.pt, RNG state, .ckpt) when a job resumes. Page 08 section 5 [R] says a rule \"can only be relaxed by an explicit owner decision recorded in the security log\". Page 08 section 6 / UNX-D5 [R] says S2 is refused in any trusted process and only converted in the section 6 sandbox. Unpickling in a long-lived backend that has GPU and dataset access is therefore a new exception to the S2 rules, and the edit presents it as a plain rule. 'Identified by digest' also does not say where the digest is kept or when it is checked, so a checkpoint swapped on disk between write and resume (CWE-367) passes. In addition, tool configurations and recipes, including ones submitted through UNX-API-16, are not treated as untrusted input. Axolotl `plugins`, custom Jinja chat templates, DeepSpeed or config file paths and output directories can load code or escape the job folder, and the rule's 'no tool option that runs code from a model or dataset repository' does not cover options that come from the config itself.",
+     "fix": "Replace the checkpoint sentence with: \"Trainer checkpoints (optimizer, scheduler and RNG state written by `torch.save`, legacy `adapter_model.bin`, Lightning `.ckpt`, RVC `.pth`) are pickle **[L]** and stay S2. Resuming is the one place where S2 is opened outside the sandbox of section 6. It happens only inside the isolated production backend of `UNX-SR-24`, never in a trusted process, and only for a checkpoint that this install wrote into the job folder. Its SHA-256 is recorded in the job record at write time, and it is re-verified through the same open handle that loads it (`UNX-SR-19`). A foreign or mismatched checkpoint is refused. This exception is recorded as an accepted risk under owner decision `UNX-D11` in the security log.\" Then add: \"Recipes and tool configurations are untrusted input, whether imported or sent through `UNX-API-16`. NEXUS writes the tool's configuration itself from a schema with an allow-list of keys (`UNX-DOC-11`). Keys that load code or name paths outside the job folder are refused: plugins, custom modules or scripts, template files, DeepSpeed or other config paths, and any `trust_remote_code` or `allow_*_code` option. YAML is read with a safe loader.\" Add CWE-20 and CWE-367 to the weaknesses column."
+    },
+    {
+     "edit_index": 34,
+     "severity": "high",
+     "problem": "The `productions` section keeps \"the tool's own file kept verbatim (`mergekit_config.yml`, `recipe.yaml`, `quantize_config.json`, a training configuration)\" inside the container. Those files hold absolute local paths: UNX-RUN-31 even requires absolute paths for mergekit, the mergekit card lists local paths as plain text [L], and the training YAML and TOML files name dataset folders. A verbatim copy breaks UNX-SR-11 (no absolute paths in composites or exports) and conflicts with the same edit's 'removed first (UNX-SR-25)' and with the page 02 edit 41 'they stay private'. The UNX-SR-25 list (edit 30) also leaves out the mergekit card and config, and the training config paths.",
+     "fix": "Replace \"the recipe as a blob by digest with the tool's own file kept verbatim (...)\" with \"the recipe as a blob by digest, in which every local path is replaced by the digest of the component or dataset it names. The tool's verbatim file (`mergekit_config.yml` and card, `recipe.yaml`, `quantize_config.json`, a training configuration) is kept only in the local private store, never in a composite or an export (`UNX-SR-11`, `UNX-SR-25`)\". In edit 30, add to the UNX-SR-25 field list: \"the mergekit card and `mergekit_config.yml` model paths, dataset and output paths in training configurations, GGUF `general.source.*` values that are local paths\"."
+    },
+    {
+     "edit_index": 30,
+     "severity": "high",
+     "problem": "UNX-SR-24 allows \"A tool's own web UI or API server ... binds to loopback with a token (UNX-SR-08)\". This weakens UNX-SR-07 [R], which requires 'no listening port' for foreign engines. It also cites UNX-SR-08, which governs NEXUS's own API, so the Host and Origin allow-list checks against DNS rebinding are not actually applied to a third-party Gradio UI. Those checks matter for LLaMA-Factory's Chat API SSRF/LFI advisory and for Unsloth Studio's 0.0.0.0 and public-link options. The isolation list also leaves out Hub and tracker credentials (for example a stored Hub token) and experiment trackers (report_to/W&B), which can send training samples out.",
+     "fix": "Replace the web UI sentence with: \"A tool's own web UI, API server or public-link feature is never started; a tool that cannot run headless is not offered (`UNX-SR-07`: no listening port).\" Replace the telemetry sentence with: \"Telemetry and experiment trackers are switched off (for example `AXOLOTL_DO_NOT_TRACK=1`, `DO_NOT_TRACK=1` **[L]**, and `report_to` none), and the no-network rule enforces this whatever the tool does.\" Add: \"The backend gets no access to credential stores, Hub tokens or the user's home folder beyond its job folder and read-only inputs. A tool that the user installed is offered only after NEXUS has checked its version against the reviewed pin and the hashes in its lockfile (`UNX-SEC-19`); otherwise it is shown as unreviewed and not run.\""
+    },
+    {
+     "edit_index": 30,
+     "severity": "medium",
+     "problem": "Unattended long runs: UNX-SR-24 bounds resources but does not say who may start a job or what happens when nobody is watching. The repository's own policy (track2 nexus-native-model-research.md N10 [R]: the model must not self-authorise training; continuous-learning s3 [R]: off/idle-only controls) is not carried over, so an agent, a tool call or a model output holding the management token could start training. Caps on GPU memory and device temperature also cannot be enforced as hard limits on every platform [K], and the rule says 'caps' as if they could.",
+     "fix": "Append to UNX-SR-24: \"A production job starts only from an explicit user action in the desktop, or from a management-token call that the user confirms. No model output, agent, workflow step or schedule can start, resume or extend one (track2 N10). Where the platform cannot enforce a cap on GPU memory or temperature, the supervisor samples the value and stops the job when it is crossed. Every stop is logged with its cause (`UNX-SR-17`).\" In edit 15, add to the UNX-RUN-27 measure: \"a job submitted without user confirmation is refused in tests\"."
+    },
+    {
+     "edit_index": 30,
+     "severity": "medium",
+     "problem": "UNX-SR-21 says 'Decompression ... bounded' for datasets but is silent on archives. Datasets often ship as zip or tar (WebDataset shards). UNX-SR-04 [R] says 'Archives are never extracted' and page 02 [R] says archives are 'never unpacked automatically'. As written, a dataset importer could unpack archives and quietly weaken UNX-SR-04. Separately, UNX-SR-22 says 'at least as strict as the strictest input', but licences are not totally ordered (copyleft versus non-commercial versus a custom licence), so 'strictest' is undefined and lets incompatible licence combinations through.",
+     "fix": "In UNX-SR-21, after \"Decompression and tokenisation are bounded\", add: \"Dataset archives (zip, tar, WebDataset shards) are not extracted in any trusted process. If they are supported, they are read member by member in the production backend with every member name checked under `UNX-SR-04`, links refused, and limits on member count, total size and expansion ratio (`UNX-SR-03`).\" In UNX-SR-22, replace \"the output's licence flags are at least as strict as the strictest input\" with \"the output carries the union of every input's restriction flags; inputs whose licences conflict, or a licence NEXUS cannot classify, are shown as a conflict and block export until the user records a decision\"."
+    },
+    {
+     "edit_index": 30,
+     "severity": "medium",
+     "problem": "Two gaps around consent and memorisation. (1) Consent is triggered by 'a job that trains on a person's voice or face', but nothing says how a job is known to involve a person; a face or voice detector is not reliable. (2) The consent record names a person, which is personal data, and nothing keeps it out of exports. (3) Memorisation is handled only by a sentence on the model card. There is no intake warning and no export gate for models trained on private data, and revocation cannot reach copies already exported.",
+     "fix": "In UNX-SR-22, replace the consent sentence with: \"Every speech-synthesis and voice-conversion job requires a consent record, or a recorded statement that the data is a licensed public set with its licence named. Image and video jobs ask the user whether identifiable people are in the data and require consent if yes. Consent records stay local; only their ids enter a production record or an export.\" In UNX-SR-25, add: \"Dataset intake warns when personal data is likely (names, e-mail, faces, voices) **[P]**. A model trained on data marked private is tagged `sensitive:trained-on-private-data`, and exporting it needs an explicit confirmation that is logged. Revoking consent quarantines local outputs; copies already exported cannot be recalled, and the consent step says so.\""
+    },
+    {
+     "edit_index": 30,
+     "severity": "medium",
+     "problem": "UNX-SR-23 caps produced-model trust at 'declared' but does not tie it to the inputs. A merge with an untrusted third-party ingredient, which can carry a backdoor that the merge spreads [K], comes out at the same trust as a fine-tune of a signed base. Edit 1 (UNX-G11) also says nothing produced 'is shown as verified', which contradicts 'until a conformance run' here.",
+     "fix": "In UNX-SR-23, replace \"trust no higher than `declared` until a conformance run\" with \"trust no higher than the lowest trust of any input (base, adapter, merge ingredient, dataset) and never above `declared` before a conformance run; any input from an unknown or untrusted source is named on the component\". In edit 1, change \"nothing produced is shown as `verified` or inherits a signature\" to \"nothing produced is shown as `verified` before a conformance run, and nothing inherits a signature\"."
+    },
+    {
+     "edit_index": 37,
+     "severity": "medium",
+     "problem": "The page 03 edit gives lineage written by a local production job trust level `derived`. Page 03:50 [R] defines `derived` as 'the structure of the bytes proves it'; a production record is a claim, not structural proof. This also conflicts with UNX-SR-23 (edit 30), which caps produced-model claims at `declared`, and with UNX-DET-17 (edit 14), which uses `declared`. Raising self-reported lineage above `declared` weakens UNX-SR-09 ('Structure outranks claims').",
+     "fix": "Replace \"A `derived-from` or `trained-on:` entry written by a local production job has trust level `derived`, with the production record as evidence.\" with \"A `derived-from` or `trained-on:` entry written by a local production job has trust level `declared`, with the production record digest as evidence; it is never raised above `declared` without a conformance run (`UNX-SR-09`, `UNX-SR-23`).\""
+    },
+    {
+     "edit_index": 41,
+     "severity": "medium",
+     "problem": "The training-datasets row says S2 applies when a dataset carries '.pt or .npy members'. Page 02:59 and 89 [R] make `.npy` S0 unless its dtype contains objects, so the row contradicts the existing S-class rule. Its safety-class column also says 'Data' and 'Text', which are not S0/S1/S2 classes. In the Production outputs row, 'As their format' leaves the RVC `.pth` output (pickle, S2) and the faiss `.index` file, whose loader is not reviewed, without an explicit rule for entering the store.",
+     "fix": "Training datasets class cell: \"S0 for JSONL, CSV, Parquet, Arrow, plain text and allow-listed media; S2 when it carries a loading script, a pickle, `.pt`/`.pth`/`.bin`/`.ckpt` members or `.npy` with an object dtype\". Configurations class cell: \"S0 (text; YAML with a safe loader only)\". Production outputs note: add \"An RVC `.pth` output is S2 and enters the store only after sandbox conversion to safetensors (page 08, section 6); its `.index` (faiss) is treated as S2 until its parser is reviewed under `UNX-SR-03`.\""
+    },
+    {
+     "edit_index": 3,
+     "severity": "low",
+     "problem": "The P9 gate says 'No pickle is opened outside the sandbox', but UNX-SR-20 resumes own checkpoints in the production backend, which is not the section 6 sandbox. The gate cannot be met as written, or it will be read loosely. The gate also has no explicit no-network test.",
+     "fix": "Replace \"No pickle is opened outside the sandbox.\" with \"No pickle is opened in a trusted process; pickle is opened only in the section 6 sandbox or, for this install's own checkpoints, in the isolated production backend (`UNX-SR-20`). Each production tool passes a no-network test.\""
+    },
+    {
+     "edit_index": 15,
+     "severity": "low",
+     "problem": "UNX-RUN-31 relies on absolute local paths to stop mergekit's Hub call. That makes a tool quirk the control instead of the no-network rule, and it puts absolute paths into the card and config (see the edit 34 finding).",
+     "fix": "Replace \"given absolute local paths so that its card step makes no Hub call\" with \"run with the network blocked (`UNX-SR-24`) and absolute local paths so that its card step does not fail on a Hub lookup; paths are replaced by digests before the recipe enters a production record\"."
+    },
+    {
+     "edit_index": 18,
+     "severity": "low",
+     "problem": "UNX-SEC-21 says the one-third compute criterion is 'shown beside' the record. NEXUS cannot know the original model's training compute, so any computed comparison would imply a provider determination that page 08 says NEXUS does not make.",
+     "fix": "Append to UNX-SEC-21's measure: \"The criterion is shown as quoted text with its source and date; NEXUS computes no ratio and shows no pass or fail.\""
+    }
+   ],
+   "summary": "Read-only security and safety review of the 50 proposed edits, checked against page 08 rules UNX-SR-01..19 [R] (08-security-and-supply-chain.md:162-180), the S0/S1/S2 rules (02-model-format-landscape.md:19-38, 89-90) and page 03 trust levels (03-capability-and-tag-taxonomy.md:45-57). I found 12 problems: 3 high, 6 medium, 3 low. The high ones: (1) resuming from this install's own pickle checkpoints is a new exception to the S2 / UNX-D5 rules and needs an owner decision recorded in the security log plus a digest re-check on the same handle (CWE-367); also, recipes and configs can load code and need a key allow-list. (2) Verbatim recipes in the container would leak absolute paths, breaking UNX-SR-11 and UNX-SR-25. (3) Letting a tool's web UI bind to loopback weakens UNX-SR-07 'no listening port', and UNX-SR-08's DNS-rebinding checks do not apply to a third-party server. The medium ones: no rule on who may start an unattended job (track2 N10), dataset archives versus UNX-SR-04, licence 'strictest' is undefined, consent triggering and keeping consent records local, memorisation controls, produced-model trust not tied to the lowest input, lineage labelled `derived` against the page 03 definition, and a wrong S2 statement for `.npy`. CWE ids in UNX-SR-20..25 fit their meanings (CWE-409, 1357, 359, 494, 668 match), and edit 31 honestly labels them [K]. Advisory ids, vectors and 'EPSS not queried' match the research facts. No edit claims compliance. The EU record avoids one, with one small wording fix. No files were edited and no live lookups were made in this review."
+  }
+ ]
+}

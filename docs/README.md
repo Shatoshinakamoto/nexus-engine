@@ -65,8 +65,10 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/roadmap/universal-nxm/07-nexus-parity-map.md`](./roadmap/universal-nxm/07-nexus-parity-map.md) | Feature-by-feature map (`PAR-A1`–`PAR-K7`) of what those tools do, what NEXUS has today, and what the backend (`BR-01`–`BR-44`) and the desktop app (`DR-01`–`DR-40`) need. |
 | [`docs/roadmap/universal-nxm/08-security-and-supply-chain.md`](./roadmap/universal-nxm/08-security-and-supply-chain.md) | Threat model, the published advisories that shaped the design (checked live on 2026-11-23) and security rules `UNX-SR-01`–`UNX-SR-19`. |
 | [`docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](./roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) | Goals with measures, non-goals, phases `UNX-P0`–`UNX-P9` with exit gates (P9 is model production, in scope since 2026-11-24), a backlog of 191 tasks, risks and the owner decisions in detail. |
+| [`docs/roadmap/universal-nxm/10-handoff-and-next-steps.md`](./roadmap/universal-nxm/10-handoff-and-next-steps.md) | Handoff for whoever continues the plan: state on 2026-11-24 (all eighteen decisions answered), where every page and record is, the rules for changing the plan, the checks to run, the ordered to-do from `UNX-P0` on, and how to get work merged. |
 | [`docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md`](./roadmap/universal-nxm/review/2026-11-24-independent-review.md) | Independent review of the plan on 2026-11-24: every reviewer finding with evidence and proposed text, the skeptic verdicts, and the critic's list of missing software, formats and gaps. The work list for the follow-up corrections. |
 | [`docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md`](./roadmap/universal-nxm/review/2026-11-24-doc08-sources.md) | The URLs read on 2026-11-24 for the 106 tools of the second software pass on page 06 (task `UNX-DOC-08`), with the fields a second reader corrected. |
+| [`docs/roadmap/universal-nxm/review/data/README.md`](./roadmap/universal-nxm/review/data/README.md) | The raw research records of the 2026-11-24 review thread (model production; the second software pass), with how to read them. |
 
 ---
 
@@ -127,6 +129,8 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
+| [`docs/commands/unx-plan-check.md`](./commands/unx-plan-check.md) | `scripts/unx-plan-check.py`: consistency check for the unified `.nxm` plan (traceability, table shape, hidden characters). |
+| [`docs/commands/docs-tests.md`](./commands/docs-tests.md) | `scripts/docs-tests.py`: run the five documentation tests directly after a docs-only change. |
 | [`docs/commands/claude-rust.md`](./commands/claude-rust.md) | Cargo commands of the Tauri variant (build, test, lint, start), its options and environment variables, the icon and parity-fixture checks, and the end-to-end test of the real window. |
 | [`docs/commands/desktop-scripts.md`](./commands/desktop-scripts.md) | The root desktop commands: `npm run desktop:test`, `npm run desktop:deprecated:test`, `make desktop`, `make desktop-test` and `make desktop-deprecated-test`. |
 | [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |

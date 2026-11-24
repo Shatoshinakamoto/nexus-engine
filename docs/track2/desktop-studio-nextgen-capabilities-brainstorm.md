@@ -1,6 +1,6 @@
 # NexusEngineLLM Desktop Application: Next-Gen Display Capabilities, Built-In Dual-Mode Wiki, Tutorials & Embedded Developer API Studio
 
-**Scope**: Expanding [`packages/nexus-desktop`](../../packages/nexus-desktop/src/server.ts) (Studio Web-UI & Tauri v2 scaffold), [`desktop/electron`](../../desktop/electron/src/renderer/index.html) (`F-29`/`F-30`/`F-31`), and [`desktop/rust`](../../desktop/rust/src/main.rs) to reflect the complete NEXUS Engine scope: Track 1 Middleware (`F-03`–`F-15`), Track 2 Native Compiler & Runtime (`F-21`–`F-23`), Fourth Model Mode (`SafeTensors-NX` & `.nxm` v2), Self-Growing Trillion-Scale Models, Progressive Dataset/Weight Cycling, Network-Wide Distributed Slice Swarms, Built-In Dual-Mode Wiki (`Simplified` + `In-Depth`), Interactive Tutorials, and Embedded Developer API Reference & Playground.
+**Scope**: Expanding [`packages/nexus-desktop`](../../deprecated/nexus-desktop/src/server.ts) (Studio Web-UI & Tauri v2 scaffold), [`desktop/electron`](../../deprecated/desktop-electron/src/renderer/index.html) (`F-29`/`F-30`/`F-31`), and [`desktop/rust`](../../deprecated/desktop-rust/src/main.rs) to reflect the complete NEXUS Engine scope: Track 1 Middleware (`F-03`–`F-15`), Track 2 Native Compiler & Runtime (`F-21`–`F-23`), Fourth Model Mode (`SafeTensors-NX` & `.nxm` v2), Self-Growing Trillion-Scale Models, Progressive Dataset/Weight Cycling, Network-Wide Distributed Slice Swarms, Built-In Dual-Mode Wiki (`Simplified` + `In-Depth`), Interactive Tutorials, and Embedded Developer API Reference & Playground.
 
 ---
 
