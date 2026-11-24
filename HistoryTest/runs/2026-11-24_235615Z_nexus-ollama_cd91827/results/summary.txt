@@ -1,0 +1,11 @@
+id: 2026-11-24_235615Z_nexus-ollama_cd91827
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 267
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 21.7
+commit: cd91827c88cc50b2c40eb67dcfacb78c1c4498a4
+machine: cloud

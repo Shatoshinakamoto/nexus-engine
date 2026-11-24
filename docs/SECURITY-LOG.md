@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-24 — Unified `.nexus` / `.nxm` loader refuses unknown magic and mislabelled containers (`UNX-FMT-02`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (interpretation conflict), CWE-20, CWE-400, CWE-367 and CWE-59.
+- **Severity:** not scored; no known vulnerability was fixed. KEV listed: not applicable.
+- **Affected:** `crates/nexus-ollama/src/container.rs` (new), `crates/nexus-ollama/src/main.rs` (`inspect`), `crates/nexus-runtime/src/server.rs` (inspect, verify, listing and generation routes).
+- **What changed:** container kind now comes from the magic bytes, not the file name. Unknown magic and unknown versions are refused. A `.nexus` or `.nxm` name that disagrees with the content is refused (HTTP 400 `security_error`). `.nxm` reads are capped at 64 MiB on the open handle and limited during the read. Only regular files are opened.
+- **Why it is secure now:** one parser decision per file, made from its content and checked against its name, fails closed (`UNX-SR-02`, NIST SP 800-53 SI-10). Memory use for `.nxm` stays bounded (SC-5).
+- **Verification:** `cargo test --workspace` 267 passed, 0 failed (`HistoryTest/runs/2026-11-24_235615Z_nexus-ollama_cd91827/`), including `crates/nexus-runtime/tests/unified_loader.rs` and the loader's unit tests.
+
 ## 2026-11-24 — `UNX-P0` specification threat-model reviews (`UNX-SEC-01`) and Linux `seccomp-bpf` isolation spike (`UNX-RUN-21`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Mitigates CWE-502 (Deserialisation of Untrusted Data), CWE-436 (Interpretation Conflict / ZIP-HDF5 polyglots), CWE-345 / CWE-347 (Signature & Identity Root Verification), CWE-367 (TOCTOU File Access), CWE-250 (Execution with Unnecessary Privileges), and CWE-200 / CWE-359 (Local Path & Private Training Data Exposure).

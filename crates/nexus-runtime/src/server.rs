@@ -41,7 +41,8 @@ use nexus_ollama::{
     build_synthetic_transformer_gguf, compile_auto, compile_ffn_to_cell_major,
     compute_cells_merkle_root, compute_neural_raid_xor_parity, is_safetensors_nx_page_aligned,
     recover_corrupted_cell_from_raid_parity, write_safetensors_nx_page_aligned, CompileOptions,
-    NexusFile, NxmV2Container, QuantPolicy, SafetensorsNxEntry,
+    open_container, sniff_container_file, ContainerKind, NexusFile, NxmV2Container,
+    OpenedContainer, QuantPolicy, SafetensorsNxEntry,
 };
 use nexus_ternary_kernels::active_simd_name;
 use serde::{Deserialize, Serialize};
@@ -310,11 +311,9 @@ impl RuntimeAppState {
         }
 
         let path = resolve_model_path(&self.models_dir, model_name)?;
-        if path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map_or(false, |ext| ext.eq_ignore_ascii_case("nxm"))
-        {
+        // SECURITY: the kind comes from the file's magic, not its name, and a name that
+        // disagrees with the content is refused (`UNX-FMT-02`, CWE-436).
+        if container_kind(&path)? == ContainerKind::NxmV2 {
             return Err(RuntimeError::InvalidInput(format!(
                 "Model '{clean}' uses .nxm v2 Micro-Cell container format; text generation executes .nexus v1 containers (inspect via /nexus/models/inspect or Fourth Mode APIs)"
             )));
@@ -1137,10 +1136,8 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
     let mut models = Vec::new();
     for (name, path) in state.discover_models() {
         let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        let is_nxm = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+        // Listing label from the magic (`UNX-FMT-02`); opening below still fails closed.
+        let is_nxm = listing_kind(&path) == ContainerKind::NxmV2;
         let (fmt, family, policy, digest, display_name) = if is_nxm {
             match read_bounded_nxm_container(&path) {
                 Ok((_, c)) => {
@@ -1427,24 +1424,53 @@ struct NexusModelSummary {
 }
 
 fn read_bounded_nxm_container(path: &Path) -> Result<(u64, NxmV2Container)> {
-    let meta = fs::metadata(path)?;
-    if meta.len() > MAX_NXM_INSPECT_BYTES {
-        return Err(RuntimeError::Security(format!(
-            ".nxm file exceeds maximum {MAX_NXM_INSPECT_BYTES}-byte metadata inspect cap"
-        )));
+    match open_model_container(path)? {
+        OpenedContainer::NxmV2 { file_size, container } => Ok((file_size, container)),
+        OpenedContainer::NexusV1(_) => Err(RuntimeError::Format(
+            "expected a `.nxm` v2 container, found `.nexus` v1".into(),
+        )),
     }
-    let bytes = fs::read(path)?;
-    let container = NxmV2Container::from_page_aligned_bytes(&bytes)?;
-    Ok((meta.len(), container))
+}
+
+/// Maps the unified loader's refusals onto the runtime's error kinds, so a size cap or
+/// an extension mismatch stays a `Security` error for callers and HTTP status mapping.
+fn map_container_error(e: nexus_ollama::Error) -> RuntimeError {
+    match e {
+        nexus_ollama::Error::Security(m) => RuntimeError::Security(m),
+        other => RuntimeError::from(other),
+    }
+}
+
+/// Opens a resolved model file through the unified `.nexus` / `.nxm` loader
+/// (`UNX-FMT-02`).
+///
+/// # Security
+/// `path` must already be resolved inside `models_dir` (`resolve_model_path`, CWE-22).
+/// The loader refuses unknown magic and name/content mismatches (CWE-20, CWE-436) and
+/// caps `.nxm` reads at [`MAX_NXM_INSPECT_BYTES`] (CWE-400).
+fn open_model_container(path: &Path) -> Result<OpenedContainer> {
+    open_container(path, MAX_NXM_INSPECT_BYTES).map_err(map_container_error)
+}
+
+/// The container kind of a resolved model file, read from its magic (`UNX-FMT-02`).
+fn container_kind(path: &Path) -> Result<ContainerKind> {
+    sniff_container_file(path).map_err(map_container_error)
+}
+
+/// Kind used only to label a file in a listing: its magic when readable, else what its
+/// extension claims. Opening the file still goes through [`open_model_container`],
+/// which refuses anything the magic does not support.
+fn listing_kind(path: &Path) -> ContainerKind {
+    container_kind(path).unwrap_or_else(|_| {
+        ContainerKind::claimed_by_extension(path).unwrap_or(ContainerKind::NexusV1)
+    })
 }
 
 async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let mut items = Vec::new();
     for (name, path) in state.discover_models() {
-        let is_nxm = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+        // Listing label from the magic (`UNX-FMT-02`); opening below still fails closed.
+        let is_nxm = listing_kind(&path) == ContainerKind::NxmV2;
         if is_nxm {
             if let Ok((size, c)) = read_bounded_nxm_container(&path) {
                 let super_val: serde_json::Value =
@@ -1501,10 +1527,8 @@ async fn handle_nexus_models_inspect(
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let clean = validate_model_name(&query.model)?;
     let path = resolve_model_path(&state.models_dir, &query.model)?;
-    let is_nxm = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+    // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
+    let is_nxm = container_kind(&path)? == ContainerKind::NxmV2;
     if is_nxm {
         let (file_size_bytes, c) = read_bounded_nxm_container(&path)?;
         let superblock: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)
@@ -3248,10 +3272,8 @@ async fn handle_v1_nexus_format_verify(
     if let Some(ref model_name) = req.model.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         let clean = validate_model_name(model_name)?;
         let path = resolve_model_path(&state.models_dir, model_name)?;
-        let is_nxm = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+        // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
+        let is_nxm = container_kind(&path)? == ContainerKind::NxmV2;
         if is_nxm {
             let (file_size_bytes, container) = read_bounded_nxm_container(&path)?;
             let roundtrip = container.to_page_aligned_bytes().map_err(RuntimeError::from)?;

@@ -430,3 +430,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_204544Z_history-test_e7db958,2026-11-24T20:45:44Z,history-test,e7db958,claude/project-thread-4nhwej,cloud container,pass,428,0,0,Archive integrity check
 2026-11-24_234832Z_merge-check_19d8618,2026-11-24T23:48:32Z,merge-check,19d8618,#25,cloud container,pass,570,0,,"PR #25 pre-merge checks: cargo, npm, desktop"
 2026-11-24_234843Z_merge-check_bc39015,2026-11-24T23:48:43Z,merge-check,bc39015,main,cloud container,pass,118,0,5,main after merging PRs #25-#27: full check set
+2026-11-24_235615Z_nexus-ollama_cd91827,2026-11-24T23:56:15Z,nexus-ollama,cd91827,claude/project-thread-acop9g,cloud container,pass,267,0,4,UNX-FMT-02 unified loader: cargo test --workspace
