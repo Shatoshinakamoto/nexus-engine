@@ -1,6 +1,6 @@
 # 10. Handoff: where the plan stands and what to do next
 
-**For:** the next person or agent who picks up the unified multi-modal `.nxm` work. **Written:** 2026-11-24, after PRs #18, #20 and #22 were merged into `main`. **Status:** a plan only. No code for it exists yet, and nothing on these pages claims a measured result.
+**For:** the next person or agent who picks up the unified multi-modal `.nxm` work. **Written:** 2026-11-24, after PRs #18, #20, #22 and #23 were merged into `main`. **Status:** a plan only. No code for it exists yet, and nothing on these pages claims a measured result.
 
 Everything planned in the review thread of 2026-11-23 and 2026-11-24 is in this repository: the pages in this folder, the review record and its raw research data, and two check scripts. Nothing needed to continue lives only in that conversation. Start with section 1, read the pages in the order of section 2, and take work from section 5.
 
@@ -11,8 +11,8 @@ Everything planned in the review thread of 2026-11-23 and 2026-11-24 is in this 
 - **Scope.** One combined `.nxm` that holds text, image, voice and video models, tags itself as it grows, and works with the formats and tools people already use. Since the owner's answer on 2026-11-24 (`UNX-RSH-08`), producing models is also in scope: fine-tuning, adapters, merging, quantising and converting (phase `UNX-P9`). Pre-training a joint multi-modal model from scratch is not.
 - **Size of the plan.** 11 goals (`UNX-G1`–`UNX-G11`), 10 phases (`UNX-P0`–`UNX-P9`) and 191 tasks in 12 workstreams. It also has 75 parity rows (`PAR-A1`–`PAR-L9`), 54 backend requirements (`BR-01`–`BR-54`), 47 desktop requirements (`DR-01`–`DR-47`), 25 security rules (`UNX-SR-01`–`UNX-SR-25`), 22 gaps (`UNX-GAP-01`–`UNX-GAP-22`), 10 invariants (`UNX-INV-01`–`UNX-INV-10`) and 18 decisions.
 - **Decisions.** All eighteen are answered. The owner accepted every recommendation on 2026-11-24 (page 09, section 4; hub README, section 6). The one open item is the locked set of content rules for generated media under `UNX-D10`, which must be chosen before `UNX-P4`.
-- **Review.** Four reviewers and a completeness critic reviewed the plan. Every confirmed finding is applied except C-29 (needed no change) and E-20 (already covered). The critic's whole list is applied, including the 30 high-priority and 106 medium and low-priority tools added to page 06. See [`review/2026-11-24-independent-review.md`](review/2026-11-24-independent-review.md).
-- **Not started.** No phase has started. The next work is the specifications of `UNX-P0` (section 5).
+- **Review.** Four reviewers and a completeness critic reviewed the plan. Every confirmed finding is applied except A-31 to A-36 and C-29 (they needed no change) and E-20 (already covered). The critic's whole list is applied, including the 30 high-priority and 106 medium and low-priority tools added to page 06. See [`review/2026-11-24-independent-review.md`](review/2026-11-24-independent-review.md).
+- **Not started.** No phase has started as a whole. Only the planning tasks `UNX-RSH-08` (P0) and `UNX-DOC-08` (P1) are marked done on page 09. The next work is the specifications of `UNX-P0` (section 5).
 
 ### The decisions, one line each
 
@@ -92,7 +92,7 @@ Everything planned in the review thread of 2026-11-23 and 2026-11-24 is in this 
 
 ```
 python3 -I scripts/unx-plan-check.py          # plan traceability, tables, hidden characters
-python3 scripts/docs-tests.py                  # the five documentation tests
+python3 -I scripts/docs-tests.py               # the five documentation tests
 python3 scripts/coverage-audit.py --check      # scope coverage (must print OK)
 git diff --check                               # whitespace
 ```
@@ -112,7 +112,7 @@ All four passed on `main` at commit `f49df18` with this page added.
 
 ## 5. What to do next, in order
 
-The order follows page 09, section 7 (the first stretch) and the phase gates. Each task's "Done when" cell on page 09 defines when it is finished. Mark a task done only with a link to its evidence.
+The order takes the tasks of page 09, section 7 (the first stretch), groups them by phase gate and adds the other `UNX-P0` tasks from the backlog. `UNX-DOC-01`, step 1 of section 7, needs no further work except the `UNX-D10` content rules, because all eighteen decisions were answered on 2026-11-24. `UNX-CON-01`, step 8 of section 7, is placed in stretch 1 because it is a `UNX-P0` task. Each task's "Done when" cell on page 09 defines when it is finished. Mark a task done only with a link to its evidence.
 
 ### Stretch 1: specifications and facts (`UNX-P0`)
 
@@ -120,7 +120,7 @@ The order follows page 09, section 7 (the first stretch) and the phase gates. Ea
 |---|---|---|
 | 1 | `UNX-FMT-01`, `UNX-TAX-01`, `UNX-TAX-02` | Every **[K]** signature and fact on page 02 is verified or removed. The Hugging Face task list becomes a pinned data file, compared with the newest package. |
 | 2 | `UNX-QA-01`, `UNX-CON-15` | A test corpus of public models (digests only, no weights in git), and a golden corpus of today's `.nxm` and `.nexus` files with byte-level expectations. |
-| 3 | `UNX-DOC-02`, `UNX-DOC-03`, `UNX-DOC-09`, `UNX-TAX-03`, `UNX-TAX-07` | Specifications under `docs/specs/` with JSON Schemas: the Tag Record, the registry files, the format registry as data, roles with contracts, and versioning. |
+| 3 | `UNX-DOC-02`, `UNX-DOC-03`, `UNX-DOC-09`, `UNX-TAX-03`, `UNX-TAX-07` | The Tag Record specification with a JSON Schema under `docs/specs/` (`UNX-DOC-02`), the registry files documented under `docs/files/` (`UNX-DOC-03`), the format registry as a data file with a schema (`UNX-DOC-09`), the feature and role registries with a contract per role (`UNX-TAX-03`), and the versioning and deprecation process written into the specification (`UNX-TAX-07`). Add every new page under `docs/specs/` or `docs/files/` to the index in `docs/README.md`. |
 | 4 | `UNX-CON-01`, `UNX-CON-16` | The container specification for option A with the linked-component store (`UNX-D1`), including the identity versus location split and the run-defaults record. |
 | 5 | `UNX-RUN-01`, `UNX-RUN-21` | The backend protocol specification (final in P3), and an isolation feasibility spike on Windows and Linux. |
 | 6 | `UNX-DOC-11`, `UNX-CON-17` | The production specification and the production records in the container. They can wait until stretch 2 is under way, because P9 starts after P3. |
@@ -130,11 +130,11 @@ The order follows page 09, section 7 (the first stretch) and the phase gates. Ea
 
 ### Stretch 2: inspect and tag, read-only (`UNX-P1`)
 
-Order from page 09, section 7: `UNX-DET-01`, `UNX-DET-02`, `UNX-FMT-03`, `UNX-FMT-04` (safe acquisition, sniffing, the two most common headers), then `UNX-DET-03` to `UNX-DET-07` (fingerprints, rules, records), then `UNX-API-01`, `UNX-TAX-06` and `UNX-DSK-01` (real tags in the API, desktop requirements handed over). Also the prerequisite `UNX-FMT-02` (one loader for both containers, Stage 2 of the consolidation plan). **Gate:** the accuracy targets on page 04 are met on the corpus, fuzzing is clean, no model content is executed, and existing tests are unchanged and green.
+Order from page 09, section 7: `UNX-DET-01`, `UNX-DET-02`, `UNX-FMT-03`, `UNX-FMT-04` (safe acquisition, sniffing, the two most common headers), then `UNX-DET-03` to `UNX-DET-07` (fingerprints, rules, records), then `UNX-API-01`, `UNX-TAX-06` and `UNX-DSK-01` (real tags in the API, desktop requirements handed over). Do the prerequisite `UNX-FMT-02` (one loader for both containers, Stage 2 of the consolidation plan) first, because page 09, section 2 says the single loader is needed before `UNX-P1`. **Gate:** the accuracy targets on page 04 are met on the corpus, fuzzing is clean, no model content is executed, and existing tests are unchanged and green.
 
 ### Stretch 3: the composite, where models are merged into one `.nxm` (`UNX-P2`)
 
-This is the first phase in which many models are combined into one file. It covers the reader and writer for option A, the component store, the compose operations, the ledger and rollback, verified digests and signatures, sandboxed conversion of unsafe formats, verified downloads, and a lineage entry and fidelity report for every conversion. The tasks are in page 09, sections 3.5 and 3.6 (`UNX-CON-*`, `UNX-CMP-*`); `UNX-CON-13` (compile a real text model into `.nxm`) is a prerequisite. **Gate:** a composite of three component kinds is created, grown, rolled back, verified and unpacked; today's reader opens it as page 05 says; crash-injection and negative integrity tests pass.
+This is the first phase in which many models are combined into one file. It covers the reader and writer for option A, the component store, the compose operations, the ledger and rollback, verified digests and signatures, sandboxed conversion of unsafe formats, verified downloads, and a lineage entry and fidelity report for every conversion. Most tasks are in page 09, sections 3.5 and 3.6 (`UNX-CON-*`, `UNX-CMP-*`). The signature and sandbox tasks are in section 3.10 (`UNX-SEC-03` to `UNX-SEC-05`, `UNX-SEC-16`), and the other P2 tasks are `UNX-FMT-12`, `UNX-DET-08`, `UNX-DET-10`, `UNX-DET-16`, `UNX-API-03`, `UNX-API-06`, `UNX-DSK-02`, `UNX-QA-09` and `UNX-QA-12`; filter the phase column of page 09 for P2. `UNX-CON-13` (compile a real text model into `.nxm`) is a prerequisite. **Gate:** a composite of three component kinds is created, grown, rolled back, verified and unpacked; today's reader opens it as page 05 says; crash-injection and negative integrity tests pass.
 
 ### After that
 

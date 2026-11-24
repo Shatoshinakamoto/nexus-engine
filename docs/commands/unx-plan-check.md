@@ -18,7 +18,7 @@ python3 -I scripts/unx-plan-check.py [PLAN_FOLDER] [--verbose]
 | Row shape (page 07) | A `PAR-*` row does not have 8 cells, or a `BR-*` or `DR-*` row does not have 5. |
 | Numbering | BR or DR numbers are not contiguous, or task numbers within a workstream (`UNX-DOC-NN`, `UNX-RUN-NN`, ...) are not contiguous and in order. |
 | Tasks (page 09) | A task id appears twice, a task row does not have 5 cells, or a task has an empty "Done when" cell. |
-| Requirements to tasks | A BR names no task, or names a task that does not exist. |
+| Requirements to tasks | A BR names no task, or names a task that does not exist. A BR whose tasks cell points to "roadmap phase N3" is allowed to name no task. |
 | Dependencies | A task depends on an unknown id, or on a task whose first phase is later than its own last phase. Decision ids `UNX-D1` to `UNX-D18` are allowed as dependencies. |
 | Desktop hand-over | A DR is not handed over by any `UNX-DSK-*` task, is handed over twice, or a hand-over names an unknown DR. |
 | Mentions | Page 07 or 09 mentions a task id that does not exist. |

@@ -5,7 +5,7 @@
 **Synopsis.**
 
 ```
-python3 scripts/docs-tests.py [REPO_ROOT]
+python3 -I scripts/docs-tests.py [REPO_ROOT]
 ```
 
 **Privileges.** An ordinary user. It needs no network and starts no processes. It needs Python 3.9 or newer.
@@ -14,8 +14,8 @@ python3 scripts/docs-tests.py [REPO_ROOT]
 
 | Test | What it checks |
 |---|---|
-| `T1-F20-01` | The core docs files exist and the specs are mirrored. |
-| `T1-F20-02` | Every feature page has the seven required sections. |
+| `T1-F20-01` | `docs/README.md`, `docs/CHANGELOG.md` and `docs/SECURITY-LOG.md` exist, the security log has its mandatory fields, and `docs/specs/` holds at least three pages. |
+| `T1-F20-02` | There are at least six feature pages, each has the seven required sections, and each cites a CWE id and NIST, OWASP or ASVS. |
 | `T1-F20-03` | `docs/commands`, `docs/configuration` and `docs/files` each hold at least one page, and no page is nearly empty. |
 | `T2-F20-03` | A static scan finds no hard-coded secrets. |
 | `T2-F20-04` | Every relative link in `docs/` resolves, and the index is complete. |
@@ -40,16 +40,16 @@ The script prints one line per test: `PASS <name>`, or `FAIL <name> :: <error>`,
 ## How it is secure
 
 - **Read-only.** The tests only read files (NIST SP 800-53 CM-7).
-- **Trusted imports only.** Only the given repository's own `tests/e2e` package is put on the import path (CWE-427). Do not point `REPO_ROOT` at a repository you have not reviewed, because its test code runs.
+- **Import path.** The script puts the given repository's root first on the import path so that its `tests/e2e` package is imported. Run it with `python3 -I`, so Python also ignores `PYTHONPATH`, user site packages and the script's own folder (CWE-427). Do not point `REPO_ROOT` at a repository you have not reviewed, because its test code runs.
 
 ## Examples
 
 ```
 # From the repository root
-python3 scripts/docs-tests.py
+python3 -I scripts/docs-tests.py
 
 # For another checkout
-python3 scripts/docs-tests.py /path/to/nexus-engine
+python3 -I scripts/docs-tests.py /path/to/nexus-engine
 ```
 
 ## Related
