@@ -55,3 +55,16 @@ package: running the Tauri CLI (deb)
         Info Looking up installed tauri packages to check mismatched versions...
    Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
    Compiling claude-rust v0.1.0 (/home/user/nexus-engine/claude-rust/src-tauri)
+    Finished `release` profile [optimized] target(s) in 3m 32s
+       Built application at: /home/user/nexus-engine/claude-rust/target/release/nexus-desktop
+        Info Patching /home/user/nexus-engine/claude-rust/target/release/nexus-desktop with bundle type information: deb
+    Bundling NEXUS Desktop_0.1.0_amd64.deb (/home/user/nexus-engine/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb)
+    Finished 1 bundle at:
+        /home/user/nexus-engine/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb (61.16 MiB)
+
+package: writing the SBOM
+package: nexus-desktop_0.1.0_amd64.deb 1667dcbe216a0ab3a16ff6667ef2614f1e3e1ae1a427b93cfb00f9aec12c8473
+package: done: out/SHA256SUMS and package-manifest.json written
+nexus-desktop_0.1.0_amd64.deb: OK
+nexus-desktop-0.1.0.cdx.json: OK
+package-manifest.json: OK

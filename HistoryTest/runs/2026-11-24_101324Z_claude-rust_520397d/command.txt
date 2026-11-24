@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c node claude-rust/scripts/package.mjs --out "$1/out" --bundles deb --services target/release && (cd "$1/out" && sha256sum -c SHA256SUMS) && mkdir -p "$1/out-r" && cp "$1"/out/SHA256SUMS "$1"/out/package-manifest.json "$1/out-r"/ _ [REDACTED:hostname]

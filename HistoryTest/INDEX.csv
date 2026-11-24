@@ -372,3 +372,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_101046Z_claude-rust_520397d,2026-11-24T10:10:46Z,claude-rust,520397d,PR #19,cloud container,pass,,,,"Parity fixtures check, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing"
 2026-11-24_101046Z_claude-rust_520397d-2,2026-11-24T10:10:46Z,claude-rust,520397d,PR #19,cloud container,pass,182,0,0,"claude-rust rustfmt, clippy and tests, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing"
 2026-11-24_101230Z_claude-rust_520397d,2026-11-24T10:12:30Z,claude-rust,520397d,PR #19,cloud container,pass,,,,Release build of nexus-proxy and nexus-runtime with PR 6 for the installer
+2026-11-24_101324Z_claude-rust_520397d,2026-11-24T10:13:24Z,claude-rust,520397d,PR #19,cloud container,pass,,,,deb from a clean tree with the phase 7-10 interface and bundled services
+2026-11-24_101709Z_claude-rust_b181ead,2026-11-24T10:17:09Z,claude-rust,b181ead,PR #19,cloud container,fail,28,2,0,Installed deb in a real window after desktop phases 7-10
+2026-11-24_101912Z_claude-rust_b181ead,2026-11-24T10:19:12Z,claude-rust,b181ead,PR #19,cloud container,pass,30,0,0,"Installed deb in a real window after desktop phases 7-10, rerun with the stop count that accepts a clean exit"

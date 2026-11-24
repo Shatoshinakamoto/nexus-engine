@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Windows engine state rule (2026-11-24)**: on Windows both desktop shells now accept only a drive-letter path for the engine state file and refuse a path with a junction or link on the way (security log entry of 2026-11-24).
 
 ### Fixed
+- **Installed-app test counts a clean exit as a graceful stop (2026-11-24)**: `claude-rust/tests/e2e/tauri-smoke.mjs` looked only for "Stopped (ended by signal SIGTERM)" in the proxy log, but nexus-proxy handles SIGTERM itself since PR 6 and exits with code 0, so two checks failed in the first installed-app run with the new services. It now accepts both forms and still fails a proxy that had to be killed (test code only).
 - **No shell when packaging on Windows (2026-11-24)**: `claude-rust/scripts/package.mjs` started `npm.cmd` through a shell on Windows (Node.js warning DEP0190, seen in the N3 run on the owner's PC); it now runs npm's own `npm-cli.js` with the running Node.js, so no child process gets a shell (CWE-78).
 - **Windows test failures found on the owner's PC (2026-11-24)**: one Electron and two Rust setup tests built Unix-style paths from Windows temporary folders, and two Unix-only test helpers failed clippy on Windows; test code only.
 

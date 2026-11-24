@@ -1,0 +1,305 @@
+{
+  "sockets": [
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:27004",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:27004",
+      "remote": "127.0.0.1:34940",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:27004",
+      "remote": "127.0.0.1:34938",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:42447",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:53464",
+      "remote": "127.0.0.1:42447",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:42447",
+      "remote": "127.0.0.1:53466",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:53466",
+      "remote": "127.0.0.1:42447",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:42447",
+      "remote": "127.0.0.1:53464",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:42447",
+      "remote": "127.0.0.1:53472",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:53472",
+      "remote": "127.0.0.1:42447",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebProces",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29170",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-gateway",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:27795",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29170",
+      "remote": "127.0.0.1:44010",
+      "state": "ESTABLISHED",
+      "process": "nexus-gateway",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:44010",
+      "remote": "127.0.0.1:29170",
+      "state": "ESTABLISHED",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29170",
+      "remote": "127.0.0.1:56758",
+      "state": "ESTABLISHED",
+      "process": "nexus-gateway",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29170",
+      "remote": "127.0.0.1:56766",
+      "state": "ESTABLISHED",
+      "process": "nexus-gateway",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29170",
+      "remote": "127.0.0.1:41050",
+      "state": "ESTABLISHED",
+      "process": "nexus-gateway",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:41050",
+      "remote": "127.0.0.1:29170",
+      "state": "ESTABLISHED",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:24446",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:39089",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:24446",
+      "remote": "127.0.0.1:52396",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:24446",
+      "remote": "127.0.0.1:52382",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:49542",
+      "remote": "127.0.0.1:39089",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:49546",
+      "remote": "127.0.0.1:39089",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:49550",
+      "remote": "127.0.0.1:39089",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebProces",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:39089",
+      "remote": "127.0.0.1:49546",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:39089",
+      "remote": "127.0.0.1:49542",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:39089",
+      "remote": "127.0.0.1:49550",
+      "state": "ESTABLISHED",
+      "process": "nexus-desktop",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:23850",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-gateway",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:21145",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:54388",
+      "remote": "127.0.0.1:23850",
+      "state": "ESTABLISHED",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:23850",
+      "remote": "127.0.0.1:54388",
+      "state": "ESTABLISHED",
+      "process": "nexus-gateway",
+      "outside": false,
+      "listensOutside": false
+    }
+  ],
+  "processes": [
+    "WebKitNetworkPr",
+    "WebKitWebDriver",
+    "WebKitWebProces",
+    "bwrap",
+    "gst-plugin-scan",
+    "launch-app.sh",
+    "nexus-desktop",
+    "nexus-gateway",
+    "nexus-proxy",
+    "node",
+    "xdg-dbus-proxy"
+  ]
+}

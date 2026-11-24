@@ -1102,7 +1102,11 @@ async function expectServicesStopped(pid, stopsBefore, gatewayPid) {
   }
   const pids = JSON.parse(readFileSync(join(data, "services", "pids.json"), "utf8"));
   expect(Object.keys(pids.services ?? {}).length === 0, `pids.json still lists ${JSON.stringify(pids.services)}`);
-  const stops = (readFileSync(join(data, "logs", "proxy.log"), "utf8").match(/Stopped \(ended by signal SIGTERM\)/g) ?? []).length;
+  // A requested stop is logged as "Stopped (...)" (a crash says "Stopped unexpectedly"). A proxy without its own
+  // SIGTERM handler ends by the signal; nexus-proxy since PR 6 handles SIGTERM, finishes in-flight requests and
+  // exits with code 0. Both are graceful. SIGKILL (the supervisor's last resort after the grace period) is not
+  // counted, so a proxy that ignores SIGTERM still fails this check.
+  const stops = (readFileSync(join(data, "logs", "proxy.log"), "utf8").match(/Stopped \((?:ended by signal SIGTERM|exited with code 0)\)/g) ?? []).length;
   expect(stops === stopsBefore + 1, `the proxy log shows ${stops} graceful stops, expected ${stopsBefore + 1}`);
   return stops;
 }
