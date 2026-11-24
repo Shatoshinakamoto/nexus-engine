@@ -882,6 +882,15 @@ evidence.
   integrity but not who published it, so the app also checks an Ed25519 signature over that file with a public key
   built into the app; Windows and macOS additionally verify the OS code signature.
 - **Tauri:** the updater's mandatory minisign signature, public key in `tauri.conf.json`.
+- **Status (2026-11-24, built):** `updates.check` and `updates.install` in the core (`claude-rust/core/src/updates.rs`)
+  behind `privacy.allowUpdateChecks` (off by default) and a native confirmation naming both versions; the shell's
+  port on tauri-plugin-updater 2.14.1 (`claude-rust/src-tauri/src/updates.rs`), registered only when the embedded
+  config has a key, https feeds and `requireSignedVersion`, with no updater permission for the window; Settings ›
+  Privacy › Check now and Install. `package.mjs --update-pubkey <file> --update-endpoint <https url>` embeds the key
+  and feed and signs the update packages with `TAURI_SIGNING_PRIVATE_KEY` (`scripts/update-signing.mjs`). Tested
+  with a throwaway key only. Linux .deb and .rpm copies are not updated in place (the plugin would ask for the
+  person's password); AppImage, Windows and macOS are. Still open: the owner's key and feed host, the `latest.json`
+  publishing step in the release workflow, Stable and Beta channels, and a signed update tested on Windows and macOS.
 - **Keys:** the owner holds the update-signing private keys and code-signing certificates; CI reads them as secrets
   only in tag builds from the protected branch. Losing the update key means shipping a manual-install release with a
   new key, so the owner should keep an offline backup.

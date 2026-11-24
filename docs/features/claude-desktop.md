@@ -75,7 +75,7 @@ flowchart LR
    ([`capabilities/main.json`](../files/claude-rust-capabilities.md): the one command and event listening, for the
    `main` window's own pages only) and refuses every other Tauri or plugin command.
 3. `bridge_call` checks again that the caller is the `main` window showing the app's own origin, then the core's
-   bridge (`core/src/bridge.rs`) checks the method against the same 31 names, caps the payload per method and
+   bridge (`core/src/bridge.rs`) checks the method against the same 36 names, caps the payload per method and
    validates it, as the Electron main process does. Results and errors have the same shape.
 4. Sensitive actions ask through a native dialog (GTK 3 on Linux, NSAlert on macOS, TaskDialog on Windows) whose
    keyboard default is Cancel; the decision is bound to the SHA-256 digest of the request and written to the
@@ -90,7 +90,15 @@ flowchart LR
    approval texts and digests, launch plans, redaction, text cleaning, streams, catalog rules, child environments
    under both POSIX and Windows rules, the activity-log chain).
 6. Events reach the window as Tauri events named `nexus://event`.
-7. Quitting (Cmd+Q on macOS, closing the window on Linux and Windows, SIGTERM, SIGINT) runs one sequence: cancel
+7. In-app updates (plan section 10.4; only in a build made with `--update-pubkey` and `--update-endpoint`): with
+   Settings › Privacy › Check for updates on, Settings › Privacy › Check now calls `updates.check`; the shell's
+   updater (`src-tauri/src/updates.rs`, tauri-plugin-updater) asks the https feed once. Install calls
+   `updates.install`: the core accepts only the version that check offered, asks through a native dialog that names
+   both versions, and the updater downloads the package, checks its minisign signature and the version inside it
+   against the key built into the app, and installs it. On Windows the app first runs its quit sequence, because
+   the installer ends the process; macOS and AppImage copies install in place. The app never restarts by itself.
+   Linux .deb and .rpm copies are updated through the package manager (the in-app install is refused there).
+8. Quitting (Cmd+Q on macOS, closing the window on Linux and Windows, SIGTERM, SIGINT) runs one sequence: cancel
    chats and downloads, stop the services the app started (at most 9 s), flush the logs, exit. On macOS closing the
    window only hides it.
 
@@ -263,6 +271,7 @@ releases and is not used.
 | tauri | 2.12.7 (wry 0.57.3, tao 0.37.3) | window, IPC, capabilities | none |
 | tauri-build | 2.7.6 | build step, command permissions | none |
 | tauri-plugin-single-instance | 2.5.5 | one copy per user | none (brings zbus 5, below) |
+| tauri-plugin-updater | 2.14.1 (rustls, no default features) | in-app updates, registered only in a build with an update feed (plan section 10.4) | OSV 2026-11-24: none for it or the six crates it adds (minisign-verify 0.3.0, tar 0.4.46, filetime 0.2.30, xattr 1.7.0, osakit 0.3.1, objc2-osa-kit 0.3.2) |
 | tauri-plugin-global-shortcut | 2.4.1 | Quick Ask | none |
 | gtk | 0.18.2 (glib 0.18.5) | Linux dialogs | glib: RUSTSEC-2024-0429, accepted risk |
 | rfd | 0.18.0 | macOS and Windows dialogs | none |
@@ -304,9 +313,14 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 ## 6. Limitations and known risks
 
+- **Updates (plan section 10.4):** the feed's `latest.json` itself is not signed, only each package is; the
+  embedded `requireSignedVersion` stops a feed from offering an old signed package under a new version number, but
+  a feed that is down or withheld simply shows no update. Linux .deb and .rpm copies are not updated in place. The
+  owner's update-signing key must be kept secret with an offline backup; a lost key needs a manual-install release
+  with a new key. Builds so far were tested with a throwaway key only.
 - Installers are built but not signed (plan PR 5, 2026-11-24): code signing, notarisation and update signing need
-  the owner's certificates and keys, so the update feed of plan section 10.4 is not built yet and every
-  `package-manifest.json` says `"signed": false`. Do not offer these installers as releases. An unsigned Windows
+  the owner's certificates and keys, so every `package-manifest.json` so far says `"signed": false` (the update
+  feed is built, see above, but has only been tested with a throwaway key). Do not offer these installers as releases. An unsigned Windows
   installer shows a SmartScreen warning. `package.mjs --sign` (step N4) signs and verifies once the owner's
   certificate exists; signing has not been run for real yet.
 - MCP gateway, Tauri shell: since 2026-11-24 the installer carries `gateway/nexus-gateway`, the gateway with its own

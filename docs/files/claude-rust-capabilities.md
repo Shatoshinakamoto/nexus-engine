@@ -44,7 +44,9 @@ Everything else, including:
   itself or to another listener.
 - Every plugin permission: no file system, shell, opener, HTTP, dialog, clipboard, notification, process,
   updater or global-shortcut command. The global shortcut (Quick Ask) is registered from Rust only, and native
-  dialogs are shown by Rust only.
+  dialogs are shown by Rust only. The updater plugin (registered only in a build with an update feed, 2026-11-24)
+  is reached from Rust only, through the `updates.check` and `updates.install` bridge methods; the unit test
+  `updates::tests::the_window_has_no_updater_permission` fails if an updater permission is added here.
 
 The end-to-end test calls such commands from the page (`plugin:event|emit`, `plugin:event|emit_to`,
 `plugin:window|set_title`, `plugin:webview|create_webview_window`, `plugin:app|version`,

@@ -89,7 +89,7 @@ Reserved flags (the app sets them itself and refuses them in `args`): proxy `--h
 | Key | Type | Default | Allowed | Description |
 |---|---|---|---|---|
 | `allowCatalogSearch` | boolean | `false` (was `true` before 2026-11-23) | | Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. Off by default, so a fresh install sends nothing until the person turns it on (in the setup wizard's Privacy step or in Settings › Privacy). Existing settings files keep their value. |
-| `allowUpdateChecks` | boolean | `false` | | Reserved for update checks (not implemented yet; nothing is sent). |
+| `allowUpdateChecks` | boolean | `false` | | Settings › Privacy › Check for updates. When on, Settings › Privacy › Check now asks the app's update feed once (no background checks); the app asks again before it downloads or installs anything. Off: `updates.check` and `updates.install` are refused and nothing is contacted. A build made without `--update-pubkey` has no feed and refuses both either way. Secure value: `false` unless the person wants in-app updates (NIST AC-21). |
 
 ### `shortcuts`
 

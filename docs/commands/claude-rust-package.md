@@ -3,7 +3,8 @@
 **Purpose.** Builds the installers of NEXUS Desktop, Tauri variant (plan PR 5, row P52 and section 10.1): it builds
 the shared interface, bundles the MCP gateway, optionally adds the two service programs, and runs the pinned Tauri
 CLI with a generated configuration that turns bundling on. It copies the installers, a CycloneDX SBOM,
-`package-manifest.json` and `SHA256SUMS` to the output folder. Nothing is signed unless `--sign` is given (step N4). Feature page:
+`package-manifest.json` and `SHA256SUMS` to the output folder. Nothing is signed unless `--sign` is given (step N4),
+and the app has no in-app updater unless `--update-pubkey` and `--update-endpoint` are given (plan section 10.4). Feature page:
 [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
 
 **Synopsis.**
@@ -13,7 +14,8 @@ npm ci --ignore-scripts                                     # once, repository r
 npm --prefix claude-ui ci --ignore-scripts                  # once
 npm --prefix claude-rust ci --ignore-scripts                # once (Tauri CLI 2.12.4)
 cargo build --release --locked -p nexus-proxy -p nexus-runtime   # only for --services
-node claude-rust/scripts/package.mjs --out <new folder> [--bundles <list>] [--services <folder>] [--sign] [--allow-dirty]
+node claude-rust/scripts/package.mjs --out <new folder> [--bundles <list>] [--services <folder>] [--sign]
+    [--update-pubkey <file> --update-endpoint <https url>...] [--allow-dirty]
 ```
 
 `npm --prefix claude-rust run package -- --out …` runs the same thing.
@@ -30,6 +32,8 @@ node claude-rust/scripts/package.mjs --out <new folder> [--bundles <list>] [--se
 | `--bundles <list>` | comma-separated | Linux `deb,rpm`; Windows `nsis`; macOS `app` | Linux `deb`, `rpm`, `appimage`; Windows `nsis`, `msi`; macOS `app`, `dmg` | Installer types. Anything else stops the script before work starts. |
 | `--services <folder>` | path | none | a folder holding `nexus-proxy` and `nexus-runtime` (`.exe` on Windows) | Bundles the two service programs as resources (`bin/`). Each must be a regular file, not a link, and answer `--version` with its own name (CWE-59, CWE-345). Without it the first-run wizard looks for the programs. |
 | `--sign` | flag | off | Windows, macOS | Signs the app, the bundled gateway and service programs, and the installers, then checks every signature with the system's verifier (Windows `Get-AuthenticodeSignature`: Valid, timestamped, the expected certificate; macOS `codesign --verify --deep --strict` and Gatekeeper `spctl`). The manifest then says `"signed": true` and lists each signature. Settings come only from the environment ([below](#signing-settings)). Refused on Linux (Tauri does not sign deb or rpm), together with `--allow-dirty`, and when a setting is missing, partial or malformed. Without `--sign`, any signing variable that is set stops the script, so nothing is signed by accident. |
+| `--update-pubkey <file>` | path | none | the `.pub` file `tauri signer generate` wrote: a regular file (not a link) of at most 4 KB holding a minisign Ed25519 public key | Gives the app an in-app updater: the key is embedded as `plugins.updater.pubkey`, the update packages are signed (`bundle.createUpdaterArtifacts`), and their `.sig` files are copied next to the installers. Needs `--update-endpoint` and `TAURI_SIGNING_PRIVATE_KEY` ([below](#update-signing-settings)). Refused with `--allow-dirty`. |
+| `--update-endpoint <url>` | URL, repeatable | none | `https://` without user name or password, at most 2,048 characters; Tauri's `{{target}}`, `{{arch}}` and `{{current_version}}` may appear | The feed (`latest.json`) the app asks when the person presses Check now. Embedded with `requireSignedVersion: true`; the plugin's "dangerous" switches are never set, and the app refuses a config that sets them (CWE-319, CWE-757). Needs `--update-pubkey`. |
 | `--allow-dirty` | flag | off | | **INSECURE — DEV ONLY.** Packages a tree with uncommitted changes; the manifest then says `"clean": false`. Never publish such an installer (SLSA provenance). |
 
 ## Environment variables
@@ -54,7 +58,31 @@ tests `npm --prefix claude-rust test`.
 | `APPLE_SIGNING_IDENTITY` | macOS | yes | `Developer ID Application: …` | The keychain identity. Ad hoc (`-`) and development identities are refused. |
 | `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_KEY_PATH` | macOS | these three, or the next three | `APPLE_API_KEY_PATH` an absolute regular file | App Store Connect API key for notarisation (read by the Tauri CLI). |
 | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | macOS | instead of the API key | an app-specific password | Notarisation with an Apple ID. |
-| `TAURI_SIGNING_PRIVATE_KEY` | any | must be unset | | Update signing is not part of this build yet; set, it stops the script. |
+
+## Update signing settings
+
+Used only with `--update-pubkey` and `--update-endpoint` ([`scripts/update-signing.mjs`](../../claude-rust/scripts/update-signing.mjs),
+tests `npm --prefix claude-rust test`). The script never reads, prints or records the private key; the Tauri CLI
+reads it from the environment. Without the two options, any of these that is set stops the script, so no update
+package is ever signed for an app that cannot check it.
+
+| Variable | Required | Allowed values | What it does |
+|---|---|---|---|
+| `TAURI_SIGNING_PRIVATE_KEY` | yes (or `TAURI_SIGNING_PRIVATE_KEY_PATH`) | the private key text, or the path of its file | The minisign private key matching `--update-pubkey`. Keep it in a secrets manager or a protected CI environment, with an offline backup: losing it means a manual-install release with a new key (plan section 10.4). |
+| `TAURI_SIGNING_PRIVATE_KEY_PATH` | instead of the above | path of the key file | Same, as a path. |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | when the key has one | text | The key's password. |
+
+Make a key pair once, on a trusted machine, and never commit the private key:
+
+```
+node claude-rust/node_modules/@tauri-apps/cli/tauri.js signer generate -w ~/nexus-update-keys/nexus-desktop.key
+# writes nexus-desktop.key (private, keep secret) and nexus-desktop.key.pub (public, give to --update-pubkey)
+```
+
+The installed app accepts an update only when the package's signature matches the embedded key and the version in
+the signature's trusted comment matches the feed's version. Linux .deb and .rpm installs are not updated in place:
+the plugin would ask for the person's password, which this app refuses to do, so those copies update through the
+package manager. AppImage, NSIS, MSI and macOS copies update in place.
 
 Every Windows signature uses `signtool sign /fd sha256 /tr <timestamp URL> /td sha256` plus `/sha1 <thumbprint>` or
 `/dlib … /dmdf …`, run from an argument list (Tauri's `signCommand` object form, no shell). Tauri signs the app's
@@ -70,7 +98,8 @@ gateway the single entitlement V8 needs ([`claude-desktop-entitlements`](../file
 | `gateway/nexus-gateway` (`.exe` on Windows), inside the installer | The MCP gateway as one program with its own Node.js (plan section 11.2 step N1), made by [`build-gateway-sea.mjs`](#the-single-executable-gateway) from the Node.js running the script. A release build starts it instead of `node gateway.js` while `services.gateway.binary` is the default `node`, so the computer needs no Node.js. Its SHA-256 and Node.js version are in the manifest (`gatewayProgram`). |
 | `nexus-desktop-<version>.cdx.json` | CycloneDX 1.6 SBOM of the shipped third-party code ([`desktop-sbom`](./desktop-sbom.md)). |
 | `package-manifest.json` | Commit, clean tree yes/no, tool versions, `"signed"` (true only after every signature was verified) with `signatures` (file, method, signer, thumbprint), each installer's size and SHA-256, every bundled resource's SHA-256, the service programs and the SBOM. |
-| `SHA256SUMS` | `sha256sum -c` format for the installers, the SBOM and the manifest. |
+| `<installer>.sig`, `<app>.tar.gz` and `.tar.gz.sig` (macOS) | Only with `--update-pubkey`: the minisign signature of each update package (AppImage, NSIS, MSI, and also .deb and .rpm: the installer itself; macOS: the `.app` as `.tar.gz`). The Tauri CLI 2.12.4 writes the version into each signature's trusted comment (`version:<v>`), which `requireSignedVersion` needs. The .deb and .rpm signatures are written but the installed app does not use them (it refuses in-place installs of those). The manifest's `installers[].update` holds each package's name, SHA-256 and signature text for the feed, and `updater` the feed addresses and the SHA-256 of the public key. |
+| `SHA256SUMS` | `sha256sum -c` format for the installers, the update packages and signatures, the SBOM and the manifest. |
 
 Exit codes: 0 on success, 1 with a `package:` message on any failure.
 
@@ -97,6 +126,12 @@ node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --services target/re
 # Advanced: Windows NSIS and MSI, then check the sums.
 node claude-rust\scripts\package.mjs --out %TEMP%\nexus-tauri --bundles nsis,msi --services target\release
 cd /tmp/nexus-tauri && sha256sum -c SHA256SUMS
+
+# Advanced: an AppImage with the in-app updater (key file from `tauri signer generate`; private key from a secret store).
+export TAURI_SIGNING_PRIVATE_KEY_PATH=/run/secrets/nexus-desktop.key TAURI_SIGNING_PRIVATE_KEY_PASSWORD=…
+node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --bundles appimage \
+  --update-pubkey keys/nexus-desktop.key.pub \
+  --update-endpoint 'https://updates.example.org/nexus-desktop/{{target}}/{{arch}}/{{current_version}}'
 ```
 
 Check an installed deb in a real window:
@@ -111,6 +146,9 @@ Check an installed deb in a real window:
 | `the signature is NotSigned/HashMismatch/UnknownError, not Valid` | Check that the certificate chains to a trusted root on this computer and that the token is plugged in and unlocked; do not publish that folder. |
 | `Gatekeeper refuses it` | Notarisation failed or the ticket is missing; read the notarytool log the Tauri CLI printed. |
 | `the working tree has uncommitted changes` | Commit first, or use `--allow-dirty` for a local test build only. |
+| `… is set, but --update-pubkey and --update-endpoint were not given` | Unset `TAURI_SIGNING_PRIVATE_KEY*` for a build without an updater, or give both options. |
+| `--update-pubkey does not hold a minisign Ed25519 public key` | Pass the `.pub` file, not the private key or a minisign key made another way. |
+| `the updater is on, but Tauri signed no update package for these installer types` | The private key or its password was not accepted by the Tauri CLI, or the bundle type made no package; read the CLI output above the message. |
 | `TAURI_CONFIG is set` | Unset it; the configuration comes from `src-tauri/tauri.conf.json` and this script only. |
 | `<name> --version did not answer …` | `--services` points at the wrong folder or an old build; rebuild the services. |
 | `Cargo build fails on webkit2gtk-4.1` | Install the WebKitGTK development packages. |

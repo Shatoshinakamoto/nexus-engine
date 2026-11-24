@@ -94,6 +94,7 @@ Tauri accepts only a fixed set of header names here: these four, `Cross-Origin-E
 |---|---|---|---|---|---|---|
 | `bundle.active` | boolean | `false` | `false` | | no | No installers yet (plan PR 5); `cargo build` builds the program only. |
 | `bundle.icon` | list of paths | the six files in `src-tauri/icons/` | none | | no | The window icon and, on Windows, the program's icon resource (from `icon.ico`). Rendered from `icons/icon.svg` by `scripts/render-icons.mjs`, whose `--check` fails when a file differs. |
+| `plugins.updater` | object | absent | absent | `pubkey` (minisign public key), `endpoints` (https only), `requireSignedVersion: true` | no | Not in the committed file. `scripts/package.mjs --update-pubkey --update-endpoint` adds it at package time, and only then is the updater plugin registered (`src-tauri/src/updates.rs` `configured`). The app also refuses it, and so has no updater, when an endpoint is not https or carries credentials, `requireSignedVersion` is off, or `dangerousInsecureTransportProtocol`, `dangerousAcceptInvalidCerts`, `dangerousAcceptInvalidHostnames` or `allowDowngrades` is set (CWE-319, CWE-295, CWE-757). Added 2026-11-24, plan section 10.4. |
 
 ## The window's CSP
 
