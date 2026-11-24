@@ -6,7 +6,7 @@ Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]*
 
 This page answers: which model file formats exist, what each one can carry, how dangerous it is to open, how to recognise it, and how far NEXUS should go with it.
 
-Most format facts on this page are **[K]**: written from general knowledge and not re-checked byte by byte. Task `UNX-FMT-01` on page 09 is to verify every signature against the upstream specification before a single parser is written. The GGUF section (section 6) and the items marked **[L]** were checked live.
+Every signature in section 2 and every parser-facing format layout on this page has been verified against upstream specifications or reference reader sources (`UNX-FMT-01`, 2026-11-24); descriptive notes that remain general knowledge stay marked **[K]**.
 
 ---
 
@@ -42,34 +42,33 @@ Rules **[P]**:
 
 ## 2. Recognising a file by its bytes
 
-Extension is a hint. The table lists what to look at instead. All rows **[K]** unless marked.
+Extension is a hint. The table lists what to look at instead. Every row is marked with its verified source (`UNX-FMT-01`, 2026-11-24).
 
 | Format | Signature to check | Notes |
 |---|---|---|
-| `.nexus` v1 | First 8 bytes `NEXUS\x00\x01\x00` **[R]** | |
-| `.nxm` v2 | First 8 bytes `NXM\x00\x02\x00\x00\x00` **[R]** | |
-| GGUF | First 4 bytes `GGUF`, then a 32-bit version | Version 3 is current **[L]** |
-| Legacy GGML family | A 32-bit little-endian magic: `ggml` = 0x67676d6c, so the file starts with bytes `6c 6d 67 67` (`lmgg`) **[L]**; `ggla` = 0x67676c61 for adapters **[L]**; `ggmf` and `ggjt` are named in the GGUF specification as predecessors **[L]**, their values are **[K]** (2026-11-24) | Pre-GGUF. Also the container of whisper.cpp model files **[L]**: after the magic come 32-bit fields starting with the vocabulary size (51864, 51865 or 51866). The same unversioned `ggml` magic was used by the oldest language-model files, so the kind is decided from the fields that follow, with range checks, not from the magic. |
+| `.nexus` v1 | First 8 bytes `NEXUS\x00\x01\x00` **[R]** (`crates/nexus-ollama/src/nexus_format.rs`) | |
+| `.nxm` v2 | First 8 bytes `NXM\x00\x02\x00\x00\x00` **[R]** (`crates/nexus-ollama/src/safetensors_nx.rs`) | |
+| GGUF | First 4 bytes `GGUF` (`0x46554747` little-endian), then a 32-bit version **[L]** (`ggml` `docs/gguf.md`, `llama.cpp` `constants.py`, 2026-11-24) | Version 3 is current **[L]** |
+| Legacy GGML family | A 32-bit little-endian magic: `ggml` = `0x67676d6c`, so the file starts with bytes `6c 6d 67 67` (`lmgg`) **[L]** (`ggml.h`, 2026-11-24); `ggla` = `0x67676c61` for adapters **[L]**; `ggmf` and `ggjt` are named in `docs/gguf.md` as predecessors **[L]**, their exact 32-bit integer constants are **[K]** (not parsed by NEXUS; refused as pre-GGUF legacy) | Pre-GGUF. Also the container of whisper.cpp model files **[L]**: after the magic come 32-bit fields starting with the vocabulary size (51864, 51865 or 51866). The same unversioned `ggml` magic was used by the oldest language-model files, so the kind is decided from the fields that follow, with range checks, not from the magic. |
 | safetensors | No magic. First 8 bytes are an unsigned 64-bit little-endian length N, followed by N bytes of UTF-8 JSON that must start with `{` (0x7B) and may end with space padding (0x20) **[L]** (safetensors README and tensor.rs, 2026-11-24) | Reject an N above a fixed cap before allocating. The reference parser's cap is 100,000,000 bytes **[L]**; the NEXUS cap of 64 MiB (page 04) is stricter, so a valid file with a larger header is reported as "header over NEXUS limit", not as malformed. `__metadata__` values are strings only. |
 | ZIP container | `PK\x03\x04` at offset 0 **[L]** (the check PyTorch uses, 2026-11-24). The sniffer also looks for an end-of-central-directory record (`PK\x05\x06`) in the last 64 KiB of every file **[P]**: a file that has one but does not start with `PK\x03\x04` is reported as a possible polyglot, because general ZIP readers locate an archive from that record **[L]** (torch/serialization.py comment; ZIP APPNOTE 4.3.1) | Look at member names without extracting **[L]** (PyTorch and Keras sources and a real file, 2026-11-24): a member whose name ends in `/data.pkl` (it sits one folder down, for example `archive/data.pkl`) means a PyTorch pickle archive; if `constants.pkl` or a `code/` folder is also present it is TorchScript; `.npy` members mean `.npz`; `config.json` plus `metadata.json` plus `model.weights.h5` at the root means Keras v3 |
 | Pickle stream | First byte `0x80` followed by the protocol number for protocol 2 and later **[L]** (cpython pickle.py, 2026-11-24) | Older protocols have no reliable signature |
 | Compressed pickle (joblib) | A compressor prefix at offset 0: `ZF`, `0x78` (zlib), `1f 8b` (gzip), `BZ`, `fd 37 7a 58 5a` (xz), `5d 00` (lzma), `04 22 4d 18` (lz4) **[L]** (joblib compressor.py) | The file is not decompressed. A compressed file with a `.pkl`, `.joblib` or `.sav` name is treated as S2. |
-| Legacy PyTorch tar checkpoint | A tar archive (`ustar` at offset 257) with members `storages`, `tensors`, `pickle` **[L]** for the tar path in torch/serialization.py; member names **[K]** | S2. PyTorch cannot load it in weights-only mode **[L]**. |
+| Legacy PyTorch tar checkpoint | A tar archive (`ustar` at offset 257) with exact members `storages`, `tensors` and `pickle` **[L]** (`pytorch/pytorch` `torch/serialization.py` `_load_legacy`, read 2026-11-24) | S2. PyTorch cannot load it in weights-only mode **[L]**. |
 | HDF5 | `\x89HDF\r\n\x1a\n` (hex 89 48 44 46 0d 0a 1a 0a) at offset 0, or at 512, 1024, 2048 and each further doubling when the file has a user block **[L]** (HDF5 file format specification, 2026-11-24) | Legacy Keras `.h5`. The sniffer checks these offsets up to a fixed limit; a signature found at a non-zero offset is reported and the file is flagged as a possible polyglot **[P]**. |
 | NumPy `.npy` | `\x93NUMPY`, then a major and a minor version byte, then a length-prefixed header that is a text dictionary with `descr`, `fortran_order` and `shape` **[L]** (numpy format source, 2026-11-24) | A `descr` that contains an object type (`O`) means the data is a pickle and makes the file S2 **[L]**. The header is parsed as data with a size cap (NumPy's own default is 10000 bytes), never evaluated. |
 | ONNX | No magic. It is a Protocol Buffers `ModelProto`: `ir_version` (field 1), `producer_name` (2), `graph` (7), `opset_import` (8), `metadata_props` (14) **[L]** (onnx.proto, 2026-11-24). Files usually start with byte `0x08`, which is a hint only | Identify by a strict, size-limited parse that requires `ir_version`, at least one `opset_import` and a `graph`. External data is listed per tensor as `location` (relative path), `offset`, `length`, `checksum`; a `location` with `..`, an absolute path or a drive is rejected, not stripped **[L]** (ExternalData.md says such components are disallowed). |
 | TFLite | FlatBuffers file identifier `TFL3` at bytes 4 to 7 **[L]** (TensorFlow Lite schema.fbs, 2026-11-24) | |
 | ONNX Runtime format | FlatBuffers identifier `ORTM` at bytes 4 to 7 **[L]** (onnxruntime ort.fbs at tag v1.20.0, 2026-11-24) | |
-| ONNX Runtime format | FlatBuffers identifier `ORTM` at bytes 4 to 7 | |
 | ExecuTorch `.pte` | FlatBuffers identifier `ET` plus two ASCII digits at bytes 4 to 7, currently `ET12`; optional extended header at bytes 8 to 11 with magic `eh` plus two digits **[L]** (executorch program.fbs and pte-file-format.md, 2026-11-24) | The extended header gives the program size and the offset of segment data that follows the FlatBuffer; both are bounds-checked against the file size. |
 | OpenVINO IR | XML file with root element `net` (with `name` and `version`) plus a sibling `.bin`, usually named `openvino_model.xml` and `openvino_model.bin` **[L]** (OpenVINO documentation and a Hub listing, 2026-11-24) | |
 | Core ML | `.mlmodel` is Protocol Buffers; `.mlpackage` is a folder with `Manifest.json` **[L]** (coremltools source, 2026-11-24) | |
-| TensorFlow SavedModel | Folder with `saved_model.pb` and `variables/` | |
+| TensorFlow SavedModel | Folder with `saved_model.pb` (or `saved_model.cpb`) and `variables/` **[L]** (`tensorflow/cc/saved_model/constants.h`, read 2026-11-24) | Optional `fingerprint.pb` and `assets/` alongside **[L]**. |
 | CTranslate2 | Folder with `model.bin` (starts with a 32-bit format version, then the model spec name), `config.json` and vocabulary files **[L]** (CTranslate2 documentation and a real file, 2026-11-24) | Used by faster-whisper |
-| SentencePiece model | Protocol Buffers `.model` | A tokenizer, not weights |
+| SentencePiece model | Protocol Buffers `ModelProto` (`pieces` field 1, `trainer_spec` field 2, `normalizer_spec` field 3) in `.model` **[L]** (`google/sentencepiece` `src/sentencepiece_model.proto`, read 2026-11-24) | A tokenizer, not weights; no fixed magic, identified by bounded protobuf check next to tokenizer config files. |
 | Ollama blob | File named `sha256-` plus hex digest. Its type comes from the manifest layer's media type **[R]**, its content is one of the formats above | |
-| TensorRT engine | Opaque. Tied to one TensorRT version and one GPU model | Cannot be tagged from content |
-| Executable bundle (llamafile) | Starts like a Windows executable and is also a ZIP | S2. Never run, never unpack |
+| TensorRT engine | Opaque compiled plan tied to one TensorRT version and GPU model **[L]** (NVIDIA TensorRT engine-compatibility page, 2026-11-24) | Cannot be tagged from content; treated as S2 / T3 by name only. |
+| Executable bundle (llamafile) | Cosmopolitan Libc APE polyglot starting like a Windows/APE executable (`MZqFpD`) and also carrying a ZIP archive **[L]** (`Mozilla-Ocho/llamafile` `README.md`, read 2026-11-24) | S2. Never run, never unpack. |
 
 ---
 
