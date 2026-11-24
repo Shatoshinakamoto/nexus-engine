@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 34] = [
+pub const BRIDGE_METHODS: [&str; 36] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -46,6 +46,8 @@ pub const BRIDGE_METHODS: [&str; 34] = [
     "setup.checkProgram",
     "setup.importPreview",
     "setup.ollama",
+    "updates.check",
+    "updates.install",
 ];
 
 /// True when `name` is a bridge method (exact match).

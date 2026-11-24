@@ -22,7 +22,7 @@
  */
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId } from "../bridge/types";
+import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { getState, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
@@ -411,9 +411,10 @@ function Privacy({ config, update }: SectionProps) {
         <SettingRow title="Search model catalogs" description="Sends the words you type in Models › Get models to ollama.com or huggingface.co. Nothing else is sent.">
           <Switch label="Search model catalogs" checked={config.privacy.allowCatalogSearch} onChange={(v) => set({ allowCatalogSearch: v })} />
         </SettingRow>
-        <SettingRow title="Check for updates" description="Once a day, asks github.com for the latest release. Sends the app version and nothing about you.">
+        <SettingRow title="Check for updates" description="Only when you press Check now, asks the update feed for the newest release. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
           <Switch label="Check for updates" checked={config.privacy.allowUpdateChecks} onChange={(v) => set({ allowUpdateChecks: v })} />
         </SettingRow>
+        <UpdateCheck />
       </Card>
       <Card title="Never sent">
         <ul className="small checklist-plain">
@@ -422,6 +423,52 @@ function Privacy({ config, update }: SectionProps) {
           <li>No usage statistics or crash reports are collected. Diagnostics files are only written when you ask (Help › About).</li>
         </ul>
       </Card>
+    </div>
+  );
+}
+
+/**
+ * "Check now" and "Install" for in-app updates (plan §10.4). The app enforces the saved privacy switch and the
+ * offered version; this view only shows what the app answered (feed text arrives cleaned, and React escapes it).
+ */
+function UpdateCheck() {
+  const bridge = useBridge();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<UpdateCheckResult | null>(null);
+  const check = async () => {
+    setBusy(true);
+    try {
+      setResult(await bridge.updates.check());
+    } catch (e) {
+      setResult({ ok: false, error: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const install = async (version: string) => {
+    setBusy(true);
+    try {
+      const r = await bridge.updates.install(version);
+      if (r.ok) toast("ok", `NEXUS Desktop ${r.installed} is installed`, "The app starts again to finish.");
+      else if (r.declined) toast("info", "Cancelled", "Nothing was installed.");
+      else toast("danger", "The update was not installed", r.error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="stack">
+      <SettingRow title="Updates" description="Uses the saved setting: turn on Check for updates and save first.">
+        <Button onClick={check} disabled={busy}>Check now</Button>
+      </SettingRow>
+      {result && !result.ok && <Callout tone={result.code === "E_PRIVACY_LOCK" ? "info" : "warn"}>{result.error}</Callout>}
+      {result?.ok && !result.available && <Callout tone="ok">You have the newest version ({result.current}).</Callout>}
+      {result?.ok && result.available && (
+        <Callout tone="info" title={`NEXUS Desktop ${result.version} is available (you have ${result.current})`}>
+          {result.notes && <p className="small">{result.notes}</p>}
+          <Button onClick={() => install(result.version)} disabled={busy}>Install {result.version}</Button>
+        </Callout>
+      )}
     </div>
   );
 }

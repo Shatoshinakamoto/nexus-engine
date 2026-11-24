@@ -7,7 +7,8 @@
  *          configuration that turns bundling on and lists those files as resources. The installers, a SHA256SUMS file
  *          and package-manifest.json (commit, tool versions and the SHA-256 of every bundled resource) are copied to
  *          the output folder.
- * Usage: node scripts/package.mjs --out <new or empty folder> [--bundles <list>] [--services <folder>] [--sign] [--allow-dirty]
+ * Usage: node scripts/package.mjs --out <new or empty folder> [--bundles <list>] [--services <folder>] [--sign]
+ *          [--update-pubkey <file> --update-endpoint <https url>...] [--allow-dirty]
  *        (run from anywhere; `npm run package -- …` in claude-rust does the same). See docs/commands/claude-rust-package.md.
  *   --out <folder>       Required. Absolute or relative folder for the results; must not exist yet or be empty.
  *   --bundles <list>     Comma-separated installer types for this system. Linux: deb, rpm, appimage (default deb,rpm).
@@ -19,6 +20,12 @@
  *                        or Azure Trusted Signing; macOS: Developer ID and notarisation). The settings come from the
  *                        environment (see signing.mjs) and every signature is checked afterwards. Refused with
  *                        --allow-dirty, and on Linux.
+ *   --update-pubkey <file>, --update-endpoint <url>
+ *                        Give the app an in-app updater (plan section 10.4; update-signing.mjs): the public key file
+ *                        from `tauri signer generate` and the https address of the update feed (repeatable). The
+ *                        update packages are then signed with TAURI_SIGNING_PRIVATE_KEY from the environment and
+ *                        their .sig files are copied next to the installers. Both or neither; refused with
+ *                        --allow-dirty. Without them the app has no updater.
  *   --allow-dirty        DEV ONLY: package a working tree with uncommitted changes; the manifest then says so.
  * Inputs: claude-ui (built here with `npm run build`), packages/mcp-gateway (bundled with
  *         scripts/build-gateway-bundle.mjs; root `npm ci --ignore-scripts` first), src-tauri/, the service programs.
@@ -41,7 +48,10 @@
  *  - Code signing only with --sign (plan section 10.4, step N4; signing.mjs): the settings come from the environment,
  *    a partial or stray setting stops the script, a dirty tree is never signed, the bundled gateway and service
  *    programs are signed before Tauri packs them, and every signature is verified before the manifest says
- *    "signed": true (NIST SP 800-218 PS.2, CWE-347). Update signing is not part of this build yet.
+ *    "signed": true (NIST SP 800-218 PS.2, CWE-347).
+ *  - Update signing only with --update-pubkey and --update-endpoint (update-signing.mjs): the private key stays in
+ *    the environment for the Tauri CLI, a stray key without the options stops the script, and the embedded updater
+ *    config requires https and signed versions (CWE-494, CWE-757).
  * Dependencies: Node.js 22.13+ built-ins; @tauri-apps/cli 2.12.4 (package-lock.json in this folder); git.
  */
 
@@ -52,6 +62,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildGatewaySea } from "./build-gateway-sea.mjs";
 import { signingPlan, signStaged, verifySignatures } from "./signing.mjs";
+import { updatePlan } from "./update-signing.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -82,6 +93,29 @@ function fail(message) {
   process.exit(1);
 }
 
+/**
+ * Copies one update package and its minisign signature (`<package>.sig`, written by the Tauri CLI) to the output.
+ * @param {string} src the package Tauri wrote. @param {string} outName its name in the output folder.
+ * @param {string} out the output folder. @param {boolean} [copied] true when the package itself is already there.
+ * @returns {null | {file: string, sha256: string, signatureFile: string, signatureSha256: string, signature: string}}
+ *   null when Tauri made no signed update package for this installer type (Linux deb and rpm).
+ * Security: links are refused (CWE-59); the signature text is recorded so the feed is built from exactly it.
+ */
+function copyUpdatePackage(src, outName, out, copied = false) {
+  const sig = `${src}.sig`;
+  if (!existsSync(sig) || !existsSync(src)) return null;
+  for (const f of [src, sig]) if (lstatSync(f).isSymbolicLink()) fail(`${f} is a link`);
+  if (!copied) copyFileSync(src, join(out, outName));
+  copyFileSync(sig, join(out, `${outName}.sig`));
+  return {
+    file: outName,
+    sha256: sha256(join(out, outName)),
+    signatureFile: `${outName}.sig`,
+    signatureSha256: sha256(join(out, `${outName}.sig`)),
+    signature: readFileSync(sig, "utf8").trim(),
+  };
+}
+
 /** Logs one step. */
 function step(message) {
   process.stdout.write(`package: ${message}\n`);
@@ -90,13 +124,14 @@ function step(message) {
 /**
  * Parses the command line.
  * @param {string[]} argv the arguments after the script name.
- * @returns {{out: string, bundles: string[], services: string | null, sign: boolean, allowDirty: boolean}}
+ * @returns {{out: string, bundles: string[], services: string | null, sign: boolean, allowDirty: boolean,
+ *   updatePubkey: string | null, updateEndpoints: string[]}}
  * Security: only the documented flags are accepted; an unknown one stops the script before anything is touched.
  */
 function parseArgs(argv) {
   const platform = BUNDLES[process.platform];
   if (!platform) fail(`packaging is not supported on ${process.platform}`);
-  const opts = { out: null, bundles: platform.default, services: null, sign: false, allowDirty: false };
+  const opts = { out: null, bundles: platform.default, services: null, sign: false, allowDirty: false, updatePubkey: null, updateEndpoints: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const value = () => {
@@ -114,11 +149,15 @@ function parseArgs(argv) {
       opts.bundles = [...new Set(list)];
     } else if (arg === "--allow-dirty") opts.allowDirty = true;
     else if (arg === "--sign") opts.sign = true;
+    else if (arg === "--update-pubkey") opts.updatePubkey = resolve(value());
+    else if (arg === "--update-endpoint") opts.updateEndpoints.push(value());
     else fail(`unknown argument ${arg}`);
   }
   if (!opts.out) fail("--out <folder> is required");
   // SECURITY: a signed installer must match a commit exactly (SLSA provenance), so a dirty tree is never signed.
   if (opts.sign && opts.allowDirty) fail("--sign and --allow-dirty cannot be used together");
+  // SECURITY: the same for update packages, which the installed app would accept as genuine.
+  if ((opts.updatePubkey || opts.updateEndpoints.length) && opts.allowDirty) fail("--update-pubkey and --allow-dirty cannot be used together");
   return opts;
 }
 
@@ -233,6 +272,13 @@ function main() {
     fail(e.message);
   }
   if (signing) step(`signing with ${signing.method}`);
+  let updater;
+  try {
+    updater = updatePlan({ pubkeyFile: opts.updatePubkey, endpoints: opts.updateEndpoints, env: process.env });
+  } catch (e) {
+    fail(e.message);
+  }
+  step(updater ? `in-app updater on: ${updater.endpoints.join(", ")}` : "no in-app updater (no --update-pubkey)");
   // The CLI's own entry script, run with this Node.js: no .cmd wrapper and so no shell on Windows (CWE-78).
   const tauriJs = join(here, "node_modules", "@tauri-apps", "cli", "tauri.js");
   if (!existsSync(tauriJs)) fail("the Tauri CLI is missing; run npm ci in claude-rust first");
@@ -281,7 +327,8 @@ function main() {
     bundle: {
       active: true,
       targets: opts.bundles,
-      createUpdaterArtifacts: false,
+      // Signed update packages only when this build has an updater (update-signing.mjs).
+      createUpdaterArtifacts: Boolean(updater),
       resources,
       publisher: "NEXUS Engine",
       category: "DeveloperTool",
@@ -293,6 +340,8 @@ function main() {
       windows: { nsis: { installMode: "currentUser" }, allowDowngrades: false, ...(signing?.overlay.windows ?? {}) },
       ...(signing?.overlay.macOS ? { macOS: signing.overlay.macOS } : {}),
     },
+    // The updater's public key and feed, embedded in the app; without them the app registers no updater.
+    ...(updater ? { plugins: updater.overlay.plugins } : {}),
   };
   const overlayPath = join(staging, "tauri.package.json");
   writeFileSync(overlayPath, `${JSON.stringify(overlay, null, 2)}\n`);
@@ -315,7 +364,10 @@ function main() {
       if (st.isSymbolicLink()) fail(`${src} is a link`);
       if (st.isDirectory()) {
         // A macOS .app is a folder; it is listed with its files' hashes but not copied (zip it for release).
-        installers.push({ file: name, type: b, folder: true, files: listFiles(src).map((f) => ({ path: f, sha256: sha256(join(src, f)) })) });
+        const entry = { file: name, type: b, folder: true, files: listFiles(src).map((f) => ({ path: f, sha256: sha256(join(src, f)) })) };
+        // The macOS update package is the .app as .tar.gz with its own signature.
+        if (updater) entry.update = copyUpdatePackage(`${src}.tar.gz`, `${name.replace(/^NEXUS Desktop/, "nexus-desktop").replace(/ /g, "-")}.tar.gz`, opts.out);
+        installers.push(entry);
         continue;
       }
       // Tauri names installers after the product ("NEXUS Desktop_0.1.0_amd64.deb"); the copy gets a name without
@@ -323,10 +375,14 @@ function main() {
       // The final product name (plan section 11.2, step N2): "NEXUS Desktop…" becomes "nexus-desktop…" (no spaces).
       const outName = name.replace(/^NEXUS Desktop/, "nexus-desktop").replace(/ /g, "-");
       copyFileSync(src, join(opts.out, outName));
-      installers.push({ file: outName, built: name, type: b, bytes: st.size, sha256: sha256(join(opts.out, outName)) });
+      const entry = { file: outName, built: name, type: b, bytes: st.size, sha256: sha256(join(opts.out, outName)) };
+      // Windows and AppImage: the installer itself is the update package, signed in <file>.sig.
+      if (updater) entry.update = copyUpdatePackage(src, outName, opts.out, true);
+      installers.push(entry);
     }
   }
   if (installers.length === 0) fail("no installer was produced");
+  if (updater && !installers.some((i) => i.update)) fail("the updater is on, but Tauri signed no update package for these installer types");
 
   // SECURITY: every signature is read back with the system's verifier before the manifest says "signed" (CWE-347).
   let signatures = [];
@@ -371,6 +427,8 @@ function main() {
       rustc: run("rustc", ["--version"], { quiet: true }).trim(),
     },
     signed: signatures.length > 0,
+    // The public key is public; the private key is never recorded.
+    updater: updater ? { endpoints: updater.endpoints, pubkeySha256: createHash("sha256").update(updater.pubkey).digest("hex"), requireSignedVersion: true } : null,
     signatures,
     installers,
     resources: resourceFiles,
@@ -380,6 +438,11 @@ function main() {
   };
   writeFileSync(join(opts.out, "package-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   const sums = installers.filter((i) => !i.folder).map((i) => `${i.sha256}  ${i.file}`);
+  for (const i of installers) {
+    if (!i.update) continue;
+    if (i.update.file !== i.file) sums.push(`${i.update.sha256}  ${i.update.file}`);
+    sums.push(`${i.update.signatureSha256}  ${i.update.signatureFile}`);
+  }
   sums.push(`${sbom.sha256}  ${sbom.file}`);
   sums.push(`${sha256(join(opts.out, "package-manifest.json"))}  package-manifest.json`);
   writeFileSync(join(opts.out, "SHA256SUMS"), `${sums.join("\n")}\n`);

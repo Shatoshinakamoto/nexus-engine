@@ -61,6 +61,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       pull: (model) => c("models.pull", { model }),
     },
     catalog: { search: (source, query) => c("catalog.search", { source, query }) },
+    updates: {
+      check: () => c("updates.check"),
+      install: (version) => c("updates.install", { version }),
+    },
     config: {
       get: () => c("config.get"),
       set: (next) => c("config.set", { config: next }),

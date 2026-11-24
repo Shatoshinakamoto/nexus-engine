@@ -44,7 +44,8 @@ import { fileURLToPath } from "node:url";
 /** Entitlements of the bundled gateway on macOS: V8 needs JIT under the hardened runtime, nothing else. */
 const GATEWAY_ENTITLEMENTS = join(dirname(fileURLToPath(import.meta.url)), "..", "src-tauri", "gateway.entitlements.plist");
 
-/** Every environment variable that would make the build sign something. */
+/** Every environment variable that would make the build code-sign something. Update signing (TAURI_SIGNING_PRIVATE_KEY)
+ * has its own rules in update-signing.mjs. */
 export const SIGNING_VARS = [
   "NEXUS_SIGNTOOL",
   "NEXUS_SIGN_TIMESTAMP_URL",
@@ -53,7 +54,6 @@ export const SIGNING_VARS = [
   "NEXUS_SIGN_DMDF",
   "APPLE_SIGNING_IDENTITY",
   "APPLE_CERTIFICATE",
-  "TAURI_SIGNING_PRIVATE_KEY",
 ];
 
 /**
@@ -106,7 +106,6 @@ export function signingPlan({ sign, platform, env }) {
     if (present.length) throw new Error(`${present.join(", ")} ${present.length === 1 ? "is" : "are"} set, but --sign was not given; unset ${present.length === 1 ? "it" : "them"} or pass --sign`);
     return null;
   }
-  if (env.TAURI_SIGNING_PRIVATE_KEY) throw new Error("TAURI_SIGNING_PRIVATE_KEY is set: update signing is not part of this build yet (plan section 10.4); unset it");
   if (platform === "win32") {
     for (const v of ["APPLE_SIGNING_IDENTITY", "APPLE_CERTIFICATE"]) if (env[v]) throw new Error(`${v} is a macOS setting; unset it on Windows`);
     const signtool = regularFile("NEXUS_SIGNTOOL", env.NEXUS_SIGNTOOL);

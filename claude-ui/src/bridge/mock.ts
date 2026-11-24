@@ -477,6 +477,16 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true, items: [`meta-llama/${q}-3.2-3B-Instruct`, `Qwen/${q}2.5-Coder-7B-Instruct`, `mistralai/${q}-7B-v0.3`].map((id, i) => ({ source, id, title: id, description: "text-generation · safetensors · conversational", downloads: [433087, 210554, 98012][i], updatedAt: "2026-10-02", url: `https://huggingface.co/${id}` })) }, 400);
       },
     },
+    updates: {
+      // Demo: like the app, nothing happens while the privacy switch is off; the demo build has no update feed.
+      async check() {
+        if (!config.privacy.allowUpdateChecks) return { ok: false, error: "Update checks are turned off in Settings › Privacy.", code: "E_PRIVACY_LOCK" };
+        return delay({ ok: true, available: false, current: "0.1.0" }, 300);
+      },
+      async install() {
+        return { ok: false, error: "This build of NEXUS Desktop has no update feed set up.", code: "E_UNAVAILABLE" };
+      },
+    },
     config: {
       get: () => delay(structuredClone(config)),
       async set(next) {

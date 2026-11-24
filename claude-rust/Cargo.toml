@@ -95,6 +95,11 @@ gtk = { version = "=0.18.2", features = ["v3_24"] }
 tauri-plugin-global-shortcut = "=2.4.1"
 # One running copy per user, so two copies never append to the same activity log (plan section 4.8).
 tauri-plugin-single-instance = "=2.5.5"
+# In-app updates (plan section 10.4), used from Rust only (no updater permission for the window): fetches the feed
+# over https, checks each package's minisign signature with the public key built into the app, then installs it.
+# Default features off: rustls only (the same reqwest 0.13 and aws-lc-rs provider as the catalog client), no system
+# proxy and no zip support (NIST CM-7). Registered only in builds whose configuration carries a key and a feed.
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["rustls-tls"] }
 
 [profile.release]
 # SECURITY: keep arithmetic overflow checks in release builds (CWE-190).

@@ -204,6 +204,8 @@ pub struct BridgeDeps {
     /// Folder that `~/` means in model folders.
     pub home: PathBuf,
     pub now: NowFn,
+    /// The shell's updater (plan section 10.4); crate::updates::NoUpdates when the build has none.
+    pub updates: Arc<dyn crate::updates::UpdatePort>,
 }
 
 /// True when a call comes from the app's own window: label "main", showing the app's own origin
@@ -329,6 +331,8 @@ pub struct Bridge {
     calls: AtomicU64,
     /// Per vault slot: arrival number of the newest saved write.
     vault_saved: Vec<Arc<Mutex<u64>>>,
+    /// The update the last `updates.check` found; `updates.install` takes only this one.
+    offered: crate::updates::Offered,
 }
 
 impl Bridge {
@@ -343,6 +347,7 @@ impl Bridge {
                 .iter()
                 .map(|_| Arc::new(Mutex::new(0)))
                 .collect(),
+            offered: crate::updates::Offered::default(),
         })
     }
 
@@ -502,6 +507,16 @@ impl Bridge {
                 )
                 .await)
             }
+
+            "updates.check" => {
+                let allowed = d.config.get().privacy.allow_update_checks;
+                let current = d.info["version"].as_str().unwrap_or("").to_string();
+                Ok(
+                    crate::updates::check(allowed, d.updates.as_ref(), &self.offered, &current)
+                        .await,
+                )
+            }
+            "updates.install" => self.install_update(field(&p, "version")).await,
 
             "config.get" => Ok(d.config.get().to_value()),
             "config.set" => match validate_config(field(&p, "config").unwrap_or(&Value::Null)) {
@@ -820,6 +835,38 @@ impl Bridge {
         match self.deps.pulls.start(model) {
             Ok(id) => Ok(json!({ "ok": true, "pullId": id })),
             Err(e) => Ok(failure(&e)),
+        }
+    }
+
+    /// Bridge `updates.install`: the offered version only, after the person's confirmation; the shell's updater
+    /// checks the package's signature before it installs anything (plan section 10.4).
+    async fn install_update(&self, version: Option<&Value>) -> Result<Value, BridgeError> {
+        let d = &self.deps;
+        let allowed = d.config.get().privacy.allow_update_checks;
+        let info = match crate::updates::install_target(
+            allowed,
+            d.updates.as_ref(),
+            &self.offered,
+            version,
+        ) {
+            Ok(info) => info,
+            Err(answer) => return Ok(answer),
+        };
+        // SECURITY: a native confirmation naming the exact version, recorded in the activity log (CWE-494).
+        let answer = d
+            .approvals
+            .request(&crate::updates::describe_install(&info))
+            .await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "Nothing was installed."));
+        }
+        match d.updates.install(info.version.clone()).await {
+            Ok(()) => Ok(json!({ "ok": true, "installed": info.version })),
+            Err(e) => Ok(json!({
+                "ok": false,
+                "error": format!("The update was not installed: {}", crate::errors::clean_text(&crate::describe::clean_dialog_text(&e), 200)),
+                "code": "E_UPSTREAM",
+            })),
         }
     }
 
@@ -1363,6 +1410,7 @@ mod tests {
             setup: setup_host,
             home: dir.clone(),
             now,
+            updates: Arc::new(crate::updates::NoUpdates),
         };
         Setup {
             bridge: Bridge::new(deps),

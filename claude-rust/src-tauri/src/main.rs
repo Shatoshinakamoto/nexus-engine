@@ -23,17 +23,21 @@
 //!    running half-open (CWE-636).
 //!  - Linux and the BSDs: WebKitGTK's page sandbox (bubblewrap and seccomp) is turned on before WebKit starts
 //!    (./webkit_sandbox.rs; NIST SC-39, CWE-653); its state is logged and listed in the version list.
+//!  - In-app updates exist only in a build whose embedded config names a public key and https feed
+//!    (./updates.rs `configured`); otherwise the updater plugin is not even registered (plan section 10.4).
 //!  - The setup wizard runs a program in the bundled `bin/` folder without asking only in release builds; a
 //!    debug build asks before every version check (CWE-829, plan section 5.5).
 //!
 //! Dependencies: tauri 2.12.7, tauri-plugin-single-instance 2.5.5, gtk 0.18.2 or rfd 0.18.0 (via ./dialog.rs),
-//! tauri-plugin-global-shortcut 2.4.1 (via ./shortcut.rs), claude-rust-core, tokio, serde_json, libc (Unix).
+//! tauri-plugin-global-shortcut 2.4.1 (via ./shortcut.rs), tauri-plugin-updater 2.14.1 (via ./updates.rs, only
+//! when the embedded config sets an update feed up safely), claude-rust-core, tokio, serde_json, libc (Unix).
 
 // Release builds on Windows are GUI programs without a console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod dialog;
 mod shortcut;
+mod updates;
 #[cfg(any(
     target_os = "linux",
     target_os = "dragonfly",
@@ -149,7 +153,8 @@ fn program_dirs<R: Runtime>(handle: &AppHandle<R>) -> Vec<PathBuf> {
 }
 
 /// Opens the stores and the window. On failure the reason is shown and the app exits (status 1).
-fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>) {
+/// @param updates_on true when the updater plugin is registered (./updates.rs `configured`).
+fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>, updates_on: bool) {
     let data_root = match data_dir {
         Some(dir) => dir,
         None => match handle.path().app_data_dir() {
@@ -202,6 +207,27 @@ fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>) {
             .resource_dir()
             .ok()
             .map(|dir| dir.join("gateway").join(exe));
+    }
+    if updates_on {
+        // Before the Windows installer ends this process: the same quit sequence as a normal quit.
+        let quit = handle.clone();
+        let before_install: updates::BeforeInstall = Arc::new(move || {
+            let quit = quit.clone();
+            Box::pin(async move {
+                let Some(shared) = quit.try_state::<Shared>() else {
+                    return;
+                };
+                if shared.quitting.swap(true, Ordering::SeqCst) {
+                    return;
+                }
+                shared.app.shutdown().await;
+                shared.stopped.send_replace(true);
+            })
+        });
+        opts.updates = Some(Arc::new(updates::TauriUpdates::new(
+            handle.clone(),
+            before_install,
+        )));
     }
     opts.on_shortcut_change = Some(Arc::new(move |accel| shortcut::apply(&shortcuts, accel)));
 
@@ -355,18 +381,29 @@ fn main() {
     // Arguments that are not valid Unicode are ignored rather than allowed to stop the app.
     let data_dir = data_dir_from_args(std::env::args_os().filter_map(|a| a.into_string().ok()));
 
-    let app = tauri::Builder::default()
+    let context = tauri::generate_context!();
+    // SECURITY: the updater plugin is registered only when the embedded config sets it up safely (key, https
+    // feed, signed versions, no "dangerous" switch); otherwise the app has no updater at all (fail closed).
+    let plugins = serde_json::to_value(&context.config().plugins).unwrap_or(Value::Null);
+    let updates_on = updates::configured(&plugins);
+
+    let mut builder = tauri::Builder::default()
         // Registered first, so a second copy hands over before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|handle, _argv, _cwd| {
             // SECURITY: the second launch's arguments are not used (CWE-88).
             window::reveal(handle);
-        }))
+        }));
+    if updates_on {
+        // The plugin's own commands stay unreachable: the window's capability grants no updater permission.
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    let app = builder
         .invoke_handler(tauri::generate_handler![bridge_call])
         .setup(move |app| {
-            setup(app.handle(), data_dir.clone());
+            setup(app.handle(), data_dir.clone(), updates_on);
             Ok(())
         })
-        .build(tauri::generate_context!());
+        .build(context);
     match app {
         Ok(app) => app.run(on_run_event),
         Err(e) => {

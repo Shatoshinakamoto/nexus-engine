@@ -330,6 +330,8 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.setup.checkProgram("proxy", "/usr/bin/nexus-proxy"),
     bridge.setup.importPreview("studio"),
     bridge.setup.ollama(),
+    bridge.updates.check(),
+    bridge.updates.install("0.2.0"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

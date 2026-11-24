@@ -30,7 +30,7 @@ const mac = (env) => signingPlan({ sign: true, platform: "darwin", env });
 test("without --sign nothing is signed, and a stray signing setting is refused", () => {
   assert.equal(signingPlan({ sign: false, platform: "win32", env: {} }), null);
   assert.equal(signingPlan({ sign: false, platform: "linux", env: { NEXUS_SIGN_CERT_SHA1: "" } }), null, "an empty value counts as unset");
-  for (const v of ["NEXUS_SIGNTOOL", "NEXUS_SIGN_CERT_SHA1", "APPLE_SIGNING_IDENTITY", "TAURI_SIGNING_PRIVATE_KEY"]) {
+  for (const v of ["NEXUS_SIGNTOOL", "NEXUS_SIGN_CERT_SHA1", "APPLE_SIGNING_IDENTITY"]) {
     assert.throws(() => signingPlan({ sign: false, platform: "darwin", env: { [v]: "x" } }), /--sign was not given/, v);
   }
 });
@@ -64,7 +64,6 @@ test("Windows settings that are missing, partial, mixed or malformed are refused
     assert.throws(() => win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_TIMESTAMP_URL: url, NEXUS_SIGN_CERT_SHA1: THUMB }), /https URL/, String(url));
   }
   assert.throws(() => win({ ...base, NEXUS_SIGN_CERT_SHA1: THUMB, APPLE_SIGNING_IDENTITY: "Developer ID Application: X" }), /macOS setting/);
-  assert.throws(() => win({ ...base, NEXUS_SIGN_CERT_SHA1: THUMB, TAURI_SIGNING_PRIVATE_KEY: "k" }), /update signing is not part/);
 });
 
 test("macOS needs a Developer ID identity and notarisation credentials", () => {

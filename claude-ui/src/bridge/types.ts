@@ -134,6 +134,12 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
  * Stable error codes the shells return next to the plain-English message (plan section 4.6), so every view can
  * offer one next step. The message is already redacted by the shell; it never contains internals or secrets.
  */
+/** Answer of `updates.check`: feed text (notes, date) is cleaned by the app before it arrives here. */
+export type UpdateCheck =
+  | { ok: true; available: false; current: string }
+  | { ok: true; available: true; version: string; current: string; notes: string; date: string | null }
+  | { ok: false; error: string; code?: ErrorCode };
+
 export type ErrorCode =
   | "E_BAD_REQUEST"
   | "E_NOT_ALLOWED"
@@ -430,6 +436,15 @@ export interface Bridge {
   };
   catalog: {
     search(source: CatalogSource, query: string): Promise<{ ok: boolean; items: CatalogItem[]; error?: string }>;
+  };
+  /**
+   * In-app updates (plan §10.4). Both refuse with E_PRIVACY_LOCK while Settings › Privacy › Check for updates is off,
+   * and with E_UNAVAILABLE in a build without an update feed. `install` takes only the version the last `check`
+   * offered, asks in a native dialog first, and the app checks the package's signature before installing it.
+   */
+  updates: {
+    check(): Promise<UpdateCheck>;
+    install(version: string): Promise<{ ok: true; installed: string } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
   };
   config: {
     get(): Promise<DesktopConfig>;

@@ -68,5 +68,6 @@ pub mod service_logs;
 pub mod setup_host;
 pub mod spawn;
 pub mod supervisor;
+pub mod updates;
 pub mod vault;
 pub mod window_rules;

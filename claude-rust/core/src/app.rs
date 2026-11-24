@@ -137,6 +137,8 @@ pub struct AppOptions {
     pub timings: Timings,
     /// Where unexpected errors go; None writes them to stderr with [`log_line`].
     pub log_error: Option<ErrorFn>,
+    /// The shell's updater (plan section 10.4); None means this build has no update feed.
+    pub updates: Option<Arc<dyn crate::updates::UpdatePort>>,
 }
 
 impl AppOptions {
@@ -167,6 +169,7 @@ impl AppOptions {
             catalog: None,
             timings: Timings::default(),
             log_error: None,
+            updates: None,
         }
     }
 }
@@ -792,6 +795,10 @@ impl App {
             setup,
             home: opts.home.clone(),
             now,
+            updates: opts
+                .updates
+                .clone()
+                .unwrap_or_else(|| Arc::new(crate::updates::NoUpdates)),
         });
 
         // Settings side effects: stopped services move to their new ports, and the shell re-registers Quick Ask.

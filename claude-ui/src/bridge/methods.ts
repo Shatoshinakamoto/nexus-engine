@@ -1,8 +1,7 @@
 /**
  * File: claude-ui/src/bridge/methods.ts
  * Purpose: The complete list of bridge method names, kept in its own dependency-free module so that the renderer
- *          (transport.ts), claude-electron's preload and main process, and claude-rust's parity test all read the
- *          same list without pulling in renderer-only code.
+ *          (transport.ts) and claude-rust's parity test read the same list without pulling in renderer-only code.
  * Inputs/outputs: constants only.
  * Security: this is the allow-list both shells enforce; any other name is refused before a payload is read
  *           (deny by default, CWE-749 exposed dangerous method, ASVS V14.5). Adding a name here exposes a new
@@ -45,6 +44,8 @@ export const BRIDGE_METHODS = [
   "setup.checkProgram",
   "setup.importPreview",
   "setup.ollama",
+  "updates.check",
+  "updates.install",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 
