@@ -144,7 +144,14 @@ Each has a recommendation. Work that does not depend on a decision is marked as 
 | `UNX-D8` | First generative modality after text | Speech before image, unless image generation matters more to the owner | Speech models are small, run on CPU and have a clear quality measure. Image pipelines are still tagged and composed from the first phase. |
 | `UNX-D9` | When to register planned rows in `PROJECT.md` | At the start of phase `UNX-P1`, not now | Keeps the coverage audit unchanged while this is still a plan. |
 | `UNX-D10` | Default content rules for generated media | Safe defaults on, user-adjustable through the existing safeguards presets | Voice cloning and image generation carry consent and misuse risks (page 08). |
-| `UNX-D11` | How models are produced | Wrap existing training, merging and quantising tools as isolated, user-installed production backends; no NEXUS trainer for now | They already cover text, image, video and speech **[L]** (page 06, section 6.4); a trainer of our own would add attack surface and upkeep before any measurement shows a gain. |
+| `UNX-D11` | How models are produced | Wrap existing training, merging and quantising tools as isolated, user-installed production backends; no NEXUS trainer for now | They already cover text, image, video and speech **[L]** (page 06, section 6.4); a trainer of our own would add attack surface and upkeep before any measurement shows a gain. Decided by the owner on 2026-11-24. |
+| `UNX-D12` | First modality in model production after text | Image, then video after the P6 gate, speech last | Reviewed image tools such as Diffusers and kohya sd-scripts write safetensors directly **[L]** (page 06, sections 6.3 and 6.4); Piper fine-tuning starts from a pickle checkpoint (`UNX-D18`). Decided by the owner on 2026-11-24. |
+| `UNX-D13` | Copyleft production tools | Offered as separate user-installed connections, never bundled, licence named before install | Follows `UNX-D6`; NEXUS does not modify or link them and never starts their web UI. Decided by the owner on 2026-11-24. |
+| `UNX-D14` | Voice-conversion training (RVC, Applio) | Not in phase `UNX-P9`; Piper fine-tuning only | Pickle outputs and the highest impersonation risk **[K]**. Decided by the owner on 2026-11-24. |
+| `UNX-D15` | Fidelity threshold for conversions | A task-level measure per component kind; weight cosine as a diagnostic only; defaults measured on the test corpus | Weight cosine does not measure task quality **[K]**. Decided by the owner on 2026-11-24. |
+| `UNX-D16` | When the EU modification record is generated | On every export of a produced model | NEXUS cannot know where an export goes; the record holds no personal data. Decided by the owner on 2026-11-24. |
+| `UNX-D17` | Ledger rows as training data | Yes, opt-in and row by row, through the dataset intake rules | Keeps licence, consent and removal traceable. Decided by the owner on 2026-11-24. |
+| `UNX-D18` | Resuming from this install's own pickle checkpoints | No exception; resume only from safetensors state | Follows `UNX-D5`. Decided by the owner on 2026-11-24. |
 
 ---
 
