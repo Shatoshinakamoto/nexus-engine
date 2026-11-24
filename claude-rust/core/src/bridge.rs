@@ -2261,8 +2261,10 @@ mod tests {
                 ),
             ],
         );
-        // Joined with this system's separator, so the path is one the app's rules accept here (Windows too).
-        let checkout = s.dir.join("nexus-engine").to_string_lossy().into_owned();
+        // The test's SetupEnv uses the POSIX path rules on every system, so the checkout is a POSIX-style absolute
+        // path that does not exist (on Windows it is read against the current drive and does not exist there either).
+        let missing = s.dir.file_name().unwrap().to_string_lossy().into_owned();
+        let checkout = format!("/{missing}-missing/nexus-engine");
         let found = s
             .ok("setup.find", json!({ "checkout": checkout.clone() }))
             .await;
