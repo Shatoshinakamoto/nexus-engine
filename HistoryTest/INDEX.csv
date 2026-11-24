@@ -359,3 +359,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_093137Z_security-scan_f2b693a-2,2026-11-24T09:31:37Z,security-scan,f2b693a,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits PR 6 backend APIs, records commit"
 2026-11-24_093147Z_security-scan_f2b693a,2026-11-24T09:31:47Z,security-scan,f2b693a,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs, records commit"
 2026-11-24_093211Z_history-test_f2b693a,2026-11-24T09:32:11Z,history-test,f2b693a,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive integrity and append-only check PR 6 backend APIs, records commit"
+2026-11-24_095112Z_claude-ui_cde528c,2026-11-24T09:51:12Z,claude-ui,cde528c,PR #19,cloud container,pass,127,0,0,"claude-ui type check, unit tests and build, desktop phase 7: API playground and chat Workspace"
+2026-11-24_095117Z_claude-ui_cde528c,2026-11-24T09:51:17Z,claude-ui,cde528c,PR #19,cloud container,pass,,,,"Browser smoke test of every view in light and dark, desktop phase 7: API playground and chat Workspace"
+2026-11-24_095220Z_claude-rust_cde528c,2026-11-24T09:52:20Z,claude-rust,cde528c,PR #19,cloud container,pass,,,,"Parity fixtures check, desktop phase 7: API playground and chat Workspace"
+2026-11-24_095220Z_claude-rust_cde528c-2,2026-11-24T09:52:20Z,claude-rust,cde528c,PR #19,cloud container,pass,177,0,0,"claude-rust rustfmt, clippy and tests, desktop phase 7: API playground and chat Workspace"

@@ -75,7 +75,7 @@ flowchart LR
    ([`capabilities/main.json`](../files/claude-rust-capabilities.md): the one command and event listening, for the
    `main` window's own pages only) and refuses every other Tauri or plugin command.
 3. `bridge_call` checks again that the caller is the `main` window showing the app's own origin, then the core's
-   bridge (`core/src/bridge.rs`) checks the method against the same 36 names, caps the payload per method and
+   bridge (`core/src/bridge.rs`) checks the method against the same 44 names, caps the payload per method and
    validates it, as the Electron main process does. Results and errors have the same shape.
 4. Sensitive actions ask through a native dialog (GTK 3 on Linux, NSAlert on macOS, TaskDialog on Windows) whose
    keyboard default is Cancel; the decision is bound to the SHA-256 digest of the request and written to the
@@ -101,6 +101,45 @@ flowchart LR
 8. Quitting (Cmd+Q on macOS, closing the window on Linux and Windows, SIGTERM, SIGINT) runs one sequence: cancel
    chats and downloads, stop the services the app started (at most 9 s), flush the logs, exit. On macOS closing the
    window only hides it.
+
+### API playground and chat Workspace (desktop phase 7, 2026-11-24)
+
+**API** (sidebar, plan P30, `claude-ui/src/views/Api.tsx`, helpers in `src/shared/playground.ts`) lists every
+proxy and runtime action the app may call, with the method and path the shell's own endpoint table gives it, marks the
+ones that ask first, and lets the person edit a JSON body (an object, at most 64 KiB), run it through
+`proxy.call` / `runtime.call`, and copy the same request as a curl command. The command always targets
+`http://127.0.0.1:<port>` from Settings and shell-quotes the body, so pasting it cannot run anything else. Running a
+sensitive action still shows the shell's native dialog and is written to Activity.
+
+**Workspace** (Chat toolbar › folder button, plan P22/P51, `claude-ui/src/components/WorkspacePanel.tsx`, shell side
+in `claude-rust/core/src/workspace.rs` and the eight `workspace.*` bridge methods):
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant W as Chat › Workspace
+  participant S as Shell (claude-rust-core)
+  participant D as Native dialog
+  P->>W: types a folder path
+  W->>S: workspace.attach(path)
+  S->>S: canonicalise; refuse drive, home, secret stores
+  S->>D: "Let the chat read files in this folder?"
+  D-->>S: Attach / Cancel (recorded in Activity)
+  W->>S: workspace.files / read / search (confined, capped)
+  P->>W: pastes new text, "Show change"
+  W->>S: workspace.diff -> diff + current SHA-256
+  P->>W: "Save…"
+  W->>S: workspace.apply(text, reviewed SHA-256)
+  S->>S: refuse if the file changed since the review
+  S->>D: "Save changes to <file>?" with the changed lines
+  D-->>S: Save / Cancel
+  S->>S: temp file in the same folder, flush, rename; Activity entry
+```
+
+Folders are kept in memory for this run only (at most 8). "Add to message" puts the file into the composer inside
+a code fence longer than any backtick run in the file. The proxy's own per-session folder (`proxy.sessionRootSet`,
+backend idea 58) is reachable from the API view; it asks first, and it only matters for the proxy's built-in file
+tools, which run in mock-tool mode.
 
 ### First-run setup and import (both shells, plan sections 5.5 and 5.6)
 
@@ -409,6 +448,7 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 | What | Run |
 |---|---|
+| Desktop phase 7 at `cde528c` (API playground, chat Workspace): UI type check, 127 of 127 unit tests and build; browser smoke of every view in light and dark with the Workspace and API flows, 183 of 183 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 177 of 177 | [`2026-11-24_095112Z_claude-ui_cde528c`](../../HistoryTest/runs/2026-11-24_095112Z_claude-ui_cde528c/RUN.md), [`2026-11-24_095117Z_claude-ui_cde528c`](../../HistoryTest/runs/2026-11-24_095117Z_claude-ui_cde528c/RUN.md), [`2026-11-24_095220Z_claude-rust_cde528c`](../../HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c/RUN.md), [`2026-11-24_095220Z_claude-rust_cde528c-2`](../../HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c-2/RUN.md) |
 | Step N1, single-executable gateway: rustfmt, clippy, core and parity tests 147 of 147; deb and rpm from a clean tree; installed deb with no Node.js on the app's PATH, 30 of 30 | [`2026-11-24_064852Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_064852Z_claude-rust_fddca9a/RUN.md), [`2026-11-24_064857Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_064857Z_claude-rust_fddca9a/RUN.md), [`2026-11-24_065202Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_065202Z_claude-rust_fddca9a/RUN.md) |
 | Step N2, final bundle id `dev.nexusengine.nexus-desktop`: rustfmt, clippy, core, parity and app tests 159 of 159; deb named `nexus-desktop_0.1.0_amd64.deb` from a clean tree; installed `/usr/bin/nexus-desktop` in a real window with the bundled gateway, 30 of 30; scans (one OSV run marked invalid and rerun) | [`2026-11-24_071256Z_claude-rust_0ab305a`](../../HistoryTest/runs/2026-11-24_071256Z_claude-rust_0ab305a/RUN.md), [`2026-11-24_071311Z_claude-rust_0ab305a`](../../HistoryTest/runs/2026-11-24_071311Z_claude-rust_0ab305a/RUN.md), [`2026-11-24_071621Z_claude-rust_0ab305a`](../../HistoryTest/runs/2026-11-24_071621Z_claude-rust_0ab305a/RUN.md), [`2026-11-24_071810Z_security-scan_0ab305a`](../../HistoryTest/runs/2026-11-24_071810Z_security-scan_0ab305a/RUN.md), [`2026-11-24_071853Z_history-test_0de11a8`](../../HistoryTest/runs/2026-11-24_071853Z_history-test_0de11a8/RUN.md) |
 | Step N3, Windows (owner's PC) at fe2b6a8: clippy, core 123, parity 12, app 8; NSIS and MSI from a clean tree, contents and hashes checked, gateway starts and fails closed, NotSigned | [`2026-11-24_075427Z_claude-rust_fe2b6a8`](../../HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8/RUN.md) |

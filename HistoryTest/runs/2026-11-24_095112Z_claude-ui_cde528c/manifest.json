@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c960407ae0ae1f4e0aca2e5653980bea9ae699f371ff1c9724a722eff887096e",
+   "size": 1716
+  },
+  "command.txt": {
+   "sha256": "d4c759944f3e3d3d64eeda241965f59f44b0c61d137669a65f46b1c034db0eb8",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "52863c3097b1ca55f04a4bcc3171bf6ccf1c3b558306344bbb1ab7961e5e57b7",
+   "size": 317
+  },
+  "logs/output.log": {
+   "sha256": "53b83546985f92c6b307d5682d0b6daa83e775592f818a1d520e531f70627e6a",
+   "size": 27149
+  },
+  "results/summary.txt": {
+   "sha256": "f88af547c9fb4568c6ef92e71e50666f5f93824bc7afd8b60c5c662ceb413931",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11566dc0cab1ad92b38a1dfc6dccacaf2fbe879c0b70fd69776d9e10a646aed9",
+  "run_id": "2026-11-24_093211Z_history-test_f2b693a"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "cde528c33b28b563070c31760e1088c1853f6b79",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T09:51:12Z",
+  "dirty": false,
+  "duration_s": 4.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_095112Z_claude-ui_cde528c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 127,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phase 7: API playground and chat Workspace",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui type check, unit tests and build, desktop phase 7: API playground and chat Workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

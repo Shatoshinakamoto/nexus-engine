@@ -151,7 +151,8 @@ page can call through the preload script (`window.nexusTransport`) and the main 
 name is refused before the payload is read (CWE-749). The first 27 were added on 2026-11-23 for the redesign
 (plan §4.6); the four `setup.*` methods were added the same day for the first-run wizard (plan §5.5, PR 4b), then
 `services.keep`, `approvals.pending` and `approvals.decline` (PR 4c) and the two `updates.*` methods (2026-11-24, plan
-§10.4), so there are 36. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
+§10.4), then the eight `workspace.*` methods of the chat Workspace (2026-11-24, desktop phase 7, plan P22/P51), so
+there are 44. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
 
 | Method | Purpose | Payload cap |
 |---|---|---|
@@ -176,8 +177,16 @@ name is refused before the payload is read (CWE-749). The first 27 were added on
 | `setup.ollama` | Ask the person's Ollama on the saved loopback port for its version and models; the page cannot choose the port. | 4 KiB |
 | `updates.check` | Ask the app's update feed once whether a newer version exists. Refused while Settings › Privacy › Check for updates (`privacy.allowUpdateChecks`, off by default) is off, and in a build without an update feed; the feed's version must be strict semantic-version text and its notes are cleaned and capped at 1,000 characters (CWE-20, CWE-451). Added 2026-11-24, plan §10.4. | 4 KiB |
 | `updates.install` | Download, verify and install the version the last check in this session offered, and only after a native confirmation that names both versions. The updater checks the package's minisign signature (and the signed version) against the key built into the app before anything is installed; the page cannot name another version or package (CWE-494, CWE-807). Added 2026-11-24, plan §10.4. | 4 KiB |
+| `workspace.list` | The folders attached to the chat Workspace in this run of the app (id, name, path). Folders are kept in memory only and are gone when the app closes. Added 2026-11-24, desktop phase 7. | 4 KiB |
+| `workspace.attach` | Attach a folder the person typed, after a native confirmation that names the canonical folder. Refused before any dialog: a relative path, a missing folder, a whole drive, the home folder itself, a folder whose path contains a secret-store name (`.ssh`, `.git`, ...), or a ninth folder (CWE-22, NIST AC-6, CWE-770). Added 2026-11-24, desktop phase 7. | 4 KiB |
+| `workspace.detach` | Remove an attached folder by its id (`ws_` and 16 hex characters, made by the shell). | 4 KiB |
+| `workspace.files`, `workspace.read`, `workspace.search` | List (at most 5,000 files, 12 folders deep, links not followed), read (UTF-8 text without NUL, at most 1 MiB) and search (plain text, case-insensitive, at most 200 hits and 64 MiB read) inside an attached folder. Paths are relative, without `..`, `.`, empty parts or a drive, and the canonical file must stay inside the folder; names that usually hold keys are never opened (section 11a) (CWE-22, CWE-59, CWE-200, CWE-400, CWE-1333). Added 2026-11-24, desktop phase 7. | 4 KiB |
+| `workspace.diff` | The line change between a file in an attached folder and new text, with the file's current SHA-256. Reads only. | 2 MiB + 8 KiB |
+| `workspace.apply` | Save new text to a file in an attached folder after a native confirmation that names the file and shows the change; the decision is bound to the new text's SHA-256. The save is refused when the file no longer has the SHA-256 the person reviewed (before and again right before writing), a link at the target is never written through, and the file is written to a temporary file in the same folder and renamed over the target (CWE-347, CWE-367, CWE-59). Added 2026-11-24, desktop phase 7. | 2 MiB + 8 KiB |
 
-Caps are in `METHOD_PAYLOAD_BYTES` and `DEFAULT_PAYLOAD_BYTES` in `claude-electron/src/main/limits.ts`. A new method
+Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
+Electron shell kept them in `src/main/limits.ts`; the caps of methods added after it was removed are listed in
+`POST_FREEZE_METHODS_WITH_OWN_CAP`). A new method
 exposes a new privileged capability to the page: it needs its own validation, cap, test and a row here.
 
 ## 8. Actions that ask the person first
@@ -201,11 +210,13 @@ skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
 | `runtime.governorSet` | Changes the resource governor's limits. | 2026-11-23 |
 | `runtime.sweepPeersAdd`, `runtime.sweepPeersRemove` | Changes which peers the runtime talks to. | 2026-11-23 |
 | `runtime.tuneForDeviceApply` | Applies a device tuning profile. | 2026-11-23 |
+| `proxy.sessionRootSet` | Gives one chat session's built-in file tools a folder on disk (or removes it); the dialog shows the exact folder. | 2026-11-24 (desktop phase 7) |
 
 Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;
 `config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on
 the computer, except the copy bundled inside a packaged release build); `updates.install` (added 2026-11-24, plan
-§10.4: installing an update); and `config.set` when the change is sensitive by `configChanges` in
+§10.4: installing an update); `workspace.attach` and `workspace.apply` (added 2026-11-24, desktop phase 7: letting
+the chat read a folder, and saving an edit there); and `config.set` when the change is sensitive by `configChanges` in
 [`claude-ui/src/shared/config-diff.ts`](../../claude-ui/src/shared/config-diff.ts): a service's `binary` or `args`,
 an added or edited MCP server, a newly allowed tool, a lower risk level for an allowed tool, new engine system
 instructions, a new engine state file (`engineStatePath`, added 2026-11-23, PR 4b), or turning off one of the guards
@@ -241,3 +252,21 @@ expose a service on the network or point it at another database (NIST SC-7, CWE-
 | Loopback names added to `NO_PROXY` and `no_proxy` | `LOOPBACK_NAMES` in the same file | `127.0.0.1`, `localhost`, `::1` | Traffic between the services (prompts, tool results) must never reach an HTTP proxy from the environment (CWE-668). Existing entries are kept; duplicates are dropped case-insensitively. | 2026-11-23 |
 | Vault slots | `VAULT_NAMES` in `claude-ui/src/bridge/types.ts` | `conversations`, `ledger`, `workflows`, `prompts` | Slot names never come from a path (CWE-22). | 2026-11-23, plan §4.7 |
 | Refused key-store backends (Linux) | `WEAK_BACKENDS` in `claude-electron/src/main/electron-adapters.ts` | `basic_text`, `unknown` | These only obfuscate; keys and the vault key are never stored that way (CWE-312). | 2026-11-23, plan §9.3 |
+
+### 11a. Workspace deny-list and skipped folders
+
+`is_blocked` and `SKIPPED_DIRS` in [`claude-rust/core/src/workspace.rs`](../../claude-rust/core/src/workspace.rs),
+added 2026-11-24 (desktop phase 7, chat Workspace P22/P51) by the NEXUS Desktop redesign thread.
+
+| Entry | Kind | Why |
+|---|---|---|
+| `.git`, `.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker` | folder never entered, read or written | Repository internals and credential stores; a chat has no need for them and their contents could reach a model prompt (CWE-200, CWE-538). |
+| `.env`, `.env.*` | file never opened | Usually holds tokens and passwords. |
+| `.npmrc`, `.netrc`, `.pypirc`, `.git-credentials`, `credentials`, `credentials.json`, `.htpasswd` | file never opened | Package-registry, network and cloud credentials. |
+| `id_rsa*`, `id_ecdsa*`, `id_ed25519*`, `id_dsa*` | file never opened | SSH private keys. |
+| `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.kdbx`, `*.gpg`, `*.asc` | file never opened | Private keys, key stores and password databases. |
+| `node_modules`, `target`, `dist`, `build`, `.venv`, `venv`, `__pycache__`, `.next`, `.cache`, and every other folder starting with `.` | folder skipped by list and search only | Large generated folders; skipping them keeps listing inside its caps. Not a security control: a file inside them can still be read by its path unless its name is on the list above. |
+
+Names are compared in lower case. The list is defence in depth next to the person's own choice of folder: a key
+saved under another name is not recognised, so attach project folders, not folders that hold keys. Changing the
+list needs review by the app's maintainers; removing an entry lets the chat read that kind of file.
