@@ -63,6 +63,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/roadmap/universal-nxm/08-security-and-supply-chain.md`](./roadmap/universal-nxm/08-security-and-supply-chain.md) | Threat model, the published advisories that shaped the design (checked live on 2026-11-23) and security rules `UNX-SR-01`–`UNX-SR-19`. |
 | [`docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](./roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) | Goals with measures, non-goals, phases `UNX-P0`–`UNX-P9` with exit gates (P9 is model production, in scope since 2026-11-24), a backlog of 191 tasks, risks and the owner decisions in detail. |
 | [`docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md`](./roadmap/universal-nxm/review/2026-11-24-independent-review.md) | Independent review of the plan on 2026-11-24: every reviewer finding with evidence and proposed text, the skeptic verdicts, and the critic's list of missing software, formats and gaps. The work list for the follow-up corrections. |
+| [`docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md`](./roadmap/universal-nxm/review/2026-11-24-doc08-sources.md) | The URLs read on 2026-11-24 for the 106 tools of the second software pass on page 06 (task `UNX-DOC-08`), with the fields a second reader corrected. |
 
 ---
 
