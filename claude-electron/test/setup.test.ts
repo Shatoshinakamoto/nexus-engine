@@ -14,7 +14,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { defaultConfig } from "../../claude-ui/src/shared/config.ts";
 import { BridgeError } from "../src/main/errors.ts";
@@ -84,7 +84,9 @@ test("programs are found in the bundled folder, the checkout and absolute PATH f
 test("a checkout that is not a folder is reported; a bad one is refused before anything is looked at", async (t) => {
   const { dir, cleanup } = tempDir();
   t.after(cleanup);
-  const env = envFor(dir);
+  // The checkout below is a real temporary path, so the path rules must be those of this system: on Windows it is a
+  // drive-letter path, which the POSIX rule refuses as relative.
+  const env = envFor(dir, { windows: !POSIX });
   const missing = await findSetup(env, join(dir, "nope"));
   assert.ok(missing.ok && missing.checkout?.exists === false && missing.programs.length === 0);
   const none = await findSetup(env, null);
@@ -173,21 +175,37 @@ test("every folder above the engine state file is checked, and a link on the way
   assert.equal(await engineStateProblem(good.replace("/state/", "/./state/"), env), null);
 });
 
-test("on Windows the engine state file must lie inside the person's own folder, links resolved", async (t) => {
-  if (!POSIX) return;
+test("on Windows only a full drive-letter path is checked; network, device and drive-relative paths are refused (CWE-73)", async () => {
+  // Path based: refused before the disk is touched, so this runs on every system.
+  const env = envFor("C:\\Users\\person", { windows: true, uid: null });
+  const message = "Enter the full path, starting with a drive letter (C:\\…).";
+  assert.equal(await engineStateProblem("/state/nexus_state.db", env), message, "a path from the current drive's root is refused by the Windows rule");
+  for (const bad of ["/state/nexus_state.db", "\\state\\nexus_state.db", "\\\\server\\share\\nexus_state.db", "\\\\?\\C:\\state\\nexus_state.db", "//server/share/nexus_state.db"]) {
+    // The shared shape check already refuses some of these as not absolute; the rest meet the Windows rule.
+    const problem = await engineStateProblem(bad, env);
+    assert.ok(problem === message || problem === "Not an absolute path to a .db, .sqlite or .sqlite3 file.", `${bad}: ${problem}`);
+  }
+});
+
+test("on Windows the engine state file must lie inside the person's own folder, with no junction or link on the way (CWE-59, CWE-367)", { skip: POSIX ? "junctions need Windows" : false }, async (t) => {
   const { dir, cleanup } = tempDir();
   t.after(cleanup);
-  // The Windows rule is path based, so it can run here on POSIX paths (the shape check accepts both).
-  const good = stateFile(dir);
+  // The native real path, so the test folder is spelled as the check will see it (long names, the drive's case).
+  const home = realpathSync.native(dir);
+  const good = stateFile(home);
   const outside = tempDir();
   t.after(outside.cleanup);
-  const far = stateFile(outside.dir);
-  const env = envFor(dir, { windows: true, uid: null });
+  const far = stateFile(realpathSync.native(outside.dir));
+  const env = envFor(home, { windows: true, uid: null });
   assert.equal(await engineStateProblem(good, env), null);
+  assert.equal(await engineStateProblem(good.replace(/\\/g, "/"), env), null, "forward slashes are the same path");
   assert.equal(await engineStateProblem(far, env), "The file is outside your user folder. Move it into your user folder first.");
-  // A folder link inside the person's folder that leads outside it does not count as inside.
-  symlinkSync(join(outside.dir, "state"), join(dir, "linked"));
-  assert.equal(await engineStateProblem(join(dir, "linked", "nexus_state.db"), env), "The file is outside your user folder. Move it into your user folder first.");
+  // A junction inside the person's folder is refused wherever it leads: to their own folder or outside it.
+  const link = "The path goes through a junction or link, or is not the file's real path. Use the file's real path.";
+  symlinkSync(join(home, "state"), join(home, "inside"), "junction");
+  assert.equal(await engineStateProblem(join(home, "inside", "nexus_state.db"), env), link);
+  symlinkSync(join(realpathSync.native(outside.dir), "state"), join(home, "linked"), "junction");
+  assert.equal(await engineStateProblem(join(home, "linked", "nexus_state.db"), env), link);
 });
 
 /* ------------------------------------------------------------------ import previews */

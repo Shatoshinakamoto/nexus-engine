@@ -376,8 +376,10 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
   gives someone else write access is not seen on macOS, and a folder that is writable by a group counts as
   changeable by others even when the person is the group's only member (as on systems that create folders with
   mode 775), so `chmod g-w` may be needed. A path through a symbolic link is refused; enter the real path. On
-  Windows a junction or link on the way is resolved for the inside-your-folder rule but not refused, and a path
-  without a drive letter is read against the app's current drive; both wait for the Windows checks of PR 4.
+  Windows (since 2026-11-24) only a full drive-letter path is accepted, and the path must already be the file's real
+  path: a junction, a symbolic link or a substituted drive on the way, a short 8.3 name, or a user folder that is
+  itself reached through a junction is refused with "The path goes through a junction or link, or is not the file's
+  real path. Use the file's real path."; enter the path as Explorer shows it after opening the folder.
 - First-run program search: only Windows network (UNC) paths are recognized as network folders. A network folder
   behind a drive letter or a mount point looks like a local folder, so a program there is offered like any other;
   the confirmation shows its path. Letters that look alike in different scripts are not detected in any path.

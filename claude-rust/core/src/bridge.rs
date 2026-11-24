@@ -1257,6 +1257,8 @@ mod tests {
 
     struct Setup {
         bridge: Arc<Bridge>,
+        // Read only by the Unix-only tests that run scripted programs.
+        #[cfg_attr(not(unix), allow(dead_code))]
         runner: Arc<ScriptedRunner>,
         dir: PathBuf,
         dialog: Arc<ScriptedDialog>,
@@ -2259,16 +2261,14 @@ mod tests {
                 ),
             ],
         );
-        let d = s.dir.to_string_lossy().into_owned();
+        // Joined with this system's separator, so the path is one the app's rules accept here (Windows too).
+        let checkout = s.dir.join("nexus-engine").to_string_lossy().into_owned();
         let found = s
-            .ok(
-                "setup.find",
-                json!({ "checkout": format!("{d}/nexus-engine") }),
-            )
+            .ok("setup.find", json!({ "checkout": checkout.clone() }))
             .await;
         assert_eq!(
             found["checkout"],
-            json!({ "path": format!("{d}/nexus-engine"), "exists": false })
+            json!({ "path": checkout, "exists": false })
         );
         assert_eq!(found["imports"], json!({ "studio": null, "other": null }));
         assert_eq!(

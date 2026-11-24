@@ -148,6 +148,12 @@ export async function findSetup(env: SetupEnv, checkoutRaw: unknown): Promise<Se
   };
 }
 
+/** A full Windows path on a drive: a letter, a colon and a separator (no network, device or drive-relative path). */
+const WINDOWS_DRIVE_PATH = /^[A-Za-z]:[\\/]/;
+
+/** The reason given on Windows when the path is not the file's real path (a junction, link or substituted drive). */
+const WINDOWS_LINK_ON_THE_WAY = "The path goes through a junction or link, or is not the file's real path. Use the file's real path.";
+
 /** Lower-case Windows path with backslashes and no trailing separator, for the inside-the-user-folder test. */
 function windowsKey(path: string): string {
   return path.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
@@ -172,9 +178,11 @@ export async function engineStateProblem(path: string, env: Pick<SetupEnv, "wind
   // SECURITY: the shape check accepts both `/...` and `C:\...` on every system (settings files move between them).
   // On Linux and macOS a drive-letter path is relative to the current folder, so the file checked here and the file
   // the proxy opens could differ; only `/...` is absolute there (CWE-73).
-  // TODO(security): the matching Windows rule (refuse a path without a drive letter, and a junction or link on the
-  // way) waits for the Windows checks of PR 4, where it can be tested on a real Windows system.
+  // On Windows the matching rule: only a drive-letter path (C:\... or C:/...) is a full local path; a path that
+  // starts with \\ or / is a network share, a device path or relative to the current drive, so the file checked here
+  // and the file the proxy opens could differ (CWE-73).
   if (!env.windows && !path.startsWith("/")) return "Not an absolute path to a .db, .sqlite or .sqlite3 file.";
+  if (env.windows && !WINDOWS_DRIVE_PATH.test(path)) return "Enter the full path, starting with a drive letter (C:\\…).";
   let st: Stats;
   try {
     // SECURITY: lstat, so a symbolic link is seen as a link and never followed to another file (CWE-59).
@@ -195,6 +203,10 @@ export async function engineStateProblem(path: string, env: Pick<SetupEnv, "wind
     } catch {
       return "The file could not be read.";
     }
+    // SECURITY: the path must already be the file's real path. A junction, a symbolic link or a substituted drive on
+    // the way could be re-pointed by whoever controls it between this check and the proxy's own open, so it is
+    // refused rather than resolved (CWE-59, CWE-367), like the Linux and macOS rule.
+    if (windowsKey(real) !== windowsKey(path)) return WINDOWS_LINK_ON_THE_WAY;
     if (!windowsKey(real).startsWith(`${windowsKey(home)}\\`)) return "The file is outside your user folder. Move it into your user folder first.";
   } else {
     // SECURITY: another user who owns the file, or can write to it or replace it in its folder, could change what

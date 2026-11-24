@@ -203,6 +203,29 @@ pub fn find_setup(env: &SetupEnv, checkout_raw: Option<&Value>) -> Value {
 }
 
 /// Lower-case Windows path with backslashes and no trailing separator, for the inside-the-user-folder test.
+/// The reason given on Windows for a path that is not a full drive-letter path.
+const NOT_A_DRIVE_PATH: &str = "Enter the full path, starting with a drive letter (C:\\…).";
+
+/// The reason given on Windows when the path is not the file's real path (a junction, link or substituted drive).
+const WINDOWS_LINK_ON_THE_WAY: &str =
+    "The path goes through a junction or link, or is not the file's real path. Use the file's real path.";
+
+/// True for a full Windows path on a drive: a letter, a colon and a separator (not a network, device or
+/// drive-relative path). Same rule as `WINDOWS_DRIVE_PATH` in the Electron shell.
+fn is_windows_drive_path(path: &str) -> bool {
+    let b = path.as_bytes();
+    b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')
+}
+
+/// `canonicalize` on Windows answers in the verbatim form `\\?\C:\...`; the drive form is what a person types and
+/// what the comparison needs. A verbatim network path (`\\?\UNC\...`) keeps its prefix, so it never matches.
+fn strip_verbatim(path: &str) -> &str {
+    match path.strip_prefix(r"\\?\") {
+        Some(rest) if is_windows_drive_path(rest) => rest,
+        _ => path,
+    }
+}
+
 fn windows_key(path: &str) -> String {
     path.replace('/', "\\")
         .trim_end_matches('\\')
@@ -252,10 +275,14 @@ pub fn engine_state_problem(
     // SECURITY: the shape check accepts both `/...` and `C:\...` on every system (settings files move between
     // them). On POSIX a drive-letter path is relative to the current folder, so the file checked here and the file
     // the proxy opens could differ; only `/...` is absolute there (CWE-73).
-    // TODO(security): the matching Windows rule (refuse a path without a drive letter, and a junction or link on
-    // the way) waits for the Windows checks of PR 4, where it can be tested on a real Windows system.
+    // On Windows the matching rule: only a drive-letter path (C:\... or C:/...) is a full local path; a path that
+    // starts with \\ or / is a network share, a device path or relative to the current drive, so the file checked
+    // here and the file the proxy opens could differ (CWE-73).
     if !windows && !path.starts_with('/') {
         return Some(NOT_A_STATE_PATH.into());
+    }
+    if windows && !is_windows_drive_path(path) {
+        return Some(NOT_A_DRIVE_PATH.into());
     }
     let file = Path::new(path);
     // SECURITY: lstat, so a symbolic link is seen as a link and never followed to another file (CWE-59).
@@ -278,8 +305,14 @@ pub fn engine_state_problem(
         let (Ok(real), Ok(home)) = (fs::canonicalize(file), fs::canonicalize(home)) else {
             return Some("The file could not be read.".into());
         };
-        let real = windows_key(&real.to_string_lossy());
-        let home = windows_key(&home.to_string_lossy());
+        let real = windows_key(strip_verbatim(&real.to_string_lossy()));
+        let home = windows_key(strip_verbatim(&home.to_string_lossy()));
+        // SECURITY: the path must already be the file's real path. A junction, a symbolic link or a substituted
+        // drive on the way could be re-pointed by whoever controls it between this check and the proxy's own open,
+        // so it is refused rather than resolved (CWE-59, CWE-367), like the POSIX rule.
+        if real != windows_key(path) {
+            return Some(WINDOWS_LINK_ON_THE_WAY.into());
+        }
         if !real.starts_with(&format!("{home}\\")) {
             return Some(
                 "The file is outside your user folder. Move it into your user folder first.".into(),
@@ -740,14 +773,15 @@ mod tests {
         chmod(path, 0o755);
     }
 
-    /// A private folder (0700) with a SQLite file (0600) in it.
-    #[cfg(unix)]
+    /// A private folder (0700) with a SQLite file (0600) in it (modes on Unix only).
     fn state_file(dir: &Path) -> String {
         let folder = dir.join("state");
         fs::create_dir_all(&folder).unwrap();
+        #[cfg(unix)]
         chmod(&folder, 0o700);
         let path = folder.join("nexus_state.db");
         fs::write(&path, sqlite_bytes()).unwrap();
+        #[cfg(unix)]
         chmod(&path, 0o600);
         path.to_string_lossy().into_owned()
     }
@@ -950,30 +984,72 @@ mod tests {
         assert_eq!(check(&good.replace("/state/", "/./state/")), None);
     }
 
-    #[cfg(unix)]
     #[test]
-    fn on_windows_the_file_must_lie_inside_the_user_folder_links_resolved() {
-        // The Windows rule is path based, so it can run here on POSIX paths (the shape check accepts both).
+    fn on_windows_only_a_full_drive_letter_path_is_checked() {
+        // Path based: refused before the disk is touched, so this runs on every system.
+        let home = r"C:\Users\person";
+        assert_eq!(
+            engine_state_problem("/state/nexus_state.db", true, home, None).as_deref(),
+            Some(NOT_A_DRIVE_PATH),
+            "a path from the current drive's root"
+        );
+        for bad in [
+            r"\state\nexus_state.db",
+            r"\\server\share\nexus_state.db",
+            r"\\?\C:\state\nexus_state.db",
+            "//server/share/nexus_state.db",
+        ] {
+            let problem = engine_state_problem(bad, true, home, None);
+            assert!(
+                problem.as_deref() == Some(NOT_A_DRIVE_PATH)
+                    || problem.as_deref() == Some(NOT_A_STATE_PATH),
+                "{bad}: {problem:?}"
+            );
+        }
+        assert_eq!(strip_verbatim(r"\\?\C:\a"), r"C:\a");
+        assert_eq!(
+            strip_verbatim(r"\\?\UNC\server\share"),
+            r"\\?\UNC\server\share"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn on_windows_the_file_must_lie_inside_the_user_folder_without_junctions() {
         let tmp = Tmp::new("setup-windows-home");
         let outside = Tmp::new("setup-windows-outside");
         let good = state_file(tmp.path());
         let far = state_file(outside.path());
         let home = tmp.path().to_string_lossy().into_owned();
         assert_eq!(engine_state_problem(&good, true, &home, None), None);
-        let outside_msg =
-            "The file is outside your user folder. Move it into your user folder first.";
+        assert_eq!(
+            engine_state_problem(&good.replace('\\', "/"), true, &home, None),
+            None,
+            "forward slashes are the same path"
+        );
         assert_eq!(
             engine_state_problem(&far, true, &home, None).as_deref(),
-            Some(outside_msg)
+            Some("The file is outside your user folder. Move it into your user folder first.")
         );
-        std::os::unix::fs::symlink(outside.path().join("state"), tmp.path().join("linked"))
-            .unwrap();
-        let through_link = tmp.path().join("linked/nexus_state.db");
-        assert_eq!(
-            engine_state_problem(&through_link.to_string_lossy(), true, &home, None).as_deref(),
-            Some(outside_msg),
-            "a folder link inside the user folder that leads outside it does not count as inside"
-        );
+        // A junction inside the person's folder is refused wherever it leads (junctions need no extra rights).
+        for (name, target) in [
+            ("inside", tmp.path().join("state")),
+            ("linked", outside.path().join("state")),
+        ] {
+            let status = std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(tmp.path().join(name))
+                .arg(&target)
+                .output()
+                .expect("mklink");
+            assert!(status.status.success(), "mklink /J {name}");
+            let through = tmp.path().join(name).join("nexus_state.db");
+            assert_eq!(
+                engine_state_problem(&through.to_string_lossy(), true, &home, None).as_deref(),
+                Some(WINDOWS_LINK_ON_THE_WAY),
+                "{name}"
+            );
+        }
     }
 
     #[cfg(unix)]

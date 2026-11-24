@@ -928,7 +928,8 @@ the owner's Windows PC.
 
 Done on 2026-11-24 for the dialogs (PR 4c): both shells page and wrap every confirmation and refuse one that
 needs more than 8 pages; the approvals inbox in Activity and the "Left running from last session" offer on Home are
-built. The two Windows rules still wait for the Windows checks.
+built. The two Windows rules were added on 2026-11-24 after the first Windows run of PR 4 (both shells refuse a
+path without a drive letter and any path that is not the file's real path) and are tested on the owner's PC.
 
 ### 11.1 Later phases (after the first release)
 

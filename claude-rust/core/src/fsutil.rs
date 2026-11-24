@@ -221,7 +221,19 @@ pub(crate) fn test_dir(tag: &str) -> PathBuf {
         random_hex(6).expect("random")
     ));
     ensure_private_dir(&dir).expect("test folder");
-    std::fs::canonicalize(&dir).expect("test folder path")
+    let real = std::fs::canonicalize(&dir).expect("test folder path");
+    // On Windows `canonicalize` gives the verbatim form `\\?\C:\...`. Tests build paths from this folder by text
+    // (with `/` as people type them) and expect the app's own path rules, which read a leading `\\` as a network
+    // path; so the plain drive-letter form is returned, the one a person would enter. Unix paths are unchanged.
+    #[cfg(windows)]
+    {
+        let text = real.to_string_lossy();
+        let b = text.as_bytes();
+        if text.starts_with(r"\\?\") && b.len() > 6 && b[4].is_ascii_alphabetic() && b[5] == b':' {
+            return PathBuf::from(&text[4..]);
+        }
+    }
+    real
 }
 
 /// Writes an executable shell script for a test that runs it (tests only, Unix).
