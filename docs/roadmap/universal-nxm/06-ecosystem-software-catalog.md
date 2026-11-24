@@ -21,7 +21,7 @@ This page is the plain-text record the owner asked for: what the tools people ac
 | KoboldCpp | Single-file all-in-one runner | yes | yes | yes | yes | yes | yes | GGUF; formats for image and speech models not checked | **[L]** partly |
 | LocalAI | Multi-backend API server | yes | yes | yes | yes | yes | yes | Whatever its backends take | **[L]** partly |
 | GPT4All | Desktop app | yes | | | | | | GGUF | **[K]** |
-| text-generation-webui | Web UI with several loaders | yes | | | | | | GGUF, safetensors, EXL2 and EXL3 | **[K]** |
+| text-generation-webui (re-read as TextGen in section 2.8) | Web UI with several loaders | yes | | | | | | GGUF, safetensors, EXL2 and EXL3 | **[K]** |
 | vLLM | High-throughput server | yes | yes **[K]** | | | | | safetensors repositories | **[K]**, advisories **[L]** |
 | AnythingLLM | Workspace, retrieval and agents | through providers | yes | | | yes | yes | None of its own; connects to runners | **[L]** |
 | Open WebUI | Multi-user web front end | through backends | | through providers | through providers | yes | yes | None of its own | **[L]** |
@@ -136,8 +136,22 @@ Blank cells mean "not stated in what was read". The format column mixes what the
 | Tool | Notes **[K]** |
 |---|---|
 | GPT4All | Desktop app on llama.cpp with GGUF models, a local-documents retrieval feature and an OpenAI-compatible local server. MIT licence. |
-| text-generation-webui | Web interface with several loaders (llama.cpp, Transformers, ExLlama), chat and notebook modes, character cards, extensions, an OpenAI-compatible API. AGPL 3.0. |
+| text-generation-webui (re-read as TextGen in section 2.8) | Web interface with several loaders (llama.cpp, Transformers, ExLlama), chat and notebook modes, character cards, extensions, an OpenAI-compatible API. AGPL 3.0. |
 | vLLM | Server for high-throughput GPU inference of safetensors repositories with an OpenAI-compatible API. Apache 2.0. The OSV database lists 194 advisories for it, 151 of them published in 2026 **[L]**, including code execution through shared-memory handles and through image files handed to an external renderer (page 08). |
+
+### 2.8 Added from the review, read 2026-11-24
+
+Sources for sections 2.8, 3.3, 4.7, 5.1 and 6.3: each project's README and licence file on its default branch, and the PyPI release record where one exists, all read on 2026-11-24 (review part F). Versions are the newest release on PyPI that day.
+
+| Tool | What it is **[L]** | Models and interfaces **[L]** | Licence and version **[L]** | Worth noting for NEXUS |
+|---|---|---|---|---|
+| vLLM | A library and server for high-throughput inference | Quantisations FP8, MXFP8 and MXFP4, NVFP4, INT8, INT4, GPTQ and AWQ, GGUF, compressed-tensors and others; OpenAI-compatible server plus an Anthropic Messages API and gRPC; multi-LoRA | Apache 2.0; 0.34.0 (2026-11-16) | The advisory count in section 2.7 makes isolation and pinning mandatory if it is ever a backend. |
+| TextGen (formerly text-generation-webui) | "A desktop app for local LLMs", now also shipped as portable builds for Linux, Windows and macOS with CUDA, Vulkan, ROCm and CPU options | GGUF through llama.cpp by default; ExLlamaV3, Transformers and ik_llama.cpp as further backends; prompts formatted with Jinja2 templates; OpenAI- and Anthropic-compatible chat, completions and messages routes with tool calling; LoRA training; an image-generation tab for Diffusers models | AGPL 3.0 | The repository moved to `oobabooga/textgen`; the row in section 2.7 is superseded. |
+| Docker Model Runner | Pulls, runs and serves models from Docker Hub or any OCI registry, inside Docker Desktop, Docker Engine or as a standalone `dmr` binary | Backed by llama.cpp server images (`server-vulkan`, `server-cuda13`, `server-rocm`); TCP port 8080 by default, 12434 inside Docker Desktop | Apache 2.0 | Models as OCI artifacts are prior art for packaging a model with its extras (review F-G30). |
+| llama-swap | One Go binary and one configuration file that start and stop local model servers on demand and hot-swap between them | Fronts any OpenAI- or Anthropic-compatible server (llama.cpp and forks, vLLM, stable-diffusion.cpp's server); also forwards the stable-diffusion.cpp `/sdapi/v1/*` routes and an audio task route; `POST /api/models/unload` | MIT | Prior art for the page 07 supervisor that starts one backend per model on demand. |
+| LiteLLM | A Python library and a self-hosted gateway that calls more than 100 providers in the OpenAI format | Unified API, provider routing, keys | MIT for the open part; the licence file says some directories are under a separate licence; 1.110.3 (2026-11-24) | Reference for a provider capability map if remote providers are ever in scope (review F-G18). |
+| MLX LM, mlx-vlm, mlx-audio | Text generation and fine-tuning (MLX LM), multimodal models with text, image, video and audio input (mlx-vlm), and speech, transcription, speech-to-speech and music (mlx-audio) on Apple silicon | Models from the Hub's `mlx-community`; conversion and quantisation to MLX; mlx-vlm has a FastAPI server; mlx-audio has an OpenAI-compatible REST API | MIT; 0.32.2 (2026-10-16), 0.8.1 (2026-11-23), 0.6.8 (2026-11-23) | The likeliest Apple backend family for P3 to P5 on macOS. |
+| Unsloth and Unsloth Desktop | A desktop app and library to run and train models | Runs and trains language, MLX, GGUF, diffusion, embedding and audio models; exports GGUF, NVFP4 and FP8; OpenAI-compatible API; desktop port 8888 by default | Apache 2.0; 2026.11.10 (2026-11-23) | Its install scripts are piped to a shell, a pattern page 08 avoids; a large source of GGUF quantisations on the Hub. |
 
 ---
 
@@ -169,6 +183,12 @@ Blank cells mean "not stated in what was read". The format column mixes what the
 - **Administration [L]:** role-based access control, groups, single sign-on through OIDC and LDAP, SCIM 2.0 provisioning, API keys, multi-factor authentication; analytics; a model-comparison arena with rankings; OpenTelemetry; storage on S3, Google Cloud Storage or Azure Blob; deployment with Docker, Kubernetes, Helm or pip; Redis for scaling.
 - **Security notes [L]:** the OSV database lists 317 advisories for its Python package, 293 of them published in 2026.
 - **Worth noting for NEXUS:** the fullest feature list of any front end, and a warning. A large Python web application with user-supplied code is a very large attack surface.
+
+### 3.3 SillyTavern
+
+- **What it is [L]:** "LLM Frontend for Power Users" (README, 2026-11-24). AGPL 3.0.
+- **Not re-checked [K]:** character cards, personas and lorebooks as files that sit beside a model (page 02, section 3.9), and connections to many local and remote back ends. Its README now only links to its documentation, which was not read.
+- **Worth noting for NEXUS:** a card or lorebook is content, shown and never followed as instructions (`UNX-SR-10`).
 
 ---
 
@@ -241,16 +261,33 @@ Blank cells mean "not stated in what was read". The format column mixes what the
 
 | Tool | Notes **[K]** |
 |---|---|
-| SD.Next | A fork of the AUTOMATIC1111 web UI built around the Diffusers library, with many model families and several compute backends. |
+| SD.Next (re-read in section 4.7) | A fork of the AUTOMATIC1111 web UI built around the Diffusers library, with many model families and several compute backends. |
 | Fooocus | A simplified interface for SDXL with presets. In maintenance mode. |
-| SwarmUI | A modular interface that drives ComfyUI as its engine, with multi-GPU and multi-backend support. |
-| Draw Things, DiffusionBee | Native Apple applications for local image generation. |
+| SwarmUI (re-read in section 4.7) | A modular interface that drives ComfyUI as its engine, with multi-GPU and multi-backend support. |
+| Draw Things (re-read in section 4.7), DiffusionBee | Native Apple applications for local image generation. |
+
+### 4.7 Added from the review, read 2026-11-24
+
+Sources for sections 2.8, 3.3, 4.7, 5.1 and 6.3: each project's README and licence file on its default branch, and the PyPI release record where one exists, all read on 2026-11-24 (review part F). Versions are the newest release on PyPI that day.
+
+| Tool | What it is **[L]** | Models and files **[L]** | Licence **[L]** | Worth noting for NEXUS |
+|---|---|---|---|---|
+| ComfyUI Desktop | A packaged ComfyUI: a stable ComfyUI release, the ComfyUI frontend, ComfyUI-Manager (installed with pip when `--enable-manager` is set) and `uv`. On start it installs the Python dependencies with `uv` and starts the ComfyUI server | Model paths in `extra_models_config.yaml`: `%APPDATA%\ComfyUI\` on Windows, `~/Library/Application Support/ComfyUI/` on macOS, `~/.config/ComfyUI/` on Linux; the install folder is written there as `base_path` | GPL 3.0 | The store reader of `UNX-DET-14` reads this file. Installing dependencies at start-up is a supply-chain step NEXUS does not copy. |
+| ComfyUI-Manager | An extension that installs, removes, disables and enables custom nodes, with the Comfy registry as its source | Version 3.38 was a security patch that moved the Manager's data to a protected path; `uv` support since 3.16 | GPL 3.0 | Custom nodes are code; a workflow that names them is reported, never installed by NEXUS (page 02, section 3.9). |
+| ComfyUI-GGUF | Custom nodes that load GGUF files for transformer and DiT image models, and a quantised T5 text encoder | GGUF files placed in `ComfyUI/models/unet`; needs the `gguf` Python package | Apache 2.0 | The reason image models now ship as GGUF; its converter rules are on page 04, section 6. |
+| SwarmUI (re-read in section 4.7) | A modular image and video generation web interface, formerly StableSwarmUI, version 0.9.8 beta in its README | Image, video and some audio models; can use the AUTOMATIC1111 web UI as a backend | MIT | Drives other engines as backends, as page 07 plans for NEXUS. |
+| SD.Next | A web interface for generating and editing images and video with many diffusion model families | LoRA, ControlNet and IP-Adapters; CUDA, ROCm, Intel OneAPI, OpenVINO and CPU | Apache 2.0 | Broadest hardware coverage of the image front ends read. |
+| Stability Matrix | A package manager for image front ends with a shared model store | Imports a model to the folder for its type, downloads Civitai metadata files and preview images, finds metadata for existing models | AGPL 3.0 | The closest existing "one store for all image tools"; a store reader target for `UNX-DET-14`. |
+| Spandrel | A library that "automatically detects the model architecture and hyperparameters from model files" | Mainly `.pth`, also TorchScript and safetensors; the README says to use `.safetensors` files "for guaranteed security" | MIT; 0.4.2 (2026-02-21) | Prior art for the fingerprint rules of page 04 for upscalers and restorers. |
+| WanGP (Wan2GP) | A front end for video, image, audio, speech and 3D generation on modest GPUs | int8, fp8, GGUF, NVFP4 and Nunchaku checkpoints; LoRAs reused from other apps; an API; optional web search, off by default | Its own "WanGP Community License 2.0", not an open-source licence by name; read it before any use | Shows how many model families one local video app covers. |
+| FramePack | Video generation by next-frame-section prediction, with a desktop package | One-click package with CUDA 12.6 and PyTorch 2.6 | Apache 2.0 | A video model kind with its own runtime needs. |
+| Draw Things | Apple app for image generation; a community repository holds its model, sampler and trainer code | A command-line tool and a gRPC server for CUDA Linux; model files such as `flux_2_klein_4b_q6p.ckpt` in its own format **[K]** | GPL 3.0 for the community code; a contributor licence agreement is required | Its `.ckpt` files are not PyTorch checkpoints by that name alone; detection goes by bytes. |
 
 ---
 
 ## 5. Speech and audio engines
 
-All **[K]** unless marked. None was re-checked; all are candidates for the speech phase.
+All **[K]** unless marked; five were re-read on 2026-11-24 (section 5.1). All are candidates for the speech phase.
 
 | Tool | What it does | Model files | Notes |
 |---|---|---|---|
@@ -262,6 +299,19 @@ All **[K]** unless marked. None was re-checked; all are candidates for the speec
 | Retrieval-based voice conversion | Voice conversion | Pickle `.pth` plus an index file | Pickle only. Refused until converted. |
 | Silero VAD | Voice activity detection | ONNX | LocalAI uses it **[L]**. |
 | Music models (ACE-Step, Stable Audio) | Text to music | safetensors | Run by ComfyUI and KoboldCpp **[L]**. |
+
+
+### 5.1 Re-read on 2026-11-24
+
+Sources for sections 2.8, 3.3, 4.7, 5.1 and 6.3: each project's README and licence file on its default branch, and the PyPI release record where one exists, all read on 2026-11-24 (review part F). Versions are the newest release on PyPI that day.
+
+| Tool | What it is **[L]** | Licence and version **[L]** | Worth noting for NEXUS |
+|---|---|---|---|
+| sherpa-onnx | One ONNX-based runtime for speech recognition, speech synthesis, source separation, speaker identification, diarisation and verification, language identification, audio tagging, voice activity detection, keyword spotting, punctuation, speech enhancement and forced alignment, on Android, iOS, Windows, macOS, Linux and HarmonyOS | Apache 2.0; 2.0.3 (2026-11-22) | A single candidate backend for most of P4 (`UNX-RUN-19`). |
+| whisper.cpp | Whisper speech recognition in plain C and C++, with Metal, Core ML, Vulkan, CUDA and ROCm support, integer quantisation and a C API | MIT | Models in its own `ggml` format (page 02). |
+| faster-whisper | Whisper on CTranslate2; the README states up to four times faster than the reference for the same accuracy, with 8-bit quantisation on CPU and GPU; decodes audio with PyAV, so no system FFmpeg | MIT; 1.2.1 (2025-10-31) | The newest CTranslate2 needs CUDA 12 and cuDNN 9, a hardware-matching point for `UNX-RUN-23`. |
+| Piper (`OHF-Voice/piper1-gpl`) | Fast local speech synthesis that embeds espeak-ng for phonemisation; the Open Home Foundation is looking for maintainers | GPL 3.0 or later (`piper-tts` 1.8.0, 2026-09-04) | The move to GPL matters for bundling (`UNX-D6`); voices have their own licences. |
+| Kokoro | Inference library for the 82-million-parameter Kokoro model, Apache-licensed weights | Apache 2.0; 0.9.4 (2025-04-05) | Its examples install espeak-ng separately, so the phonemizer is an outside dependency with its own licence. |
 
 ---
 
@@ -295,8 +345,18 @@ Other runtimes worth knowing **[K]**: candle (a Rust machine-learning framework 
 |---|---|---|
 | Hugging Face Hub | Repositories of models, data sets and demos; gated access; malware and pickle scanning **[K]** | `pipeline_tag`, `library_name`, licence, language, base model and free tags in the model card. The task list is on page 03 **[L]**. |
 | Ollama library | Named models with tags per size and quantisation **[K]** | Capability labels per model **[K]** |
-| Model sharing sites for image models | Checkpoints, adapters, control models, workflows **[K]** | Model type and base-model fields **[K]**, mapped on page 03 |
+| Civitai (the main image-model sharing site) | Checkpoints, adapters, control models, workflows, wildcards and poses | 23 model types, 17 file types, 122 base-model names and 4 base-model types in its public enum list **[L]** (2026-11-24), mapped on page 03; hash kinds for matching local files **[K]** |
 | LocalAI gallery | Model and backend definitions **[L]** | YAML descriptions |
+
+### 6.3 Training and merging tools, as metadata sources
+
+Whether producing models is in scope is open (`UNX-RSH-08`). Until then these tools matter because they write the metadata detection reads. Sources for sections 2.8, 3.3, 4.7, 5.1 and 6.3: each project's README and licence file on its default branch, and the PyPI release record where one exists, all read on 2026-11-24 (review part F). Versions are the newest release on PyPI that day.
+
+| Tool | What it is **[L]** | Licence and version **[L]** | Metadata it leaves |
+|---|---|---|---|
+| kohya sd-scripts and Kohya's GUI | Training scripts for diffusion models, and a Gradio interface over them; LoRA, LoHa, LoKr, DreamBooth, fine-tuning and textual inversion | Apache 2.0 (both) | The `ss_*` keys in LoRA safetensors headers **[K]** that page 04 reads; the GUI's TOML configuration names model folders. |
+| AI Toolkit (ostris) | A training suite for image and video diffusion models, GUI or command line, configured by YAML | MIT | LoRA files with Diffusers-style layer names. |
+| mergekit | A toolkit for merging pre-trained language models out of core, driven by a YAML merge configuration; it writes a `README.md` for the merged model | LGPL 3.0 only; 0.1.5 (2026-10-20) | The merge recipe and card, the evidence for the `merge` relation on page 03. |
 
 ---
 
@@ -384,7 +444,7 @@ Only statements read on 2026-11-23 are listed. A tool missing from a row was not
 
 ## 9. Not reviewed, and how to refresh
 
-**Named but not reviewed:** LibreChat, Lobe Chat, Msty, Chatbox, Cherry Studio, Page Assist, Docker Model Runner, Lemonade, oMLX, Text Generation Inference, SGLang, TabbyAPI, MLC-LLM, exo, Stability Matrix, Krita AI Diffusion, Pinokio. They belong in the next pass.
+**Named but not reviewed:** LibreChat, Lobe Chat, Msty, Chatbox, Cherry Studio, Page Assist, Lemonade, oMLX, Text Generation Inference, SGLang, TabbyAPI, MLC-LLM, exo, Krita AI Diffusion, Pinokio. They belong in the next pass.
 
 **To refresh this page:**
 
@@ -396,6 +456,8 @@ Only statements read on 2026-11-23 are listed. A tool missing from a row was not
 ---
 
 ## 10. Sources
+
+- Added 2026-11-24 (review part F), read that day: the README and licence file on the default branch of `SillyTavern/SillyTavern`, `BerriAI/litellm`, `mostlygeek/llama-swap`, `Comfy-Org/desktop`, `mcmonkeyprojects/SwarmUI`, `vladmandic/sdnext`, `LykosAI/StabilityMatrix`, `Comfy-Org/ComfyUI-Manager`, `city96/ComfyUI-GGUF`, `chaiNNer-org/spandrel`, `deepbeepmeep/Wan2GP`, `lllyasviel/FramePack`, `ml-explore/mlx-lm`, `Blaizzy/mlx-vlm`, `Blaizzy/mlx-audio`, `drawthingsai/draw-things-community`, `k2-fsa/sherpa-onnx`, `ggml-org/whisper.cpp`, `SYSTRAN/faster-whisper`, `OHF-Voice/piper1-gpl`, `hexgrad/kokoro`, `vllm-project/vllm`, `oobabooga/text-generation-webui`, `docker/model-runner`, `kohya-ss/sd-scripts`, `bmaltais/kohya_ss`, `ostris/ai-toolkit`, `unslothai/unsloth` and `arcee-ai/mergekit` on GitHub; PyPI release records for `litellm`, `mlx-lm`, `mlx-vlm`, `mlx-audio`, `sherpa-onnx`, `faster-whisper`, `piper-tts`, `kokoro`, `vllm`, `unsloth`, `mergekit` and `spandrel`; the Civitai public enum list; the llama.cpp server README.
 
 All read on 2026-11-23.
 
