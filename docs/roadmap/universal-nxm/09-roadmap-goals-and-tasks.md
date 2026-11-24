@@ -149,7 +149,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-CON-09` | Versioned schema for the superblock JSON | P2 | | Existing keys keep their meaning; new keys validate |
 | `UNX-CON-10` | `.nexus` v1 file as a passthrough component | P2 | | A v1 model runs unchanged from inside a composite |
 | `UNX-CON-11` | Optional parity section per blob | P2 or later | | Accidental damage in one extent is repaired in a test |
-| `UNX-CON-12` | Mask byte handling | P2 | | A non-zero mask is reported as unsupported |
+| `UNX-CON-12` | Mask byte handling | P2 | | A non-zero mask on a plain v2 file gives a warning and the existing round-trip test still passes; a 2.1 file with a non-zero mask is refused |
 | `UNX-CON-13` | Compile a real text model into the native `.nxm` segments | prerequisite | consolidation plan Stage 2 | A converted model is written to `.nxm` with a fidelity report |
 
 ### 3.6 Composition and store
@@ -313,7 +313,8 @@ Compatibility is the rule. These are the deliberate exceptions, each to be annou
 3. New fields appear in inspect and list responses.
 4. Pickle-based files change in the desktop list from "convertible after export" **[R]** to "refused, with a sandboxed conversion offered".
 5. A file written under the new profile that fails an integrity check will not load. Plain v2 files are unaffected and are labelled "not covered".
-6. A non-zero encryption mask will be reported as unsupported instead of being ignored.
+6. A non-zero encryption mask on a plain v2 file will be reported with a warning (segments read as plaintext); a 2.1 file with a non-zero mask will be refused.
+7. An unknown architecture will be reported as unknown instead of falling back to `DenseTransformer` or `llama` (`UNX-GAP-17`, `UNX-INV-10`).
 
 ---
 

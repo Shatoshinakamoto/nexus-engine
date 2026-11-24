@@ -17,6 +17,8 @@ Four reviewers each checked one dimension of the ten plan pages against the repo
 
 Kinds: `wrong`, `overstated`, `stale`, `misleading`, `contradiction`, `missing`, and `confirmed` (a statement positively verified, so its label can be upgraded to **[L]**). Severity: high would cause a wrong design decision, a security hole or a broken parser.
 
+**Applied so far (2026-11-24).** All findings of reviewer A that the skeptic confirmed or partly confirmed (A-01 to A-30), and the two the skeptic added (SA-M1, SA-M2), are applied to pages 01, 04, 05, 07 and 09, using the skeptic's text where it gave one. A-31 to A-36 needed no change. This adds gaps `UNX-GAP-17` and `UNX-GAP-18` and a seventh visible change on page 09. Findings of E, B, C and F are not applied yet.
+
 **How to use this page.** Work through the findings most severe first. For A, apply those the skeptic confirmed, using the skeptic's text where it gives one. For E, B and C, re-check each finding against its source before applying it. When a finding is applied or rejected, note it in the follow-up pull request. Evidence and sources are quoted as the reviewers gave them; local paths are shortened.
 
 ## A. What the repository does today

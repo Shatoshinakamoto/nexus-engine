@@ -47,15 +47,15 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 
 | Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
 |---|---|---|---|---|---|---|---|
-| `PAR-A1` | Recognise models by content, not extension | All runners read headers | Extension and file-name hints only | Signature sniffing and header readers (page 04) | Show detected format and any mismatch | `UNX-P1` | P0 |
+| `PAR-A1` | Recognise models by content, not extension | All runners read headers | **[R]** Extension and file-name hints, with two partial exceptions: the converter probes the 4-byte GGUF magic when the extension is not recognised, and the web Studio's offline verify fallback checks a 3- or 5-byte prefix | Signature sniffing and header readers (page 04) | Show detected format and any mismatch | `UNX-P1` | P0 |
 | `PAR-A2` | Capability labels per model | Ollama **[K]**, LM Studio **[K]**, Jan | Constant strings | Tag Record in inspect and list responses | Badges with trust styling; an evidence drawer ("why does it say this") | `UNX-P1` | P0 |
-| `PAR-A3` | Import from other tools' stores | LocalAI (addresses for other stores) | Scan roots include the Ollama, Hub and LM Studio folders; Ollama manifests are read | Group files into models; read Hub cache and Ollama layers fully, including projectors | "Found on this computer" view grouped by source, no copying | `UNX-P1` | P1 |
+| `PAR-A3` | Import from other tools' stores | LocalAI (addresses for other stores) | **[R]** The Electron scanner lists the Ollama, Hub and LM Studio folders as roots, but it matches by extension and skips links, so Hub cache entries stored as links and Ollama blobs named by digest **[K]** are not found. Ollama manifests are read separately by `nexus-ollama` (commands `list` and `inspect`), not by the desktop scan | Group files into models; read Hub cache and Ollama layers fully, including projectors | "Found on this computer" view grouped by source, no copying | `UNX-P1` | P1 |
 | `PAR-A4` | Search and download from a hub | LM Studio, Jan, LocalAI | Catalog with a host allow-list; pull is planned | Resumable, verified download into the component store | Search with task filters from the taxonomy; licence shown before download | `UNX-P2` | P1 |
 | `PAR-A5` | "Does it fit" guidance | Jan | Analytic tuner with honest refusals | Per-component and per-pipeline estimate from headers | Three plain labels and the reason | `UNX-P1` | P1 |
 | `PAR-A6` | Choose a size or quantisation in plain words | Jan | Conversion policy names | Map encodings to size classes | Small, Balanced, Large style choice with numbers on demand | `UNX-P2` | P2 |
 | `PAR-A7` | Models as separate typed parts | ComfyUI, llama.cpp | One-file models only | Components, roles, bindings (page 05) | A composition view: parts, what fits, what is missing | `UNX-P2` | P0 |
 | `PAR-A8` | One shared copy of common parts | ComfyUI (by folder convention) | None | Content-addressed store with deduplication | Show which pipelines share a part before deleting it | `UNX-P2` | P1 |
-| `PAR-A9` | Licence shown and respected | Ollama (licence layer) | Licence layer is read, not surfaced | Licence tags and flags; most-restrictive rule for composites | Licence panel; warning on restricted use | `UNX-P1` | P1 |
+| `PAR-A9` | Licence shown and respected | Ollama (licence layer) | Licence layer is read and shown only in the `nexus-ollama` command output | Licence tags and flags; most-restrictive rule for composites | Licence panel; warning on restricted use | `UNX-P1` | P1 |
 | `PAR-A10` | Safe handling of unsafe formats | None of the reviewed tools does this well | Pickle files are listed as convertible "after export" | Refuse in process; sandboxed conversion (page 08) | Clear refusal text and a guided conversion | `UNX-P2` | P0 |
 | `PAR-A11` | Verify integrity and signatures | Not stated by the reviewed tools | Manifest hash for v1; root unverified for v2 | Verified digests, signatures (page 05) | Integrity and signer shown on every model | `UNX-P2` | P0 |
 | `PAR-A12` | Convert or quantise locally | Ollama (import), stable-diffusion.cpp (convert mode) | GGUF and safetensors to `.nexus` | Keep; add lineage and fidelity report to every conversion | Conversion wizard with the report shown | `UNX-P2` | P2 |
@@ -70,18 +70,18 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 | `PAR-B4` | Responses-style API | LM Studio, llama.cpp, LocalAI | No | Optional dialect adapter | none | `UNX-P3` | P3 |
 | `PAR-B5` | Native embeddings | llama.cpp, LocalAI, AnythingLLM | Forwarded to an upstream server | Embedding backend and route | Pick an embedding model per workspace | `UNX-P3` | P0 |
 | `PAR-B6` | Reranking | llama.cpp, LocalAI, Open WebUI | No | Rerank backend and route | Toggle in retrieval settings | `UNX-P3` | P1 |
-| `PAR-B7` | Schema-constrained output | llama.cpp, LocalAI | Verifier and schema checks in the proxy | Expose as a feature in the backend handshake | Schema field in the developer view | `UNX-P3` | P2 |
+| `PAR-B7` | Schema-constrained output | llama.cpp, LocalAI | **[R]** The proxy validates tool-call arguments against each tool's JSON Schema. There is no schema-constrained generation and no check of model output against a caller's schema | Expose as a feature in the backend handshake | Schema field in the developer view | `UNX-P3` | P2 |
 | `PAR-B8` | Parallel requests, batching | llama.cpp, LM Studio | Planned in roadmap phase N3 | As planned there | Concurrency setting | N3 | P2 |
 | `PAR-B9` | Draft-model acceleration | llama.cpp, LM Studio, Jan | Planned in roadmap phase N3 | A `draft-model` role and binding check | Choose a draft model | N3 | P3 |
 | `PAR-B10` | Adapters applied without reload | llama.cpp (summary) | Adapter ring is a container slot only | Adapter components and a hot-apply call | Adapter list per model | `UNX-P3` | P2 |
-| `PAR-B11` | Several models behind one server | llama.cpp, Jan | One model family at a time | Capability router and load policy | Loaded-models panel | `UNX-P3` | P1 |
+| `PAR-B11` | Several models behind one server | llama.cpp, Jan | **[R]** Several `.nexus` text models can be loaded at once (engines cached by name). An entry is dropped only when the same model is re-converted; there is no eviction, unload route or cross-model memory budget | Capability router, load policy with eviction and a budget | Loaded-models panel | `UNX-P3` | P1 |
 
 ### C. Retrieval, memory and documents
 
 | Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
 |---|---|---|---|---|---|---|---|
 | `PAR-C1` | Chat with documents and citations | LM Studio, AnythingLLM, Open WebUI | Airlock ingest and query, artifacts | Document extraction pipeline; chunking; citations in responses | Drop files into a chat; show sources | `UNX-P3` | P1 |
-| `PAR-C2` | Hybrid search with reranking | Open WebUI | Full-text search in the store | Vector index beside full-text; rerank step | Retrieval settings | `UNX-P3` | P2 |
+| `PAR-C2` | Hybrid search with reranking | Open WebUI | **[R]** Hybrid recall already exists for episodic memories in the store: FTS5 BM25 fused with cosine similarity over stored embedding BLOBs (weights 0.55 and 0.35, plus 0.10 confidence). The default embedding is a deterministic hash, not a model. No reranker, no approximate index, no document corpus | Feed real embeddings from `PAR-B5` into the existing fusion and extend it to documents; add a rerank step; add an index only if a measurement shows the scan is too slow | Retrieval settings | `UNX-P3` | P2 |
 | `PAR-C3` | Text recognition for scanned pages | Open WebUI (several engines) | No | An `nx:ocr` capability through a backend | Automatic on image-only documents | `UNX-P3` or later | P3 |
 | `PAR-C4` | Memory across chats | AnythingLLM, Open WebUI | Memories with session scoping | Keep; add embedding-based recall when `PAR-B5` exists | Memory page already planned in the redesign | `UNX-P3` | P2 |
 | `PAR-C5` | Workspaces | AnythingLLM | Sessions | Workspace as a named scope for documents, models and tools | Workspace switcher | later | P3 |
@@ -139,7 +139,7 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 
 | Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
 |---|---|---|---|---|---|---|---|
-| `PAR-I1` | Pipelines as saved, shareable data | ComfyUI | Swarm graph for topologies | Pipelines are already data in a composite (page 05); add export and import | Show a pipeline as a simple graph | `UNX-P2` | P1 |
+| `PAR-I1` | Pipelines as saved, shareable data | ComfyUI | **[R]** A swarm-graph editor for model topologies exists in the two older desktop apps (`desktop/electron`, `desktop/rust`); no service reads its file, and the desktop redesign plan does not port it. Nothing reusable for generative pipelines | Pipelines are already data in a composite (page 05); add export and import | Show a pipeline as a simple graph | `UNX-P2` | P1 |
 | `PAR-I2` | Free-form node editor for generative media | ComfyUI, InvokeAI | No | A graph executor over capabilities, without custom code nodes | Node editor in the Workflows section | `UNX-P8` | P3 |
 | `PAR-I3` | Reading another tool's workflow files | KoboldCpp (API dialect only) | No | Optional importer for a documented subset | Import dialog with a compatibility report | `UNX-P8` | P3 |
 
@@ -150,7 +150,7 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 | `PAR-J1` | One port, several dialects | KoboldCpp, LocalAI, llama.cpp, LM Studio | OpenAI and Ollama text dialects | Dialect adapters over one internal capability interface | The current desktop has an API playground in its advanced mode; keep it in step | ongoing | P1 |
 | `PAR-J2` | Asynchronous jobs with progress | ComfyUI (queue) | No | Job submit, status, events, cancel, result | Activity view shows jobs | `UNX-P5` | P0 |
 | `PAR-J3` | Keys and host rules for the local API | LM Studio, Jan | Loopback defaults; no keys on the native runtime | Optional keys; trusted hosts when not on loopback; refuse wildcard origins | Settings for keys and exposure, off by default | `UNX-P3` | P0 |
-| `PAR-J4` | Capability discovery by clients | Ollama **[K]** | No | Taxonomy and capability endpoints | none | `UNX-P1` | P1 |
+| `PAR-J4` | Capability discovery by clients | Ollama **[K]** | **[R]** Partly: the proxy relays the upstream `/api/show` answer unchanged; the runtime has no show route; `/v1/nexus/format/verify` returns constant strings; the paths `/v1/nexus/capabilities/*` exist with a different meaning (the Fourth Mode capability catalogue) | Taxonomy and model-capability endpoints under a name that does not collide with `/v1/nexus/capabilities/*`; a show route in the runtime | none | `UNX-P1` | P1 |
 
 ### K. Operations and trust
 
@@ -158,7 +158,7 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 |---|---|---|---|---|---|---|---|
 | `PAR-K1` | Daemon separate from window | LM Studio, llama.cpp, LocalAI | Runtime and proxy are separate processes | Keep; supervise helper backends | Runtime section shows every process | ongoing | P1 |
 | `PAR-K2` | Pluggable engines | LocalAI, LM Studio, Jan | One native engine | Backend protocol and registry (section 6) | Backends page: installed, version, health, what each unlocks | `UNX-P3` | P0 |
-| `PAR-K3` | Offline switch | ComfyUI, Jan | Mostly local by design | One switch that blocks every outbound request | Visible offline indicator | `UNX-P1` | P1 |
+| `PAR-K3` | Offline switch | ComfyUI, Jan | **[R]** Mostly local by design. A safeguard `offline_airgap_lockdown` and a `strict_airgap` profile exist, off by default, but no network code reads them; the desktop redesign plans its own privacy lock | **[P]** Make the existing safeguard the single switch and enforce it in the runtime, the proxy and the backend supervisor; the desktop privacy lock reads and sets the same state | Visible offline indicator | `UNX-P1` | P1 |
 | `PAR-K4` | No telemetry by default | (AnythingLLM is the counter-example) | Crash reporting planned off by default | Keep | State it plainly in settings | ongoing | P1 |
 | `PAR-K5` | Multi-user with roles | AnythingLLM, Open WebUI | Session scoping, no authentication of tenants | Out of scope here; needs its own design | | later | P3 |
 | `PAR-K6` | Content safeguards for generated media | Not stated by most | Safeguards registry for text domains | Extend presets to image, voice and video (page 08) | Safeguard toggles with plain explanations | `UNX-P4`, `UNX-P5` | P1 |
@@ -248,7 +248,7 @@ Requirements, not designs. Sections named in the second column are those of the 
 | `DR-19` | Read-aloud and a voice picker; hands-free conversation mode | Chat | F2, F3 | `UNX-P4` |
 | `DR-20` | A create surface for images: prompt, negative prompt, size, steps, seed, sampler, with only compatible adapters and control models offered | New: Create | G1, G4 | `UNX-P5` |
 | `DR-21` | Canvas with mask brush for inpainting and outpainting | New: Create | G2 | `UNX-P5` |
-| `DR-22` | Job list with progress, previews, cancel and retry | Activity | J2 | `UNX-P5` |
+| `DR-22` | Job list with progress, previews, cancel and retry | Activity (extends it: the redesign defines Activity as approvals, audit log and service events) | J2 | `UNX-P5` |
 | `DR-23` | Gallery: outputs with their full settings, "reuse settings", compare, export with or without embedded record | New: Gallery | G6 | `UNX-P5` |
 | `DR-24` | Media results inline in chat when a tool produces them | Chat | D3 | `UNX-P5` |
 | `DR-25` | Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped | Settings | K6, F4 | `UNX-P4` to `UNX-P6` |

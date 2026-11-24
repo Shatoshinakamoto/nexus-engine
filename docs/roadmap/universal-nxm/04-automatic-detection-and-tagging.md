@@ -58,13 +58,13 @@ Stages 0 to 5 and 7 need no backend and no GPU. They are the whole of phase `UNX
 | Control | Proposed rule | Why |
 |---|---|---|
 | Roots | Only folders the user approved, plus an explicit single file | Least privilege |
-| Links | A symbolic link or junction is followed only when its resolved target stays inside the same approved root. Otherwise it is skipped and reported. | The Hub download cache stores files as links into a sibling `blobs` folder **[K]**, so "never follow" would miss them, and "always follow" would escape the root. The current registry never follows links **[R]**. |
+| Links | A symbolic link or junction is followed only when its resolved target stays inside the same approved root. Otherwise it is skipped and reported. | The Hub download cache stores files as links into a sibling `blobs` folder **[K]**, so "never follow" would miss them, and "always follow" would escape the root. The Electron and Rust desktop scanners never follow links; the web Studio scan already follows a link only when its resolved target stays inside the models folder **[R]**, which is the rule proposed here. |
 | External references | A reference inside a model file (ONNX external data, shard lists, sidecars) must resolve inside the model's own folder | Path traversal through such references has been exploited **[L]** (page 08) |
 | Size before read | The length of every header, table and string is checked against a cap before memory is allocated | Resource exhaustion |
 | Metadata cap | 64 MiB per file, the cap `.nexus` v1 already uses for its manifest **[R]** | Consistency |
 | Counts | Caps on key count, tensor count, array length, string length, nesting depth, dimensions per tensor | Resource exhaustion |
 | Arithmetic | Checked multiplication and addition for every offset and size | Integer overflow |
-| Layout | All offsets inside the file; no overlapping tensor ranges, the rule the `.nexus` writer already enforces **[R]** | Out-of-bounds reads |
+| Layout | All offsets inside the file; no overlapping tensor ranges, the rule the `.nexus` reader already enforces on open **[R]** | Out-of-bounds reads |
 | Archives | Only the directory of a ZIP is read. Member names with parent-folder or absolute paths are rejected. Nothing is extracted to disk. | Path traversal, decompression bombs |
 | Timeouts | A wall-clock limit per file and per scan | Hangs |
 | Payload | Weight bytes are not read during tagging. Digests are computed separately, in the background, with progress. | Speed |

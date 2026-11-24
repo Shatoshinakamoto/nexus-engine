@@ -53,7 +53,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | Document | One-Line Description |
 |---|---|
 | [`docs/roadmap/universal-nxm/README.md`](./roadmap/universal-nxm/README.md) | Start here: the plan on one page, the evidence labels, goals `UNX-G1`–`UNX-G10` and the ten owner decisions `UNX-D1`–`UNX-D10`. |
-| [`docs/roadmap/universal-nxm/01-current-state-and-gaps.md`](./roadmap/universal-nxm/01-current-state-and-gaps.md) | What `.nexus` v1 and `.nxm` v2 do today as read from the code, the gaps (`UNX-GAP-01`–`UNX-GAP-16`) and the behaviours that must not break (`UNX-INV-01`–`UNX-INV-10`). |
+| [`docs/roadmap/universal-nxm/01-current-state-and-gaps.md`](./roadmap/universal-nxm/01-current-state-and-gaps.md) | What `.nexus` v1 and `.nxm` v2 do today as read from the code, the gaps (`UNX-GAP-01`–`UNX-GAP-18`) and the behaviours that must not break (`UNX-INV-01`–`UNX-INV-10`). |
 | [`docs/roadmap/universal-nxm/02-model-format-landscape.md`](./roadmap/universal-nxm/02-model-format-landscape.md) | Model file formats (GGUF, safetensors, ONNX, Diffusers folders, pickle checkpoints and more), each with a safety class, a way to recognise it and a planned support tier. |
 | [`docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md`](./roadmap/universal-nxm/03-capability-and-tag-taxonomy.md) | Tag vocabulary: the 57 Hugging Face task ids plus modality, feature, role, architecture, format, governance and resource tags, with a trust level on every tag. |
 | [`docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md`](./roadmap/universal-nxm/04-automatic-detection-and-tagging.md) | How a file gets its tags without being run: detection stages, signature tables, the Tag Record and accuracy targets. |

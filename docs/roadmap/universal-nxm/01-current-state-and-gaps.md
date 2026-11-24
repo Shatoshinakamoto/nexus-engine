@@ -81,16 +81,17 @@ All items **[R]**, from `crates/nexus-runtime/src/server.rs`.
 | Opened how | `NexusFile::open` | Whole file read into memory, refused above `MAX_NXM_INSPECT_BYTES` = 64 MiB (`read_bounded_nxm_container`) |
 | `architecture_kind` in listings | From the manifest | Constant `"NxmV2MicroCell"` |
 | `quant_policy` in listings | From the manifest | Constant `"ternary-cell-major"` |
-| `mean_cosine_similarity`, `compression_ratio`, `active_param_ratio` | From the conversion report | Constants `1.0`, `0.0`, `1.0` |
+| `mean_cosine_similarity`, `compression_ratio` | From the conversion report | Constants `1.0`, `0.0` |
+| `active_param_ratio` | Computed for this host by the tier planner | Constant `1.0` |
 | `family`, layer count, vocabulary and hidden size | From the manifest | Read from SEG0 keys `family`, `num_layers`, `vocab_size`, `hidden_size`; default family `nexus-nxm-v2` |
-| `unified_capabilities` | Constant `["native-nexus", "1.58-bit-ternary", "mmap-streaming"]` | Constant `["safetensors-nx", "1.58-bit-ternary", "mamba-ssm", "sliced-execution"]` |
-| Output of `/nexus/models/convert` | Always writes `{name}.nexus` | Never written by conversion |
+| `unified_capabilities` (returned only by `POST /v1/nexus/format/verify`; not a field of `/nexus/models/list` or `/nexus/models/inspect`) | Constant `["native-nexus", "1.58-bit-ternary", "mmap-streaming"]` | Constant `["safetensors-nx", "1.58-bit-ternary", "mamba-ssm", "sliced-execution"]` |
+| Output of `/nexus/models/convert` | Always writes `{name}.nexus` | Never written by the runtime route. The web Studio's convert accepts an output name ending in `.nxm` and passes it to `nexus-ollama compile`, which writes `.nexus` v1 content under that name; the runtime then leaves that file out of `/nexus/models/list`, shows it as `unknown` in `/api/tags` and refuses text generation because of the extension. Extension and content can disagree today (`UNX-GAP-18`). |
 
 The capability arrays are literals in the handler code (near lines 3194, 3206 and 3334 at this commit). An `.nxm` that contains no state-space layers is still reported with `mamba-ssm`.
 
 SEG0 has no agreed schema. The self-check writes keys `format`, `quant_policy`, `source_gguf_tensors`, `safetensors_nx_aligned`; tests write other shapes such as `{"mode":"nexus-evidence","version":2}`.
 
-**HTTP surface of the native runtime [R]:** `/health`, `/v1/models`, `/v1/chat/completions`, `/v1/completions`, `/api/tags`, `/api/chat`, `/api/generate`, `/nexus/models/list`, `/nexus/models/inspect`, `/nexus/models/convert` and the `/v1/nexus/*` family. There is no embeddings, reranking, image, audio or video endpoint in the native runtime.
+**HTTP surface of the native runtime [R]:** `/health`, `/v1/models`, `/v1/chat/completions`, `/v1/completions`, `/api/tags`, `/api/chat`, `/api/generate`, `/nexus/models/list`, `/nexus/models/inspect`, `/nexus/models/convert`, `/nexus/hardware/profile` and the `/v1/nexus/*` family. There is no embeddings, reranking, image, audio or video endpoint in the native runtime.
 
 **HTTP surface of the proxy [R]** (`crates/nexus-proxy`): `/api/chat`, `/api/generate`, `/api/embed`, `/api/tags`, `/api/show`, `/api/ps`, `/v1/models`, `/v1/chat/completions` and the `/nexus/*` middleware routes. `/api/embed` is served by the proxy layer, not by a native embedding model. Images in chat requests are deduplicated and forwarded to the upstream server; the native runtime has no vision path (see [`../../features/nexus-proxy.md`](../../features/nexus-proxy.md)).
 
@@ -102,15 +103,15 @@ All items **[R]**, from `crates/nexus-ollama/src/{gguf.rs,safetensors.rs,ollama.
 |---|---|---|
 | GGUF | `general.architecture`, `general.alignment`, `tokenizer.ggml.*`, `tokenizer.chat_template`, tensors | Descriptive keys such as licence, tags, languages and base model are not carried into the manifest |
 | safetensors (single file or sharded folder) | Tensor table and data, the merged `__metadata__` map, and a sibling `config.json` and `tokenizer.json` when present | The metadata is read into memory and not turned into tags; the manifest has nowhere to keep licence, task or lineage |
-| Ollama store | Manifest layers with media types `model`, `template`, `system`, `params`, `projector`, `license` | The projector path is recorded (`projector_blob_path`) and then used by nothing. A vision model converted today silently loses its vision part. |
+| Ollama store | Manifest layers with media types `model`, `template`, `system`, `params`, `projector`, `license` | The projector path is recorded (`projector_blob_path`) and shown only in the JSON output of `nexus-ollama list` and `inspect`; the converter, the runtime and the desktop do not use it. A vision model converted today silently loses its vision part. |
 | Architecture detection | By tensor-name patterns into the four architecture kinds | Any other family (encoder-only, diffusion, speech) has no kind to map to |
 
 ### 1.5 What the desktop model list does today
 
-All items **[R]**, from `desktop/electron/src/lib/model-registry.js` and `catalog.js`.
+All items **[R]**, from `desktop/electron/src/lib/model-registry.js` and `catalog.js`. The Rust desktop app (`desktop/rust/src/models.rs`) has a scanner with the same rules. The web Studio (`packages/nexus-desktop/src/server.ts`) differs: it scans one models folder by extension, follows a link only when its target stays inside that folder, has its own capability constants (see `UNX-INV-05`), and when the runtime is offline its verify fallback checks only the first 3 (`NXM`) or 5 (`NEXUS`) bytes.
 
 - A file's format is decided **by extension only**: `.gguf`, `.safetensors`, `.nexus`, `.nxm`, `.nxt`, `.onnx`, `.pt`, `.pth`, `.bin`, `.npz`.
-- The architecture hint is guessed from substrings of the file name (`mamba`, `moe`, `qwen`, `llama`, `phi`, `gemma`).
+- The architecture hint is guessed from substrings of the file name (`mamba`, `ssm`, `state-space`, `moe`, `mixtral`, `qwen`, `llama`, `phi`, `gemma`, `mistral`, `deepseek`). `.pt` and `.pth` are listed as convertible "after a safetensors export"; `.ckpt` is not recognised at all.
 - Default scan roots: the Ollama, Hugging Face, LM Studio and Nexus cache folders and `~/models`; depth 6, at most 5000 entries, symbolic links not followed.
 - The catalog knows four sources (Ollama, Hugging Face, Mamba, ternary) and an allow-list of hosts.
 
@@ -141,20 +142,22 @@ Each gap has an id that later pages refer to.
 |---|---|---|---|
 | `UNX-GAP-01` | No place to record modality, task, tags, licence, language or lineage in either container | **[R]** 1.1, 1.2 | Pages 03, 05 |
 | `UNX-GAP-02` | Capability strings are constants, not derived from content | **[R]** 1.3 | Pages 03, 04 |
-| `UNX-GAP-03` | The Merkle root is stored but never verified, and its coverage is undefined | **[R]** 1.2 | Pages 05, 08 |
+| `UNX-GAP-03` | The Merkle root is stored but never verified, and its coverage is undefined. It is nevertheless published as the model `digest` in `/api/tags`, and in the self-check it is computed over cells that are not stored in the file | **[R]** 1.2, 1.3 | Pages 05, 08 |
 | `UNX-GAP-04` | `.nxm` inspection reads the whole file and refuses files above 64 MiB, so it cannot open a real multi-gigabyte model | **[R]** 1.3 | Page 05 |
 | `UNX-GAP-05` | SEG0 and SEG1 are free-form JSON with no schema and no version | **[R]** 1.2, 1.3 | Page 05 |
 | `UNX-GAP-06` | No real model is compiled to `.nxm`; text generation refuses it | **[R]** 1.3 | Existing consolidation plan Stage 2; page 09 |
 | `UNX-GAP-07` | Only four architecture kinds, all text decoders. Anything else is unrepresentable | **[R]** 1.1 | Pages 03, 05 |
 | `UNX-GAP-08` | The Ollama vision projector is found and then discarded | **[R]** 1.4 | Pages 04, 05 |
 | `UNX-GAP-09` | No native embeddings, reranking, vision input, speech, image or video endpoints | **[R]** 1.3 | Page 07 |
-| `UNX-GAP-10` | The desktop classifies by file extension and file name | **[R]** 1.5 | Pages 04, 07 |
+| `UNX-GAP-10` | No desktop surface identifies a model by its full signature, and the three surfaces (Electron, Rust, web Studio) disagree on links and capability strings | **[R]** 1.5 | Pages 04, 07 |
 | `UNX-GAP-11` | No importer for ONNX, diffusers folders, adapters, speech or image model files | **[R]** 1.4 | Page 02 |
 | `UNX-GAP-12` | `.nexus` v1 hashes the manifest only, not the payload | **[R]** 1.1 | Pages 05, 08 |
 | `UNX-GAP-13` | No signature on either container | **[R]** 1.1, 1.2 | Pages 05, 08 |
 | `UNX-GAP-14` | No one loader that sniffs the magic and opens either container (`load_universal` is an open item in the consolidation plan) | **[R]** [`../../track2/unified-nxm-format-consolidation-plan.md`](../../track2/unified-nxm-format-consolidation-plan.md) | Page 09 |
 | `UNX-GAP-15` | Descriptive GGUF and safetensors metadata is not carried forward | **[R]** 1.4 | Page 04 |
 | `UNX-GAP-16` | No job queue for long-running generation, and no arbitration of GPU memory between different model kinds | **[R]** 1.3 (no such routes) | Page 07 |
+| `UNX-GAP-17` | An unrecognised architecture falls back silently to `DenseTransformer`, and a GGUF file without an architecture key is treated as `llama` (`crates/nexus-ollama/src/arch.rs`) | **[R]** 1.4 | Pages 04, 09 |
+| `UNX-GAP-18` | A file's extension and its content can disagree: the web Studio can write `.nexus` v1 content under an `.nxm` name | **[R]** 1.3 | Pages 02, 04 |
 
 ---
 
@@ -165,7 +168,7 @@ These existing pieces shorten the work and should be reused, not rebuilt.
 | Existing piece | Why it matters for this plan |
 |---|---|
 | Page alignment and the SafeTensors-NX writer **[R]** | Embedding an unchanged third-party file at a page boundary keeps it memory-mappable. |
-| Per-cell SHA-256 leaves and the Merkle helper **[R]** | The same construction can cover every blob of every component. |
+| Per-cell SHA-256 leaves and the Merkle helper **[R]** | **[P]** The idea carries over, the code does not. **[R]** Today's leaf leaves out `super_weights`, the centroid, the norm bound, lineage, licence and generation; the root helper trusts stored leaves, repeats an odd last node and does not bind the leaf count. **[P]** The 2.1 tree needs separate leaf and node prefixes, a bound count, and leaves recomputed from bytes. |
 | `CellAllocationTable` generations, mitosis, unlearning, rollback **[R]** | A growth ledger for whole components is the same idea one level up. |
 | XOR parity recovery **[R]** | Applies to any blob, whatever the modality. |
 | `ThreeTierWaterfallCache` **[R]** | The placement policy for "which component is in GPU memory now". |
@@ -186,12 +189,12 @@ These invariants are the definition of "backward compatible" for this plan. Any 
 | `UNX-INV-02` | Every valid `.nxm` v2 file that the current reader accepts is accepted by every future reader, with the same eight segments returned byte for byte. |
 | `UNX-INV-03` | A file written under the new profile is still accepted by the current v2 reader, which sees eight well-formed segments, unless the owner chooses a new major version (`UNX-D1`). |
 | `UNX-INV-04` | Existing HTTP routes keep their paths, methods and existing response fields. New information arrives as new fields or new routes. |
-| `UNX-INV-05` | The existing capability strings (`safetensors-nx`, `1.58-bit-ternary`, `mamba-ssm`, `sliced-execution`, `native-nexus`, `mmap-streaming`) remain valid values. They become derived: a string appears only when it is true for that file. Changing a response from "always present" to "present when true" is a visible change and is listed as such on page 09. |
+| `UNX-INV-05` | The existing capability strings remain valid values. **[R]** Two components emit them today: the runtime's verify route uses `safetensors-nx`, `1.58-bit-ternary`, `mamba-ssm`, `sliced-execution`, `native-nexus`, `mmap-streaming`; the web Studio (`packages/nexus-desktop/src/server.ts`) has its own constants, adds `text`, `self-growing`, `cell-major`, `streaming` and a `vision` string guessed from the model name, and attaches `mamba-ssm` to `.nexus` files, the opposite of the runtime. All eleven strings stay valid; page 03, section 10.2 maps them. They become derived: a string appears only when it is true for that file. Changing a response from "always present" to "present when true" is a visible change and is listed as such on page 09. |
 | `UNX-INV-06` | The cell-level operations (mitosis, unlearning by lineage, rollback to a generation, parity recovery) keep their meaning for native ternary components. |
 | `UNX-INV-07` | The four execution modes and the sliced-execution controls keep working for the components they apply to. |
-| `UNX-INV-08` | A SafeTensors-NX file stays readable by an ordinary safetensors reader. |
+| `UNX-INV-08` | A SafeTensors-NX file stays readable by an ordinary safetensors reader. **[R]** Today this is tested only with the repository's own reader; **[P]** a test against the upstream library is added in `UNX-P1` before the invariant is relied on. |
 | `UNX-INV-09` | Conversion never changes a source file and never reports success for a partial output. |
-| `UNX-INV-10` | An unknown architecture, operation or format is reported as unknown. It is never silently treated as a generic Transformer or as a known format. |
+| `UNX-INV-10` | **[P] A new rule, not today's behaviour.** An unknown architecture, operation or format must be reported as unknown and never silently treated as a generic Transformer or as a known format. Today the converter falls back silently (`UNX-GAP-17`); ending that fallback is a visible change listed on page 09, section 6. |
 
 ---
 

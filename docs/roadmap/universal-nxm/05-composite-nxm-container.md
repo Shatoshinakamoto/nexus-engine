@@ -174,7 +174,7 @@ Creating a file and compacting one are whole-file operations and keep the existi
 - Removing a component writes a new directory without it and a ledger entry. The bytes stay in the file until compaction.
 - Replacing is a removal plus an addition in one generation.
 - Compaction rewrites the file without unreferenced bytes. It needs free space equal to the compacted size.
-- Rolling back means making an earlier directory current again. This generalises `rollback_to_generation` of the cell allocation table **[R]** from cells to components.
+- Rolling back means making an earlier directory current again; later generations stay in the ledger. **[R]** The existing `rollback_to_generation` of the cell allocation table works differently: it deletes cells and growth events newer than the target, does not bring back cells removed by unlearning, and is exercised only by unit tests. **[P]** The component-level rollback is therefore a new, non-destructive operation, and `UNX-INV-06` keeps the cell-level function's current results for native ternary components and promises no more.
 
 **Honesty note on removal.** Until compaction, removed bytes are still on disk and recoverable. The interface must say "removed from use" and not "deleted" or "unlearned". For native cell-major components, `surgical_unlearn_by_lineage` **[R]** removes cells from the active table; the same caveat applies to the bytes, and removing cells is not proof that a model no longer reproduces what it learned from them.
 
@@ -186,7 +186,7 @@ Today the root field is written and never checked **[R]** (`UNX-GAP-03`). For pr
 - The directory lists the digests of all blobs and of the eight legacy segments.
 - The **root** is the SHA-256 of the canonical directory without its `signatures` section. Verifying the root therefore covers everything.
 - The reader verifies the directory before trusting any offset in it, and verifies a blob range before handing it to a parser or backend. A mismatch stops the load with a clear error.
-- If an old tool rewrites a 2.1 file, the extension is lost but the old root value is carried over by the old writer. A new reader sees a 2.1 root with no matching directory and reports "extension lost", instead of silently treating the file as plain v2.
+- If an old tool rewrites a 2.1 file, page 0 beyond byte 47 is rebuilt: the seven padding bytes and everything after byte 175 are zeroed, offsets are recomputed, and all bytes outside the eight legacy segments are dropped **[R]**. SEG0 to SEG7, the mask and the root field are carried over unchanged **[R]**. **[P]** Detection therefore rests on a profile key inside SEG0 (for example `nxm_profile: "2.1"` with the directory digest): a new reader that finds the key but no valid locator reports "extension lost". The root value alone cannot signal this, because the current reader never checks it and legacy files hold arbitrary roots **[R]**. A hint in the padding bytes would not survive an old writer either.
 - For plain v2 files the root keeps today's meaning: an unverified value. Their integrity state is reported as "not covered".
 - Linked blobs are verified against their recorded digest before first use and whenever size or modification time changes.
 
@@ -203,7 +203,7 @@ Parity for repair (`compute_neural_raid_xor_parity` **[R]**) can be offered per 
 
 ### 6.7 Confidentiality
 
-The `encrypted_segments_mask` byte exists and no encryption is implemented **[R]**. This plan does not add encryption in its first phases. When it is added, it should be authenticated encryption per blob with keys kept outside the file, designed as its own task with its own review. Until then the mask must be zero in files NEXUS writes, and a non-zero mask must be reported as "encrypted segments are not supported", not ignored.
+The `encrypted_segments_mask` byte exists and no encryption is implemented **[R]**. This plan does not add encryption in its first phases. When it is added, it should be authenticated encryption per blob with keys kept outside the file, designed as its own task with its own review. The mask is stored and returned by the inspect route, no code acts on it, and an existing unit test round-trips a non-zero mask (`0b1001_0000`) over plaintext segments **[R]**. **[P]** Until encryption exists, NEXUS writers always write zero. A plain v2 file with a non-zero mask is still parsed with the same eight segments (`UNX-INV-02`); the response gains a warning that the mask is set, encryption is not supported and the segments were read as plaintext. Only a file that declares the 2.1 profile is refused when its mask is non-zero.
 
 ### 6.8 Large files
 
@@ -288,12 +288,12 @@ At generation 4 the record lists text, speech and image capabilities. It does no
 
 | Reader | `.nexus` v1 file | `.nxm` v2 file (today's) | `.nxm` 2.1 composite |
 |---|---|---|---|
-| **Today's runtime (v2.9.0)** | Runs **[R]** | Inspects up to 64 MiB, refuses text generation **[R]** | Sees eight valid segments and nothing else. Reports the constant capability strings. Files above 64 MiB are refused by the size cap. No component is executed. |
+| **Today's runtime (`nexus-runtime 0.1.0`, milestone label v2.9.0, commit `9143454`)** | Runs **[R]** | Inspects up to 64 MiB, refuses text generation by file extension **[R]** | **[R]** Up to 64 MiB: sees eight valid segments and nothing else; `/v1/nexus/format/verify` reports the constant capability strings. Above 64 MiB (any packed composite with real weights): the file is silently left out of `/nexus/models/list`, appears in `/api/tags` with family `unknown` and an empty digest, and inspect and verify return an error. No component is executed. |
 | **Future runtime** | Runs exactly as before (`UNX-INV-01`) | Same eight segments byte for byte (`UNX-INV-02`); a Tag Record is derived from what the segments prove; integrity reported as "not covered" | Full support |
 
 | Writer | Effect on a 2.1 file |
 |---|---|
-| Today's v2 writer re-serialising a parsed container | Extension dropped. Detected by new readers (section 6.5). Documented as not extension-preserving. |
+| Today's v2 writer re-serialising a parsed container | **[R]** Extension, gaps and trailing bytes dropped; SEG0 to SEG7, the mask and the root carried over. No shipped code path rewrites an `.nxm` on disk today; the verify route re-serialises in memory only and would report a 2.1 file as `ok` with `roundtrip_bytes` smaller than `file_size_bytes`. **[P]** New readers detect the loss through the SEG0 profile key (section 6.5). Documented as not extension-preserving. |
 | Future writer | Preserves every section it does not understand, or refuses to write |
 
 **Relationship to `.nexus` v1.** A v1 file can be a component as it is, linked or packed, with encoding `passthrough/nexus-v1`, and is executed by the existing text runtime without any change. The first useful composite can therefore be "an existing `.nexus` model plus a projector plus a speech model", with the v1 file untouched. The v1 specification is not modified by this plan.
@@ -318,17 +318,17 @@ At generation 4 the record lists text, speech and image capabilities. It does no
 
 This is the heart of "keep everything the current `.nxm` does". Legend: **A** applies as it is, because it works on bytes or components, whatever the numbers mean. **M** plausible, must be measured before it is offered. **R** research, expect quality loss without training. **N** not applicable.
 
-| Mechanism **[R]** | Language models | Text, vision and audio encoders | Projectors and adapters | Diffusion transformers | Convolutional denoisers | Autoencoders, vocoders, upscalers | Speech recognisers |
+| Mechanism (evidence label per row) | Language models | Text, vision and audio encoders | Projectors and adapters | Diffusion transformers | Convolutional denoisers | Autoencoders, vocoders, upscalers | Speech recognisers |
 |---|---|---|---|---|---|---|---|
 | Page alignment, memory mapping | A | A | A | A | A | A | A |
-| Digests, hash tree, verified root | A | A | A | A | A | A | A |
+| Per-cell digests and a Merkle helper **[R]**; hash tree over all blobs and a verified root **[P]** | A | A | A | A | A | A | A |
 | XOR parity repair | A | A | A | A | A | A | A |
-| Component-level ledger, rollback | A | A | A | A | A | A | A |
-| Three-tier placement | A | A | A | A | A | A | A |
+| Cell-level growth log **[R]**, unit tests only; component-level ledger and rollback **[P]** | A | A | A | A | A | A | A |
+| Three-tier placement **[R]**: the struct exists and the runtime does not use it | A | A | A | A | A | A | A |
 | Copy-on-write adapter ring | A | M | N | M | M | N | M |
 | Cell-major tiling of feed-forward blocks | A for native ternary models | M | N | M | N | N | M |
 | Cell mitosis, unlearning by lineage | A for native cell-major models | R | N | R | N | N | R |
-| Ternary encoding | R without training-aware quantisation: about 0.78 to 0.85 cosine per matrix measured after the fact **[R]** | R | N | R | R | N for now | R |
+| Ternary encoding | R without training-aware quantisation. **[R]** The repository states two different typical per-matrix cosine figures and records no measurement on a real model: about 0.78 to 0.85 (`docs/specs/nexus-format.md`) and above 0.90 for well-conditioned layers (`docs/track2/weight-compiler.md`). Both are unverified until `UNX-P7` | R | N | R | R | N for now | R |
 | Sparse ternary blocks, fast Walsh-Hadamard transform | As ternary | R | N | R | R | N | R |
 | Sliced execution | A for native components | R | N | R | N | N | R |
 | Matryoshka fractional cells | R | M for embedders trained for truncation | N | R | N | N | R |
@@ -343,14 +343,14 @@ Reading the table:
 2. Everything that is about **low-bit numbers** is unproven outside text decoders, and already costly inside them without training **[R]**. Image, audio and video decoders are known to show visible or audible damage from aggressive quantisation **[K]**. They start as passthrough components at their original precision.
 3. The honest route to native non-text components is a measured study per component kind, with a go or no-go gate (phase `UNX-P7`).
 4. The four execution modes stay what they are. A passthrough component is not a fifth mode; it is a component run by a backend, tagged `exec:passthrough`.
-5. An **A** in the language-model column means the mechanism is defined for such models in this repository. How far each one has been proven on real models is a separate matter, set out on page 01, section 2.
+5. An **A** means the mechanism can apply to such components in principle; the label in the first column says what exists today. In the language-model column it means the mechanism is defined for such models in this repository. How far each one has been proven on real models is a separate matter, set out on page 01, section 2.
 
 ---
 
 ## 12. Open questions for the specification task
 
 1. Canonical encoding of the directory: canonical JSON as proposed, or a binary form. JSON matches the rest of the project and is inspectable; it needs strict canonicalisation rules for hashing.
-2. Exact offsets of the two locator slots in page 0, and whether one of the seven padding bytes should carry a profile hint.
+2. Exact offsets of the two locator slots in page 0. **[R]** The seven padding bytes are written as zero by today's writer and are not read by today's reader, so a profile hint there does not survive an old-tool rewrite; the durable profile marker belongs in SEG0 (section 6.5).
 3. Chunk size for the hash tree: a trade-off between tree size and verification granularity.
 4. Whether views may span more than one prefix, and how a view's identity is defined when the underlying blob is re-quantised.
 5. How path hints for linked blobs are stored so that they help on the same machine but leak nothing when a file is shared: relative to a named root, never absolute (page 08).
