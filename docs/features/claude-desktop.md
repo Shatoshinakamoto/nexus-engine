@@ -267,7 +267,7 @@ variable: [`docs/commands/claude-rust.md`](../commands/claude-rust.md).
 cd claude-ui && npm ci && npm run build          # the interface is embedded at compile time
 cd ../claude-rust && cargo build -p claude-rust --release
 node ../scripts/build-gateway-bundle.mjs target/release/gateway   # the MCP gateway, beside the binary
-./target/release/claude-rust                     # Linux data: ~/.local/share/dev.nexusengine.claude-rust
+./target/release/claude-rust                     # Linux data: ~/.local/share/dev.nexusengine.nexus-desktop
 ./target/release/claude-rust --nexus-data-dir="$HOME/nexus-desktop-rust-test"
 ```
 
@@ -391,8 +391,11 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
   the account cannot read, WebKit's sandbox refuses to start and the app closes (fail closed; see Troubleshooting).
 - Tauri shell dependencies: glib 0.18.5 has an advisory for a function nothing in the build calls, and five crates
   carry unmaintained notices; both are accepted until Tauri moves to newer GTK bindings (security log).
-- Both shells share the settings format but keep separate data folders (`dev.nexusengine.claude-electron`,
-  `dev.nexusengine.claude-rust`), so they never write the same files. The setup wizard can import one from the other.
+- Both shells share the settings format but keep separate data folders (`dev.nexusengine.claude-electron`, and
+  `dev.nexusengine.nexus-desktop` for the universal Tauri app since 2026-11-24, step N2), so they never write the same
+  files. The Tauri app's setup wizard imports the settings of its earlier preview (`dev.nexusengine.claude-rust`) when
+  that file exists, else the Electron version's. Keys and vault data are not carried over: they are sealed under the
+  old app's own key-store entries, so they are entered again (nothing was released, so no user is affected).
 - First-run setup: settings files written before 2026-11-23 have no `setupDone`, so the wizard opens once (and nothing
   starts by itself until it is finished or skipped). The import reads only Studio's default settings file
   (`~/.nexus-studio/studio-settings.json`); a Studio that kept its settings elsewhere is not found. On Windows the

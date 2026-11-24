@@ -82,8 +82,8 @@ jobs:
       - name: Check the installed Tauri app in a real window
         run: |
           set -euo pipefail
-          sudo apt-get install -y "$RUNNER_TEMP"/out-tauri/nexus-desktop-tauri_*_amd64.deb
-          xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/claude-rust --resources "/usr/lib/NEXUS Desktop" --bundled-gateway
+          sudo apt-get install -y "$RUNNER_TEMP"/out-tauri/nexus-desktop_*_amd64.deb
+          xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources "/usr/lib/NEXUS Desktop" --bundled-gateway
 
       - name: Keep the installers
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

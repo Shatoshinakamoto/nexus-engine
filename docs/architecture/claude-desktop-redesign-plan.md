@@ -991,6 +991,14 @@ the first task of the new order:
 
 N1 was built on 2026-11-24 (`claude-rust/scripts/build-gateway-sea.mjs`, the bundled-program rule in the Rust supervisor).
 
+N2 was built on 2026-11-24 with the owner's choice of a new neutral id: bundle id `dev.nexusengine.nexus-desktop`,
+program `nexus-desktop` (`/usr/bin/nexus-desktop`), installers `nexus-desktop_<version>_<arch>.deb` and so on. The
+first-run wizard imports the settings file of the Rust preview (`dev.nexusengine.claude-rust`) when it exists, else the
+Electron version's. The vault and stored keys are **not** imported yet: neither preview was released, so no one has
+data to carry over, and reading another app's key-store entry is its own security change (macOS asks the person; the
+key must be re-sealed under the new app's key). It is kept as a follow-up for the owner to ask for, and is needed only
+if a preview is ever given to people. Tested on Linux; the Windows run is part of N3.
+
 Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.
 
 **Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):
@@ -1023,11 +1031,14 @@ rename of `claude-rust/` to a neutral name can happen in U4 if the owner wants o
   build unsigned until then.
 - Whether the new apps should eventually replace `desktop/` and `packages/nexus-desktop` (not part of this work).
 - An offline backup of the update-signing key (section 10.4).
-- For the universal app (section 11.2): its final bundle id (keeping `dev.nexusengine.claude-rust` means Tauri users
-  need no import at all; a new neutral id means both variants are imported), and whether an Electron build stays for
-  any system that fails the gate.
+- For the universal app (section 11.2): whether an Electron build stays for any system that fails the gate. (The
+  final bundle id was decided on 2026-11-24: `dev.nexusengine.nexus-desktop`, a new neutral id.)
 
 ### 12.1 Names (proposal, easy to change later)
+
+**Final (2026-11-24, owner's decision):** the universal app is **NEXUS Desktop** with the bundle id
+`dev.nexusengine.nexus-desktop` and the program name `nexus-desktop`. The text below is the earlier proposal for the
+two previews, kept for history.
 
 Both apps ship as **NEXUS Desktop**; About shows the variant ("Electron" or "Rust"). Corrected in the fourth pass:
 the bundle ids are `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust`. The earlier proposal,

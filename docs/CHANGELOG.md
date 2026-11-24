@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
+- **Final name and bundle id of the universal app (plan section 11.2 step N2, 2026-11-24)**: the Tauri app is **NEXUS Desktop** with the bundle id `dev.nexusengine.nexus-desktop` (was `dev.nexusengine.claude-rust`, owner's choice of a new neutral id) and the installed program `nexus-desktop` (`/usr/bin/nexus-desktop`). Installers and the SBOM are named `nexus-desktop…` (was `nexus-desktop-tauri…`), and the manifest records the id read from `tauri.conf.json`. The first-run wizard imports the preview's settings file when it exists, else the Electron version's; stored keys and the vault are not carried over (nothing was released).
 - **The Tauri app (`claude-rust/`) is the universal NEXUS Desktop from now on (owner's decision, 2026-11-24)**: the Electron variant (`claude-electron/`) is frozen at PR 5 and no longer built by `.github/workflows/claude-desktop.yml`; it stays as a reference until it is removed (plan section 11.2, steps N1-N5). A feature check found nothing left to port except running the MCP gateway without a system Node.js (step N1).
 
 ### Security

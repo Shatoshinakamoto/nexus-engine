@@ -41,9 +41,9 @@ locked esbuild compiler). Everything else is passed to the Tauri CLI as usual.
 
 | File | What it is |
 |---|---|
-| `nexus-desktop-tauri_<version>_<arch>.deb`, `nexus-desktop-tauri-<version>-1.<arch>.rpm`, `…setup.exe`, `….msi`, `….dmg` | The installers, renamed from Tauri's "NEXUS Desktop…" names (no spaces). The deb installs `/usr/bin/claude-rust` and the resources in `/usr/lib/NEXUS Desktop/`. |
+| `nexus-desktop_<version>_<arch>.deb`, `nexus-desktop-<version>-1.<arch>.rpm`, `…setup.exe`, `….msi`, `….dmg` | The installers, renamed from Tauri's "NEXUS Desktop…" names (no spaces). The deb installs `/usr/bin/nexus-desktop` and the resources in `/usr/lib/NEXUS Desktop/`. |
 | `gateway/nexus-gateway` (`.exe` on Windows), inside the installer | The MCP gateway as one program with its own Node.js (plan section 11.2 step N1), made by [`build-gateway-sea.mjs`](#the-single-executable-gateway) from the Node.js running the script. A release build starts it instead of `node gateway.js` while `services.gateway.binary` is the default `node`, so the computer needs no Node.js. Its SHA-256 and Node.js version are in the manifest (`gatewayProgram`). |
-| `nexus-desktop-tauri-<version>.cdx.json` | CycloneDX 1.6 SBOM of the shipped third-party code ([`desktop-sbom`](./desktop-sbom.md)). |
+| `nexus-desktop-<version>.cdx.json` | CycloneDX 1.6 SBOM of the shipped third-party code ([`desktop-sbom`](./desktop-sbom.md)). |
 | `package-manifest.json` | Commit, clean tree yes/no, tool versions, `"signed": false`, each installer's size and SHA-256, every bundled resource's SHA-256, the service programs and the SBOM. |
 | `SHA256SUMS` | `sha256sum -c` format for the installers, the SBOM and the manifest. |
 
@@ -75,7 +75,7 @@ cd /tmp/nexus-tauri && sha256sum -c SHA256SUMS
 ```
 
 Check an installed deb in a real window:
-`xvfb-run -a node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/claude-rust --resources "/usr/lib/NEXUS Desktop"`.
+`xvfb-run -a node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources "/usr/lib/NEXUS Desktop"`.
 
 ## Troubleshooting
 

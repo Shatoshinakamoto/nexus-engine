@@ -5,7 +5,7 @@
 | Shell | Default location |
 |---|---|
 | claude-electron | `<app data>/dev.nexusengine.claude-electron/claude-desktop.json` (Linux `~/.config/…`, macOS `~/Library/Application Support/…`, Windows `%APPDATA%\…`), or `<folder>/claude-desktop.json` with `--nexus-data-dir=<absolute folder>` |
-| claude-rust | `<app data>/dev.nexusengine.claude-rust/claude-desktop.json` (Linux `~/.local/share/…` or `$XDG_DATA_HOME/…`, macOS `~/Library/Application Support/…`, Windows `%APPDATA%\…`), or `<folder>/claude-desktop.json` with `--nexus-data-dir=<absolute folder>`; the format and the validator are the same (ported to `claude-rust/core/src/config.rs`, parity-tested) |
+| claude-rust (universal NEXUS Desktop) | `<app data>/dev.nexusengine.nexus-desktop/claude-desktop.json` (Linux `~/.local/share/…` or `$XDG_DATA_HOME/…`, macOS `~/Library/Application Support/…`, Windows `%APPDATA%\…`), or `<folder>/claude-desktop.json` with `--nexus-data-dir=<absolute folder>`; the format and the validator are the same (ported to `claude-rust/core/src/config.rs`, parity-tested) |
 
 - Format: one JSON object, at most 64 KiB, UTF-8. Comments are not allowed (JSON), so every key is described here.
 - Validation: `claude-ui/src/shared/config.ts` (`validateConfig`), used by the interface and the Electron main

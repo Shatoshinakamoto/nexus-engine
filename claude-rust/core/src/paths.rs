@@ -8,8 +8,9 @@
 //! Security:
 //!  - Every store lives inside one owner-only folder created by [`ensure_layout`] (CWE-276, NIST AC-3); no path
 //!    is ever built from window input.
-//!  - The Electron and Rust variants use different bundle ids and therefore different folders, so two apps never
-//!    append to one hash-chained activity log (plan section 4.2).
+//!  - The universal app and the two preview variants use different bundle ids and therefore different folders, so
+//!    two apps never append to one hash-chained activity log (plan section 4.2); settings move over only through
+//!    the first-run import, which shows and confirms what it takes.
 //!  - The switch accepts absolute paths only, so the data folder never depends on the working folder (CWE-427).
 //!  - Unlike the Electron variant there is no `vault-key.bin`: the vault and key-store keys live in the
 //!    operating system's key store itself (see crate::keystore).
@@ -21,8 +22,12 @@ use std::path::{Path, PathBuf};
 
 use crate::fsutil::{ensure_private_dir, lexical_normalize};
 
-/// Reverse-DNS id of this variant: data folder name, key-store service name, Windows AppUserModelID.
-pub const BUNDLE_ID: &str = "dev.nexusengine.claude-rust";
+/// Reverse-DNS id of the universal NEXUS Desktop (plan section 11.2 step N2, 2026-11-24): data folder name,
+/// key-store service name, Windows AppUserModelID. Neutral, so it outlives the two preview variants.
+pub const BUNDLE_ID: &str = "dev.nexusengine.nexus-desktop";
+/// The Rust preview's id: its data folder is the first one the first-run wizard offers to import from.
+pub const RUST_PREVIEW_BUNDLE_ID: &str = "dev.nexusengine.claude-rust";
+pub const RUST_PREVIEW_APP_NAME: &str = "NEXUS Desktop (Rust preview)";
 /// Name shown in titles and dialogs.
 pub const PRODUCT_NAME: &str = "NEXUS Desktop";
 /// The Electron variant: its data folder name, and how the first-run wizard names it when offering to import its

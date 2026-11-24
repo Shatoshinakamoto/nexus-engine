@@ -43,7 +43,8 @@ window, which capability the window gets, and the app's name and identifier.
 |---|---|---|---|---|---|---|
 | `$schema` | string | `https://schema.tauri.app/config/2` | none | a URL | no | Editor validation only; no effect on the build. |
 | `productName` | string | `NEXUS Desktop` | the crate name | | no | The app's name in package metadata, the macOS menu and, later, installers (plan PR 5). The window title is set in code (`PRODUCT_NAME` in `core/src/paths.rs`). |
-| `identifier` | string | `dev.nexusengine.claude-rust` | none | reverse-DNS: letters, digits, `-` and `.` | yes | Names the data folder (`dev.nexusengine.claude-rust` under `$XDG_DATA_HOME` or `~/.local/share` on Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on Windows), the OS key store entries, the single-instance lock and the macOS bundle id. Must equal `BUNDLE_ID` in `core/src/paths.rs` (unit test). Changing it moves the data folder and the keys: settings, vault and activity log are no longer found. |
+| `identifier` | string | `dev.nexusengine.nexus-desktop` | none | reverse-DNS: letters, digits, `-` and `.` | yes | Names the data folder (`dev.nexusengine.nexus-desktop` under `$XDG_DATA_HOME` or `~/.local/share` on Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on Windows), the OS key store entries, the single-instance lock and the macOS bundle id. Must equal `BUNDLE_ID` in `core/src/paths.rs` (unit test). Changing it moves the data folder and the keys: settings, vault and activity log are no longer found. It was changed once, on 2026-11-24, from `dev.nexusengine.claude-rust` (unreleased preview) to the final `dev.nexusengine.nexus-desktop` (owner's decision, plan section 11.2 step N2); the first-run wizard imports the preview's settings file. |
+| `mainBinaryName` | string | `nexus-desktop` | the crate name (`claude-rust`) | letters, digits and `-` | no | The program name inside installers: `/usr/bin/nexus-desktop` from the deb and rpm, `nexus-desktop.exe` on Windows. `cargo build` still writes `target/<profile>/claude-rust`. Set on 2026-11-24 with the final name (plan section 11.2, step N2). |
 | `version` | | not set | the crate version | | no | Taken from `claude-rust/Cargo.toml` (`0.1.0`). |
 
 ### `build`
@@ -150,7 +151,8 @@ configuration file; the real file is the same without the comments.
 {
   "$schema": "https://schema.tauri.app/config/2",        // editors only
   "productName": "NEXUS Desktop",
-  "identifier": "dev.nexusengine.claude-rust",            // data folder, key store, single-instance lock
+  "identifier": "dev.nexusengine.nexus-desktop",          // data folder, key store, single-instance lock
+  "mainBinaryName": "nexus-desktop",                      // installed program name (/usr/bin/nexus-desktop)
   "build": {
     "frontendDist": "../../claude-ui/dist",               // embedded at compile time; never a URL
     "devUrl": "http://127.0.0.1:5173"                     // development builds only; loopback only

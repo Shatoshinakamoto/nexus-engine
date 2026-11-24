@@ -242,7 +242,8 @@ components = components
   .map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0))))
   .sort((a, b) => a["bom-ref"].localeCompare(b["bom-ref"]));
 
-const appName = shell === "electron" ? "nexus-desktop-electron" : "nexus-desktop-tauri";
+// The Tauri app is the universal NEXUS Desktop (plan section 11.2, step N2); Electron keeps its frozen name.
+const appName = shell === "electron" ? "nexus-desktop-electron" : "nexus-desktop";
 const bom = {
   bomFormat: "CycloneDX",
   specVersion: "1.6",

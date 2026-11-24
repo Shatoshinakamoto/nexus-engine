@@ -142,6 +142,16 @@ function tauriAppVersion(cargoToml) {
   return m[1];
 }
 
+/**
+ * The bundle id in src-tauri/tauri.conf.json (plan section 11.2, step N2: `dev.nexusengine.nexus-desktop`).
+ * SECURITY: allow-list check of the reverse-DNS form, so the manifest never records a malformed id (CWE-20).
+ */
+function tauriIdentifier(confPath) {
+  const id = JSON.parse(readFileSync(confPath, "utf8")).identifier;
+  if (typeof id !== "string" || !/^[a-z0-9]+(\.[a-z0-9-]+)+$/.test(id)) throw new Error(`no valid identifier in ${confPath}`);
+  return id;
+}
+
 /** SHA-256 of a file, hex. */
 function sha256(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -284,7 +294,8 @@ function main() {
       }
       // Tauri names installers after the product ("NEXUS Desktop_0.1.0_amd64.deb"); the copy gets a name without
       // spaces that says which variant it is, so it cannot be mixed up with the Electron installer.
-      const outName = name.replace(/^NEXUS Desktop/, "nexus-desktop-tauri").replace(/ /g, "-");
+      // The final product name (plan section 11.2, step N2): "NEXUS Desktop…" becomes "nexus-desktop…" (no spaces).
+      const outName = name.replace(/^NEXUS Desktop/, "nexus-desktop").replace(/ /g, "-");
       copyFileSync(src, join(opts.out, outName));
       installers.push({ file: outName, built: name, type: b, bytes: st.size, sha256: sha256(join(opts.out, outName)) });
     }
@@ -295,7 +306,7 @@ function main() {
   step("writing the SBOM");
   // The app's own version, the one the installers carry.
   const appVersion = tauriAppVersion(join(here, "Cargo.toml"));
-  const sbomName = `nexus-desktop-tauri-${appVersion}.cdx.json`;
+  const sbomName = `nexus-desktop-${appVersion}.cdx.json`;
   const sbomArgs = [join(repo, "scripts", "desktop-sbom.mjs"), "--shell", "tauri", "--out", join(opts.out, sbomName), "--gateway", join(staging, "gateway", "gateway-packages.json"), "--node", gatewaySea.node];
   if (services.length) sbomArgs.push("--services");
   run(process.execPath, sbomArgs, { quiet: true });
@@ -306,8 +317,9 @@ function main() {
     .filter((f) => f.startsWith("gateway/") || f.startsWith("bin/"))
     .map((f) => ({ path: f, sha256: sha256(join(staging, f)) }));
   const manifest = {
-    app: "NEXUS Desktop (Tauri variant)",
-    identifier: "dev.nexusengine.claude-rust",
+    app: "NEXUS Desktop",
+    // The bundle id the installer really carries, read from the committed tauri.conf.json (the overlay never sets it).
+    identifier: tauriIdentifier(join(here, "src-tauri", "tauri.conf.json")),
     version: appVersion,
     commit,
     clean: !dirty,

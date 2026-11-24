@@ -18,8 +18,9 @@ Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md)
 | Windows | `%APPDATA%\dev.nexusengine.claude-electron\` |
 | Any, with `--nexus-data-dir=<absolute path>` | that folder (portable use, tests) |
 
-The folder is named after the app's bundle id. The old desktop app uses `nexus-desktop`, and the Rust variant uses
-`dev.nexusengine.claude-rust`, so two apps never write the same files or append to one hash-chained activity log.
+The folder is named after the app's bundle id. The old desktop app uses `nexus-desktop`, and the universal NEXUS
+Desktop (the Tauri app) uses `dev.nexusengine.nexus-desktop` (before 2026-11-24 its preview used
+`dev.nexusengine.claude-rust`), so two apps never write the same files or append to one hash-chained activity log.
 
 ## Permissions
 
@@ -59,21 +60,27 @@ The headless smoke test checks these modes on every run (`HistoryTest/runs/2026-
 
 The same layout and rules, with these differences:
 
-| | Tauri variant |
+| | Tauri app (universal NEXUS Desktop) |
 |---|---|
-| Linux | `~/.local/share/dev.nexusengine.claude-rust/` (or `$XDG_DATA_HOME/...`) |
-| macOS | `~/Library/Application Support/dev.nexusengine.claude-rust/` |
-| Windows | `%APPDATA%\dev.nexusengine.claude-rust\` |
+| Linux | `~/.local/share/dev.nexusengine.nexus-desktop/` (or `$XDG_DATA_HOME/...`) |
+| macOS | `~/Library/Application Support/dev.nexusengine.nexus-desktop/` |
+| Windows | `%APPDATA%\dev.nexusengine.nexus-desktop\` |
+| Earlier preview | `dev.nexusengine.claude-rust` in the same places. The new app never writes there; its first-run wizard offers to import that folder's `claude-desktop.json` (else the Electron version's). Keys and vault data are not carried over (see below). |
 | Any | `--nexus-data-dir=<absolute path>`, as for Electron |
 | `secrets.json` | JSON `{v: 1, items: {name: {setAt, iv, ct}}}`: each value sealed by the app with AES-256-GCM under a key kept in the operating system's key store, with `nexus-secret/v1/<name>` as additional authenticated data, so a value moved to another name does not open. |
-| `vault-key.bin` | Not used. Both data keys, one for `secrets.json` and one for the vault, live only in the operating system's key store (macOS Keychain, Windows Credential Manager, Linux Secret Service) under the service name `dev.nexusengine.claude-rust` and the accounts `secrets-key/v1` and `vault-key/v1`. With no key store, keys and vault data are refused, never written in plain text. |
+| `vault-key.bin` | Not used. Both data keys, one for `secrets.json` and one for the vault, live only in the operating system's key store (macOS Keychain, Windows Credential Manager, Linux Secret Service) under the service name `dev.nexusengine.nexus-desktop` and the accounts `secrets-key/v1` and `vault-key/v1`. With no key store, keys and vault data are refused, never written in plain text. |
 | `vault/<slot>.enc` | The same format `{v: 1, alg: "A256GCM", iv, ct}`, with `nexus-vault/v1/<slot>` as additional authenticated data. |
 | `webview/` | Instead of Chromium's files: the web storage and cache of WebKitGTK (Linux) or WebView2 (Windows). WKWebView on macOS cannot be given a folder, so there WebKit keeps the app's store in the account's Library folder. The page keeps only the sidebar state in web storage. Safe to delete while the app is closed. |
 | Permissions | `umask 077` before anything starts (Linux, macOS), so WebKit's files and the services' files are owner-only too; the end-to-end test checks the modes of every file on each run. |
 
 To start fresh, quit the app, delete the folder and remove the two key-store entries named
-`dev.nexusengine.claude-rust` with the system's key manager (Keychain Access, Credential Manager, Seahorse or
+`dev.nexusengine.nexus-desktop` (and, for the earlier preview, `dev.nexusengine.claude-rust`) with the system's key manager (Keychain Access, Credential Manager, Seahorse or
 KWalletManager). Without those entries, a copied `secrets.json` or vault cannot be opened.
+
+Moving from the preview (`dev.nexusengine.claude-rust`, 2026-11-24): only the settings file is imported. Stored keys and
+vault slots stay sealed under the preview's key-store entries, which the new app does not read (each app's keys are its
+own; NIST SP 800-57 key separation), so enter those keys again. Nothing of the preview was released, so no user is
+affected; delete the old folder and its two key-store entries once the new app works.
 
 ## Backing up, moving and removing
 

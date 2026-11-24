@@ -77,7 +77,7 @@ the gateway and refuses an older or unreadable one with a message. The gateway b
 
 | Option | Type, default | What it does | Security note |
 |---|---|---|---|
-| `--nexus-data-dir=<path>` | absolute folder path; default `<app data>/dev.nexusengine.claude-rust` | Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (`webview/`). Created owner-only (0700). Use the `=` form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts. | Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with. |
+| `--nexus-data-dir=<path>` | absolute folder path; default `<app data>/dev.nexusengine.nexus-desktop` | Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (`webview/`). Created owner-only (0700). Use the `=` form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts. | Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with. |
 
 Every other argument is ignored. Only one copy runs per user session: a second launch brings the running window
 forward and exits with status 0, and its arguments (including `--nexus-data-dir`) are not used.
@@ -98,7 +98,7 @@ could not start (the reason is shown in a dialog and written to standard error).
 | `TAURI_WEBVIEW_AUTOMATION=true` | Tauri | Turns on WebKit's automation mode, so WebKitWebDriver can drive the window. The end-to-end test sets it for its own run only. SECURITY-WARNING: test only; Tauri honours it in release builds too, so never start the app on your real data folder with it. |
 | `WEBKIT_INSPECTOR_SERVER` | WebKitGTK | Opens WebKit's remote inspector on the given address; WebKitWebDriver sets it for the app it starts. SECURITY-WARNING: any local program that can reach that port can read and drive the page. Never set it on a real data folder. |
 | `GDK_BACKEND` | GTK | `x11` or `wayland`. The Quick Ask shortcut works in X11 sessions only; in a Wayland session it does nothing. |
-| `XDG_DATA_HOME`, `HOME` | Tauri (Linux) | Where the default data folder is (`$XDG_DATA_HOME/dev.nexusengine.claude-rust`, else `~/.local/share/...`). |
+| `XDG_DATA_HOME`, `HOME` | Tauri (Linux) | Where the default data folder is (`$XDG_DATA_HOME/dev.nexusengine.nexus-desktop`, else `~/.local/share/...`). |
 | `XDG_DOWNLOAD_DIR` (in `~/.config/user-dirs.dirs`) | Tauri (Linux) | The Downloads folder the settings export is saved in. Without a known Downloads folder, exports are refused and the reason is logged. |
 | `PATH` | the app | Where bare program names (`nexus-proxy`, `nexus-runtime`) are looked up, after the app's own `bin/` folder and, in debug builds, the repository's `target/release/`. Only absolute entries are used; empty, `.` and relative entries are skipped (CWE-427). |
 | `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (and lower-case forms) | catalog search, and the services the app starts | Catalog search (reqwest) uses them for its https requests. Services get them for their own internet traffic, with `127.0.0.1,localhost,::1` always added to `NO_PROXY` and `no_proxy`, so traffic between the services never reaches a proxy (CWE-668). The app's own loopback client reads no proxy settings. |
@@ -144,7 +144,7 @@ xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- \
 | `--out <folder>` | path; default `claude-rust/test-output/tauri-smoke` | Where the results go. Created when missing. |
 | `--driver <program>` | name or path; default `WebKitWebDriver` | The WebDriver server to start. |
 | `--bundled-gateway` | flag; off | Expects `gateway/nexus-gateway` (a release build from the package script), gives the app a PATH of only `/usr/bin` and `/bin` (the test stops if a Node.js is there) and checks that the gateway runs as that program. |
-| `--resources <folder>` | path; default the folder of `--app` | Where the app's `gateway/` folder is. For an installed deb: `"/usr/lib/NEXUS Desktop"` with `--app /usr/bin/claude-rust`. |
+| `--resources <folder>` | path; default the folder of `--app` | Where the app's `gateway/` folder is. For an installed deb: `"/usr/lib/NEXUS Desktop"` with `--app /usr/bin/nexus-desktop`. |
 
 Before it runs: build the interface and the app, `cargo build --release -p nexus-proxy` in the repository root, the
 gateway bundle beside the binary you test (`node ../scripts/build-gateway-bundle.mjs target/release/gateway`), Node.js

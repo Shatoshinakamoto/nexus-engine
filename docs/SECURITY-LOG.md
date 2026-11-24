@@ -13,6 +13,15 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Final bundle id of the universal app; preview data imported as settings only (`claude-rust/core/src/{paths,setup_host}.rs`, `claude-rust/src-tauri/tauri.conf.json`, `claude-rust/scripts/package.mjs`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-59 (link following), CWE-20 (input validation), CWE-320 (key management).
+- **Severity:** not applicable (no vulnerability; a rename with a changed trust boundary).
+- **Affected:** the Tauri app (NEXUS Desktop) before release, bundle id `dev.nexusengine.claude-rust` to `dev.nexusengine.nexus-desktop`.
+- **What changed:** the data folder, key-store service name, single-instance lock and Windows AppUserModelID now use the new id, so the new app never shares files or keys with the preview or the Electron version. The first-run wizard offers to import the preview's `claude-desktop.json` when it is a regular file (checked with `symlink_metadata`, so a link there is not followed), else the Electron version's; the file then goes through the same size, JSON and allow-list checks as every import. Stored keys and the vault are deliberately not imported: they stay sealed under the preview's own key-store entries, which the new app does not read. The package script reads the id from `tauri.conf.json` and checks its reverse-DNS form before writing it to the manifest.
+- **Why it is secure now:** one key-store entry per app (NIST SP 800-57 Part 1 key separation; NIST SP 800-53 SC-12); a planted link cannot point the import at another file (CWE-59); the manifest records the id the installer really carries (SLSA provenance).
+- **Verification:** core, parity and app tests, the installed deb in a real window with no Node.js on the app's PATH, scans; see the HistoryTest runs of 2026-11-24 for `claude-rust` N2.
+
 ## 2026-11-24 — SQLite 3.54.1 in the engine's store: rusqlite 0.32.1 to 0.43.0 (`Cargo.toml`, `Cargo.lock`, `crates/nexus-store`)
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** CVE-2026-119375, RUSTSEC-2026-0459 (alias RUSTSEC-2026-0502), GHSA-72w2-rjgg-q729; CWE-908 (use of uninitialised memory).

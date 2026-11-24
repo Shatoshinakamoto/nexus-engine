@@ -692,16 +692,66 @@ pub fn import_paths(
     )
 }
 
+/// The Rust preview's settings file: Tauri's app data folder (`$XDG_DATA_HOME` when absolute or `~/.local/share` on
+/// Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on Windows) plus `<bundle id>/claude-desktop.json`.
+/// Security: as [`import_paths`], only fixed names are joined to an absolute folder from the environment (CWE-427).
+pub fn rust_preview_path(
+    platform: &str,
+    home: &str,
+    env: impl Fn(&str) -> Option<String>,
+    bundle_id: &str,
+) -> String {
+    if platform == "linux" {
+        let base = env("XDG_DATA_HOME")
+            .filter(|p| p.starts_with('/'))
+            .unwrap_or_else(|| format!("{}/.local/share", home.trim_end_matches('/')));
+        return format!(
+            "{}/{bundle_id}/claude-desktop.json",
+            base.trim_end_matches('/')
+        );
+    }
+    // macOS and Windows: the same folder the Electron variant uses for its appData.
+    import_paths(platform, home, env, bundle_id).1
+}
+
+/// Which earlier app the first-run wizard offers to import from: the Rust preview when its settings file exists
+/// (it shares this core, so its settings carry over unchanged), else the Electron variant.
+/// @returns (settings path, name shown in the wizard).
+pub fn previous_app(
+    rust_preview: (String, &str),
+    electron: (String, &str),
+    exists: impl Fn(&str) -> bool,
+) -> (String, String) {
+    if exists(&rust_preview.0) {
+        (rust_preview.0, rust_preview.1.to_string())
+    } else {
+        (electron.0, electron.1.to_string())
+    }
+}
+
 /// A [`SetupEnv`] for this computer (used by crate::app).
 /// @param home the person's home folder. @param bundled_dir the release build's `bin` folder, if any.
 pub fn this_computer(home: &Path, bundled_dir: Option<PathBuf>) -> SetupEnv {
     let home_text = home.to_string_lossy().into_owned();
     let platform = crate::app::node_platform();
-    let (studio_settings, other_path) = import_paths(
+    let (studio_settings, electron_path) = import_paths(
         platform,
         &home_text,
         |k| std::env::var(k).ok(),
         crate::paths::OTHER_BUNDLE_ID,
+    );
+    let rust_path = rust_preview_path(
+        platform,
+        &home_text,
+        |k| std::env::var(k).ok(),
+        crate::paths::RUST_PREVIEW_BUNDLE_ID,
+    );
+    // SECURITY: only "is there a regular file" is asked here; the import itself reads and checks the file later,
+    // after the person chose it (CWE-59 checks live in the import path).
+    let (other_path, other_app) = previous_app(
+        (rust_path, crate::paths::RUST_PREVIEW_APP_NAME),
+        (electron_path, crate::paths::OTHER_APP_NAME),
+        |p| fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_file()),
     );
     SetupEnv {
         windows: cfg!(windows),
@@ -710,7 +760,7 @@ pub fn this_computer(home: &Path, bundled_dir: Option<PathBuf>) -> SetupEnv {
         home: home_text,
         studio_settings,
         other_path,
-        other_app: crate::paths::OTHER_APP_NAME.to_string(),
+        other_app,
         uid: current_uid(),
     }
 }
@@ -738,6 +788,40 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn the_rust_preview_is_found_in_taurus_data_folder_and_preferred_when_present() {
+        let none = |_: &str| None;
+        assert_eq!(
+            rust_preview_path("linux", "/home/me", none, "dev.nexusengine.claude-rust"),
+            "/home/me/.local/share/dev.nexusengine.claude-rust/claude-desktop.json"
+        );
+        let xdg = |k: &str| (k == "XDG_DATA_HOME").then(|| "/data/me".to_string());
+        assert_eq!(
+            rust_preview_path("linux", "/home/me", xdg, "dev.nexusengine.claude-rust"),
+            "/data/me/dev.nexusengine.claude-rust/claude-desktop.json"
+        );
+        // A relative XDG_DATA_HOME is ignored (CWE-427).
+        let relative = |k: &str| (k == "XDG_DATA_HOME").then(|| "data".to_string());
+        assert_eq!(
+            rust_preview_path("linux", "/home/me", relative, "dev.nexusengine.claude-rust"),
+            "/home/me/.local/share/dev.nexusengine.claude-rust/claude-desktop.json"
+        );
+        assert_eq!(
+            rust_preview_path("darwin", "/Users/me", none, "x.y"),
+            "/Users/me/Library/Application Support/x.y/claude-desktop.json"
+        );
+        let rust = ("/r/claude-desktop.json".to_string(), "Rust");
+        let electron = ("/e/claude-desktop.json".to_string(), "Electron");
+        assert_eq!(
+            previous_app(rust.clone(), electron.clone(), |p| p.starts_with("/r/")),
+            ("/r/claude-desktop.json".to_string(), "Rust".to_string())
+        );
+        assert_eq!(
+            previous_app(rust, electron, |_| false),
+            ("/e/claude-desktop.json".to_string(), "Electron".to_string())
+        );
     }
 
     /// A file that starts like a SQLite 3 database (the 16-byte header, then padding).
