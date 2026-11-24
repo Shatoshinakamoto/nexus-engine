@@ -14,7 +14,9 @@
  *         <repo>/target/release), --out <folder> (default test-output/tauri-smoke), --driver <WebKitWebDriver>.
  *         The MCP gateway bundle must be in `gateway/` beside the binary, where a build without an installer
  *         finds its resources: `node scripts/build-gateway-bundle.mjs claude-rust/target/debug/gateway` from the
- *         repository root, and Node.js 22.13 or newer must be on the caller's PATH.
+ *         repository root, and Node.js 22.13 or newer must be on the caller's PATH. For an installed package give
+ *         --resources <folder>, the folder that holds the installed gateway/ (for the .deb and .rpm:
+ *         "/usr/lib/NEXUS Desktop").
  *         Needs an X display, a D-Bus session bus, xdotool, xprop, ImageMagick `import` and Python 3:
  *         `xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-smoke.mjs`.
  *         A fresh temporary home and data folder with a pre-written claude-desktop.json are used; its ports, and
@@ -80,6 +82,7 @@ function option(name, fallback) {
   return i > 1 && i + 1 < process.argv.length ? process.argv[i + 1] : fallback;
 }
 const appBinary = resolve(option("--app", join(crateDir, "target", "debug", "claude-rust")));
+const resourcesDir = resolve(option("--resources", dirname(appBinary)));
 const servicesDir = resolve(option("--services", join(repo, "target", "release")));
 const out = resolve(option("--out", join(crateDir, "test-output", "tauri-smoke")));
 const driverProgram = option("--driver", "WebKitWebDriver");
@@ -357,8 +360,8 @@ writeFileSync(join(home, ".config", "user-dirs.dirs"), 'XDG_DOWNLOAD_DIR="$HOME/
 
 const ports = { proxy: await freePort(), runtime: await freePort(), gateway: await freePort(), ollama: await freePort() };
 const echoServer = join(repo, "claude-ui", "tests", "support", "mcp-echo-server.mjs");
-if (!existsSync(join(dirname(appBinary), "gateway", "gateway.js"))) {
-  console.error(`${join(dirname(appBinary), "gateway", "gateway.js")} is missing: node scripts/build-gateway-bundle.mjs ${join(dirname(appBinary), "gateway")}`);
+if (!existsSync(join(resourcesDir, "gateway", "gateway.js"))) {
+  console.error(`${join(resourcesDir, "gateway", "gateway.js")} is missing: node scripts/build-gateway-bundle.mjs ${join(resourcesDir, "gateway")}`);
   process.exit(2);
 }
 /**

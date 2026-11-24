@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+/**
+ * File: claude-rust/scripts/package.mjs
+ * Purpose: Makes the installers of NEXUS Desktop, Tauri variant (plan PR 5, rows P52 and section 10.1 step 4):
+ *          builds the shared interface, bundles the MCP gateway, optionally adds the two service programs
+ *          (nexus-proxy, nexus-runtime) built from this repository, and runs the pinned Tauri CLI with a generated
+ *          configuration that turns bundling on and lists those files as resources. The installers, a SHA256SUMS file
+ *          and package-manifest.json (commit, tool versions and the SHA-256 of every bundled resource) are copied to
+ *          the output folder.
+ * Usage: node scripts/package.mjs --out <new or empty folder> [--bundles <list>] [--services <folder>] [--allow-dirty]
+ *        (run from anywhere; `npm run package -- …` in claude-rust does the same). See docs/commands/claude-rust-package.md.
+ *   --out <folder>       Required. Absolute or relative folder for the results; must not exist yet or be empty.
+ *   --bundles <list>     Comma-separated installer types for this system. Linux: deb, rpm, appimage (default deb,rpm).
+ *                        Windows: nsis, msi (default nsis). macOS: app, dmg (default app).
+ *   --services <folder>  Folder holding nexus-proxy and nexus-runtime (with .exe on Windows), for example the
+ *                        repository's target/release after `cargo build --release -p nexus-proxy -p nexus-runtime`.
+ *                        Without it the installer has no service programs and the first-run wizard looks for them.
+ *   --allow-dirty        DEV ONLY: package a working tree with uncommitted changes; the manifest then says so.
+ * Inputs: claude-ui (built here with `npm run build`), packages/mcp-gateway (bundled with
+ *         scripts/build-gateway-bundle.mjs; root `npm ci --ignore-scripts` first), src-tauri/, the service programs.
+ * Outputs: <out>/<installer files>, <out>/SHA256SUMS, <out>/package-manifest.json; staging in target/package/.
+ *          Exit code 0 on success, 1 with a message on any failure.
+ * Security:
+ *  - The build configuration comes only from the files in this repository and this script: TAURI_CONFIG, which
+ *    makes the Tauri CLI merge extra JSON into the configuration (and could turn the CSP, the capability list or the
+ *    asset protocol back on), is refused, and so is ESBUILD_BINARY_PATH (SLSA build integrity, NIST CM-5, CWE-15).
+ *  - The service programs must be regular files (not links) with exactly the expected names, and each must answer
+ *    `--version` with its own name before it is bundled (CWE-59, CWE-345); their SHA-256 goes into the manifest and
+ *    the release notes (P52).
+ *  - A working tree with uncommitted changes is refused unless --allow-dirty is given, so a published installer
+ *    always matches a commit (SLSA provenance); the manifest records the commit and whether the tree was clean.
+ *  - The output folder must be new or empty, so nothing is overwritten or deleted there (CWE-73). The staging
+ *    folder target/package/ is this script's own and is recreated on each run.
+ *  - Child processes get argument lists, never a shell (CWE-78), except `npm` on Windows, which is a .cmd file and
+ *    needs one; its arguments are fixed strings. The Tauri CLI runs as `node tauri.js`, without its .cmd wrapper.
+ *  - Nothing is signed here: code signing and update signing need the owner's certificates and keys, which only
+ *    the release workflow reads, from its secrets (plan section 10.4).
+ * Dependencies: Node.js 22.13+ built-ins; @tauri-apps/cli 2.12.4 (package-lock.json in this folder); git.
+ */
+
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repo = resolve(here, "..");
+const staging = join(here, "target", "package");
+const windows = process.platform === "win32";
+
+/** The installer types Tauri can make on each system; anything else is refused before work starts. */
+const BUNDLES = {
+  linux: { allowed: ["deb", "rpm", "appimage"], default: ["deb", "rpm"] },
+  win32: { allowed: ["nsis", "msi"], default: ["nsis"] },
+  darwin: { allowed: ["app", "dmg"], default: ["app"] },
+};
+
+/** Where Tauri puts each installer type, under target/release/bundle/, and the file endings to collect. */
+const OUTPUTS = {
+  deb: ["deb", [".deb"]],
+  rpm: ["rpm", [".rpm"]],
+  appimage: ["appimage", [".AppImage"]],
+  nsis: ["nsis", [".exe"]],
+  msi: ["msi", [".msi"]],
+  app: ["macos", [".app"]],
+  dmg: ["dmg", [".dmg"]],
+};
+
+/** Prints a message and stops with exit code 1. */
+function fail(message) {
+  process.stderr.write(`package: ${message}\n`);
+  process.exit(1);
+}
+
+/** Logs one step. */
+function step(message) {
+  process.stdout.write(`package: ${message}\n`);
+}
+
+/**
+ * Parses the command line.
+ * @param {string[]} argv the arguments after the script name.
+ * @returns {{out: string, bundles: string[], services: string | null, allowDirty: boolean}}
+ * Security: only the documented flags are accepted; an unknown one stops the script before anything is touched.
+ */
+function parseArgs(argv) {
+  const platform = BUNDLES[process.platform];
+  if (!platform) fail(`packaging is not supported on ${process.platform}`);
+  const opts = { out: null, bundles: platform.default, services: null, allowDirty: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    const value = () => {
+      const v = argv[i + 1];
+      if (v === undefined || v.startsWith("--")) fail(`${arg} needs a value`);
+      i += 1;
+      return v;
+    };
+    if (arg === "--out") opts.out = resolve(value());
+    else if (arg === "--services") opts.services = resolve(value());
+    else if (arg === "--bundles") {
+      const list = value().split(",").map((s) => s.trim()).filter(Boolean);
+      for (const b of list) if (!platform.allowed.includes(b)) fail(`unknown installer type "${b}" here; use ${platform.allowed.join(", ")}`);
+      if (list.length === 0) fail("--bundles needs at least one type");
+      opts.bundles = [...new Set(list)];
+    } else if (arg === "--allow-dirty") opts.allowDirty = true;
+    else fail(`unknown argument ${arg}`);
+  }
+  if (!opts.out) fail("--out <folder> is required");
+  return opts;
+}
+
+/**
+ * Runs a program and returns its standard output, or stops the script when it fails.
+ * @param {string} cmd the program. @param {string[]} args its arguments. @param {object} [options] cwd, env, quiet.
+ * Security: no shell (CWE-78) unless `shell` is set by the caller for npm on Windows with fixed arguments.
+ */
+function run(cmd, args, options = {}) {
+  const r = spawnSync(cmd, args, {
+    cwd: options.cwd ?? repo,
+    env: options.env ?? process.env,
+    encoding: "utf8",
+    stdio: options.quiet ? ["ignore", "pipe", "pipe"] : ["ignore", "inherit", "inherit"],
+    shell: options.shell ?? false,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (r.error) fail(`${cmd} could not be started: ${r.error.message}`);
+  if (r.status !== 0) fail(`${cmd} ${args.join(" ")} ended with exit code ${r.status}${options.quiet ? `: ${(r.stderr || "").trim().slice(0, 500)}` : ""}`);
+  return r.stdout ?? "";
+}
+
+/** SHA-256 of a file, hex. */
+function sha256(path) {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+/** Every regular file under a folder (links are refused), as paths relative to it, sorted. */
+function listFiles(root) {
+  const out = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir).sort()) {
+      const full = join(dir, name);
+      const st = lstatSync(full);
+      // SECURITY: a link in a bundled folder could pull an outside file into the installer (CWE-59).
+      if (st.isSymbolicLink()) fail(`${full} is a link; bundled folders hold regular files only`);
+      if (st.isDirectory()) walk(full);
+      else if (st.isFile()) out.push(relative(root, full));
+    }
+  };
+  walk(root);
+  return out;
+}
+
+/** The output folder must be new or empty (CWE-73): nothing there is ever overwritten. */
+function prepareOut(out) {
+  if (existsSync(out)) {
+    const st = lstatSync(out);
+    if (!st.isDirectory() || st.isSymbolicLink()) fail(`${out} exists and is not a folder`);
+    if (readdirSync(out).length > 0) fail(`${out} is not empty; give a new or empty folder`);
+  } else {
+    mkdirSync(out, { recursive: true });
+  }
+}
+
+/**
+ * Checks one service program and copies it into the staging bin/ folder.
+ * @param {string} folder the --services folder. @param {string} name nexus-proxy or nexus-runtime.
+ * @returns {{file: string, version: string, sha256: string}}
+ * Security: exact file name, regular file, not a link; `--version` must name the program (CWE-59, CWE-345).
+ */
+function addService(folder, name) {
+  const file = windows ? `${name}.exe` : name;
+  const src = join(folder, file);
+  let st;
+  try {
+    st = lstatSync(src);
+  } catch {
+    fail(`${src} was not found; build it with cargo build --release -p ${name} in the repository root`);
+  }
+  if (st.isSymbolicLink() || !st.isFile()) fail(`${src} must be a regular file, not a link`);
+  const answer = run(src, ["--version"], { quiet: true, env: { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "" } }).trim();
+  if (!answer.startsWith(`${name} `)) fail(`${src} answered "${answer.slice(0, 80)}" to --version, not ${name}`);
+  const dest = join(staging, "bin", file);
+  copyFileSync(src, dest);
+  return { file: `bin/${file}`, version: answer.slice(name.length + 1), sha256: sha256(dest) };
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  // SECURITY: refuse environment variables that change what the build uses (see the file header).
+  for (const name of ["TAURI_CONFIG", "ESBUILD_BINARY_PATH"]) {
+    if (process.env[name] !== undefined) fail(`${name} is set; unset it, the packaging configuration comes only from this repository`);
+  }
+  // The CLI's own entry script, run with this Node.js: no .cmd wrapper and so no shell on Windows (CWE-78).
+  const tauriJs = join(here, "node_modules", "@tauri-apps", "cli", "tauri.js");
+  if (!existsSync(tauriJs)) fail("the Tauri CLI is missing; run npm ci in claude-rust first");
+  const tauri = (args, options = {}) => run(process.execPath, [tauriJs, ...args], { cwd: here, ...options });
+
+  // The commit and whether the tree is clean go into the manifest; a dirty tree is refused by default.
+  const commit = run("git", ["rev-parse", "HEAD"], { quiet: true }).trim();
+  const dirty = run("git", ["status", "--porcelain", "--untracked-files=no"], { quiet: true }).trim() !== "";
+  if (dirty && !opts.allowDirty) fail("the working tree has uncommitted changes; commit them, or pass --allow-dirty for a local test build");
+  prepareOut(opts.out);
+
+  // A fresh staging folder, always this script's own (inside claude-rust/target).
+  rmSync(staging, { recursive: true, force: true });
+  mkdirSync(join(staging, "bin"), { recursive: true });
+
+  step("building the shared interface (claude-ui)");
+  run(windows ? "npm.cmd" : "npm", ["run", "build"], { cwd: join(repo, "claude-ui"), shell: windows });
+
+  step("bundling the MCP gateway");
+  run(process.execPath, [join(repo, "scripts", "build-gateway-bundle.mjs"), join(staging, "gateway")]);
+
+  const services = [];
+  if (opts.services) {
+    step(`adding the service programs from ${opts.services}`);
+    for (const name of ["nexus-proxy", "nexus-runtime"]) services.push(addService(opts.services, name));
+  } else {
+    step("no --services folder: the installer has no service programs, and the first-run wizard looks for them");
+  }
+
+  // The generated configuration is merged over src-tauri/tauri.conf.json by the CLI. It only turns bundling on and
+  // adds the resources and installer metadata; the CSP, capabilities and security settings stay as committed.
+  const resources = { "../target/package/gateway/": "gateway/" };
+  if (services.length > 0) resources["../target/package/bin/"] = "bin/";
+  const overlay = {
+    bundle: {
+      active: true,
+      targets: opts.bundles,
+      createUpdaterArtifacts: false,
+      resources,
+      publisher: "NEXUS Engine",
+      category: "DeveloperTool",
+      shortDescription: "Run and manage the NEXUS Engine on this computer",
+      longDescription: "NEXUS Desktop (preview): chat, models, tools and services of the NEXUS Engine, with every sensitive change confirmed first.",
+      copyright: "NEXUS Engine contributors. Licensed under MIT or Apache-2.0.",
+      license: "MIT OR Apache-2.0",
+      linux: { deb: { section: "devel" }, rpm: { release: "1" } },
+      windows: { nsis: { installMode: "currentUser" }, allowDowngrades: false },
+    },
+  };
+  const overlayPath = join(staging, "tauri.package.json");
+  writeFileSync(overlayPath, `${JSON.stringify(overlay, null, 2)}\n`);
+
+  step(`running the Tauri CLI (${opts.bundles.join(", ")})`);
+  const env = { ...process.env, CI: "true" };
+  tauri(["build", "--ci", "--config", overlayPath, "--bundles", opts.bundles.join(",")], { env });
+
+  // Collect the installers Tauri wrote for this run's types.
+  const bundleRoot = join(here, "target", "release", "bundle");
+  const installers = [];
+  for (const b of opts.bundles) {
+    const [dir, endings] = OUTPUTS[b];
+    const folder = join(bundleRoot, dir);
+    if (!existsSync(folder)) fail(`Tauri wrote no ${b} folder (${folder})`);
+    for (const name of readdirSync(folder).sort()) {
+      if (!endings.some((e) => name.endsWith(e))) continue;
+      const src = join(folder, name);
+      const st = lstatSync(src);
+      if (st.isSymbolicLink()) fail(`${src} is a link`);
+      if (st.isDirectory()) {
+        // A macOS .app is a folder; it is listed with its files' hashes but not copied (zip it for release).
+        installers.push({ file: name, type: b, folder: true, files: listFiles(src).map((f) => ({ path: f, sha256: sha256(join(src, f)) })) });
+        continue;
+      }
+      // Tauri names installers after the product ("NEXUS Desktop_0.1.0_amd64.deb"); the copy gets a name without
+      // spaces that says which variant it is, so it cannot be mixed up with the Electron installer.
+      const outName = name.replace(/^NEXUS Desktop/, "nexus-desktop-tauri").replace(/ /g, "-");
+      copyFileSync(src, join(opts.out, outName));
+      installers.push({ file: outName, built: name, type: b, bytes: st.size, sha256: sha256(join(opts.out, outName)) });
+    }
+  }
+  if (installers.length === 0) fail("no installer was produced");
+
+  const resourceFiles = listFiles(staging)
+    .map((f) => f.split("\\").join("/"))
+    .filter((f) => f.startsWith("gateway/") || f.startsWith("bin/"))
+    .map((f) => ({ path: f, sha256: sha256(join(staging, f)) }));
+  const manifest = {
+    app: "NEXUS Desktop (Tauri variant)",
+    identifier: "dev.nexusengine.claude-rust",
+    version: JSON.parse(readFileSync(join(repo, "claude-ui", "package.json"), "utf8")).version,
+    commit,
+    clean: !dirty,
+    platform: `${process.platform}-${process.arch}`,
+    tools: {
+      node: process.version,
+      tauriCli: tauri(["--version"], { quiet: true }).trim(),
+      rustc: run("rustc", ["--version"], { quiet: true }).trim(),
+    },
+    signed: false,
+    installers,
+    resources: resourceFiles,
+    services,
+  };
+  writeFileSync(join(opts.out, "package-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  const sums = installers.filter((i) => !i.folder).map((i) => `${i.sha256}  ${i.file}`);
+  sums.push(`${sha256(join(opts.out, "package-manifest.json"))}  package-manifest.json`);
+  writeFileSync(join(opts.out, "SHA256SUMS"), `${sums.join("\n")}\n`);
+  for (const i of installers) step(`${i.file}${i.sha256 ? ` ${i.sha256}` : " (folder)"}`);
+  step(`done: ${basename(opts.out)}/SHA256SUMS and package-manifest.json written`);
+}
+
+main();
