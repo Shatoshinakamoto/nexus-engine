@@ -51,7 +51,7 @@ Before making unified `.nxm` v2 the sole default on-disk output for text generat
 ### Stage 2: Streaming Memory-Safe `.nexus` v1 -> `.nxm` v2 Transcoder Debugging
 - **Gap to close next:** Currently `NexusEngine::load` in `crates/nexus-runtime/src/engine.rs` executes `.nexus` v1 directly and returns a clear diagnostic message (`server.rs` line 294) when pointed at a raw `.nxm` v2 micro-cell test artifact.
 - **Concrete tasks:**
-  1. Add a unified loader adapter (`NexusEngine::load_universal`) that inspects magic bytes (`NEXUS\x00\x01\x00` vs `NXM\x00\x02\x00\x00\x00` vs polyglot `SafeTensors-NX`), reading `SEG 0`/`SEG 1` metadata + `SEG 2` FFN/Attention tiles identically.
+  1. **Done 2026-11-24 as `nexus_ollama::open_container` (`UNX-FMT-02`, [`docs/features/unified-container-loader.md`](../features/unified-container-loader.md)); generation from `.nxm` still waits on task 2.** Add a unified loader adapter (`NexusEngine::load_universal`) that inspects magic bytes (`NEXUS\x00\x01\x00` vs `NXM\x00\x02\x00\x00\x00` vs polyglot `SafeTensors-NX`), reading `SEG 0`/`SEG 1` metadata + `SEG 2` FFN/Attention tiles identically.
   2. Fix `compile_auto` in `crates/nexus-ollama/src/compiler.rs` with `--format nxm-v2` (and `--dual-safetensors-nx`) so real HuggingFace `.safetensors` sharded checkpoints and Ollama GGUF blobs stream layer-by-layer into `.nxm` without holding full FP32 weights in RAM (`<= 256 MiB` staging peak).
   3. Validate real open-weight checkpoints (`Qwen2.5-1.5B/7B`, `Llama-3.2-1B/3B`, `Mamba-2.8B`) across every quantization path (`ternary-hybrid`, `ternary-all`, `q8_0`, `q4_0`, `f16`) comparing greedy/seeded logit perplexity & layerwise cosine similarity (`>= 0.96` on ternary-hybrid, `>= 0.999` on q8_0/f16).
 

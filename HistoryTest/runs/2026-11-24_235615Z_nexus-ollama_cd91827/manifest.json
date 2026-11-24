@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5ba86c112c9f9084e8b664336c4af1d87c61f40f28cd45a75a201895464b52bd",
+   "size": 1700
+  },
+  "command.txt": {
+   "sha256": "c09cf14a9c2f530878fcd1ddaedcf223510f54349c6312cfc6683757f746cc98",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "0a344ea004a32b4f2185a2c233460556978f9d87a9fcd3dc5ad6d7f02e282405",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2f1a0967606ec71b3ff1409c180201a04040960d3f434aa22f973868938b1ff1",
+   "size": 25875
+  },
+  "results/summary.txt": {
+   "sha256": "066a9c911e1f56446d959b5a57f8509776aefa8264750b6d3fa606401647a154",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "21b25ddf29330cb70f69b9f41f81294de4435e587ad991bf6d45dc7f1856699e",
+  "run_id": "2026-11-24_234843Z_merge-check_bc39015"
+ },
+ "run": {
+  "area": "nexus-ollama",
+  "branch_or_pr": "claude/project-thread-acop9g",
+  "collected_utc": "",
+  "commit": "cd91827c88cc50b2c40eb67dcfacb78c1c4498a4",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T23:56:15Z",
+  "dirty": false,
+  "duration_s": 21.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_235615Z_nexus-ollama_cd91827",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 267,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "roadmap thread, UNX-FMT-02",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-FMT-02 unified loader: cargo test --workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

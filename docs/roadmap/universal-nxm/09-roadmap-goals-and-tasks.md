@@ -104,7 +104,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
 | `UNX-FMT-01` | Verify every signature and **[K]** fact on page 02 against upstream specifications | P0 | | Each row cites its source or is removed **Done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26):** parser-facing signatures on page 02 verified against upstream sources (duplicate `ORTM` row removed). |
-| `UNX-FMT-02` | One loader that sniffs the magic and opens `.nexus` or `.nxm` | P1 | | Both containers open through one entry point; unknown magic is refused |
+| `UNX-FMT-02` | One loader that sniffs the magic and opens `.nexus` or `.nxm` | P1 | | Both containers open through one entry point; unknown magic is refused. **Done on 2026-11-24:** `nexus_ollama::open_container` ([`docs/features/unified-container-loader.md`](../../features/unified-container-loader.md)); text generation from `.nxm` is still `UNX-CON-13` |
 | `UNX-FMT-03` | Bounded GGUF header reader exposing all descriptive keys without reading tensors | P1 | `UNX-FMT-01` | Licence, tags, languages, base model and size label reach the Tag Record |
 | `UNX-FMT-04` | Bounded safetensors header reader with strict JSON | P1 | `UNX-FMT-01` | Duplicate keys, oversize headers and overlapping ranges are rejected |
 | `UNX-FMT-05` | Readers for Transformers, Diffusers, Sentence-Transformers and adapter folders, tokenizer files and model-card front matter | P1 | | Each layout yields declared tags; custom-code markers raise the safety class |
