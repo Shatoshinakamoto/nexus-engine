@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-24 — `UNX-P0` verified format signatures, pinned task registry, digest-only corpus, and golden container checks
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (Interpretation Conflict / polyglot magic confusion), CWE-502 (Deserialisation of Untrusted Data), CWE-22 (Path Traversal in corpus descriptors), CWE-200 (Local Path Disclosure), and CWE-345 (Insufficient Verification of Data Authenticity).
+- **Severity:** not scored; preventative controls for `UNX-P0` (`UNX-SR-01`, `UNX-SR-02`, `UNX-SR-04`, `UNX-SR-06`, `UNX-SR-11`). KEV listed: not applicable.
+- **Affected:** `docs/roadmap/universal-nxm/02-model-format-landscape.md`, `docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md`, `registry/unx-hf-tasks.json`, `registry/unx-test-corpus.json`, `registry/unx-golden-containers.json`, `crates/nexus-ollama/tests/golden_container_corpus.rs`, `tests/test_unx_p0_registries.py`, `docs/files/unx-registries-and-corpora.md`.
+- **What changed:**
+  1. Verified upstream magic bytes and container structures (`UNX-FMT-01`), including distinguishing `S2` pickle/cloudpickle containers (`pytorch` legacy tar, `ultralytics` `.pt`, `stable-baselines3` `.zip`, `llamafile` APE/ZIP) from `S1` C++ binary tables (`fastText` `.bin` magic `0x2f4f2b1a`).
+  2. Pinned `@huggingface/tasks@0.22.27` (`src/pipelines.ts` SHA-256 `52a8a7f0...`, verified byte-identical to `0.21.28`) in `registry/unx-hf-tasks.json` (`UNX-TAX-01`, `UNX-TAX-02`).
+  3. Committed a digest-only public test corpus (`registry/unx-test-corpus.json`, `UNX-QA-01`) with zero model weights and automated path-traversal/digest validation, plus byte-level golden container SHA-256 tests (`UNX-CON-15`).
+- **Why it is secure now:** Locks `.nexus` v1, `.nxm` v2, and `SafeTensors-NX` wire invariants (`NIST SP 800-53 SI-7`, `SA-11`) before any unified-loader changes, and prevents untrusted weights or path traversal in test corpora (`UNX-SR-01`, `UNX-SR-04`, `UNX-SR-11`).
+- **Verification:** `cargo test -p nexus-ollama --test golden_container_corpus`, `python3 -m unittest tests/test_unx_p0_registries.py`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+
 ## 2026-11-24 — `cargo audit` and container image validation (Gate 5 / Gate 6)
 - **Type:** verification and hardening
 - **CVE / CWE / advisory:** RUSTSEC-2024-0436 (informational, unmaintained); CWE-798, CWE-306 (container authentication)
