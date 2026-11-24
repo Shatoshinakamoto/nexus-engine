@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0caa00dcea51cf46748a28c376de202fc90d5822a7c4b56f7dec269f29a910cf",
+   "size": 1494
+  },
+  "command.txt": {
+   "sha256": "90804b692245a5d5ce4cb310b4e13c8194282d8022ee18bab8222bec056cf98b",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "9aa6ae687331a2ae19ace013d813a5b9528c1f01995e0b8c95d1899f70294245",
+   "size": 221
+  },
+  "logs/output.log": {
+   "sha256": "51a21dfba50cc3e0d63564af4476a59b6fadffc5aafd2a8ed9d9f069ab33b826",
+   "size": 2881
+  },
+  "results/summary.txt": {
+   "sha256": "5e00585f6e5ed9c849f078c2024f04daeea4bcc9116d54300a1076cea47d022e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9012ae1e8dace6cef932467a035019ab11b5c1e8c2f7e51556026c527d474761",
+  "run_id": "2026-11-24_105700Z_claude-rust_23df4fc"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #21",
+  "collected_utc": "",
+  "commit": "0d446f9a5508302852803a2a4a4efbeb0db3869e",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T11:01:01Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_110101Z_claude-rust_0d446f9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: self-signed code signing",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Packaging-script tests with the self-signed signing rule",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "98092d698cda9731cf0d230006c1ba9d4e576bba0d76ffb50311afb8f09c68fc",
+   "size": 2759
+  },
+  "artifacts/pc-report-23df4fc.md": {
+   "sha256": "47efa256b8673c17975e2a7e41c20095e2e75ef5d5433351c6cabb981af486a4",
+   "size": 5111
+  },
+  "command.txt": {
+   "sha256": "f6be30bd17093dbfc47ea29e44d8ef62bf4eb2f5d37128a83b352981248802c6",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "0a19d218775b0770728d12b990897f3707f63965eaccccd3026599f3fa630381",
+   "size": 308
+  },
+  "results/summary.txt": {
+   "sha256": "b5495d57e42ac53b8b05aa14e8a55b832bb5511cc26a807ef941366f7549e65b",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83eb726560393276f4c9236be3f7a3452858a2f613c68d508def413d31df439c",
+  "run_id": "2026-11-24_102730Z_claude-ui_23df4fc"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "main (PR #19 merged)",
+  "collected_utc": "2026-11-24T10:44:15Z",
+  "commit": "23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:27:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_102730Z_proxy_23df4fc",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 145,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows run of desktop phases 7-10 on the owner's PC",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "written report from the Claude Code session on the owner's Windows PC (Remote Control); raw logs stayed there",
+  "title": "nexus-proxy, nexus-runtime and nexus-p2p-profile tests and release build on Windows",
+  "verdict": "pass",
+  "verdict_reason": "Both commands ended with exit code 0."
+ },
+ "schema": 1
+}

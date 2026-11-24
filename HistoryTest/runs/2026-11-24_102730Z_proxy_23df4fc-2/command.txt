@@ -1,0 +1,3 @@
+nexus-proxy.exe --host 127.0.0.1 --port <free> --mock-ollama --db-path <scratch>
+GET /health
+Ctrl-C

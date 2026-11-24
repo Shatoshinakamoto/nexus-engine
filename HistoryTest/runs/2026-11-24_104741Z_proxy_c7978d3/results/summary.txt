@@ -1,0 +1,11 @@
+id: 2026-11-24_104741Z_proxy_c7978d3
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 50
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 4.4
+commit: c7978d3fe813c4516db645d464cfae5dad60396e
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-24_102730Z_claude-rust_23df4fc-2
+verdict: pass
+verdict_reason: All four commands ended with exit code 0.
+passed: 166
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34
+machine: pc

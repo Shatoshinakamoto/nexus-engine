@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a037491f46c19101167f2b95a6bca97e5530f7aa8ff3a11380c91b25e82c5d1",
+   "size": 1665
+  },
+  "artifacts/osv_action_query.py": {
+   "sha256": "16a9dd25b82fb8979fbfd0bb591af22668dfa0dc951540c7787e6f4cc3d6933e",
+   "size": 910
+  },
+  "command.txt": {
+   "sha256": "d5c40b7ee1d37abe4e65aeca98633841dbc49cfa78257aed3c3254cb608e99bf",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "ef76bfe80bd0f93e708b1a4305296556d5c5b756540051e350db59b90e8d89bc",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "b18e92360ecd853969357923c18fc7b2ee7db0722f2e90cab44cc5e575dbc40f",
+   "size": 126
+  },
+  "results/summary.txt": {
+   "sha256": "3974e23052f5b02f08cfe01aadb8e4a95bccc5983eb68bcf269832dfbda11365",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f65a4db03696c90e8333bc427fe0cea52c2d8464ac8f20c25fd56067f7f58eb8",
+  "run_id": "2026-11-24_192731Z_history-test_1dcb0b2"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1dcb0b2531018364bdedd7558041c1a6a1f3c48a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T19:27:45Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_192745Z_security-scan_1dcb0b2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OSV lookup of the SignPath GitHub action",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

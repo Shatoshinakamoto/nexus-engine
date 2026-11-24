@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e83ef35bf66d6e305312f6e067a80c3ea2d9a690fae6b8965013129b8b538c9",
+   "size": 2767
+  },
+  "artifacts/pc-report-23df4fc.md": {
+   "sha256": "47efa256b8673c17975e2a7e41c20095e2e75ef5d5433351c6cabb981af486a4",
+   "size": 5111
+  },
+  "command.txt": {
+   "sha256": "64f3cbaeb6d754b0915942087604edbfe58133e5e9880cd897199e3d1aa39374",
+   "size": 61
+  },
+  "environment.md": {
+   "sha256": "4e8dbbe016055a0380282af0acb650b058af8d0b9591d5ccb985481c5df3a576",
+   "size": 312
+  },
+  "results/summary.txt": {
+   "sha256": "c43ad9dcda2c9e15287315812336bedd65215c34f82144b44cc0b56a00afc8aa",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "423f59034a40680afa84ac5cc54a4ef8ce86aa44bfeb477fa9089c72e82f6216",
+  "run_id": "2026-11-24_102255Z_history-test_3264ee8"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "main (PR #19 merged)",
+  "collected_utc": "2026-11-24T10:44:13Z",
+  "commit": "23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:27:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_102730Z_claude-ui_23df4fc",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 129,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows run of desktop phases 7-10 on the owner's PC",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "written report from the Claude Code session on the owner's Windows PC (Remote Control); raw logs stayed there",
+  "title": "claude-ui install, type check, unit tests and build on Windows (129 of 131)",
+  "verdict": "fail",
+  "verdict_reason": "Exit code 1 with 2 failing tests."
+ },
+ "schema": 1
+}

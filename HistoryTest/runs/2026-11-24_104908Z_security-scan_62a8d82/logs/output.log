@@ -1,0 +1,17 @@
+commits 23df4fc..62a8d82 (origin/main..HEAD), scanned in a clone without a checkout
+== with-list: gitleaks git --log-opts=23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34..62a8d8294b3113f70c4386cec99014c4fd81b638 /tmp/tmp9wqgkcf6/clone --gitleaks-ignore-path /home/user/nexus-engine/.gitleaksignore
+10:49AM INF Unknown SCM platform. Use --platform to include links in findings. host=
+10:49AM INF 3 commits scanned.
+10:49AM INF scanned ~134825 bytes (134.82 KB) in 92ms
+10:49AM INF no leaks found
+gitleaks exit code: 0
+0 finding(s)
+== without-list: gitleaks git --log-opts=23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34..62a8d8294b3113f70c4386cec99014c4fd81b638 /tmp/tmp9wqgkcf6/clone --gitleaks-ignore-path /nonexistent
+10:49AM INF Unknown SCM platform. Use --platform to include links in findings. host=
+10:49AM INF 3 commits scanned.
+10:49AM INF scanned ~134825 bytes (134.82 KB) in 71.5ms
+10:49AM INF no leaks found
+gitleaks exit code: 0
+0 finding(s)
+with the list: 0 finding(s); without it: 0, none: the ignore entries make no difference to this scan
+check: FAIL

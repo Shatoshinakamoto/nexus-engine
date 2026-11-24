@@ -231,6 +231,29 @@ CWE Top 25). Every source file carries `@security` / `@cwe` annotations.
 
 ---
 
+## Code signing policy
+
+NEXUS Desktop's Windows installers are not yet signed by a trusted certificate authority. Builds you make yourself
+are unsigned or signed with your own certificate, which Windows shows as an unknown publisher. The project has
+prepared a free signing setup with SignPath Foundation for public releases
+([docs/features/signpath-signing.md](docs/features/signpath-signing.md)); until SignPath Foundation accepts the
+project, no release is signed by it.
+
+Once accepted, signed releases will carry this notice: Free code signing provided by
+[SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Shatoshinakamoto](https://github.com/Shatoshinakamoto) (repository owner). Every change
+  from anyone else is reviewed before it is merged.
+- Approvers (each signing request): [Shatoshinakamoto](https://github.com/Shatoshinakamoto).
+- Only programs built from this repository's source by its GitHub Actions workflow
+  (`.github/workflows/claude-desktop.yml`) are signed. Third-party programs inside the installer, such as the
+  Node.js runtime in the bundled MCP gateway, are not signed with this project's certificate.
+- Privacy: this program will not transfer any information to other networked systems unless specifically requested
+  by the user or the person installing or operating it. Services you connect it to yourself (for example a model
+  provider or a P2P-AI gateway) have their own privacy policies.
+
+---
+
 ## License
 
 Dual-licensed under [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE), at your

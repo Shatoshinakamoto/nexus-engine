@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d5ee3e993069a08b24e91a04633e81eba4181c17489fd0e903f08e39cd97f4d9",
+   "size": 1792
+  },
+  "artifacts/pc-report-fido-key.md": {
+   "sha256": "bf0af51059dd5b4609c29877bdabbc74bb242cf6b3c34121e93d2690d77cf9b7",
+   "size": 2166
+  },
+  "command.txt": {
+   "sha256": "f2bf50a5b3eee3b8eb288e3b0dc9d975bf80fc7a9e44b2b2cb1501ca44fb6b0c",
+   "size": 260
+  },
+  "environment.md": {
+   "sha256": "a8eea5e437175fc20abab948b8801d050d09a03db7ede331b149a7b224727248",
+   "size": 132
+  },
+  "results/summary.txt": {
+   "sha256": "3bd2e7f68987b1c2a86a040942514dfbb2d026a63302f020be098f264cd1fd3b",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "787a5cefca2c41348646c65a9476a0ee669d0e6e99afd747c69108b421c2a230",
+  "run_id": "2026-11-24_112111Z_claude-rust_f2ed766"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-24T11:23:31Z",
+  "commit": "a48444b",
+  "count_unit": "",
+  "date_utc": "2026-11-24T11:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "e2fc5c1",
+  "id": "2026-11-24_110500Z_claude-rust_a48444b",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC: FIDO-locked signing key enroll, check and sign",
+  "verdict": "partial",
+  "verdict_reason": "Owner asked to test code signing locked by their FIDO security key"
+ },
+ "schema": 1
+}

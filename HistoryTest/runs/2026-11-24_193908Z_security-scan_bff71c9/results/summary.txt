@@ -1,0 +1,11 @@
+id: 2026-11-24_193908Z_security-scan_bff71c9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.9
+commit: bff71c93a5612fc426532e08145fd327e3578fe5
+machine: cloud

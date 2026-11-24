@@ -85,6 +85,22 @@ impl std::fmt::Debug for P2pProfile {
 static PROFILE: OnceLock<Option<P2pProfile>> = OnceLock::new();
 static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
 
+/// Adds one to `counter` when it is below `max`; returns whether a slot was taken.
+///
+/// A compare-and-swap loop, so two callers racing for the last slot cannot both get it (CWE-362, CWE-770). Written
+/// out instead of `AtomicUsize::fetch_update`, which Rust 1.99 deprecates in favour of `try_update`, a name the
+/// workspace's minimum Rust version (1.89) does not have yet.
+fn take_below(counter: &AtomicUsize, max: usize) -> bool {
+    let mut n = counter.load(Ordering::Acquire);
+    while n < max {
+        match counter.compare_exchange_weak(n, n + 1, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(_) => return true,
+            Err(now) => n = now,
+        }
+    }
+    false
+}
+
 /// Turns the profile on (or leaves it off with `None`). Can be called once; later calls are ignored.
 pub fn install(profile: Option<P2pProfile>) {
     let _ = PROFILE.set(profile);
@@ -245,12 +261,7 @@ pub async fn profile_middleware(req: Request, next: Next) -> Response {
         }
     }
     // SECURITY: concurrency cap taken with compare-and-swap (C8, CWE-770).
-    if IN_FLIGHT
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
-            (n < p.max_concurrent).then_some(n + 1)
-        })
-        .is_err()
-    {
+    if !take_below(&IN_FLIGHT, p.max_concurrent) {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "too many requests at once");
     }
     let _slot = Slot;
@@ -295,6 +306,25 @@ pub async fn api_version_handler() -> Json<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn take_below_stops_at_the_cap_even_when_raced() {
+        let c = AtomicUsize::new(0);
+        assert!(take_below(&c, 2) && take_below(&c, 2));
+        assert!(!take_below(&c, 2), "a third slot is refused");
+        assert_eq!(c.load(Ordering::Acquire), 2);
+        let c = std::sync::Arc::new(AtomicUsize::new(0));
+        let taken: usize = (0..8)
+            .map(|_| {
+                let c = c.clone();
+                std::thread::spawn(move || (0..1000).filter(|_| take_below(&c, 5)).count())
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|h| h.join().unwrap())
+            .sum();
+        assert_eq!(taken, 5, "eight racing threads get five slots in all");
+    }
 
     fn profile() -> P2pProfile {
         P2pProfile {

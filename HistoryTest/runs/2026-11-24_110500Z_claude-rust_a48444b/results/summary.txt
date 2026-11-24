@@ -1,0 +1,11 @@
+id: 2026-11-24_110500Z_claude-rust_a48444b
+verdict: partial
+verdict_reason: Owner asked to test code signing locked by their FIDO security key
+passed: 4
+failed: 1
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a48444b
+machine: pc

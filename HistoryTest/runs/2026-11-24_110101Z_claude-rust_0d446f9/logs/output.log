@@ -1,0 +1,98 @@
+
+> @nexus-engine/claude-rust-packaging@0.1.0 test
+> node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs
+
+TAP version 13
+# Subtest: without --sign nothing is signed, and a stray signing setting is refused
+ok 1 - without --sign nothing is signed, and a stray signing setting is refused
+  ---
+  duration_ms: 1.702764
+  type: 'test'
+  ...
+# Subtest: Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+ok 2 - Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+  ---
+  duration_ms: 1.161656
+  type: 'test'
+  ...
+# Subtest: Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+ok 3 - Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+  ---
+  duration_ms: 0.78712
+  type: 'test'
+  ...
+# Subtest: read-back signatures: what each method accepts
+ok 4 - read-back signatures: what each method accepts
+  ---
+  duration_ms: 0.662019
+  type: 'test'
+  ...
+# Subtest: Windows with Azure Trusted Signing
+ok 5 - Windows with Azure Trusted Signing
+  ---
+  duration_ms: 0.344917
+  type: 'test'
+  ...
+# Subtest: Windows settings that are missing, partial, mixed or malformed are refused
+ok 6 - Windows settings that are missing, partial, mixed or malformed are refused
+  ---
+  duration_ms: 0.800079
+  type: 'test'
+  ...
+# Subtest: macOS needs a Developer ID identity and notarisation credentials
+ok 7 - macOS needs a Developer ID identity and notarisation credentials
+  ---
+  duration_ms: 0.540174
+  type: 'test'
+  ...
+# Subtest: Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+ok 8 - Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+  ---
+  duration_ms: 0.135217
+  type: 'test'
+  ...
+# Subtest: no options and no key: no updater
+ok 9 - no options and no key: no updater
+  ---
+  duration_ms: 1.745396
+  type: 'test'
+  ...
+# Subtest: a private key without the options is refused
+ok 10 - a private key without the options is refused
+  ---
+  duration_ms: 0.576096
+  type: 'test'
+  ...
+# Subtest: both options with the private key: the overlay turns signed update packages and signed versions on
+ok 11 - both options with the private key: the overlay turns signed update packages and signed versions on
+  ---
+  duration_ms: 1.072242
+  type: 'test'
+  ...
+# Subtest: half settings are refused
+ok 12 - half settings are refused
+  ---
+  duration_ms: 0.209107
+  type: 'test'
+  ...
+# Subtest: feed addresses must be https without credentials
+ok 13 - feed addresses must be https without credentials
+  ---
+  duration_ms: 0.593487
+  type: 'test'
+  ...
+# Subtest: public key files are checked
+ok 14 - public key files are checked
+  ---
+  duration_ms: 0.567217
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90.493072

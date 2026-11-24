@@ -427,6 +427,9 @@ function main() {
       rustc: run("rustc", ["--version"], { quiet: true }).trim(),
     },
     signed: signatures.length > 0,
+    // SECURITY: says when the signatures come from the owner's own self-signed certificate, which Windows shows as an
+    // unknown publisher, so the manifest never presents them as trusted (CWE-345).
+    selfSigned: signing?.method === "self-signed",
     // The public key is public; the private key is never recorded.
     updater: updater ? { endpoints: updater.endpoints, pubkeySha256: createHash("sha256").update(updater.pubkey).digest("hex"), requireSignedVersion: true } : null,
     signatures,

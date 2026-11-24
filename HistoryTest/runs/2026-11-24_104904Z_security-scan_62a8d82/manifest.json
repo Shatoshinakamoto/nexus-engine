@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f702be26c8702581e964bcbec66b8f757b21ad57f26e1deb5ca4d8a00a0658ce",
+   "size": 2176
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "94dae286ac5a8816f1aea11e833b428cff41da6ffb2a70be318e3cb62b8b3460",
+   "size": 517
+  },
+  "environment.md": {
+   "sha256": "49ba93e474a50978eac6ade315db67fe1f3735e8ab20a7f74527220b2fdb179e",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "0f5a4620ae613e72b55899c05140911c76737d98c00c6817077dfc5893d692bb",
+   "size": 742
+  },
+  "results/osv-installers.json": {
+   "sha256": "2f5e409a3c1d7822424f4ef47424e3d8f5b9f12b2d1dcb1591c39ab7d77209c8",
+   "size": 22711
+  },
+  "results/summary.txt": {
+   "sha256": "e2d0e37d5d982ef9bb8e506407fb220f257d071b6edd492ad37e6dd9e0b7d08d",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a1e5ada98649589d3cb84e338c1d328151c704114dc1a2e6c599574a1699c6e0",
+  "run_id": "2026-11-24_104859Z_security-scan_62a8d82"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "62a8d8294b3113f70c4386cec99014c4fd81b638",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:49:04Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_104904Z_security-scan_62a8d82",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows-run fixes after PR #19",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories Windows-run fixes after PR #19: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

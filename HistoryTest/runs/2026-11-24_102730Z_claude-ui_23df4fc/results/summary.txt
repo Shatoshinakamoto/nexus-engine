@@ -1,0 +1,11 @@
+id: 2026-11-24_102730Z_claude-ui_23df4fc
+verdict: fail
+verdict_reason: Exit code 1 with 2 failing tests.
+passed: 129
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34
+machine: pc

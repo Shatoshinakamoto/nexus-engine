@@ -1,0 +1,11 @@
+id: 2026-11-24_192824Z_claude-rust_1dcb0b2
+verdict: partial
+verdict_reason: The SignPath job's Windows parts cannot run in the Linux cloud
+passed: 6
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 534.0
+commit: 1dcb0b2531018364bdedd7558041c1a6a1f3c48a
+machine: pc

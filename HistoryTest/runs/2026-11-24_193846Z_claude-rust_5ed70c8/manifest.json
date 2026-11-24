@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec2b59a70473b2ea3ebd860555d0b782e9cb9786ab23bec69f9e8d4b6db29cde",
+   "size": 1418
+  },
+  "command.txt": {
+   "sha256": "595a59f92fb4e0b33448acbba03eb2753069dbca4970ff4118ff711c426fad25",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "643b2de58ad5edd57c5a1f498eb69def04963561d91cfed3da65b2cd655829d2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "60e2fb18de1576c7fd0656313ad82a2675fd06d63a6fc49c7eba9a75228639f5",
+   "size": 5599
+  },
+  "results/summary.txt": {
+   "sha256": "237f8c1e953929f6920226f05236b166698aa6e56d2a619817602a57d14e4785",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cbdf9b4a7a61fa6592cf0ef5741a67fc1fd712871bc4bacd908f25c33fd8d26f",
+  "run_id": "2026-11-24_192824Z_claude-rust_1dcb0b2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5ed70c8a2c578fa28a7e38610767e492ad79209f",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T19:38:46Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_193846Z_claude-rust_5ed70c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 27,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Packaging and signing script tests after the Windows path fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

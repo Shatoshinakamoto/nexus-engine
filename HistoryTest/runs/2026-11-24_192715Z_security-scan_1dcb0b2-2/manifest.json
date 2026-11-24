@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6f7873e2e0b247a27a2e3861840e93f8a5761b2c6687c71289261195dd49e37e",
+   "size": 1803
+  },
+  "command.txt": {
+   "sha256": "b6df32c8e9a9710fd3e0e74ad436901a5b754ab1389e81b70b6515c36c1fdef7",
+   "size": 366
+  },
+  "environment.md": {
+   "sha256": "3c5b779bbc374e323ee4cbd92e90fdeb34e17738570dafca41acf777fcca1f67",
+   "size": 227
+  },
+  "logs/output.log": {
+   "sha256": "74d8441297463c8290dd33136e408dc3130396fba757a768a6fd2e321658c337",
+   "size": 111
+  },
+  "results/gitleaks-branch.json": {
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "size": 3
+  },
+  "results/summary.txt": {
+   "sha256": "514a1a2d72b1ad59378418dd802a7c198e0568bc347fc7d6980fcbe7a26169d1",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad8cb88b13ed0e01c3f013cac6473bd2683efcc46d051306ce289e6af8e117cd",
+  "run_id": "2026-11-24_192715Z_security-scan_1dcb0b2"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1dcb0b2531018364bdedd7558041c1a6a1f3c48a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T19:27:15Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_192715Z_security-scan_1dcb0b2-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: SignPath signing job (PR #21)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gitleaks over the branch's commits SignPath signing job",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

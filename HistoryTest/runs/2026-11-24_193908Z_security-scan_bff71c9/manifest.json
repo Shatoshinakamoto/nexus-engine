@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "62059112b2ce3ae1a71e1c0b1909571a390a0b06122cf5bc4979665d0807fdf3",
+   "size": 2079
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "75ac73b7bfa23d34eedd4824ade60f828b9f5c4d2227ddfde3b1b69cfda9c397",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "836889f667547dd9dc62866bdd3a0bcaef049b0d3e2b89283352211309d880c3",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "c888d93897431e39ee2e4959709e46409240ba47d5aad8036f8b0c06497e6407",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "462ed42de686b01ba7b306839f8b80408f3491fadaf39ef38afbe1a48b770e46",
+  "run_id": "2026-11-24_193846Z_claude-rust_5ed70c8"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "bff71c93a5612fc426532e08145fd327e3578fe5",
+  "count_unit": "",
+  "date_utc": "2026-11-24T19:39:08Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_193908Z_security-scan_bff71c9",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: SignPath signing job (PR #21)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters SignPath signing job, records commit, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

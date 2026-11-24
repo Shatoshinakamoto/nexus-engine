@@ -1,0 +1,11 @@
+id: 2026-11-24_102730Z_proxy_23df4fc-2
+verdict: pass
+verdict_reason: Health answered and the stop was clean with exit code 0.
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34
+machine: pc
