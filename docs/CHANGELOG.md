@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Signing with your own self-signed certificate (2026-11-24, owner's choice)**: `NEXUS_SIGN_SELF_SIGNED=1` with `NEXUS_SIGN_CERT_SHA1` signs the Windows installers with a certificate from your own Windows store through signtool; the timestamp is optional, the check after the build accepts the untrusted-root status of that one self-issued certificate, and the manifest says `"selfSigned": true`. Windows shows such installers as from an unknown publisher. Steps in [`commands/claude-rust-package.md`](./commands/claude-rust-package.md).
+
 ### Removed
 - **The Electron shell `claude-electron/` (plan section 11.2 step N5, 2026-11-24, owner's request)**: NEXUS Desktop is the Tauri app alone. Removed with it: its package and check scripts, its docs pages (`docs/commands/claude-electron.md`, `claude-electron-package.md`), the interface's Electron preload transport (`window.nexusTransport`) and `desktop-sbom.mjs --shell electron` (`--gateway` is now required). Its answers to the parity cases live on in `claude-rust/parity/frozen-electron.json`; the source stays in git history (last at commit `4f9662b`).
 

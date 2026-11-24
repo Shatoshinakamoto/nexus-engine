@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Self-signed code signing allowed, never presented as trusted (`claude-rust/scripts/signing.mjs`, `package.mjs`)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none. Controls: CWE-347 (every signature read back; HashMismatch and NotSigned fail), CWE-345 (the manifest records `selfSigned: true`; the trusted method never accepts an untrusted root), CWE-20 (`NEXUS_SIGN_SELF_SIGNED` must be `1`, only with a thumbprint), NIST SP 800-131A (SHA-256), NIST SP 800-57 (the key stays non-exportable in the owner's store).
+- **Severity:** low. The owner chose local self-signed signing and accepts "Unknown publisher" (2026-11-24). Such a signature proves the files did not change after signing, not who published them, so other computers and SmartScreen warn. A FIDO2 key cannot sign files; a PIV key, the TPM, a CA certificate or Azure Trusted Signing are the documented ways up.
+- **Affected:** `claude-rust/scripts/signing.mjs` (new method and `judgeAuthenticode`), `package.mjs` (manifest field), `tests/scripts/signing.test.mjs`.
+- **What changed:** the self-signed method signs with signtool and the store certificate like the CA method, makes the timestamp optional, and accepts only Valid or the untrusted-root status (UnknownError, NotTrusted) of the self-issued certificate with the planned thumbprint.
+- **Why it is secure now:** a self-signed build needs its own explicit switch, cannot be mistaken for a trusted one in the manifest, and still fails closed on any changed or foreign signature. The rule follows what Windows 11 reported on the owner's PC.
+- **Verification:** runs [`2026-11-24_105700Z_claude-rust_23df4fc`](../HistoryTest/runs/2026-11-24_105700Z_claude-rust_23df4fc/RUN.md), [`2026-11-24_110101Z_claude-rust_0d446f9`](../HistoryTest/runs/2026-11-24_110101Z_claude-rust_0d446f9/RUN.md).
+
+---
+
 ## 2026-11-24 — Viewer and request caps without the deprecated `fetch_update` (`crates/nexus-proxy/src/events.rs`, `crates/nexus-p2p-profile/src/lib.rs`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Controls kept: CWE-362 and CWE-770 (at most 8 event viewers; the P2P-AI profile's concurrency cap).
