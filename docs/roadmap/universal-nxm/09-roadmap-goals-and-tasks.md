@@ -294,7 +294,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-RSH-05` | Comparison with an outside low-bit engine on the same model | P7 | | Same model, same task, both numbers |
 | `UNX-RSH-06` | Watch jointly trained multi-modal models and how the container carries them | recurring | | Note at each phase start |
 | `UNX-RSH-07` | Go or no-go report per component kind | P7 | | Each kind ends in "adopt", "adopt with limits" or "does not meet the budget" |
-| `UNX-RSH-08` | Owner answer on whether producing models (training, fine-tuning, merging, quantising) is in scope; recommendation: out of scope for this plan, with trainer and merge metadata read for tagging only | P0 | | The answer is recorded on page 01 and page 06 is scoped by it |
+| `UNX-RSH-08` | Owner answer on whether producing models (training, fine-tuning, merging, quantising) is in scope. **Answered by the owner on 2026-11-24: in scope.** The tasks, requirements and rules it needs are added from that date | P0 | | Done: the answer is recorded on pages 01, 06 and 09 |
 
 ---
 

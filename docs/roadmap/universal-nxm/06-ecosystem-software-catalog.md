@@ -350,7 +350,7 @@ Other runtimes worth knowing **[K]**: candle (a Rust machine-learning framework 
 
 ### 6.3 Training and merging tools, as metadata sources
 
-Whether producing models is in scope is open (`UNX-RSH-08`). Until then these tools matter because they write the metadata detection reads. Sources for sections 2.8, 3.3, 4.7, 5.1 and 6.3: each project's README and licence file on its default branch, and the PyPI release record where one exists, all read on 2026-11-24 (review part F). Versions are the newest release on PyPI that day.
+The owner decided on 2026-11-24 that producing models (training, fine-tuning, merging, quantising) is in scope (`UNX-RSH-08`). These tools are therefore both prior art for that work and sources of the metadata detection reads. Sources for sections 2.8, 3.3, 4.7, 5.1 and 6.3: each project's README and licence file on its default branch, and the PyPI release record where one exists, all read on 2026-11-24 (review part F). Versions are the newest release on PyPI that day.
 
 | Tool | What it is **[L]** | Licence and version **[L]** | Metadata it leaves |
 |---|---|---|---|
