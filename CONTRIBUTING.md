@@ -23,7 +23,7 @@ merge-able.
 
 | Tool | Version |
 |---|---|
-| Rust | stable ≥ 1.75 |
+| Rust | stable ≥ 1.89 |
 | Node.js | ≥ 22.5 (native `node:sqlite`) |
 | Python | ≥ 3.10 |
 

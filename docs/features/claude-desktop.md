@@ -372,9 +372,6 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 - MCP gateway, Tauri shell: since 2026-11-24 the installer carries `gateway/nexus-gateway`, the gateway with its own
   Node.js inside, so the computer needs no Node.js (debug builds still use a system Node.js 22.13+). That Node.js must
   be kept current by rebuilding the installer after each Node.js security release, and it adds about 120 MB.
-- The bundled service programs come from the root workspace: their `nexus-store` crate uses rusqlite 0.32 with
-  bundled SQLite before 3.54.0 (RUSTSEC-2026-0459, local, needs crafted database and `-wal` files); see the security
-  log entry of 2026-11-24 on packaging.
 - `re2.wasm` holds Google's RE2 (BSD-3-Clause) as compiled by the re2-wasm project, which ships only its own
   Apache-2.0 licence; `THIRD-PARTY-NOTICES.txt` does not hold RE2's own notice yet. `TODO(licence):` add it with
   packaging (plan PR 5), from RE2's source at the version re2-wasm 1.0.2 was built from.

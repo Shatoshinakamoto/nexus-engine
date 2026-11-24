@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **The Tauri app (`claude-rust/`) is the universal NEXUS Desktop from now on (owner's decision, 2026-11-24)**: the Electron variant (`claude-electron/`) is frozen at PR 5 and no longer built by `.github/workflows/claude-desktop.yml`; it stays as a reference until it is removed (plan section 11.2, steps N1-N5). A feature check found nothing left to port except running the MCP gateway without a system Node.js (step N1).
 
 ### Security
+- **SQLite 3.54.1 in the engine's store (2026-11-24)**: rusqlite 0.32.1 to 0.43.0 fixes CVE-2026-119375 / RUSTSEC-2026-0459 in nexus-store and the services built on it; the workspace's minimum Rust version rises from 1.75 to 1.89.
 - **Installer hardening and dependency fixes (plan PR 5, 2026-11-24)**: Electron fuses of plan section 9.3 written and read back, `app.asar` checked against the build, locked build inputs, minimatch 11.0.9 override (GHSA-g3hv-75wg-m249) and url 2.5.9 in the root workspace (RUSTSEC-2026-0592); SQLite in the bundled services (RUSTSEC-2026-0459) left open for the owner (security log entries of 2026-11-24).
 - **Windows engine state rule (2026-11-24)**: on Windows both desktop shells now accept only a drive-letter path for the engine state file and refuse a path with a junction or link on the way (security log entry of 2026-11-24).
 

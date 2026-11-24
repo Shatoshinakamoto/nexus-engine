@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — SQLite 3.54.1 in the engine's store: rusqlite 0.32.1 to 0.43.0 (`Cargo.toml`, `Cargo.lock`, `crates/nexus-store`)
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** CVE-2026-119375, RUSTSEC-2026-0459 (alias RUSTSEC-2026-0502), GHSA-72w2-rjgg-q729; CWE-908 (use of uninitialised memory).
+- **Severity:** CVSS 4.0 `AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N`; EPSS 0.00347 (2026-11-23); KEV listed: no (catalogue 2026.11.23). Looked up in OSV, FIRST EPSS and the CISA KEV feed on 2026-11-24.
+- **Affected:** `crates/nexus-store` and everything built on it (nexus-airlock, nexus-packer, nexus-proxy, and so the service program bundled into the desktop installers): libsqlite3-sys 0.30.1 bundled a SQLite before 3.54.0.
+- **What changed:** the workspace dependency is now rusqlite 0.43.0 (libsqlite3-sys 0.40.0, bundled SQLite 3.54.1), owner-approved on 2026-11-24. No source change was needed. rusqlite 0.43 needs Rust 1.89, so the workspace `rust-version` rises from 1.75 to 1.89 (README, CONTRIBUTING and RELEASE-VALIDATION updated); CI already builds with the latest stable Rust. `desktop/rust/` has its own lock file and is unchanged.
+- **Why it is secure now:** the bundled SQLite no longer returns stale page-cache memory for a database opened with a mismatched `-wal` file (NIST SP 800-53 SI-2).
+- **Verification:** `cargo check --workspace --all-targets --locked`; tests of nexus-store, nexus-airlock, nexus-packer and nexus-proxy; the release build of the services; `osv-scanner` on the Tauri SBOM afterwards; runs in `docs/features/claude-desktop.md` section 8. Note: `cargo clippy -D warnings` on nexus-store fails both before and after this change (an unknown lint name and one `cloned_ref_to_slice_refs` in a test), so that failure is not caused by the upgrade.
+
+---
+
 ## 2026-11-24 — Bundled single-executable gateway in the Tauri app (`claude-rust/scripts/build-gateway-sea.mjs`, `claude-rust/core/src/{launch,supervisor,app}.rs`, `claude-rust/src-tauri/src/main.rs`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-427 and CWE-829 (a program found on PATH run as the gateway), CWE-59 (a linked program), CWE-1104 (an unmaintained or unknown runtime).
@@ -40,8 +51,8 @@ This log records every security control, hardening change, vulnerability check, 
 - **CVE / CWE / advisory:** GHSA-g3hv-75wg-m249 / CVE-2026-118764 (minimatch, ReDoS, CWE-1333); RUSTSEC-2026-0592 / GHSA-hrj5-67jp-wqp9 (url, unbounded recursion in `Url::origin()` on nested `blob:` URLs, CWE-674); RUSTSEC-2026-0459 / CVE-2026-119375 / GHSA-72w2-rjgg-q729 (SQLite before 3.54.0 bundled by libsqlite3-sys, uninitialised page-cache memory with a mismatched `-wal` file, CWE-908).
 - **Severity:** minimatch: CVSS 4.0 `AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N` (moderate), EPSS 0.00409; url: no score published; SQLite: CVSS 4.0 `AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N`, EPSS 0.00347. KEV listed: no for both CVEs (catalogue 2026.11.23). Looked up in OSV, FIRST EPSS and the CISA KEV feed on 2026-11-24.
 - **Affected:** minimatch 10.x pulled in by electron-builder 26.18.0 (`@electron/universal`, `app-builder-lib`), packaging time only, not shipped; url 2.5.8 in the root `Cargo.lock` (nexus-proxy and nexus-runtime, bundled into the installers with `--services`); libsqlite3-sys 0.30.1 through rusqlite 0.32.1 in `crates/nexus-store` (nexus-proxy).
-- **What changed:** `claude-electron/package.json` overrides minimatch to 11.0.9 for both packages (`npm audit` 0 afterwards); `cargo update -p url@2.5.8 --precise 2.5.9` in the root workspace (form_urlencoded 1.2.2 to 1.2.3 with it), services rebuilt. The SQLite finding is not changed here: the fix needs libsqlite3-sys 0.39 and a rusqlite major upgrade in the engine's own store, outside the desktop work, so it is left for the owner to schedule.
-- **Why it is secure now:** the two fixed advisories no longer match (`osv-scanner` on both SBOMs). For SQLite: the proxy opens only its own database in its own data folder; an attacker would need write access there to plant a crafted `-wal` file, which already means control of the account. TODO(security): upgrade rusqlite in `crates/nexus-store`.
+- **What changed:** `claude-electron/package.json` overrides minimatch to 11.0.9 for both packages (`npm audit` 0 afterwards); `cargo update -p url@2.5.8 --precise 2.5.9` in the root workspace (form_urlencoded 1.2.2 to 1.2.3 with it), services rebuilt. The SQLite finding was fixed later the same day, after the owner approved it (entry "SQLite 3.54.1 in the engine's store").
+- **Why it is secure now:** the two fixed advisories no longer match (`osv-scanner` on both SBOMs). For SQLite: the proxy opens only its own database in its own data folder; an attacker would need write access there to plant a crafted `-wal` file, which already means control of the account. (Fixed later on 2026-11-24 with rusqlite 0.43.0.)
 - **Verification:** `npm audit` in `claude-electron/` and `claude-rust/` (0); `osv-scanner scan -L <sbom>` on both SBOMs before and after; `cargo build --release --locked -p nexus-proxy -p nexus-runtime` after the url bump; the recorded scans of PR 5.
 
 ---
