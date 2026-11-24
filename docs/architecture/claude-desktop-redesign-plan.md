@@ -999,6 +999,13 @@ data to carry over, and reading another app's key-store entry is its own securit
 key must be re-sealed under the new app's key). It is kept as a follow-up for the owner to ask for, and is needed only
 if a preview is ever given to people. Tested on Linux; the Windows run is part of N3.
 
+N4 was prepared on 2026-11-24 without keys: `package.mjs --sign` with `scripts/signing.mjs` signs and verifies on
+Windows (signtool with a store or token certificate, or Azure Trusted Signing) and macOS (Developer ID and
+notarisation), and refuses every incomplete setting. It is finished when the owner's certificate gives a signed
+installer that verifies on a clean Windows machine. Signing in the GitHub workflow (a protected `desktop-signing`
+environment with required reviewers, tag builds only) and update signing (the Tauri updater, minisign key, update
+checks off by default) follow once the owner has chosen the signing service.
+
 Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.
 
 **Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):

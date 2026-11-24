@@ -8,7 +8,8 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "package": "node scripts/package.mjs"
+    "package": "node scripts/package.mjs",
+    "test": "node --test tests/scripts/signing.test.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.4",

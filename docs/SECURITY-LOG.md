@@ -13,6 +13,16 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Code signing of the NEXUS Desktop installers, fail closed (`claude-rust/scripts/{signing,package}.mjs`, `claude-rust/src-tauri/gateway.entitlements.plist`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-347 (improper verification of a signature), CWE-494 (download of code without an integrity check), CWE-59, CWE-78, CWE-214, CWE-426.
+- **Severity:** not applicable (new control; no vulnerability fixed).
+- **Affected:** installers built by `claude-rust/scripts/package.mjs` from 2026-11-24.
+- **What changed:** `--sign` signs on Windows with signtool (SHA-256 digest, RFC 3161 timestamp with SHA-256, a certificate in the Windows store by thumbprint or Azure Trusted Signing) and on macOS with a Developer ID identity, the hardened runtime and notarisation. The bundled gateway and service programs, which Tauri does not sign, are signed first. Settings come only from the environment; a missing, partial, mixed or malformed setting stops the script before the build, a stray setting without `--sign` stops it too, a dirty tree is never signed, and Linux refuses `--sign`. After the build every signature is read back (Windows: Valid, timestamped, expected thumbprint; macOS: `codesign --verify --deep --strict` and Gatekeeper), and only then does the manifest say `"signed": true`. The gateway's only macOS entitlement is `allow-jit`.
+- **Why it is secure now:** the person installing can check who published each program (NIST SP 800-218 PS.2.1, NIST SP 800-53 SI-7(15) code authentication, CISA Secure by Design); no unverified signature is ever reported (CWE-347); signing commands run from argument lists with absolute paths (CWE-78, CWE-426); private keys never pass through the script (NIST SP 800-57).
+- **Accepted risk until the owner's certificate exists:** installers stay unsigned (`"signed": false`), and the real signing path, the Windows verifier call and the macOS entitlement are untested; the unit tests cover the settings rules only. Update signing (Tauri updater) is a separate later step.
+- **Verification:** `npm --prefix claude-rust test` (settings rules, 6 tests) and the refusal paths of `package.mjs` on Linux; see the HistoryTest runs of 2026-11-24 for step N4.
+
 ## 2026-11-24 — Final bundle id of the universal app; preview data imported as settings only (`claude-rust/core/src/{paths,setup_host}.rs`, `claude-rust/src-tauri/tauri.conf.json`, `claude-rust/scripts/package.mjs`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-59 (link following), CWE-20 (input validation), CWE-320 (key management).

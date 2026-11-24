@@ -7,7 +7,7 @@
  *          configuration that turns bundling on and lists those files as resources. The installers, a SHA256SUMS file
  *          and package-manifest.json (commit, tool versions and the SHA-256 of every bundled resource) are copied to
  *          the output folder.
- * Usage: node scripts/package.mjs --out <new or empty folder> [--bundles <list>] [--services <folder>] [--allow-dirty]
+ * Usage: node scripts/package.mjs --out <new or empty folder> [--bundles <list>] [--services <folder>] [--sign] [--allow-dirty]
  *        (run from anywhere; `npm run package -- …` in claude-rust does the same). See docs/commands/claude-rust-package.md.
  *   --out <folder>       Required. Absolute or relative folder for the results; must not exist yet or be empty.
  *   --bundles <list>     Comma-separated installer types for this system. Linux: deb, rpm, appimage (default deb,rpm).
@@ -15,6 +15,10 @@
  *   --services <folder>  Folder holding nexus-proxy and nexus-runtime (with .exe on Windows), for example the
  *                        repository's target/release after `cargo build --release -p nexus-proxy -p nexus-runtime`.
  *                        Without it the installer has no service programs and the first-run wizard looks for them.
+ *   --sign               Sign the programs and installers (Windows: signtool with a certificate in the Windows store
+ *                        or Azure Trusted Signing; macOS: Developer ID and notarisation). The settings come from the
+ *                        environment (see signing.mjs) and every signature is checked afterwards. Refused with
+ *                        --allow-dirty, and on Linux.
  *   --allow-dirty        DEV ONLY: package a working tree with uncommitted changes; the manifest then says so.
  * Inputs: claude-ui (built here with `npm run build`), packages/mcp-gateway (bundled with
  *         scripts/build-gateway-bundle.mjs; root `npm ci --ignore-scripts` first), src-tauri/, the service programs.
@@ -33,8 +37,10 @@
  *    folder target/package/ is this script's own and is recreated on each run.
  *  - Child processes get argument lists, never a shell (CWE-78), except `npm` on Windows, which is a .cmd file and
  *    needs one; its arguments are fixed strings. The Tauri CLI runs as `node tauri.js`, without its .cmd wrapper.
- *  - Nothing is signed here: code signing and update signing need the owner's certificates and keys, which only
- *    the release workflow reads, from its secrets (plan section 10.4).
+ *  - Code signing only with --sign (plan section 10.4, step N4; signing.mjs): the settings come from the environment,
+ *    a partial or stray setting stops the script, a dirty tree is never signed, the bundled gateway and service
+ *    programs are signed before Tauri packs them, and every signature is verified before the manifest says
+ *    "signed": true (NIST SP 800-218 PS.2, CWE-347). Update signing is not part of this build yet.
  * Dependencies: Node.js 22.13+ built-ins; @tauri-apps/cli 2.12.4 (package-lock.json in this folder); git.
  */
 
@@ -44,6 +50,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSy
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildGatewaySea } from "./build-gateway-sea.mjs";
+import { signingPlan, signStaged, verifySignatures } from "./signing.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -82,13 +89,13 @@ function step(message) {
 /**
  * Parses the command line.
  * @param {string[]} argv the arguments after the script name.
- * @returns {{out: string, bundles: string[], services: string | null, allowDirty: boolean}}
+ * @returns {{out: string, bundles: string[], services: string | null, sign: boolean, allowDirty: boolean}}
  * Security: only the documented flags are accepted; an unknown one stops the script before anything is touched.
  */
 function parseArgs(argv) {
   const platform = BUNDLES[process.platform];
   if (!platform) fail(`packaging is not supported on ${process.platform}`);
-  const opts = { out: null, bundles: platform.default, services: null, allowDirty: false };
+  const opts = { out: null, bundles: platform.default, services: null, sign: false, allowDirty: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const value = () => {
@@ -105,9 +112,12 @@ function parseArgs(argv) {
       if (list.length === 0) fail("--bundles needs at least one type");
       opts.bundles = [...new Set(list)];
     } else if (arg === "--allow-dirty") opts.allowDirty = true;
+    else if (arg === "--sign") opts.sign = true;
     else fail(`unknown argument ${arg}`);
   }
   if (!opts.out) fail("--out <folder> is required");
+  // SECURITY: a signed installer must match a commit exactly (SLSA provenance), so a dirty tree is never signed.
+  if (opts.sign && opts.allowDirty) fail("--sign and --allow-dirty cannot be used together");
   return opts;
 }
 
@@ -214,6 +224,14 @@ function main() {
   for (const name of ["TAURI_CONFIG", "ESBUILD_BINARY_PATH"]) {
     if (process.env[name] !== undefined) fail(`${name} is set; unset it, the packaging configuration comes only from this repository`);
   }
+  // Signing settings are checked before any work, so a wrong setting costs nothing (fail closed).
+  let signing;
+  try {
+    signing = signingPlan({ sign: opts.sign, platform: process.platform, env: process.env });
+  } catch (e) {
+    fail(e.message);
+  }
+  if (signing) step(`signing with ${signing.method}`);
   // The CLI's own entry script, run with this Node.js: no .cmd wrapper and so no shell on Windows (CWE-78).
   const tauriJs = join(here, "node_modules", "@tauri-apps", "cli", "tauri.js");
   if (!existsSync(tauriJs)) fail("the Tauri CLI is missing; run npm ci in claude-rust first");
@@ -248,6 +266,9 @@ function main() {
     step("no --services folder: the installer has no service programs, and the first-run wizard looks for them");
   }
 
+  // The programs Tauri packs as resources are signed here, because Tauri signs only the app's own program.
+  const stagedSigned = signing ? signStaged(signing, staging) : [];
+
   // The generated configuration is merged over src-tauri/tauri.conf.json by the CLI. It only turns bundling on and
   // adds the resources and installer metadata; the CSP, capabilities and security settings stay as committed.
   const resources = { "../target/package/gateway/": "gateway/" };
@@ -265,7 +286,8 @@ function main() {
       copyright: "NEXUS Engine contributors. Licensed under MIT or Apache-2.0.",
       license: "MIT OR Apache-2.0",
       linux: { deb: { section: "devel" }, rpm: { release: "1" } },
-      windows: { nsis: { installMode: "currentUser" }, allowDowngrades: false },
+      windows: { nsis: { installMode: "currentUser" }, allowDowngrades: false, ...(signing?.overlay.windows ?? {}) },
+      ...(signing?.overlay.macOS ? { macOS: signing.overlay.macOS } : {}),
     },
   };
   const overlayPath = join(staging, "tauri.package.json");
@@ -302,6 +324,21 @@ function main() {
   }
   if (installers.length === 0) fail("no installer was produced");
 
+  // SECURITY: every signature is read back with the system's verifier before the manifest says "signed" (CWE-347).
+  let signatures = [];
+  if (signing) {
+    step("checking the signatures");
+    const checks = [...stagedSigned];
+    if (process.platform === "win32") checks.push({ file: "nexus-desktop.exe", path: join(here, "target", "release", "nexus-desktop.exe") });
+    for (const i of installers) checks.push({ file: i.file, path: i.folder ? join(bundleRoot, OUTPUTS[i.type][0], i.file) : join(opts.out, i.file) });
+    try {
+      signatures = verifySignatures(signing, checks);
+    } catch (e) {
+      fail(`${e.message}; the installers in ${opts.out} must not be published`);
+    }
+    for (const s of signatures) step(`signed: ${s.file} (${s.subject})`);
+  }
+
   // CycloneDX SBOM of the shipped third-party code (plan section 10.3; NIST SP 800-218 PS.3.2).
   step("writing the SBOM");
   // The app's own version, the one the installers carry.
@@ -329,7 +366,8 @@ function main() {
       tauriCli: tauri(["--version"], { quiet: true }).trim(),
       rustc: run("rustc", ["--version"], { quiet: true }).trim(),
     },
-    signed: false,
+    signed: signatures.length > 0,
+    signatures,
     installers,
     resources: resourceFiles,
     services,

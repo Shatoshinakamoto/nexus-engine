@@ -3,7 +3,7 @@
 **Purpose.** Builds the installers of NEXUS Desktop, Tauri variant (plan PR 5, row P52 and section 10.1): it builds
 the shared interface, bundles the MCP gateway, optionally adds the two service programs, and runs the pinned Tauri
 CLI with a generated configuration that turns bundling on. It copies the installers, a CycloneDX SBOM,
-`package-manifest.json` and `SHA256SUMS` to the output folder. Nothing is signed. Feature page:
+`package-manifest.json` and `SHA256SUMS` to the output folder. Nothing is signed unless `--sign` is given (step N4). Feature page:
 [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
 
 **Synopsis.**
@@ -13,7 +13,7 @@ npm ci --ignore-scripts                                     # once, repository r
 npm --prefix claude-ui ci --ignore-scripts                  # once
 npm --prefix claude-rust ci --ignore-scripts                # once (Tauri CLI 2.12.4)
 cargo build --release --locked -p nexus-proxy -p nexus-runtime   # only for --services
-node claude-rust/scripts/package.mjs --out <new folder> [--bundles <list>] [--services <folder>] [--allow-dirty]
+node claude-rust/scripts/package.mjs --out <new folder> [--bundles <list>] [--services <folder>] [--sign] [--allow-dirty]
 ```
 
 `npm --prefix claude-rust run package -- --out …` runs the same thing.
@@ -29,6 +29,7 @@ node claude-rust/scripts/package.mjs --out <new folder> [--bundles <list>] [--se
 | `--out <folder>` | path | none (required) | a folder that does not exist yet, or an empty one | Where the results go. Nothing in it is overwritten or deleted (CWE-73). |
 | `--bundles <list>` | comma-separated | Linux `deb,rpm`; Windows `nsis`; macOS `app` | Linux `deb`, `rpm`, `appimage`; Windows `nsis`, `msi`; macOS `app`, `dmg` | Installer types. Anything else stops the script before work starts. |
 | `--services <folder>` | path | none | a folder holding `nexus-proxy` and `nexus-runtime` (`.exe` on Windows) | Bundles the two service programs as resources (`bin/`). Each must be a regular file, not a link, and answer `--version` with its own name (CWE-59, CWE-345). Without it the first-run wizard looks for the programs. |
+| `--sign` | flag | off | Windows, macOS | Signs the app, the bundled gateway and service programs, and the installers, then checks every signature with the system's verifier (Windows `Get-AuthenticodeSignature`: Valid, timestamped, the expected certificate; macOS `codesign --verify --deep --strict` and Gatekeeper `spctl`). The manifest then says `"signed": true` and lists each signature. Settings come only from the environment ([below](#signing-settings)). Refused on Linux (Tauri does not sign deb or rpm), together with `--allow-dirty`, and when a setting is missing, partial or malformed. Without `--sign`, any signing variable that is set stops the script, so nothing is signed by accident. |
 | `--allow-dirty` | flag | off | | **INSECURE — DEV ONLY.** Packages a tree with uncommitted changes; the manifest then says `"clean": false`. Never publish such an installer (SLSA provenance). |
 
 ## Environment variables
@@ -37,6 +38,30 @@ Refused (the script stops): `TAURI_CONFIG` (would merge extra JSON into the conf
 the capability list or the asset protocol back on; NIST CM-5, CWE-15) and `ESBUILD_BINARY_PATH` (would replace the
 locked esbuild compiler). Everything else is passed to the Tauri CLI as usual.
 
+## Signing settings
+
+Read from the environment only, never from arguments, so they do not land in shell history or build logs (NIST
+SP 800-53 IA-5, CWE-214). The private keys never pass through the script: they stay on the hardware token, in the
+Windows certificate store, in Azure or in the macOS keychain. Code in [`scripts/signing.mjs`](../../claude-rust/scripts/signing.mjs);
+tests `npm --prefix claude-rust test`.
+
+| Variable | System | Required | Allowed values | What it does |
+|---|---|---|---|---|
+| `NEXUS_SIGNTOOL` | Windows | yes | absolute path of a regular file (not a link) | `signtool.exe` from the Windows SDK, for example `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64\signtool.exe`. No search through PATH (CWE-426). |
+| `NEXUS_SIGN_TIMESTAMP_URL` | Windows | yes | `https://` URL without user name or password | The certificate authority's RFC 3161 timestamp service, so signatures stay valid after the certificate expires. |
+| `NEXUS_SIGN_CERT_SHA1` | Windows | one of the two methods | 40 hexadecimal characters | Thumbprint of a certificate in the Windows store, for example on a USB token (signtool `/sha1`). It only names the certificate; the signatures use SHA-256. |
+| `NEXUS_SIGN_DLIB`, `NEXUS_SIGN_DMDF` | Windows | the other method, both together | absolute paths of regular files | Azure Trusted Signing: `Azure.CodeSigning.Dlib.dll` and its metadata JSON (endpoint, account name, certificate profile). Sign-in comes from the session's Azure identity (`az login` or a workload identity). |
+| `APPLE_SIGNING_IDENTITY` | macOS | yes | `Developer ID Application: …` | The keychain identity. Ad hoc (`-`) and development identities are refused. |
+| `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_KEY_PATH` | macOS | these three, or the next three | `APPLE_API_KEY_PATH` an absolute regular file | App Store Connect API key for notarisation (read by the Tauri CLI). |
+| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | macOS | instead of the API key | an app-specific password | Notarisation with an Apple ID. |
+| `TAURI_SIGNING_PRIVATE_KEY` | any | must be unset | | Update signing is not part of this build yet; set, it stops the script. |
+
+Every Windows signature uses `signtool sign /fd sha256 /tr <timestamp URL> /td sha256` plus `/sha1 <thumbprint>` or
+`/dlib … /dmdf …`, run from an argument list (Tauri's `signCommand` object form, no shell). Tauri signs the app's
+program and the installers; the script signs `gateway/nexus-gateway(.exe)` and `bin/nexus-proxy`, `bin/nexus-runtime`
+itself before Tauri packs them. On macOS those three get the hardened runtime and a secure timestamp, and the
+gateway the single entitlement V8 needs ([`claude-desktop-entitlements`](../files/claude-desktop-entitlements.md)).
+
 ## Outputs
 
 | File | What it is |
@@ -44,7 +69,7 @@ locked esbuild compiler). Everything else is passed to the Tauri CLI as usual.
 | `nexus-desktop_<version>_<arch>.deb`, `nexus-desktop-<version>-1.<arch>.rpm`, `…setup.exe`, `….msi`, `….dmg` | The installers, renamed from Tauri's "NEXUS Desktop…" names (no spaces). The deb installs `/usr/bin/nexus-desktop` and the resources in `/usr/lib/NEXUS Desktop/`. |
 | `gateway/nexus-gateway` (`.exe` on Windows), inside the installer | The MCP gateway as one program with its own Node.js (plan section 11.2 step N1), made by [`build-gateway-sea.mjs`](#the-single-executable-gateway) from the Node.js running the script. A release build starts it instead of `node gateway.js` while `services.gateway.binary` is the default `node`, so the computer needs no Node.js. Its SHA-256 and Node.js version are in the manifest (`gatewayProgram`). |
 | `nexus-desktop-<version>.cdx.json` | CycloneDX 1.6 SBOM of the shipped third-party code ([`desktop-sbom`](./desktop-sbom.md)). |
-| `package-manifest.json` | Commit, clean tree yes/no, tool versions, `"signed": false`, each installer's size and SHA-256, every bundled resource's SHA-256, the service programs and the SBOM. |
+| `package-manifest.json` | Commit, clean tree yes/no, tool versions, `"signed"` (true only after every signature was verified) with `signatures` (file, method, signer, thumbprint), each installer's size and SHA-256, every bundled resource's SHA-256, the service programs and the SBOM. |
 | `SHA256SUMS` | `sha256sum -c` format for the installers, the SBOM and the manifest. |
 
 Exit codes: 0 on success, 1 with a `package:` message on any failure.
@@ -81,6 +106,10 @@ Check an installed deb in a real window:
 
 | Message | Fix |
 |---|---|
+| `… is set, but --sign was not given` | Unset the signing variables for an unsigned build, or pass `--sign`. |
+| `either NEXUS_SIGN_CERT_SHA1 … or NEXUS_SIGN_DLIB and NEXUS_SIGN_DMDF` | Choose one Windows method. |
+| `the signature is NotSigned/HashMismatch/UnknownError, not Valid` | Check that the certificate chains to a trusted root on this computer and that the token is plugged in and unlocked; do not publish that folder. |
+| `Gatekeeper refuses it` | Notarisation failed or the ticket is missing; read the notarytool log the Tauri CLI printed. |
 | `the working tree has uncommitted changes` | Commit first, or use `--allow-dirty` for a local test build only. |
 | `TAURI_CONFIG is set` | Unset it; the configuration comes from `src-tauri/tauri.conf.json` and this script only. |
 | `<name> --version did not answer …` | `--services` points at the wrong folder or an old build; rebuild the services. |
