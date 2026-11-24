@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+bash -c node tests/ui-smoke.mjs --out "$1" --shots; rc=$?; for f in light-setup-welcome light-setup-import light-setup-find-nexus light-setup-ollama light-setup-models light-setup-privacy light-setup-done light-setup-narrow dark-setup-done; do if [ -f "$1/$f.png" ]; then cp "$1/$f.png" "$1/wizard-screens/"; fi; done; exit "$rc" ui-smoke /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/smoke-rec-8

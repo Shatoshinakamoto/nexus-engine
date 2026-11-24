@@ -1,0 +1,11 @@
+id: 2026-11-23_232244Z_history-test_7ceaacf
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.5
+commit: 7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c
+machine: cloud

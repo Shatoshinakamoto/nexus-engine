@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "43e22a6554cbe4c17f4d3ec1666c263aee7560d5a2a2884ed89264c477ced301",
+   "size": 1917
+  },
+  "artifacts/hidden-unicode-scan.py": {
+   "sha256": "3425c59420244c6635da8bfc9d77975ac310d130269f17051b787df41b533405",
+   "size": 942
+  },
+  "command.txt": {
+   "sha256": "99691abc549ebf55206c12444ffcf9f3b36ca6c218cda0ded7519f78d9b2adcb",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "700d5352dcbe0092f7555042d68dabc31bef8bb4df6174bf9870bd7b4a5c2324",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "3a5cd40531698f620669e9a0ce2452ef210b9e7a408629a436d2966033411bf8",
+   "size": 49
+  },
+  "results/summary.txt": {
+   "sha256": "75940c07398b83cdf4b7f49eb5e869820b33dcea106a3028ad403cab4611a1d1",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b10531a4313a77d9e5ee7bb93e6b7cc8e5f213632787685130c777d74159fcf",
+  "run_id": "2026-11-23_153503Z_claude-ui_d0a5f67"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "d0a5f6710aefe270882a9bd03452767264dc292b",
+  "count_unit": "",
+  "date_utc": "2026-11-23T15:35:20Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_153520Z_security-scan_d0a5f67",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron docs step)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden Unicode scan (bidi controls, separators, zero-width, BOM)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

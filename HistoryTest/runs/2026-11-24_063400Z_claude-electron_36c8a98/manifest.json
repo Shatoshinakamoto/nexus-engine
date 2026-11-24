@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "185e5f4503383152a0af02421cdc09563a4d6b24a10304b9fb641396fa8e82bd",
+   "size": 1967
+  },
+  "command.txt": {
+   "sha256": "f730a82a9aa76563c13f7a0243185eda809d7b49fff0bf03f42556cf68fb06b8",
+   "size": 399
+  },
+  "environment.md": {
+   "sha256": "96b50db015ef1c15fd7655fc4e920e59cafe938758a43bb86296936481102cde",
+   "size": 266
+  },
+  "logs/output.log": {
+   "sha256": "7bee3d3e7ec66e7bee707a826b92b6302711c08ef338b76020fc44b2ef051522",
+   "size": 740
+  },
+  "results/summary.txt": {
+   "sha256": "5706d1d67100d972c1f63d2a2278935fdc4f54f053cf15d5a168ec09fb4d2020",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a2bacd0f618d047c61bf9f003f7df1d24870dd95372216d16f2420a0322d816",
+  "run_id": "2026-11-24_063230Z_claude-electron_36c8a98"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "36c8a98221f2e034ff618922a14139100e183adc",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:34:00Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_063400Z_claude-electron_36c8a98",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 5, packaging and release",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Packaged Electron app check (fuses, app.asar, gateway from the asar, turned-off switches)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

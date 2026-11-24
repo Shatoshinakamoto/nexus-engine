@@ -1,0 +1,9 @@
+
+> @nexus-engine/claude-electron@0.1.0 build
+> npm run typecheck && node scripts/build.mjs
+
+
+> @nexus-engine/claude-electron@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+build: 22 files in build/ (main.cjs, preload.cjs, ui/)

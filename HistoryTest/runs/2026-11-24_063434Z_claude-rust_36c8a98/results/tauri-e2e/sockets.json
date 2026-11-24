@@ -1,0 +1,304 @@
+{
+  "sockets": [
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:24884",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:46675",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:24884",
+      "remote": "127.0.0.1:36132",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:24884",
+      "remote": "127.0.0.1:36148",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:60682",
+      "remote": "127.0.0.1:46675",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:60688",
+      "remote": "127.0.0.1:46675",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:60702",
+      "remote": "127.0.0.1:46675",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebProces",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:46675",
+      "remote": "127.0.0.1:60688",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:46675",
+      "remote": "127.0.0.1:60682",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:46675",
+      "remote": "127.0.0.1:60702",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29805",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "node",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:23650",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:38546",
+      "remote": "127.0.0.1:29805",
+      "state": "ESTABLISHED",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29805",
+      "remote": "127.0.0.1:38546",
+      "state": "ESTABLISHED",
+      "process": "node",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29805",
+      "remote": "127.0.0.1:38572",
+      "state": "ESTABLISHED",
+      "process": "node",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29805",
+      "remote": "127.0.0.1:38560",
+      "state": "ESTABLISHED",
+      "process": "node",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:40456",
+      "remote": "127.0.0.1:29805",
+      "state": "ESTABLISHED",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:29805",
+      "remote": "127.0.0.1:40456",
+      "state": "ESTABLISHED",
+      "process": "node",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:23701",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:23701",
+      "remote": "127.0.0.1:52846",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:23701",
+      "remote": "127.0.0.1:52860",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:41833",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:41833",
+      "remote": "127.0.0.1:60102",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:60102",
+      "remote": "127.0.0.1:41833",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:60118",
+      "remote": "127.0.0.1:41833",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebDriver",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:41833",
+      "remote": "127.0.0.1:60118",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:41833",
+      "remote": "127.0.0.1:60126",
+      "state": "ESTABLISHED",
+      "process": "claude-rust",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:60126",
+      "remote": "127.0.0.1:41833",
+      "state": "ESTABLISHED",
+      "process": "WebKitWebProces",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:21636",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "node",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:22545",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:42850",
+      "remote": "127.0.0.1:21636",
+      "state": "ESTABLISHED",
+      "process": "nexus-proxy",
+      "outside": false,
+      "listensOutside": false
+    },
+    {
+      "proto": "tcp",
+      "local": "127.0.0.1:21636",
+      "remote": "127.0.0.1:42850",
+      "state": "ESTABLISHED",
+      "process": "node",
+      "outside": false,
+      "listensOutside": false
+    }
+  ],
+  "processes": [
+    "WebKitNetworkPr",
+    "WebKitWebDriver",
+    "WebKitWebProces",
+    "bwrap",
+    "claude-rust",
+    "gst-plugin-scan",
+    "launch-app.sh",
+    "nexus-proxy",
+    "node",
+    "xdg-dbus-proxy"
+  ]
+}

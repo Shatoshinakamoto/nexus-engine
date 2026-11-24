@@ -1,0 +1,1 @@
+cargo fmt --all --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test -p claude-rust-core --lib ten times; --test parity; cargo test -p claude-rust (claude-rust)

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8dc5b048e61c0442679b59213439c779fd2069b764c29312de41b43acf76f8e1",
+   "size": 2093
+  },
+  "command.txt": {
+   "sha256": "723dfb0429b24bb89bedb6b2509835b3cace5d9bfca741a1e238faa38da2858b",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "a17480fdebe57ec9672a150b015a0b93f247ca48c357cffdad0d9f1d96d81a83",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "ee5d55917e6d5128638069261b198ebd8c5fc3ede62f1c7da89d8cfe2ad1c1aa",
+   "size": 11624
+  },
+  "results/summary.txt": {
+   "sha256": "1a4b4c9eba47b84bacdff61409b65a35d7d0a87fa7038c2ac7e4f72f1277cb18",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd95062bd76a37ad4983d2dec3b5a9f1da7d535917ca7384e575ef54443346e9",
+  "run_id": "2026-11-24_065816Z_history-test_2cc95fc"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0ab305a4b7a5c83b3c45bda5c1ef2e39174f7bc9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T07:12:56Z",
+  "dirty": false,
+  "duration_s": 14.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_071256Z_claude-rust_0ab305a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 159,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N2, final name and bundle id",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust rustfmt, clippy and core and parity tests with the new bundle id and preview import",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

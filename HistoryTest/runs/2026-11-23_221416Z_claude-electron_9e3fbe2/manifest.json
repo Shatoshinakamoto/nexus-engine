@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92dd6a10935abc2785f8fb51995dfada2a451fcc1aa0e0b219107b3a1578f795",
+   "size": 3195
+  },
+  "command.txt": {
+   "sha256": "c8c5ff0a521b3429efb30142f373659f77309c16ce4d09588fdc13a70b144289",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "496b41f6d949dac55d346422a25cb13d65c298df3289f17b6b35c7ab5102ec94",
+   "size": 194
+  },
+  "logs/electron-test-1.log": {
+   "sha256": "3e37e044de676d0d3a700348807a9b201fb82301388aa1833b1789a18e8ef99b",
+   "size": 27050
+  },
+  "logs/electron-test-2.log": {
+   "sha256": "1f6a40645dd3f3fb2a2231c50bba4cbd63fd5a7961f6bc1d116750706a5ff533",
+   "size": 27051
+  },
+  "logs/electron-test-3.log": {
+   "sha256": "8b21de4d9482ac14a843af4736d97e4e0b274d35bedb42f50bf067435b68cf4a",
+   "size": 27044
+  },
+  "logs/electron-test-4.log": {
+   "sha256": "f549f7a183010479bc99fedb865b64b4c1bd0687f19dad418f93004fda0a5d7e",
+   "size": 27049
+  },
+  "logs/electron-test-5.log": {
+   "sha256": "ae237f8e2d19580fc8fbfad0b0e0c9f81523cd3db7a7afd0c9a289f8548372cd",
+   "size": 27041
+  },
+  "logs/electron-test-6.log": {
+   "sha256": "9e2cc934929d16a9c76adab052696bd5a8c046dccaa4abc57846957b30ecfa10",
+   "size": 27768
+  },
+  "logs/electron-test-7.log": {
+   "sha256": "9f854314ef856899b8d41a159e4a11671e373fc8a7b50f9f3a374109cbe731cc",
+   "size": 27045
+  },
+  "results/summary.txt": {
+   "sha256": "396e00b05a99d3f4f6f6e80efd6b20ca6aa106175c996dc1bcdc32f1ed2ff213",
+   "size": 329
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b4e12d52eaaa32d54ad65598e5ff72a7bf0ed7f19f726fb6f19a7e53a9c5660",
+  "run_id": "2026-11-23_231524Z_claude-rust_7ceaacf"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T23:21:56Z",
+  "commit": "9e3fbe2bb9bf585646c50cd02483d84b31a670ab",
+  "count_unit": "",
+  "date_utc": "2026-11-23T22:14:16Z",
+  "dirty": false,
+  "duration_s": 46.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_221416Z_claude-electron_9e3fbe2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron unit tests repeated 7 times: development runs on uncommitted code (1 run failed)",
+  "verdict": "fail",
+  "verdict_reason": "Run 6 of 7 failed one test; the fault was in the product code and is fixed (see Failures)."
+ },
+ "schema": 1
+}

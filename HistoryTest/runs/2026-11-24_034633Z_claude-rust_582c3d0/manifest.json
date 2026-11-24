@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f1e8e345cc76c7e295ca24cef71de73d8f4d3edd6cd816e4376089a3426db3d9",
+   "size": 1541
+  },
+  "command.txt": {
+   "sha256": "859c58748fb07798d86c45ad9d9c433af8318d1c26f43e3505cef804da78d353",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "cc2088c9c62228375d9b76c901fbab7f0a4bb1c6abc5b2a41947e89315df2ed3",
+   "size": 298
+  },
+  "logs/output.log": {
+   "sha256": "6829f99830fa155737d5c1f7ae0651c60ca27e4e18b3198bfbb73301f3b47014",
+   "size": 1197
+  },
+  "results/summary.txt": {
+   "sha256": "fb4c16194317d360e98d2aa826e91e8b94ed1d783afcce84811254a459442699",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3dd2e9f26220c9e7fb4c22304e67d6cc58cb65109aa3a2f919d3e0997df89e53",
+  "run_id": "2026-11-24_034631Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "582c3d0f6ede7b0a1be0c5072469e1fefd00dd37",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T03:46:33Z",
+  "dirty": false,
+  "duration_s": 2.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_034633Z_claude-rust_582c3d0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, racing unit tests fixed",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust Tauri app unit tests (11 tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

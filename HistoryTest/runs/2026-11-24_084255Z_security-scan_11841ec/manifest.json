@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "42bc3465995633c68ac8f6625997bd91c52a3bbf99d703e81eef97bf482be5f2",
+   "size": 2072
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "a57c14300bc42e3a6fd497ef3479935ac751e00e78e0640c1aeb8e96cb6073ed",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "8e710f1b5f24206b42bf686827dad6159bc9257443d923f48dc9e0210af7c03c",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "7423d1d91526c6bb0184bde213696a4dcf8f1e2123e6fc9b4afc8fd286089e3d",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b8c580e983803ba9474e6491dcbb9c686003dae83a8c1061b689fdaaff2e2fc",
+  "run_id": "2026-11-24_084202Z_claude-rust_11841ec"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "11841ec514adbb0c0b8976be40f64d825593d216",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:42:55Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084255Z_security-scan_11841ec",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters after the in-app update feed, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

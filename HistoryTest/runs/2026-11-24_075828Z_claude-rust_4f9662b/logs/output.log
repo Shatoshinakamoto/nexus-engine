@@ -1,0 +1,50 @@
+TAP version 13
+# Subtest: without --sign nothing is signed, and a stray signing setting is refused
+ok 1 - without --sign nothing is signed, and a stray signing setting is refused
+  ---
+  duration_ms: 1.42931
+  type: 'test'
+  ...
+# Subtest: Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+ok 2 - Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+  ---
+  duration_ms: 1.019733
+  type: 'test'
+  ...
+# Subtest: Windows with Azure Trusted Signing
+ok 3 - Windows with Azure Trusted Signing
+  ---
+  duration_ms: 0.406116
+  type: 'test'
+  ...
+# Subtest: Windows settings that are missing, partial, mixed or malformed are refused
+ok 4 - Windows settings that are missing, partial, mixed or malformed are refused
+  ---
+  duration_ms: 1.171195
+  type: 'test'
+  ...
+# Subtest: macOS needs a Developer ID identity and notarisation credentials
+ok 5 - macOS needs a Developer ID identity and notarisation credentials
+  ---
+  duration_ms: 1.044165
+  type: 'test'
+  ...
+# Subtest: Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+ok 6 - Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+  ---
+  duration_ms: 0.123812
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 83.607259
+package: --sign is not available on this system: Tauri does not sign deb or rpm packages (SHA256SUMS carries their integrity)
+package: NEXUS_SIGN_CERT_SHA1 is set, but --sign was not given; unset it or pass --sign
+package: --sign and --allow-dirty cannot be used together
+no output folder was created

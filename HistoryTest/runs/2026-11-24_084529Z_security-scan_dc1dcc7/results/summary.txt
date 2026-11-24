@@ -1,0 +1,11 @@
+id: 2026-11-24_084529Z_security-scan_dc1dcc7
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 20.4
+commit: dc1dcc73b5f6ff4511809379d3fb8d2db8a18693
+machine: cloud

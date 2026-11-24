@@ -1,0 +1,76 @@
+{
+  "app": "NEXUS Desktop",
+  "identifier": "dev.nexusengine.nexus-desktop",
+  "version": "0.1.0",
+  "commit": "520397db5dd49680b7915197e0a593522a29087c",
+  "clean": true,
+  "platform": "linux-x64",
+  "tools": {
+    "node": "v22.23.5",
+    "tauriCli": "tauri-cli 2.12.4",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "signed": false,
+  "updater": null,
+  "signatures": [],
+  "installers": [
+    {
+      "file": "nexus-desktop_0.1.0_amd64.deb",
+      "built": "NEXUS Desktop_0.1.0_amd64.deb",
+      "type": "deb",
+      "bytes": 64135904,
+      "sha256": "1667dcbe216a0ab3a16ff6667ef2614f1e3e1ae1a427b93cfb00f9aec12c8473"
+    }
+  ],
+  "resources": [
+    {
+      "path": "bin/nexus-proxy",
+      "sha256": "c8fb39c39e939dcaa79e1b90edb7a0564819b87ac07fa9b77cef8f2af8b7b847"
+    },
+    {
+      "path": "bin/nexus-runtime",
+      "sha256": "6f1ed542b1f8971dd9de3c9d9402e5c91d6d4aeedab6a482a9d9cda495721c69"
+    },
+    {
+      "path": "gateway/THIRD-PARTY-NOTICES.txt",
+      "sha256": "23ff05950a4b430ceb525a9001cea1c79f6d0fa7640bba99afe45c6f72d3fb3c"
+    },
+    {
+      "path": "gateway/gateway-packages.json",
+      "sha256": "a1d3b93d764c46a4f53fa17442d4626196949237a44e116e63c13f74e2676cc1"
+    },
+    {
+      "path": "gateway/gateway.js",
+      "sha256": "54446df264f351924a04c39220930820fe0ff680d8663951f5def488385866f7"
+    },
+    {
+      "path": "gateway/nexus-gateway",
+      "sha256": "6ca9ee0bf7db07fcc30b8b6787709310d8580eb2e11fd9b99d8075f93def6e2e"
+    },
+    {
+      "path": "gateway/re2.wasm",
+      "sha256": "79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72"
+    }
+  ],
+  "services": [
+    {
+      "file": "bin/nexus-proxy",
+      "version": "0.1.0",
+      "sha256": "c8fb39c39e939dcaa79e1b90edb7a0564819b87ac07fa9b77cef8f2af8b7b847"
+    },
+    {
+      "file": "bin/nexus-runtime",
+      "version": "0.1.0",
+      "sha256": "6f1ed542b1f8971dd9de3c9d9402e5c91d6d4aeedab6a482a9d9cda495721c69"
+    }
+  ],
+  "gatewayProgram": {
+    "file": "nexus-gateway",
+    "sha256": "6ca9ee0bf7db07fcc30b8b6787709310d8580eb2e11fd9b99d8075f93def6e2e",
+    "node": "22.23.5"
+  },
+  "sbom": {
+    "file": "nexus-desktop-0.1.0.cdx.json",
+    "sha256": "674e8b531c4f7f4af8e3543dcea712976f80586823cf7f4128b2f8af1736f9e4"
+  }
+}

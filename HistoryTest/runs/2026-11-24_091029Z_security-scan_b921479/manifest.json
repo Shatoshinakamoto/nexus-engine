@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "037c06868911e4341f4c97383d93ecde082629c7fe997b9276a88819971b68c9",
+   "size": 2048
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "48fdfc8a7b6deb0bcfc91fcb01a68e0138b5d19d19c8abb62396a797ea6ec5d2",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "31b554e8cb2d69759dad9ae3fb00101c6f044fb2483de7226858de8319418aa7",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "a9433a5fd3b53beee29bbdfdbbdcae4652390405f1615c641bc5e4994145733e",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd11401a4a6643b5c8783178d93d109886e67398b7afac093a31d259c56af3b6",
+  "run_id": "2026-11-24_091018Z_mcp-gateway_b921479"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b92147916b6ea12fc7b8d7fdd214f181496aea7d",
+  "count_unit": "",
+  "date_utc": "2026-11-24T09:10:29Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_091029Z_security-scan_b921479",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 6 backend APIs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters PR 6 backend APIs, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

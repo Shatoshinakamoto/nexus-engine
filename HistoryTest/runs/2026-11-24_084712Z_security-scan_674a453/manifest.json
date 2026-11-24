@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "211c5d939b4cb17f2c5841e4c0a866e07d96b87e378266e5ceb21b23b8df2552",
+   "size": 2088
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "445076e8468488d74ff5118df8fc7a36e7e57f64775030cc9ed2df60b8839085",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "093e12fea0a63a58c44267b634f540e03a49f5e311fb2f8d728f9f19072e9cb6",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "20f8375eb5f43b023936c12585102a55258bafe7cac7c0fc54e27d70b2ad883b",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60e55d94a9609ab404522f874d0786b1b1e4b1f49abddc49b161a8a275f76bf2",
+  "run_id": "2026-11-24_084647Z_history-test_dc1dcc7"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "674a453ee472af2a1721fb41742264d38a9e6adf",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:47:12Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084712Z_security-scan_674a453",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters after the in-app update feed, records commit, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "services": {
+    "proxy": {
+      "enabled": true,
+      "autoStart": true,
+      "binary": "nexus-proxy",
+      "port": 24684,
+      "args": []
+    },
+    "runtime": {
+      "enabled": true,
+      "autoStart": false,
+      "binary": "nexus-runtime",
+      "port": 25016,
+      "args": []
+    },
+    "gateway": {
+      "enabled": true,
+      "autoStart": true,
+      "binary": "node",
+      "port": 24579,
+      "args": []
+    },
+    "ollama": {
+      "port": 23556
+    }
+  },
+  "mockUpstream": true,
+  "setupDone": true,
+  "modelRoots": [],
+  "appearance": {
+    "theme": "system",
+    "density": "comfortable",
+    "reduceMotion": true
+  },
+  "chat": {
+    "defaultModel": "",
+    "temperature": 0.7,
+    "showReceipts": true,
+    "keepHistory": true
+  },
+  "privacy": {
+    "allowCatalogSearch": false,
+    "allowUpdateChecks": false
+  },
+  "shortcuts": {
+    "quickAsk": null
+  },
+  "mcp": {
+    "servers": [
+      {
+        "name": "fixture",
+        "type": "stdio",
+        "command": "/opt/node22/bin/node",
+        "args": [
+          "/home/user/nexus-engine/claude-ui/tests/support/mcp-echo-server.mjs"
+        ],
+        "env": {}
+      }
+    ],
+    "allowedTools": [
+      "fixture:echo"
+    ],
+    "toolPolicies": {
+      "fixture:echo": "readonly"
+    }
+  },
+  "tuning": {}
+}

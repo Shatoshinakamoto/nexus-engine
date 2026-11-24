@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e3a82cc11190c236fa9fa64aa4b5f1f3f8dd2f9d845c0a2fbedd14761bfdfc08",
+   "size": 1640
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "a116e7f63216ecaa33fb0a5d3afec44f98ebf11e6c4f31491b1583c63ffd5b06",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "5f9c5a77f993db565aa381a8c78df0ab36e831e28f5b838b3701429d51fcc901",
+   "size": 17147
+  },
+  "results/summary.txt": {
+   "sha256": "b7ff4e123b8ad71b8f03ef4a6be88bff2efebecd08319ecbb651757a72c0dc93",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "debff3fdc0e0763f57654c0beee6b2a4915afa7dfd56d572e7e489e484cb4206",
+  "run_id": "2026-11-23_150638Z_claude-electron_7071daf"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7071daf49b06d88e96e2c8fffd8b6557b33504e3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T15:06:59Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_150659Z_claude-ui_7071daf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 88,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron shell step)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared UI unit tests after the bridge follow-ups",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

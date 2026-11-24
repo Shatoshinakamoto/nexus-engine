@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "426eb6b87168186e428717dd0c0f0ac2a3c2b40d9443017c16b9c15b8eb486c2",
+   "size": 2678
+  },
+  "command.txt": {
+   "sha256": "2d29f764e462128d705ce9daeb8c72ca52bcc910341400164a10dcfb8078b248",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "e515798ba599cf56e5794a84fea5bf2c67721a3c3df008c02f455879391cb6b4",
+   "size": 133
+  },
+  "results/summary.txt": {
+   "sha256": "23b2284d18db35240a6e9f295abe9d7aae0f39fc14e60b3d29229c01f1ba7a31",
+   "size": 561
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95ea978c28b4d135616ccbd5f2e54443eef991882db6dce04b21d741ebce2dbf",
+  "run_id": "2026-11-23_205302Z_security-scan_1a29e77"
+ },
+ "run": {
+  "area": "gateway-bundle",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T20:53:45Z",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:00:00Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_200000Z_gateway-bundle_1a29e77",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Development checks of the MCP gateway bundle work that were not archived when they ran",
+  "verdict": "invalid",
+  "verdict_reason": "Output not kept, so the results cannot be checked. Every one of these checks was repeated and archived at commit 1a29e77 (2026-11-23_204357Z ... 2026-11-23_204801Z-2) or as a development run (2026-11-23_205120Z_gateway-bundle_1a29e77, 2026-11-23_205138Z_claude-electron_1a29e77)."
+ },
+ "schema": 1
+}

@@ -1,0 +1,23 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 51,
+  "EndLine": 51,
+  "StartColumn": 251,
+  "EndColumn": 269,
+  "Match": "token=[REDACTED:secret]",
+  "Secret": "[REDACTED:secret]",
+  "File": "docs/files/gitleaks-ignore.md",
+  "SymlinkFile": "",
+  "Commit": "140657373d6a28bdfa5ef2c796675bea6fe3ee05",
+  "Link": "https://github.com/Shatoshinakamoto/nexus-engine/blob/140657373d6a28bdfa5ef2c796675bea6fe3ee05/docs/files/gitleaks-ignore.md?plain=1#L51",
+  "Entropy": 3.5849626,
+  "Author": "Claude",
+  "Email": "[REDACTED:email]",
+  "Date": "2026-11-24T08:44:14Z",
+  "Message": "gitleaks: reviewed test value in the update-feed tests\n\nThe release-notes test input token=[REDACTED:secret] is made up on purpose to\ncheck that secret-like feed text is masked.\n\nCo-Authored-By: Claude Opus 5.5 \[REDACTED:email]\u003e\nClaude-Session: https://claude.ai/code/session_01NgztdqxdGKHvXcy2rth7i9",
+  "Tags": [],
+  "Fingerprint": "140657373d6a28bdfa5ef2c796675bea6fe3ee05:docs/files/gitleaks-ignore.md:generic-api-key:51"
+ }
+]

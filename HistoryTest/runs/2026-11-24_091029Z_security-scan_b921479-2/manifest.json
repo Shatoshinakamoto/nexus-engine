@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e03551d6cdc7845df31ecfe2574a1e6d02b75f0d5a5d9d6a3af3547de2b0a808",
+   "size": 2154
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "dc98d8b3c969b8f7bf7224e97bf008c08b38240a954ec619173d36a7eeff4711",
+   "size": 517
+  },
+  "environment.md": {
+   "sha256": "9265a0124287e162a3db27d591ed8dad50b52d5ae8d91f23d16acad136a44362",
+   "size": 251
+  },
+  "logs/output.log": {
+   "sha256": "0f5a4620ae613e72b55899c05140911c76737d98c00c6817077dfc5893d692bb",
+   "size": 742
+  },
+  "results/osv-installers.json": {
+   "sha256": "d5f288699867264c2a9aa4c98315a6aff8ec885e00838389ac929fe549f8e5a0",
+   "size": 22711
+  },
+  "results/summary.txt": {
+   "sha256": "af1f251fcc17566708ec1530f4811aec86f0f595b11919c216f7c446f324a945",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11ca49fe13804457f9183045e46676b3623497ff61636f851b27e1b709504784",
+  "run_id": "2026-11-24_091029Z_security-scan_b921479"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b92147916b6ea12fc7b8d7fdd214f181496aea7d",
+  "count_unit": "",
+  "date_utc": "2026-11-24T09:10:29Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_091029Z_security-scan_b921479-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 6 backend APIs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

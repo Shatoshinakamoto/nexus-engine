@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0624b10c5715e74404ee2e0588101c2ce423920b7dcd19c918464cf51d9f7636",
+   "size": 1804
+  },
+  "command.txt": {
+   "sha256": "78c16f813881348060fdb0fbcc3a5a154215f5719b3933c50290efb06a83ac90",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "1a10687d688927af654b4ddc686a0fda20d07a72db31789fb05179224466b030",
+   "size": 224
+  },
+  "logs/output.log": {
+   "sha256": "496f42217b13389eb7be590788b897c810457e71604359898cfbdf3beb558a55",
+   "size": 55
+  },
+  "results/summary.txt": {
+   "sha256": "d6914233c34f6c7b94883055c18778b6b50e6159228acce191414eec9c87c75f",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "73331371a8f4659ac9d682bdf11b2514baec217de99631e19cd9d395096ea47b",
+  "run_id": "2026-11-24_065714Z_security-scan_b8a7b95"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b8a7b9575aab3af165f6f008fd8d17ca32471621",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:57:32Z",
+  "dirty": false,
+  "duration_s": 3.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065732Z_history-test_b8a7b95",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N1 and the SQLite fix",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Test archive integrity and append-only check after the SQLite fix and step N1",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

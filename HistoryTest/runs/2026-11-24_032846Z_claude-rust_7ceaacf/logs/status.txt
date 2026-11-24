@@ -1,0 +1,8 @@
+ui-contrast /home/user/nexus-engine/claude-ui start=2026-11-24T03:28:46Z end=2026-11-24T03:28:46Z exit=0
+ui-smoke /home/user/nexus-engine/claude-ui start=2026-11-24T03:28:46Z end=2026-11-24T03:29:39Z exit=0
+el-build /home/user/nexus-engine/claude-electron start=2026-11-24T03:29:39Z end=2026-11-24T03:29:41Z exit=0
+el-smoke /home/user/nexus-engine start=2026-11-24T03:29:41Z end=2026-11-24T03:30:05Z exit=0
+rust-release /home/user/nexus-engine/claude-rust start=2026-11-24T03:30:05Z end=2026-11-24T03:33:48Z exit=0
+tauri-e2e-1 /home/user/nexus-engine start=2026-11-24T03:33:48Z end=2026-11-24T03:34:20Z exit=0
+tauri-e2e-2 /home/user/nexus-engine start=2026-11-24T03:34:20Z end=2026-11-24T03:34:42Z exit=0
+done

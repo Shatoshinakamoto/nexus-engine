@@ -25,6 +25,7 @@ name = "nexus-runtime"
 path = "src/main.rs"
 
 [dependencies]
+nexus-p2p-profile.workspace = true
 # Track 2 crates ONLY — strict decoupling from Track 1 middleware crates
 nexus-ollama.workspace = true
 nexus-ternary-kernels.workspace = true

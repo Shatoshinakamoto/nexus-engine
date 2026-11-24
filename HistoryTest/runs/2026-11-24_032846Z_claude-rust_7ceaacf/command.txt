@@ -1,0 +1,1 @@
+dev-pass-9b.sh: npm run contrast, node tests/ui-smoke.mjs --out <folder> --shots (claude-ui); node scripts/build.mjs and the Electron smoke test as an ordinary user under Xvfb (claude-electron); cargo build -p claude-rust --release, then the Tauri end-to-end test twice as an ordinary user under Xvfb and D-Bus (claude-rust)

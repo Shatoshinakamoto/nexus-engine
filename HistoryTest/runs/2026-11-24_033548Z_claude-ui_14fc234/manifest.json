@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db52500de9c5d38cb67f6c4da17a47cbc2b20c47340a578648b377c3b0d3960d",
+   "size": 1979
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "4e4c5856147b358b659c3df112388c5eef41446dbe0adb92bab08d89f5a9d900",
+   "size": 279
+  },
+  "logs/output.log": {
+   "sha256": "a4e35858a968ac899105f2c88c14e4b5e44ea034af426818a38fe388ddc4bfcc",
+   "size": 23400
+  },
+  "results/summary.txt": {
+   "sha256": "7a0992ce5128b11ca9c11a4afe3a69663dd312fa380335c89de67734ba824e35",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "85bcb49dbbff2a200040ecbfe84a7ab6a718f50f7666df4ad829c323f84dfe6b",
+  "run_id": "2026-11-23_232244Z_history-test_7ceaacf"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "14fc2344d6d754d2d192a07226151eb89c543478",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T03:35:48Z",
+  "dirty": false,
+  "duration_s": 2.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_033548Z_claude-ui_14fc234",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 118,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, review fixes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared UI unit tests (118) with the 200-character program path limit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

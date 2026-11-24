@@ -1,0 +1,11 @@
+id: 2026-11-24_091040Z_security-scan_b921479
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 22.7
+commit: b92147916b6ea12fc7b8d7fdd214f181496aea7d
+machine: cloud

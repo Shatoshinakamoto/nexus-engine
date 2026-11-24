@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6298e775d66ebdf589c6cfad60ca34baa7937f3b49a756fb889b6e7e50d59ac9",
+   "size": 1472
+  },
+  "command.txt": {
+   "sha256": "917c1f6497d846943f716339e1b9c251c06d2323a359f8a2e383538aa8d78d1f",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "98b1bfd6c35278e0ed07262b411c75c36bd967ed4fcdd27d44bf6222d2f25316",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "006ba4fa0bae76f515f468781b84baab40e19e20df1b3f370e7c0b87d0dfc5c0",
+   "size": 26023
+  },
+  "results/summary.txt": {
+   "sha256": "d6a3bf142abb8668db4f089799c7f14df017d0f80115710dee774f2d0c82b59c",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2398222cedff9557c672f1ade097cb76668cda44f74046b34852e4aaf41b31d",
+  "run_id": "2026-11-24_090923Z_history-test_6711dc3"
+ },
+ "run": {
+  "area": "mcp-gateway",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "b92147916b6ea12fc7b8d7fdd214f181496aea7d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T09:10:18Z",
+  "dirty": false,
+  "duration_s": 10.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_091018Z_mcp-gateway_b921479",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 100,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop plan PR 6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP gateway tests after the version test's token is built at run time",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

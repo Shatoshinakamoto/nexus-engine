@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55c00828b474c8555ca125a66d813ef491dd4db3d006858425f7a6141d7c00eb",
+   "size": 1657
+  },
+  "command.txt": {
+   "sha256": "e03821559b50457a54c4d752b3a5e794e8fc28ad6413a6f5e678e6dc861c0497",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "c5b5defa27dfe879e91220ce127805650aabb88140ae5b6aa88a213456e7d9ea",
+   "size": 345
+  },
+  "logs/output.log": {
+   "sha256": "131f2ae863e700d342eecbb2d65937fe2fd6fa45fc97ab3b45490f97b9244a18",
+   "size": 82
+  },
+  "results/summary.txt": {
+   "sha256": "97f07fbf9624a2d012c1cbbd7c064fe54005367f6dda47f80adb8d5c40e88fa6",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5c7108610e9a3ba4c47b760ded22aac3ccb13aa2197f50e14c2ef7ac6ab30884",
+  "run_id": "2026-11-23_204738Z_claude-rust_1a29e77"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:47:58Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_204758Z_claude-electron_1a29e77",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron shell type check with the gateway changes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

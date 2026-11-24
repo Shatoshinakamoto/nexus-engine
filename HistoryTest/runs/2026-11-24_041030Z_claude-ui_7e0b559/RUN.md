@@ -1,0 +1,49 @@
+# 2026-11-24_041030Z_claude-ui_7e0b559 — UI smoke test after the allow-button check fix, development run on uncommitted code (167 of 167)
+
+- **Date (UTC) / duration:** 2026-11-24T04:10:30Z / not recorded
+- **Requested by / task or thread:** NEXUS Desktop redesign thread: PR 4c, development runs
+- **Commit / branch / PR:** 7e0b559 / claude/project-thread-4nhwej
+- **Area / components under test:** claude-ui (e2e test)
+- **Machine:** cloud container
+
+## What was tested and why
+
+Rerun of the smoke test after the exact allow-label check. Ran on uncommitted changes on top of 7e0b559 (the commit line names that base); they became commit 2257ac1, so the recorded runs at 2257ac1 are the reproducible evidence.
+
+## How it was run
+
+node tests/ui-smoke.mjs --out <scratch folder> in claude-ui after npm run build, as root.
+
+Only a written report of this run is available here: the raw logs are not in this folder.
+
+Commands: see `command.txt`. Environment: see `environment.md`.
+
+## Results
+
+167 of 167 checks passed.
+
+passed 167, failed 0, skipped not counted.
+
+## Failures and analysis
+
+None recorded.
+
+## Verdict: pass
+
+Every check passed.
+
+## How to reproduce
+
+Check out commit `7e0b559` and run the commands in `command.txt` in an environment like the one in `environment.md`.
+
+## Files in this snapshot
+
+- `NOTES.md`: dated notes and corrections added to this run
+- `RUN.md`: this description
+- `command.txt`: the exact commands that were run
+- `environment.md`: machine, OS, tools, models and settings of the run
+- `manifest.json`: run facts and the SHA-256 of every file in this folder
+- `results/report.json`: result file
+- `results/summary.txt`: verdict, counts, exit code and duration
+
+Check this folder: `python3 scripts/history_test.py verify 2026-11-24_041030Z_claude-ui_7e0b559`

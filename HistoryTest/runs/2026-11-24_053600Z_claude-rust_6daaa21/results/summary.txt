@@ -1,0 +1,11 @@
+id: 2026-11-24_053600Z_claude-rust_6daaa21
+verdict: fail
+verdict_reason: 1 unit test failed (test fault).
+passed: 140
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6daaa21338944bfbb3a1e140e0c3a6efe8d1bf97
+machine: pc

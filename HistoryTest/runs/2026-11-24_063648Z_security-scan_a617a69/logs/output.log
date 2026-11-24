@@ -1,0 +1,9 @@
+ACCEPTED RUSTSEC-2026-0543      chrono@0.4.45                            nexus-desktop-tauri-1.0.0.cdx.json
+ACCEPTED RUSTSEC-2024-0429      glib@0.18.5                              nexus-desktop-tauri-1.0.0.cdx.json
+ACCEPTED GHSA-wrw7-89jp-8q8g    glib@0.18.5                              nexus-desktop-tauri-1.0.0.cdx.json
+OPEN     RUSTSEC-2026-0459      libsqlite3-sys@0.30.1                    nexus-desktop-tauri-1.0.0.cdx.json
+ACCEPTED RUSTSEC-2024-0370      proc-macro-error@1.0.4                   nexus-desktop-tauri-1.0.0.cdx.json
+ACCEPTED RUSTSEC-2026-0371      zbus_names@4.3.5                         nexus-desktop-tauri-1.0.0.cdx.json
+ACCEPTED RUSTSEC-2026-0370      zvariant@5.15.1                          nexus-desktop-tauri-1.0.0.cdx.json
+ACCEPTED RUSTSEC-2026-0372      zvariant_derive@5.15.1                   nexus-desktop-tauri-1.0.0.cdx.json
+sources: 1; new findings: 0

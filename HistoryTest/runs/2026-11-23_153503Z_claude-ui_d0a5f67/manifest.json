@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c52eb1695a0bab3d4b6c778dbfdf0bd0e8ab607010d1344183e28015887490d5",
+   "size": 1656
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "73d77edf29212f74586b14d44c080aa6901b35c528c2b416d538309136598c25",
+   "size": 219
+  },
+  "logs/output.log": {
+   "sha256": "5b0ba5374b50b0def4d74c1e31b43a0ba01c9171a6ee1ac7fc4b47f08d60d401",
+   "size": 17146
+  },
+  "results/summary.txt": {
+   "sha256": "c7d4667b52902c3190183cd1e5971c7dbf035f0fabaa50751efe23a0366bf0f4",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ae26d8f4125d29ad8b420d1299227881224a2eebf89c6a65479d36f32a2fce50",
+  "run_id": "2026-11-23_153450Z_claude-electron_d0a5f67"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "d0a5f6710aefe270882a9bd03452767264dc292b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T15:35:03Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_153503Z_claude-ui_d0a5f67",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 88,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron docs step)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared UI unit tests after the proxy guide corrections",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

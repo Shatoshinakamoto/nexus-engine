@@ -1,0 +1,65 @@
+package: building the shared interface (claude-ui)
+
+> @nexus-engine/claude-ui@1.0.0 build
+> npm run typecheck && vite build
+
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 75 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        1.43 kB │ gzip:  0.77 kB
+dist/assets/index-CnPGwB1T.css        31.68 kB │ gzip:  6.81 kB
+dist/assets/core-0_kFspMt.js           0.19 kB │ gzip:  0.14 kB
+dist/assets/links-BngnG14y.js          0.34 kB │ gzip:  0.22 kB
+dist/assets/redact-CF4bTjjV.js         0.68 kB │ gzip:  0.45 kB
+dist/assets/event-CfcUJN_e.js          1.06 kB │ gzip:  0.55 kB
+dist/assets/config-diff-Dpwv93T1.js    4.51 kB │ gzip:  1.89 kB
+dist/assets/markdown-CIK8F8oV.js       4.59 kB │ gzip:  1.91 kB
+dist/assets/Chat-BpuVbqSd.js           9.38 kB │ gzip:  3.51 kB
+dist/assets/Activity-BDFDJrNo.js       9.81 kB │ gzip:  3.58 kB
+dist/assets/Models-BZqZzsBT.js        10.05 kB │ gzip:  3.32 kB
+dist/assets/Memory-DBndw0cr.js        14.77 kB │ gzip:  4.88 kB
+dist/assets/Workflows-Bvn9M7Nk.js     15.13 kB │ gzip:  5.45 kB
+dist/assets/config-BSgHsdmG.js        15.77 kB │ gzip:  5.96 kB
+dist/assets/Setup-DqtKSu8p.js         26.03 kB │ gzip:  8.42 kB
+dist/assets/Tools-CJqFsaZw.js         31.21 kB │ gzip:  9.16 kB
+dist/assets/Settings-COQuJdTR.js      31.28 kB │ gzip:  9.95 kB
+dist/assets/Runtime-WL9YQRMi.js       38.84 kB │ gzip: 11.47 kB
+dist/assets/mock-CArp0O1U.js          66.42 kB │ gzip: 21.73 kB
+dist/assets/Help-BLJmppwy.js         103.33 kB │ gzip: 38.06 kB
+dist/assets/index-B4jNdK1_.js        270.85 kB │ gzip: 86.13 kB
+
+✓ built in 213ms
+package: bundling the MCP gateway
+9d127de12fa2d0d354e99de6b48fa338bcded623bef523ee2e99e879c474730d  gateway.js (1554444 bytes)
+79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72  re2.wasm (858542 bytes)
+a1d3b93d764c46a4f53fa17442d4626196949237a44e116e63c13f74e2676cc1  gateway-packages.json (5432 bytes)
+23ff05950a4b430ceb525a9001cea1c79f6d0fa7640bba99afe45c6f72d3fb3c  THIRD-PARTY-NOTICES.txt (33024 bytes)
+build-gateway-bundle: 18 packages bundled: @modelcontextprotocol/sdk@1.32.2, ajv@8.20.0, ajv-formats@3.0.1, cross-spawn@7.0.6, eventsource@3.0.7, eventsource-parser@3.1.1, fast-deep-equal@3.1.3, fast-uri@3.1.9, isexe@2.0.0, json-schema-traverse@1.0.0, path-key@3.1.1, pkce-challenge@5.0.1, re2-wasm@1.0.2, shebang-command@2.0.0, shebang-regex@3.0.0, which@2.0.2, zod@4.6.7, zod-to-json-schema@3.25.2
+package: making the single-executable gateway (Node.js inside)
+package: nexus-gateway 6dd12aa19f21d4ef56dedfb892529b60a128ab87b65853bedfdeea65eb8fabb6 (Node.js 22.23.5)
+package: adding the service programs from /home/user/nexus-engine/target/release
+package: running the Tauri CLI (deb, rpm)
+        Info `tauri-build` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info `tauri` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling claude-rust v0.1.0 (/home/user/nexus-engine/claude-rust/src-tauri)
+    Finished `release` profile [optimized] target(s) in 2m 48s
+       Built application at: /home/user/nexus-engine/claude-rust/target/release/claude-rust
+        Info Patching /home/user/nexus-engine/claude-rust/target/release/claude-rust with bundle type information: deb
+    Bundling NEXUS Desktop_0.1.0_amd64.deb (/home/user/nexus-engine/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb)
+        Info Patching /home/user/nexus-engine/claude-rust/target/release/claude-rust with bundle type information: rpm
+    Bundling NEXUS Desktop-0.1.0-1.x86_64.rpm (/home/user/nexus-engine/claude-rust/target/release/bundle/rpm/NEXUS Desktop-0.1.0-1.x86_64.rpm)
+    Finished 2 bundles at:
+        /home/user/nexus-engine/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb (60.21 MiB)
+        /home/user/nexus-engine/claude-rust/target/release/bundle/rpm/NEXUS Desktop-0.1.0-1.x86_64.rpm (60.22 MiB)
+
+package: writing the SBOM
+package: nexus-desktop-tauri_0.1.0_amd64.deb c5c498e15048f5b19a6434b037113fd97314dc7cceafd77836ae2b76e38da0cd
+package: nexus-desktop-tauri-0.1.0-1.x86_64.rpm 06d07e34020f474b8d5176757349851b91a15e629cfabeb24bbe9e9309fb1fe6
+package: done: out/SHA256SUMS and package-manifest.json written

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa14418707c2dc5cb88bb054037a944e4fb1aefb2755468fcf76a5e3dc674407",
+   "size": 1947
+  },
+  "command.txt": {
+   "sha256": "ab9cb7ebe6ba414feed05ee706ee0bfed0e5aa0bc91edd5f9839c51bb174b46a",
+   "size": 299
+  },
+  "environment.md": {
+   "sha256": "ef98970cb2f3ff4b78f93c27be91bf690cac66710cd42b771a041b19526f711a",
+   "size": 373
+  },
+  "logs/output.log": {
+   "sha256": "cfa06efc68f957e89c5f2fcd29f94da3ba34a5fe78e4c35d980410e1a434a450",
+   "size": 4558
+  },
+  "results/out-r/SHA256SUMS": {
+   "sha256": "a304492f6e0cb69c7cdcf17dc087204ffbb8fa43a2be331d92460deb74c7aa90",
+   "size": 396
+  },
+  "results/out-r/nexus-desktop-tauri-0.1.0.cdx.json": {
+   "sha256": "6a1604b88679fb81d869338f4182f82edf1facd661ac76ae8d0134c945da492f",
+   "size": 335195
+  },
+  "results/out-r/package-manifest.json": {
+   "sha256": "8900c316b242c58e4232c0967501fc82821894d51c78e2dc08ae2656007f9f3e",
+   "size": 2482
+  },
+  "results/summary.txt": {
+   "sha256": "16c8818a943d2bf4148b8735aadebe2d8beb0d8a12452970dd5b770974897732",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a212e7d793187c0d2be399e335726cfccae8177ad9647044c1d435af431fefb9",
+  "run_id": "2026-11-24_064852Z_claude-rust_fddca9a"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "fddca9a78377f9373eb9d27b3b38745d0f14b7c3",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:48:57Z",
+  "dirty": false,
+  "duration_s": 185.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_064857Z_claude-rust_fddca9a",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N1, gateway without Node.js",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri deb and rpm from a clean tree with the single-executable gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

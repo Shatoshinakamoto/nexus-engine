@@ -1,0 +1,1 @@
+cargo fmt --all --check; cargo test -p claude-rust-core --lib; cargo test -p claude-rust-core --test parity (claude-rust)

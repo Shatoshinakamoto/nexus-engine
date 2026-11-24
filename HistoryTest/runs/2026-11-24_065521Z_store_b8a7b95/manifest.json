@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "123059850e06f8db801a0c35780f0dfca3e0e711fe4636423f36a7a98e07d6ee",
+   "size": 1610
+  },
+  "command.txt": {
+   "sha256": "cf740e46a6de6a0213d8e2bf416a889b740b1c7720c43939d395f50116bb3e64",
+   "size": 146
+  },
+  "environment.md": {
+   "sha256": "fc73800ee70c1dae40af75cb497de77016e6d89488e7b0dc8754ed68bb1b5d66",
+   "size": 354
+  },
+  "logs/output.log": {
+   "sha256": "a8206312c68161fba0787f59522a83ac834b5840248221f4516bea328c692872",
+   "size": 7141
+  },
+  "results/summary.txt": {
+   "sha256": "8e9a8965177f79d7ddb56c50b216ada74e692cb8bff078027f95d37008a47eaa",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ffb3212d4d91a9d5c87df831adfd0f6215fa0dbfd753b4d02f9fa1a39eb710c",
+  "run_id": "2026-11-24_065520Z_store_b8a7b95"
+ },
+ "run": {
+  "area": "store",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b8a7b9575aab3af165f6f008fd8d17ca32471621",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T06:55:21Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065521Z_store_b8a7b95",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 73,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: SQLite fix in nexus-store (owner-approved)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tests of nexus-store and the crates built on it with SQLite 3.54.1",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

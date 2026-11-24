@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7558e57c1310a693cc35ee01f7a5e0606e121488ed94b42c274829c6f5a9a41",
+   "size": 3181
+  },
+  "artifacts/minisign_check.py": {
+   "sha256": "26625512169b587958c63a94566729bcc3543ff5318bbe14392135fa0e76c598",
+   "size": 1620
+  },
+  "command.txt": {
+   "sha256": "128313ddbdfac6614cabeb1a88e0b332519f4e1b9d4301cf4db3fa77f6cbe27c",
+   "size": 73
+  },
+  "environment.md": {
+   "sha256": "2d492ff0bca02561ef6ca2ca2edb090cbce26a1cd9456d1bdfc5e116f5caf4f9",
+   "size": 371
+  },
+  "logs/minisign-check.log": {
+   "sha256": "ffb1e057f38c16cae942ef0a1fe6bee539a19ea7983bf18868a7ff5e638a758a",
+   "size": 393
+  },
+  "logs/negative.log": {
+   "sha256": "d2d1b52813f329acadd718dfaecae512252a95b7fa007b56752043f64b003a46",
+   "size": 516
+  },
+  "logs/package.log": {
+   "sha256": "712c81326cc47c4beed0c5e7933116e75272b25aaecf8b1db25aeae617b3f98c",
+   "size": 6464
+  },
+  "results/res/SHA256SUMS": {
+   "sha256": "3c667bdb8b31c91a3b1d6ef0130542c2f5324dc4e09775d6975d4b7dc81ff92e",
+   "size": 585
+  },
+  "results/res/nexus-desktop_0.1.0_amd64.AppImage.sig": {
+   "sha256": "5dc9f129852909be059b45cdcafe8c0591d1933996130bf3ed26a2520304c162",
+   "size": 444
+  },
+  "results/res/nexus-desktop_0.1.0_amd64.deb.sig": {
+   "sha256": "60c73bd82b397f84190d441c6dfcbdedf985d28d7e774e0566ddbeeaafa9ff8b",
+   "size": 440
+  },
+  "results/res/package-manifest.json": {
+   "sha256": "679e9f9b15c19c0829dc17cf2a740faca6b9ba72aa970ffe23f3a5ba00e479bf",
+   "size": 3747
+  },
+  "results/summary.txt": {
+   "sha256": "b093013afcfb8b60c5c49b37dffc1c199f491e75d9d92c51e2d9a5aee9d16fb3",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8e0b3e63f8a9fb52bf0ff1c042725272ba97f976a73cc0add1f05e20f18fc88d",
+  "run_id": "2026-11-24_081641Z_history-test_c22b186"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T08:36:11Z",
+  "commit": "3489f58",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:29:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_082938Z_claude-rust_3489f58",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "deb and AppImage with the in-app updater, signed with a throwaway update key",
+  "verdict": "pass",
+  "verdict_reason": "Every expected output exists and every check behaved as specified."
+ },
+ "schema": 1
+}

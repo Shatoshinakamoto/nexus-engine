@@ -1,0 +1,2 @@
+> git ls-files --eol claude-rust/parity/fixtures.json
+i/lf    w/lf    attr/text eol=lf      	claude-rust/parity/fixtures.json

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a85d67fe99a39251f81d07fc9eadc1c652397e4f94b0ac8c9462fbb2e918b2b7",
+   "size": 2329
+  },
+  "artifacts/check_npm_latest.py": {
+   "sha256": "8e849ae85a373f6beda8183febbc50ba11933f9d2ceeed033b07452262a6f675",
+   "size": 2888
+  },
+  "command.txt": {
+   "sha256": "e07e0e8c0f7a188ca50821297f9454389ca543f76ade5f3d334fff787a6f56e0",
+   "size": 295
+  },
+  "environment.md": {
+   "sha256": "2c33cf54a0a516e33504cc3012d1851865d9ecdaf599c6d2abf56c32f36e09ab",
+   "size": 220
+  },
+  "logs/output.log": {
+   "sha256": "56d90b7718d5f49d6f911e1925aa93543b29013d8df47d60be959cea350efa2b",
+   "size": 2092
+  },
+  "results/summary.txt": {
+   "sha256": "a4c38ec9ce9726edf19e1c2c896d737f2fa469197345f7556200358d2991dd64",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e05d314098fcfe8dc6222f20db017d79f52aef67f374e2fe54a5caf582b1d05f",
+  "run_id": "2026-11-23_205138Z_claude-electron_1a29e77"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:53:02Z",
+  "dirty": true,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_205302Z_security-scan_1a29e77",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Newest releases and deprecation notices of the 18 packages bundled into the MCP gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

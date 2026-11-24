@@ -1,0 +1,145 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d0691f0018a8c4147ae0446b1ffa744af921c672bf255e5a907ccc461470e5ac",
+   "size": 3255
+  },
+  "command.txt": {
+   "sha256": "cbce8ad472039798ae388e2d77bf0a1cc99d982a51a8482dda4f4ceb68ebbb2b",
+   "size": 183
+  },
+  "environment.md": {
+   "sha256": "17bc8298ca2ed561c9286f626aaf3620ee54eac17649378d73bbb01b5388d0d0",
+   "size": 137
+  },
+  "logs/rust-app.log": {
+   "sha256": "98893d4773c5d71e3349c17290638bd13fb171e326e2dbbe13eb29b5fbea9698",
+   "size": 1197
+  },
+  "logs/rust-clippy.log": {
+   "sha256": "b3824ba61f138e9aaea714fbf16f08274135e8f745b884dc504e9a33026fa489",
+   "size": 232
+  },
+  "logs/rust-core-1.log": {
+   "sha256": "8d1acf3ecc73916c952b8707f5b9d019a1fb1fce62aaa732875c41917662e7f6",
+   "size": 9117
+  },
+  "logs/rust-core-10.log": {
+   "sha256": "7a2c65a98d219bb65eead2fa4208bb875b396773c2b13d0d9fb0a974d71fa152",
+   "size": 9037
+  },
+  "logs/rust-core-2.log": {
+   "sha256": "7de69cdf16dd7aa5085b5747172748834087b69b22b474d31af20b2d61439122",
+   "size": 9037
+  },
+  "logs/rust-core-3.log": {
+   "sha256": "136a78ac89c4404c336b94b3b2b738ffe269b4568ab480e68f1caa33cde13998",
+   "size": 9037
+  },
+  "logs/rust-core-4.log": {
+   "sha256": "6bf8930cc38e40142755b4aa722d71376db8ab421459041735dc8d3db1cf8397",
+   "size": 9037
+  },
+  "logs/rust-core-5.log": {
+   "sha256": "9d67cd6b51f4567be9e5092c3afa1dba26b6511e9232cb89aa8b024f95a278c4",
+   "size": 9037
+  },
+  "logs/rust-core-6.log": {
+   "sha256": "9381337c62fb62e3ce09932005da90210fcbd0ab28e8b0fa9d76f6da2574d94f",
+   "size": 9037
+  },
+  "logs/rust-core-7.log": {
+   "sha256": "174be220e9ecf62d5fffc44a52ab3ed7326fa3102af6ed0025ca2ae40fa99427",
+   "size": 9037
+  },
+  "logs/rust-core-8.log": {
+   "sha256": "1e46498b126137fe5154fe38936beb1bcffb2ab847255c25e3e2004e449ff2b3",
+   "size": 18284
+  },
+  "logs/rust-core-9.log": {
+   "sha256": "1a55a114a80e68ef7426bd5c73a641585e712f9c6616dfe1668385e810d60024",
+   "size": 9037
+  },
+  "logs/rust-fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rust-parity.log": {
+   "sha256": "70481c3b027418b45a0230d15897b3accf928aca3a9d612b5a90210e885f9ad2",
+   "size": 769
+  },
+  "logs/status.txt": {
+   "sha256": "0e2ba59aabeb2a48ac730d67dc89c591bb777faadbb1fb1ab6561a2c3b60a868",
+   "size": 1437
+  },
+  "results/summary.txt": {
+   "sha256": "d7cd7f36becc7e961d0a010a3e1d0e5ee3fa7897ffdbaa26d5ecf6c63dc62637",
+   "size": 330
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31d9dff6cc49d215bf939514f70ca76e8afb151d99d7b46b77d716f9174961fd",
+  "run_id": "2026-11-24_034654Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T03:50:11Z",
+  "commit": "14fc2344d6d754d2d192a07226151eb89c543478",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:41:32Z",
+  "dirty": false,
+  "duration_s": 48.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_034132Z_claude-rust_14fc234",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/rust-core-1.log": {
+    "secret": 1
+   },
+   "logs/rust-core-10.log": {
+    "secret": 1
+   },
+   "logs/rust-core-2.log": {
+    "secret": 1
+   },
+   "logs/rust-core-3.log": {
+    "secret": 1
+   },
+   "logs/rust-core-4.log": {
+    "secret": 1
+   },
+   "logs/rust-core-5.log": {
+    "secret": 1
+   },
+   "logs/rust-core-6.log": {
+    "secret": 1
+   },
+   "logs/rust-core-7.log": {
+    "secret": 1
+   },
+   "logs/rust-core-8.log": {
+    "secret": 1
+   },
+   "logs/rust-core-9.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, development runs of the review fixes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust suites with the first fix of the racing test, 10 core runs: development run, 1 failed",
+  "verdict": "fail",
+  "verdict_reason": "One of ten core runs failed (a racing test, fixed afterwards)."
+ },
+ "schema": 1
+}

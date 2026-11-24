@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61a4d189d77a82b9fc96bba997b662af8a4f58cc91ded1f3c67436ea1a271fc6",
+   "size": 2174
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "121947c3db7e29f0d9b1a4dc69a9aaf80a86561a628e3ef50264fafc0d6cbf84",
+   "size": 2288
+  },
+  "command.txt": {
+   "sha256": "9ef8f7ee673c344e59655b84c9a8e011c97cd34f587e6a56044de53a4ab96efa",
+   "size": 575
+  },
+  "environment.md": {
+   "sha256": "56406e5f07c94ccc088deff2c9ccaedf981d30e3dc5a5c6f4ab26761c462e925",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "863d356144271bfd734967b37f7b09404351690d076b515d65d8a53a4176aba4",
+   "size": 892
+  },
+  "results/osv-installers.json": {
+   "sha256": "39e8c0b8d92580a06689247aa60906397d5e723a33564f16e7504a1018c775d2",
+   "size": 28140
+  },
+  "results/summary.txt": {
+   "sha256": "81c94cb2e78f9d8d88292362f7ecfcde97e3d5cd733ee79579685ed8c55e4ff6",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3170a88137ea8fb572fbf2e0f84045e107a046b34eeeb2f3b340ce66ad469349",
+  "run_id": "2026-11-24_063647Z_security-scan_a617a69"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "a617a69fa4b0900ddbdd5db7871c81709f8cc723",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:36:48Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_063648Z_security-scan_a617a69",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 5, packaging and release",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories at the PR 5 packaging commit: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,45 @@
+N3 report from the owner's Windows PC (Remote Control session), commit fe2b6a86a7f22593ee708f9b4e02f1cc98a8d01f,
+detached worktree %TEMP%\nexus-wt-fe2b6a8 (removed afterwards). Nothing committed, pushed, installed or launched.
+Start time: 2026-11-24T07:54:27Z
+
+1. git fetch origin claude/project-thread-4nhwej: exit 0, 1.1 s; git worktree add --detach: exit 0, 2.2 s;
+   git rev-parse HEAD = fe2b6a86a7f22593ee708f9b4e02f1cc98a8d01f
+2. node v24.21.0, npm 11.19.0, rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1 (5f94df478 2026-08-27), tauri-cli 2.12.4
+3. npm ci --ignore-scripts: exit 0, 3.8 s (107 packages, 0 vulnerabilities)
+   npm --prefix claude-ui ci --ignore-scripts: exit 0, 2.2 s (29 packages, 0 vulnerabilities)
+   npm --prefix claude-rust ci --ignore-scripts: exit 0, 1.4 s (4 packages, 0 vulnerabilities)
+   npm --prefix claude-ui run build: exit 0, 1.9 s (75 modules, index 270.85 kB / gzip 86.13 kB)
+4. cargo fmt --all --check: exit 0, 0.9 s
+   cargo clippy --locked --workspace --all-targets -- -D warnings: exit 0, 62.9 s (no warnings)
+   cargo test --locked -p claude-rust-core: exit 0, 59.8 s; lib 123 passed 0 failed 0 ignored; parity 12 passed; doc-tests 0
+   cargo test --locked -p claude-rust: exit 0, 62.7 s; main 8 passed 0 failed 0 ignored
+5. cargo build --release --locked -p nexus-proxy -p nexus-runtime: exit 0, 78.2 s; git status --porcelain empty
+6. node claude-rust\scripts\package.mjs --out %TEMP%\nexus-n3-out --bundles nsis,msi --services target\release:
+   exit 0, 315.5 s, clean tree (no --allow-dirty)
+   gateway.js 1554444 bytes 9d127de1...; re2.wasm 858542 bytes 79e025a3...; 18 gateway packages bundled
+   nexus-gateway.exe c3c17a6b... (Node.js 24.21.0)
+   makensis "NEXUS Desktop_0.1.0_x64-setup.exe" (33.32 MiB); candle/light "NEXUS Desktop_0.1.0_x64_en-US.msi" (48.50 MiB)
+   Warning seen: (node) [DEP0190] DeprecationWarning: passing args to a child process with shell option true
+   (package.mjs runs npm.cmd with shell: true on Windows; fixed afterwards, see NOTES).
+7. Output: nexus-desktop_0.1.0_x64_en-US.msi 50860032 bytes; nexus-desktop_0.1.0_x64-setup.exe 34938482 bytes;
+   nexus-desktop-0.1.0.cdx.json 216771; package-manifest.json 2485; SHA256SUMS 383
+   manifest: identifier dev.nexusengine.nexus-desktop, version 0.1.0, clean true, platform win32-x64, signed false
+   a47592bc9bb29a2ddabdcbeb396c50582bae30123d5f75371b92bb8b0aa37348  nexus-desktop_0.1.0_x64-setup.exe
+   046a17a57b8485dc8159a135856e1bb20f32312b3c85b223a17574d91e3980df  nexus-desktop_0.1.0_x64_en-US.msi
+   482cd33736bcdc9198b34d81dff575d3dfd1a2d9b1b179ecc655146ec3711aaa  nexus-desktop-0.1.0.cdx.json
+   26828005ab8a15110e671f92ca8bbc2be8fd9a3f1749a39d392939a3ac02cc8b  package-manifest.json
+   resources: bin/nexus-proxy.exe d881e52b...0c88, bin/nexus-runtime.exe 740e02c9...f271,
+   gateway/gateway.js 9d127de1...730d, gateway/nexus-gateway.exe c3c17a6b...fde4, gateway/re2.wasm 79e025a3...5e72,
+   gateway/gateway-packages.json a1d3b93d...6cc1, gateway/THIRD-PARTY-NOTICES.txt 23ff0595...b3c
+   Get-FileHash over SHA256SUMS: 4 of 4 match.
+8. 7-Zip listing and extraction to a scratch folder (nothing run): the NSIS installer holds nexus-desktop.exe,
+   bin\nexus-proxy.exe, bin\nexus-runtime.exe, gateway\nexus-gateway.exe (95261184 bytes), gateway\re2.wasm (858542),
+   gateway.js, gateway-packages.json, THIRD-PARTY-NOTICES.txt; every resource hash matches the manifest. The MSI's
+   File and Directory tables hold the same files in "NEXUS Desktop", bin and gateway, with the same sizes.
+9. Staged gateway\nexus-gateway.exe with no arguments and no MCP settings, outside the worktree: exit 1 after 0.6 s,
+   stderr "NEXUS MCP Gateway startup failed; check static config and upstream availability" (fails closed as
+   expected; the program runs). A first attempt did not start because of a mistake in the test command (NUL as stdin);
+   not counted.
+10. Get-AuthenticodeSignature: setup.exe NotSigned, .msi NotSigned (expected: unsigned build).
+11. git worktree remove --force: exit 0, 7.9 s; an empty node_modules tree left behind was removed. Output folder
+    %TEMP%\nexus-n3-out kept (86018153 bytes).

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+gitleaks dir HistoryTest --no-banner --redact --report-format json --report-path /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/glh.PXfPtU/gitleaks-historytest.json

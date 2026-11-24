@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a35622adc8921b4c71b52d76414bcd51f680ef0b6f760bd6eb02d8cf358bfe8f",
+   "size": 2150
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "8f672884badb21abe66241c30e204590bb78c1a1a5149850e757f622317ac79d",
+   "size": 517
+  },
+  "environment.md": {
+   "sha256": "aac8ad27abcf8b8c34b5646600707b9c6f9d79a96a3311e041154e8a85152d6b",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "0f5a4620ae613e72b55899c05140911c76737d98c00c6817077dfc5893d692bb",
+   "size": 742
+  },
+  "results/osv-installers.json": {
+   "sha256": "d5f288699867264c2a9aa4c98315a6aff8ec885e00838389ac929fe549f8e5a0",
+   "size": 22711
+  },
+  "results/summary.txt": {
+   "sha256": "6a000625ef2eeec035e3bd9ef69e15e1770ec13539512658716dca3df757afc4",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "767c7f14a76b0a923be655704e1da51f61523ca494fc1d5768e414128ebc4cd3",
+  "run_id": "2026-11-24_090850Z_security-scan_6711dc3"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "6711dc3058c44e6b4c972a24f321cae9be880187",
+  "count_unit": "",
+  "date_utc": "2026-11-24T09:08:51Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_090851Z_security-scan_6711dc3",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 6 backend APIs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

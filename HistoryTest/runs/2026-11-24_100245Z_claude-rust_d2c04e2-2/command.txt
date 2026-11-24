@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+bash -c cargo fmt --all --check && cargo clippy --locked --workspace --all-targets -- -D warnings && cargo test --locked -p claude-rust-core && cargo test --locked -p claude-rust

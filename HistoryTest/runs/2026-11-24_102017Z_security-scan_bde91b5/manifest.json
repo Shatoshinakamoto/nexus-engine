@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "98ea0aecc86c687d06ba7dbf488304e3e0f115b873513a42941238719c041729",
+   "size": 2154
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "6c28589a99067a7bc374b2502a5051e3da8dfad2b6a712c5237b0d46dc00592d",
+   "size": 517
+  },
+  "environment.md": {
+   "sha256": "dd7ce6408627f1c43003fa8e407f28d4d21962bce274dbf4f2a829efe68cce1a",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "0f5a4620ae613e72b55899c05140911c76737d98c00c6817077dfc5893d692bb",
+   "size": 742
+  },
+  "results/osv-installers.json": {
+   "sha256": "2f5e409a3c1d7822424f4ef47424e3d8f5b9f12b2d1dcb1591c39ab7d77209c8",
+   "size": 22711
+  },
+  "results/summary.txt": {
+   "sha256": "a57cd54d34de5a993d08fe6e829e9714e218762ca041052be880c3ffa7f96e9b",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7c1677d909410a079694d2e0fa3d063961ffa3b1c2e232cac4335516e137f606",
+  "run_id": "2026-11-24_102015Z_security-scan_bde91b5"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "bde91b519cc16c526be7c89220efae4a8f3b41fc",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:20:17Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_102017Z_security-scan_bde91b5",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phases 7-10",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories desktop phases 7-10: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

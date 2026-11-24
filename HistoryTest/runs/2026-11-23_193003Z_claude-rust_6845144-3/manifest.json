@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7cdf3500948a9dbe3a564f7c847f1e80ad110bc0c6cd5a6a888f5770c8dacf2a",
+   "size": 2502
+  },
+  "artifacts/pc-report-6845144.md": {
+   "sha256": "2adf12d002c7bf8ee85a3eabea1b7a9f0c2e8a98cdc4d25da86559fc2b58f226",
+   "size": 3077
+  },
+  "command.txt": {
+   "sha256": "60520f7e0311f409361e1019eb0a1d4cdf135db60b8598cba88420807aaad575",
+   "size": 69
+  },
+  "environment.md": {
+   "sha256": "f15073597947fc91ad53d48666464e8f5260fafaa204adb45161d87a1c65214d",
+   "size": 343
+  },
+  "logs/C3-cargo-clippy.log": {
+   "sha256": "dcdf314f2022af0c4cd229bcb5f71ad7fe1a145d4e9ce63b9256f5eb1c48d614",
+   "size": 129
+  },
+  "results/summary.txt": {
+   "sha256": "e66d837e5b339f048a8e43277f0251e818509dd720523f8b5a2499d9d881adbb",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:30:03Z",
+  "dirty": false,
+  "duration_s": 65.3,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_193003Z_claude-rust_6845144-3",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs-6845144 on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "clippy with warnings as errors on the claude-rust workspace on Windows",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

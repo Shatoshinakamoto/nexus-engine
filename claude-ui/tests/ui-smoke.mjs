@@ -1,0 +1,424 @@
+#!/usr/bin/env node
+/**
+ * File: claude-ui/tests/ui-smoke.mjs
+ * Purpose: End-to-end smoke test of the built shared UI in a real Chromium, against the demo bridge: opens every
+ *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
+ *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
+ *          wizard opened again without saving), and fails on console errors, page errors,
+ *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
+ *          rule tags).
+ * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
+ *          --out <dir>  where to write report.json (and screenshots with --shots); default: a new temp folder.
+ *          --shots      also save one screenshot per view and theme.
+ * Inputs:  dist/ (served by `vite preview` on 127.0.0.1:4173, started and stopped by this script).
+ * Outputs: report.json; exit code 0 when every check passed, 1 otherwise.
+ * Security: the preview server binds to 127.0.0.1 only; the page runs with its real strict CSP (no bypass), so
+ *           a CSP regression fails this test. axe-core is evaluated through the DevTools protocol, which the page
+ *           CSP does not apply to, so no policy has to be relaxed for testing.
+ * Dependencies: playwright (pre-installed, resolved with require), axe-core 4.14.1 (devDependency).
+ */
+
+import { spawn } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "..");
+const args = process.argv.slice(2);
+const outArg = args.indexOf("--out");
+const out = outArg >= 0 ? resolve(args[outArg + 1]) : mkdtempSync(join(tmpdir(), "nexus-ui-smoke-"));
+const shots = args.includes("--shots");
+mkdirSync(out, { recursive: true });
+
+const URL_BASE = "http://127.0.0.1:4173/";
+const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
+const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings"];
+
+/** Starts `vite preview` and resolves once it answers. */
+async function startPreview() {
+  const child = spawn(process.execPath, [join(root, "node_modules/vite/bin/vite.js"), "preview", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+  let log = "";
+  child.stdout.on("data", (d) => (log += d));
+  child.stderr.on("data", (d) => (log += d));
+  for (let i = 0; i < 100; i++) {
+    try {
+      const r = await fetch(URL_BASE);
+      if (r.ok) return child;
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  child.kill();
+  throw new Error(`vite preview did not start:\n${log}`);
+}
+
+const report = { startedAt: new Date().toISOString(), checks: [], consoleErrors: [], pageErrors: [], cspViolations: [], axe: [] };
+const check = (name, ok, detail = "") => {
+  report.checks.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
+};
+
+async function axe(page, label) {
+  await page.evaluate(AXE);
+  const result = await page.evaluate(async () => {
+    // eslint-disable-next-line no-undef
+    const r = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] });
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(" ")) }));
+  });
+  for (const v of result) report.axe.push({ where: label, ...v });
+  const serious = result.filter((v) => v.impact === "serious" || v.impact === "critical");
+  check(`axe ${label}`, serious.length === 0, serious.map((v) => `${v.id}: ${v.nodes.join(", ")}`).join(" | "));
+}
+
+async function openView(page, name) {
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name, exact: false }).first().click();
+  // The top bar's h1 always names the current view.
+  await page.getByRole("heading", { level: 1, name, exact: true }).waitFor({ timeout: 5000 });
+}
+
+/** Resolves true once the locator is visible, false after `timeout` ms. */
+const shows = (locator, timeout = 4000) => locator.waitFor({ timeout }).then(() => true, () => false);
+/** Resolves true once the locator is gone, false after `timeout` ms. */
+const hides = (locator, timeout = 4000) => locator.first().waitFor({ state: "hidden", timeout }).then(() => true, () => false);
+
+/**
+ * Opens a page in its own browser context that records console errors, page errors and CSP violations.
+ * Each context starts with fresh demo data, so flows do not depend on each other.
+ */
+async function newPage(browser, theme, viewport = { width: 1280, height: 860 }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: theme });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.__csp = [];
+    document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  page.on("console", (m) => m.type() === "error" && report.consoleErrors.push(`[${theme}] ${m.text()}`));
+  page.on("pageerror", (e) => report.pageErrors.push(`[${theme}] ${e.message}`));
+  return page;
+}
+
+/** Adds the page's recorded CSP violations to the report. */
+async function collectCsp(page, theme) {
+  const csp = await page.evaluate(() => window.__csp);
+  report.cspViolations.push(...csp.map((c) => `[${theme}] ${c}`));
+}
+
+async function run(theme) {
+  const browser = await chromium.launch();
+  const page = await newPage(browser, theme);
+
+  await page.goto(URL_BASE);
+  await page.getByText("Demo data").first().waitFor();
+  check(`[${theme}] app loads with demo banner`, true);
+
+  for (const view of VIEWS) {
+    await openView(page, view);
+    await page.waitForTimeout(350);
+    if (shots) await page.screenshot({ path: join(out, `${theme}-${view.toLowerCase()}.png`), fullPage: false });
+    await axe(page, `[${theme}] ${view}`);
+  }
+
+  // Chat: a streamed demo reply arrives.
+  await openView(page, "Chat");
+  const composer = page.getByRole("textbox").last();
+  await composer.fill("hello from the smoke test");
+  await composer.press("Enter");
+  const reply = await page.getByText("Here is what NEXUS did").first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+  check(`[${theme}] chat streams a reply`, reply);
+
+  // Chat Workspace: attach the demo folder, add a file to the message, review and save an edit.
+  await page.getByRole("button", { name: "Workspace: files from a folder" }).click();
+  await page.getByLabel("Attach a folder").fill("/home/you/projects/demo-project");
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
+  await page.getByRole("button", { name: "src/main.py" }).click();
+  check(`[${theme}] workspace reads a file`, await page.getByText("def greet(name):").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await axe(page, `[${theme}] Chat › Workspace`);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("New text").fill("def greet(name):\n    return f\"Hi, {name}\"\n");
+  await page.getByRole("button", { name: "Show change" }).click();
+  check(`[${theme}] workspace shows the change before saving`, await page.getByText("-    # TODO: say more").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.getByRole("button", { name: "Save…" }).click();
+  check(`[${theme}] workspace saves after review`, await page.getByText("Saved src/main.py").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.keyboard.press("Escape");
+
+  // API playground: run a read-only request and see the curl command.
+  await openView(page, "API");
+  await page.getByRole("button", { name: "metricsTokens" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  check(`[${theme}] API playground runs a request`, await page.getByText(/"saved_tokens": 78100/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  check(`[${theme}] API playground shows a loopback curl command`, await page.getByText(/curl -s 'http:\/\/127\.0\.0\.1:11435\/nexus\/metrics\/tokens/).first().waitFor({ timeout: 2000 }).then(() => true, () => false));
+  await axe(page, `[${theme}] API`);
+
+  // Tools › Share: the tool-share connector is shown as planned and cannot be switched on.
+  await openView(page, "Tools");
+  await page.getByRole("tab", { name: "Share (planned)" }).click();
+  check(`[${theme}] tool sharing is planned and off`, (await page.getByText("Planned", { exact: true }).first().isVisible()) && (await page.getByRole("switch", { name: "Share tools with P2P-AI peers" }).isDisabled()));
+  await axe(page, `[${theme}] Tools › Share`);
+
+  // Workflows › Missions: save a template workflow, make a mission with a check, run it and see the verdict.
+  await openView(page, "Workflows");
+  await page.getByRole("tab", { name: /Templates/ }).click();
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("tab", { name: /Missions/ }).click();
+  await page.getByLabel("Goal").fill("The router finds a tool");
+  await page.getByRole("button", { name: "Save mission" }).click();
+  await page.getByRole("button", { name: "Run and check" }).first().click();
+  check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
+  check(`[${theme}] sandboxed runs are shown off`, await page.getByRole("switch", { name: "Run missions in a sandbox" }).isDisabled());
+  await axe(page, `[${theme}] Workflows › Missions`);
+
+  // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
+  await openView(page, "Connections");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Name").fill("Lab gateway");
+  await page.getByLabel("Address").fill("https://gateway.example.net");
+  await page.getByRole("button", { name: "Save…" }).click();
+  check(`[${theme}] connection is saved`, await page.getByText("https://gateway.example.net").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.getByRole("switch", { name: "Let the app contact the services in Connections" }).click();
+  await page.getByRole("button", { name: "Test", exact: true }).click();
+  check(`[${theme}] connection test lists models`, await page.getByText(/2 models: llama3\.2:3b/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.getByRole("button", { name: "Check this app's proxy" }).click();
+  check(`[${theme}] node helper reports the proxy's profile state`, await page.getByText(/does not run the P2P-AI profile/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await axe(page, `[${theme}] Connections`);
+
+  // Runtime: start it and visit every tab.
+  await openView(page, "Runtime");
+  await page.getByRole("button", { name: "Start runtime" }).click();
+  await page.getByRole("tab", { name: "Overview" }).waitFor({ timeout: 5000 });
+  for (const tab of ["Overview", "Device tuner", "Governor", "Safeguards", "Quorums", "P2P peers", "State commits"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await page.waitForTimeout(200);
+    if (tab === "Device tuner") {
+      await page.getByRole("button", { name: "Estimate" }).click();
+      const disclaimer = await page.getByText("Analytic hardware memory/storage roofline upper bound only").waitFor({ timeout: 4000 }).then(() => true, () => false);
+      check(`[${theme}] tuner shows the runtime's disclaimer verbatim`, disclaimer);
+    }
+    if (tab === "Quorums") {
+      await page.getByRole("button", { name: "Simulate a vote" }).click();
+      const approved = await page.getByText(/Approved at|Rejected at/).first().waitFor({ timeout: 4000 }).then(() => true, () => false);
+      check(`[${theme}] quorum simulation returns a result`, approved);
+    }
+    if (shots && theme === "light") await page.screenshot({ path: join(out, `${theme}-runtime-${tab.toLowerCase().replace(/\s+/g, "-")}.png`) });
+    await axe(page, `[${theme}] Runtime › ${tab}`);
+  }
+
+  // Activity: the demo log is a real hash chain.
+  await openView(page, "Activity");
+  await page.getByRole("button", { name: "Check the log" }).click();
+  check(`[${theme}] audit chain verifies`, await page.getByText("The log is intact.").waitFor({ timeout: 4000 }).then(() => true, () => false));
+
+  // Help: open a topic, then test the client connection.
+  await openView(page, "Help");
+  await page.getByRole("navigation", { name: "Help topics" }).getByRole("button", { name: "Using NEXUS with other apps" }).click();
+  check(`[${theme}] help topic renders`, await page.getByRole("heading", { name: "Using NEXUS Engine with Popular Clients" }).waitFor({ timeout: 3000 }).then(() => true, () => false));
+  await page.getByRole("tab", { name: "Connect a client" }).click();
+  await page.getByRole("button", { name: "Test connection" }).click();
+  check(`[${theme}] connection test reaches the proxy`, await page.getByText(/Proxy answers/).waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await axe(page, `[${theme}] Help › Connect a client`);
+
+  // Settings: an argument change becomes a draft that "asks you" before saving.
+  await openView(page, "Settings");
+  await page.getByLabel("Extra arguments").first().fill("--log-json");
+  await page.getByRole("button", { name: "Check changes" }).click();
+  check(`[${theme}] settings flags argument changes as needing confirmation`, await page.getByText("Asks you").first().waitFor({ timeout: 3000 }).then(() => true, () => false));
+  if (shots && theme === "light") await page.screenshot({ path: join(out, `${theme}-settings-draft.png`) });
+  await axe(page, `[${theme}] Settings with draft`);
+  await page.getByRole("button", { name: "Discard" }).click();
+
+  await collectCsp(page, theme);
+  await browser.close();
+}
+
+/**
+ * The first-run setup wizard (plan section 5.5), as a fresh install shows it (`?first-run` in the demo):
+ * every step with axe, the NEXUS Studio import with the engine-state opt-in, choosing a program, the model
+ * download, the private defaults, and Finish landing in a new chat with the proxy started.
+ */
+async function setupFinish(browser, theme) {
+  const page = await newPage(browser, theme);
+  const name = (s) => `[${theme}] Setup › ${s}`;
+  /** Waits for a step's heading, checks it holds the focus (WCAG 2.4.3), then waits for `ready` and runs axe. */
+  const step = async (heading, label, ready) => {
+    const shown = await shows(page.getByRole("heading", { level: 2, name: heading, exact: true }), 5000);
+    const focused = shown && (await page.evaluate((h) => document.activeElement?.tagName === "H2" && document.activeElement.textContent === h, heading));
+    check(`${name(label)} shows, with focus on its heading`, focused);
+    if (ready) check(`${name(label)} is ready`, await shows(ready, 5000));
+    await page.waitForTimeout(250);
+    if (shots) await page.screenshot({ path: join(out, `${theme}-setup-${label.toLowerCase().replace(/\s+/g, "-")}.png`), fullPage: true });
+    await axe(page, name(label));
+  };
+  const next = () => page.getByRole("button", { name: "Next", exact: true }).click();
+
+  await page.goto(`${URL_BASE}?first-run`);
+  await step("Welcome to NEXUS Desktop", "Welcome");
+  await page.getByRole("button", { name: "Get started" }).click();
+
+  await step("Bring your settings over", "Import");
+  await page.getByRole("button", { name: /NEXUS Studio/ }).click();
+  check(`${name("Import")} previews the Studio settings`, await shows(page.getByText("What would come over")));
+  const engine = page.getByRole("switch", { name: "Keep using your existing engine state" });
+  check(`${name("Import")}: the engine state is not kept unless asked`, (await engine.getAttribute("aria-checked")) === "false");
+  await engine.click();
+  check(`${name("Import")}: the engine-state switch turns on`, (await engine.getAttribute("aria-checked")) === "true");
+  await axe(page, name("Import preview"));
+  await page.getByRole("button", { name: "Use these settings" }).click();
+
+  await step("Find the NEXUS programs", "Find NEXUS");
+  await page.getByRole("button", { name: "Check and use" }).first().click();
+  check(`${name("Find NEXUS")}: a checked program is chosen`, await shows(page.getByText("Chosen").first()));
+  await next();
+
+  await step("Connect Ollama", "Ollama", page.getByText(/is running on port/));
+  await next();
+
+  await step("Choose a model", "Models", page.getByRole("button", { name: /Download llama3\.2:1b/ }));
+  await page.getByRole("button", { name: /Download llama3\.2:1b/ }).click();
+  check(`${name("Models")}: the download finishes`, await shows(page.getByText("Downloaded."), 10000));
+  const pulled = page.getByRole("radio", { name: /^llama3\.2:1b/ });
+  check(`${name("Models")}: the downloaded model becomes the default`, await pulled.isChecked().catch(() => false));
+  await axe(page, name("Models after the download"));
+  await next();
+
+  await step("Decide what may leave this computer", "Privacy");
+  for (const sw of ["Search model catalogs", "Check for updates"]) {
+    check(`${name("Privacy")}: "${sw}" starts off`, (await page.getByRole("switch", { name: sw }).getAttribute("aria-checked")) === "false");
+  }
+  await next();
+
+  await step("Check and finish", "Done");
+  check(`${name("Done")} marks the program and the engine state as asking first`, (await page.getByText("Asks you").count()) >= 2 && (await shows(page.getByText(/^Engine state file:/))));
+  // Nothing started by itself before setup (plan section 5.5), so finishing is what starts the proxy.
+  check(`${name("Done")} says the proxy starts when setup finishes`, await shows(page.getByText("NEXUS Proxy starts.")));
+  await page.getByRole("button", { name: "Finish setup" }).click();
+  check(`[${theme}] Setup › Finish opens a chat`, await shows(page.getByRole("heading", { level: 1, name: "Chat", exact: true }), 6000));
+  check(`[${theme}] Setup › Finish confirms`, await shows(page.getByText("Setup finished")));
+  check(`[${theme}] Setup › Finish uses the downloaded model`, (await page.getByLabel("Model", { exact: true }).inputValue().catch(() => "")) === "llama3.2:1b");
+  check(`[${theme}] Setup › Finish starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  await axe(page, `[${theme}] Chat after setup`);
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+/**
+ * Skipping the first-run setup, at a narrow window: the wizard must fit without sideways scrolling, the
+ * Skip dialog passes axe, and skipping saves only "setup done" and then starts what starts with the app.
+ */
+async function setupSkip(browser, theme) {
+  const page = await newPage(browser, theme, { width: 560, height: 860 });
+  await page.goto(`${URL_BASE}?first-run`);
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: /NEXUS Studio/ }).click();
+  // The preview's rows (long setting names and paths) are the widest content, so wait until they are in.
+  check(`[${theme}] Setup at 560px shows the Studio preview`, await shows(page.getByText(/^Comes over/)));
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(`[${theme}] Setup fits a 560px window without sideways scrolling`, overflow <= 0, `${overflow}px wider`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-setup-narrow.png`), fullPage: true });
+  await axe(page, `[${theme}] Setup at 560px`);
+  await page.getByRole("button", { name: "Skip setup" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Skip setup?" });
+  check(`[${theme}] Setup › Skip asks first`, await shows(dialog));
+  await page.waitForTimeout(300); // the dialog fades in; axe would measure contrast mid-fade
+  await axe(page, `[${theme}] Setup › Skip dialog`);
+  await dialog.getByRole("button", { name: "Skip setup" }).click();
+  await page.setViewportSize({ width: 1280, height: 860 });
+  check(`[${theme}] Setup › Skip lands on Home`, await shows(page.getByRole("heading", { level: 1, name: "Home", exact: true }), 6000));
+  check(`[${theme}] Setup › Skip keeps the default density (nothing imported)`, (await page.evaluate(() => document.documentElement.dataset.density)) === "comfortable");
+  check(`[${theme}] Setup › Skip then starts the proxy`, await shows(page.getByRole("button", { name: /^Proxy\s*Running$/ }), 6000));
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+/** Setup opened again from Home: changes made there are dropped when it is closed without saving. */
+async function setupAgain(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(URL_BASE);
+  await page.getByRole("heading", { level: 1, name: "Home", exact: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Run setup again" }).click();
+  check(`[${theme}] Setup again opens from Home`, await shows(page.getByText("You are running setup again.")));
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: /NEXUS Studio/ }).click();
+  await shows(page.getByText("What would come over"));
+  await page.getByRole("button", { name: "Use these settings" }).click();
+  await shows(page.getByRole("heading", { level: 2, name: "Find the NEXUS programs" }));
+  await page.getByRole("button", { name: "Close setup" }).click();
+  const dialog = page.getByRole("dialog", { name: "Close setup without saving?" });
+  check(`[${theme}] Setup again › Close asks first when something changed`, await shows(dialog));
+  await page.waitForTimeout(300); // the dialog fades in; axe would measure contrast mid-fade
+  await axe(page, `[${theme}] Setup again › Close dialog`);
+  await dialog.getByRole("button", { name: "Close without saving" }).click();
+  check(`[${theme}] Setup again › Close returns to Home`, await shows(page.getByRole("heading", { level: 1, name: "Home", exact: true }), 5000));
+  check(`[${theme}] Setup again › Close saves nothing`, (await page.evaluate(() => document.documentElement.dataset.density)) === "comfortable");
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+/**
+ * The approvals inbox in Activity and the "Left running from last session" offer on Home (PR 4c), with the demo's
+ * `?pending-approval` and `?left-running` switches: what waits is listed and can be declined; a service taken over
+ * from the last session is offered Stop / Keep, and Keep ends the offer.
+ */
+async function inboxAndLeftRunning(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(`${URL_BASE}?pending-approval&left-running`);
+  await page.getByRole("heading", { level: 1, name: "Home", exact: true }).waitFor({ timeout: 5000 });
+  const offer = page.getByText("Left running from last session");
+  check(`[${theme}] Home offers Stop / Keep for a service left running`, await shows(offer));
+  check(`[${theme}] the offer names the service`, await shows(page.getByRole("button", { name: "Keep NEXUS Runtime running" })));
+  if (shots) await page.screenshot({ path: join(out, `${theme}-home-left-running.png`), fullPage: false });
+  await axe(page, `[${theme}] Home › Left running`);
+  await page.getByRole("button", { name: "Keep NEXUS Runtime running" }).click();
+  check(`[${theme}] Keep ends the offer`, await hides(offer));
+  await openView(page, "Activity");
+  const question = page.getByText("Run the tool filesystem:write_file?");
+  check(`[${theme}] Activity lists the waiting confirmation`, await shows(question));
+  check(`[${theme}] the inbox has no allow button`, (await page.getByRole("button", { name: /^(Allow( once)?|Run once|Approve)$/ }).count()) === 0);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-activity-inbox.png`), fullPage: false });
+  await axe(page, `[${theme}] Activity › Inbox`);
+  await page.getByRole("button", { name: "Decline: Run the tool filesystem:write_file?" }).click();
+  check(`[${theme}] Decline removes it from the inbox`, await shows(page.getByText("Nothing is waiting")));
+  check(`[${theme}] the decline is recorded`, await shows(page.getByText("Declined in Activity").first()));
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+async function setupFlows(theme) {
+  const browser = await chromium.launch();
+  try {
+    await setupFinish(browser, theme);
+    await setupSkip(browser, theme);
+    await setupAgain(browser, theme);
+    await inboxAndLeftRunning(browser, theme);
+  } finally {
+    await browser.close();
+  }
+}
+
+const preview = await startPreview();
+try {
+  await run("light");
+  await run("dark");
+  await setupFlows("light");
+  await setupFlows("dark");
+} catch (e) {
+  check("smoke run completed", false, e instanceof Error ? e.message.split("\n")[0] : String(e));
+} finally {
+  preview.kill();
+}
+
+check("no console errors", report.consoleErrors.length === 0, report.consoleErrors.slice(0, 3).join(" | "));
+check("no page errors", report.pageErrors.length === 0, report.pageErrors.slice(0, 3).join(" | "));
+check("no CSP violations", report.cspViolations.length === 0, report.cspViolations.slice(0, 3).join(" | "));
+report.finishedAt = new Date().toISOString();
+report.passed = report.checks.filter((c) => c.ok).length;
+report.failed = report.checks.filter((c) => !c.ok).length;
+writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
+console.log(`\n${report.passed} passed, ${report.failed} failed · report: ${join(out, "report.json")}`);
+process.exit(report.failed === 0 ? 0 : 1);

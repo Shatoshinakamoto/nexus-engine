@@ -1,0 +1,85 @@
+
+> @nexus-engine/claude-electron@0.1.0 build:ui
+> npm --prefix ../claude-ui run build
+
+
+> @nexus-engine/claude-ui@1.0.0 build
+> npm run typecheck && vite build
+
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 75 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        1.43 kB │ gzip:  0.77 kB
+dist/assets/index-CnPGwB1T.css        31.68 kB │ gzip:  6.81 kB
+dist/assets/core-0_kFspMt.js           0.19 kB │ gzip:  0.14 kB
+dist/assets/links-BngnG14y.js          0.34 kB │ gzip:  0.22 kB
+dist/assets/redact-CF4bTjjV.js         0.68 kB │ gzip:  0.45 kB
+dist/assets/event-CfcUJN_e.js          1.06 kB │ gzip:  0.55 kB
+dist/assets/config-diff-Dpwv93T1.js    4.51 kB │ gzip:  1.89 kB
+dist/assets/markdown-CIK8F8oV.js       4.59 kB │ gzip:  1.91 kB
+dist/assets/Chat-BpuVbqSd.js           9.38 kB │ gzip:  3.51 kB
+dist/assets/Activity-BDFDJrNo.js       9.81 kB │ gzip:  3.58 kB
+dist/assets/Models-BZqZzsBT.js        10.05 kB │ gzip:  3.32 kB
+dist/assets/Memory-DBndw0cr.js        14.77 kB │ gzip:  4.88 kB
+dist/assets/Workflows-Bvn9M7Nk.js     15.13 kB │ gzip:  5.45 kB
+dist/assets/config-BSgHsdmG.js        15.77 kB │ gzip:  5.96 kB
+dist/assets/Setup-DqtKSu8p.js         26.03 kB │ gzip:  8.42 kB
+dist/assets/Tools-CJqFsaZw.js         31.21 kB │ gzip:  9.16 kB
+dist/assets/Settings-COQuJdTR.js      31.28 kB │ gzip:  9.95 kB
+dist/assets/Runtime-WL9YQRMi.js       38.84 kB │ gzip: 11.47 kB
+dist/assets/mock-CArp0O1U.js          66.42 kB │ gzip: 21.73 kB
+dist/assets/Help-BLJmppwy.js         103.33 kB │ gzip: 38.06 kB
+dist/assets/index-B4jNdK1_.js        270.85 kB │ gzip: 86.13 kB
+
+✓ built in 270ms
+
+> @nexus-engine/claude-electron@0.1.0 build
+> npm run typecheck && node scripts/build.mjs
+
+
+> @nexus-engine/claude-electron@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+9d127de12fa2d0d354e99de6b48fa338bcded623bef523ee2e99e879c474730d  gateway.js (1554444 bytes)
+79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72  re2.wasm (858542 bytes)
+a1d3b93d764c46a4f53fa17442d4626196949237a44e116e63c13f74e2676cc1  gateway-packages.json (5432 bytes)
+23ff05950a4b430ceb525a9001cea1c79f6d0fa7640bba99afe45c6f72d3fb3c  THIRD-PARTY-NOTICES.txt (33024 bytes)
+build-gateway-bundle: 18 packages bundled: @modelcontextprotocol/sdk@1.32.2, ajv@8.20.0, ajv-formats@3.0.1, cross-spawn@7.0.6, eventsource@3.0.7, eventsource-parser@3.1.1, fast-deep-equal@3.1.3, fast-uri@3.1.9, isexe@2.0.0, json-schema-traverse@1.0.0, path-key@3.1.1, pkce-challenge@5.0.1, re2-wasm@1.0.2, shebang-command@2.0.0, shebang-regex@3.0.0, which@2.0.2, zod@4.6.7, zod-to-json-schema@3.25.2
+build: 27 files in build/ (main.cjs, preload.cjs, ui/, gateway/)
+package: adding the service programs from /home/user/nexus-engine/target/release
+package: running electron-builder (deb, rpm)
+  • electron-builder  version=26.18.0 os=6.18.44-fc-v819
+  • detected workspace root for project using lock file  pm=npm config=undefined resolved=/home/user/nexus-engine projectDir=/home/user/nexus-engine/claude-electron
+  • skipped dependencies rebuild  reason=npmRebuild is set to false
+  • packaging       platform=linux arch=x64 electron=45.4.1 appOutDir=pkg-work/out/linux-unpacked
+  • using custom unpacked Electron distribution  electronDist=node_modules/electron/dist
+  • copying unpacked Electron  source=/home/user/nexus-engine/claude-electron/node_modules/electron/dist destination=/home/user/nexus-engine/claude-electron/pkg-work/out/linux-unpacked
+  • searching for node modules  pm=npm searchDir=/home/user/nexus-engine/claude-electron
+  • no node modules found in collection, trying next search directory  pm=npm searchDir=/home/user/nexus-engine/claude-electron
+  • searching for node modules  pm=npm searchDir=/home/user/nexus-engine
+  • no node modules found in collection, trying next search directory  pm=npm searchDir=/home/user/nexus-engine
+  • searching for node modules  pm=traversal searchDir=/home/user/nexus-engine/claude-electron
+  • using manual traversal of node_modules to build dependency tree
+  • no node modules found in collection, trying next search directory  pm=traversal searchDir=/home/user/nexus-engine/claude-electron
+  • searching for node modules  pm=traversal searchDir=/home/user/nexus-engine
+  • using manual traversal of node_modules to build dependency tree
+  • no node modules found in collection, trying next search directory  pm=traversal searchDir=/home/user/nexus-engine
+  • no node modules returned while searching directories  searchDirectories=["","/home/user/nexus-engine"]
+  • executing @electron/fuses  electronPath=pkg-work/out/linux-unpacked/nexus-desktop-electron
+  • building        target=deb arch=x64 file=pkg-work/out/nexus-desktop-electron-0.1.0-amd64.deb
+  • building        target=rpm arch=x64 file=pkg-work/out/nexus-desktop-electron-0.1.0-x86_64.rpm
+  ⨯ to build rpm, executable rpmbuild is required, please install rpm package on your system. (sudo apt-get install rpm)
+package: /root/.cache/electron-builder/fpm@2.1.4/fpm-1.17.0-ruby-3.4.3-linux-amd64-1nk0v/fpm process failed 1
+Exit code:
+1
+Output:
+Exit code: 1. Command failed: /root/.cache/electron-builder/fpm@2.1.4/fpm-1.17.0-ruby-3.4.3-linux-amd64-1nk0v/fpm -s dir --force -t rpm -d gtk3 -d libnotify -d nss -d libXScrnSaver -d (libXtst or libXtst6) -d xdg-utils -d at-spi2-core -d (libuuid or libuuid1) --rpm-os linux --rpm-compression xzmt --architecture amd64 --after-install /tmp/t-O24FgZ/0-after-install --after-remove /tmp/t-O24FgZ/2-after-remove --description NEXUS Desktop, Electron variant: the redesigned desktop app for nexus-engine, built on the shared claude-ui interface --version 0.1.0 --package /home/user/nexus-engine/claude-electron/pkg-work/out/nexus-desktop-electron-0.1.0-x86_64.rpm --name NEXUS Desktop --maintainer NEXUS Engine contributors --vendor NEXUS Engine contributors --url https://github.com/Shatoshinakamoto/nexus-engine --rpm-summary Run and manage the NEXUS Engine on this computer --license MIT OR Apache-2.0 /home/user/nexus-engine/claude-electron/pkg-work/out/linux-unpacked/=/opt/NEXUS Desktop /home/user/nexus-engine/claude-rust/src-tauri/icons/icon.png=/usr/share/icons/hicolor/512x512/apps/nexus-desktop-electron.png /tmp/t-O24FgZ/9-nexus-desktop-electron.desktop=/usr/share/applications/nexus-desktop-electron.desktop
+
+{timestamp: "2026-11-24T06:34:00.290582+0000", message: "Need executable 'rpmbuild' to convert dir to rpm", level: :error}
+

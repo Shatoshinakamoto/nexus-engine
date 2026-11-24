@@ -1,0 +1,1 @@
+xvfb-run -a ./node_modules/electron/dist/electron . --nexus-data-dir=<temp> --log-net-log=<temp>/netlog.json

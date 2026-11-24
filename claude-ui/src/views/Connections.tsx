@@ -1,0 +1,245 @@
+/**
+ * File: claude-ui/src/views/Connections.tsx
+ * Purpose: Connections (desktop plan P26 and P27, phase 8): add P2P-AI gateways and OpenAI-compatible providers,
+ *          each with an https address and a key from Settings › Keys, switch Connections on, and test one with its
+ *          `/v1/models`; and the P2P-AI node helper, which shows the commands that let a P2P-AI node use this
+ *          computer's NEXUS proxy as its model backend.
+ * Inputs: bridge.connections.* answers, the key names from bridge.secrets.list (never values), the proxy's
+ *         `/nexus/p2p/profile` handshake, and what the person types (untrusted).
+ * Outputs: requests to the shell; copy-only command text.
+ * Security:
+ *  - The shell owns the list (a vault slot this page cannot write), checks every address (https, no credentials,
+ *    not this computer) and asks in a native dialog before a key may go to a new address (CWE-522, CWE-862).
+ *  - Testing is refused until the person switches Connections on in a native dialog (privacy switch, NIST AC-3).
+ *  - The node helper never changes how the proxy listens: it only shows commands to copy, the proxy keeps its
+ *    loopback-only default, and the profile it describes needs a token file (crates/nexus-p2p-profile; NIST SC-7).
+ *    Paths typed into it are shell-quoted (CWE-78). No token is generated or shown here.
+ * Dependencies: React; components/ui; shared/playground (shellQuote).
+ */
+
+import { useEffect, useState } from "react";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Switch, TableWrap } from "../components/ui";
+import { useBridge } from "../lib/bridge-context";
+import { toast, useApp } from "../lib/store";
+import { shellQuote } from "../shared/playground";
+import type { ConnectionInfo, SecretMeta } from "../bridge/types";
+
+/** A connection id from a display name: lowercase letters, digits and dashes, 1 to 32 characters. */
+export function connectionId(name: string, taken: readonly string[]): string {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28) || "connection";
+  let id = base;
+  for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`.slice(0, 32);
+  return id;
+}
+
+/**
+ * The node helper's commands (P27).
+ * @param port the proxy port from Settings. @param tokenFile where the person keeps the token file.
+ * Security: the token is made on the person's own machine by the command (never by this page) into a file
+ * readable only by its owner (umask 077, CWE-276); the path is shell-quoted (CWE-78).
+ */
+export function nodeHelperCommands(port: number, tokenFile: string): { token: string; serve: string; check: string } {
+  const f = shellQuote(tokenFile.trim() || "~/.config/nexus/p2p-token");
+  // `~` does not expand inside quotes, so a leading ~/ is written as "$HOME"/ outside them.
+  const path = f.startsWith("'~/") ? `"$HOME"/'${f.slice(3)}` : f;
+  return {
+    token: `umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > ${path}`,
+    serve: `nexus-proxy --profile p2p-ai --p2p-token-file ${path} --port ${port}`,
+    check: `curl -s -H "Authorization: Bearer $(cat ${path})" http://127.0.0.1:${port}/nexus/p2p/profile`,
+  };
+}
+
+const EMPTY: ConnectionInfo = { id: "", name: "", kind: "p2p-ai", baseUrl: "https://", secret: null };
+
+export function ConnectionsView() {
+  const bridge = useBridge();
+  const proxyPort = useApp((s) => s.config?.services.proxy.port ?? 11435);
+  const [enabled, setEnabled] = useState(false);
+  const [items, setItems] = useState<ConnectionInfo[]>([]);
+  const [keys, setKeys] = useState<SecretMeta[]>([]);
+  const [draft, setDraft] = useState<ConnectionInfo | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [tokenFile, setTokenFile] = useState("~/.config/nexus/p2p-token");
+  const [profile, setProfile] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = async () => {
+    const r = await bridge.connections.list();
+    if (r.ok) {
+      setEnabled(r.enabled);
+      setItems(r.items);
+    } else toast("danger", r.error);
+    setKeys(await bridge.secrets.list());
+  };
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggle = async (on: boolean) => {
+    // SECURITY: switching on is confirmed by the shell in a native dialog; the page only asks.
+    const r = await bridge.connections.setEnabled(on);
+    if (r.ok) setEnabled(r.enabled);
+    else if (!r.declined) toast("danger", r.error);
+  };
+
+  const save = async () => {
+    if (!draft) return;
+    setBusy("save");
+    const id = draft.id || connectionId(draft.name, items.map((c) => c.id));
+    const r = await bridge.connections.save({ ...draft, id });
+    setBusy(null);
+    if (r.ok) {
+      setDraft(null);
+      toast("ok", `Saved ${r.connection.name}`);
+      void load();
+    } else if (!r.declined) toast("danger", r.error);
+  };
+
+  const test = async (c: ConnectionInfo) => {
+    setBusy(c.id);
+    const r = await bridge.connections.test(c.id);
+    setBusy(null);
+    setResults((m) => ({
+      ...m,
+      [c.id]: r.ok ? { ok: true, text: r.models.length ? `${r.models.length} models: ${r.models.slice(0, 8).join(", ")}${r.models.length > 8 ? ", …" : ""}` : "Answered, with no models." } : { ok: false, text: r.error },
+    }));
+  };
+
+  const remove = async (c: ConnectionInfo) => {
+    const r = await bridge.connections.remove(c.id);
+    if (r.ok) {
+      toast("ok", `Removed ${c.name}`);
+      void load();
+    } else toast("danger", r.error);
+  };
+
+  const checkProfile = async () => {
+    const r = await bridge.proxy.call<{ profile?: string; profile_version?: number; features?: string[] }>("p2pProfile");
+    setProfile(
+      r.ok
+        ? { ok: true, text: `The proxy runs the ${r.data.profile ?? "p2p-ai"} profile (version ${r.data.profile_version ?? "?"}): ${(r.data.features ?? []).join(", ")}.` }
+        : { ok: false, text: r.status === 401 ? "The proxy runs the profile and wants its token; the app does not hold it, which is expected." : "The proxy does not run the P2P-AI profile (its default). Start it with the commands below on the computer that serves the node." },
+    );
+  };
+
+  const cmds = nodeHelperCommands(proxyPort, tokenFile);
+
+  return (
+    <Page title="Connections" description="Other services the app may use: P2P-AI gateways and OpenAI-compatible providers.">
+      <Card title="Connections switch" subtitle="Off by default. While it is off the app contacts none of the services below.">
+        <Switch label="Let the app contact the services in Connections" checked={enabled} onChange={(v) => void toggle(v)} />
+      </Card>
+
+      <Card
+        title="Services"
+        actions={
+          <Button icon="plus" disabled={items.length >= 16} onClick={() => setDraft({ ...EMPTY })}>
+            Add
+          </Button>
+        }
+      >
+        {items.length === 0 ? (
+          <EmptyState icon="link" title="No connections yet">
+            Add a P2P-AI gateway or an OpenAI-compatible provider. Its key goes under Settings › Keys; here you only pick the key by name.
+          </EmptyState>
+        ) : (
+          <TableWrap label="Connections">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Address</th>
+                  <th>Key</th>
+                  <th>Last test</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      {c.name} <Badge tone={c.kind === "p2p-ai" ? "accent" : "neutral"}>{c.kind === "p2p-ai" ? "P2P-AI" : "OpenAI-compatible"}</Badge>
+                    </td>
+                    <td>
+                      <code>{c.baseUrl}</code>
+                    </td>
+                    <td>{c.secret ? <code>{c.secret}</code> : <span className="muted">none</span>}</td>
+                    <td>{results[c.id] ? <Badge tone={results[c.id].ok ? "ok" : "warn"}>{results[c.id].text}</Badge> : <span className="muted">not tested</span>}</td>
+                    <td>
+                      <div className="row">
+                        <Button size="sm" icon="zap" busy={busy === c.id} disabled={!enabled} onClick={() => void test(c)}>
+                          Test
+                        </Button>
+                        <Button size="sm" variant="ghost" icon="edit" label={`Edit ${c.name}`} onClick={() => setDraft({ ...c })} />
+                        <Button size="sm" variant="ghost" icon="trash" label={`Remove ${c.name}`} onClick={() => void remove(c)} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        )}
+        {!enabled && items.length > 0 ? <Callout tone="info">Switch Connections on to test them.</Callout> : null}
+      </Card>
+
+      {draft ? (
+        <Card title={draft.id ? `Edit ${draft.name}` : "Add a connection"} subtitle="Saving a new address or key asks you first and names the host the key goes to.">
+          <div className="grid cols-2">
+            <Field label="Name" htmlFor="conn-name">
+              <Input id="conn-name" value={draft.name} maxLength={64} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            </Field>
+            <Field label="Kind" htmlFor="conn-kind">
+              <Select
+                id="conn-kind"
+                value={draft.kind}
+                onChange={(e) => setDraft({ ...draft, kind: e.target.value as ConnectionInfo["kind"] })}
+                options={[
+                  { value: "p2p-ai", label: "P2P-AI gateway" },
+                  { value: "openai", label: "OpenAI-compatible provider" },
+                ]}
+              />
+            </Field>
+            <Field label="Address" htmlFor="conn-url" hint="https only, for example https://gateway.example.net or https://api.example.com/v1.">
+              <Input id="conn-url" value={draft.baseUrl} spellCheck={false} maxLength={512} onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })} />
+            </Field>
+            <Field label="Key" htmlFor="conn-key" hint="Keys are added under Settings › Keys.">
+              <Select
+                id="conn-key"
+                value={draft.secret ?? ""}
+                onChange={(e) => setDraft({ ...draft, secret: e.target.value || null })}
+                options={[{ value: "", label: "No key" }, ...keys.map((k) => ({ value: k.name, label: k.name }))]}
+              />
+            </Field>
+          </div>
+          <div className="row">
+            <Button variant="primary" icon="check" busy={busy === "save"} disabled={!draft.name.trim() || !draft.baseUrl.startsWith("https://")} onClick={() => void save()}>
+              Save…
+            </Button>
+            <Button variant="ghost" onClick={() => setDraft(null)}>
+              Cancel
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      <Card title="P2P-AI node helper" subtitle="Let a P2P-AI node on your network use this computer's NEXUS proxy as its model backend.">
+        <Callout tone="info">
+          The app keeps the proxy on this computer only (127.0.0.1). The P2P-AI profile is a separate way of running it, with a token on every request, limits, and none of your memories or tools reachable. Run these yourself where the node can reach the proxy, and put TLS in front of it on any network you do not control.
+        </Callout>
+        <Field label="Token file" htmlFor="node-token" hint="Kept on the computer that runs the proxy, readable only by you.">
+          <Input id="node-token" value={tokenFile} spellCheck={false} maxLength={512} onChange={(e) => setTokenFile(e.target.value)} />
+        </Field>
+        <CodeBlock code={`# 1. Make a token (once)\n${cmds.token}\n\n# 2. Run the proxy in the P2P-AI profile (add --host <address> only behind TLS)\n${cmds.serve}\n\n# 3. Check the handshake the node uses\n${cmds.check}`} label="Node helper commands" />
+        <div className="muted small">In the node's settings, use this proxy's address as its backend and the token file's contents as its bearer token. Every flag is described in the project's docs/features/p2p-ai-profile.md.</div>
+        <div className="row">
+          <Button icon="refresh" onClick={() => void checkProfile()}>
+            Check this app's proxy
+          </Button>
+          {profile ? <Badge tone={profile.ok ? "ok" : "neutral"}>{profile.text}</Badge> : null}
+        </div>
+      </Card>
+    </Page>
+  );
+}

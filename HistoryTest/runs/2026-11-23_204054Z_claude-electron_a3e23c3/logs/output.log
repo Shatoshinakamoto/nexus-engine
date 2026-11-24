@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: a start runs the program bound to 127.0.0.1 and reaches Running when healthy
+ok 1 - a start runs the program bound to 127.0.0.1 and reaches Running when healthy
+  ---
+  duration_ms: 22.942312
+  type: 'test'
+  ...
+# Subtest: a port taken by another program stops nothing and says what to do
+ok 2 - a port taken by another program stops nothing and says what to do
+  ---
+  duration_ms: 1.827957
+  type: 'test'
+  ...
+# Subtest: a service that already answers is External and is never stopped by the app
+ok 3 - a service that already answers is External and is never stopped by the app
+  ---
+  duration_ms: 7.732585
+  type: 'test'
+  ...
+# Subtest: a missing program is Unavailable with the next step
+ok 4 - a missing program is Unavailable with the next step
+  ---
+  duration_ms: 1.471911
+  type: 'test'
+  ...
+# Subtest: crashes restart with back-off and the crash-loop guard stops after 5 restarts
+ok 5 - crashes restart with back-off and the crash-loop guard stops after 5 restarts
+  ---
+  duration_ms: 136.972252
+  type: 'test'
+  ...
+# Subtest: stop sends SIGTERM to the group, then SIGKILL after 5 seconds
+ok 6 - stop sends SIGTERM to the group, then SIGKILL after 5 seconds
+  ---
+  duration_ms: 2.476887
+  type: 'test'
+  ...
+# Subtest: one state change at a time per service
+ok 7 - one state change at a time per service
+  ---
+  duration_ms: 1.681339
+  type: 'test'
+  ...
+# Subtest: three failed health checks make a service Unhealthy until it answers again
+ok 8 - three failed health checks make a service Unhealthy until it answers again
+  ---
+  duration_ms: 2.344655
+  type: 'test'
+  ...
+# Subtest: a service left running is adopted only when the orphan check matches
+ok 9 - a service left running is adopted only when the orphan check matches
+  ---
+  duration_ms: 27.648191
+  type: 'test'
+  ...
+# Subtest: a child that ends while its version is read is shown as crashed, never as Running
+ok 10 - a child that ends while its version is read is shown as crashed, never as Running
+  ---
+  duration_ms: 2.028975
+  type: 'test'
+  ...
+# Subtest: a start still looking up keys when the app quits starts nothing
+ok 11 - a start still looking up keys when the app quits starts nothing
+  ---
+  duration_ms: 2.145636
+  type: 'test'
+  ...
+# Subtest: the gateway needs its bundled script, a server and a tool; secrets never reach the log
+ok 12 - the gateway needs its bundled script, a server and a tool; secrets never reach the log
+  ---
+  duration_ms: 2.595443
+  type: 'test'
+  ...
+# Subtest: a utility process's PID is recorded once it has spawned (the gateway runs in one)
+ok 13 - a utility process's PID is recorded once it has spawned (the gateway runs in one)
+  ---
+  duration_ms: 22.56378
+  type: 'test'
+  ...
+# Subtest: a utility process that ends before it has spawned is a crash with a restart, never left as Starting
+ok 14 - a utility process that ends before it has spawned is a crash with a restart, never left as Starting
+  ---
+  duration_ms: 1.4739
+  type: 'test'
+  ...
+# Subtest: children never inherit NODE_OPTIONS, ELECTRON_* or NEXUS_* from the app
+ok 15 - children never inherit NODE_OPTIONS, ELECTRON_* or NEXUS_* from the app
+  ---
+  duration_ms: 0.490616
+  type: 'test'
+  ...
+# Subtest: on Windows names are compared without case, so other spellings of dropped variables are dropped too
+ok 16 - on Windows names are compared without case, so other spellings of dropped variables are dropped too
+  ---
+  duration_ms: 0.21402
+  type: 'test'
+  ...
+# Subtest: an HTTP proxy from the environment is kept for internet hosts but never gets loopback traffic
+ok 17 - an HTTP proxy from the environment is kept for internet hosts but never gets loopback traffic
+  ---
+  duration_ms: 0.096828
+  type: 'test'
+  ...
+# Subtest: bare program names are found only in absolute PATH entries
+ok 18 - bare program names are found only in absolute PATH entries
+  ---
+  duration_ms: 2.699442
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 531.738256

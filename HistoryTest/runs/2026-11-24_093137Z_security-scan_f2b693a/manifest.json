@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a7692b3bff259335ff3d1e93078d6fdf0cea6409cc24e7fbe99ec7619e3d02f",
+   "size": 2064
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "f81240f77274d7f69762cde1a4ae12affb4abdd800a846eca6c927c366b24e3c",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "af4627f2fdc0399d71ee1dac8be6e59a19b99d34590be8a0ba06d697b3c0347f",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "783efd3926dcc910b8bca96dd01c67b6a79003ab37260ed814f975f19939195f",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e74958d19834e9404f97302b5706e9a3476e120a906b78944ff4890f3dda0e5c",
+  "run_id": "2026-11-24_093119Z_history-test_822a5ce"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "f2b693a3e7d8ed1bafeccfabaa963f42ca6014f7",
+  "count_unit": "",
+  "date_utc": "2026-11-24T09:31:37Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_093137Z_security-scan_f2b693a",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 6 backend APIs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters PR 6 backend APIs, records commit, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

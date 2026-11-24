@@ -1,0 +1,11 @@
+id: 2026-11-23_190617Z_claude-electron_4eeb097
+verdict: pass
+verdict_reason: All three commands ended with exit code 0; 96 tests passed and 4 were skipped by design, as reported by the session on the PC. Its raw logs are not in this folder.
+passed: 96
+failed: 0
+skipped: 4
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 5.9
+commit: 4eeb097aade8bd919c5779a147a3adcd9aa31360
+machine: pc

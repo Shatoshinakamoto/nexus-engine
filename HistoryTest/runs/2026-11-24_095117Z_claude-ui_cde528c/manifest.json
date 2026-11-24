@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f08d7d1a507689fde91ef5d28c223c77328fab32df89a0982872d2dd8d4da63",
+   "size": 1787
+  },
+  "command.txt": {
+   "sha256": "dcd4c73e1e6656b5e07563bfa9c67a6efd2b038688f4b861ab93b430daafcf59",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "03c3e3182e797e256f809fc0f294dbffa52be94e23119f116f166cbe6b53fcf9",
+   "size": 317
+  },
+  "logs/output.log": {
+   "sha256": "8f31bc2a50eb06c525afc32ca1c5be7fcbfc39dfefef4bb9461e9bf38e0d839c",
+   "size": 8378
+  },
+  "results/smoke/report.json": {
+   "sha256": "20bfd969ba2fc345fc1172e3596468da5a6f28a880cf097518d0a1a945e60e81",
+   "size": 19688
+  },
+  "results/summary.txt": {
+   "sha256": "97100a0f4869f3d31a5cb1723394cc70a5868437c52de112f87d4fa78a356398",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb65659428782eeeac8a77e9c02e0fef0577ae14b34b8f823d7c8fdb708f365d",
+  "run_id": "2026-11-24_095112Z_claude-ui_cde528c"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "cde528c33b28b563070c31760e1088c1853f6b79",
+  "count_unit": "",
+  "date_utc": "2026-11-24T09:51:17Z",
+  "dirty": true,
+  "duration_s": 62.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_095117Z_claude-ui_cde528c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: desktop phase 7: API playground and chat Workspace",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser smoke test of every view in light and dark, desktop phase 7: API playground and chat Workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,18 @@
+   Compiling foldhash v0.2.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling hashbrown v0.17.1
+   Compiling indexmap v2.14.2
+   Compiling hashlink v0.12.2
+   Compiling naga v0.20.0
+   Compiling wgpu-hal v0.21.1
+   Compiling wgpu-core v0.21.1
+   Compiling wgpu v0.20.1
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling rusqlite v0.43.0
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `release` profile [optimized] target(s) in 1m 24s

@@ -1,0 +1,11 @@
+id: 2026-11-24_053600Z_claude-electron_6daaa21
+verdict: pass
+verdict_reason: Every step exit 0; the earlier Windows failure is fixed.
+passed: 129
+failed: 0
+skipped: 4
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6daaa21338944bfbb3a1e140e0c3a6efe8d1bf97
+machine: pc

@@ -1,0 +1,11 @@
+id: 2026-11-24_034235Z_claude-rust_14fc234
+verdict: pass
+verdict_reason: 40 runs, no failure. The counts are runs of the suite, not tests.
+passed: 40
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 145.0
+commit: 14fc2344d6d754d2d192a07226151eb89c543478
+machine: cloud

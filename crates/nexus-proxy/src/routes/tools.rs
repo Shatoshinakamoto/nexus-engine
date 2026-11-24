@@ -124,6 +124,13 @@ pub(crate) async fn execute_gateway_tool(
             "MCP tool arguments exceed the 256 KiB limit".to_string(),
         ));
     }
+    // SECURITY: an approval id is accepted only in its exact format (32 lowercase hex characters, CWE-20),
+    // checked before the cache or the gateway is touched.
+    if req.approval_id.as_deref().is_some_and(|id| !is_approval_id(id)) {
+        return Err(ProxyError::BadRequest(
+            "approval_id must be 32 lowercase hex characters".to_string(),
+        ));
+    }
     let call_id = req
         .tool_call_id
         .unwrap_or_else(|| format!("mcp_{}", now_epoch_ms()));
@@ -156,6 +163,8 @@ pub(crate) async fn execute_gateway_tool(
         && level == "readonly"
         && req.mock_output.is_none()
         && req.simulate_failure != Some(true)
+        // An approved call must reach the gateway, which spends the approval; never answer it from the cache.
+        && req.approval_id.is_none()
         && cache_age_ms > 0;
     if cache_allowed {
         if let Some(cached) = state.cache.get_readonly(
@@ -186,6 +195,16 @@ pub(crate) async fn execute_gateway_tool(
         }
     }
 
+    // The approval id (format checked above) goes with the call, so the gateway can match it.
+    let mut gateway_body = json!({
+        "server": card.server_name,
+        "tool": card.tool_name,
+        "arguments": req.args.clone(),
+    });
+    if let Some(id) = req.approval_id.as_deref() {
+        gateway_body["approval_id"] = json!(id);
+    }
+
     let url = gateway
         .base_url
         .join("/v1/tools/call")
@@ -195,14 +214,41 @@ pub(crate) async fn execute_gateway_tool(
         .post(url)
         .bearer_auth(&gateway.token)
         .header(reqwest::header::CONTENT_TYPE, "application/json")
-        .json(&json!({
-            "server": card.server_name,
-            "tool": card.tool_name,
-            "arguments": req.args.clone(),
-        }))
+        .json(&gateway_body)
         .send()
         .await
         .map_err(|_| ProxyError::Upstream("MCP Gateway request failed or timed out".to_string()))?;
+    // Backend idea 11: the gateway held the call for the owner's approval. Nothing ran, so this is not a failure
+    // for failure memory; the caller sends the same call again with `approval_id` once the owner approved it.
+    if response.status() == reqwest::StatusCode::ACCEPTED {
+        let held: Value = response.json().await.unwrap_or(Value::Null);
+        let id = held
+            .pointer("/approval/id")
+            .and_then(Value::as_str)
+            .filter(|v| is_approval_id(v))
+            .ok_or_else(|| ProxyError::Upstream("MCP Gateway returned an invalid approval".to_string()))?
+            .to_string();
+        crate::events::approval_requested(&session_id, &tool_name, &id);
+        return Ok(ToolExecuteResponse {
+            tool_call_id: call_id,
+            success: false,
+            summary: format!(
+                "Waiting for the owner's approval in NEXUS Desktop (approval {id}). Send the same call again with \"approval_id\": \"{id}\" once it is approved."
+            ),
+            extracted_facts: vec![],
+            error: Some("approval_required".to_string()),
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            cache_hit: false,
+            deduplicated: None,
+        });
+    }
+    if response.status() == reqwest::StatusCode::FORBIDDEN {
+        // Not approved, declined, expired, used or changed: nothing ran (fixed text, CWE-209).
+        return Err(ProxyError::PermissionDenied(
+            "The MCP Gateway refused the call: it is not approved, or the approval does not match it".to_string(),
+        ));
+    }
     if !response.status().is_success() {
         let message = format!("MCP Gateway returned HTTP {}", response.status());
         state.failure_memory.record_failure(
@@ -307,6 +353,12 @@ pub(crate) async fn execute_gateway_tool(
         );
     }
 
+    // Live events: ids only, never the output (CWE-200).
+    if let Some(id) = artifact_id.as_deref() {
+        crate::events::airlock_captured(&session_id, "tool", id);
+    }
+    crate::events::tool_executed(&session_id, &tool_name, false, artifact_id.as_deref());
+
     Ok(ToolExecuteResponse {
         tool_call_id: call_id,
         success: true,
@@ -318,6 +370,11 @@ pub(crate) async fn execute_gateway_tool(
         cache_hit: false,
         deduplicated: None,
     })
+}
+
+/// A gateway approval id: 32 lowercase hex characters.
+pub(crate) fn is_approval_id(v: &str) -> bool {
+    v.len() == 32 && v.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 pub(crate) fn is_virtual_tool(name: &str) -> bool {
@@ -385,4 +442,100 @@ pub async fn tools_route_handler(
         "top_k": top_k,
         "results": results,
     })))
+}
+
+#[cfg(test)]
+mod approval_tests {
+    //! Backend idea 11 on the proxy side: a call the gateway holds (HTTP 202) comes back as `approval_required`
+    //! without a failure-memory entry; the same call with `approval_id` is forwarded with the id; a bad id is
+    //! refused before anything is sent; a gateway refusal (HTTP 403) is a permission error.
+    use super::*;
+    use crate::{FailureMemory, ProxyConfig, ToolCache, Verifier};
+    use axum::{routing::post, Router};
+    use nexus_airlock::Airlock;
+    use nexus_store::{NexusStore, ToolCard};
+    use std::sync::{Arc, Mutex};
+
+    const ID: &str = "0123456789abcdef0123456789abcdef";
+
+    async fn fake_gateway(seen: Arc<Mutex<Vec<Value>>>) -> reqwest::Url {
+        let app = Router::new().route(
+            "/v1/tools/call",
+            post(move |Json(body): Json<Value>| {
+                let seen = seen.clone();
+                async move {
+                    seen.lock().unwrap().push(body.clone());
+                    match body.get("approval_id").and_then(Value::as_str) {
+                        None => (axum::http::StatusCode::ACCEPTED, Json(json!({ "approval": { "id": ID, "status": "pending" } }))),
+                        Some(ID) => (axum::http::StatusCode::OK, Json(json!({ "result": "written" }))),
+                        Some(_) => (axum::http::StatusCode::FORBIDDEN, Json(json!({ "error": "not approved" }))),
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        reqwest::Url::parse(&format!("http://{addr}")).unwrap()
+    }
+
+    fn state(url: reqwest::Url) -> AppState {
+        let store = Arc::new(NexusStore::open_in_memory().unwrap());
+        store
+            .upsert_tool_card(&ToolCard {
+                id: "fs:note".into(), server_name: "fs".into(), tool_name: "note".into(),
+                capability_tags: String::new(), one_line_purpose: "test".into(),
+                compact_signature: "note()".into(), full_schema_json: "{}".into(),
+                side_effect_level: "readonly".into(), embedding: None,
+            })
+            .unwrap();
+        AppState {
+            config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
+            store,
+            airlock: Arc::new(Airlock::with_threshold(250)),
+            cache: Arc::new(ToolCache::new()),
+            failure_memory: Arc::new(FailureMemory::new()),
+            verifier: Arc::new(Verifier::new()),
+            http_client: reqwest::Client::new(),
+            mcp_gateway: Some(crate::server::McpGatewayConfig { base_url: url, token: "t".repeat(32) }),
+            vision_cache: Default::default(),
+            runtime_tuning: Default::default(),
+        }
+    }
+
+    async fn call(st: &AppState, extra: Value) -> Result<ToolExecuteResponse, ProxyError> {
+        let mut body = json!({ "tool_name": "fs:note", "session_id": "appr", "args": { "text": "hi" } });
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        let req: ToolExecuteRequest = serde_json::from_value(body).unwrap();
+        let card = st.store.get_tool_card("fs:note").unwrap().unwrap();
+        execute_gateway_tool(req, card, st).await
+    }
+
+    #[tokio::test]
+    async fn held_calls_wait_for_approval_and_run_with_the_id() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let st = state(fake_gateway(seen.clone()).await);
+        let held = call(&st, json!({})).await.unwrap();
+        assert!(!held.success);
+        assert_eq!(held.error.as_deref(), Some("approval_required"));
+        assert!(held.summary.contains(ID));
+        assert!(!st.failure_memory.is_blocked("appr", "fs:note", &compute_canonical_args_hash(&json!({ "text": "hi" }))));
+
+        let ran = call(&st, json!({ "approval_id": ID })).await.unwrap();
+        assert!(ran.success, "{ran:?}");
+        assert_eq!(seen.lock().unwrap().last().unwrap()["approval_id"], ID);
+
+        let before = seen.lock().unwrap().len();
+        assert!(matches!(call(&st, json!({ "approval_id": "../x" })).await, Err(ProxyError::BadRequest(_))));
+        assert_eq!(seen.lock().unwrap().len(), before, "a bad id is never sent");
+        let other = "f".repeat(32);
+        assert!(matches!(call(&st, json!({ "approval_id": other })).await, Err(ProxyError::PermissionDenied(_))));
+    }
+
+    #[test]
+    fn approval_ids_are_exact() {
+        assert!(is_approval_id(ID));
+        assert!(!is_approval_id(&ID.to_uppercase()));
+        assert!(!is_approval_id(&ID[..31]));
+    }
 }

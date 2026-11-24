@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1b35752053551c139b8e6fd6d3333f69a6d7746b16c2daa2d3489f8b3f85c9f7",
+   "size": 2876
+  },
+  "command.txt": {
+   "sha256": "d6748d054add4275ba4dd5fb76e3c97c2b48393027482a6fca0a5f256f2fd7ec",
+   "size": 73
+  },
+  "environment.md": {
+   "sha256": "04e3037c78afc9e03f4daed2376c5d110b3855d0d4f36076e727fcf8826f99fb",
+   "size": 133
+  },
+  "logs/tauri-release-build-2.log": {
+   "sha256": "7e572ec2b43a5300c85f1e1d861e15bb54f8b7bf19929d60aa2a79ba9c1f6e88",
+   "size": 273
+  },
+  "logs/tauri-release-build.log": {
+   "sha256": "a26894bba759a00213c1eec8d7a84f9f00c77ab0fc5a3cc8e6f54380a7c78815",
+   "size": 274
+  },
+  "results/summary.txt": {
+   "sha256": "1b2721913820504acec20fb652e8c1b5697d78aaa8dd5e70f05ec4ceaa4059b3",
+   "size": 493
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b4e12d52eaaa32d54ad65598e5ff72a7bf0ed7f19f726fb6f19a7e53a9c5660",
+  "run_id": "2026-11-23_231524Z_claude-rust_7ceaacf"
+ },
+ "run": {
+  "area": "claude-desktop",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T23:21:56Z",
+  "commit": "9e3fbe2bb9bf585646c50cd02483d84b31a670ab",
+  "count_unit": "",
+  "date_utc": "2026-11-23T21:04:05Z",
+  "dirty": false,
+  "duration_s": 7367.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_210405Z_claude-desktop_9e3fbe2",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Other PR 4b development runs on uncommitted code whose output was not kept (not evidence)",
+  "verdict": "invalid",
+  "verdict_reason": "Ran on uncommitted code and most of the output was not kept, so these results cannot be tied to a commit or checked. Kept as the record of what was run and found; the committed code is verified by the runs at 7ceaacf."
+ },
+ "schema": 1
+}

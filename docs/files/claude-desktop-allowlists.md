@@ -1,0 +1,294 @@
+# NEXUS Desktop (redesign): allow-lists and deny-lists
+
+> **2026-11-24:** the Electron shell (`claude-electron/`) was removed in plan section 11.2 step N5. Its rows below
+> are kept because its data folder may still exist on test machines and NEXUS Desktop imports its settings file;
+> the app in use is the Tauri one.
+
+**What this is.** Every fixed list the redesigned desktop app uses to decide what is allowed: web hosts, request
+schemes, the Content-Security-Policy, window permissions, bridge methods, actions that need the person's
+confirmation, service flags and environment variables. The lists live in code (TypeScript constants), not in files
+a person edits, so changing one is a code change that goes through review. Both shells enforce them: the Electron
+variant from the TypeScript constants, the Tauri variant from Rust copies in `claude-rust/core/src/`, where
+`claude-rust/core/tests/parity.rs` fails when an answer differs from the TypeScript code. Lists that exist only in
+one shell are marked (Electron) or (Tauri).
+
+Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
+
+**Who approves changes.** The project owner, in a reviewed pull request. Every entry below was added on
+2026-11-23 for the desktop redesign (plan: [`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md),
+sections given per list). When you add an entry, add a row here with the date, the reason and the plan section or
+issue that asked for it, keep the list as short as possible, and add a test.
+
+**General risks.** Each list is deny by default: anything not listed is refused. The usual mistake is an entry that
+is too broad: a wildcard host, a whole scheme, a new bridge method that takes a path or a URL, or a sensitive action
+moved to the "no confirmation" side. Each of those gives a compromised page, a hostile model reply or an imported
+settings file more power than the person intended.
+
+## 1. Web hosts the app opens in the browser
+
+`EXTERNAL_HOSTS` in [`claude-ui/src/shared/links.ts`](../../claude-ui/src/shared/links.ts) (Rust copy:
+`claude-rust/core/src/links.rs`). Read by the shell for `app.openExternal` and for links a page tries to open in a
+new window; the interface uses it only to decide whether to show a link.
+
+| Host | Why | Asked for by | Added |
+|---|---|---|---|
+| `github.com` | Project source, releases, the runtime validation report, issue reporting. | Plan §5.7 (Help center) | 2026-11-23 |
+| `ollama.com` | Ollama download page and model library. | Home and Models views (plan §5.4) | 2026-11-23 |
+| `huggingface.co` | Model pages from catalog search results. | Models view (plan §5.4) | 2026-11-23 |
+| `nodejs.org` | Node.js download, needed by the Rust variant to run the MCP gateway. | Plan §4.9 | 2026-11-23 |
+
+Rules for a URL (`isAllowedExternal`): text of at most 2,048 characters with no spaces or control characters,
+`https:` only, exact host match (no subdomains), no user name or password, no explicit port. The bridge also allows
+at most 5 links per minute (`OPEN_EXTERNAL_PER_MINUTE` in `claude-electron/src/main/limits.ts`) and records each one
+in the activity log without its query string. Format: a TypeScript array of lower-case host names.
+
+Risk: a host that serves user content (for example a paste site or a URL shortener) would let a model reply send the
+person anywhere (CWE-601).
+
+## 2. Catalog search hosts
+
+`CATALOG_HOSTS` in [`claude-ui/src/shared/catalog.ts`](../../claude-ui/src/shared/catalog.ts). Read by
+`catalog.search` in the shell and by the shell's own request filter (section 5). A catalog request is made only when the
+person types a search in Models › Get models, and only while Settings › Privacy › Search model catalogs
+(`privacy.allowCatalogSearch`, on by default) is on; with the switch off the shell refuses every catalog request.
+
+| Source | Host | Why | Added |
+|---|---|---|---|
+| `huggingface` | `huggingface.co` | Search the Hugging Face Hub (`/api/models`), 30 results, sorted by downloads. | 2026-11-23, Models view (plan §5.4) |
+| `ollama` | `ollama.com` | Reserved for the Ollama library. Ollama publishes no JSON search API (checked 2026-11-23: `/api/search` answers 404), so no request is made; the view offers "Open ollama.com/search" in the browser and pull by name through the local Ollama. | 2026-11-23 |
+
+Rules: `https:` only, exact host, no credentials or port, redirects refused, the query trimmed to 100 characters and
+URL-encoded, answers capped in size and time and normalised to at most 50 rows with links rebuilt from the model id
+(CWE-918, CWE-601).
+
+## 3. Content-Security-Policy of the app window
+
+`STRICT_CSP` in [`claude-ui/src/shared/csp.ts`](../../claude-ui/src/shared/csp.ts). Written into the built
+`index.html` by `claude-ui/vite.config.ts`, sent as a response header by the Electron `app://` handler
+(`claude-electron/src/main/ui-files.ts`, which adds `frame-ancestors 'none'`), and sent as a header by the Tauri
+shell from `tauri.conf.json` (`claude-rust/core/src/csp.rs` holds the Rust copy; every key of that file:
+[`docs/configuration/claude-rust-tauri-conf.md`](../configuration/claude-rust-tauri-conf.md)).
+
+| Directive | Value | Why |
+|---|---|---|
+| `default-src` | `'self'` | Anything not listed below comes only from the app itself. |
+| `script-src` | `'self'` | Only the bundled scripts; no inline script, no `eval` (CWE-79, CWE-95). |
+| `style-src` | `'self'` | Only the bundled style sheet; React sets `style` props through the CSSOM, so no `'unsafe-inline'`. |
+| `img-src` | `'self' data:` | Bundled images and small inline icons. |
+| `font-src` | `'self'` | Bundled fonts only; no font CDN. |
+| `connect-src` | `'self' ipc: http://ipc.localhost` | The two Tauri 2 IPC origins. Electron talks to its shell over contextBridge, and its request filter (section 4) cancels `ipc:` and `http:` anyway. The Tauri shell sends `'self' ipc:` on Linux and macOS and adds `http://ipc.localhost` only on Windows, where WebView2 serves Tauri's IPC at that address; elsewhere it would only let the page send requests to port 80 on the loopback address (CWE-918; changed 2026-11-23, found by the end-to-end test). |
+| `object-src` | `'none'` | No plugins. |
+| `base-uri` | `'none'` | A page cannot change where relative links point. |
+| `form-action` | `'none'` | No form posts anywhere. |
+| `frame-src` | `'none'` | No frames inside the app. |
+| `worker-src` | `'none'` | No workers or service workers. |
+| `frame-ancestors` (header only) | `'none'` | The app cannot be framed (CWE-1021). Browsers ignore this directive in a meta tag. |
+
+The `npm run dev` server alone uses a relaxed policy with `'unsafe-inline'` for hot reload; it is marked
+INSECURE — DEV ONLY in `vite.config.ts` and never written into `dist/`.
+
+## 4. Requests the app window may make (Electron)
+
+`rendererRequestAllowed` in [`claude-electron/src/main/ui-files.ts`](../../claude-electron/src/main/ui-files.ts),
+installed as the window session's `onBeforeRequest` filter, a second line behind the CSP (CWE-918, NIST SC-7).
+
+| Allowed | Why | Added |
+|---|---|---|
+| `app://nexus/...` | The app's own files. | 2026-11-23, plan §9.3 |
+| `blob:app://nexus/...` | Files the page itself created, for the settings export download. | 2026-11-23 |
+| `data:image/...` | Small inline icons. | 2026-11-23 |
+| `devtools://...` | Chromium's DevTools, only in an unpackaged build with `NEXUS_DESKTOP_DEV=1`. | 2026-11-23 |
+
+Everything else is cancelled: `http:`, `https:`, `ws:`, `file:`, other schemes, and the local services on 127.0.0.1.
+The page reaches services only through the bridge.
+
+The `app://` handler serves `GET` and `HEAD` only, for files inside the bundled `ui/` folder, with these content
+types (anything else is refused): `.html`, `.js`, `.mjs`, `.css`, `.json`, `.svg`, `.png`, `.ico`, `.woff2`, `.txt`.
+Every response carries the CSP header, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, a `Permissions-Policy` that
+turns off camera, microphone, location, USB, serial, HID, Bluetooth and payment, and `Cache-Control: no-store`.
+
+## 5. Requests the shell's own session may make (Electron)
+
+`shellRequestAllowed` in the same file, installed on Electron's default session, which the app uses only for catalog
+search. Allowed: `https:` to a catalog host from section 2 on the default port, with no credentials. Everything else
+is cancelled, including Chromium's own background downloads. The spell-check dictionary download does not pass this
+filter, so it is pointed at a `file:` URL the network loader refuses (`quietSpellChecker` in `main.ts`; found with a
+network log on 2026-11-23, see the security log).
+
+## 6. Window permissions
+
+`hardenSession` in [`claude-electron/src/main/main.ts`](../../claude-electron/src/main/main.ts).
+
+| Permission | Decision | Why | Added |
+|---|---|---|---|
+| `clipboard-sanitized-write` from an `app://nexus/` page | allowed | Copy buttons: code blocks and client snippets, a conversation as Markdown, activity log lines, workflow evidence records. | 2026-11-23, plan §5.4 and §5.7 |
+| Everything else: camera, microphone, location, notifications, clipboard read, MIDI, HID, serial, USB, and others | refused | Not needed (CWE-250, NIST AC-6). | 2026-11-23, plan §9.3 |
+| Device permissions (`setDevicePermissionHandler`) | refused | Not needed. | 2026-11-23 |
+
+Navigation away from the app, redirects, new windows, `<webview>` and frames are refused for every web contents
+(`hardenContents`). Downloads are allowed only for `blob:app://nexus/` URLs and always go through the save dialog.
+
+### 6a. Window rules of the Tauri shell (Tauri)
+
+`claude-rust/core/src/window_rules.rs`, applied by `claude-rust/src-tauri/src/window.rs`; the page's Tauri commands
+are limited by the capability ([`docs/files/claude-rust-capabilities.md`](claude-rust-capabilities.md)).
+
+| Rule | Allowed | Why | Added |
+|---|---|---|---|
+| App origins (navigation and bridge callers) | `tauri://localhost` (Linux, macOS), `http://tauri.localhost` and `https://tauri.localhost` (Windows); in development builds only, `http://127.0.0.1:5173` | Tauri serves the bundled interface from these origins. The origin must match exactly: look-alikes such as `tauri.localhost.example`, other ports and addresses with a user name or password are refused (CWE-346). | 2026-11-23, plan §9.4 |
+| Navigation | the app origins and `blob:` URLs of an app origin | Everything else, including `file://` from a dropped file and any remote page, is refused (CWE-601). | 2026-11-23 |
+| New windows | none | An allow-listed https link (section 1) opens in the system browser through `app.openExternal`; any other link is dropped. | 2026-11-23 |
+| Bridge callers | the window labelled `main` showing an app origin | Checked inside `bridge_call`, after Tauri's own capability check (CWE-346). | 2026-11-23 |
+| Downloads | `blob:` URLs of an app origin (the settings export) | Saved in the Downloads folder under a cleaned name (no path parts, reserved Windows device names or control characters) that never replaces an existing file (CWE-22, CWE-73). | 2026-11-23 |
+| Web permissions | none | Camera, microphone, location, notifications, clipboard reads, screen capture, MIDI, sensors and the rest are all denied (CWE-250, NIST AC-6). | 2026-11-23 |
+| Drag and drop | no file paths | Tauri's drop events are turned off, so file paths are never sent to the page. | 2026-11-23 |
+
+## 7. Bridge methods
+
+`BRIDGE_METHODS` in [`claude-ui/src/bridge/methods.ts`](../../claude-ui/src/bridge/methods.ts): the only names the
+page can call through the preload script (`window.nexusTransport`) and the main process (`nexus:call`). Any other
+name is refused before the payload is read (CWE-749). The first 27 were added on 2026-11-23 for the redesign
+(plan §4.6); the four `setup.*` methods were added the same day for the first-run wizard (plan §5.5, PR 4b), then
+`services.keep`, `approvals.pending` and `approvals.decline` (PR 4c) and the two `updates.*` methods (2026-11-24, plan
+§10.4), then the eight `workspace.*` methods of the chat Workspace (2026-11-24, desktop phase 7, plan P22/P51) and the five `connections.*` methods (2026-11-24, desktop phase 8,
+plan P26), so there are 49. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
+
+| Method | Purpose | Payload cap |
+|---|---|---|
+| `app.info` | Name, versions, data folder. | 4 KiB |
+| `app.openExternal` | Open an allow-listed https link (section 1). | 4 KiB |
+| `app.diagnostics` | Write the redacted support bundle. | 4 KiB |
+| `services.list`, `services.start`, `services.stop`, `services.restart`, `services.logs` | Service supervisor. | 4 KiB |
+| `services.keep` | Keep a service that was left running from the last session (Home's "Left running from last session" offer); written to Activity, starts and stops nothing. Added 2026-11-24, PR 4c. | 4 KiB |
+| `proxy.call`, `runtime.call` | One named action of the proxy or runtime; the shared endpoint table turns it into a fixed method and path. | 257 KiB |
+| `chat.start`, `chat.cancel` | Streamed chat through the proxy. | 2 MiB + 16 KiB, 4 KiB |
+| `models.scan` | List model files in folders the person picked. | 193 KiB |
+| `models.pull` | Download a model through the local Ollama (asks first). | 4 KiB |
+| `catalog.search` | Search the Hugging Face Hub when the privacy switch allows it. | 4 KiB |
+| `config.get`, `config.set`, `config.reset`, `config.exportJson`, `config.importJson` | Settings. | 4 KiB, 65 KiB, 4 KiB, 4 KiB, 129 KiB |
+| `secrets.list`, `secrets.set`, `secrets.remove` | Keys: names and dates only, values are write-only. | 4 KiB, 33 KiB, 4 KiB |
+| `approvals.pending`, `approvals.decline` | Activity's "Waiting for your answer" inbox: list the confirmations waiting (action, target, title, since; never the change itself), and decline one by its id. Only ids the shell made (random UUIDs) are accepted; there is no way to allow from the page. Added 2026-11-24, PR 4c. | 4 KiB |
+| `audit.list`, `audit.verify` | Activity log and its hash-chain check. | 4 KiB |
+| `vault.read`, `vault.write` | Encrypted app data slots (section 11). | 4 KiB, 8 MiB + 64 KiB |
+| `setup.find` | First-run wizard: look for `nexus-proxy` and `nexus-runtime` (bundled copy, `target/release` of a named checkout, absolute `PATH` entries) and for settings to import. Reads names and file types only; runs nothing. | 4 KiB |
+| `setup.checkProgram` | Run `<path> --version` for one found program, after a native confirmation that names the exact path (a copy bundled inside a packaged release build is checked without asking). The path must be absolute, end in the program's own name (`nexus-proxy` or `nexus-runtime`, `.exe` on Windows), not lie on a network share and be a runnable file; the version answer must name that program before it is shown (CWE-73, CWE-345, CWE-427). | 4 KiB |
+| `setup.importPreview` | Read NEXUS Studio's or the other variant's settings once, from a fixed path the shell builds (never one from the page), and return the settings they would give plus what is left out. Nothing is saved. | 4 KiB |
+| `setup.ollama` | Ask the person's Ollama on the saved loopback port for its version and models; the page cannot choose the port. | 4 KiB |
+| `updates.check` | Ask the app's update feed once whether a newer version exists. Refused while Settings › Privacy › Check for updates (`privacy.allowUpdateChecks`, off by default) is off, and in a build without an update feed; the feed's version must be strict semantic-version text and its notes are cleaned and capped at 1,000 characters (CWE-20, CWE-451). Added 2026-11-24, plan §10.4. | 4 KiB |
+| `updates.install` | Download, verify and install the version the last check in this session offered, and only after a native confirmation that names both versions. The updater checks the package's minisign signature (and the signed version) against the key built into the app before anything is installed; the page cannot name another version or package (CWE-494, CWE-807). Added 2026-11-24, plan §10.4. | 4 KiB |
+| `workspace.list` | The folders attached to the chat Workspace in this run of the app (id, name, path). Folders are kept in memory only and are gone when the app closes. Added 2026-11-24, desktop phase 7. | 4 KiB |
+| `workspace.attach` | Attach a folder the person typed, after a native confirmation that names the canonical folder. Refused before any dialog: a relative path, a missing folder, a whole drive, the home folder itself, a folder whose path contains a secret-store name (`.ssh`, `.git`, ...), or a ninth folder (CWE-22, NIST AC-6, CWE-770). Added 2026-11-24, desktop phase 7. | 4 KiB |
+| `workspace.detach` | Remove an attached folder by its id (`ws_` and 16 hex characters, made by the shell). | 4 KiB |
+| `workspace.files`, `workspace.read`, `workspace.search` | List (at most 5,000 files, 12 folders deep, links not followed), read (UTF-8 text without NUL, at most 1 MiB) and search (plain text, case-insensitive, at most 200 hits and 64 MiB read) inside an attached folder. Paths are relative, without `..`, `.`, empty parts or a drive, and the canonical file must stay inside the folder; names that usually hold keys are never opened (section 11a) (CWE-22, CWE-59, CWE-200, CWE-400, CWE-1333). Added 2026-11-24, desktop phase 7. | 4 KiB |
+| `workspace.diff` | The line change between a file in an attached folder and new text, with the file's current SHA-256. Reads only. | 2 MiB + 8 KiB |
+| `connections.list` | The switch and the saved connections (id, name, kind, address, key name; never a key). Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.save` | Add or edit one connection. Checked by the shell (section 11b); a new connection, a new address or a different key asks in a native dialog that names the host and the key (CWE-522, CWE-862); at most 16. Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.remove` | Remove one connection by id; recorded in Activity. Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.setEnabled` | The Connections switch (off by default). Switching on asks in a native dialog listing the saved hosts; switching off does not ask and is recorded. Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.test` | Ask one connection's `/v1/models` with its key: refused with E_PRIVACY_LOCK while the switch is off; https only, no redirects, certificate checks on, 10 s, 1 MiB; only allow-listed model ids come back; recorded with the host (CWE-918, CWE-295, CWE-400, NIST AU-2). Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `workspace.apply` | Save new text to a file in an attached folder after a native confirmation that names the file and shows the change; the decision is bound to the new text's SHA-256. The save is refused when the file no longer has the SHA-256 the person reviewed (before and again right before writing), a link at the target is never written through, and the file is written to a temporary file in the same folder and renamed over the target (CWE-347, CWE-367, CWE-59). Added 2026-11-24, desktop phase 7. | 2 MiB + 8 KiB |
+
+Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
+Electron shell kept them in `src/main/limits.ts`; the caps of methods added after it was removed are listed in
+`POST_FREEZE_METHODS_WITH_OWN_CAP`). A new method
+exposes a new privileged capability to the page: it needs its own validation, cap, test and a row here.
+
+## 8. Actions that ask the person first
+
+A native dialog (Cancel is the default and the answer when it times out after 120 s) shows what will happen; the
+decision is bound to the SHA-256 of the exact request and written to the activity log, so a compromised page cannot
+skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
+
+`SENSITIVE_PROXY_ACTIONS` and `SENSITIVE_RUNTIME_ACTIONS` in
+[`claude-ui/src/bridge/types.ts`](../../claude-ui/src/bridge/types.ts):
+
+| Action | Why it asks | Added |
+|---|---|---|
+| `proxy.statePrune` | Deletes stored engine state. | 2026-11-23 |
+| `proxy.memoriesDelete` | Deletes a memory; cannot be undone. | 2026-11-23 |
+| `proxy.failuresClear` | The engine forgets failed tool calls and may retry them. | 2026-11-23 |
+| `proxy.toolsExecute` | Runs an MCP tool. | 2026-11-23 |
+| `proxy.workflowsExecute` | Runs a chain of tools. | 2026-11-23 |
+| `proxy.configSet`, `proxy.configReset` | Live tuning can replace the engine's system instructions or turn off its guards. | 2026-11-23 (fourth plan pass) |
+| `runtime.safeguardsToggle`, `runtime.safeguardsProfile` | Turns runtime safeguards on or off. | 2026-11-23 |
+| `runtime.governorSet` | Changes the resource governor's limits. | 2026-11-23 |
+| `runtime.sweepPeersAdd`, `runtime.sweepPeersRemove` | Changes which peers the runtime talks to. | 2026-11-23 |
+| `runtime.tuneForDeviceApply` | Applies a device tuning profile. | 2026-11-23 |
+| `proxy.sessionRootSet` | Gives one chat session's built-in file tools a folder on disk (or removes it); the dialog shows the exact folder. | 2026-11-24 (desktop phase 7) |
+
+Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;
+`config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on
+the computer, except the copy bundled inside a packaged release build); `updates.install` (added 2026-11-24, plan
+§10.4: installing an update); `workspace.attach` and `workspace.apply` (added 2026-11-24, desktop phase 7: letting
+the chat read a folder, and saving an edit there); `connections.save` for a new connection, address or key and
+`connections.setEnabled` when switching on (added 2026-11-24, desktop phase 8: a key may go to that host); and `config.set` when the change is sensitive by `configChanges` in
+[`claude-ui/src/shared/config-diff.ts`](../../claude-ui/src/shared/config-diff.ts): a service's `binary` or `args`,
+an added or edited MCP server, a newly allowed tool, a lower risk level for an allowed tool, new engine system
+instructions, a new engine state file (`engineStatePath`, added 2026-11-23, PR 4b), or turning off one of the guards
+`failure_loop_guard`, `strict_schema_validation`, `require_fact_provenance`. Removals and stricter settings do not ask.
+
+Risk: moving an action out of these lists lets the page do it silently.
+
+## 9. Governor "what if" fields
+
+`GOVERNOR_SAMPLE_KEYS` in [`claude-ui/src/shared/endpoints.ts`](../../claude-ui/src/shared/endpoints.ts): the only
+fields `runtime.governorEvaluate` forwards: `observed_cpu_pct`, `observed_gpu_pct`, `observed_ram_mb`, `prompt`,
+`turn_nonce`, `connected_peer_count`. The runtime's evaluate route also accepts `config`, `model_growth_delta_b` and
+`active_context_tokens`, which change stored settings; forwarding them would let a call that does not ask bypass the
+`governorSet` confirmation (CWE-915, mass assignment). Added 2026-11-23 (fourth plan pass, Runtime view).
+
+## 10. Service flags the app sets itself
+
+`RESERVED_FLAGS` in [`claude-ui/src/shared/config.ts`](../../claude-ui/src/shared/config.ts). Extra `args` in the
+settings file may not repeat them (as `--flag` or `--flag=value`), so a settings change or an imported file cannot
+expose a service on the network or point it at another database (NIST SC-7, CWE-15).
+
+| Service | Reserved flags | Added |
+|---|---|---|
+| `proxy` | `--host`, `--port`, `--db-path`, `--ollama-url`, `--mock-ollama` | 2026-11-23 |
+| `runtime` | `--host`, `--port`, `--models-dir` | 2026-11-23 |
+| `gateway` | none (configured through environment variables the app sets) | 2026-11-23 |
+
+## 11. Other fixed lists
+
+| List | Where | Entries | Why | Added |
+|---|---|---|---|---|
+| Environment removed from services | `childEnv` in `claude-electron/src/main/spawn.ts` (Rust: `child_env` in `claude-rust/core/src/netenv.rs`) | `NODE_OPTIONS`, every `ELECTRON_*`, every inherited `NEXUS_*`; on Windows in every spelling (names compared with the full Unicode upper case) | Options from outside the app must not preload code or change a service's address, database or upstream (CWE-15, CWE-454, CWE-178). | 2026-11-23 |
+| Loopback names added to `NO_PROXY` and `no_proxy` | `LOOPBACK_NAMES` in the same file | `127.0.0.1`, `localhost`, `::1` | Traffic between the services (prompts, tool results) must never reach an HTTP proxy from the environment (CWE-668). Existing entries are kept; duplicates are dropped case-insensitively. | 2026-11-23 |
+| Vault slots | `VAULT_NAMES` in `claude-ui/src/bridge/types.ts` | `conversations`, `ledger`, `workflows`, `prompts` | Slot names never come from a path (CWE-22). | 2026-11-23, plan §4.7 |
+| Shell-only vault slots | `SHELL_SLOTS` in `claude-rust/core/src/vault.rs` | `connections` | Read and written only by the shell; `vault.read` / `vault.write` refuse them, so the window cannot point a key at another host behind the person's back (CWE-639, CWE-522). | 2026-11-24, desktop phase 8 |
+| Refused key-store backends (Linux) | `WEAK_BACKENDS` in `claude-electron/src/main/electron-adapters.ts` | `basic_text`, `unknown` | These only obfuscate; keys and the vault key are never stored that way (CWE-312). | 2026-11-23, plan §9.3 |
+
+### 11a. Workspace deny-list and skipped folders
+
+`is_blocked` and `SKIPPED_DIRS` in [`claude-rust/core/src/workspace.rs`](../../claude-rust/core/src/workspace.rs),
+added 2026-11-24 (desktop phase 7, chat Workspace P22/P51) by the NEXUS Desktop redesign thread.
+
+| Entry | Kind | Why |
+|---|---|---|
+| `.git`, `.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker` | folder never entered, read or written | Repository internals and credential stores; a chat has no need for them and their contents could reach a model prompt (CWE-200, CWE-538). |
+| `.env`, `.env.*` | file never opened | Usually holds tokens and passwords. |
+| `.npmrc`, `.netrc`, `.pypirc`, `.git-credentials`, `credentials`, `credentials.json`, `.htpasswd` | file never opened | Package-registry, network and cloud credentials. |
+| `id_rsa*`, `id_ecdsa*`, `id_ed25519*`, `id_dsa*` | file never opened | SSH private keys. |
+| `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.kdbx`, `*.gpg`, `*.asc` | file never opened | Private keys, key stores and password databases. |
+| `node_modules`, `target`, `dist`, `build`, `.venv`, `venv`, `__pycache__`, `.next`, `.cache`, and every other folder starting with `.` | folder skipped by list and search only | Large generated folders; skipping them keeps listing inside its caps. Not a security control: a file inside them can still be read by its path unless its name is on the list above. |
+
+Names are compared in lower case. The list is defence in depth next to the person's own choice of folder: a key
+saved under another name is not recognised, so attach project folders, not folders that hold keys. Changing the
+list needs review by the app's maintainers; removing an entry lets the chat read that kind of file.
+
+### 11b. Connection addresses
+
+`check_base_url` in [`claude-rust/core/src/connections.rs`](../../claude-rust/core/src/connections.rs), added
+2026-11-24 (desktop phase 8, P26) by the NEXUS Desktop redesign thread.
+
+| Rule | Why |
+|---|---|
+| Scheme `https` only | A key is never sent in the clear (CWE-319, NIST SC-8). |
+| No user name or password in the address | Keys belong in the key store, not in a saved address (CWE-522). |
+| No `?` or `#` part, at most 512 characters | Nothing extra rides along with the test request (CWE-20). |
+| Refused hosts: `localhost`, `*.localhost`, loopback, unspecified, broadcast, IPv4-mapped IPv6, link-local (`169.254.0.0/16`, `fe80::/10`) | A saved connection must not reach this computer's own services or a cloud metadata address with a key attached (CWE-918). |
+
+A host name that resolves to a private or loopback address is not detected (DNS is not checked before the request),
+so only add services you trust. Loosening a rule needs review by the app's maintainers.

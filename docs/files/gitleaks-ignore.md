@@ -1,0 +1,88 @@
+# Secret-scan ignore list (`.gitleaksignore`)
+
+**What this is.** A list of [gitleaks](https://github.com/gitleaks/gitleaks) findings that were reviewed and are
+not secrets. It lives at the repository root, [`.gitleaksignore`](../../.gitleaksignore). No product code reads it.
+
+**What reads it.** gitleaks 8.30.1 reads ignore entries from two places and uses both (`cmd/root.go`):
+
+- the path given with `--gitleaks-ignore-path` (`-i`): a file, or a folder that holds a `.gitleaksignore`. The
+  default is `.`, the folder gitleaks is started in.
+- the folder it scans: the repository folder for `gitleaks git` (default `.`), the given folder for
+  `gitleaks dir <folder>`. gitleaks reads `<that folder>/.gitleaksignore` whatever `--gitleaks-ignore-path` says.
+
+Start scans from the repository root, as every scan in [`HistoryTest/`](../../HistoryTest/README.md) is, so that
+the list applies both to scans of the commits and to folder scans such as `gitleaks dir claude-rust/parity`.
+
+**Format.** One finding fingerprint per line; lines that start with `#` are comments. With `gitleaks dir` (or
+`gitleaks detect --no-git`) a fingerprint is `<file>:<rule id>:<line>`; scans of git history (`gitleaks git`)
+report `<commit>:<file>:<rule id>:<line>`. gitleaks checks the fingerprint without the commit first
+(`detect/detect.go`), so an entry written without the commit hides that finding in every commit: the entry below
+hides line 10 of the fixtures both in ddec7f5, which added the file, and in 4eeb097, which changed that line
+([`2026-11-23_201231Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_201231Z_security-scan_0a5d877/RUN.md)).
+An entry hides only that rule on that line of that file: every other rule still applies to the line, and every rule
+still applies to the rest of the file.
+
+```text
+# comment
+claude-rust/parity/fixtures.json:generic-api-key:10
+```
+
+**Who approves changes.** The project owner, in a reviewed pull request. Add an entry only for a finding that is
+provably not a secret (a fake value made for a test, a hash, an example), never to get past a real key: a real key
+is removed from the code and the history, and rotated. When you add an entry, add a row below with the date, the
+finding, why it is not a secret and who asked for it. Remove an entry when the line it names changes meaning.
+
+**Seeing every finding again.** `--gitleaks-ignore-path /nonexistent` turns the list off only when the scanned
+folder holds no `.gitleaksignore` of its own, as in `gitleaks dir claude-rust/parity`. A scan of the commits scans
+the repository folder, which holds the list, so it still hides the entries there. Scan a clone made without a
+checkout instead: it has the same commits but no working files, so no `.gitleaksignore` (see Verify).
+
+**Risks.** A fingerprint names a whole line. On a long generated line, a real secret pasted into the same line under
+the same rule would be hidden too, so entries for generated files must point at data that comes only from the
+generator. An entry without a commit also hides that rule on that line in every later commit, so remove it as soon
+as the line stops holding generated test data. The ignore file does not stop other scanners (GitHub secret
+scanning, pre-commit hooks) from reporting the same text.
+
+## Entries
+
+| Entry | Added | Requested by | Why it is not a secret |
+|---|---|---|---|
+| `claude-rust/parity/fixtures.json:generic-api-key:10` | 2026-11-23 | NEXUS Desktop redesign (Rust port), parity fixtures | Line 10 is the `redact` section of the generated parity fixtures: inputs such as `passwd=x` followed by generated characters, made by [`claude-rust/parity/generate-fixtures.ts`](../../claude-rust/parity/generate-fixtures.ts) from a fixed seed to check that the Rust redactor removes the same values as the TypeScript one. gitleaks's `generic-api-key` rule matches two of them (`passwd=…`, reported redacted). The file is regenerated, never edited by hand, and `--check` fails when it differs from the generator. |
+| `claude-rust/core/src/updates.rs:generic-api-key:338` | 2026-11-24 | NEXUS Desktop in-app update feed (plan section 10.4) | Line 338 is test input in `a_check_cleans_feed_text_and_offers_only_a_valid_version`: release notes containing a made-up `token=` value (twelve letters and digits), placed there on purpose to check that secret-like feed text is masked before the window sees it. It is not a credential for anything. If the line moves, update the entry (the ignore-list check fails otherwise). |
+| `140657373d6a28bdfa5ef2c796675bea6fe3ee05:docs/files/gitleaks-ignore.md:generic-api-key:51` | 2026-11-24 | Same review | In commit 1406573 the row above quoted that made-up test value word for word, so gitleaks matched this page too. The row no longer quotes it (fixed in the next commit); this entry names only that one commit, so a real key added to this page later is still reported. |
+| `1164bd86796f36bc53d9c036b5b4a330b89e9808:packages/mcp-gateway/tests/version.test.ts:generic-api-key:22` | 2026-11-24 | Desktop plan PR 6 (gateway `--version` tests) | In commit 1164bd8, line 22 of the new gateway version test set `NEXUS_MCP_GATEWAY_TOKEN` to a made-up 32-character test value (the hex digits counted twice) for a gateway that is never started with it. It is not a credential for anything. This entry names only that one commit. |
+| `b92147916b6ea12fc7b8d7fdd214f181496aea7d:packages/mcp-gateway/tests/version.test.ts:generic-api-key:23` | 2026-11-24 | Same review | The first fix in commit b921479 built the same made-up value from a shorter literal, which still matched. Since the commit after it the test draws a fresh random token with `randomBytes(16)` at run time, so no key-like literal is left in the file; this entry names only commit b921479. |
+
+## Verify
+
+```sh
+# From the repository root. The commits of the branch: expect "no leaks found".
+gitleaks git --no-banner --redact --log-opts="origin/main..HEAD"
+# The parity folder with the list: expect "no leaks found".
+gitleaks dir --no-banner --redact claude-rust/parity
+# The same without the list: expect 2 findings, both claude-rust/parity/fixtures.json:generic-api-key:10.
+gitleaks dir --no-banner --redact --gitleaks-ignore-path /nonexistent claude-rust/parity
+# The commits without the list, in a clone without a checkout (no .gitleaksignore in the scanned folder): expect
+# only the reviewed entries above (at 0a5d877: fixtures.json twice in ddec7f5 and twice in 4eeb097; since
+# 2026-11-24 also claude-rust/core/src/updates.rs:generic-api-key:338 in 3489f58).
+tmp="$(mktemp -d)"
+git clone --quiet --no-checkout --shared . "$tmp/clone"
+gitleaks git --no-banner --redact --gitleaks-ignore-path /nonexistent \
+  --log-opts="$(git rev-parse origin/main)..$(git rev-parse HEAD)" "$tmp/clone"
+rm -rf -- "$tmp"
+```
+
+`--shared` lets the clone read the repository's objects instead of copying them; the clone is only read, and
+removing it does not touch the repository. Scan commits or such a clone rather than the working folder:
+`gitleaks detect --no-git --source claude-rust` also reads the git-ignored build output in `claude-rust/target/`,
+where generated build files can match gitleaks rules.
+
+## Test evidence
+
+| Check | Runs |
+|---|---|
+| The branch's commits with the list: no leaks (20 commits at 0a5d877; 18 at 4eeb097) | [`2026-11-23_200014Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200014Z_security-scan_0a5d877/RUN.md), [`2026-11-23_192235Z_security-scan_4eeb097`](../../HistoryTest/runs/2026-11-23_192235Z_security-scan_4eeb097/RUN.md) |
+| The commits with and without the list, in a clone without a checkout: none with it; without it 4, all the entry (2 in ddec7f5, 2 in 4eeb097) | [`2026-11-23_201231Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_201231Z_security-scan_0a5d877/RUN.md) |
+| The parity folder with the list (no leaks) and without it (2 findings, both the entry) | [`2026-11-23_200151Z_security-scan_0a5d877-2`](../../HistoryTest/runs/2026-11-23_200151Z_security-scan_0a5d877-2/RUN.md), [`2026-11-23_200152Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200152Z_security-scan_0a5d877/RUN.md) |
+| First check of the commits without the list, which did not turn the list off (kept as fail, with a note) | [`2026-11-23_200018Z_security-scan_0a5d877`](../../HistoryTest/runs/2026-11-23_200018Z_security-scan_0a5d877/RUN.md) |
+| The two gateway test-token entries (2026-11-24): failed checks at 6711dc3 and b921479, kept with notes, then the check with both entries passed at dfa975f | [`2026-11-24_090902Z_security-scan_6711dc3`](../../HistoryTest/runs/2026-11-24_090902Z_security-scan_6711dc3/RUN.md), [`2026-11-24_091040Z_security-scan_b921479`](../../HistoryTest/runs/2026-11-24_091040Z_security-scan_b921479/RUN.md), [`2026-11-24_091204Z_security-scan_dfa975f`](../../HistoryTest/runs/2026-11-24_091204Z_security-scan_dfa975f/RUN.md) |

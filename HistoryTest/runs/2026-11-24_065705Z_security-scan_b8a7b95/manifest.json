@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f28f844948a11287a4382611f03993768c7122c803bd99fcfb5eefba615a671",
+   "size": 2217
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "ef2a7f4786372bff603f9dd65e56c9e1459a15907f1b319b5543b4cc404494da",
+   "size": 564
+  },
+  "environment.md": {
+   "sha256": "ad95ee3c8e32eaa633d18f1724f51c1b9665413e7cdad5b3fa1bae2f996691c6",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "4738cbb8560a79a28540e46fe37cc04498e27cdd30b03b4eb86bcbde83598395",
+   "size": 784
+  },
+  "results/osv-installers.json": {
+   "sha256": "c285d1768a0368846d2000c595206287c6d9473d054cd545bd6808993ca14217",
+   "size": 22717
+  },
+  "results/summary.txt": {
+   "sha256": "d4cbc01f9577692b7ae3711e8e710e0bc76f84cb9b3a7dcfca6f929b180dabe3",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95c70718948877ebb8d4387ec0c3e44e854b005d307d1652ee8921309a6fcfc7",
+  "run_id": "2026-11-24_065704Z_security-scan_b8a7b95"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b8a7b9575aab3af165f6f008fd8d17ca32471621",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:57:05Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065705Z_security-scan_b8a7b95",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N1 and the SQLite fix",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories after the SQLite fix and step N1: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a8c7d0a7dc6a4ebc5c539db21eb9e92a157b39a9d4cff30244dc7317d98abd38",
+   "size": 2171
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "79e172d8cfb69e4279ae4c215661837dd92c42514b033aef69ca0caa4230ecf9",
+   "size": 516
+  },
+  "environment.md": {
+   "sha256": "73d65ab9748919ec8bccbf5815b1a93b6fbbe3ae0d00eef292cad21f8f06b99f",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "0f5a4620ae613e72b55899c05140911c76737d98c00c6817077dfc5893d692bb",
+   "size": 742
+  },
+  "results/osv-installers.json": {
+   "sha256": "ac94c8bd64fca51808677ab557171fce18e7bcba78698ebdcc92f3591645b810",
+   "size": 22711
+  },
+  "results/summary.txt": {
+   "sha256": "272d77bbbe8ddde99822090a49f696b5424150dc61fa99a5d982a28887f402f2",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3f35982f166cb81a12c3b027b5fd2140142878dff09231e7c63399f9850ef2c",
+  "run_id": "2026-11-24_081530Z_history-test_75f9146"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "75f91467294ee9de80326ad5b93c7de1d151727a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:15:45Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_081545Z_security-scan_75f9146",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app steps N3 to N5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories after steps N3 to N5, rerun: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

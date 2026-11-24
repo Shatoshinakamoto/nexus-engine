@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "26fcd7e7fe3ac8a7d0b7004efaadcc316d93120bfc73ad49ed6720db38f169c3",
+   "size": 2361
+  },
+  "command.txt": {
+   "sha256": "723dfb0429b24bb89bedb6b2509835b3cace5d9bfca741a1e238faa38da2858b",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "f94fa2da90da4209fac09cd854c43861e33df2649910a7b933eb9cdd973118e7",
+   "size": 321
+  },
+  "logs/output.log": {
+   "sha256": "eace9d993a8c9240baef9308cde400a53bacf87c4db5d6a1423bdac385e947b6",
+   "size": 13439
+  },
+  "results/summary.txt": {
+   "sha256": "1ef1c8acdfd92cf3aeb519ad7d3269e366bb2928fa068893640de21432e550b6",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dde677160918e7a93a2670086797261ce9f0469a5032d5d86bf8f02bd1427401",
+  "run_id": "2026-11-24_100245Z_claude-rust_d2c04e2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "d2c04e2dd661f383f42326cc492f46b707541d51",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T10:02:45Z",
+  "dirty": false,
+  "duration_s": 17.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_100245Z_claude-rust_d2c04e2-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 182,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: desktop phase 8: Connections and P2P-AI node helper",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust rustfmt, clippy and tests, desktop phase 8: Connections and P2P-AI node helper",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

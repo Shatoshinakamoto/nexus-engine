@@ -1,0 +1,6 @@
+alg=ED trusted='timestamp:1795509277\tfile:NEXUS Desktop_0.1.0_amd64.AppImage\tversion:0.1.0'
+genuine package verifies: True; tampered package verifies: False; altered version verifies: False
+exit 0
+alg=ED trusted='timestamp:1795509277\tfile:NEXUS Desktop_0.1.0_amd64.deb\tversion:0.1.0'
+genuine package verifies: True; tampered package verifies: False; altered version verifies: False
+exit 0

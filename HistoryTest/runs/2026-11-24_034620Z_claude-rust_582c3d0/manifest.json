@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "354643816645ef85d36d444572570ad7d51e5d53ecc59e5213888637024b2048",
+   "size": 1610
+  },
+  "command.txt": {
+   "sha256": "5de7a1b72cde339d8e2b19c21ccab23b58c54a40dd4dcfbffd4bdc5a559205a1",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "901f5aa6e0b6311054e78286e6f43f83caa292ca0ee781bb4a16e592f13773f5",
+   "size": 298
+  },
+  "logs/output.log": {
+   "sha256": "9a30d54c8b16d7e49510b182028079bca120aeebb7d662e88f8566e6196a49f6",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "31d4726a0f001b569e108d6cd660cf34c5e35cad9eb9d140c478619f3a3a614d",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e36750f3ce1deed7a91c85949d5279b941eac669ea394fdc6ce02f9a32f392e",
+  "run_id": "2026-11-24_034619Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "582c3d0f6ede7b0a1be0c5072469e1fefd00dd37",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:46:20Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_034620Z_claude-rust_582c3d0",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, racing unit tests fixed",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "clippy with warnings as errors on the claude-rust workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55a627650cb4a270a3f453a258113bf25a6e0c7a5d33066cfd7623d66bc17d77",
+   "size": 1730
+  },
+  "command.txt": {
+   "sha256": "c50f7c68f310fdb9b169daae94bcf6483aac4bd5472084fa89bc865c4aa891d9",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "9f543be99a05cc74ad356446283f07ca3ada318079c8a3629b6cf6c033f75315",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "0201820bd8837bf21c119bd672c011f78fc6fd3990152d59672f2194ec9e2249",
+   "size": 36
+  },
+  "results/summary.txt": {
+   "sha256": "9ffd9d30c57d0260c4b21a15d9272203e0ca6b3f2882a6ad522a8ed526870aff",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "da1c50f14687bffc9ff1f9c8579990bc6e3ed21872998a88a48e32b789e258a7",
+  "run_id": "2026-11-23_172929Z_claude-rust_e5b8dde"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e5b8dde2092761a8630b4e75b04255a1704e3c77",
+  "count_unit": "",
+  "date_utc": "2026-11-23T17:29:29Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_172929Z_claude-rust_e5b8dde-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Rust port step: core crate)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Parity fixtures are up to date with the TypeScript generator",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

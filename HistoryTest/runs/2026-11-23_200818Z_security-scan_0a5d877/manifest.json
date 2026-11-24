@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a249e162f11c96803df92331f12e9a635e5923a512b23e08bc79fd50eb3598aa",
+   "size": 2449
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "f72fa57ee141e4c76f8fa7ac281fd889022b0b984f37698b657e5b7b89908ba7",
+   "size": 757
+  },
+  "environment.md": {
+   "sha256": "566b61def24943b0849a10f3fc6e87aefefe883293454d5794eefe092745e313",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "475b7a99fd2b06b5787078243ab9c4b3bb1f70a457fc716943e16e2efba55718",
+   "size": 1505
+  },
+  "results/summary.txt": {
+   "sha256": "84473e43f7be6db9ccdfd3bfcb678dae1384d4b5114b7f44f2d5a299e78858c9",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ea17a0ca2e6b6d2c4aa29a45380f71d10b4e641eb1cb30debd25a135d7b3b38",
+  "run_id": "2026-11-23_200152Z_security-scan_0a5d877"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0a5d877fe2f5f0aac52e9590999cf4063d9fc5e7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:08:18Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_200818Z_security-scan_0a5d877",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: final scans before push",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters, fixed scanner with controls, four archived scanner copies known",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

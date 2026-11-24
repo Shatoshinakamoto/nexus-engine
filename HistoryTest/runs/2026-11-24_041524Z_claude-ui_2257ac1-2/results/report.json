@@ -1,0 +1,847 @@
+{
+  "startedAt": "2026-11-24T04:15:25.159Z",
+  "checks": [
+    {
+      "name": "[light] app loads with demo banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Chat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Models",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Tools",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Workflows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Memory",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Help",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] chat streams a reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] tuner shows the runtime's disclaimer verbatim",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Device tuner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Governor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Safeguards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] quorum simulation returns a result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Quorums",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › P2P peers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › State commits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] audit chain verifies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] help topic renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] connection test reaches the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Help › Connect a client",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] settings flags argument changes as needing confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Settings with draft",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] app loads with demo banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Chat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Models",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Tools",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Workflows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Memory",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Help",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] chat streams a reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] tuner shows the runtime's disclaimer verbatim",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Device tuner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Governor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Safeguards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] quorum simulation returns a result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Quorums",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › P2P peers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › State commits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] audit chain verifies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] help topic renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] connection test reaches the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Help › Connect a client",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] settings flags argument changes as needing confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Settings with draft",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Welcome shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Welcome",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Import shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Import",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Import previews the Studio settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Import: the engine state is not kept unless asked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Import: the engine-state switch turns on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Import preview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Find NEXUS shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Find NEXUS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Find NEXUS: a checked program is chosen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Ollama shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Ollama is ready",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Ollama",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Models shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Models is ready",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Models",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Models: the download finishes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Models: the downloaded model becomes the default",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Models after the download",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Privacy shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Privacy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Privacy: \"Search model catalogs\" starts off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Privacy: \"Check for updates\" starts off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Done shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Done",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Done marks the program and the engine state as asking first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Done says the proxy starts when setup finishes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Finish opens a chat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Finish confirms",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Finish uses the downloaded model",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Finish starts the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Chat after setup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup at 560px shows the Studio preview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup fits a 560px window without sideways scrolling",
+      "ok": true,
+      "detail": "0px wider"
+    },
+    {
+      "name": "axe [light] Setup at 560px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Skip asks first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup › Skip dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Skip lands on Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Skip keeps the default density (nothing imported)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup › Skip then starts the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup again opens from Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup again › Close asks first when something changed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Setup again › Close dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup again › Close returns to Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Setup again › Close saves nothing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Home offers Stop / Keep for a service left running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] the offer names the service",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Home › Left running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Keep ends the offer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Activity lists the waiting confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] the inbox has no allow button",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Activity › Inbox",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] Decline removes it from the inbox",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] the decline is recorded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Welcome shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Welcome",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Import shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Import",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Import previews the Studio settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Import: the engine state is not kept unless asked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Import: the engine-state switch turns on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Import preview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Find NEXUS shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Find NEXUS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Find NEXUS: a checked program is chosen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Ollama shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Ollama is ready",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Ollama",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Models shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Models is ready",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Models",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Models: the download finishes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Models: the downloaded model becomes the default",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Models after the download",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Privacy shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Privacy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Privacy: \"Search model catalogs\" starts off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Privacy: \"Check for updates\" starts off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Done shows, with focus on its heading",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Done",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Done marks the program and the engine state as asking first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Done says the proxy starts when setup finishes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Finish opens a chat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Finish confirms",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Finish uses the downloaded model",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Finish starts the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Chat after setup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup at 560px shows the Studio preview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup fits a 560px window without sideways scrolling",
+      "ok": true,
+      "detail": "0px wider"
+    },
+    {
+      "name": "axe [dark] Setup at 560px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Skip asks first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup › Skip dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Skip lands on Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Skip keeps the default density (nothing imported)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup › Skip then starts the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup again opens from Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup again › Close asks first when something changed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Setup again › Close dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup again › Close returns to Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Setup again › Close saves nothing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Home offers Stop / Keep for a service left running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] the offer names the service",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Home › Left running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Keep ends the offer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Activity lists the waiting confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] the inbox has no allow button",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Activity › Inbox",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] Decline removes it from the inbox",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] the decline is recorded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no CSP violations",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "cspViolations": [],
+  "axe": [],
+  "finishedAt": "2026-11-24T04:16:19.679Z",
+  "passed": 167,
+  "failed": 0
+}

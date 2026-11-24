@@ -1,0 +1,19 @@
+   Compiling claude-rust v0.1.0 (/home/user/nexus-engine/claude-rust/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.08s
+     Running unittests src/main.rs (target/debug/deps/claude_rust-e2ac91b3b1116253)
+
+running 11 tests
+test dialog::tests::an_allow_label_must_not_read_as_cancel ... ok
+test shortcut::tests::anything_outside_the_settings_grammar_is_refused ... ok
+test dialog::tests::texts_are_plain_and_complete ... ok
+test shortcut::tests::accelerators_map_to_fixed_keys ... ok
+test tests::release_builds_accept_no_dev_server ... ok
+test tests::the_window_may_call_one_command_and_listen_for_events ... ok
+test webkit_sandbox::tests::every_state_has_a_description ... ok
+test webkit_sandbox::tests::the_probe_runs_only_when_it_can_matter ... ok
+test tests::the_window_gets_the_shared_strict_csp ... ok
+test webkit_sandbox::tests::the_sandbox_is_on_only_when_bubblewrap_works_and_nobody_turned_it_off ... ok
+test shortcut::tests::this_grammar_is_the_settings_validator_grammar ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "831719d30036a7ca4fab22c4d814501134f5b4fe4fcf25ba2417de5501995409",
+   "size": 2481
+  },
+  "command.txt": {
+   "sha256": "294512a5e0cd87d884dd57523626386efa85bfa24daa80608f551c6e159e709b",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "b9da253b0da0ec3917a0a01f7e4d27602e28b3eb7e18c0c57f652dc901affe01",
+   "size": 265
+  },
+  "logs/pc-report-0974e6a.md": {
+   "sha256": "54afaff328411ef6cd7e07fa2a65479ce8f11b45d44db7b515f714be7535175d",
+   "size": 4925
+  },
+  "results/summary.txt": {
+   "sha256": "4d709bb8f11cc65279c82611091a5a2e0ccb570923c29aee8c679aa3fd510874",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c14da1976658b8b40eea0b3011d6cdf8800759390db734d4845851457c0a672",
+  "run_id": "2026-11-24_051600Z_claude-ui_0974e6a"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T05:33:41Z",
+  "commit": "0974e6a860abc001a25d7b40fb5cf12fb7547ccd",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:16:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_051600Z_claude-rust_0974e6a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 137,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks of PR 4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows: claude-rust fmt, tests, clippy and release build at 0974e6a (2 tests and clippy failed)",
+  "verdict": "fail",
+  "verdict_reason": "2 unit tests and clippy failed (test faults, fixed in 6daaa21)."
+ },
+ "schema": 1
+}

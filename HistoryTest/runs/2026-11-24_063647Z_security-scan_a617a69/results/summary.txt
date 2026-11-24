@@ -1,0 +1,11 @@
+id: 2026-11-24_063647Z_security-scan_a617a69
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 1.3
+commit: a617a69fa4b0900ddbdd5db7871c81709f8cc723
+machine: cloud

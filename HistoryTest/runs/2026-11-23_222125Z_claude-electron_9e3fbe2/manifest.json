@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a2bae0d7c8ba0286ae70e029d99406ae23769dae53078aebafd3933f9274396",
+   "size": 2337
+  },
+  "command.txt": {
+   "sha256": "83d567d790ce796696ccb3c400f2c0e4eb1a06c9f1132456f58562f9f3f22886",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "cdf0f48bc03a578d6a1d8e6f4f7bbddb2694b18e28f9e941f2387a9bda63fdc3",
+   "size": 194
+  },
+  "logs/electron-test-b1.log": {
+   "sha256": "8b4cf742b19f6606e2f6aaf4859d2213f64466eadbdc3e6efc99630a46a62851",
+   "size": 27577
+  },
+  "logs/electron-test-b2.log": {
+   "sha256": "78e5fb68fc61c066019ed84324f1878dcbf8d7da09ece95313aae18ea3b99995",
+   "size": 27574
+  },
+  "logs/electron-test-b3.log": {
+   "sha256": "2cad041229eceadcb36278ef52cf653322cbb0b0cd08af7a9e42ac4bbced5992",
+   "size": 27576
+  },
+  "logs/electron-test-b4.log": {
+   "sha256": "016c10bda51be8d8f6a9cedc43117e5d2d420b6086a5186d84746f95db6bca6d",
+   "size": 27564
+  },
+  "logs/electron-test-b5.log": {
+   "sha256": "7e429cb18b255988053f1a76020304180ad2641b3b1a9737660367214c9ae9d2",
+   "size": 27573
+  },
+  "results/summary.txt": {
+   "sha256": "c437dd4a3cdc4c3df328a1685873389f364a684c77ba4d03914e97cf430c4500",
+   "size": 373
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b4e12d52eaaa32d54ad65598e5ff72a7bf0ed7f19f726fb6f19a7e53a9c5660",
+  "run_id": "2026-11-23_231524Z_claude-rust_7ceaacf"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T23:21:56Z",
+  "commit": "9e3fbe2bb9bf585646c50cd02483d84b31a670ab",
+  "count_unit": "",
+  "date_utc": "2026-11-23T22:21:25Z",
+  "dirty": false,
+  "duration_s": 27.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_222125Z_claude-electron_9e3fbe2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron unit tests repeated 5 times after the pids.json fix: development runs on uncommitted code",
+  "verdict": "pass",
+  "verdict_reason": "All five runs passed all 124 tests, on uncommitted code; the committed code is verified by 2026-11-23_231153Z_claude-electron_7ceaacf."
+ },
+ "schema": 1
+}

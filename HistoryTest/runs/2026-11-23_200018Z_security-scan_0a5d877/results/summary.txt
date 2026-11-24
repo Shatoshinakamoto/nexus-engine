@@ -1,0 +1,11 @@
+id: 2026-11-23_200018Z_security-scan_0a5d877
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 4.1
+commit: 0a5d877fe2f5f0aac52e9590999cf4063d9fc5e7
+machine: cloud

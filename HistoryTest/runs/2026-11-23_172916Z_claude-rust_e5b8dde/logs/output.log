@@ -1,0 +1,18 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.15s
+     Running tests/parity.rs (target/debug/deps/parity-b023b47b7c6cb071)
+
+running 10 tests
+test activity_log_chain ... ok
+test javascript_numbers_and_json ... ok
+test lists_and_limits ... ok
+test service_environment ... ok
+test endpoints_resolve_the_same ... ok
+test streams_receipts_and_catalog ... ok
+test launch_plans ... ok
+test text_cleaning ... ok
+test settings_validation_and_changes ... ok
+test approval_wording_and_digests ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+

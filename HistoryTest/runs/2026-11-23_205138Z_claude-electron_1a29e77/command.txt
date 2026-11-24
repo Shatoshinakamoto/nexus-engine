@@ -1,0 +1,2 @@
+# run in repository folder `claude-electron`, as an argument list (no shell)
+npx tsx --test test/build-script.test.ts

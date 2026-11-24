@@ -1,0 +1,20 @@
+# =============================================================================
+# File: crates/nexus-p2p-profile/Cargo.toml
+# Purpose: Manifest of the P2P-AI profile shared by nexus-proxy and nexus-runtime (desktop plan section 8,
+#          backend idea 13): bearer token, deny-by-default routes, fresh sessions, limits, version handshake.
+# Security Controls: NIST SP 800-218 PW.4 (reuse of already-pinned workspace dependencies only; no new crate).
+# =============================================================================
+
+[package]
+name = "nexus-p2p-profile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+axum.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[dev-dependencies]

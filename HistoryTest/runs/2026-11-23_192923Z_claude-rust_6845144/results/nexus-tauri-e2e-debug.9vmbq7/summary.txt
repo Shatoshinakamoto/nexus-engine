@@ -1,0 +1,30 @@
+NEXUS Desktop (Tauri) end-to-end smoke test
+app /home/user/nexus-engine/claude-rust/target/debug/claude-rust
+driver present (its WebKitGTK version is the app's, see versions.webview)
+passed 26, failed 0
+PASS 1. the window shows the shared UI from tauri://localhost
+PASS 2. the page has no Tauri API, no Node.js and frozen prototypes
+PASS 3. tauri:// responses carry the strict CSP and the security headers
+PASS 4. the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges)
+PASS 5. the app starts nexus-proxy on its own port and reports it running
+PASS 6. a proxy call goes through the bridge to the running proxy
+PASS 7. a chat reply streams from the real proxy (mock upstream) as meta, deltas and done
+PASS 8. every view opens from the sidebar
+PASS 9. the settings export is saved in Downloads under its name, owner-only, without replacing a file
+PASS 10. a sensitive action asks over the window; Return and Escape both decline it
+PASS 11. moving to the allow button and pressing Return runs the action once; all decisions are audited
+PASS 12. no errors, rejections or CSP violations during normal use
+PASS 13. unknown and prototype method names are refused
+PASS 14. payloads are capped per method and malformed calls are refused
+PASS 15. commands outside the app's capability are refused
+PASS 16. catalog search is refused while the privacy switch is off
+PASS 17. eval and injected inline scripts are blocked
+PASS 18. the page cannot reach the internet, the local services, Tauri's Windows IPC origin or files outside the app
+PASS 19. navigation, new windows and frames to other sites are blocked
+PASS 20. web permissions are denied (notifications, location, clipboard read, camera)
+PASS 21. a second launch hands over to the running app and exits
+PASS 22. the data folder and everything in it is owner-only
+PASS 23. closing the window quits the app and stops the services it started
+PASS 24. started without automation, the page also runs without network access (own network namespace)
+PASS 25. SIGTERM quits through the same stop sequence
+PASS 26. nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49a0d985b740ad15c85637112d0c5890e3caf37fb232b136404ffeba9cb09f1d",
+   "size": 1920
+  },
+  "command.txt": {
+   "sha256": "d4c759944f3e3d3d64eeda241965f59f44b0c61d137669a65f46b1c034db0eb8",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "909c5dff210b33d2415787a5b906e3625b3d3dfd07cdbabb80741a825b0cb0b8",
+   "size": 317
+  },
+  "logs/output.log": {
+   "sha256": "f34a368c0fafde50654295b1179b7ac4feab2ca6dca4a2a803e324f2f3bd1eda",
+   "size": 27979
+  },
+  "results/summary.txt": {
+   "sha256": "92b3ac77e3a9ec2805418d241e3eb4a7bcd69bec6b28625030e23c28ede4ed19",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0eac92bcb282a6a5e9b4b512526c3ddaf936fc65bb284ae1451fa16db469c4bd",
+  "run_id": "2026-11-24_100245Z_claude-rust_d2c04e2-2"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "520397db5dd49680b7915197e0a593522a29087c",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T10:09:26Z",
+  "dirty": false,
+  "duration_s": 4.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_100926Z_claude-ui_520397d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 131,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui type check, unit tests and build, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

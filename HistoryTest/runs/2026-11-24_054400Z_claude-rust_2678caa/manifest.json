@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5fb965bb8e3301832efee494176d01e869c46fae5d03b24038104b1688ef1a33",
+   "size": 2166
+  },
+  "command.txt": {
+   "sha256": "acd4df626c55377d46a6f43235e8bb71c6fbf19e0d4be5a54712c60f8473cafa",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "e928b7160a89dd743f2cdd586c5a1ae6edde5acc5e9abe8b202dbbeb44d88480",
+   "size": 183
+  },
+  "logs/pc-report-2678caa.md": {
+   "sha256": "7aeebfbde6662be6c63bd2aa2bed87fec5775b6dac1e62679728c5c547da0fba",
+   "size": 1570
+  },
+  "results/summary.txt": {
+   "sha256": "deac627b24ace55ded1e292accde615296db52103a76b9541021bdba92aec46c",
+   "size": 368
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b492fd1564925590ce7ee3ad3bbba9b791ff58ecd458ad1d80c867d1f25f8b63",
+  "run_id": "2026-11-24_054420Z_claude-rust_2678caa"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T05:48:45Z",
+  "commit": "2678caad5560480b969b69d0753182ce48ef2cd6",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:44:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_054400Z_claude-rust_2678caa",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 141,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks of PR 4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows: claude-rust fmt, tests (141 of 141) and clippy at 2678caa",
+  "verdict": "pass",
+  "verdict_reason": "Every step exit 0 after the interface build; the first test attempt failed only because the build output it needs was missing."
+ },
+ "schema": 1
+}

@@ -1,0 +1,25 @@
+commits c301dea..3264ee8 (origin/main..HEAD), scanned in a clone without a checkout
+== with-list: gitleaks git --log-opts=c301dea1d3aac772ff2f0922ee2c793e7be0eb41..3264ee8682a15080f6a809dc6af6916991991703 /tmp/tmp38mqkn2_/clone --gitleaks-ignore-path /home/user/nexus-engine/.gitleaksignore
+10:22AM INF Unknown SCM platform. Use --platform to include links in findings. host=
+10:22AM INF 85 commits scanned.
+10:22AM INF scanned ~18042331 bytes (18.04 MB) in 9.33s
+10:22AM INF no leaks found
+gitleaks exit code: 0
+0 finding(s)
+== without-list: gitleaks git --log-opts=c301dea1d3aac772ff2f0922ee2c793e7be0eb41..3264ee8682a15080f6a809dc6af6916991991703 /tmp/tmp38mqkn2_/clone --gitleaks-ignore-path /nonexistent
+10:22AM INF Unknown SCM platform. Use --platform to include links in findings. host=
+10:22AM INF 85 commits scanned.
+10:22AM INF scanned ~18042331 bytes (18.04 MB) in 9.1s
+10:22AM WRN leaks found: 8
+gitleaks exit code: 1
+finding: commit b921479 packages/mcp-gateway/tests/version.test.ts:generic-api-key:23 -> reviewed entry
+finding: commit 1164bd8 packages/mcp-gateway/tests/version.test.ts:generic-api-key:22 -> reviewed entry
+finding: commit 1406573 docs/files/gitleaks-ignore.md:generic-api-key:51 -> reviewed entry
+finding: commit 3489f58 claude-rust/core/src/updates.rs:generic-api-key:338 -> reviewed entry
+finding: commit 4eeb097 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+finding: commit 4eeb097 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+finding: commit ddec7f5 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+finding: commit ddec7f5 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+8 finding(s)
+with the list: 0 finding(s); without it: 8, every one a reviewed entry
+check: pass

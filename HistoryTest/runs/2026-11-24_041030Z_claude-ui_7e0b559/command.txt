@@ -1,0 +1,1 @@
+node tests/ui-smoke.mjs --out <scratch folder>

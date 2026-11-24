@@ -1,0 +1,7 @@
+dbus-daemon[2529]: Cannot setup inotify for '/root/.nix-profile/share/dbus-1/services'; error 'Permission denied'
+# the app did not start under WebKitWebDriver: The operation was aborted due to timeout
+1..0
+# tests 0
+# pass 0
+# fail 0
+# temporary folder kept for inspection: /tmp/nexus-tauri-e2e-X3VIhT

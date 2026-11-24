@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: the dependencies the bundle needs are installed (npm ci --ignore-scripts in the repository root)
+ok 1 - the dependencies the bundle needs are installed (npm ci --ignore-scripts in the repository root)
+  ---
+  duration_ms: 1.457921
+  type: 'test'
+  ...
+# Subtest: a missing or extra argument is refused with the usage line
+ok 2 - a missing or extra argument is refused with the usage line
+  ---
+  duration_ms: 77.56397
+  type: 'test'
+  ...
+# Subtest: the repository root, packages/, node_modules/ and .git/ are refused and nothing is created there
+ok 3 - the repository root, packages/, node_modules/ and .git/ are refused and nothing is created there
+  ---
+  duration_ms: 264.632435
+  type: 'test'
+  ...
+# Subtest: a folder that is not empty is refused and its files stay as they were
+ok 4 - a folder that is not empty is refused and its files stay as they were
+  ---
+  duration_ms: 36.501481
+  type: 'test'
+  ...
+# Subtest: a symbolic link as the output folder is refused, even to an empty folder
+ok 5 - a symbolic link as the output folder is refused, even to an empty folder
+  ---
+  duration_ms: 39.041754
+  type: 'test'
+  ...
+# Subtest: ESBUILD_BINARY_PATH is refused before esbuild loads, and nothing is created
+ok 6 - ESBUILD_BINARY_PATH is refused before esbuild loads, and nothing is created
+  ---
+  duration_ms: 39.65809
+  type: 'test'
+  ...
+# Subtest: a build writes the four files, prints their SHA-256 and lists every bundled package from the lockfile
+ok 7 - a build writes the four files, prints their SHA-256 and lists every bundled package from the lockfile
+  ---
+  duration_ms: 216.511485
+  type: 'test'
+  ...
+# Subtest: two builds give byte-identical files
+ok 8 - two builds give byte-identical files
+  ---
+  duration_ms: 436.15263
+  type: 'test'
+  ...
+# Subtest: the bundle runs alone outside the repository and answers like the gateway
+ok 9 - the bundle runs alone outside the repository and answers like the gateway
+  ---
+  duration_ms: 591.584926
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11763.424343

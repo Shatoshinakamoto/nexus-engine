@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f912f9a595486bfc4f38ff90b8caf27e9e9218997eed4c878d51514a58d0c0b5",
+   "size": 1580
+  },
+  "command.txt": {
+   "sha256": "f6390ad32a0d6a112c11c995725696c7349e852a4d1fb8c252cb8fd2c9788252",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "e5bde40ab41396d4c6ef129853a651bb4996559c1dd95c093eb88ba8839c8562",
+   "size": 266
+  },
+  "logs/output.log": {
+   "sha256": "6e76b10fba47089af188bc5579f2e9fb729ee20b9db5f28cc368eee2d380b8b4",
+   "size": 29874
+  },
+  "results/summary.txt": {
+   "sha256": "4aa3f1c12fd73530bca481b1f04294d38f73b1da06858227e713dc39dbb97420",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "33ebd9f96369e7b8e9e5bb73fbdb1139d0e1d63c6a0eb64d4158e2a164cd19c7",
+  "run_id": "2026-11-24_062841Z_proxy_36c8a98-2"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "36c8a98221f2e034ff618922a14139100e183adc",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T06:29:20Z",
+  "dirty": false,
+  "duration_s": 5.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_062920Z_claude-electron_36c8a98",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 132,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 5, packaging and release",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron unit tests and type check with electron-builder in the lock file",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

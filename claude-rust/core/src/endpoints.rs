@@ -1,0 +1,369 @@
+//! File: claude-rust/core/src/endpoints.rs
+//!
+//! Purpose: maps each allow-listed proxy and runtime action onto an HTTP method and a path on the loopback service.
+//! Port of claude-ui `src/shared/endpoints.ts`; `tests/parity.rs` resolves the same actions and bodies with both
+//! and compares the calls.
+//! Inputs: an action name and an optional JSON body from the window (untrusted).
+//! Outputs: `EndpointCall { method, path, body }` for the shell's own HTTP client.
+//! Security:
+//!  - Only names in the tables resolve; anything else is refused (CWE-749, deny by default).
+//!  - Query values and path segments are encoded (encodeURIComponent / URLSearchParams rules) and capped at 512
+//!    UTF-16 units, so the window cannot add path segments or query keys (CWE-74, CWE-22).
+//!  - A peer id for removal must match the runtime's own pattern; separators are refused, not encoded (CWE-22).
+//!  - The governor "what if" call forwards only its sample fields, so it cannot change stored settings without
+//!    the confirmation `governorSet` needs (mass assignment, CWE-915, OWASP API3:2023).
+//!  - The device-tuning dry run can never apply: `apply` is forced by the shell, not trusted from the window.
+//!  - The base URL never comes from the window; the shell adds 127.0.0.1 and the configured port (CWE-918).
+//!
+//! Dependencies: serde_json, regex, crate::js.
+
+use regex::Regex;
+use serde_json::{Map, Value};
+use std::sync::LazyLock;
+
+use crate::js::{
+    encode_uri_component_units, js_to_number, js_to_string, js_trim, units_lossy,
+    url_search_params, utf16_prefix, utf16_units,
+};
+
+/// Which service an action belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Table {
+    Proxy,
+    Runtime,
+}
+
+/// One resolved HTTP call.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EndpointCall {
+    pub method: &'static str,
+    pub path: String,
+    pub body: Option<Value>,
+}
+
+impl EndpointCall {
+    fn get(path: impl Into<String>) -> Self {
+        EndpointCall {
+            method: "GET",
+            path: path.into(),
+            body: None,
+        }
+    }
+
+    fn post(path: impl Into<String>, body: Value) -> Self {
+        EndpointCall {
+            method: "POST",
+            path: path.into(),
+            body: Some(body),
+        }
+    }
+
+    /// `{method, path, body?}` — the object the approval digest is taken over.
+    pub fn to_value(&self) -> Value {
+        let mut m = Map::new();
+        m.insert("method".into(), Value::String(self.method.into()));
+        m.insert("path".into(), Value::String(self.path.clone()));
+        if let Some(b) = &self.body {
+            m.insert("body".into(), b.clone());
+        }
+        Value::Object(m)
+    }
+}
+
+/// Longest string accepted for a query value or path segment.
+const MAX_PARAM: usize = 512;
+
+/// Fields of a governor "what if" sample that cannot change stored settings.
+pub const GOVERNOR_SAMPLE_KEYS: [&str; 6] = [
+    "observed_cpu_pct",
+    "observed_gpu_pct",
+    "observed_ram_mb",
+    "prompt",
+    "turn_nonce",
+    "connected_peer_count",
+];
+
+static PEER_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
+
+/// `param()`: a string or number as trimmed text, at most 512 UTF-16 units (kept as code units, because a cut
+/// can leave half a surrogate pair, which `encodeURIComponent` refuses), or the fallback.
+fn param(value: Option<&Value>, fallback: &str) -> Vec<u16> {
+    let text = match value {
+        Some(Value::String(s)) => js_trim(s).to_string(),
+        Some(Value::Number(_)) => js_trim(&js_to_string(value)).to_string(),
+        _ => return utf16_units(fallback),
+    };
+    if text.is_empty() {
+        return utf16_units(fallback);
+    }
+    let mut units = utf16_units(&text);
+    // SECURITY: length cap stops oversized query strings from reaching the service (CWE-400).
+    units.truncate(MAX_PARAM);
+    units
+}
+
+/// `intParam()`: a bounded positive integer for limits and top-k values.
+fn int_param(value: Option<&Value>, fallback: i64, max: i64) -> i64 {
+    let n = js_to_number(value);
+    if !n.is_finite() {
+        return fallback;
+    }
+    (n.trunc().max(1.0).min(max as f64)) as i64
+}
+
+/// The body as an object, or an empty object for anything else.
+fn obj(body: Option<&Value>) -> Map<String, Value> {
+    match body {
+        Some(Value::Object(m)) => m.clone(),
+        _ => Map::new(),
+    }
+}
+
+fn enc(units: &[u16]) -> Result<String, String> {
+    encode_uri_component_units(units)
+}
+
+/// True when `action` is in the table (exact, case-sensitive).
+pub fn has_action(table: Table, action: &str) -> bool {
+    match table {
+        Table::Proxy => crate::methods::PROXY_ACTIONS.contains(&action),
+        Table::Runtime => crate::methods::RUNTIME_ACTIONS.contains(&action),
+    }
+}
+
+fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
+    let o = obj(b);
+    Ok(match action {
+        "health" => EndpointCall::get("/health"),
+        "stateSummary" => EndpointCall::get("/nexus/state/summary"),
+        "stateDetails" => EndpointCall::get("/nexus/state/details"),
+        "statePrune" => EndpointCall::post("/nexus/state/prune", Value::Object(o)),
+        "memoriesList" => {
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            if o.contains_key("session_id") {
+                pairs.push((
+                    "session_id".into(),
+                    units_lossy(&param(o.get("session_id"), "")),
+                ));
+            }
+            pairs.push((
+                "limit".into(),
+                int_param(o.get("limit"), 50, 500).to_string(),
+            ));
+            let refs: Vec<(&str, &str)> = pairs
+                .iter()
+                .map(|(k, v)| (k.as_str(), v.as_str()))
+                .collect();
+            EndpointCall::get(format!("/nexus/memories?{}", url_search_params(&refs)))
+        }
+        "memoriesUpsert" => EndpointCall::post("/nexus/memories", Value::Object(o)),
+        "memoriesDelete" => EndpointCall::post("/nexus/memories/delete", Value::Object(o)),
+        "failuresList" => {
+            if o.contains_key("session_id") {
+                EndpointCall::get(format!(
+                    "/nexus/failures?session_id={}",
+                    enc(&param(o.get("session_id"), ""))?
+                ))
+            } else {
+                EndpointCall::get("/nexus/failures")
+            }
+        }
+        "failuresClear" => EndpointCall::post("/nexus/failures/clear", Value::Object(o)),
+        "toolsList" => EndpointCall::get("/nexus/tools"),
+        "toolsRoute" => {
+            let q = enc(&param(o.get("q"), ""))?;
+            EndpointCall::get(format!(
+                "/nexus/tools/route?q={q}&top_k={}",
+                int_param(o.get("top_k"), 5, 50)
+            ))
+        }
+        "toolsExecute" => EndpointCall::post("/nexus/tools/execute", Value::Object(o)),
+        "workflowsExecute" => EndpointCall::post("/nexus/workflows/execute", Value::Object(o)),
+        "artifactsList" => EndpointCall::get(format!(
+            "/nexus/artifacts?limit={}",
+            int_param(o.get("limit"), 50, 500)
+        )),
+        "airlockQuery" => EndpointCall::post("/nexus/airlock/query", Value::Object(o)),
+        "airlockIngest" => EndpointCall::post("/nexus/airlock/ingest", Value::Object(o)),
+        "graphGet" => EndpointCall::get(format!(
+            "/nexus/graph?session_id={}",
+            enc(&param(o.get("session_id"), "default-session"))?
+        )),
+        "packerPreview" => EndpointCall::post("/nexus/packer/preview", Value::Object(o)),
+        "tags" => EndpointCall::get("/api/tags"),
+        "ps" => EndpointCall::get("/api/ps"),
+        "show" => EndpointCall::post("/api/show", Value::Object(o)),
+        "openaiModels" => EndpointCall::get("/v1/models"),
+        "embed" => EndpointCall::post("/api/embed", Value::Object(o)),
+        "configGet" => EndpointCall::get("/nexus/config"),
+        "configSet" => EndpointCall::post("/nexus/config", Value::Object(o)),
+        "configReset" => EndpointCall::post("/nexus/config/reset", Value::Object(o)),
+        "metricsTokens" => {
+            if o.contains_key("session_id") {
+                EndpointCall::get(format!(
+                    "/nexus/metrics/tokens?session_id={}",
+                    enc(&param(o.get("session_id"), ""))?
+                ))
+            } else {
+                EndpointCall::get("/nexus/metrics/tokens")
+            }
+        }
+        "sessionRootGet" => EndpointCall::get(format!(
+            "/nexus/sessions/fs-root?session_id={}",
+            enc(&param(o.get("session_id"), "default-session"))?
+        )),
+        // SECURITY: only the two documented keys are forwarded (CWE-915); the proxy checks the folder itself.
+        "sessionRootSet" => {
+            let mut picked = Map::new();
+            for k in ["session_id", "root"] {
+                if let Some(v) = o.get(k) {
+                    picked.insert(k.to_string(), v.clone());
+                }
+            }
+            EndpointCall::post("/nexus/sessions/fs-root", Value::Object(picked))
+        }
+        "p2pProfile" => EndpointCall::get("/nexus/p2p/profile"),
+        _ => return Err(not_allowed(action)),
+    })
+}
+
+fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
+    let o = obj(b);
+    Ok(match action {
+        "health" => EndpointCall::get("/health"),
+        "models" => EndpointCall::get("/v1/models"),
+        "safeguardsGet" => EndpointCall::get("/v1/nexus/safeguards"),
+        "safeguardsToggle" => EndpointCall::post("/v1/nexus/safeguards/toggle", Value::Object(o)),
+        "safeguardsProfile" => EndpointCall::post("/v1/nexus/safeguards/profile", Value::Object(o)),
+        "governorGet" => EndpointCall::get("/v1/nexus/governor/config"),
+        "governorSet" => EndpointCall::post("/v1/nexus/governor/config", Value::Object(o)),
+        "governorEvaluate" => {
+            // SECURITY: only the sample fields pass; `config`, `model_growth_delta_b` and
+            // `active_context_tokens` would change stored settings without approval (CWE-915).
+            let mut picked = Map::new();
+            for k in GOVERNOR_SAMPLE_KEYS {
+                if let Some(v) = o.get(k) {
+                    picked.insert(k.to_string(), v.clone());
+                }
+            }
+            EndpointCall::post("/v1/nexus/governor/evaluate", Value::Object(picked))
+        }
+        "quorumsList" => EndpointCall::get("/v1/nexus/quorums"),
+        "quorumsEvaluate" => EndpointCall::post("/v1/nexus/quorums/evaluate", Value::Object(o)),
+        "sweepPeersList" => EndpointCall::get("/v1/nexus/distributed/sweep/peers"),
+        "sweepPeersAdd" => {
+            EndpointCall::post("/v1/nexus/distributed/sweep/peers", Value::Object(o))
+        }
+        "sweepPeersRemove" => {
+            let id = units_lossy(&param(o.get("peer_id"), ""));
+            // SECURITY: a peer id is one path segment; separators are refused instead of encoded (CWE-22).
+            if !PEER_ID.is_match(&id) {
+                return Err("Invalid peer_id".to_string());
+            }
+            EndpointCall {
+                method: "DELETE",
+                path: format!(
+                    "/v1/nexus/distributed/sweep/peers/{}",
+                    enc(&utf16_units(&id))?
+                ),
+                body: None,
+            }
+        }
+        "sweepPlan" => EndpointCall::post("/v1/nexus/distributed/sweep/plan", Value::Object(o)),
+        "formatVerify" => EndpointCall::post("/v1/nexus/format/verify", Value::Object(o)),
+        // SECURITY: the dry run can never apply; applying is the separate, confirmed action below.
+        "tuneForDevice" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(false));
+            EndpointCall::post("/v1/nexus/tune-for-device", Value::Object(m))
+        }
+        "tuneForDeviceApply" => {
+            let mut m = o;
+            m.insert("apply".into(), Value::Bool(true));
+            EndpointCall::post("/v1/nexus/tune-for-device", Value::Object(m))
+        }
+        "stateCommits" => EndpointCall::get("/v1/nexus/state/commits"),
+        "runtimeConfigGet" => EndpointCall::get("/v1/nexus/runtime/config"),
+        _ => return Err(not_allowed(action)),
+    })
+}
+
+fn not_allowed(action: &str) -> String {
+    format!("Action is not allowed: {}", utf16_prefix(action, 64))
+}
+
+/// Resolves a window-supplied action into an HTTP call.
+/// @param action the untrusted action value (None = missing).
+/// @param body the untrusted body (None or null = no body).
+/// @returns Err with the TypeScript message when the action is not allow-listed or a parameter is invalid.
+pub fn resolve_endpoint(
+    table: Table,
+    action: Option<&Value>,
+    body: Option<&Value>,
+) -> Result<EndpointCall, String> {
+    let name = match action {
+        Some(Value::String(s)) if has_action(table, s) => s.as_str(),
+        other => {
+            return Err(format!(
+                "Action is not allowed: {}",
+                utf16_prefix(&js_to_string(other), 64)
+            ))
+        }
+    };
+    match table {
+        Table::Proxy => proxy(name, body),
+        Table::Runtime => runtime(name, body),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn resolves_and_encodes() {
+        let c = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("toolsRoute")),
+            Some(&json!({"q": " a/b c ", "top_k": "1e1"})),
+        )
+        .unwrap();
+        assert_eq!(c.path, "/nexus/tools/route?q=a%2Fb%20c&top_k=10");
+        let c = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("memoriesList")),
+            Some(&json!({"session_id": "a b", "limit": 9999})),
+        )
+        .unwrap();
+        assert_eq!(c.path, "/nexus/memories?session_id=a+b&limit=500");
+        let e = resolve_endpoint(Table::Proxy, Some(&json!("__proto__")), None).unwrap_err();
+        assert_eq!(e, "Action is not allowed: __proto__");
+        let e = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("sweepPeersRemove")),
+            Some(&json!({"peer_id": "../x"})),
+        )
+        .unwrap_err();
+        assert_eq!(e, "Invalid peer_id");
+        let c = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("governorEvaluate")),
+            Some(&json!({"config": {}, "prompt": "p"})),
+        )
+        .unwrap();
+        assert_eq!(c.body, Some(json!({"prompt": "p"})));
+        let c = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("tuneForDevice")),
+            Some(&json!({"apply": true, "x": 1})),
+        )
+        .unwrap();
+        assert_eq!(c.body, Some(json!({"apply": false, "x": 1})));
+        assert_eq!(
+            resolve_endpoint(Table::Proxy, None, None).unwrap_err(),
+            "Action is not allowed: undefined"
+        );
+    }
+}

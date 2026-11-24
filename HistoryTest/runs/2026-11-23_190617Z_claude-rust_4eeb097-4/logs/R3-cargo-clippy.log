@@ -1,0 +1,13 @@
+> cargo clippy --workspace --all-targets -- -D warnings  (in %USERPROFILE%\AppData\Local\Temp\nexus-wt-4eeb097\claude-rust)
+error: unused import: `crate::fsutil::test_dir`
+   --> core\src\spawn.rs:740:9
+    |
+740 |     use crate::fsutil::test_dir;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `-D unused-imports` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error: could not compile `claude-rust-core` (lib test) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+EXIT=101 DURATION=51.1s

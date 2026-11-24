@@ -1,0 +1,156 @@
+/**
+ * File: claude-ui/src/bridge/transport.ts
+ * Purpose: Builds the typed `Bridge` from a minimal transport (`call(method, payload)` + `subscribe(handler)`)
+ *          that the shell provides: claude-rust (the NEXUS Desktop app) via one Tauri command (`bridge_call`) and
+ *          one event (`nexus://event`). Also selects the right transport at start. The Electron shell's preload
+ *          transport (`window.nexusTransport`) was removed with that shell on 2026-11-24 (plan section 11.2 step N5),
+ *          so a page script that sets that global gets nothing (NIST SP 800-53 CM-7, least functionality).
+ * Inputs: method names from this file only; payloads from views.
+ * Outputs: Promise results from the shell; BridgeEvent callbacks.
+ * Security:
+ *  - BRIDGE_METHODS (methods.ts) is the complete allow-list. The shell rejects any other name (deny by default,
+ *    CWE-749).
+ *  - Events from the shell are shape-checked before reaching views (CWE-20).
+ *  - In the browser preview (no shell), the mock bridge is used and the UI shows a permanent "Demo data" banner.
+ * Dependencies: @tauri-apps/api (loaded only inside the Tauri shell).
+ */
+
+import type { Bridge, BridgeEvent } from "./types";
+import { BRIDGE_METHODS, type BridgeMethod } from "./methods";
+
+// Re-exported so existing imports keep working; the list itself lives in methods.ts.
+export { BRIDGE_METHODS, type BridgeMethod };
+
+export interface Transport {
+  call(method: BridgeMethod, payload: unknown): Promise<unknown>;
+  subscribe(handler: (event: unknown) => void): () => void;
+}
+
+const EVENT_TYPES = new Set(["service", "log", "chat", "audit", "navigate", "pull"]);
+
+function isEvent(value: unknown): value is BridgeEvent {
+  return !!value && typeof value === "object" && EVENT_TYPES.has((value as { type?: unknown }).type as string);
+}
+
+/** Wraps a transport in the typed Bridge interface. */
+export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge {
+  const c = <T>(method: BridgeMethod, payload: unknown = null) => transport.call(method, payload) as Promise<T>;
+  return {
+    kind,
+    app: {
+      info: () => c("app.info"),
+      openExternal: (url) => c("app.openExternal", { url }),
+      diagnostics: () => c("app.diagnostics"),
+    },
+    services: {
+      list: () => c("services.list"),
+      start: (id) => c("services.start", { id }),
+      stop: (id) => c("services.stop", { id }),
+      restart: (id) => c("services.restart", { id }),
+      logs: (id, limit) => c("services.logs", { id, limit: limit ?? 500 }),
+      keep: (id) => c("services.keep", { id }),
+    },
+    proxy: { call: (action, body) => c("proxy.call", { action, body: body ?? null }) },
+    runtime: { call: (action, body) => c("runtime.call", { action, body: body ?? null }) },
+    chat: {
+      start: (request) => c("chat.start", request),
+      cancel: (streamId) => c("chat.cancel", { streamId }),
+    },
+    models: {
+      scan: (roots) => c("models.scan", { roots: roots ?? null }),
+      pull: (model) => c("models.pull", { model }),
+    },
+    catalog: { search: (source, query) => c("catalog.search", { source, query }) },
+    updates: {
+      check: () => c("updates.check"),
+      install: (version) => c("updates.install", { version }),
+    },
+    config: {
+      get: () => c("config.get"),
+      set: (next) => c("config.set", { config: next }),
+      reset: () => c("config.reset"),
+      exportJson: () => c("config.exportJson"),
+      importJson: (json) => c("config.importJson", { json }),
+    },
+    secrets: {
+      list: () => c("secrets.list"),
+      set: (name, value) => c("secrets.set", { name, value }),
+      remove: (name) => c("secrets.remove", { name }),
+    },
+    approvals: {
+      pending: () => c("approvals.pending"),
+      decline: (id) => c("approvals.decline", { id }),
+    },
+    audit: {
+      list: (limit) => c("audit.list", { limit: limit ?? 200 }),
+      verify: () => c("audit.verify"),
+    },
+    vault: {
+      read: (name) => c("vault.read", { name }),
+      write: (name, value) => c("vault.write", { name, value }),
+    },
+    setup: {
+      find: (checkout) => c("setup.find", { checkout: checkout ?? null }),
+      checkProgram: (service, path) => c("setup.checkProgram", { service, path }),
+      importPreview: (source) => c("setup.importPreview", { source }),
+      ollama: () => c("setup.ollama"),
+    },
+    workspace: {
+      list: () => c("workspace.list"),
+      attach: (path) => c("workspace.attach", { path }),
+      detach: (id) => c("workspace.detach", { id }),
+      files: (id) => c("workspace.files", { id }),
+      read: (id, path) => c("workspace.read", { id, path }),
+      search: (id, query) => c("workspace.search", { id, query }),
+      diff: (id, path, content) => c("workspace.diff", { id, path, content }),
+      apply: (id, path, content, expectedSha256) => c("workspace.apply", { id, path, content, expectedSha256 }),
+    },
+    connections: {
+      list: () => c("connections.list"),
+      save: (connection) => c("connections.save", { connection }),
+      remove: (id) => c("connections.remove", { id }),
+      setEnabled: (enabled) => c("connections.setEnabled", { enabled }),
+      test: (id) => c("connections.test", { id }),
+    },
+    events: {
+      on(handler) {
+        return transport.subscribe((raw) => {
+          if (isEvent(raw)) handler(raw);
+        });
+      },
+    },
+  };
+}
+
+declare global {
+  interface Window {
+    /** Set by Tauri in its webview. */
+    __TAURI_INTERNALS__?: unknown;
+  }
+}
+
+/** Picks the shell transport, or the mock bridge in a plain browser (preview, screenshots, UI tests). */
+export async function detectBridge(): Promise<Bridge> {
+  if (typeof window !== "undefined" && window.__TAURI_INTERNALS__) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const { listen } = await import("@tauri-apps/api/event");
+    const transport: Transport = {
+      call: (method, payload) => invoke("bridge_call", { method, payload }),
+      subscribe(handler) {
+        let unlisten: (() => void) | null = null;
+        let cancelled = false;
+        void listen<unknown>("nexus://event", (e) => handler(e.payload)).then((fn) => {
+          if (cancelled) fn();
+          else unlisten = fn;
+        });
+        return () => {
+          cancelled = true;
+          unlisten?.();
+        };
+      },
+    };
+    return createBridge(transport, "tauri");
+  }
+  const { createMockBridge } = await import("./mock");
+  return createMockBridge();
+}

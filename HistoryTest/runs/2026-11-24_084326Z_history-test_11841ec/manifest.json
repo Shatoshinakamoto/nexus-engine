@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b937117a866ba9fd4f75abaeebde74a14c297e67a7f247be7dddc85adadf45bd",
+   "size": 1790
+  },
+  "command.txt": {
+   "sha256": "78c16f813881348060fdb0fbcc3a5a154215f5719b3933c50290efb06a83ac90",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "5f301cc2bad0f2a2b40d47b1fdf86028e47317f0fd684a84394f167e61dbe4fe",
+   "size": 224
+  },
+  "logs/output.log": {
+   "sha256": "7d8a5182aac1eedfae891671c18c01ded34069acf213ff7d534cc73fcfcc86f5",
+   "size": 55
+  },
+  "results/summary.txt": {
+   "sha256": "01148cf28b4cfaa825d0b2d94f29cc140d05f20e0ef791d1adb70e1497c195a4",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fcbf6d3ba45a46c5d151b78f9424760da20e12a905510f8b2a314ec1cbc4e8b",
+  "run_id": "2026-11-24_084306Z_security-scan_11841ec"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "11841ec514adbb0c0b8976be40f64d825593d216",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:43:26Z",
+  "dirty": false,
+  "duration_s": 3.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084326Z_history-test_11841ec",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Test archive integrity and append-only check after the in-app update feed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

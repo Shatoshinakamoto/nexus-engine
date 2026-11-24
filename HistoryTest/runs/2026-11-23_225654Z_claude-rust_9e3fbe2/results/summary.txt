@@ -1,0 +1,11 @@
+id: 2026-11-23_225654Z_claude-rust_9e3fbe2
+verdict: pass
+verdict_reason: All 30 checks passed on uncommitted code with the fixed check 28; the committed code is verified by 2026-11-23_231524Z_claude-rust_7ceaacf.
+passed: 30
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 23.5
+commit: 9e3fbe2bb9bf585646c50cd02483d84b31a670ab
+machine: cloud

@@ -1,0 +1,55 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "84c8d47cee043e1e0a4fbeea23ec21e840ff269012ddea102567ce8a302ffa10",
+   "size": 1592
+  },
+  "command.txt": {
+   "sha256": "cac7c87f158556a0a4fbeb400cd050250cbfd9aef4ff3711d035d3638190c3ce",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "28f1f158b2a8e46160b55010b935743518a5fa8954ecc549011ab59855d263aa",
+   "size": 301
+  },
+  "logs/output.log": {
+   "sha256": "ecb1574a880379981869c43a70257699211f48b16e01cc4a6e4dab05e4e375bc",
+   "size": 118
+  },
+  "results/summary.txt": {
+   "sha256": "3cb3a7291e348fa43e5650e6651633589e249cab7b3d918b4626af142190612e",
+   "size": 253
+  }
+ },
+ "previous": null,
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "59000456f70e353c755fbc12c87a2b37fa5f9792",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T13:54:07Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_135407Z_history-test_5900045",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (shared UI step)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Recorder self-test after porting it to nexus-engine (19 tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -13,10 +13,14 @@
 
 pub mod cache;
 pub mod error;
+pub mod events;
 pub mod executor;
 pub mod failure_memory;
+pub mod p2p_profile;
+pub mod ledger;
 pub mod routes;
 pub mod server;
+pub mod session_roots;
 pub mod verifier;
 pub mod workflows;
 
@@ -532,6 +536,7 @@ mod tests {
             ttl: None,
             mock_output: Some("read-only fixture".into()),
             simulate_failure: None,
+            approval_id: None,
         };
         let read_resp = execute_tool_pipeline(
             spoofed_risk,
@@ -562,6 +567,7 @@ mod tests {
             ttl: None,
             mock_output: Some("must not execute".into()),
             simulate_failure: None,
+            approval_id: None,
         };
         let delete_resp = execute_tool_pipeline(
             self_approved_delete,

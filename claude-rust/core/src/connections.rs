@@ -1,0 +1,390 @@
+//! File: claude-rust/core/src/connections.rs
+//!
+//! Purpose: the rules of the Connections page (desktop plan P26, phase 8): a short list of P2P-AI gateways and
+//! OpenAI-compatible providers the person adds, each with an https address and the name of a key kept in the OS
+//! key store (crate::secrets), plus one switch that allows the app to contact them at all. This module validates
+//! entries, decides which edits need the person's confirmation, builds the test address and reads the answer; the
+//! bridge (crate::bridge) adds the dialogs, the key lookup, the request and the activity log.
+//! Inputs: connection fields from the window (untrusted); the provider's `/v1/models` answer (untrusted).
+//! Outputs: checked connections, the stored list (shell-only vault slot "connections"), model ids.
+//! Trust boundary: a key leaves the computer only to the address the person confirmed for that key.
+//!
+//! Security controls:
+//! - https only, no user name or password in the address, no query or fragment, at most 512 characters; loopback,
+//!   link-local and unspecified addresses are refused, so a saved connection cannot reach this computer's own
+//!   services or a cloud metadata address with a key attached (CWE-319, CWE-522, CWE-918, NIST SC-8).
+//! - Adding a connection, or changing its address or key, needs a native confirmation that names the host and the
+//!   key (CWE-862); [`needs_confirmation`] decides. Renaming does not.
+//! - The list lives in an encrypted vault slot the window cannot read or write directly (crate::vault
+//!   SHELL_SLOTS), so the window cannot quietly point a key at another host (CWE-639).
+//! - Bounded: at most [`MAX_CONNECTIONS`] entries; answers capped and model ids allow-listed and capped (CWE-400,
+//!   CWE-20); names cleaned of control and bidi characters (CWE-451).
+//! - Keys are never returned to the window or logged; the activity log names the host and the key's name only
+//!   (CWE-532).
+//!
+//! Dependencies: url (already in the crate), serde_json; crate::secrets for the key-name rule.
+
+use std::net::IpAddr;
+
+use serde_json::{json, Value};
+use url::Url;
+
+use crate::secrets::SECRET_NAME_RE;
+
+/// Connections that can be saved.
+pub const MAX_CONNECTIONS: usize = 16;
+/// Longest address, in characters.
+pub const MAX_URL_CHARS: usize = 512;
+/// Longest display name, in characters.
+pub const MAX_NAME_CHARS: usize = 64;
+/// Largest `/v1/models` answer read.
+pub const MAX_MODELS_REPLY_BYTES: usize = 1024 * 1024;
+/// Model ids returned by a test.
+pub const MAX_MODELS: usize = 200;
+/// Time limit of a test.
+pub const TEST_TIMEOUT_MS: u64 = 10_000;
+
+/// What kind of service a connection is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// An OpenAI-compatible provider (`/v1/models`, `/v1/chat/completions`).
+    OpenAi,
+    /// A P2P-AI gateway (P2P-AI-Gateways serves the same OpenAI-style routes, R-020 of that project).
+    P2pAi,
+}
+
+impl Kind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Kind::OpenAi => "openai",
+            Kind::P2pAi => "p2p-ai",
+        }
+    }
+    fn parse(v: &str) -> Option<Kind> {
+        match v {
+            "openai" => Some(Kind::OpenAi),
+            "p2p-ai" => Some(Kind::P2pAi),
+            _ => None,
+        }
+    }
+}
+
+/// One saved connection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Connection {
+    /// `^[a-z0-9][a-z0-9-]{0,31}$`.
+    pub id: String,
+    pub name: String,
+    pub kind: Kind,
+    /// Checked https address without a trailing slash.
+    pub base_url: String,
+    /// Name of the key in the key store, or None for a service that needs none.
+    pub secret: Option<String>,
+}
+
+impl Connection {
+    /// The value stored in the vault and shown to the window (it holds a key's name, never the key).
+    pub fn to_value(&self) -> Value {
+        json!({ "id": self.id, "name": self.name, "kind": self.kind.as_str(), "baseUrl": self.base_url, "secret": self.secret })
+    }
+
+    /// The host shown in dialogs and the activity log.
+    pub fn host(&self) -> String {
+        Url::parse(&self.base_url)
+            .ok()
+            .and_then(|u| {
+                u.host_str().map(|h| match u.port() {
+                    Some(p) => format!("{h}:{p}"),
+                    None => h.to_string(),
+                })
+            })
+            .unwrap_or_default()
+    }
+}
+
+/// The stored state: the switch and the list.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct State {
+    /// Whether the app may contact any connection (off by default; turning it on asks).
+    pub enabled: bool,
+    pub items: Vec<Connection>,
+}
+
+impl State {
+    pub fn to_value(&self) -> Value {
+        json!({ "v": 1, "enabled": self.enabled, "items": self.items.iter().map(Connection::to_value).collect::<Vec<_>>() })
+    }
+
+    /// Reads the stored value; anything malformed is dropped entry by entry, and an unreadable value gives the
+    /// default (off, empty), so a damaged file fails closed.
+    pub fn from_value(v: &Value) -> State {
+        let enabled = v.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+        let items = v
+            .get("items")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|c| check_connection(c).ok())
+                    .take(MAX_CONNECTIONS)
+                    .collect()
+            })
+            .unwrap_or_default();
+        State { enabled, items }
+    }
+}
+
+/// True for an id of the allowed form.
+pub fn is_connection_id(id: &str) -> bool {
+    let b = id.as_bytes();
+    !b.is_empty()
+        && b.len() <= 32
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b.iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+}
+
+/// Removes control, format (bidi) and separator characters and trims; at most `max` characters.
+fn clean_name(text: &str, max: usize) -> String {
+    let kept: String = text
+        .chars()
+        .map(|c| {
+            // SECURITY: bidi overrides and line separators could disguise a name in a dialog (CWE-451).
+            if c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}') {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    kept.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(max)
+        .collect()
+}
+
+/// Checks an address and returns it without a trailing slash.
+/// Security: see the module notes (CWE-319, CWE-522, CWE-918).
+pub fn check_base_url(raw: &str) -> Result<String, &'static str> {
+    let raw = raw.trim();
+    if raw.is_empty() || raw.chars().count() > MAX_URL_CHARS || raw.chars().any(char::is_control) {
+        return Err("Type the service's https address.");
+    }
+    let u = Url::parse(raw).map_err(|_| "Type the service's https address.")?;
+    if u.scheme() != "https" {
+        return Err("Only https addresses are allowed, so the key is never sent in the clear.");
+    }
+    if !u.username().is_empty() || u.password().is_some() {
+        return Err("Put the key under Settings › Keys, not in the address.");
+    }
+    if u.query().is_some() || u.fragment().is_some() {
+        return Err("The address must not have a ? or # part.");
+    }
+    let Some(host) = u.host_str() else {
+        return Err("The address has no host.");
+    };
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    if let Ok(ip) = bare.parse::<IpAddr>() {
+        let blocked = match ip {
+            IpAddr::V4(v4) => {
+                v4.is_loopback() || v4.is_link_local() || v4.is_unspecified() || v4.is_broadcast()
+            }
+            IpAddr::V6(v6) => {
+                v6.is_loopback()
+                    || v6.is_unspecified()
+                    || (v6.segments()[0] & 0xffc0) == 0xfe80
+                    || v6.to_ipv4_mapped().is_some()
+            }
+        };
+        if blocked {
+            return Err("That address points at this computer or a link-local address; connections are for other services.");
+        }
+    }
+    let lower = host.to_ascii_lowercase();
+    if lower == "localhost" || lower.ends_with(".localhost") {
+        return Err("That address points at this computer; connections are for other services.");
+    }
+    Ok(u.as_str().trim_end_matches('/').to_string())
+}
+
+/// Checks one connection from the window or the store.
+pub fn check_connection(v: &Value) -> Result<Connection, String> {
+    let o = v.as_object().ok_or("A connection must be an object.")?;
+    let id = o.get("id").and_then(Value::as_str).unwrap_or("");
+    if !is_connection_id(id) {
+        return Err("The id must be 1 to 32 lowercase letters, digits or dashes.".into());
+    }
+    let name = clean_name(
+        o.get("name").and_then(Value::as_str).unwrap_or(""),
+        MAX_NAME_CHARS,
+    );
+    if name.is_empty() {
+        return Err("Give the connection a name.".into());
+    }
+    let kind = o
+        .get("kind")
+        .and_then(Value::as_str)
+        .and_then(Kind::parse)
+        .ok_or("The kind must be openai or p2p-ai.")?;
+    let base_url = check_base_url(o.get("baseUrl").and_then(Value::as_str).unwrap_or(""))?;
+    let secret = match o.get("secret") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) if s.is_empty() => None,
+        Some(Value::String(s)) if SECRET_NAME_RE.is_match(s) => Some(s.clone()),
+        Some(_) => return Err("Pick a key from Settings › Keys by its name.".into()),
+    };
+    Ok(Connection {
+        id: id.to_string(),
+        name,
+        kind,
+        base_url,
+        secret,
+    })
+}
+
+/// Whether saving `next` over `prev` (None for a new one) needs the person's confirmation: a new connection, a new
+/// address, or a different key does; a new name or kind does not.
+pub fn needs_confirmation(prev: Option<&Connection>, next: &Connection) -> bool {
+    match prev {
+        None => true,
+        Some(p) => p.base_url != next.base_url || p.secret != next.secret,
+    }
+}
+
+/// The address a test asks: `<base>/models` when the base already ends in `/v1`, else `<base>/v1/models`.
+pub fn models_url(base: &str) -> String {
+    if base.ends_with("/v1") {
+        format!("{base}/models")
+    } else {
+        format!("{base}/v1/models")
+    }
+}
+
+/// Model ids from an OpenAI-style `{ data: [{ id }] }` answer: allow-listed characters, at most 128 each and
+/// [`MAX_MODELS`] in all.
+pub fn parse_models(text: &str) -> Option<Vec<String>> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    let data = v.get("data")?.as_array()?;
+    Some(
+        data.iter()
+            .filter_map(|m| m.get("id").and_then(Value::as_str))
+            // SECURITY: only plain model-name characters reach the window (CWE-20, CWE-79 defence in depth).
+            .filter(|id| {
+                !id.is_empty()
+                    && id.len() <= 128
+                    && id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._:/@-".contains(&b))
+            })
+            .take(MAX_MODELS)
+            .map(str::to_string)
+            .collect(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn conn(url: &str, secret: Option<&str>) -> Value {
+        json!({ "id": "lab-1", "name": "Lab \u{202e}gateway", "kind": "p2p-ai", "baseUrl": url, "secret": secret })
+    }
+
+    #[test]
+    fn only_https_addresses_of_other_hosts_are_kept() {
+        assert_eq!(
+            check_base_url("https://api.example.com/v1/").unwrap(),
+            "https://api.example.com/v1"
+        );
+        assert_eq!(
+            check_base_url("https://gw.example.net:8443").unwrap(),
+            "https://gw.example.net:8443"
+        );
+        for bad in [
+            "http://api.example.com",
+            "https://user:pw@api.example.com",
+            "https://api.example.com/?key=x",
+            "https://api.example.com/#x",
+            "https://127.0.0.1:11435",
+            "https://localhost",
+            "https://a.localhost",
+            "https://[::1]/",
+            "https://169.254.169.254/latest",
+            "https://0.0.0.0",
+            "https://[::ffff:127.0.0.1]",
+            "https://[fe80::1]",
+            "ftp://x",
+            "",
+        ] {
+            assert!(check_base_url(bad).is_err(), "{bad}");
+        }
+        assert!(check_base_url(&format!("https://e.com/{}", "a".repeat(600))).is_err());
+    }
+
+    #[test]
+    fn connections_are_checked_and_cleaned() {
+        let c = check_connection(&conn("https://gw.example.net", Some("P2P_TOKEN"))).unwrap();
+        assert_eq!(c.name, "Lab gateway", "bidi override removed (CWE-451)");
+        assert_eq!(c.host(), "gw.example.net");
+        assert!(check_connection(
+            &json!({"id": "Bad Id", "name": "x", "kind": "openai", "baseUrl": "https://e.com"})
+        )
+        .is_err());
+        assert!(check_connection(
+            &json!({"id": "a", "name": "x", "kind": "other", "baseUrl": "https://e.com"})
+        )
+        .is_err());
+        assert!(check_connection(&conn("https://e.com", Some("../x"))).is_err());
+        assert!(check_connection(
+            &json!({"id": "a", "name": " \u{2028} ", "kind": "openai", "baseUrl": "https://e.com"})
+        )
+        .is_err());
+        let state = State::from_value(
+            &json!({"enabled": true, "items": [conn("https://e.com", None), conn("http://e.com", None), 5]}),
+        );
+        assert_eq!(state.items.len(), 1, "malformed stored entries are dropped");
+        assert_eq!(
+            State::from_value(&json!("garbage")),
+            State::default(),
+            "fails closed"
+        );
+    }
+
+    #[test]
+    fn a_new_address_or_key_asks_and_a_rename_does_not() {
+        let a = check_connection(&conn("https://e.com", Some("K"))).unwrap();
+        let mut renamed = a.clone();
+        renamed.name = "Other".into();
+        let mut moved = a.clone();
+        moved.base_url = "https://evil.example".into();
+        let mut rekeyed = a.clone();
+        rekeyed.secret = Some("OTHER".into());
+        assert!(needs_confirmation(None, &a));
+        assert!(!needs_confirmation(Some(&a), &renamed));
+        assert!(
+            needs_confirmation(Some(&a), &moved),
+            "CWE-522: a key never follows a new address silently"
+        );
+        assert!(needs_confirmation(Some(&a), &rekeyed));
+    }
+
+    #[test]
+    fn model_lists_are_allow_listed_and_capped() {
+        assert_eq!(models_url("https://e.com/v1"), "https://e.com/v1/models");
+        assert_eq!(models_url("https://e.com"), "https://e.com/v1/models");
+        let many: Vec<Value> = (0..300).map(|i| json!({"id": format!("m{i}")})).collect();
+        assert_eq!(
+            parse_models(&json!({"data": many}).to_string())
+                .unwrap()
+                .len(),
+            MAX_MODELS
+        );
+        let odd = parse_models(
+            &json!({"data": [{"id": "gpt-4o"}, {"id": "<img src=x>"}, {"id": 5}, {}]}).to_string(),
+        )
+        .unwrap();
+        assert_eq!(odd, vec!["gpt-4o".to_string()]);
+        assert!(parse_models("not json").is_none());
+    }
+}

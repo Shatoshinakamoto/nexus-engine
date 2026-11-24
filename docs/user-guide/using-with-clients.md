@@ -23,7 +23,7 @@ In your Continue config (`~/.continue/config.json` or the UI settings):
 }
 ```
 
-For mock-only testing, an OpenAI-compatible provider can use this configuration (live proxy mode returns HTTP 501):
+An OpenAI-compatible provider can use this configuration. In mock mode the replies are synthetic; in live mode the proxy forwards them to Ollama's OpenAI-compatible endpoint (HTTP 502 when Ollama cannot be reached):
 
 ```json
 {
@@ -43,9 +43,11 @@ For mock-only testing, an OpenAI-compatible provider can use this configuration 
 
 ## 2. Open WebUI
 
-Use the Ollama connection for live proxy chat. The proxy's OpenAI-shaped chat
-route returns a synthetic fixture only with mock mode enabled; live mode returns
-HTTP 501 and does not forward model inference. See the [source audit](../reports/20261120-deep-source-followup.md).
+Use the Ollama connection for live proxy chat (the most tested path). The
+proxy's OpenAI-shaped chat route returns a synthetic fixture with mock mode
+enabled; in live mode it forwards to Ollama's OpenAI-compatible endpoint and
+fails closed with HTTP 502 on upstream errors (corrected 2026-11-23: this page
+used to say live mode returns HTTP 501). See the [source audit](../reports/20261120-deep-source-followup.md).
 
 1. Go to **Admin Panel → Settings → Connections**.
 2. Add a new Ollama connection.
@@ -58,10 +60,10 @@ NEXUS will appear as a normal Ollama instance. Large tool outputs will be airloc
 
 ## 3. curl / scripts
 
-With `--mock-ollama` enabled, the following OpenAI-shaped proxy response is synthetic, not a live model response. Otherwise this request returns HTTP 501:
+With `--mock-ollama` enabled, the following OpenAI-shaped proxy response is synthetic, not a live model response. Without it, the proxy forwards the request to Ollama and answers HTTP 502 if Ollama cannot be reached:
 
 ```bash
-# Synthetic chat completion (OpenAI style)
+# Chat completion (OpenAI style; synthetic in mock mode)
 curl http://127.0.0.1:11435/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
@@ -78,7 +80,7 @@ curl http://127.0.0.1:11435/health
 
 ## 4. Custom agents / LangChain / LlamaIndex
 
-Client integration requires route-by-route validation; the following OpenAI client example receives a synthetic proxy response only in mock mode and HTTP 501 otherwise, not live inference. Use the proxy's tested Ollama chat path for live Ollama, and verify the client's supported features separately.
+Client integration requires route-by-route validation; the following OpenAI client example receives a synthetic proxy response in mock mode and Ollama's forwarded reply in live mode. Verify the client's supported features (streaming, tool calls) separately.
 
 ```python
 from openai import OpenAI

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3732cb91fa852efb5a818a3865e4faf320056d02732593a0fcf0082facdfc0f9",
+   "size": 2017
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "3abc6e32540d844fc6947e9c92c6f125f1bdd291ff8cafb01ca468c413524311",
+   "size": 1982
+  },
+  "command.txt": {
+   "sha256": "3f6cc4ee2e477f1c4cacf2f5a69e17569b82a88a524a62a6df1024f97963240b",
+   "size": 264
+  },
+  "environment.md": {
+   "sha256": "fdb6e84a64adf3c7cab9f463feb33507861879af254820cdbcbc617dbae608a5",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "b25ab5d500bb58be518bf4e806a7d8dd84f6e830100d80551a0ed9dd4f54f114",
+   "size": 399
+  },
+  "results/summary.txt": {
+   "sha256": "66fd9c9a8f6331c5e4ecca0db5da052f473091719be77269a622d839f2307e91",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d23862cc10fb5868db0394c4a3251cfd1567c3757057e79cc33631746f69d14a",
+  "run_id": "2026-11-23_200018Z_security-scan_0a5d877"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0a5d877fe2f5f0aac52e9590999cf4063d9fc5e7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:00:22Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_200022Z_security-scan_0a5d877",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: final scans before push",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters in the desktop apps, docs, scripts and archive",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

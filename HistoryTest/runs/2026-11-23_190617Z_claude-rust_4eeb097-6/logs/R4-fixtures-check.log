@@ -1,0 +1,3 @@
+> claude-ui\node_modules\.bin\tsx claude-rust\parity\generate-fixtures.ts --check  (in %USERPROFILE%\AppData\Local\Temp\nexus-wt-4eeb097)
+parity: fixtures.json is out of date; run claude-ui/node_modules/.bin/tsx claude-rust/parity/generate-fixtures.ts
+EXIT=1 DURATION=1.5s

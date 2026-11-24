@@ -1,0 +1,306 @@
+/**
+ * File: claude-ui/src/lib/store.ts
+ * Purpose: Application state for the shared UI: current view, service statuses, config, toasts, audit entries,
+ *          conversations and the local token-savings ledger. A tiny external store read through
+ *          React's useSyncExternalStore (no state library dependency).
+ * Inputs: bridge events from the shell, user actions from views.
+ * Security: holds no secrets (the bridge never returns secret values). Conversations are persisted through the
+ *          bridge vault (encrypted by the shell), never localStorage. localStorage holds only UI conveniences
+ *          (sidebar collapsed) and every access is wrapped in try/catch.
+ */
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
+import type { Receipt } from "../shared/stream";
+
+export type ViewId =
+  | "home"
+  | "chat"
+  | "models"
+  | "tools"
+  | "workflows"
+  | "memory"
+  | "runtime"
+  | "api"
+  | "connections"
+  | "activity"
+  | "help"
+  | "settings";
+
+export interface Toast {
+  id: number;
+  tone: "ok" | "danger" | "info";
+  title: string;
+  description?: string;
+}
+
+export interface ChatTurn extends ChatMessage {
+  id: string;
+  ts: number;
+  model?: string;
+  receipt?: Receipt | null;
+  headers?: Record<string, string>;
+  stats?: { promptTokens: number | null; completionTokens: number | null; totalMs: number | null } | null;
+  error?: string | null;
+  streaming?: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  model: string;
+  createdAt: number;
+  updatedAt: number;
+  pinned: boolean;
+  turns: ChatTurn[];
+}
+
+export interface LedgerDay {
+  day: string;
+  requests: number;
+  saved: number;
+  original: number;
+}
+
+export interface AppState {
+  view: ViewId;
+  services: ServiceStatus[];
+  config: DesktopConfig | null;
+  toasts: Toast[];
+  audit: AuditEntry[];
+  /** Confirmations waiting in the approvals inbox (PR 4c), oldest first; replaced whole by each `approvals` event. */
+  approvals: PendingApproval[];
+  logs: LogEntry[];
+  pulls: Record<string, PullProgress>;
+  conversations: Conversation[];
+  activeConversation: string | null;
+  ledger: LedgerDay[];
+  paletteOpen: boolean;
+  shortcutsOpen: boolean;
+  sidebarCollapsed: boolean;
+  vaultAvailable: boolean;
+  /** Prompt handed from the palette's "route:" command to the Tools view. */
+  routeQuery: string | null;
+  /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
+  setupOpen: boolean;
+}
+
+const MAX_LOGS = 4000;
+const MAX_AUDIT = 500;
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem("nexus.sidebarCollapsed") === "1";
+  } catch {
+    return false;
+  }
+}
+
+let state: AppState = {
+  view: "home",
+  services: [],
+  config: null,
+  toasts: [],
+  audit: [],
+  approvals: [],
+  logs: [],
+  pulls: {},
+  conversations: [],
+  activeConversation: null,
+  ledger: [],
+  paletteOpen: false,
+  shortcutsOpen: false,
+  sidebarCollapsed: typeof window === "undefined" ? false : readCollapsed(),
+  vaultAvailable: true,
+  routeQuery: null,
+  setupOpen: false,
+};
+
+const listeners = new Set<() => void>();
+
+export function getState(): AppState {
+  return state;
+}
+
+export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)): void {
+  const next = typeof patch === "function" ? patch(state) : patch;
+  state = { ...state, ...next };
+  for (const l of listeners) l();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Selects a slice of state; re-renders only when the selected value changes (Object.is). */
+export function useApp<T>(selector: (s: AppState) => T): T {
+  return useSyncExternalStore(
+    subscribe,
+    () => selector(state),
+    () => selector(state),
+  );
+}
+
+/* ------------------------------------------------------------------ actions */
+
+let toastSeq = 1;
+export function toast(tone: Toast["tone"], title: string, description?: string): void {
+  const id = toastSeq++;
+  setState((s) => ({ toasts: [...s.toasts.slice(-3), { id, tone, title, description }] }));
+  setTimeout(() => dismissToast(id), tone === "danger" ? 8000 : 4500);
+}
+
+export function dismissToast(id: number): void {
+  setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+}
+
+export function navigate(view: ViewId): void {
+  setState({ view, paletteOpen: false });
+}
+
+/** Shows the first-run wizard again (it saves nothing until its last step). */
+export function openSetup(): void {
+  setState({ setupOpen: true, paletteOpen: false, shortcutsOpen: false });
+}
+
+export function setSidebarCollapsed(collapsed: boolean): void {
+  try {
+    window.localStorage.setItem("nexus.sidebarCollapsed", collapsed ? "1" : "0");
+  } catch {
+    /* storage blocked: keep the in-memory value only */
+  }
+  setState({ sidebarCollapsed: collapsed });
+}
+
+export function upsertService(status: ServiceStatus): void {
+  setState((s) => {
+    const i = s.services.findIndex((x) => x.id === status.id);
+    const services = [...s.services];
+    if (i === -1) services.push(status);
+    else services[i] = status;
+    return { services };
+  });
+}
+
+export function pushLog(entry: LogEntry): void {
+  setState((s) => ({ logs: s.logs.length >= MAX_LOGS ? [...s.logs.slice(-MAX_LOGS + 1), entry] : [...s.logs, entry] }));
+}
+
+/** Most waiting confirmations kept for the inbox (the shells allow 5; a larger list is cut, CWE-400). */
+const MAX_APPROVALS = 20;
+
+/** Replaces the approvals inbox with the shell's list. */
+export function setApprovals(items: PendingApproval[]): void {
+  setState(() => ({ approvals: items.slice(0, MAX_APPROVALS) }));
+}
+
+export function pushAudit(entry: AuditEntry): void {
+  setState((s) => ({ audit: [entry, ...s.audit].slice(0, MAX_AUDIT) }));
+}
+
+export function today(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+/** Adds one request's savings to today's ledger row and keeps 30 days. */
+export function recordSavings(receipt: Receipt | null | undefined, bridge?: Bridge): void {
+  const day = today();
+  setState((s) => {
+    const rows = [...s.ledger];
+    let row = rows.find((r) => r.day === day);
+    if (!row) {
+      row = { day, requests: 0, saved: 0, original: 0 };
+      rows.push(row);
+    }
+    const updated = {
+      ...row,
+      requests: row.requests + 1,
+      saved: row.saved + (receipt?.tokensSaved ?? 0),
+      original: row.original + (receipt?.originalTokens ?? 0),
+    };
+    const ledger = rows.map((r) => (r.day === day ? updated : r)).slice(-30);
+    return { ledger };
+  });
+  if (bridge) void bridge.vault.write("ledger", getState().ledger);
+}
+
+/* ------------------------------------------------------------------ async hook */
+
+export interface AsyncState<T> {
+  data: T | null;
+  error: string | null;
+  loading: boolean;
+  /** True when `data` is from an earlier successful load and the latest refresh failed. */
+  stale: boolean;
+  refresh: () => void;
+}
+
+/**
+ * Runs `load` on mount (and on `deps` change or `intervalMs`), tracking the five view states.
+ * The loader returns `{ok, data}` or `{ok:false, error}`; thrown errors are caught and shown as text.
+ */
+export function useAsync<T>(
+  load: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>,
+  deps: unknown[] = [],
+  intervalMs?: number,
+): AsyncState<T> {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const alive = useRef(true);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+
+  const run = useCallback(() => {
+    setLoading(true);
+    loadRef
+      .current()
+      .then((r) => {
+        if (!alive.current) return;
+        if (r.ok) {
+          setData(r.data);
+          setError(null);
+        } else setError(r.error);
+      })
+      .catch((e: unknown) => alive.current && setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => alive.current && setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    alive.current = true;
+    run();
+    let timer: ReturnType<typeof setInterval> | undefined;
+    if (intervalMs) {
+      timer = setInterval(() => {
+        if (document.visibilityState === "visible") run();
+      }, intervalMs);
+    }
+    return () => {
+      alive.current = false;
+      if (timer) clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, intervalMs]);
+
+  return { data, error, loading, stale: data !== null && error !== null, refresh: run };
+}
+
+/**
+ * The current time, refreshed every `intervalMs`. Views use it for "in the last hour" counts so store selectors
+ * stay pure functions of state (useSyncExternalStore requires a stable snapshot between calls).
+ */
+export function useNow(intervalMs = 60_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+  return now;
+}
+
+export function newId(prefix: string): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return `${prefix}_${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}

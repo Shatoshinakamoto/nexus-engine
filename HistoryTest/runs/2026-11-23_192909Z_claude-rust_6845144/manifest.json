@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2152a4ab505b7264a8aea3b8aa48fe3e9a1cd1981817f442996d15d1ea2986d5",
+   "size": 2491
+  },
+  "command.txt": {
+   "sha256": "eec48e2afcac40a597fd4788112e4a3e0b096c02dc8ffdb8a24cee1a5a7dea78",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "0b7d36dc9d8d7a3e16ec46b3dd21684383dcf7a06b968e27b553884aefe17899",
+   "size": 389
+  },
+  "logs/output.log": {
+   "sha256": "1129f77cbc53ebb4ca98bb6531bcc0a9e573c9d13e776f9d7acac4f51de21d21",
+   "size": 6525
+  },
+  "results/summary.txt": {
+   "sha256": "54cd93919d9d952cdc6c1177d8f629c4422b55e160faf921318903f3960ef32d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8fa378e263d6d2923a7505dffda278f40042bb022ff44a908c61ba25b997ffc",
+  "run_id": "2026-11-23_192239Z_security-scan_4eeb097"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T19:29:09Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_192909Z_claude-rust_6845144",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 99,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread (Rust port step: Windows fixes)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core crate unit tests (99 tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

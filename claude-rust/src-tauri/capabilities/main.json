@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The NEXUS Desktop window. It may call the one app command (bridge_call, which checks the method name, the caller and every payload itself) and listen for the app's events. No plugin command, file, shell, HTTP, window or clipboard permission is granted. See docs/files/claude-rust-capabilities.md.",
+  "windows": ["main"],
+  "local": true,
+  "permissions": [
+    "allow-bridge-call",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

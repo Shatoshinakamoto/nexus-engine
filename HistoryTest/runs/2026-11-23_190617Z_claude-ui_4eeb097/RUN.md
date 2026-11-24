@@ -1,0 +1,51 @@
+# 2026-11-23_190617Z_claude-ui_4eeb097 — claude-ui install, build and unit tests on Windows (88 tests)
+
+- **Date (UTC) / duration:** 2026-11-23T19:06:17Z / 8.2 s
+- **Requested by / task or thread:** NEXUS Desktop redesign thread: Windows checks on the owner's PC
+- **Commit / branch / PR:** 4eeb097aade8bd919c5779a147a3adcd9aa31360 / claude/project-thread-4nhwej
+- **Area / components under test:** claude-ui (unit test)
+- **Machine:** user PC (Windows)
+
+## What was tested and why
+
+Whether the shared interface installs, builds and passes its unit tests on Windows. First run of the redesigned desktop apps on the owner's PC, after the owner chose to run long checks on their PC as well as in the cloud.
+
+## How it was run
+
+On the owner's Windows PC, in a detached git worktree of 4eeb097 at %TEMP%\nexus-wt-4eeb097 (the owner's own checkout was only fetched, never changed; the worktree was removed afterwards). Run by a Claude Code session on the PC through Remote Control, which reported back in writing. In claude-ui: npm ci; npm run build; npm test. The logs stayed on the PC; the written report is in artifacts/. Start time: the PC did not report clock times; 19:06:17Z is when its session was started, and the written report came back at 19:15:33Z.
+
+Only a written report of this run is available here: the raw logs are not in this folder.
+
+Collected from `written report from the Claude Code session on the owner's Windows PC (its logs stayed in %TEMP%\nexus-wt-logs there)` on 2026-11-23T19:46:59Z.
+
+Commands: see `command.txt`. Environment: see `environment.md`.
+
+## Results
+
+npm ci: exit 0, 4.4 s, 0 vulnerabilities. npm run build: exit 0, 1.7 s. npm test: exit 0, 2.1 s, 88 of 88 passed. npm warned that the postinstall script of esbuild 0.28.2 is not covered by allowScripts (a warning only).
+
+passed 88, failed 0, skipped 0; duration 8.2 s.
+
+## Failures and analysis
+
+None.
+
+## Verdict: pass
+
+All three commands ended with exit code 0 and all 88 tests passed, as reported by the session on the PC. Its raw logs are not in this folder.
+
+## How to reproduce
+
+On Windows with Node 24: git worktree add --detach <folder> 4eeb097; cd <folder>\claude-ui; npm ci; npm run build; npm test
+
+## Files in this snapshot
+
+- `RUN.md`: this description
+- `artifacts/pc-report-4eeb097.md`: other evidence
+- `command.txt`: the exact commands that were run
+- `environment.md`: machine, OS, tools, models and settings of the run
+- `manifest.json`: run facts and the SHA-256 of every file in this folder
+- `results/summary.txt`: verdict, counts, exit code and duration
+- Secrets or personal details were blanked in 1 file(s) before storing.
+
+Check this folder: `python3 scripts/history_test.py verify 2026-11-23_190617Z_claude-ui_4eeb097`

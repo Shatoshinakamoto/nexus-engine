@@ -184,6 +184,7 @@ pub fn execute_workflow_pipeline_tuned(
             ttl: step.ttl,
             mock_output: step.mock_output.clone(),
             simulate_failure: None,
+            approval_id: None,
         };
 
         let step_resp = crate::executor::execute_tool_pipeline_tuned(

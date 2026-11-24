@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95e6dbe390559a24d6cc11818d71247d2a88f6e09042b8cf5aa6b202968c49af",
+   "size": 1869
+  },
+  "command.txt": {
+   "sha256": "b027e9e22e9bed2c361e1b5947d6f58575a72b5194daf640b21d9eca215e85b9",
+   "size": 369
+  },
+  "environment.md": {
+   "sha256": "24159c1e1514dc21db86acabc6a6731f7ddf9c9e73d243ceea8074db31c4a831",
+   "size": 227
+  },
+  "logs/output.log": {
+   "sha256": "f633bb4ca1b8ebf87d04cc20263df111ff81161926a708f1bca547446f9db008",
+   "size": 112
+  },
+  "results/gitleaks-branch.json": {
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "size": 3
+  },
+  "results/summary.txt": {
+   "sha256": "e49b2c658155cfd1d9c8defe96f62183cb21182dd33086e9dc1a6ab79d0ae3bf",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "93f623f65d1c6d189a692f4d8d6e5ef6e208208f92968a4ade6ed1fe51c05b80",
+  "run_id": "2026-11-24_084712Z_security-scan_674a453"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "674a453ee472af2a1721fb41742264d38a9e6adf",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:47:12Z",
+  "dirty": false,
+  "duration_s": 9.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084712Z_security-scan_674a453-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gitleaks over the branch's commits after the in-app update feed, records commit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

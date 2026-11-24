@@ -1,0 +1,18 @@
+== control: file with U+202E and U+FEFF (expect exit 1)
+control.txt: U+202E U+FEFF
+scanned 1 text files (0 binary or unreadable files skipped), 1 with hidden characters, 0 known
+exit 1: as expected
+== control: the same file named as known (expect exit 0)
+known (reviewed): control.txt: U+202E U+FEFF
+scanned 1 text files (0 binary or unreadable files skipped), 0 with hidden characters, 1 known
+exit 0: as expected
+== control: missing path (expect exit 2)
+no such file or folder: no-such-path
+exit 2: as expected
+== the scanner scans itself (expect exit 0)
+scanned 1 text files (0 binary or unreadable files skipped), 0 with hidden characters, 0 known
+exit 0: as expected
+== the scan
+no such file or folder: claude-electron
+exit 2
+controls and scan: FAIL

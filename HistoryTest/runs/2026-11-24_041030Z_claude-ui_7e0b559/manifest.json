@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d8ca3d62955fb69da4ea6f8dc0b00eb5c11be7ccc8152fa601744e77cf03ef9",
+   "size": 1793
+  },
+  "command.txt": {
+   "sha256": "ca40c2dde50680761f5102b1ed3deff827d25575bffcf3c500f6b6e0c16c9f38",
+   "size": 47
+  },
+  "environment.md": {
+   "sha256": "45217e16c227cb8be6484b21adcad753d519c38496ab2e6be724c47b9f83a527",
+   "size": 128
+  },
+  "results/report.json": {
+   "sha256": "997cf6dd7f384db3f9eef660ddf7d63682a5623d971dc45dc27279947a0f1c13",
+   "size": 18082
+  },
+  "results/summary.txt": {
+   "sha256": "67f1c859f6e5f62a07df4129c4738af32b1d5095f4854991c891ef17307ec903",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ec7bc2be9c19ee2700b12f2b5c4297d26f06afaaaa5d4acea1dbb9fa1e16568",
+  "run_id": "2026-11-24_041950Z_claude-rust_2257ac1"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T04:20:47Z",
+  "commit": "7e0b559",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:10:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_041030Z_claude-ui_7e0b559",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 167,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4c, development runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI smoke test after the allow-button check fix, development run on uncommitted code (167 of 167)",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed."
+ },
+ "schema": 1
+}

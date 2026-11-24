@@ -1,0 +1,16 @@
+
+(claude-rust:8463): dbind-WARNING **: 19:32:43.673: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+** (process:2): WARNING **: 19:32:43.944: Can't connect to a11y bus: Could not connect: No such file or directory
+2026-11-23T19:32:56.203Z [ipc] Refused unknown method evil.method
+2026-11-23T19:32:56.212Z [ipc] Refused unknown method __proto__
+2026-11-23T19:32:56.229Z [ipc] Refused unknown method constructor
+2026-11-23T19:32:56.233Z [ipc] Refused unknown method toString
+2026-11-23T19:32:56.241Z [ipc] Refused unknown method hasOwnProperty
+2026-11-23T19:32:56.246Z [ipc] Refused unknown method
+Video capture was requested but no device was found amongst 0 devices
+IntConstraint 1, min -1, max -1, exact -1, ideal 640
+IntConstraint 2, min -1, max -1, exact -1, ideal 480
+DoubleConstraint 4, min -1.000000, max -1.000000, exact -1.000000, ideal 30.000000

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0043321108d198024074489374d231f0ed1c0293d97156199c9d9e7a9d30688",
+   "size": 2894
+  },
+  "artifacts/20-first-run.png": {
+   "sha256": "a73fcc4cd16e48d0a969cffda7a7817b3cdd7b17d4115328df12b50781cddedf",
+   "size": 62133
+  },
+  "command.txt": {
+   "sha256": "677d76d53b489d8cfce3726721919a324604effbe8f00e8bf8ff1b931530c7e3",
+   "size": 250
+  },
+  "environment.md": {
+   "sha256": "7fc38728f066d8054b710c203bda96450ea81129bd76020b98067dd3998e5dcb",
+   "size": 332
+  },
+  "logs/driver.log": {
+   "sha256": "ea5a7b1d7f2209d372d10a1730097f3a453cf3a8af05d8b40b6e8d0cb4eeff3b",
+   "size": 1559
+  },
+  "results/results.json": {
+   "sha256": "aac9108cb6dcac4a25bffdecdfa806d48f4b012fd97fe2e0401fdaf58183574f",
+   "size": 11688
+  },
+  "results/sockets.json": {
+   "sha256": "f93335cc10470daddd595cf71ca2b802ad2f3248dd51bbc39a38f7a105a6a30f",
+   "size": 6541
+  },
+  "results/summary.txt": {
+   "sha256": "b13a4474b92f625e0e0e954d4ffe31654d53fa6eeea0c317c68e9ded5bd77785",
+   "size": 327
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b4e12d52eaaa32d54ad65598e5ff72a7bf0ed7f19f726fb6f19a7e53a9c5660",
+  "run_id": "2026-11-23_231524Z_claude-rust_7ceaacf"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T23:21:56Z",
+  "commit": "9e3fbe2bb9bf585646c50cd02483d84b31a670ab",
+  "count_unit": "",
+  "date_utc": "2026-11-23T22:55:20Z",
+  "dirty": false,
+  "duration_s": 36.8,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_225520Z_claude-rust_9e3fbe2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri end-to-end test with a fresh install: development run on uncommitted code (29 of 30)",
+  "verdict": "fail",
+  "verdict_reason": "Check 28 failed; the cause was in the test's timing, and the test was fixed (see Failures)."
+ },
+ "schema": 1
+}

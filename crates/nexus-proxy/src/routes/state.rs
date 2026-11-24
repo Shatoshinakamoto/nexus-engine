@@ -286,7 +286,7 @@ pub async fn failures_clear_handler(
     })))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 pub struct UpdateProxyConfigRequest {
     pub token_budget: Option<usize>,
     pub airlock_threshold: Option<usize>,
@@ -324,12 +324,20 @@ pub async fn config_get_handler(
     })))
 }
 
-/// `POST /nexus/config` handler validating and applying live middleware parameters (`CWE-20`, `CWE-400`).
-pub async fn config_post_handler(
-    State(state): State<AppState>,
-    Json(req): Json<UpdateProxyConfigRequest>,
-) -> Result<impl IntoResponse, ProxyError> {
-    let mut guard = state.runtime_tuning.write().await;
+/// Settings key under which the live tuning is kept in the state database (backend idea 57).
+pub const TUNING_SETTING_KEY: &str = "proxy.tuning";
+
+/// Validates `req` and applies it to `guard`. All or nothing: on the first invalid field nothing is changed (the
+/// update is made on a copy that replaces `guard` only when every field passed).
+///
+/// # Security
+/// Range and allow-list checks for every field (CWE-20, CWE-400). Used for requests and for the stored copy read
+/// back at start, so a hand-edited database cannot bring in an out-of-range value either.
+pub fn apply_tuning_update(
+    target: &mut crate::ProxyRuntimeTuning,
+    req: UpdateProxyConfigRequest,
+) -> Result<(), ProxyError> {
+    let mut guard = target.clone();
     if let Some(tb) = req.token_budget {
         if !(64..=32_768).contains(&tb) {
             return Err(ProxyError::BadRequest(
@@ -430,12 +438,83 @@ pub async fn config_post_handler(
         guard.quality_tier = tier;
     }
 
-    let updated = guard.clone();
+    *target = guard;
+    Ok(())
+}
+
+/// Every field of `t` as an update request, to re-validate a stored copy with [`apply_tuning_update`].
+pub fn tuning_as_update(t: &crate::ProxyRuntimeTuning) -> UpdateProxyConfigRequest {
+    UpdateProxyConfigRequest {
+        token_budget: Some(t.token_budget),
+        airlock_threshold: Some(t.airlock_threshold),
+        top_k_tools: Some(t.top_k_tools),
+        working_memory_max_words: Some(t.working_memory_max_words),
+        episodic_recall_budget_tokens: Some(t.episodic_recall_budget_tokens),
+        system_instructions_override: Some(t.system_instructions_override.clone().unwrap_or_default()),
+        semantic_cache_enabled: Some(t.semantic_cache_enabled),
+        semantic_cache_threshold: Some(t.semantic_cache_threshold),
+        readonly_cache_ttl_ms: Some(t.readonly_cache_ttl_ms),
+        failure_loop_guard: Some(t.failure_loop_guard),
+        strict_schema_validation: Some(t.strict_schema_validation),
+        require_fact_provenance: Some(t.require_fact_provenance),
+        vision_dedup_enabled: Some(t.vision_dedup_enabled),
+        active_model_mode: Some(t.active_model_mode.clone()),
+        quality_tier: Some(t.quality_tier.clone()),
+    }
+}
+
+/// The tuning to start with: the stored copy when it reads back and passes every check, else `startup`.
+/// A stored copy that fails is ignored (and logged without its content), so the proxy falls back to its safe
+/// startup values instead of refusing to start (fail safe; the guards are on by default).
+pub fn load_stored_tuning(
+    store: &nexus_store::NexusStore,
+    startup: &crate::ProxyRuntimeTuning,
+) -> crate::ProxyRuntimeTuning {
+    let Ok(Some(text)) = store.get_setting(TUNING_SETTING_KEY) else {
+        return startup.clone();
+    };
+    let mut out = startup.clone();
+    match serde_json::from_str::<crate::ProxyRuntimeTuning>(&text)
+        .map_err(|_| ProxyError::BadRequest("unreadable".into()))
+        .and_then(|stored| apply_tuning_update(&mut out, tuning_as_update(&stored)))
+    {
+        Ok(()) => out,
+        Err(_) => {
+            // SECURITY: no stored text in the log (it may hold system instructions; CWE-532).
+            eprintln!("nexus-proxy: the stored tuning was not valid and was ignored; using the startup values");
+            startup.clone()
+        }
+    }
+}
+
+/// Writes the tuning to the state database so it survives a restart (backend idea 57).
+fn save_tuning(state: &AppState, t: &crate::ProxyRuntimeTuning) -> Result<(), ProxyError> {
+    let text = serde_json::to_string(t).map_err(|e| ProxyError::Internal(e.to_string()))?;
+    state
+        .store
+        .put_setting(TUNING_SETTING_KEY, &text, now_epoch_ms())
+        // SECURITY: a fixed message; database details stay out of the answer (CWE-209).
+        .map_err(|_| ProxyError::Internal("the tuning could not be saved".into()))
+}
+
+/// `POST /nexus/config` handler validating and applying live middleware parameters (`CWE-20`, `CWE-400`).
+/// Since 2026-11-24 the change is all or nothing, and the result is stored in the state database so it survives a
+/// restart (backend idea 57).
+pub async fn config_post_handler(
+    State(state): State<AppState>,
+    Json(req): Json<UpdateProxyConfigRequest>,
+) -> Result<impl IntoResponse, ProxyError> {
+    let mut guard = state.runtime_tuning.write().await;
+    let mut next = guard.clone();
+    apply_tuning_update(&mut next, req)?;
+    save_tuning(&state, &next)?;
+    *guard = next.clone();
     drop(guard);
 
     Ok(Json(json!({
         "ok": true,
-        "tuning": updated,
+        "tuning": next,
+        "persisted": true,
     })))
 }
 
@@ -444,6 +523,11 @@ pub async fn config_reset_handler(
     State(state): State<AppState>,
 ) -> Result<impl IntoResponse, ProxyError> {
     let reset = crate::ProxyRuntimeTuning::from_proxy_config(&state.config);
+    // The stored copy goes too, so the next start uses the startup values (backend idea 57).
+    state
+        .store
+        .delete_setting(TUNING_SETTING_KEY)
+        .map_err(|_| ProxyError::Internal("the stored tuning could not be removed".into()))?;
     let mut guard = state.runtime_tuning.write().await;
     *guard = reset.clone();
     drop(guard);

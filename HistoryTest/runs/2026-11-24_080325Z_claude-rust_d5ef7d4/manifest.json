@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1c4e3c03d981d98e280e0605abcc0de6b168c40e44990f64e0403b9f4912284c",
+   "size": 1780
+  },
+  "command.txt": {
+   "sha256": "c50f7c68f310fdb9b169daae94bcf6483aac4bd5472084fa89bc865c4aa891d9",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "da2f5dff56f22741cfce14869e992299fbb859465fd00c09b869b52dcdbbbfda",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "0201820bd8837bf21c119bd672c011f78fc6fd3990152d59672f2194ec9e2249",
+   "size": 36
+  },
+  "results/summary.txt": {
+   "sha256": "d6c5b4f70cf26d1e6f363f5d146acf68c67af0f5bbfc934994ba934f7d1c8447",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7b70bd1f493be3e59e1afeaf62f5b7545137f235446fff67ef47735cc7ab2851",
+  "run_id": "2026-11-24_080320Z_claude-ui_d5ef7d4"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "d5ef7d42a8a646c68aed38d3aa32132b789048a5",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:03:25Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_080325Z_claude-rust_d5ef7d4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N5, Electron shell removed",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Parity fixtures check with the frozen Electron answers replayed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,121 @@
+/*
+ * File: claude-ui/src/styles/tokens.css
+ * Purpose: Design tokens (colour, type, spacing, radius, elevation, motion) for the shared NEXUS desktop UI.
+ *          Light and dark themes come from the same token names; `data-theme` on <html> picks one, and
+ *          "system" follows prefers-color-scheme. `scripts/contrast-check.mjs` verifies WCAG 2.2 AA contrast for
+ *          every text/background pair listed there.
+ * Security: none (presentation only). No remote fonts are loaded, so the strict CSP needs no font-src hosts.
+ */
+
+:root {
+  /* Type: system UI stack first so nothing is downloaded. */
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "SF Pro Text", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-md: 13.5px;
+  --text-lg: 15px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+
+  /* 4px base grid. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-full: 999px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-fast: 120ms;
+  --t-med: 180ms;
+
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 52px;
+}
+
+/* Light theme (also the base for "system" when the OS is light). */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f7fb;
+  --bg-sunken: #eef0f6;
+  --surface: #ffffff;
+  --surface-2: #f8f9fc;
+  --surface-hover: #f1f3f9;
+  --surface-active: #e9ecf6;
+  --border: #e3e6ef;
+  --border-strong: #cfd4e2;
+  --text: #141824;
+  --text-2: #444c5e;
+  --text-3: #5e6678;
+  --text-on-accent: #ffffff;
+  --accent: #5b4bf5;
+  --accent-hover: #4c3ce6;
+  --accent-soft: #eeebff;
+  --accent-text: #4433d6;
+  --ok: #0a7350;
+  --ok-soft: #e3f6ee;
+  --warn: #a15c00;
+  --warn-soft: #fff3e0;
+  --danger: #c62f3a;
+  --danger-soft: #fdecee;
+  --info: #1a62bd;
+  --info-soft: #e7f0fd;
+  --code-bg: #f3f4f9;
+  --focus: 0 0 0 3px rgba(91, 75, 245, 0.35);
+  --shadow-1: 0 1px 2px rgba(20, 24, 36, 0.06), 0 1px 1px rgba(20, 24, 36, 0.04);
+  --shadow-2: 0 4px 16px rgba(20, 24, 36, 0.08), 0 1px 3px rgba(20, 24, 36, 0.06);
+  --shadow-3: 0 18px 48px rgba(20, 24, 36, 0.18), 0 4px 12px rgba(20, 24, 36, 0.08);
+  --scrim: rgba(15, 18, 28, 0.38);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0d14;
+  --bg-sunken: #08090e;
+  --surface: #12151f;
+  --surface-2: #161a26;
+  --surface-hover: #1b2030;
+  --surface-active: #222839;
+  --border: #232838;
+  --border-strong: #31384c;
+  --text: #eceef5;
+  --text-2: #b3b9c9;
+  --text-3: #959cb0;
+  --text-on-accent: #ffffff;
+  --accent: #5b4bf5;
+  --accent-hover: #6a5cf7;
+  --accent-soft: #221f45;
+  --accent-text: #aea6ff;
+  --ok: #3ccf92;
+  --ok-soft: #0f2a22;
+  --warn: #f0b049;
+  --warn-soft: #2d2212;
+  --danger: #ff6b76;
+  --danger-soft: #331519;
+  --info: #6aa8ff;
+  --info-soft: #122239;
+  --code-bg: #0e1119;
+  --focus: 0 0 0 3px rgba(123, 109, 255, 0.45);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 6px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+:root[data-density="compact"] {
+  --text-md: 13px;
+  --topbar-h: 46px;
+}

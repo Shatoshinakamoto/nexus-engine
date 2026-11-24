@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0c411f03c356b9898942607607877664ff02e3455ae911902a029cf473de8878",
+   "size": 2736
+  },
+  "artifacts/dev-pass-9.sh": {
+   "sha256": "1c72f8a855dcd440d3e132272a6bf309ccf9c5a3ea46eb9d2d092525cbbca15d",
+   "size": 1426
+  },
+  "command.txt": {
+   "sha256": "d7e029570497ff91ee20943bf2c89455256416f73d025c3cdabe2f29a57ad5e8",
+   "size": 302
+  },
+  "environment.md": {
+   "sha256": "2cf5097fa2282e66d1ed15316e01069d90ae9e0c575152428ec1017ed135da71",
+   "size": 137
+  },
+  "logs/el-typecheck.log": {
+   "sha256": "131f2ae863e700d342eecbb2d65937fe2fd6fa45fc97ab3b45490f97b9244a18",
+   "size": 82
+  },
+  "logs/el-unit.log": {
+   "sha256": "fe31be3c124b78e12efb06f083dde6d53a9a12aeec1c63110ace518fa0377fd5",
+   "size": 28117
+  },
+  "logs/rust-app.log": {
+   "sha256": "41f1a93b612849ef3b8fa07a5a5231c25a95e58da5df201cc77c55dbadd44c1d",
+   "size": 1198
+  },
+  "logs/rust-clippy.log": {
+   "sha256": "c54d8526f09c2fa4fb1f8081ae7a4572f7189f81164dde5a56f743a0cf6bea3c",
+   "size": 233
+  },
+  "logs/rust-core.log": {
+   "sha256": "af95a92072c0700f2c2674ad6fada052c1e4ea9942f44ad300ebc06217ab5c2c",
+   "size": 9117
+  },
+  "logs/rust-fixtures.log": {
+   "sha256": "0201820bd8837bf21c119bd672c011f78fc6fd3990152d59672f2194ec9e2249",
+   "size": 36
+  },
+  "logs/rust-fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rust-parity.log": {
+   "sha256": "726493f6d7d287af74b1b187a3ffed4f84fc62679bd839ae9ffd82b9b3fd0b8e",
+   "size": 769
+  },
+  "logs/status.txt": {
+   "sha256": "10b762d0a35daba0e8a6d2add84940f85132d1c954947884bfea491afb60a9cc",
+   "size": 1051
+  },
+  "logs/ui-build.log": {
+   "sha256": "ffd91972e9909c9f92930d5f87f06425cdb8a5e3b210d7abff03c84d8a22d6c2",
+   "size": 1701
+  },
+  "logs/ui-unit.log": {
+   "sha256": "d30018a87c95eb7708e9a5b1a5b9583a203d28939cce5349e115c9a8be84d00f",
+   "size": 23403
+  },
+  "results/summary.txt": {
+   "sha256": "d48bbc86b28f947365884d3c01e0c483e3110e0ce26a8965df81ea6c249df22a",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31d9dff6cc49d215bf939514f70ca76e8afb151d99d7b46b77d716f9174961fd",
+  "run_id": "2026-11-24_034654Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T03:50:11Z",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:26:03Z",
+  "dirty": false,
+  "duration_s": 152.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_032603Z_claude-rust_7ceaacf",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/rust-core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, development runs of the review fixes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Quick suites of all three folders on the review fixes: development run on uncommitted code",
+  "verdict": "pass",
+  "verdict_reason": "Every step exit 0 (see status.txt)."
+ },
+ "schema": 1
+}

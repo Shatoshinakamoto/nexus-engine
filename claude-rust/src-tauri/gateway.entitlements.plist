@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  File: claude-rust/src-tauri/gateway.entitlements.plist
+  Purpose: macOS entitlements of the bundled single-executable MCP gateway (gateway/nexus-gateway) when it is signed
+           with the hardened runtime (claude-rust/scripts/signing.mjs, plan section 10.4 step N4).
+  Security: only allow-jit, which V8 (the JavaScript engine inside Node.js) needs to compile code at run time under
+            the hardened runtime. No library-validation exception, no unsigned executable memory, no debugging and
+            no sandbox exceptions (least privilege, NIST SP 800-53 CM-7). Documented in
+            docs/files/claude-desktop-entitlements.md.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+</dict>
+</plist>

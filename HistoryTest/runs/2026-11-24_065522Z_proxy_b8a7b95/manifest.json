@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f649b5893f97f324551e74b2d760c3a15d903a6f783a853149eec896b726449e",
+   "size": 1533
+  },
+  "command.txt": {
+   "sha256": "1386874fb094208ccd99e17c9db3d852c085a1b5a50ada3fce5db4405cdfafc9",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "e22a6f615c4b0cb05ff28a5be3d5e0bd00c386da8419fd4ba6707c84e17b1351",
+   "size": 354
+  },
+  "logs/output.log": {
+   "sha256": "61076bf4e4189b099ae39694f53ad5a0585733afb4e7e36169158f4b9004e984",
+   "size": 933
+  },
+  "results/summary.txt": {
+   "sha256": "3bc4d7ebc5f40bd9800115e1ed8e189c33cde30508a84a75144c85e977ef37e3",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0a111066ce1c4c95efac7cbce351757ef3294cfc81e70d7f0d26d3facfa7944d",
+  "run_id": "2026-11-24_065521Z_store_b8a7b95"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b8a7b9575aab3af165f6f008fd8d17ca32471621",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:55:22Z",
+  "dirty": false,
+  "duration_s": 84.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065522Z_proxy_b8a7b95",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: SQLite fix in nexus-store (owner-approved)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Release build of the bundled service programs with SQLite 3.54.1",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

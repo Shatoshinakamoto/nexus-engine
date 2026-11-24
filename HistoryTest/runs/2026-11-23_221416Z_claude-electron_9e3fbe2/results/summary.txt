@@ -1,0 +1,11 @@
+id: 2026-11-23_221416Z_claude-electron_9e3fbe2
+verdict: fail
+verdict_reason: Run 6 of 7 failed one test; the fault was in the product code and is fixed (see Failures).
+passed: 6
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 46.0
+commit: 9e3fbe2bb9bf585646c50cd02483d84b31a670ab
+machine: cloud
