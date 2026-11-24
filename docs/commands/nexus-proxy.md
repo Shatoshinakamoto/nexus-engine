@@ -25,6 +25,11 @@ High-performance Rust Axum reverse proxy connecting frontends and client tools t
 - `--airlock-threshold <usize>`: Token threshold for tool output interception (default: `250`).
 - `--top-k-tools <usize>`: Number of ToolCards injected per turn (default: `5`).
 - `--mock-ollama[=true|false]`: Enables the deterministic mock Ollama engine for headless testing without a GPU. A bare `--mock-ollama` means `true`.
+- `--profile p2p-ai`: P2P-AI node backend profile (token required, node routes only, fresh session per request, limits); see [`features/p2p-ai-profile.md`](../features/p2p-ai-profile.md). Off by default.
+- `--p2p-token-file <path>`: file with the profile's bearer token (at least 32 bytes; a regular file, not a link). Required with `--profile p2p-ai`. **Never pass the token itself on the command line.**
+- `--p2p-max-body-bytes <u64>` (default 4194304, 1024 to 67108864), `--p2p-max-tokens <u64>` (default 4096, 1 to 131072), `--p2p-max-concurrent <u64>` (default 8, 1 to 256): the profile's limits.
+
+**Changed 2026-11-24:** `--host` must be a loopback address (`127.0.0.1`, `::1`, `localhost`) unless `--profile p2p-ai` is on with a token file; anything else stops the proxy at start (NIST SC-7). Before, any address was accepted without authentication.
 
 Each option maps to an environment variable (flags win):
 
@@ -38,6 +43,13 @@ Each option maps to an environment variable (flags win):
 | `--airlock-threshold` | `NEXUS_AIRLOCK_THRESHOLD` |
 | `--top-k-tools` | `NEXUS_TOP_K_TOOLS` |
 | `--mock-ollama` | `NEXUS_MOCK_OLLAMA` (`1/0/true/false`) |
+| `--profile` | `NEXUS_PROFILE` |
+| `--p2p-token-file` | `NEXUS_P2P_TOKEN_FILE` |
+| `--p2p-max-body-bytes` | `NEXUS_P2P_MAX_BODY_BYTES` |
+| `--p2p-max-tokens` | `NEXUS_P2P_MAX_TOKENS` |
+| `--p2p-max-concurrent` | `NEXUS_P2P_MAX_CONCURRENT` |
+
+Also read: `NEXUS_FS_ROOT` (process-wide folder of the built-in file tools), `NEXUS_FS_ALLOWED_PARENTS` (folders under which `POST /nexus/sessions/fs-root` may set a per-session folder; unset means the route refuses).
 
 ## Examples
 
@@ -45,9 +57,9 @@ Each option maps to an environment variable (flags win):
 # Mock mode, ephemeral database
 nexus-proxy --mock-ollama --db-path /tmp/nexus.db
 
-# Real Ollama on another host, exposed to a container network
+# Real Ollama on another host, exposed to a container network: only with the P2P-AI profile and its token
 NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 \
-  nexus-proxy --db-path /data/nexus_state.db
+  nexus-proxy --db-path /data/nexus_state.db --profile p2p-ai --p2p-token-file /run/secrets/nexus-p2p-token
 
 # Confirm configuration
 curl -s localhost:11435/health

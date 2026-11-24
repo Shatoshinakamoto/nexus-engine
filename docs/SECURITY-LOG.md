@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Owner approvals for gateway tools, per-session folders, P2P-AI profile, loopback-only bind (`packages/mcp-gateway/src/host/approvals.ts`, `crates/nexus-p2p-profile`, `crates/nexus-proxy/src/{session_roots,p2p_profile}.rs`, `crates/nexus-runtime/src/server.rs`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Controls: CWE-306 and CWE-208 (profile token, constant-time check), CWE-214 and CWE-59 (token from a regular file only), CWE-668 (bind), CWE-639 and CWE-330 (server-made random sessions), CWE-345 and CWE-294 (approval bound to one exact call, used once), CWE-22 and CWE-59 (session folder canonicalised inside allowed parents), CWE-400 and CWE-770 (body, token, concurrency, pending-approval, session and file-size caps), CWE-295 (insecure pulls refused), CWE-209 and CWE-532 (fixed texts; token redacted from `Debug`).
+- **Severity:** not applicable. One behaviour change that closes an exposure: before this change both services accepted any `--host` (for example `0.0.0.0`) with no authentication; now a non-loopback bind needs the P2P-AI profile and its token. No new third-party dependency (new workspace crate `nexus-p2p-profile` uses already-pinned axum, serde_json, sha2, hex).
+- **Affected:** nexus-proxy (routes `/nexus/sessions/fs-root`, `/nexus/p2p/profile`, `/api/version`, `/api/pull`; `approval_id`; bind rule; file read cap), nexus-runtime `serve` (profile, routes, bind rule), MCP gateway (`NEXUS_MCP_APPROVAL_TOOLS`, `NEXUS_MCP_APPROVER_TOKEN`, `/v1/approvals`, `/v1/approvals/decide`).
+- **What changed:** see [`features/p2p-ai-profile.md`](features/p2p-ai-profile.md), [`MCP-GATEWAY.md`](MCP-GATEWAY.md) and [`features/nexus-proxy.md`](features/nexus-proxy.md).
+- **Why it is secure now:** separation of duties for approvals (NIST AC-5: the caller's token cannot approve); deny by default for remote callers (NIST AC-3, AC-6, IA-2); boundary protection by default (NIST SC-7); least privilege for file tools (folders only inside operator-allowed parents). Known gaps are listed on the profile page (C2 partial, stored rows under random session ids until pruned, no TLS inside the services).
+- **Verification:** `packages/mcp-gateway/tests/approvals.test.ts` (6 tests; full gateway suite 106 of 106), `crates/nexus-proxy/tests/p2p_profile.rs` and `crates/nexus-runtime/tests/p2p_profile.rs` (real binaries: handshake, 401 without or with a wrong token, 404 for data and tool routes, node routes, pull 501, body and `max_tokens` caps, caller session replaced, bind refused, token never in the output), unit tests in `nexus-p2p-profile`, `session_roots.rs` (allowed parents, traversal, link escape, file tools confined to the session folder) and `routes/tools.rs` (approval pass-through). Recorded in HistoryTest (see the runs of this commit).
+
+---
+
 ## 2026-11-24 — Live events and token totals without content; tuning stored and re-checked (`crates/nexus-proxy/src/{events,ledger}.rs`, `routes/state.rs`, `crates/nexus-store`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200 and CWE-532 (no content in events), CWE-117 (control characters dropped from labels), CWE-400 and CWE-770 (bounded viewers, buffers and maps), CWE-362 (viewer slots taken with compare-and-swap), CWE-404 (streams end at shutdown), CWE-20 (all-or-nothing tuning update; stored copy re-validated), CWE-209 (fixed error texts when the database fails).

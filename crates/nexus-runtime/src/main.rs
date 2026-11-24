@@ -131,6 +131,25 @@ enum Commands {
         /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
+        /// Optional profile. `p2p-ai` makes the runtime a P2P-AI node backend: token required, only the node's
+        /// routes, limits; it also allows a non-loopback --host (backend idea 13).
+        #[arg(long, env = "NEXUS_PROFILE", value_parser = ["p2p-ai"])]
+        profile: Option<String>,
+        /// File holding the P2P-AI bearer token (at least 32 bytes); required with --profile p2p-ai.
+        #[arg(long, env = "NEXUS_P2P_TOKEN_FILE")]
+        p2p_token_file: Option<PathBuf>,
+        /// P2P-AI profile: largest request body in bytes (1 KiB to 64 MiB).
+        #[arg(long, env = "NEXUS_P2P_MAX_BODY_BYTES", default_value_t = 4 * 1024 * 1024,
+              value_parser = clap::value_parser!(u64).range(1024..=64 * 1024 * 1024))]
+        p2p_max_body_bytes: u64,
+        /// P2P-AI profile: largest max_tokens / num_predict a request may ask for (1 to 131072).
+        #[arg(long, env = "NEXUS_P2P_MAX_TOKENS", default_value_t = 4096,
+              value_parser = clap::value_parser!(u64).range(1..=131_072))]
+        p2p_max_tokens: u64,
+        /// P2P-AI profile: requests served at once (1 to 256); one more gets HTTP 503.
+        #[arg(long, env = "NEXUS_P2P_MAX_CONCURRENT", default_value_t = 8,
+              value_parser = clap::value_parser!(u64).range(1..=256))]
+        p2p_max_concurrent: u64,
     },
 
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
@@ -305,7 +324,34 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             host,
             port,
             ram_budget_mb,
+            profile,
+            p2p_token_file,
+            p2p_max_body_bytes,
+            p2p_max_tokens,
+            p2p_max_concurrent,
         } => {
+            // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
+            if profile.as_deref() == Some(nexus_p2p_profile::PROFILE_NAME) {
+                let path = p2p_token_file.as_deref().ok_or_else(|| {
+                    nexus_runtime::RuntimeError::InvalidInput(
+                        "--profile p2p-ai needs --p2p-token-file (or NEXUS_P2P_TOKEN_FILE)".into(),
+                    )
+                })?;
+                let token = nexus_p2p_profile::read_token_file(path)
+                    .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
+                nexus_p2p_profile::install(Some(nexus_p2p_profile::P2pProfile {
+                    service: "nexus-runtime",
+                    engine_version: env!("CARGO_PKG_VERSION"),
+                    allowed_routes: nexus_runtime::server::P2P_ROUTES,
+                    session_routes: &[],
+                    features: nexus_runtime::server::P2P_FEATURES,
+                    token,
+                    max_body_bytes: p2p_max_body_bytes as usize,
+                    max_tokens: p2p_max_tokens,
+                    max_concurrent: p2p_max_concurrent as usize,
+                }));
+                eprintln!("[nexus-runtime] P2P-AI profile on (token required, node routes only)");
+            }
             eprintln!(
                 "[nexus-runtime] listening on http://{host}:{port} (models_dir={})",
                 models_dir.display()

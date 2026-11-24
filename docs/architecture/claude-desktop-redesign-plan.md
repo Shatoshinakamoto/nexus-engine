@@ -688,9 +688,10 @@ and does **not** suggest binding to `0.0.0.0`.
     requests finish before exit.
 60. **`--version` for the gateway**, so all three services report versions the same way.
 
-Status 2026-11-24 (desktop plan PR 6): ideas 9, 10, 12, 14, 57, 59 and 60 are built and tested (see
-[`features/nexus-proxy.md`](../features/nexus-proxy.md) and [`MCP-GATEWAY.md`](../MCP-GATEWAY.md)); idea 15 is not
-needed, because Ollama is reachable directly.
+Status 2026-11-24 (desktop plan PR 6): ideas 9, 10, 11, 12, 13, 14, 57, 58, 59 and 60 are built and tested (see
+[`features/nexus-proxy.md`](../features/nexus-proxy.md), [`features/p2p-ai-profile.md`](../features/p2p-ai-profile.md)
+and [`MCP-GATEWAY.md`](../MCP-GATEWAY.md)); in idea 13, item C2 (request tools compiled into ToolCards) is still
+open. Idea 15 is not needed, because Ollama is reachable directly.
 
 **Configuration** (renumbered C1–C2 in the fourth pass; they had reused numbers 13–14)
 C1. One `claude-desktop.json` schema (version, services, connections, appearance, privacy, updates), documented

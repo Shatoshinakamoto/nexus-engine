@@ -570,6 +570,37 @@ impl IntoResponse for ApiError {
     }
 }
 
+/// Routes the runtime serves in the P2P-AI profile (backend idea 13, C4 and C6); every other route answers 404.
+/// The runtime keeps no per-caller chat state, so no route needs a fresh session id (C1).
+pub const P2P_ROUTES: &[&str] = &[
+    "/health",
+    "/nexus/p2p/profile",
+    "/api/version",
+    "/api/tags",
+    "/api/chat",
+    "/api/generate",
+    "/api/pull",
+    "/v1/models",
+    "/v1/chat/completions",
+    "/v1/completions",
+];
+
+/// Feature names of the runtime's P2P-AI handshake.
+pub const P2P_FEATURES: &[&str] = &["stateless", "tool-calls-out", "ollama-routes", "bearer-token", "limits"];
+
+/// `POST /api/pull` in the P2P-AI profile: the runtime loads `.nexus` files from its folder and cannot pull, so
+/// it answers 501 with the code `pull_unavailable` (C4); 404 with the profile off.
+async fn handle_p2p_pull() -> Response {
+    if nexus_p2p_profile::active().is_none() {
+        return (StatusCode::NOT_FOUND, Json(serde_json::json!({ "error": "not found" }))).into_response();
+    }
+    (
+        StatusCode::NOT_IMPLEMENTED,
+        Json(serde_json::json!({ "error": "nexus-runtime cannot pull models; copy .nexus files into its models folder", "code": "pull_unavailable" })),
+    )
+        .into_response()
+}
+
 /// Builds the complete Axum [`Router`] for `nexus-runtime` (exported for in-process / ephemeral-port tests).
 pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
     build_router_with_limit(state, DEFAULT_MAX_BODY_BYTES)
@@ -579,6 +610,10 @@ pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
 pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usize) -> Router {
     Router::new()
         .route("/health", get(handle_health))
+        // P2P-AI profile (backend idea 13): handshake, version and pull; 404 / plain answers while it is off.
+        .route("/nexus/p2p/profile", get(nexus_p2p_profile::profile_handler))
+        .route("/api/version", get(nexus_p2p_profile::api_version_handler))
+        .route("/api/pull", post(handle_p2p_pull))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
@@ -731,6 +766,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             runtime_telemetry_headers_middleware,
         ))
         .layer(middleware::from_fn(localhost_cors_middleware))
+        // SECURITY: the P2P-AI profile's gate (token, allow-listed routes, limits); a no-op when it is off.
+        .layer(middleware::from_fn(nexus_p2p_profile::profile_middleware))
         .with_state(state)
 }
 
@@ -757,6 +794,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         .parse()
         .map_err(|e| RuntimeError::InvalidInput(format!("invalid bind address: {e}")))?;
 
+    // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
+    nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
+        .map_err(RuntimeError::InvalidInput)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     axum::serve(listener, router)

@@ -1289,6 +1289,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-p2p-profile"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "hex",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "nexus-packer"
 version = "0.1.0"
 dependencies = [
@@ -1311,6 +1321,7 @@ dependencies = [
  "futures-util",
  "hex",
  "nexus-airlock",
+ "nexus-p2p-profile",
  "nexus-packer",
  "nexus-store",
  "regex",
@@ -1333,6 +1344,7 @@ dependencies = [
  "hex",
  "memmap2",
  "nexus-ollama",
+ "nexus-p2p-profile",
  "nexus-ternary-kernels",
  "pollster",
  "regex",

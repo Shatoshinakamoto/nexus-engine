@@ -366,6 +366,11 @@ pub fn build_router(state: AppState) -> Router {
         // Live event stream and token totals (plan section 8, ideas 9 and 10); ids and counts only.
         .route("/nexus/events", get(crate::events::events_handler))
         .route("/nexus/metrics/tokens", get(crate::ledger::tokens_handler))
+        // Per-session folder of the built-in file tools (backend idea 58); off unless NEXUS_FS_ALLOWED_PARENTS is set.
+        .route(
+            "/nexus/sessions/fs-root",
+            get(crate::session_roots::get_root_handler).post(crate::session_roots::set_root_handler),
+        )
         // Airlock, tool catalog/routing/execution & declarative workflows
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
         .route("/nexus/airlock/query", post(airlock_query_handler))
@@ -386,8 +391,14 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tags", get(tags_handler))
         .route("/api/show", post(api_show_handler))
         .route("/api/ps", get(api_ps_handler))
+        // P2P-AI profile (backend idea 13): handshake, Ollama version and pull; 404 while the profile is off.
+        .route("/nexus/p2p/profile", get(crate::p2p_profile::profile_handler))
+        .route("/api/version", get(crate::p2p_profile::api_version_handler))
+        .route("/api/pull", post(crate::p2p_profile::api_pull_handler))
         .fallback(not_found_handler)
         .with_state(state)
+        // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
+        .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
 }
 
@@ -399,6 +410,8 @@ pub async fn run_server(
     state.sync_mcp_gateway_tools().await?;
     let app = build_router(state);
 
+    // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
+    crate::p2p_profile::check_bind(&config.host, crate::p2p_profile::active().is_some())?;
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
 
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.

@@ -139,6 +139,18 @@ pub fn airlock_captured(session_id: &str, source: &str, artifact_id: &str) {
     );
 }
 
+/// The MCP gateway held a tool call for the owner's approval (backend idea 11); the arguments stay out.
+pub fn approval_requested(session_id: &str, tool_name: &str, approval_id: &str) {
+    emit(
+        "approval.requested",
+        json!({
+            "session_id": clean_label(session_id),
+            "tool": clean_label(tool_name),
+            "approval_id": clean_label(approval_id),
+        }),
+    );
+}
+
 /// A failed tool call was recorded in failure memory. The error text is left out on purpose (CWE-209).
 pub fn failure_recorded(session_id: &str, tool_name: &str) {
     emit(

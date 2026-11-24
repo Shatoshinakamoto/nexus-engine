@@ -19,6 +19,7 @@ name = "nexus-proxy"
 path = "src/main.rs"
 
 [dependencies]
+nexus-p2p-profile.workspace = true
 nexus-store.workspace = true
 nexus-airlock.workspace = true
 nexus-packer.workspace = true

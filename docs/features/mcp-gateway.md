@@ -164,3 +164,10 @@ when configured.
   - Add the server name to `allowedServers` in `GatewaySecurityOptions`.
 - **Error: `Rate limit exceeded`**:
   - Increase `rateLimitPerMinute` or throttle tool invocation frequency.
+
+## Owner approvals (since 2026-11-24)
+
+Tools listed in `NEXUS_MCP_APPROVAL_TOOLS` wait for the owner's app (approver token `NEXUS_MCP_APPROVER_TOKEN`,
+separate from the Gateway token, NIST AC-5) before they run; an approval covers one exact call and is used once
+(CWE-345, CWE-294). See [`../MCP-GATEWAY.md`](../MCP-GATEWAY.md#owner-approvals-ask-the-owner-backend-idea-11-since-2026-11-24)
+for the routes, and `packages/mcp-gateway/src/host/approvals.ts` and `tests/approvals.test.ts` for the code and tests.

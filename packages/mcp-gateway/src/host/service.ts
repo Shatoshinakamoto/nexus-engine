@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { versionLine } from '../version.js';
 import { McpHostPool } from './mcp-host-pool.js';
 import { SqliteStore } from '../store/sqlite-store.js';
+import { ApprovalQueue } from './approvals.js';
 import { assertApprovedGatewaySchemas, assertCompleteGatewayRegistry, createGatewayHttpHandler, parseGatewayConfig } from './gateway-http.js';
 
 async function main(): Promise<void> {
@@ -28,7 +29,11 @@ async function main(): Promise<void> {
     verifyRegistryBeforeCall: Boolean(config.schemaPins),
     allowRemoteSse: process.env.NEXUS_MCP_ALLOW_REMOTE_SSE === 'true',
   });
-  const handler = createGatewayHttpHandler(pool, config.token, config.toolPolicies);
+  // Backend idea 11: tools listed in NEXUS_MCP_APPROVAL_TOOLS wait for the owner's app to approve them.
+  const approvals = config.approverToken
+    ? { queue: new ApprovalQueue(), approverToken: config.approverToken, tools: config.approvalTools }
+    : undefined;
+  const handler = createGatewayHttpHandler(pool, config.token, config.toolPolicies, {}, approvals);
   const server = createServer((req, res) => {
     void handler(req, res).catch(() => {
       if (res.destroyed || res.headersSent) {
