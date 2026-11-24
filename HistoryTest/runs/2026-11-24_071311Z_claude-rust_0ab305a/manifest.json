@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc5b02fbbd27203646efc8ecff6ede8b92af137efe821bbf9eb5b8ddeee0b541",
+   "size": 2017
+  },
+  "command.txt": {
+   "sha256": "c597c523a1e299c500c196901414e3bbf95a820d5f1b641895020c0eb7c05fca",
+   "size": 299
+  },
+  "environment.md": {
+   "sha256": "848a78bff7c62cc9f25952c9d356f176b960eaa579ee658f877b095ed7c6d7d7",
+   "size": 373
+  },
+  "logs/output.log": {
+   "sha256": "369abc27cd59384b1be656e77581383bac8da769942894d8016aebd998fb2b12",
+   "size": 4552
+  },
+  "results/out-r/SHA256SUMS": {
+   "sha256": "43b6ae48a19baa3017f6ca617d781b1b4bd72d148e9dd037419e3c45315631d2",
+   "size": 378
+  },
+  "results/out-r/nexus-desktop-0.1.0.cdx.json": {
+   "sha256": "dc093281c607bf33d137ea90ab158059a5bbf56289d9a2b37b579668dc01cf04",
+   "size": 334046
+  },
+  "results/out-r/package-manifest.json": {
+   "sha256": "19b844fbb4adb72f2d01c54ff1dac9ef8649b8383ea813060cc60d8a9e9d08a4",
+   "size": 2450
+  },
+  "results/summary.txt": {
+   "sha256": "fded38aa5ab617469b081822aee48813c4f4dcbbe6f916524fcedf11e71e1cc9",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "273f6cdc9c346627fccaf600074e940d042e39147d9d2e6b157fd07411c04cb8",
+  "run_id": "2026-11-24_071256Z_claude-rust_0ab305a"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0ab305a4b7a5c83b3c45bda5c1ef2e39174f7bc9",
+  "count_unit": "",
+  "date_utc": "2026-11-24T07:13:11Z",
+  "dirty": false,
+  "duration_s": 189.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_071311Z_claude-rust_0ab305a",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N2, final name and bundle id",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri deb and rpm named nexus-desktop with id dev.nexusengine.nexus-desktop, clean tree",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+bash -c apt-get install -y --reinstall "$1" >/dev/null 2>&1 && mkdir -p "$2" && chown claude "$2" && su claude -s /bin/bash -c "cd /home/user/nexus-engine/claude-rust && xvfb-run -a -s \"-screen 0 1440x900x24\" dbus-run-session -- node tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources \"/usr/lib/NEXUS Desktop\" --bundled-gateway --out \"$2\"" _ /tmp/rec15.YJVTGM/out/nexus-desktop_0.1.0_amd64.deb /tmp/rec15.YJVTGM/e2e
