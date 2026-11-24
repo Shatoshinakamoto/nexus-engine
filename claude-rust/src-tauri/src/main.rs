@@ -189,6 +189,20 @@ fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>) {
         .resource_dir()
         .ok()
         .map(|dir| dir.join("gateway").join("gateway.js"));
+    // The single-executable gateway (plan section 11.2 step N1): trusted like `bin/` only in a release build, whose
+    // resource folder ships inside the installer. A debug build keeps using a Node.js from the person's system.
+    if !cfg!(debug_assertions) {
+        let exe = if cfg!(windows) {
+            "nexus-gateway.exe"
+        } else {
+            "nexus-gateway"
+        };
+        opts.gateway_program = handle
+            .path()
+            .resource_dir()
+            .ok()
+            .map(|dir| dir.join("gateway").join(exe));
+    }
     opts.on_shortcut_change = Some(Arc::new(move |accel| shortcut::apply(&shortcuts, accel)));
 
     let app = match App::open(opts) {

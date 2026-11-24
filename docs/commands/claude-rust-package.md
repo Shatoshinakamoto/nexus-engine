@@ -42,11 +42,22 @@ locked esbuild compiler). Everything else is passed to the Tauri CLI as usual.
 | File | What it is |
 |---|---|
 | `nexus-desktop-tauri_<version>_<arch>.deb`, `nexus-desktop-tauri-<version>-1.<arch>.rpm`, `…setup.exe`, `….msi`, `….dmg` | The installers, renamed from Tauri's "NEXUS Desktop…" names (no spaces). The deb installs `/usr/bin/claude-rust` and the resources in `/usr/lib/NEXUS Desktop/`. |
+| `gateway/nexus-gateway` (`.exe` on Windows), inside the installer | The MCP gateway as one program with its own Node.js (plan section 11.2 step N1), made by [`build-gateway-sea.mjs`](#the-single-executable-gateway) from the Node.js running the script. A release build starts it instead of `node gateway.js` while `services.gateway.binary` is the default `node`, so the computer needs no Node.js. Its SHA-256 and Node.js version are in the manifest (`gatewayProgram`). |
 | `nexus-desktop-tauri-<version>.cdx.json` | CycloneDX 1.6 SBOM of the shipped third-party code ([`desktop-sbom`](./desktop-sbom.md)). |
 | `package-manifest.json` | Commit, clean tree yes/no, tool versions, `"signed": false`, each installer's size and SHA-256, every bundled resource's SHA-256, the service programs and the SBOM. |
 | `SHA256SUMS` | `sha256sum -c` format for the installers, the SBOM and the manifest. |
 
 Exit codes: 0 on success, 1 with a `package:` message on any failure.
+
+## The single-executable gateway
+
+`node claude-rust/scripts/build-gateway-sea.mjs <gateway folder>` (the package script calls it) writes
+`nexus-gateway` beside `gateway.js`: Node.js makes the SEA blob (`--experimental-sea-config`, no code cache or
+snapshot) and postject 1.0.0-alpha.6 injects it into a copy of the running Node.js binary. It refuses a Node.js that
+is not an official nodejs.org release or older than 22.13, an existing output file and a linked `gateway.js`. On
+macOS it removes the copied signature first and signs ad hoc afterwards. The program reads `re2.wasm` from its own
+folder. It adds about 120 MB unpacked (the Node.js binary). A program entered in Settings › Services is still used as
+chosen, after the usual Node.js version check.
 
 ## Examples
 

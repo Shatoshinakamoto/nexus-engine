@@ -596,6 +596,8 @@ fn launch_plans() {
             sep: p.get("sep").map(|x| s(x).chars().next().unwrap()),
             gateway_script: p.get("gatewayScript").map(|x| s(x).to_string()),
             node_path: p.get("nodePath").map(|x| s(x).to_string()),
+            // The TypeScript previews have no single-executable gateway; the Rust-only rule is unit-tested.
+            gateway_program: None,
         };
         let preview = c["preview"].as_bool().unwrap();
         let secrets = if preview {

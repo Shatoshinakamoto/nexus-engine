@@ -43,6 +43,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildGatewaySea } from "./build-gateway-sea.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -129,6 +130,18 @@ function run(cmd, args, options = {}) {
   return r.stdout ?? "";
 }
 
+/**
+ * The Tauri app's version: tauri.conf.json has none, so Tauri takes the `version` of `[workspace.package]` in
+ * claude-rust/Cargo.toml, and so does this.
+ */
+function tauriAppVersion(cargoToml) {
+  const text = readFileSync(cargoToml, "utf8");
+  const section = text.slice(text.indexOf("[workspace.package]"));
+  const m = /^version = "(\d+\.\d+\.\d+)"$/m.exec(section);
+  if (!m) throw new Error(`no [workspace.package] version in ${cargoToml}`);
+  return m[1];
+}
+
 /** SHA-256 of a file, hex. */
 function sha256(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -212,6 +225,10 @@ function main() {
 
   step("bundling the MCP gateway");
   run(process.execPath, [join(repo, "scripts", "build-gateway-bundle.mjs"), join(staging, "gateway")]);
+  // The gateway as one program with its own Node.js (plan section 11.2 step N1): the installed app needs no Node.js.
+  step("making the single-executable gateway (Node.js inside)");
+  const gatewaySea = buildGatewaySea(join(staging, "gateway"));
+  step(`${gatewaySea.file} ${gatewaySea.sha256} (Node.js ${gatewaySea.node})`);
 
   const services = [];
   if (opts.services) {
@@ -276,9 +293,10 @@ function main() {
 
   // CycloneDX SBOM of the shipped third-party code (plan section 10.3; NIST SP 800-218 PS.3.2).
   step("writing the SBOM");
-  const uiVersion = JSON.parse(readFileSync(join(repo, "claude-ui", "package.json"), "utf8")).version;
-  const sbomName = `nexus-desktop-tauri-${uiVersion}.cdx.json`;
-  const sbomArgs = [join(repo, "scripts", "desktop-sbom.mjs"), "--shell", "tauri", "--out", join(opts.out, sbomName), "--gateway", join(staging, "gateway", "gateway-packages.json")];
+  // The app's own version, the one the installers carry.
+  const appVersion = tauriAppVersion(join(here, "Cargo.toml"));
+  const sbomName = `nexus-desktop-tauri-${appVersion}.cdx.json`;
+  const sbomArgs = [join(repo, "scripts", "desktop-sbom.mjs"), "--shell", "tauri", "--out", join(opts.out, sbomName), "--gateway", join(staging, "gateway", "gateway-packages.json"), "--node", gatewaySea.node];
   if (services.length) sbomArgs.push("--services");
   run(process.execPath, sbomArgs, { quiet: true });
   const sbom = { file: sbomName, sha256: sha256(join(opts.out, sbomName)) };
@@ -290,7 +308,7 @@ function main() {
   const manifest = {
     app: "NEXUS Desktop (Tauri variant)",
     identifier: "dev.nexusengine.claude-rust",
-    version: JSON.parse(readFileSync(join(repo, "claude-ui", "package.json"), "utf8")).version,
+    version: appVersion,
     commit,
     clean: !dirty,
     platform: `${process.platform}-${process.arch}`,
@@ -303,6 +321,7 @@ function main() {
     installers,
     resources: resourceFiles,
     services,
+    gatewayProgram: gatewaySea,
     sbom,
   };
   writeFileSync(join(opts.out, "package-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

@@ -116,6 +116,8 @@ pub struct AppOptions {
     pub bundled_bin: Option<PathBuf>,
     /// The bundled MCP gateway script, when this build has one.
     pub gateway_script: Option<PathBuf>,
+    /// The bundled single-executable gateway (release builds only; it needs no installed Node.js).
+    pub gateway_program: Option<PathBuf>,
     /// The OS key store that holds the data keys (crate::keystore::OsKeyStore in the app).
     pub key_store: Arc<dyn KeyStore>,
     /// The native confirmation dialog.
@@ -154,6 +156,7 @@ impl AppOptions {
             extra_program_dirs: Vec::new(),
             bundled_bin: None,
             gateway_script: None,
+            gateway_program: None,
             key_store,
             dialog,
             emit,
@@ -696,6 +699,13 @@ impl App {
             .filter(|p| p.is_file())
             .and_then(|p| p.to_str())
             .map(str::to_string);
+        // SECURITY: only a regular file is used (a missing or linked one leaves the system Node.js route; CWE-59).
+        let gateway_program = opts
+            .gateway_program
+            .as_ref()
+            .filter(|p| std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_file()))
+            .and_then(|p| p.to_str())
+            .map(str::to_string);
         let host = Arc::new(AppHost {
             config: Arc::clone(&config),
             audit: Arc::clone(&audit),
@@ -714,6 +724,7 @@ impl App {
             SupervisorOptions {
                 data_dir,
                 gateway_script,
+                gateway_program,
                 timings: opts.timings,
             },
         )

@@ -69,6 +69,9 @@ pub struct LaunchPaths {
     pub gateway_script: Option<String>,
     /// Absolute path of a Node.js 22.13+ binary for the gateway; overrides `services.gateway.binary`.
     pub node_path: Option<String>,
+    /// The bundled single-executable gateway (Node.js and the bundle in one program, plan section 11.2 step N1).
+    /// When set it is the program and no script path is passed, so no Node.js has to be installed.
+    pub gateway_program: Option<String>,
 }
 
 /// Looks up one stored key by name for a start; `None` when no key by that name is stored.
@@ -302,7 +305,20 @@ pub fn build_launch_plan(
                 },
             ];
             env.extend(gw);
-            // The gateway is a Node.js program: `program` is a Node.js 22.13+ binary and `args[0]` its script.
+            // SECURITY: the bundled single-executable gateway carries its own Node.js and script; it is set only by
+            // the app for a release build's own resource folder, never from settings (CWE-427, CWE-829).
+            if let Some(program) = paths.gateway_program.clone() {
+                return Ok(LaunchPlan {
+                    service,
+                    program,
+                    args: svc.args.clone(),
+                    env,
+                    cwd,
+                    port,
+                    health_url,
+                });
+            }
+            // Otherwise the gateway is a Node.js program: `program` is a Node.js 22.13+ binary and `args[0]` its script.
             let script = paths
                 .gateway_script
                 .clone()
@@ -350,6 +366,30 @@ mod tests {
         assert_eq!(plan.args[..4], ["--host", "127.0.0.1", "--port", "11435"]);
         assert_eq!(plan.args[5], "/data/services/nexus_state.db");
         assert_eq!(plan.args.last().unwrap(), "--mock-ollama");
+    }
+
+    #[test]
+    fn bundled_gateway_program_runs_without_a_script_or_node() {
+        let c = validate_config(&json!({"services": {"gateway": {"enabled": true, "args": ["--quiet"]}}, "mcp": {"servers": [{"name": "fx", "type": "stdio", "command": "/bin/echo"}], "allowedTools": ["fx:echo"]}})).unwrap();
+        let paths = LaunchPaths {
+            data_dir: "/d".into(),
+            gateway_script: Some("/res/gateway/gateway.js".into()),
+            node_path: Some("/usr/bin/node".into()),
+            gateway_program: Some("/res/gateway/nexus-gateway".into()),
+            ..Default::default()
+        };
+        let plan = launch_preview(&c, ServiceKind::Gateway, &paths).unwrap();
+        // The single executable is the program; the script and any Node.js path are not used.
+        assert_eq!(plan.program, "/res/gateway/nexus-gateway");
+        assert_eq!(plan.args, ["--quiet"]);
+        assert_eq!(plan.cwd, "/d");
+        let without = LaunchPaths {
+            gateway_program: None,
+            ..paths
+        };
+        let plan = launch_preview(&c, ServiceKind::Gateway, &without).unwrap();
+        assert_eq!(plan.program, "/usr/bin/node");
+        assert_eq!(plan.args, ["/res/gateway/gateway.js", "--quiet"]);
     }
 
     #[test]

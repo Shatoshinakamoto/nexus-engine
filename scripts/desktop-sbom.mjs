@@ -12,6 +12,7 @@
  *          --services   also list the crates of nexus-proxy and nexus-runtime from the root workspace, for an
  *                       installer that bundles them.
  *          --gateway    the gateway-packages.json of the bundled gateway (default: claude-electron/build/gateway/).
+ *          --node       the Node.js version inside the single-executable gateway (tauri), listed as the runtime.
  * Inputs (all local, no network): claude-ui/package-lock.json, claude-electron/node_modules/electron/package.json,
  *         `cargo metadata --locked --offline` and Cargo.lock of claude-rust/ (and of the root workspace with
  *         --services), gateway-packages.json, `git` for the commit and its time.
@@ -195,7 +196,14 @@ if (!outPath) fail("--out <file> is required");
 const gatewayList = resolve(option("--gateway", join(repo, "claude-electron", "build", "gateway", "gateway-packages.json")));
 const withServices = process.argv.includes("--services");
 
-const version = JSON.parse(readFileSync(join(repo, "claude-ui", "package.json"), "utf8")).version;
+// The installer's own version: [workspace.package] of claude-rust/Cargo.toml (Tauri takes it from there), or the
+// Electron app's package.json.
+const version = shell === "tauri"
+  ? (/^version = "(\d+\.\d+\.\d+)"$/m.exec(readFileSync(join(repo, "claude-rust", "Cargo.toml"), "utf8").split("[workspace.package]")[1] ?? "")?.[1] ?? fail("no [workspace.package] version in claude-rust/Cargo.toml"))
+  : JSON.parse(readFileSync(join(repo, "claude-electron", "package.json"), "utf8")).version;
+const nodeInside = option("--node");
+// SECURITY: allow-list the version form before it goes into the SBOM (CWE-20).
+if (nodeInside !== undefined && !/^\d+\.\d+\.\d+$/.test(nodeInside)) fail("--node must be a version like 22.23.5");
 const commit = run("git", ["rev-parse", "HEAD"]).trim();
 const when = new Date(Number(run("git", ["show", "-s", "--format=%ct", "HEAD"]).trim()) * 1000).toISOString();
 
@@ -215,6 +223,18 @@ if (shell === "electron") {
   });
 } else {
   components.push(...cargoShipped(join(repo, "claude-rust", "Cargo.toml"), ["claude-rust", "claude-rust-core"], "app"));
+  if (nodeInside) {
+    // The official Node.js release inside gateway/nexus-gateway (plan section 11.2 step N1).
+    components.push({
+      type: "framework",
+      "bom-ref": `pkg:generic/nodejs@${nodeInside}#runtime`,
+      name: "nodejs",
+      version: nodeInside,
+      purl: `pkg:generic/nodejs@${nodeInside}?download_url=https://nodejs.org/dist/v${nodeInside}/`,
+      licenses: [{ expression: "MIT" }],
+      properties: [{ name: "nexus:part", value: "runtime" }],
+    });
+  }
 }
 if (withServices) components.push(...cargoShipped(join(repo, "Cargo.toml"), ["nexus-proxy", "nexus-runtime"], "services"));
 // Drop empty fields and sort, so the file is stable and easy to diff.

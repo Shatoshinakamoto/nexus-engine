@@ -294,6 +294,9 @@ pub struct SupervisorOptions {
     pub data_dir: String,
     /// The bundled gateway script, or None when this build has none.
     pub gateway_script: Option<String>,
+    /// The bundled single-executable gateway (release builds only), used while `services.gateway.binary` is the
+    /// default `node`, so no separately installed Node.js is needed (plan section 11.2 step N1).
+    pub gateway_program: Option<String>,
     pub timings: Timings,
 }
 
@@ -853,7 +856,14 @@ impl Supervisor {
                 Some(format!("Port {port} is taken by a program that does not answer as {}; nothing was started.", id.label())),
             );
         }
-        if kind == ServiceKind::Gateway && self.opts.gateway_script.is_none() {
+        // SECURITY: the bundled program replaces only the default "node"; a program the person entered in Settings
+        // is used as they chose it, after the same Node.js version check as before.
+        let bundled = if kind == ServiceKind::Gateway && svc.binary == "node" {
+            self.opts.gateway_program.clone()
+        } else {
+            None
+        };
+        if kind == ServiceKind::Gateway && self.opts.gateway_script.is_none() && bundled.is_none() {
             return self.give_up(
                 id,
                 ServiceState::Unavailable,
@@ -861,7 +871,11 @@ impl Supervisor {
                 None,
             );
         }
-        let Some(program) = self.host.resolve_program(svc.binary.clone()).await else {
+        let resolved = match bundled.clone() {
+            Some(p) => Some(p),
+            None => self.host.resolve_program(svc.binary.clone()).await,
+        };
+        let Some(program) = resolved else {
             // The gateway's program is Node.js, so its message says which Node.js it needs.
             let error = if kind == ServiceKind::Gateway {
                 format!("The MCP gateway needs Node.js 22.13 or newer, and {} was not found. Install Node.js from nodejs.org, or enter the full path of its node program in Settings › Services.", svc.binary)
@@ -878,7 +892,7 @@ impl Supervisor {
                 Some(format!("Could not find the program {} (searched the app's own folder and absolute PATH entries).", svc.binary)),
             );
         };
-        if kind == ServiceKind::Gateway {
+        if kind == ServiceKind::Gateway && bundled.is_none() {
             // SECURITY: fail closed on an old or unreadable Node.js (see node_runs_gateway). Asked on every start, not
             // taken from the version cache, so a Node.js upgraded while the app runs is seen at the next start.
             let found = self.host.program_version(program.clone()).await;
@@ -935,6 +949,7 @@ impl Supervisor {
             sep: Some(std::path::MAIN_SEPARATOR),
             gateway_script: self.opts.gateway_script.clone(),
             node_path: None,
+            gateway_program: bundled.clone(),
         };
         // The lookup closure lives only inside this block, so no secret-bearing borrow is held across an await.
         let planned = {
@@ -1694,6 +1709,7 @@ mod tests {
         let opts = SupervisorOptions {
             data_dir: "/data".into(),
             gateway_script: gateway_script.map(str::to_string),
+            gateway_program: None,
             timings: Timings::default(),
         };
         let sup = Supervisor::new(host.clone(), opts).unwrap();

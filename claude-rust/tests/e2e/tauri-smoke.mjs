@@ -16,7 +16,8 @@
  *         finds its resources: `node scripts/build-gateway-bundle.mjs claude-rust/target/debug/gateway` from the
  *         repository root, and Node.js 22.13 or newer must be on the caller's PATH. For an installed package give
  *         --resources <folder>, the folder that holds the installed gateway/ (for the .deb and .rpm:
- *         "/usr/lib/NEXUS Desktop").
+ *         "/usr/lib/NEXUS Desktop"). --bundled-gateway: expect the single-executable gateway/nexus-gateway of a
+ *         release build and give the app a PATH without any Node.js (plan section 11.2 step N1).
  *         Needs an X display, a D-Bus session bus, xdotool, xprop, ImageMagick `import` and Python 3:
  *         `xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-smoke.mjs`.
  *         A fresh temporary home and data folder with a pre-written claude-desktop.json are used; its ports, and
@@ -83,6 +84,12 @@ function option(name, fallback) {
 }
 const appBinary = resolve(option("--app", join(crateDir, "target", "debug", "claude-rust")));
 const resourcesDir = resolve(option("--resources", dirname(appBinary)));
+// --bundled-gateway: a release build with gateway/nexus-gateway (plan section 11.2 step N1). The app then gets a PATH
+// without any Node.js (/usr/bin and /bin only, checked below), and the gateway must run as that program.
+const bundledGateway = process.argv.includes("--bundled-gateway");
+
+if (bundledGateway && !existsSync(join(resourcesDir, "gateway", "nexus-gateway"))) cannotStart(`${join(resourcesDir, "gateway", "nexus-gateway")} is missing: build the installer with scripts/package.mjs`);
+if (bundledGateway && ["/usr/bin/node", "/bin/node"].some((p) => existsSync(p))) cannotStart("a Node.js is installed in /usr/bin or /bin, so the test could not show that the app needs none");
 const servicesDir = resolve(option("--services", join(repo, "target", "release")));
 const out = resolve(option("--out", join(crateDir, "test-output", "tauri-smoke")));
 const driverProgram = option("--driver", "WebKitWebDriver");
@@ -427,7 +434,7 @@ const canaryUrl = `http://127.0.0.1:${canary.address().port}`;
 const KEEP_ENV = /^(DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|LANG|LANGUAGE|LC_[A-Z]+|TZ|TMPDIR)$/;
 const env = {};
 for (const [k, v] of Object.entries(process.env)) if (KEEP_ENV.test(k) && v !== undefined) env[k] = v;
-Object.assign(env, { HOME: home, GDK_BACKEND: "x11", PATH: `${servicesDir}:${process.env.PATH ?? "/usr/bin:/bin"}` });
+Object.assign(env, { HOME: home, GDK_BACKEND: "x11", PATH: bundledGateway ? `${servicesDir}:/usr/bin:/bin` : `${servicesDir}:${process.env.PATH ?? "/usr/bin:/bin"}` });
 // The driver and the app's remote inspector talk over loopback HTTP, which libsoup would otherwise send to the
 // proxy too, so loopback is exempt (as it is in every desktop's default settings); everything else goes to the
 // canary. Sockets to non-loopback addresses are checked separately, from /proc (last check).
@@ -778,7 +785,7 @@ await check("the app starts nexus-proxy on its own port and reports it running",
 });
 
 let gatewayStatus = null;
-await check("the bundled MCP gateway runs with the system Node.js and answers on loopback", async () => {
+await check(bundledGateway ? "the bundled single-executable MCP gateway runs without any Node.js on PATH and answers on loopback" : "the bundled MCP gateway runs with the system Node.js and answers on loopback", async () => {
   await waitFor(async () => {
     const r = await call("services.list");
     gatewayStatus = r.value?.find?.((s) => s.id === "gateway") ?? null;
@@ -795,7 +802,8 @@ await check("the bundled MCP gateway runs with the system Node.js and answers on
   const text = JSON.stringify(log.value ?? log.error);
   expect(/listening on 127\.0\.0\.1:/.test(text) && /1 configured server/.test(text), "the gateway log does not show the fixture server");
   const exe = readlinkSync(`/proc/${gatewayStatus.pid}/exe`);
-  expect(/node/.test(exe), `the gateway runs as ${exe}, not Node.js`);
+  if (bundledGateway) expect(exe === join(resourcesDir, "gateway", "nexus-gateway"), `the gateway runs as ${exe}, not the bundled program`);
+  else expect(/node/.test(exe), `the gateway runs as ${exe}, not Node.js`);
   return { port: gatewayStatus.port, pid: gatewayStatus.pid, exe, unauthenticatedTools: tools.status };
 });
 

@@ -143,6 +143,7 @@ xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- \
 | `--services <folder>` | path; default `<repository>/target/release` | The folder with `nexus-proxy`; it is put first on the app's `PATH`. |
 | `--out <folder>` | path; default `claude-rust/test-output/tauri-smoke` | Where the results go. Created when missing. |
 | `--driver <program>` | name or path; default `WebKitWebDriver` | The WebDriver server to start. |
+| `--bundled-gateway` | flag; off | Expects `gateway/nexus-gateway` (a release build from the package script), gives the app a PATH of only `/usr/bin` and `/bin` (the test stops if a Node.js is there) and checks that the gateway runs as that program. |
 | `--resources <folder>` | path; default the folder of `--app` | Where the app's `gateway/` folder is. For an installed deb: `"/usr/lib/NEXUS Desktop"` with `--app /usr/bin/claude-rust`. |
 
 Before it runs: build the interface and the app, `cargo build --release -p nexus-proxy` in the repository root, the

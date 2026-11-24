@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Bundled single-executable gateway in the Tauri app (`claude-rust/scripts/build-gateway-sea.mjs`, `claude-rust/core/src/{launch,supervisor,app}.rs`, `claude-rust/src-tauri/src/main.rs`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-427 and CWE-829 (a program found on PATH run as the gateway), CWE-59 (a linked program), CWE-1104 (an unmaintained or unknown runtime).
+- **Severity:** not scored; new, unreleased behaviour.
+- **Affected:** release builds of the Tauri app (plan section 11.2 step N1).
+- **What changed:** the installer carries `gateway/nexus-gateway`, an official Node.js release (checked: `process.release` names nodejs.org, version 22.13 or newer) with the gateway bundle injected as a SEA blob. A release build uses it only while the gateway's program is the default `node`, and only when it is a regular file in the app's own resource folder; the Node.js version check is skipped for it because the version is fixed at build time and recorded in `package-manifest.json` and the SBOM. Debug builds and a program the person entered keep the earlier route and check. The child environment stays allow-listed, so `NODE_OPTIONS` never reaches the program (a SEA still reads it).
+- **Why it is secure now:** the gateway no longer depends on whatever `node` comes first on PATH, so a planted or outdated Node.js cannot run as the gateway (NIST SP 800-53 CM-7, SI-7; SLSA build integrity). The runtime inside is pinned per build and listed for CVE scans. Accepted risk: postject 1.0.0-alpha.6 (last release 2023) is a build-time tool only and is the injector the Node.js documentation names; `npm audit` 0 on 2026-11-24. The Node.js inside must be updated with each Node.js security release, by rebuilding the installer.
+- **Verification:** `bundled_gateway_program_runs_without_a_script_or_node` (core unit test); the installed deb with `tauri-smoke.mjs --bundled-gateway` (no Node.js on the app's PATH); HistoryTest runs in `docs/features/claude-desktop.md` section 8.
+
+---
+
 ## 2026-11-24 — Packaging: Electron fuses, asar check, locked build inputs, SBOM, unsigned installer workflow (`claude-electron/scripts/package.mjs`, `claude-electron/test/package-check.mjs`, `claude-rust/scripts/package.mjs`, `scripts/desktop-sbom.mjs`, `.github/workflows/claude-desktop.yml`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new, unreleased code). CWE-94 and CWE-15 (code run through `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` or `--inspect`), CWE-345 and CWE-59 (unchecked or linked service programs), CWE-494 (code downloaded without an integrity check), CWE-829 (moving CI action tags).

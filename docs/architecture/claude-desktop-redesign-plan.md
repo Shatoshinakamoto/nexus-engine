@@ -989,6 +989,8 @@ the first task of the new order:
 | N4 | Signing and the update feed (section 10.4), when the owner supplies certificates and keys | Signed install and update tested |
 | N5 | Remove `claude-electron/` (U4) and the parity cases that only served it | One app, one set of docs |
 
+N1 was built on 2026-11-24 (`claude-rust/scripts/build-gateway-sea.mjs`, the bundled-program rule in the Rust supervisor).
+
 Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.
 
 **Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):

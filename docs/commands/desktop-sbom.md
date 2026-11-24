@@ -17,6 +17,7 @@ can also run alone. Supports NIST SP 800-218 PS.3.2, NIST SP 800-161 and SLSA pr
 | `--shell` | string | none (required) | `electron`, `tauri` | `electron`: the Electron runtime, the UI's production npm packages and the gateway's packages. `tauri`: the Rust crates of `claude-rust/` (normal dependencies of `claude-rust` and `claude-rust-core` on this platform), the UI and the gateway. |
 | `--out` | path | none (required) | a file that does not exist | Created with the `wx` flag, so an existing file or link is never overwritten (CWE-59). |
 | `--services` | flag | off | | Adds the crates of `nexus-proxy` and `nexus-runtime` from the root workspace, for installers that bundle them. |
+| `--node` | version | none | `<major>.<minor>.<patch>` | `tauri`: the Node.js release inside the single-executable gateway, listed as a `runtime` component. |
 | `--gateway` | path | `claude-electron/build/gateway/gateway-packages.json` | a `gateway-packages.json` from `build-gateway-bundle` | The bundled gateway's package list. |
 
 Environment variables: none of its own (cargo and git read theirs). Exit codes: 0 written, 1 unexpected error, 2 bad

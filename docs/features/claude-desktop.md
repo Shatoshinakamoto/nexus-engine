@@ -293,6 +293,8 @@ Each output folder holds the installers, a CycloneDX SBOM, `package-manifest.jso
 | esbuild | 0.28.2 | bundles main process and preload | same: none |
 | electron-builder | 26.18.0 (dev only; with minimatch overridden to 11.0.9) | makes the Electron installers and writes the fuses (@electron/fuses 1.8.0, @electron/asar) | `npm audit` 2026-11-24: none after the override (GHSA-g3hv-75wg-m249 fixed) |
 | @tauri-apps/cli | 2.12.4 (dev only, `claude-rust/package.json`) | makes the Tauri installers | `npm audit` 2026-11-24: none |
+| postject | 1.0.0-alpha.6 (dev only, `claude-rust/package.json`) | injects the gateway into a Node.js binary (single executable) | `npm audit` 2026-11-24: none; last release 2023 (accepted, build time only) |
+| Node.js (inside `nexus-gateway`) | the release that runs the package script (22.23.5 here) | the gateway's runtime in the Tauri installer | listed in the SBOM; scanned with it |
 | typescript | 7.0.2 | type check | same: none |
 | tsx | 4.23.15 | runs the TypeScript unit tests | same: none |
 | @types/node | 24.19.2 | Node.js typings | same: none |
@@ -367,8 +369,9 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
   macOS), but the packaged-app check compares `app.asar` with the build's manifest.
 - An unpackaged Electron build (`npm start`) still accepts Electron's debugging flags; only packaged builds have the
   fuses set (RunAsNode, `NODE_OPTIONS` and inspect flags off, asar integrity and only-load-from-asar on).
-- MCP gateway, Tauri shell: the installer carries the gateway bundle in its resources, but the computer needs its own
-  Node.js 22.13 or newer to run it (no Node.js is bundled). The Electron shell runs the bundle with its own Node.js.
+- MCP gateway, Tauri shell: since 2026-11-24 the installer carries `gateway/nexus-gateway`, the gateway with its own
+  Node.js inside, so the computer needs no Node.js (debug builds still use a system Node.js 22.13+). That Node.js must
+  be kept current by rebuilding the installer after each Node.js security release, and it adds about 120 MB.
 - The bundled service programs come from the root workspace: their `nexus-store` crate uses rusqlite 0.32 with
   bundled SQLite before 3.54.0 (RUSTSEC-2026-0459, local, needs crafted database and `-wal` files); see the security
   log entry of 2026-11-24 on packaging.
