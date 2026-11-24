@@ -73,11 +73,21 @@ A C3 composite that chats, sees, hears, speaks and draws is, for the person usin
 
 | Mode | What the file holds | Strengths | Weaknesses |
 |---|---|---|---|
-| **Linked** | Digest, size, relative path hints | No copy. Instant. The original file stays usable by other tools. A helper backend can open it by path. | Not self-contained. If the outside file moves or changes, the component is reported as missing or changed. |
+| **Linked** | Digest, size, relative path hints | No copy. Instant. The original file stays usable by other tools. A helper backend receives a verified open handle, never the path (section 6.5). | Not self-contained. If the outside file moves or changes, the component is reported as missing or changed. |
 | **Packed** | The original bytes, unchanged, at a page-aligned offset | One file to move, archive or sign. Digest of the original still verifies. | Uses disk space. Most third-party engines open models by file path, not by offset inside another file, so running a packed component means either a backend that accepts a file handle with an offset and a length, a copy-on-write clone on file systems that have one, or a plain cached copy. |
 | **Native** | Tensors re-encoded into Nexus types | Native execution, low-bit encodings, cell-level growth and repair | Conversion changes numbers. A fidelity report is mandatory, and for most non-text models this is research (section 11). |
 
 Recommendation (`UNX-D2`): **linked by default** for third-party models, packed for hand-over and archiving, native only where measured. This is also why the first working composite needs no new execution engine at all.
+
+### 4.1 A composite must not be a second file format
+
+**[P]** A packed composite carries other formats byte for byte, so without rules it could also be read as another format by another tool. ZIP readers locate an archive from the end of a file and tolerate data in front of it, and HDF5 readers search for their signature at offset 0 and then at 512, 1024, 2048 and further doublings **[K]**.
+
+1. Start-located formats (GGUF, safetensors): the fixed `.nxm` magic at offset 0 already prevents a composite from being read as one of them.
+2. End-located formats (ZIP-based checkpoints, Keras v3, NumPy archives): a commit is complete only when the last 65,557 bytes of the file (the largest ZIP end-record search window) contain no blob bytes. The writer pads with zeros after the directory when needed, truncates leftovers, and refuses to commit if the end-record signatures `PK\x05\x06` or `PK\x06\x07` occur in that window.
+3. Offset-located formats: page 0 outside the legacy header and the locator slots is zero (section 6.5), and a blob that starts with the HDF5 signature is not placed at an offset that is 512 times a power of two.
+4. Formats of safety class S2 (page 02) are never packed or linked into a composite.
+5. `verify` runs the sniffer of page 04 over the whole composite and fails if any format other than `.nxm` matches.
 
 **Deduplication.** Because blobs are addressed by digest, a text encoder shared by an image pipeline and a video pipeline is stored once. This matters in practice: shared text encoders and autoencoders are among the largest files in image and video setups.
 
@@ -131,15 +141,16 @@ then          more blobs, extension directory generation 2, and so on
 | Generation number | Higher wins |
 | Directory offset and length | Where the current directory is |
 | Directory SHA-256 | The directory is trusted only if this matches |
-| Previous directory offset | Roll back one generation |
+| Signature block offset and length | Where the signatures over this directory are (section 6.6) |
 | Flags | Reserved |
+| Slot SHA-256 | A digest over the slot's own fields; a slot whose digest fails is treated as absent |
 
-**Extension directory** (canonical JSON, size-capped, strictly parsed: no duplicate keys, bounded depth):
+**Extension directory** (JSON, size-capped, strictly parsed) **[P]**. The digest and the root are always taken over the directory bytes exactly as stored; a reader never re-serialises before hashing. Signatures are not inside those bytes: they are a separate signature block after the directory, found through the locator. The stored bytes must also be in one fixed form, and a reader rejects any other: UTF-8 without a byte-order mark; the JSON Canonicalization Scheme (RFC 8785) for key order, numbers and string escapes **[K]**; no duplicate keys at any depth; no insignificant whitespace; nesting depth at most 8; offsets, lengths and counts written as decimal strings of at most 20 digits and parsed with overflow checks, never as JSON numbers (JSON numbers above 2^53 are not portable); no floating-point values; ids restricted to `[a-z0-9._-]`, at most 64 bytes; free-text strings stored as given, never normalised and never compared for identity.
 
 | Section | Content |
 |---|---|
-| `profile` | Profile version, minimum reader version, feature list |
-| `legacy` | Digests of the eight legacy segments |
+| `profile` | Profile version, minimum reader version, feature list, and the generation number (it must equal the locator's) |
+| `legacy` | For each of the eight legacy segments its offset, length and SHA-256, and the mask byte |
 | `blobs` | Digest, storage mode, offset and length or path hints, chunk size, chunk-tree root |
 | `components` | Id, display name, roles, encoding, format, safety class, blob or view, lineage, licence id, generation added |
 | `bindings` | From component and port, to component and port, checks passed |
@@ -147,7 +158,7 @@ then          more blobs, extension directory generation 2, and so on
 | `tag_record` | The composite's intrinsic Tag Record (page 04, section 9) |
 | `ledger` | Generation, time, action, component, capability diff, previous root |
 | `licenses` | Licence ids and texts or references |
-| `signatures` | Algorithm id, key id, signature over the root |
+| `signature block` (outside the directory) | Algorithm id, key id, signature over the root and the generation |
 
 ### 6.2 The legacy segments inside a composite
 
@@ -163,9 +174,12 @@ Adding a component never moves existing bytes.
 1. Append the new blob at a page boundary. Flush to disk.
 2. Append a new directory that includes the new component, the recomputed Tag Record and a ledger entry. Flush.
 3. Write the locator slot that is not current, with generation plus one and the new directory's digest. Flush.
-4. Update the legacy root field as a mirror. Best effort.
 
-If the process dies at any step, the reader finds the highest-generation locator whose directory digest verifies and uses it. Bytes after that directory are leftovers and are overwritten by the next append. This is the same commit discipline the `.nexus` writer applies with temporary files and atomic rename **[R]**, adapted to appending.
+Rules for the slots **[P]**: (a) slot A and slot B lie in different 512-byte sectors of page 0, neither in the sector that holds bytes 0 to 175, and a commit writes exactly one slot's sector and nothing else in page 0; (b) each slot ends with its own digest, and a slot whose digest fails is treated as absent; (c) the reader requires the locator's generation to equal the directory's; (d) the legacy root field is written once at creation and never rewritten in place, so a commit never touches the legacy header.
+
+Reader decision table **[P]**: two valid slots, use the higher generation whose directory verifies, else the other; one valid slot, use it and report "recovered from an interrupted write"; no valid slot while SEG0 carries the profile marker, report "extension lost" and open nothing from the extension.
+
+If the process dies at any step, the reader finds the highest-generation locator whose directory digest verifies and uses it. The next append starts after the highest byte referenced by either valid slot's directory, never merely after the current one; anything beyond that is a leftover. **Known limit [P]:** an older generation that is still in the file, or an older copy of the whole file, verifies exactly like the current one, including its signature. A file cannot prove by itself that it is the newest version. Rollback and freeze are therefore detected outside the file: the component store records the highest generation and root it has seen for each file identity (the root of generation 1) and reports "older than last seen" when a known file comes back with a lower generation. A reader that falls back to the lower slot always says so. Signed updates state the generation they replace. This is the same commit discipline the `.nexus` writer applies with temporary files and atomic rename **[R]**, adapted to appending.
 
 Creating a file and compacting one are whole-file operations and keep the existing rule: write a sibling temporary file, flush, rename atomically.
 
@@ -174,7 +188,7 @@ Creating a file and compacting one are whole-file operations and keep the existi
 - Removing a component writes a new directory without it and a ledger entry. The bytes stay in the file until compaction.
 - Replacing is a removal plus an addition in one generation.
 - Compaction rewrites the file without unreferenced bytes. It needs free space equal to the compacted size.
-- Rolling back means making an earlier directory current again; later generations stay in the ledger. **[R]** The existing `rollback_to_generation` of the cell allocation table works differently: it deletes cells and growth events newer than the target, does not bring back cells removed by unlearning, and is exercised only by unit tests. **[P]** The component-level rollback is therefore a new, non-destructive operation, and `UNX-INV-06` keeps the cell-level function's current results for native ternary components and promises no more.
+- Rolling back is itself a change and gets a new generation **[P]**: the writer appends a new directory whose component, binding and pipeline tables equal those of the target generation, whose ledger keeps every earlier entry and adds "rolled back to generation N", and commits it with generation plus one. No locator ever points backwards and no ledger entry is dropped. **[R]** The existing `rollback_to_generation` of the cell allocation table works differently: it deletes cells and growth events newer than the target, does not bring back cells removed by unlearning, and is exercised only by unit tests. **[P]** The component-level rollback is therefore a new, non-destructive operation, and `UNX-INV-06` keeps the cell-level function's current results for native ternary components and promises no more.
 
 **Honesty note on removal.** Until compaction, removed bytes are still on disk and recoverable. The interface must say "removed from use" and not "deleted" or "unlearned". For native cell-major components, `surgical_unlearn_by_lineage` **[R]** removes cells from the active table; the same caveat applies to the bytes, and removing cells is not proof that a model no longer reproduces what it learned from them.
 
@@ -182,19 +196,19 @@ Creating a file and compacting one are whole-file operations and keep the existi
 
 Today the root field is written and never checked **[R]** (`UNX-GAP-03`). For profile 2.1:
 
-- Each blob has a SHA-256 digest and a hash tree over fixed-size chunks, so a range can be verified without hashing the whole blob. This also makes downloads resumable and verifiable piece by piece.
-- The directory lists the digests of all blobs and of the eight legacy segments.
-- The **root** is the SHA-256 of the canonical directory without its `signatures` section. Verifying the root therefore covers everything.
+- Each blob has a SHA-256 digest of its whole content and a hash tree over fixed-size chunks, so a range can be verified without hashing the whole blob. This also makes downloads resumable and verifiable piece by piece. **[P]** The tree follows RFC 6962, section 2.1 **[K]**: leaf = SHA-256(0x00 ‖ chunk), node = SHA-256(0x01 ‖ left ‖ right), an unpaired node is promoted, never duplicated, and the empty blob has the root SHA-256 of the empty string. The existing `compute_cells_merkle_root` **[R]** is not reused, because it duplicates an unpaired node and returns zeros for an empty list. The directory records blob length, chunk size (a power of two between 64 KiB and 16 MiB) and tree root together, and a reader checks that the chunk count matches. The leaf hashes are stored as a blob of their own, so one range is verified by reading its leaves and recomputing the path.
+- The directory lists the digests of all blobs, and the offset, length and digest of each legacy segment plus the mask byte. A 2.1 reader compares these with page 0 and refuses the file on any difference. It also requires every byte of page 0 outside the 176-byte legacy header and the two locator slots to be zero, and every padding byte up to the next page boundary after a segment or blob to be zero; a 2.1 writer zero-fills them. Not covered by the root, by design: the two locator slots (they select the directory), the legacy root field, and bytes after the current directory. **[P]**
+- The **root** is the SHA-256 of the directory bytes as stored. Verifying it shows that the file is self-consistent: it detects accidental damage to anything the directory lists. It does not show who made the file, because whoever alters a blob can recompute every digest. Deliberate change is detected only by a signature from a key the user trusts (section 6.6) or by a root recorded outside the file in the component store. The interface therefore shows three integrity states, never one: "not covered" (plain v2), "self-consistent, unsigned" and "signed by" a named key. **[P]**
 - The reader verifies the directory before trusting any offset in it, and verifies a blob range before handing it to a parser or backend. A mismatch stops the load with a clear error.
-- If an old tool rewrites a 2.1 file, page 0 beyond byte 47 is rebuilt: the seven padding bytes and everything after byte 175 are zeroed, offsets are recomputed, and all bytes outside the eight legacy segments are dropped **[R]**. SEG0 to SEG7, the mask and the root field are carried over unchanged **[R]**. **[P]** Detection therefore rests on a profile key inside SEG0 (for example `nxm_profile: "2.1"` with the directory digest): a new reader that finds the key but no valid locator reports "extension lost". The root value alone cannot signal this, because the current reader never checks it and legacy files hold arbitrary roots **[R]**. A hint in the padding bytes would not survive an old writer either.
+- If an old tool rewrites a 2.1 file, page 0 beyond byte 47 is rebuilt: the seven padding bytes and everything after byte 175 are zeroed, offsets are recomputed, and all bytes outside the eight legacy segments are dropped **[R]**. SEG0 to SEG7, the mask and the root field are carried over unchanged **[R]**. **[P]** Detection therefore rests on a profile key inside SEG0 (for example `nxm_profile: "2.1"` with the directory digest): a new reader that finds the key but no valid locator reports "extension lost". The root value alone cannot signal this, because the current reader never checks it and legacy files hold arbitrary roots **[R]**. A hint in the padding bytes would not survive an old writer either. This detects accidents, not attacks: someone who also removes the SEG0 key leaves a valid plain v2 file, and nothing inside it can show that it was once a signed composite. Downgrade is detected outside the file: the component store records, per file identity, the highest generation, the root and the signer it has seen, and reports "was signed, now unsigned" or "extension removed" when a known file comes back weaker. A "require signature" policy refuses unsigned files outright.
 - For plain v2 files the root keeps today's meaning: an unverified value. Their integrity state is reported as "not covered".
-- Linked blobs are verified against their recorded digest before first use and whenever size or modification time changes.
+- Linked blobs **[P]**: the runtime opens the linked file once, without following a final link out of the approved root, checks on the open handle that it is a regular file of the recorded size, and verifies it through that handle (the whole digest on import, each chunk against the hash tree as it is read afterwards). A backend receives that handle, or a read-only copy-on-write clone made from it, never the path. Size, modification time and file identity are only a hint for skipping a full re-hash in the store's cache, never proof. Files inside the component store are made read-only on import. A missing or changed linked file sets the component to `missing` or `changed`, and nothing is loaded from it.
 
 Parity for repair (`compute_neural_raid_xor_parity` **[R]**) can be offered per blob as an optional section. Parity repairs accidental damage. It is not a security control.
 
 ### 6.6 Signatures
 
-- A signature covers the root. Verification happens before any component is opened.
+- A signature covers the root and the generation number. It lives in a signature block outside the directory (section 6.1). Verification happens before any component is opened.
 - An algorithm identifier is stored with every signature, so algorithms can be added and retired.
 - Default proposal: ECDSA with P-256 and SHA-256, which is on the project's approved list. An earlier brainstorm names Ed25519 for SEG0 **[R]**; using it needs an explicit owner decision (`UNX-D4`). A post-quantum signature can be added later through the same identifier, which matters for model files expected to be trusted for many years.
 - Each growth step by a different party adds a signature over the new root; the ledger keeps the previous root, so the chain of who added what can be followed.
@@ -203,14 +217,14 @@ Parity for repair (`compute_neural_raid_xor_parity` **[R]**) can be offered per 
 
 ### 6.7 Confidentiality
 
-The `encrypted_segments_mask` byte exists and no encryption is implemented **[R]**. This plan does not add encryption in its first phases. When it is added, it should be authenticated encryption per blob with keys kept outside the file, designed as its own task with its own review. The mask is stored and returned by the inspect route, no code acts on it, and an existing unit test round-trips a non-zero mask (`0b1001_0000`) over plaintext segments **[R]**. **[P]** Until encryption exists, NEXUS writers always write zero. A plain v2 file with a non-zero mask is still parsed with the same eight segments (`UNX-INV-02`); the response gains a warning that the mask is set, encryption is not supported and the segments were read as plaintext. Only a file that declares the 2.1 profile is refused when its mask is non-zero.
+The `encrypted_segments_mask` byte exists and no encryption is implemented **[R]**. This plan does not add encryption in its first phases. When it is added, it should be authenticated encryption per chunk, not per blob (one AES-GCM message is limited to 2^39 - 256 bits, about 64 GiB, below the blob sizes this plan targets **[K]**, NIST SP 800-38D), with the chunk index, a final-chunk flag and the blob digest as associated data, and keys kept outside the file, designed as its own task with its own review. The mask is stored and returned by the inspect route, no code acts on it, and an existing unit test round-trips a non-zero mask (`0b1001_0000`) over plaintext segments **[R]**. **[P]** Until encryption exists, NEXUS writers always write zero. A plain v2 file with a non-zero mask is still parsed with the same eight segments (`UNX-INV-02`); the response gains a warning that the mask is set, encryption is not supported and the segments were read as plaintext. Only a file that declares the 2.1 profile is refused when its mask is non-zero.
 
 ### 6.8 Large files
 
 Inspection today reads the whole file and refuses anything above 64 MiB **[R]** (`UNX-GAP-04`). A composite reader must:
 
 - read page 0, then the directory, each with a size cap, and nothing else until a component is requested;
-- map or range-read blob extents instead of copying them to the heap;
+- map or range-read blob extents instead of copying them to the heap, under these rules **[P]**: metadata (page 0, the directory, any third-party header or tensor table) is always copied into owned memory with a size cap before it is parsed, never parsed from a mapping; only weight payloads are mapped, read-only; the file is opened so that other processes cannot write it where the platform allows (deny-write sharing on Windows, an advisory lock plus read-only store files elsewhere); a length or offset read from a mapping is never reused without re-checking; the trusted runtime does not map files outside the store, a helper backend does that; and a fault on a truncated mapping ends the backend, not the runtime (`UNX-SR-19`);
 - never hold more than one bounded metadata structure per file in memory during a library scan.
 
 An old reader meeting a large 2.1 file fails with its size-cap error. That is acceptable: it fails closed, and old readers could not execute `.nxm` content anyway **[R]**.
@@ -269,7 +283,7 @@ Capabilities: `text-to-image`, `image-to-image`, inpainting through the sampler,
 | 3 | Add a speech synthesiser with a voice pack | plus `text-to-speech`, plus `nx:voice-chat` (cascade) |
 | 4 | Add the image kit of 7.2 | plus `text-to-image`, `image-to-image` |
 | 5 | Remove the voice pack | `text-to-speech` becomes incomplete: missing `voice-pack`; `nx:voice-chat` becomes incomplete |
-| 6 | Roll back to generation 4 | Capabilities of generation 4 restored |
+| 6 | Roll back to generation 4 (written as a new generation) | Capabilities of generation 4 restored; the ledger keeps generation 5 |
 
 At generation 4 the record lists text, speech and image capabilities. It does not list `any-to-any`: there is no router component and the parts are a cascade (page 03, section 9.2).
 
@@ -349,13 +363,13 @@ Reading the table:
 
 ## 12. Open questions for the specification task
 
-1. Canonical encoding of the directory: canonical JSON as proposed, or a binary form. JSON matches the rest of the project and is inspectable; it needs strict canonicalisation rules for hashing.
+1. Canonical encoding of the directory: the fixed JSON form of section 6.1 as proposed, or a binary form. JSON matches the rest of the project and is inspectable; hashing the stored bytes means the canonical form is checked, never recomputed.
 2. Exact offsets of the two locator slots in page 0. **[R]** The seven padding bytes are written as zero by today's writer and are not read by today's reader, so a profile hint there does not survive an old-tool rewrite; the durable profile marker belongs in SEG0 (section 6.5).
 3. Chunk size for the hash tree: a trade-off between tree size and verification granularity.
 4. Whether views may span more than one prefix, and how a view's identity is defined when the underlying blob is re-quantised.
 5. How path hints for linked blobs are stored so that they help on the same machine but leak nothing when a file is shared: relative to a named root, never absolute (page 08).
 6. Whether the ledger stores full capability diffs or only the generation's root and recomputes diffs on demand.
-7. Limits: maximum components, bindings, directory size.
+7. Limits. The specification fixes at least these, and a reader refuses a file that breaks any **[P]**: directory size (proposal: 16 MiB); counts of blobs, components, bindings, pipelines, steps per pipeline, roles per component, prefixes per view, ledger entries, licences and signatures; the length of every string; nesting depth. For every in-file extent, including the directory's own: offset and length parsed as unsigned 64-bit with checked addition; offset a multiple of 4096 and at least the end of the last legacy segment; end not beyond the file length read from the open handle; no overlap with page 0, any legacy segment, the directory, the signature block or any other extent; no two blob rows with the same digest. The locator's directory offset and length obey the same rules before the directory is read, and the length is checked against the cap before allocation.
 8. How a native text component in the legacy segments and the same model as a row in the component table refer to each other.
 
 ---

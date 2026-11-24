@@ -69,7 +69,7 @@ flowchart LR
 | Category | Example in this plan | Main rules |
 |---|---|---|
 | Spoofing | A file claims to be a known model or carries a forged signature; a look-alike download site | `UNX-SR-06`, `UNX-SR-09`, `UNX-SR-12` |
-| Tampering | A model is altered after download; a linked file is swapped; an old tool drops the extension | `UNX-SR-06`, `UNX-SR-14` |
+| Tampering | A model is altered after download; a linked file is swapped; an old tool drops the extension; an older signed generation is put back (rollback); the extension is removed on purpose (downgrade) | `UNX-SR-06`, `UNX-SR-14` |
 | Repudiation | Nobody can say who added a component or which backend produced an output | `UNX-SR-17`, growth ledger |
 | Information disclosure | Local paths in metadata; memory disclosed by a parser bug; a hub lookup revealing what the user owns | `UNX-SR-03`, `UNX-SR-11`, `UNX-SR-12` |
 | Denial of service | Header bombs, archive bombs, runaway generation jobs | `UNX-SR-03`, job limits |
@@ -177,6 +177,7 @@ Every task on page 09 must satisfy the rules that apply to it. A rule can only b
 | `UNX-SR-16` | **Keys stay out of files.** No signing key, token or secret in a model file, the repository, a log or a Tag Record. Signing keys live in the operating system's key store or in hardware. Rotation and revocation are designed before the first signature is issued. | CWE-798, CWE-321, CWE-522 |
 | `UNX-SR-17` | **Security events are recorded.** Refusals, integrity and signature failures, policy blocks, backend crashes and exposure changes are logged with time and cause, without sensitive content and with log input sanitised. | CWE-778, CWE-117 |
 | `UNX-SR-18` | **No parser or route without hostile tests.** Each new parser ships with a fuzz target and a corpus of malformed files. Each new route ships with negative tests. | CWE-20 |
+| `UNX-SR-19` | **Files can change under the reader.** Metadata is copied into owned memory with a size cap before parsing, never parsed from a memory mapping. Only weight payloads are mapped, read-only, from files other processes cannot write where the platform allows. Verification and use go through one open handle, never a path checked and then reopened. A fault on a truncated mapping ends a helper backend, not the runtime. | CWE-367, CWE-362 |
 
 ---
 
@@ -201,7 +202,7 @@ Repositories that require custom code (`auto_map`, `trust_remote_code`) are tagg
 |---|---|---|
 | Content digests, hash trees, root | SHA-256 | Already used throughout the repository **[R]** |
 | Signatures | ECDSA P-256 with SHA-256 by default, algorithm identifier stored with each signature | Owner decision `UNX-D4` covers Ed25519. A post-quantum signature can be added through the identifier. |
-| Future encryption of blobs | AES-256-GCM per blob, keys outside the file | Not in the first phases (page 05, section 6.7) |
+| Future encryption of blobs | AES-256-GCM per chunk, not per blob: each fixed-size chunk is its own authenticated message with a unique nonce derived from a per-blob random value and the chunk index, and the chunk index, a final-chunk flag and the blob digest as associated data, so chunks cannot be reordered, dropped or moved between blobs. One GCM message is limited to 2^39 - 256 bits, about 64 GiB **[K]** (NIST SP 800-38D), below the blob sizes this plan targets. Keys outside the file. | Not in the first phases (page 05, section 6.7) |
 | Session secrets between runtime and backends | Operating-system random source | Never a general-purpose random function |
 | Downloads | TLS 1.2 or later, 1.3 preferred, certificate verification always on | |
 | Prohibited | MD5 and SHA-1 for any integrity purpose, home-made constructions, hard-coded keys or nonces | Matches the project standards |
