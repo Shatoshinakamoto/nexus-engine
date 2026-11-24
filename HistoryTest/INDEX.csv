@@ -242,3 +242,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_063650Z_security-scan_a617a69,2026-11-24T06:36:50Z,security-scan,a617a69,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits at the PR 5 packaging commit
 2026-11-24_063658Z_security-scan_a617a69,2026-11-24T06:36:58Z,security-scan,a617a69,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, at the PR 5 packaging commit"
 2026-11-24_063715Z_history-test_a617a69,2026-11-24T06:37:15Z,history-test,a617a69,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check at the PR 5 packaging commit
+2026-11-24_063739Z_security-scan_301b69a,2026-11-24T06:37:39Z,security-scan,301b69a,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters at the PR 5 records commit, with controls"
+2026-11-24_063739Z_security-scan_301b69a-2,2026-11-24T06:37:39Z,security-scan,301b69a,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits at the PR 5 records commit
+2026-11-24_063747Z_security-scan_301b69a,2026-11-24T06:37:47Z,security-scan,301b69a,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, at the PR 5 records commit"
+2026-11-24_063804Z_history-test_301b69a,2026-11-24T06:38:04Z,history-test,301b69a,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check at the PR 5 records commit

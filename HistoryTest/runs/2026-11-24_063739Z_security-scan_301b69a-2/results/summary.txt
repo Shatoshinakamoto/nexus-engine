@@ -1,0 +1,11 @@
+id: 2026-11-24_063739Z_security-scan_301b69a-2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 7.8
+commit: 301b69ac342c317f18bda328bd5c3dcba4af6aa9
+machine: cloud
