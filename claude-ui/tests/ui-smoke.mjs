@@ -156,6 +156,19 @@ async function run(theme) {
   check(`[${theme}] API playground shows a loopback curl command`, await page.getByText(/curl -s 'http:\/\/127\.0\.0\.1:11435\/nexus\/metrics\/tokens/).first().waitFor({ timeout: 2000 }).then(() => true, () => false));
   await axe(page, `[${theme}] API`);
 
+  // Workflows › Missions: save a template workflow, make a mission with a check, run it and see the verdict.
+  await openView(page, "Workflows");
+  await page.getByRole("tab", { name: /Templates/ }).click();
+  await page.getByRole("button", { name: "Use template" }).first().click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("tab", { name: /Missions/ }).click();
+  await page.getByLabel("Goal").fill("The router finds a tool");
+  await page.getByRole("button", { name: "Save mission" }).click();
+  await page.getByRole("button", { name: "Run and check" }).first().click();
+  check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
+  check(`[${theme}] sandboxed runs are shown off`, await page.getByRole("switch", { name: "Run missions in a sandbox" }).isDisabled());
+  await axe(page, `[${theme}] Workflows › Missions`);
+
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
   await openView(page, "Connections");
   await page.getByRole("button", { name: "Add", exact: true }).click();

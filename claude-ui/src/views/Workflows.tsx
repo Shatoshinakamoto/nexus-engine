@@ -2,7 +2,9 @@
  * File: claude-ui/src/views/Workflows.tsx
  * Purpose: Workflows: build a list of tool steps, run them through the proxy's workflow pipeline, see the result
  *          of every step, save workflows, start from templates, and keep a local run history that can be exported
- *          as an evidence record (plan §5.4 Workflows, P24, P44, idea 28).
+ *          as an evidence record (plan §5.4 Workflows, P24, P44, idea 28), and Missions: a goal with acceptance
+ *          checks evaluated on a run (desktop phase 9, shared/missions.ts), next to the sandboxed-runs switch,
+ *          which stays off until a sandbox adapter exists (P23).
  * Inputs: proxy `/nexus/tools` (step picker), `POST /nexus/workflows/execute`; the encrypted vault slot "workflows".
  * Security:
  *  - Running goes through bridge.proxy.call("workflowsExecute"), which the shell confirms in a native dialog and
@@ -14,11 +16,12 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { newId, toast, useAsync } from "../lib/store";
 import { redact } from "../shared/redact";
 import type { Bridge } from "../bridge/types";
+import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
 
 /** Tools built into the proxy's packer; they work without any MCP server (crates/nexus-packer). */
 export const VIRTUAL_TOOLS = [
@@ -91,6 +94,8 @@ interface WorkflowsVault {
   schema: 1;
   items: SavedWorkflow[];
   runs: RunRecord[];
+  /** Missions (desktop phase 9, P24); older saves have none. */
+  missions?: Mission[];
 }
 
 const TEMPLATES: { name: string; description: string; needs?: string; steps: { tool_name: string; args: Record<string, unknown> }[] }[] = [
@@ -187,7 +192,11 @@ export function runMarkdown(run: RunRecord): string {
 
 async function readVault(bridge: Bridge): Promise<WorkflowsVault> {
   const r = await bridge.vault.read<WorkflowsVault>("workflows");
-  if (r.ok && r.value && r.value.schema === 1 && Array.isArray(r.value.items) && Array.isArray(r.value.runs)) return r.value;
+  if (r.ok && r.value && r.value.schema === 1 && Array.isArray(r.value.items) && Array.isArray(r.value.runs)) {
+    // SECURITY: stored missions are re-checked; a damaged entry is dropped rather than trusted (CWE-20).
+    const missions = (Array.isArray(r.value.missions) ? r.value.missions : []).map(cleanMission).filter((m): m is Mission => m !== null).slice(0, MAX_MISSIONS);
+    return { ...r.value, missions };
+  }
   return { schema: 1, items: [], runs: [] };
 }
 
@@ -309,6 +318,44 @@ function RunResult({ run }: { run: RunRecord }) {
   );
 }
 
+/**
+ * Runs steps through the proxy's workflow pipeline and turns the answer into a run record.
+ * Security: goes through bridge.proxy.call("workflowsExecute"), which the shell confirms in a native dialog and
+ * audits; tool summaries are capped at 20,000 characters each (CWE-400).
+ */
+export async function executeWorkflow(
+  bridge: Bridge,
+  name: string,
+  sessionId: string,
+  steps: { tool_name: string; args: Record<string, unknown> }[],
+): Promise<{ ok: true; record: RunRecord } | { ok: false; error: string; declined?: boolean }> {
+  const started = performance.now();
+  const r = await bridge.proxy.call<WorkflowResponse>("workflowsExecute", { session_id: sessionId, steps });
+  if (!r.ok) return { ok: false, error: r.error, declined: r.declined };
+  const res = r.data;
+  return {
+    ok: true,
+    record: {
+      id: newId("run"),
+      name: name.trim() || "Untitled workflow",
+      sessionId,
+      ts: Date.now(),
+      durationMs: performance.now() - started,
+      status: res.status,
+      completed: res.completed_steps,
+      total: steps.length,
+      pausedAt: res.paused_at_step ?? null,
+      error: res.error ?? null,
+      steps: steps.map((s, i) => {
+        const out = res.results[i];
+        return out
+          ? { tool: s.tool_name, success: out.success, summary: out.summary.slice(0, 20_000), error: out.error, artifactId: out.raw_artifact_id, cacheHit: out.cache_hit }
+          : { tool: s.tool_name, success: null, summary: "", error: null, artifactId: null, cacheHit: false };
+      }),
+    },
+  };
+}
+
 function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | null; onRun: (r: RunRecord) => void } & WorkflowStore) {
   const bridge = useBridge();
   const tools = useAsync(() => asLoad(bridge.proxy.call<{ count: number; tools: ToolCardLite[] }>("toolsList")), []);
@@ -335,35 +382,15 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
     if (!check.ok) return toast("danger", "Check the workflow", check.error);
     if (!SESSION_PATTERN.test(sessionId)) return toast("danger", "Check the session id", "Use letters, digits, dot, colon, underscore or hyphen.");
     setBusy(true);
-    const started = performance.now();
-    const r = await bridge.proxy.call<WorkflowResponse>("workflowsExecute", { session_id: sessionId, steps: check.steps });
+    const r = await executeWorkflow(bridge, name, sessionId, check.steps);
     setBusy(false);
     if (!r.ok) {
       if (r.declined) toast("info", "Cancelled", "You declined the confirmation.");
       else toast("danger", "The workflow did not run", r.error);
       return;
     }
-    const res = r.data;
-    const record: RunRecord = {
-      id: newId("run"),
-      name: name.trim() || "Untitled workflow",
-      sessionId,
-      ts: Date.now(),
-      durationMs: performance.now() - started,
-      status: res.status,
-      completed: res.completed_steps,
-      total: check.steps.length,
-      pausedAt: res.paused_at_step ?? null,
-      error: res.error ?? null,
-      steps: check.steps.map((s, i) => {
-        const out = res.results[i];
-        return out
-          ? { tool: s.tool_name, success: out.success, summary: out.summary.slice(0, 20_000), error: out.error, artifactId: out.raw_artifact_id, cacheHit: out.cache_hit }
-          : { tool: s.tool_name, success: null, summary: "", error: null, artifactId: null, cacheHit: false };
-      }),
-    };
-    setLast(record);
-    onRun(record);
+    setLast(r.record);
+    onRun(r.record);
   };
 
   const saveWorkflow = () => {
@@ -468,8 +495,148 @@ function History({ store, save }: WorkflowStore) {
   );
 }
 
+const CHECK_KINDS: { value: CheckKind; label: string }[] = [
+  { value: "completed", label: "The run finished without pausing" },
+  { value: "allSucceeded", label: "Every step succeeded" },
+  { value: "stepSucceeded", label: "A given step succeeded" },
+  { value: "contains", label: "Output contains text" },
+  { value: "notContains", label: "Output does not contain text" },
+];
+
+/**
+ * Missions (desktop plan P24): a goal, a saved workflow and acceptance checks; "Run and check" runs the workflow
+ * (the shell asks first) and marks the mission passed only when every check passes.
+ */
+function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord) => void }) {
+  const bridge = useBridge();
+  const missions = store.missions ?? [];
+  const [goal, setGoal] = useState("");
+  const [workflowId, setWorkflowId] = useState(store.items[0]?.id ?? "");
+  const [checks, setChecks] = useState<AcceptanceCheck[]>([{ kind: "allSucceeded", step: 0, text: "" }]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const setCheck = (i: number, c: Partial<AcceptanceCheck>) => setChecks(checks.map((x, j) => (j === i ? { ...x, ...c } : x)));
+  const cleaned = checks.map(cleanCheck);
+  const valid = goal.trim().length > 0 && store.items.some((w) => w.id === workflowId) && cleaned.length > 0 && cleaned.every((c) => c !== null);
+
+  const add = () => {
+    if (!valid) return;
+    const m: Mission = { id: newId("ms"), goal: goal.trim().slice(0, 500), workflowId, checks: cleaned as AcceptanceCheck[], last: null, updatedAt: Date.now() };
+    save({ ...store, missions: [m, ...missions].slice(0, MAX_MISSIONS) });
+    setGoal("");
+    toast("ok", "Mission saved");
+  };
+
+  const runMission = async (m: Mission) => {
+    const wf = store.items.find((w) => w.id === m.workflowId);
+    if (!wf) return toast("danger", "The workflow of this mission was deleted");
+    setBusy(m.id);
+    // SECURITY: the run goes through the shell's confirmation like any workflow run (CWE-862).
+    const r = await executeWorkflow(bridge, wf.name, wf.sessionId, wf.steps);
+    setBusy(null);
+    if (!r.ok) {
+      if (r.declined) toast("info", "Cancelled", "You declined the confirmation.");
+      else toast("danger", "The workflow did not run", r.error);
+      return;
+    }
+    const result = evaluateChecks(r.record, m.checks);
+    const next = missions.map((x) => (x.id === m.id ? { ...x, last: result, updatedAt: Date.now() } : x));
+    save({ ...store, runs: [r.record, ...store.runs].slice(0, MAX_RUNS), missions: next });
+    onRun(r.record);
+    toast(result.passed ? "ok" : "info", result.passed ? "Mission accomplished" : "Not there yet", `${result.checks.filter((c) => c.ok).length} of ${result.checks.length} checks passed`);
+  };
+
+  return (
+    <div className="stack">
+      <div className="grid cols-2" style={{ alignItems: "start" }}>
+        <Card title="New mission" subtitle="Say what done looks like, pick the workflow that works toward it, and add the checks that prove it.">
+          {store.items.length === 0 ? (
+            <EmptyState icon="flow" title="Save a workflow first">
+              A mission runs one of your saved workflows.
+            </EmptyState>
+          ) : (
+            <div className="stack">
+              <Field label="Goal" htmlFor="ms-goal">
+                <TextArea id="ms-goal" rows={2} maxLength={500} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="For example: the repository status is clean and the README mentions the new flag" />
+              </Field>
+              <Field label="Workflow" htmlFor="ms-wf">
+                <Select id="ms-wf" value={workflowId} onChange={(e) => setWorkflowId(e.target.value)} options={store.items.map((w) => ({ value: w.id, label: w.name }))} />
+              </Field>
+              {checks.map((c, i) => (
+                <div className="row" key={i} role="group" aria-label={`Check ${i + 1}`}>
+                  <Select aria-label={`Check ${i + 1} kind`} value={c.kind} onChange={(e) => setCheck(i, { kind: e.target.value as CheckKind, step: e.target.value === "stepSucceeded" ? Math.max(1, c.step) : c.step })} options={CHECK_KINDS} />
+                  {c.kind === "stepSucceeded" || c.kind === "contains" || c.kind === "notContains" ? (
+                    <Input aria-label={`Check ${i + 1} step (0 for any)`} type="number" min={c.kind === "stepSucceeded" ? 1 : 0} max={32} style={{ width: 80 }} value={c.step} onChange={(e) => setCheck(i, { step: Number(e.target.value) })} />
+                  ) : null}
+                  {c.kind === "contains" || c.kind === "notContains" ? (
+                    <Input aria-label={`Check ${i + 1} text`} placeholder="plain text" maxLength={200} value={c.text} onChange={(e) => setCheck(i, { text: e.target.value })} />
+                  ) : null}
+                  <Button size="sm" variant="ghost" icon="x" label={`Remove check ${i + 1}`} disabled={checks.length === 1} onClick={() => setChecks(checks.filter((_, j) => j !== i))} />
+                </div>
+              ))}
+              <div className="row">
+                <Button size="sm" icon="plus" disabled={checks.length >= MAX_CHECKS} onClick={() => setChecks([...checks, { kind: "contains", step: 0, text: "" }])}>
+                  Add check
+                </Button>
+                <Button variant="primary" icon="check" disabled={!valid} onClick={add}>
+                  Save mission
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+        <Card title="Sandboxed runs" subtitle="Run a mission's tools in an isolated sandbox instead of on this computer (plan P23)." actions={<Badge tone="neutral">Off</Badge>}>
+          <div className="stack">
+            <Switch label="Run missions in a sandbox" checked={false} disabled onChange={() => undefined} />
+            <Callout tone="info">Off until a sandbox adapter exists. Missions run their tools through the proxy and the MCP gateway, with the same confirmations and policies as any workflow.</Callout>
+          </div>
+        </Card>
+      </div>
+      <Card title="Missions" subtitle="Checks compare plain text; a mission passes only when every check passes.">
+        {missions.length === 0 ? (
+          <EmptyState icon="sparkles" title="No missions yet">
+            Save one above.
+          </EmptyState>
+        ) : (
+          <div className="stack">
+            {missions.map((m) => {
+              const wf = store.items.find((w) => w.id === m.workflowId);
+              return (
+                <Card
+                  key={m.id}
+                  flat
+                  title={m.goal}
+                  subtitle={wf ? `Workflow: ${wf.name}` : "Its workflow was deleted"}
+                  actions={
+                    <div className="row">
+                      {m.last ? <Badge tone={m.last.passed ? "ok" : "warn"}>{m.last.passed ? "Passed" : "Not passed"} {fmtRelative(m.last.ts)}</Badge> : <Badge tone="neutral">Not run</Badge>}
+                      <Button size="sm" variant="primary" icon="play" busy={busy === m.id} disabled={!wf} onClick={() => void runMission(m)}>
+                        Run and check
+                      </Button>
+                      <Button size="sm" variant="ghost" icon="trash" label="Delete mission" onClick={() => save({ ...store, missions: missions.filter((x) => x.id !== m.id) })} />
+                    </div>
+                  }
+                >
+                  <ul className="checklist">
+                    {(m.last?.checks ?? m.checks.map((c) => ({ label: checkLabel(c), ok: null as boolean | null }))).map((c, i) => (
+                      <li key={i}>
+                        <span style={{ flex: 1 }}>{c.label}</span>
+                        {c.ok === null ? <Badge tone="neutral">Not run</Badge> : <Badge tone={c.ok ? "ok" : "danger"}>{c.ok ? "Passed" : "Failed"}</Badge>}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export function WorkflowsView() {
-  const [tab, setTab] = useState<"build" | "saved" | "templates" | "history">("build");
+  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "history">("build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
   const open = (wf: SavedWorkflow) => {
@@ -495,6 +662,7 @@ export function WorkflowsView() {
           { value: "build", label: "Build and run" },
           { value: "saved", label: "Saved", count: store.items.length },
           { value: "templates", label: "Templates", count: TEMPLATES.length },
+          { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
           { value: "history", label: "History", count: store.runs.length },
         ]}
       />
@@ -526,6 +694,7 @@ export function WorkflowsView() {
           ))}
         </div>
       ) : null}
+      {tab === "missions" ? <Missions store={store} save={save} onRun={() => undefined} /> : null}
       {tab === "history" ? <History store={store} save={save} /> : null}
     </Page>
   );
