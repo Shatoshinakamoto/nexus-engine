@@ -108,7 +108,7 @@ All items **[R]**, from `crates/nexus-ollama/src/{gguf.rs,safetensors.rs,ollama.
 
 ### 1.5 What the desktop model list does today
 
-All items **[R]**, from `desktop/electron/src/lib/model-registry.js` and `catalog.js`. The Rust desktop app (`desktop/rust/src/models.rs`) has a scanner with the same rules. The web Studio (`packages/nexus-desktop/src/server.ts`) differs: it scans one models folder by extension, follows a link only when its target stays inside that folder, has its own capability constants (see `UNX-INV-05`), and when the runtime is offline its verify fallback checks only the first 3 (`NXM`) or 5 (`NEXUS`) bytes.
+All items **[R]**, from `desktop/electron/src/lib/model-registry.js` and `catalog.js` (since 2026-11-24 the three apps named in this section are under `deprecated/`: `desktop-electron`, `desktop-rust` and `nexus-desktop`; see page 10, section 2). The Rust desktop app (`desktop/rust/src/models.rs`) has a scanner with the same rules. The web Studio (`packages/nexus-desktop/src/server.ts`) differs: it scans one models folder by extension, follows a link only when its target stays inside that folder, has its own capability constants (see `UNX-INV-05`), and when the runtime is offline its verify fallback checks only the first 3 (`NXM`) or 5 (`NEXUS`) bytes.
 
 - A file's format is decided **by extension only**: `.gguf`, `.safetensors`, `.nexus`, `.nxm`, `.nxt`, `.onnx`, `.pt`, `.pth`, `.bin`, `.npz`.
 - The architecture hint is guessed from substrings of the file name (`mamba`, `ssm`, `state-space`, `moe`, `mixtral`, `qwen`, `llama`, `phi`, `gemma`, `mistral`, `deepseek`). `.pt` and `.pth` are listed as convertible "after a safetensors export"; `.ckpt` is not recognised at all.

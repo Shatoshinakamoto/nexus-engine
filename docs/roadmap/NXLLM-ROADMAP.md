@@ -84,7 +84,7 @@ converted into a faithful MoE or Mamba model without training/distillation.
 | L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | 🟡 Analytic N9/M9 roofline preflight (`/v1/nexus/tune-for-device`, `/api/desktop/tune-for-device`, `NOT_FEASIBLE_ON_THIS_PROFILE`) implemented; empirical multi-round target-hardware calibration remains open |
 | Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N10 / M10); no living feasibility notebook yet |
 | — | Fully validated vision quality/performance pipeline | ⚠️ code-level support exists; end-to-end quality, efficiency and compatibility remain to be measured |
-| Format / planning | Unified multi-modal `.nxm`: more model formats, a tag taxonomy, automatic tagging and one combined container for text, image, voice and video models (`UNX-P0`–`UNX-P8`) | ⏳ planned, docs only (2026-11-23); no code, test or endpoint exists. See [`universal-nxm/README.md`](universal-nxm/README.md) |
+| Format / planning | Unified multi-modal `.nxm`: more model formats, a tag taxonomy, automatic tagging and one combined container for text, image, voice and video models, and producing models (`UNX-P0`–`UNX-P9`) | ⏳ planned, docs only (2026-11-23, reviewed and decided 2026-11-24); no code, test or endpoint exists. Next: the `UNX-P0` specifications. See [`universal-nxm/10-handoff-and-next-steps.md`](universal-nxm/10-handoff-and-next-steps.md) |
 
 ---
 
@@ -470,7 +470,7 @@ change the answer. The exit gate is not “solve the physics”: it is that ever
 release-planning cycle records a real review, refreshes the experiment backlog,
 and updates the best-known evidence without erasing the north-star objective.
 
-### UNX-P0 … UNX-P8 — Unified multi-modal `.nxm` (planned, docs only)
+### UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned, docs only)
 
 Phases N1 to N10 are about text models: conversion, runtime speed and
 measurement. A separate plan, dated 2026-11-23, widens the scope to every kind
@@ -492,6 +492,12 @@ for the N phases above or for the research hypothesis numbers used in
   the budget".
 - `UNX-P8`: workflows, signed distribution and a full parity pass against the
   reference apps.
+- `UNX-P9`: model production (fine-tuning, adapters, merging, quantising and
+  converting) through isolated, user-installed tools, added on 2026-11-24.
+
+All eighteen owner decisions were answered on 2026-11-24. The handoff page
+[`universal-nxm/10-handoff-and-next-steps.md`](universal-nxm/10-handoff-and-next-steps.md)
+lists the state, the rules and the ordered to-do.
 
 How it connects to the phases above:
 
