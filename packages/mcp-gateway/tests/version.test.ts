@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_GATEWAY_PORT, createGatewayHttpHandler, parseGatewayConfig } from '../src/host/gateway-http.js';
 import { McpHostPool } from '../src/host/mcp-host-pool.js';
@@ -19,8 +20,8 @@ import { GATEWAY_API_VERSION, GATEWAY_SERVICE, GATEWAY_VERSION, versionLine } fr
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
 const env = {
-  // A made-up test token, built at run time so the secret scanner sees no key-like literal.
-  NEXUS_MCP_GATEWAY_TOKEN: '0123456789abcdef'.repeat(2),
+  // A fresh random test token for each run (CSPRNG), so no key-like literal is in the source.
+  NEXUS_MCP_GATEWAY_TOKEN: randomBytes(16).toString('hex'),
   NEXUS_MCP_SERVERS: JSON.stringify([{ name: 'filesystem', options: { type: 'stdio', command: 'node' } }]),
   NEXUS_MCP_ALLOWED_TOOLS: 'filesystem:read_file',
   NEXUS_MCP_TOOL_POLICIES: JSON.stringify({ 'filesystem:read_file': 'readonly' }),

@@ -332,3 +332,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_090853Z_security-scan_6711dc3,2026-11-24T09:08:53Z,security-scan,6711dc3,claude/project-thread-4nhwej,cloud container,fail,,,,gitleaks over the branch's commits PR 6 backend APIs
 2026-11-24_090902Z_security-scan_6711dc3,2026-11-24T09:09:02Z,security-scan,6711dc3,claude/project-thread-4nhwej,cloud container,fail,,,,"The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs"
 2026-11-24_090923Z_history-test_6711dc3,2026-11-24T09:09:23Z,history-test,6711dc3,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check PR 6 backend APIs
+2026-11-24_091018Z_mcp-gateway_b921479,2026-11-24T09:10:18Z,mcp-gateway,b921479,PR #19,cloud container,pass,100,0,0,MCP gateway tests after the version test's token is built at run time
+2026-11-24_091029Z_security-scan_b921479,2026-11-24T09:10:29Z,security-scan,b921479,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters PR 6 backend APIs, with controls"
+2026-11-24_091029Z_security-scan_b921479-2,2026-11-24T09:10:29Z,security-scan,b921479,claude/project-thread-4nhwej,cloud container,pass,,,,Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools
+2026-11-24_091031Z_security-scan_b921479,2026-11-24T09:10:31Z,security-scan,b921479,claude/project-thread-4nhwej,cloud container,fail,,,,gitleaks over the branch's commits PR 6 backend APIs
+2026-11-24_091040Z_security-scan_b921479,2026-11-24T09:10:40Z,security-scan,b921479,claude/project-thread-4nhwej,cloud container,fail,,,,"The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs"
+2026-11-24_091103Z_history-test_b921479,2026-11-24T09:11:03Z,history-test,b921479,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check PR 6 backend APIs

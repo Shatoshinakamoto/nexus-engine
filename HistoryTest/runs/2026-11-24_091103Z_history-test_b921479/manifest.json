@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39dbccd77351f05e3e66cba4234d86c2e2376cf5724006fbfb96732d40c862fa",
+   "size": 1766
+  },
+  "command.txt": {
+   "sha256": "78c16f813881348060fdb0fbcc3a5a154215f5719b3933c50290efb06a83ac90",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "7b2e12e905df04980fd625597b87e01570928bc24922d6fbccb3dc0924daa1f1",
+   "size": 224
+  },
+  "logs/output.log": {
+   "sha256": "71443daf2d8389aa53838adfacf67cb35b0ec1fb9d77d002a3b3ffd3e473f93d",
+   "size": 55
+  },
+  "results/summary.txt": {
+   "sha256": "a4a3eae489745bad77e7bea0205dd76c0de767aef8741de1f39583fe977f3039",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9f40a86d58cf32410176abde8adcfc76f2d8f01c417cf5f08e3698cda669c95c",
+  "run_id": "2026-11-24_091040Z_security-scan_b921479"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b92147916b6ea12fc7b8d7fdd214f181496aea7d",
+  "count_unit": "",
+  "date_utc": "2026-11-24T09:11:03Z",
+  "dirty": false,
+  "duration_s": 4.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_091103Z_history-test_b921479",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 6 backend APIs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Test archive integrity and append-only check PR 6 backend APIs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
