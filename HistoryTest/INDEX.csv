@@ -355,3 +355,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_093046Z_security-scan_822a5ce,2026-11-24T09:30:46Z,security-scan,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits PR 6 backend APIs
 2026-11-24_093056Z_security-scan_822a5ce,2026-11-24T09:30:56Z,security-scan,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs"
 2026-11-24_093119Z_history-test_822a5ce,2026-11-24T09:31:19Z,history-test,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check PR 6 backend APIs
+2026-11-24_093137Z_security-scan_f2b693a,2026-11-24T09:31:37Z,security-scan,f2b693a,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters PR 6 backend APIs, records commit, with controls"
+2026-11-24_093137Z_security-scan_f2b693a-2,2026-11-24T09:31:37Z,security-scan,f2b693a,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits PR 6 backend APIs, records commit"
+2026-11-24_093147Z_security-scan_f2b693a,2026-11-24T09:31:47Z,security-scan,f2b693a,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs, records commit"
+2026-11-24_093211Z_history-test_f2b693a,2026-11-24T09:32:11Z,history-test,f2b693a,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive integrity and append-only check PR 6 backend APIs, records commit"

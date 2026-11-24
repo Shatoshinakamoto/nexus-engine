@@ -1,0 +1,11 @@
+id: 2026-11-24_093137Z_security-scan_f2b693a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: f2b693a3e7d8ed1bafeccfabaa963f42ca6014f7
+machine: cloud
