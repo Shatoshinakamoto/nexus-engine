@@ -65,7 +65,7 @@ Rules **[P]**:
 
 ### 4.1 The Hugging Face task list
 
-**[L]** Read in full on 2026-11-23 from `src/pipelines.ts` of the `@huggingface/tasks` package, version 0.21.28. The newest version on 2026-11-24 was 0.22.26. Its `src/pipelines.ts` is byte-identical to 0.21.28: the same 57 ids, modalities and subtasks **[L]** (cdn.jsdelivr.net, 2026-11-24). Between the two versions only `src/library-to-tasks.ts` changed, in the list of pipelines removed from Transformers 5 (section 4.2). Task `UNX-TAX-02` is done for these two files. The Hub groups tasks under seven modalities: multimodal, nlp, cv, audio, tabular, rl, other. There are 57 task ids.
+**[L]** Read in full on 2026-11-23 from `src/pipelines.ts` of the `@huggingface/tasks` package, version 0.21.28, and re-verified on 2026-11-24 against both 0.22.26 and the newest npm release **0.22.27** (`cdn.jsdelivr.net`, `registry.npmjs.org`, 2026-11-24). Across 0.21.28, 0.22.26 and 0.22.27, `src/pipelines.ts` is byte-identical (SHA-256 `52a8a7f0be4bd931797e026e0c25014b5a9051737ca62467c7e2cc546e145218`): the same 57 task ids, 7 modalities and 75 subtask entries **[L]**. Between 0.21.28 and 0.22.27, `src/library-to-tasks.ts` changed only in the list of pipelines removed from Transformers 5 (section 4.2; 0.22.26 and 0.22.27 are byte-identical). The machine-readable pinned copy is committed at [`../../../registry/unx-hf-tasks.json`](../../../registry/unx-hf-tasks.json) (`UNX-TAX-01`, `UNX-TAX-02`). The Hub groups tasks under seven modalities: multimodal, nlp, cv, audio, tabular, rl, other. There are 57 task ids.
 
 The "in to out" column is this plan's reading of each task **[P]**. The "planned" column says when NEXUS intends to do more than tag it; "tag" means recognise and label only.
 

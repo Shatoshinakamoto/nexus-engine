@@ -1,0 +1,623 @@
+{
+  "schema_version": 1,
+  "task_id": "UNX-QA-01",
+  "verified_date": "2026-11-24",
+  "source_api": "https://huggingface.co/api/models/<repo_id>?blobs=true",
+  "weights_committed_in_git": false,
+  "security_note": "Contains public Hub metadata, commit revisions, and LFS SHA-256 digests only; zero model weights or local paths (UNX-SR-04, UNX-SR-11).",
+  "entries": [
+    {
+      "corpus_id": "unx-corpus-01-tinyllama-safetensors",
+      "repo_id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+      "revision_sha": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+      "spdx_license": "Apache-2.0",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "transformers-safetensors",
+      "safety_class": "S0",
+      "support_tier_target": "T1",
+      "expected_tags": {
+        "tasks": [
+          "text-generation"
+        ],
+        "roles": [
+          "llm",
+          "tokenizer",
+          "chat-template"
+        ],
+        "features": [
+          "chat"
+        ],
+        "architecture": "arch:llama"
+      },
+      "files": [
+        {
+          "rfilename": "config.json",
+          "size": 608,
+          "sha256": null
+        },
+        {
+          "rfilename": "model.safetensors",
+          "size": 2200119864,
+          "sha256": null
+        },
+        {
+          "rfilename": "tokenizer.json",
+          "size": 1842767,
+          "sha256": null
+        },
+        {
+          "rfilename": "tokenizer_config.json",
+          "size": 1289,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-02-qwen25-gguf",
+      "repo_id": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision_sha": "9217f5db79a29953eb74d5343926648285ec7e67",
+      "spdx_license": "Apache-2.0",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "gguf",
+      "safety_class": "S0",
+      "support_tier_target": "T1",
+      "expected_tags": {
+        "tasks": [
+          "text-generation"
+        ],
+        "roles": [
+          "llm"
+        ],
+        "features": [
+          "chat",
+          "tools"
+        ],
+        "architecture": "arch:qwen2"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1561,
+          "sha256": null
+        },
+        {
+          "rfilename": "LICENSE",
+          "size": 11343,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 4856,
+          "sha256": null
+        },
+        {
+          "rfilename": "qwen2.5-0.5b-instruct-fp16.gguf",
+          "size": 1266425696,
+          "sha256": null
+        },
+        {
+          "rfilename": "qwen2.5-0.5b-instruct-q2_k.gguf",
+          "size": 415182688,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-03-minilm-sentence-transformers",
+      "repo_id": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision_sha": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "spdx_license": "Apache-2.0",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "sentence-transformers",
+      "safety_class": "S0",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "sentence-similarity",
+          "feature-extraction"
+        ],
+        "roles": [
+          "text-embedder",
+          "tokenizer"
+        ],
+        "features": [
+          "embedding"
+        ],
+        "architecture": "arch:bert"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1229,
+          "sha256": null
+        },
+        {
+          "rfilename": "1_Pooling/config.json",
+          "size": 190,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 10502,
+          "sha256": null
+        },
+        {
+          "rfilename": "config.json",
+          "size": 612,
+          "sha256": null
+        },
+        {
+          "rfilename": "config_sentence_transformers.json",
+          "size": 116,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-04-bge-reranker",
+      "repo_id": "BAAI/bge-reranker-base",
+      "revision_sha": "2cfc18c9415c912f9d8155881c133215df768a70",
+      "spdx_license": "MIT",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "transformers-safetensors",
+      "safety_class": "S0",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "text-ranking"
+        ],
+        "declared_hub_pipeline_tag": "text-classification",
+        "roles": [
+          "reranker",
+          "tokenizer"
+        ],
+        "features": [
+          "rerank"
+        ],
+        "architecture": "arch:xlm-roberta"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1562,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 34111,
+          "sha256": null
+        },
+        {
+          "rfilename": "config.json",
+          "size": 799,
+          "sha256": null
+        },
+        {
+          "rfilename": "model.safetensors",
+          "size": 1112206140,
+          "sha256": null
+        },
+        {
+          "rfilename": "onnx/model.onnx",
+          "size": 1112459588,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-05-whisper-tiny-asr",
+      "repo_id": "openai/whisper-tiny",
+      "revision_sha": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+      "spdx_license": "Apache-2.0",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "transformers-safetensors",
+      "safety_class": "S0",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "automatic-speech-recognition"
+        ],
+        "roles": [
+          "asr",
+          "tokenizer"
+        ],
+        "features": [
+          "multilingual"
+        ],
+        "architecture": "arch:whisper"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1438,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 19787,
+          "sha256": null
+        },
+        {
+          "rfilename": "added_tokens.json",
+          "size": 34604,
+          "sha256": null
+        },
+        {
+          "rfilename": "config.json",
+          "size": 1983,
+          "sha256": null
+        },
+        {
+          "rfilename": "flax_model.msgpack",
+          "size": 151048591,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-06-clip-vit-b32",
+      "repo_id": "openai/clip-vit-base-patch32",
+      "revision_sha": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "spdx_license": "MIT",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "transformers-safetensors",
+      "safety_class": "S0",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "zero-shot-image-classification",
+          "image-feature-extraction"
+        ],
+        "roles": [
+          "vision-encoder",
+          "text-encoder"
+        ],
+        "features": [],
+        "architecture": "arch:clip"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 690,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 7942,
+          "sha256": null
+        },
+        {
+          "rfilename": "config.json",
+          "size": 4186,
+          "sha256": null
+        },
+        {
+          "rfilename": "flax_model.msgpack",
+          "size": 605123003,
+          "sha256": null
+        },
+        {
+          "rfilename": "merges.txt",
+          "size": 524657,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-07-segmind-tiny-sd-diffusers",
+      "repo_id": "segmind/tiny-sd",
+      "revision_sha": "cad0bd7495fa6c4bcca01b19a723dc91627fe84f",
+      "spdx_license": "CreativeML-OpenRAIL-M",
+      "license_flags": [
+        "use-restrictions",
+        "rail"
+      ],
+      "format_family": "diffusers-folder",
+      "safety_class": "S0",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "text-to-image"
+        ],
+        "roles": [
+          "denoiser-unet",
+          "vae",
+          "text-encoder"
+        ],
+        "features": [],
+        "architecture": "arch:sd1"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1519,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 1512,
+          "sha256": null
+        },
+        {
+          "rfilename": "comparision1.png",
+          "size": 117118,
+          "sha256": null
+        },
+        {
+          "rfilename": "graph.png",
+          "size": 20184,
+          "sha256": null
+        },
+        {
+          "rfilename": "grid_tiny.png",
+          "size": 534777,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-08-sdxl-lightning-lora-and-unet",
+      "repo_id": "ByteDance/SDXL-Lightning",
+      "revision_sha": "c9a24f48e1c025556787b0c58dd67a091ece2e44",
+      "spdx_license": "OpenRAIL++",
+      "license_flags": [
+        "use-restrictions",
+        "rail"
+      ],
+      "format_family": "single-file-safetensors-and-lora",
+      "safety_class": "S0",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "text-to-image"
+        ],
+        "roles": [
+          "lora",
+          "denoiser-unet",
+          "checkpoint-bundle"
+        ],
+        "features": [],
+        "architecture": "arch:sdxl"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1581,
+          "sha256": null
+        },
+        {
+          "rfilename": "LICENSE.md",
+          "size": 14143,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 6527,
+          "sha256": null
+        },
+        {
+          "rfilename": "comfyui/sdxl_lightning_workflow_full.jpg",
+          "size": 269508,
+          "sha256": null
+        },
+        {
+          "rfilename": "comfyui/sdxl_lightning_workflow_full.json",
+          "size": 6644,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-09-peft-lora-adapter",
+      "repo_id": "peft-internal-testing/tiny-random-BertModel-lora",
+      "revision_sha": "725b8056ecf78182ad5b8fae7e2e4aa0a614da95",
+      "spdx_license": "Apache-2.0",
+      "license_flags": [
+        "permissive",
+        "test-fixture"
+      ],
+      "format_family": "peft-adapter",
+      "safety_class": "S0",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "nx:unknown"
+        ],
+        "roles": [
+          "lora"
+        ],
+        "features": [],
+        "architecture": "arch:bert"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1519,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 918,
+          "sha256": null
+        },
+        {
+          "rfilename": "adapter_config.json",
+          "size": 763,
+          "sha256": null
+        },
+        {
+          "rfilename": "adapter_model.safetensors",
+          "size": 23200,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-10-xenova-minilm-onnx",
+      "repo_id": "Xenova/all-MiniLM-L6-v2",
+      "revision_sha": "751bff37182d3f1213fa05d7196b954e230abad9",
+      "spdx_license": "Apache-2.0",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "transformers-js-onnx",
+      "safety_class": "S1",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "feature-extraction"
+        ],
+        "roles": [
+          "text-embedder",
+          "tokenizer"
+        ],
+        "features": [
+          "embedding"
+        ],
+        "architecture": "arch:bert"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1477,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 1767,
+          "sha256": null
+        },
+        {
+          "rfilename": "config.json",
+          "size": 650,
+          "sha256": null
+        },
+        {
+          "rfilename": "onnx/model.onnx",
+          "size": 90387606,
+          "sha256": null
+        },
+        {
+          "rfilename": "onnx/model_bnb4.onnx",
+          "size": 53915448,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-11-piper-voices-onnx",
+      "repo_id": "rhasspy/piper-voices",
+      "revision_sha": "e5349433ed883a32f893a434dc43a6c66b95ef7c",
+      "spdx_license": "MIT",
+      "license_flags": [
+        "permissive",
+        "per-voice-dataset-license-varies"
+      ],
+      "format_family": "piper-onnx-sidecar",
+      "safety_class": "S1",
+      "support_tier_target": "T3",
+      "expected_tags": {
+        "tasks": [
+          "text-to-speech"
+        ],
+        "roles": [
+          "tts-acoustic"
+        ],
+        "features": [],
+        "architecture": "arch:vits"
+      },
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": 1733,
+          "sha256": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": 497,
+          "sha256": null
+        },
+        {
+          "rfilename": "_script/old_names.txt",
+          "size": 881,
+          "sha256": null
+        },
+        {
+          "rfilename": "_script/voice_names.sh",
+          "size": 267,
+          "sha256": null
+        },
+        {
+          "rfilename": "_script/voicefest.py",
+          "size": 13558,
+          "sha256": null
+        }
+      ]
+    },
+    {
+      "corpus_id": "unx-corpus-12-bert-legacy-pickle-refusal",
+      "repo_id": "google-bert/bert-base-uncased",
+      "revision_sha": "86b5e0934494bd15c9632b12f734a8a67f723594",
+      "spdx_license": "Apache-2.0",
+      "license_flags": [
+        "permissive",
+        "commercial-allowed"
+      ],
+      "format_family": "legacy-pytorch-pickle-vs-safetensors",
+      "safety_class": "S2-for-pytorch_model.bin-S0-for-model.safetensors",
+      "support_tier_target": "T4-refuse-pickle-prefer-sibling-safetensors",
+      "expected_tags": {
+        "tasks": [
+          "fill-mask"
+        ],
+        "roles": [
+          "masked-lm",
+          "tokenizer"
+        ],
+        "features": [],
+        "architecture": "arch:bert"
+      },
+      "files": [
+        {
+          "rfilename": "config.json",
+          "size": 570,
+          "sha256": null
+        },
+        {
+          "rfilename": "model.safetensors",
+          "size": 440449768,
+          "sha256": null
+        },
+        {
+          "rfilename": "pytorch_model.bin",
+          "size": 440473133,
+          "sha256": null
+        },
+        {
+          "rfilename": "tokenizer.json",
+          "size": 466062,
+          "sha256": null
+        }
+      ]
+    }
+  ]
+}

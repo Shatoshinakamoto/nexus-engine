@@ -203,13 +203,18 @@ desktop apps are not packaged.
 ## 5. Gate E — container smoke test
 
 ```bash
+./scripts/gen-container-token.sh
 docker build -t nexus-engine:local .
 docker run -d --rm --name nexus-engine-ci -p 127.0.0.1:11435:11435 \
-  -e NEXUS_MOCK_OLLAMA=1 nexus-engine:local
+  -e NEXUS_MOCK_OLLAMA=1 \
+  -v "$PWD/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro" \
+  nexus-engine:local
 
 # in another shell
 curl --fail localhost:11435/health
-curl --fail localhost:11435/api/tags
+curl --fail -H "Authorization: Bearer $(cat secrets/nexus_p2p_token)" localhost:11435/api/tags
+docker exec nexus-engine-ci nexus-runtime --help
+docker exec nexus-engine-ci nexus-ollama --help
 docker exec nexus-engine-ci nexus-ir --help
 docker exec nexus-engine-ci nexus-ternary --help
 docker exec nexus-engine-ci python -c "import numpy, scipy, safetensors"
@@ -219,6 +224,7 @@ docker stop nexus-engine-ci
 Or the full stack:
 
 ```bash
+./scripts/gen-container-token.sh
 docker compose up --build
 # with Ollama:
 NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d

@@ -13,6 +13,30 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** Enforces `S2 => T4` non-link refusal in schema-validated format data, keeps ECDSA P-256 signatures intact across relink/compaction without trusting mutable path hints (`NIST SP 800-53 SI-7`, `SC-13`), and validates the Linux parser helper sandbox in automated tests (`NIST SP 800-53 SC-39`, `SA-11`).
 - **Verification:** `python3 -m unittest -v tests/test_unx_p0_specifications.py` (`6/6` pass including live `seccomp-bpf` child process test), `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
 
+## 2026-11-24 — `UNX-P0` verified format signatures, pinned task registry, digest-only corpus, and golden container checks
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (Interpretation Conflict / polyglot magic confusion), CWE-502 (Deserialisation of Untrusted Data), CWE-22 (Path Traversal in corpus descriptors), CWE-200 (Local Path Disclosure), and CWE-345 (Insufficient Verification of Data Authenticity).
+- **Severity:** not scored; preventative controls for `UNX-P0` (`UNX-SR-01`, `UNX-SR-02`, `UNX-SR-04`, `UNX-SR-06`, `UNX-SR-11`). KEV listed: not applicable.
+- **Affected:** `docs/roadmap/universal-nxm/02-model-format-landscape.md`, `docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md`, `registry/unx-hf-tasks.json`, `registry/unx-test-corpus.json`, `registry/unx-golden-containers.json`, `crates/nexus-ollama/tests/golden_container_corpus.rs`, `tests/test_unx_p0_registries.py`, `docs/files/unx-registries-and-corpora.md`.
+- **What changed:**
+  1. Verified upstream magic bytes and container structures (`UNX-FMT-01`), including distinguishing `S2` pickle/cloudpickle containers (`pytorch` legacy tar, `ultralytics` `.pt`, `stable-baselines3` `.zip`, `llamafile` APE/ZIP) from `S1` C++ binary tables (`fastText` `.bin` magic `0x2f4f2b1a`).
+  2. Pinned `@huggingface/tasks@0.22.27` (`src/pipelines.ts` SHA-256 `52a8a7f0...`, verified byte-identical to `0.21.28`) in `registry/unx-hf-tasks.json` (`UNX-TAX-01`, `UNX-TAX-02`).
+  3. Committed a digest-only public test corpus (`registry/unx-test-corpus.json`, `UNX-QA-01`) with zero model weights and automated path-traversal/digest validation, plus byte-level golden container SHA-256 tests (`UNX-CON-15`).
+- **Why it is secure now:** Locks `.nexus` v1, `.nxm` v2, and `SafeTensors-NX` wire invariants (`NIST SP 800-53 SI-7`, `SA-11`) before any unified-loader changes, and prevents untrusted weights or path traversal in test corpora (`UNX-SR-01`, `UNX-SR-04`, `UNX-SR-11`).
+- **Verification:** `cargo test -p nexus-ollama --test golden_container_corpus`, `python3 -m unittest tests/test_unx_p0_registries.py`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+
+## 2026-11-24 — `cargo audit` and container image validation (Gate 5 / Gate 6)
+- **Type:** verification and hardening
+- **CVE / CWE / advisory:** RUSTSEC-2024-0436 (informational, unmaintained); CWE-798, CWE-306 (container authentication)
+- **Severity:** Low (no vulnerability reported; CVSS N/A, EPSS N/A, KEV listed: no)
+- **Affected:** `Cargo.lock`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, `scripts/gen-container-token.sh`, `docs/commands/gen-container-token.md`
+- **What changed:**
+  1. `cargo audit` 0.23.0 (1566 advisories) scanned 279 crates: **0 vulnerabilities**, 1 allowed warning: `paste 1.0.15` is unmaintained (RUSTSEC-2024-0436), no fixed version exists. Accepted and tracked; remove when upstream dependents drop it.
+  2. Docker build fixes: the `js` stage now copies `scripts/make-executable.cjs`; the Rust stage uses `rust:1.90` (workspace `rust-version = 1.89`, edition-2024 dependency) and copies `scripts/build/` (included by `build.rs`).
+  3. The container bound `0.0.0.0`, which the proxy correctly refuses without the `p2p-ai` profile and a token (C5, NIST SC-7), so it crash-looped. The guard was **not** weakened; the image now enables `p2p-ai` and reads the token from the Docker secret `/run/secrets/nexus_p2p_token` (created by `scripts/gen-container-token.sh`, git- and image-ignored, never overwritten). The port stays published on `127.0.0.1` only.
+- **Why it is secure now:** Non-loopback bind stays gated on authentication; the container fails closed with no token; the token is a file secret, not an environment value or command-line argument (CWE-798, NIST SP 800-53 IA-5, SC-7).
+- **Verification:** `docker build` succeeds; `nexus-runtime/-ollama/-ir/-ternary --help` run in the image; `numpy`/`scipy`/`safetensors` import; `docker compose up --build` reaches `healthy`, `/health` returns 200, `/api/tags` without a token returns 401.
+
 ## 2026-11-24 — Old desktop apps moved to `deprecated/`, NEXUS Desktop tested on every push (`.github/workflows/ci.yml`, `.dockerignore`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Related weaknesses: CWE-829 (untrusted install scripts), CWE-1104 (unmaintained components).
