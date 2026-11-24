@@ -55,6 +55,12 @@ export const BRIDGE_METHODS = [
   "workspace.search",
   "workspace.diff",
   "workspace.apply",
+  // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
+  "connections.list",
+  "connections.save",
+  "connections.remove",
+  "connections.setEnabled",
+  "connections.test",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

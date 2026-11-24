@@ -746,6 +746,65 @@ pub fn describe_workspace_save(
     }
 }
 
+/// The confirmation for saving a connection whose address or key is new (desktop phase 8, P26).
+/// Security: names the host and the key the app will send there, so a key never follows a new address silently
+/// (CWE-522, CWE-862); the body binds the decision to the exact connection (CWE-347).
+pub fn describe_connection_save(
+    c: &crate::connections::Connection,
+    is_new: bool,
+) -> ApprovalRequest {
+    let key = match &c.secret {
+        Some(k) => format!(
+            "Key sent with each test or request: {} (from Settings › Keys)",
+            quote(k, 80)
+        ),
+        None => "No key is sent.".into(),
+    };
+    ApprovalRequest {
+        action: "connections.save".into(),
+        target: c.host(),
+        title: if is_new {
+            format!("Add the connection {}?", quote(&c.name, 80))
+        } else {
+            format!("Change the address or key of {}?", quote(&c.name, 80))
+        },
+        detail: vec![
+            format!("Address: {}", quote(&c.base_url, FULL)),
+            format!(
+                "Kind: {}",
+                if c.kind == crate::connections::Kind::P2pAi {
+                    "P2P-AI gateway"
+                } else {
+                    "OpenAI-compatible provider"
+                }
+            ),
+            key,
+            "Nothing is sent until Connections are switched on and you test or use this one."
+                .into(),
+        ],
+        body: c.to_value(),
+        allow_label: Some("Save".into()),
+    }
+}
+
+/// The confirmation for switching Connections on.
+pub fn describe_connections_enable(hosts: &[String]) -> ApprovalRequest {
+    let mut detail = vec!["The app may then contact the services listed under Connections when you test or use them, sending each one only its own key.".to_string()];
+    if hosts.is_empty() {
+        detail.push("No connection is saved yet.".into());
+    } else {
+        detail.push(format!("Saved hosts: {}", quote(&hosts.join(", "), FULL)));
+    }
+    ApprovalRequest {
+        action: "connections.setEnabled".into(),
+        target: "connections".into(),
+        title: "Let the app contact the services in Connections?".into(),
+        detail,
+        body: json!({ "enabled": true, "hosts": hosts }),
+        allow_label: Some("Switch on".into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

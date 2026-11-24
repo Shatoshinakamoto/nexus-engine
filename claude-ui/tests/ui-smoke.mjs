@@ -38,7 +38,7 @@ mkdirSync(out, { recursive: true });
 
 const URL_BASE = "http://127.0.0.1:4173/";
 const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
-const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Activity", "Help", "Settings"];
+const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings"];
 
 /** Starts `vite preview` and resolves once it answers. */
 async function startPreview() {
@@ -155,6 +155,20 @@ async function run(theme) {
   check(`[${theme}] API playground runs a request`, await page.getByText(/"saved_tokens": 78100/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
   check(`[${theme}] API playground shows a loopback curl command`, await page.getByText(/curl -s 'http:\/\/127\.0\.0\.1:11435\/nexus\/metrics\/tokens/).first().waitFor({ timeout: 2000 }).then(() => true, () => false));
   await axe(page, `[${theme}] API`);
+
+  // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
+  await openView(page, "Connections");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Name").fill("Lab gateway");
+  await page.getByLabel("Address").fill("https://gateway.example.net");
+  await page.getByRole("button", { name: "Save…" }).click();
+  check(`[${theme}] connection is saved`, await page.getByText("https://gateway.example.net").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.getByRole("switch", { name: "Let the app contact the services in Connections" }).click();
+  await page.getByRole("button", { name: "Test", exact: true }).click();
+  check(`[${theme}] connection test lists models`, await page.getByText(/2 models: llama3\.2:3b/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.getByRole("button", { name: "Check this app's proxy" }).click();
+  check(`[${theme}] node helper reports the proxy's profile state`, await page.getByText(/does not run the P2P-AI profile/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await axe(page, `[${theme}] Connections`);
 
   // Runtime: start it and visit every tab.
   await openView(page, "Runtime");

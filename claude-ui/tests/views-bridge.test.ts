@@ -340,6 +340,11 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.workspace.search("ws_0123456789abcdef", "x"),
     bridge.workspace.diff("ws_0123456789abcdef", "a.txt", "y"),
     bridge.workspace.apply("ws_0123456789abcdef", "a.txt", "y", null),
+    bridge.connections.list(),
+    bridge.connections.save({ id: "lab", name: "Lab", kind: "p2p-ai", baseUrl: "https://gw.example.net", secret: null }),
+    bridge.connections.remove("lab"),
+    bridge.connections.setEnabled(true),
+    bridge.connections.test("lab"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

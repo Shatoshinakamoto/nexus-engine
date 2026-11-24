@@ -336,6 +336,8 @@ pub struct Bridge {
     offered: crate::updates::Offered,
     /// Folders attached to the chat Workspace during this run (desktop plan P22/P51); never saved to disk.
     workspaces: Arc<Workspaces>,
+    /// Connections changes run one at a time, so a confirmation always applies to the list it was shown for.
+    connections_turn: tokio::sync::Mutex<()>,
 }
 
 impl Bridge {
@@ -352,6 +354,7 @@ impl Bridge {
                 .collect(),
             offered: crate::updates::Offered::default(),
             workspaces: Arc::new(Workspaces::default()),
+            connections_turn: tokio::sync::Mutex::new(()),
         })
     }
 
@@ -538,6 +541,18 @@ impl Bridge {
                 self.workspace_read_only(method, &p).await
             }
             "workspace.apply" => self.workspace_apply(&p).await,
+
+            // Connections (desktop plan P26): other services the person added, behind their own switch.
+            "connections.list" => match self.connections_state().await {
+                Ok(st) => Ok(
+                    json!({ "ok": true, "enabled": st.enabled, "items": st.items.iter().map(|c| c.to_value()).collect::<Vec<_>>() }),
+                ),
+                Err(e) => Ok(failure(&e)),
+            },
+            "connections.save" => self.connections_save(field(&p, "connection")).await,
+            "connections.remove" => self.connections_remove(field(&p, "id")).await,
+            "connections.setEnabled" => self.connections_set_enabled(field(&p, "enabled")).await,
+            "connections.test" => self.connections_test(field(&p, "id")).await,
 
             "config.get" => Ok(d.config.get().to_value()),
             "config.set" => match validate_config(field(&p, "config").unwrap_or(&Value::Null)) {
@@ -1181,6 +1196,260 @@ impl Bridge {
         }
     }
 
+    /// The stored Connections state (blocking read of the shell-only vault slot).
+    async fn connections_state(&self) -> Result<crate::connections::State, BridgeError> {
+        let vault = Arc::clone(&self.deps.vault);
+        let v = blocking(move || vault.read_shell("connections")).await?;
+        Ok(crate::connections::State::from_value(&v))
+    }
+
+    async fn connections_store(&self, st: &crate::connections::State) -> Result<(), BridgeError> {
+        let vault = Arc::clone(&self.deps.vault);
+        let v = st.to_value();
+        blocking(move || vault.write_shell("connections", &v)).await
+    }
+
+    /// `connections.save`: adds or edits one connection.
+    /// Security: a new connection, a new address or a different key asks in a native dialog that names the host
+    /// and the key (CWE-522, CWE-862); the list is changed only by the shell (crate::vault SHELL_SLOTS).
+    async fn connections_save(&self, raw: Option<&Value>) -> Result<Value, BridgeError> {
+        use crate::connections::{check_connection, needs_confirmation, MAX_CONNECTIONS};
+        let next = match check_connection(raw.unwrap_or(&Value::Null)) {
+            Ok(c) => c,
+            Err(e) => return Ok(json!({ "ok": false, "error": e, "code": "E_BAD_REQUEST" })),
+        };
+        let _turn = self.connections_turn.lock().await;
+        let mut st = match self.connections_state().await {
+            Ok(st) => st,
+            Err(e) => return Ok(failure(&e)),
+        };
+        let prev = st.items.iter().position(|c| c.id == next.id);
+        if prev.is_none() && st.items.len() >= MAX_CONNECTIONS {
+            return Ok(
+                json!({ "ok": false, "error": "At most 16 connections can be saved. Remove one first.", "code": "E_BUSY" }),
+            );
+        }
+        if needs_confirmation(prev.map(|i| &st.items[i]), &next) {
+            let answer = self
+                .deps
+                .approvals
+                .request(&crate::describe::describe_connection_save(
+                    &next,
+                    prev.is_none(),
+                ))
+                .await?;
+            if answer.decision != Decision::Allowed {
+                return Ok(declined(answer.decision, "The connection was not saved."));
+            }
+        }
+        match prev {
+            Some(i) => st.items[i] = next.clone(),
+            None => st.items.push(next.clone()),
+        }
+        if let Err(e) = self.connections_store(&st).await {
+            return Ok(failure(&e));
+        }
+        Ok(json!({ "ok": true, "connection": next.to_value() }))
+    }
+
+    /// `connections.remove`: removing sends nothing anywhere, so it does not ask; it is recorded.
+    async fn connections_remove(&self, id: Option<&Value>) -> Result<Value, BridgeError> {
+        let Some(id) = id
+            .and_then(Value::as_str)
+            .filter(|i| crate::connections::is_connection_id(i))
+        else {
+            return Ok(
+                json!({ "ok": false, "error": "Unknown connection.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let _turn = self.connections_turn.lock().await;
+        let mut st = match self.connections_state().await {
+            Ok(st) => st,
+            Err(e) => return Ok(failure(&e)),
+        };
+        let Some(i) = st.items.iter().position(|c| c.id == id) else {
+            return Ok(
+                json!({ "ok": false, "error": "Unknown connection.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let gone = st.items.remove(i);
+        if let Err(e) = self.connections_store(&st).await {
+            return Ok(failure(&e));
+        }
+        self.audit(NewAuditEntry {
+            action: "connections.remove".into(),
+            target: gone.host(),
+            decision: "auto".into(),
+            detail: format!(
+                "Removed the connection {}",
+                crate::describe::quote(&gone.name, 64)
+            ),
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        Ok(json!({ "ok": true }))
+    }
+
+    /// `connections.setEnabled`: switching on asks (it allows the app to reach other services); switching off
+    /// does not.
+    async fn connections_set_enabled(&self, on: Option<&Value>) -> Result<Value, BridgeError> {
+        let Some(on) = on.and_then(Value::as_bool) else {
+            return Ok(
+                json!({ "ok": false, "error": "enabled must be true or false.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let _turn = self.connections_turn.lock().await;
+        let mut st = match self.connections_state().await {
+            Ok(st) => st,
+            Err(e) => return Ok(failure(&e)),
+        };
+        if on && !st.enabled {
+            let hosts: Vec<String> = st.items.iter().map(|c| c.host()).collect();
+            let answer = self
+                .deps
+                .approvals
+                .request(&crate::describe::describe_connections_enable(&hosts))
+                .await?;
+            if answer.decision != Decision::Allowed {
+                return Ok(declined(answer.decision, "Connections stay off."));
+            }
+        }
+        st.enabled = on;
+        if let Err(e) = self.connections_store(&st).await {
+            return Ok(failure(&e));
+        }
+        if !on {
+            self.audit(NewAuditEntry {
+                action: "connections.setEnabled".into(),
+                target: "connections".into(),
+                decision: "auto".into(),
+                detail: "Switched Connections off".into(),
+                digest: NO_DIGEST.into(),
+            })
+            .await;
+        }
+        Ok(json!({ "ok": true, "enabled": on }))
+    }
+
+    /// `connections.test`: asks the connection's `/v1/models` once with its own key.
+    /// Security: refused while Connections are off (privacy switch, deny by default); https only, no redirects,
+    /// certificate checks on, capped answer and time (crate::catalog_search::ReqwestFetcher); the key is read from
+    /// the key store here and never returned or logged; each test is recorded with the host only (NIST AU-2).
+    async fn connections_test(&self, id: Option<&Value>) -> Result<Value, BridgeError> {
+        use crate::connections::{
+            models_url, parse_models, MAX_MODELS_REPLY_BYTES, TEST_TIMEOUT_MS,
+        };
+        let Some(id) = id
+            .and_then(Value::as_str)
+            .filter(|i| crate::connections::is_connection_id(i))
+        else {
+            return Ok(
+                json!({ "ok": false, "error": "Unknown connection.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let st = match self.connections_state().await {
+            Ok(st) => st,
+            Err(e) => return Ok(failure(&e)),
+        };
+        if !st.enabled {
+            return Ok(
+                json!({ "ok": false, "error": "Connections are off. Switch them on first.", "code": "E_PRIVACY_LOCK" }),
+            );
+        }
+        let Some(c) = st.items.into_iter().find(|c| c.id == id) else {
+            return Ok(
+                json!({ "ok": false, "error": "Unknown connection.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let url = models_url(&c.base_url);
+        let timeout = Duration::from_millis(TEST_TIMEOUT_MS);
+        let reply = match &c.secret {
+            Some(name) => {
+                let secrets = Arc::clone(&self.deps.secrets);
+                let n = name.clone();
+                let key = match blocking(move || secrets.get(&n)).await {
+                    Ok(Some(k)) => k,
+                    Ok(None) => {
+                        return Ok(
+                            json!({ "ok": false, "error": "The key this connection uses is not stored. Add it under Settings › Keys.", "code": "E_BAD_REQUEST" }),
+                        )
+                    }
+                    Err(e) => return Ok(failure(&e)),
+                };
+                self.deps
+                    .catalog
+                    .get_bearer(url, key, timeout, MAX_MODELS_REPLY_BYTES)
+                    .await
+            }
+            None => {
+                self.deps
+                    .catalog
+                    .get(url, timeout, MAX_MODELS_REPLY_BYTES)
+                    .await
+            }
+        };
+        let (result, detail) = match reply {
+            Ok(r) if (200..300).contains(&r.status) => match parse_models(&r.text) {
+                Some(models) => {
+                    let d = format!("Answered with {} models", models.len());
+                    (
+                        json!({ "ok": true, "status": r.status, "models": models }),
+                        d,
+                    )
+                }
+                None => (
+                    json!({ "ok": false, "error": "The service answered, but not with an OpenAI-style model list.", "code": "E_UPSTREAM", "status": r.status }),
+                    "Answered with something other than a model list".into(),
+                ),
+            },
+            Ok(r) => {
+                let why = if r.status == 401 || r.status == 403 {
+                    "The service refused the key."
+                } else {
+                    "The service answered with an error."
+                };
+                (
+                    json!({ "ok": false, "error": why, "code": "E_UPSTREAM", "status": r.status }),
+                    format!("HTTP {}", r.status),
+                )
+            }
+            Err(crate::catalog_search::FetchError::Timeout) => (
+                json!({ "ok": false, "error": "No answer within 10 seconds.", "code": "E_TIMEOUT" }),
+                "Timed out".into(),
+            ),
+            Err(crate::catalog_search::FetchError::TooLarge) => (
+                json!({ "ok": false, "error": "The answer was larger than 1 MiB.", "code": "E_TOO_LARGE" }),
+                "Answer too large".into(),
+            ),
+            Err(crate::catalog_search::FetchError::Unreachable) => (
+                json!({ "ok": false, "error": "The service could not be reached over https (address, certificate or network).", "code": "E_UNAVAILABLE" }),
+                "Unreachable".into(),
+            ),
+        };
+        self.audit(NewAuditEntry {
+            action: "connections.test".into(),
+            target: c.host(),
+            decision: if result["ok"] == true {
+                "auto".into()
+            } else {
+                "failed".into()
+            },
+            detail: utf16_prefix(
+                &format!(
+                    "{detail}{}",
+                    c.secret
+                        .as_ref()
+                        .map(|k| format!(" (key {k})"))
+                        .unwrap_or_default()
+                ),
+                200,
+            ),
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        Ok(result)
+    }
+
     async fn remove_secret(&self, name: Option<&Value>) -> Result<Value, BridgeError> {
         let Some(name) = name
             .and_then(Value::as_str)
@@ -1459,7 +1728,11 @@ mod tests {
         }
     }
 
-    struct FakeFetcher;
+    /// Answers catalog requests with `[]` and Connections tests with a model list; records each bearer request.
+    #[derive(Default)]
+    struct FakeFetcher {
+        bearer: Mutex<Vec<(String, String)>>,
+    }
     impl Fetcher for FakeFetcher {
         fn get(
             &self,
@@ -1471,6 +1744,21 @@ mod tests {
                 Ok(FetchReply {
                     status: 200,
                     text: "[]".into(),
+                })
+            })
+        }
+        fn get_bearer(
+            &self,
+            url: String,
+            bearer: String,
+            _t: Duration,
+            _m: usize,
+        ) -> BoxFuture<Result<FetchReply, FetchError>> {
+            self.bearer.lock().unwrap().push((url, bearer));
+            Box::pin(async {
+                Ok(FetchReply {
+                    status: 200,
+                    text: r#"{"data":[{"id":"llama3.2"},{"id":"<b>bad</b>"}]}"#.into(),
                 })
             })
         }
@@ -1529,6 +1817,7 @@ mod tests {
         services: Arc<FakeServices>,
         config: Arc<ConfigStore>,
         keys: Arc<MemoryKeyStore>,
+        fetcher: Arc<FakeFetcher>,
         clock: Arc<Mutex<f64>>,
     }
 
@@ -1588,6 +1877,7 @@ mod tests {
             replies: Mutex::new(replies.into()),
         });
         let shell = Arc::new(FakeShell::default());
+        let fetcher = Arc::new(FakeFetcher::default());
         // The wizard's helpers run for real on the temporary folder; only `--version` is scripted.
         let runner = Arc::new(ScriptedRunner::default());
         let d = dir.to_string_lossy().into_owned();
@@ -1618,7 +1908,7 @@ mod tests {
             vault: Arc::new(Vault::new(dir.join("vault"), keys.clone())),
             chat: Arc::new(FakeChat),
             pulls: Arc::new(FakePulls),
-            catalog: Arc::new(FakeFetcher),
+            catalog: fetcher.clone(),
             http: http.clone(),
             shell: shell.clone(),
             setup: setup_host,
@@ -1638,6 +1928,7 @@ mod tests {
             config,
             keys,
             clock,
+            fetcher,
         }
     }
 
@@ -2730,6 +3021,118 @@ mod tests {
             s.ok("workspace.read", json!({"id": id, "path": "src/main.rs"}))
                 .await["ok"],
             false
+        );
+    }
+
+    #[tokio::test]
+    async fn connections_ask_before_a_key_goes_to_a_new_address_and_stay_off_until_allowed() {
+        let s = setup("bridge-connections", vec![]);
+        assert_eq!(
+            s.ok(
+                "secrets.set",
+                json!({"name": "GW_TOKEN", "value": "gw-secret-value-123"})
+            )
+            .await["ok"],
+            true
+        );
+        let conn = json!({"id": "lab", "name": "Lab gateway", "kind": "p2p-ai", "baseUrl": "https://gw.example.net/", "secret": "GW_TOKEN"});
+        for bad in [
+            json!({"id": "lab", "name": "x", "kind": "p2p-ai", "baseUrl": "http://gw.example.net"}),
+            json!({"id": "lab", "name": "x", "kind": "p2p-ai", "baseUrl": "https://127.0.0.1:11435"}),
+        ] {
+            assert_eq!(
+                code(&s.ok("connections.save", json!({"connection": bad})).await),
+                "E_BAD_REQUEST"
+            );
+        }
+        assert_eq!(s.asked(), 0, "refused before any dialog");
+        s.answers(Some(false));
+        assert_eq!(
+            s.ok("connections.save", json!({"connection": conn})).await["declined"],
+            true
+        );
+        s.answers(Some(true));
+        let saved = s.ok("connections.save", json!({"connection": conn})).await;
+        assert_eq!(saved["connection"]["baseUrl"], "https://gw.example.net");
+        let asked = s.asked();
+        let renamed = json!({"id": "lab", "name": "Renamed", "kind": "p2p-ai", "baseUrl": "https://gw.example.net", "secret": "GW_TOKEN"});
+        assert_eq!(
+            s.ok("connections.save", json!({"connection": renamed}))
+                .await["ok"],
+            true
+        );
+        assert_eq!(s.asked(), asked, "a rename does not ask");
+        let moved = json!({"id": "lab", "name": "Renamed", "kind": "p2p-ai", "baseUrl": "https://evil.example", "secret": "GW_TOKEN"});
+        s.answers(Some(false));
+        assert_eq!(
+            s.ok("connections.save", json!({"connection": moved})).await["declined"],
+            true,
+            "CWE-522"
+        );
+        let listed = s.ok("connections.list", Value::Null).await;
+        assert_eq!(listed["items"][0]["baseUrl"], "https://gw.example.net");
+        assert!(
+            !listed.to_string().contains("gw-secret-value"),
+            "the key never reaches the window"
+        );
+        // The window cannot reach the stored list through the vault.
+        assert_eq!(
+            code(&s.ok("vault.read", json!({"name": "connections"})).await),
+            "E_BAD_REQUEST"
+        );
+        assert_eq!(
+            code(&s.ok("connections.test", json!({"id": "lab"})).await),
+            "E_PRIVACY_LOCK"
+        );
+        assert!(s.fetcher.bearer.lock().unwrap().is_empty());
+        s.answers(Some(false));
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": true}))
+                .await["declined"],
+            true
+        );
+        s.answers(Some(true));
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": true}))
+                .await["enabled"],
+            true
+        );
+        let tested = s.ok("connections.test", json!({"id": "lab"})).await;
+        assert_eq!(
+            tested["models"],
+            json!(["llama3.2"]),
+            "model ids are allow-listed"
+        );
+        assert_eq!(
+            s.fetcher.bearer.lock().unwrap().as_slice(),
+            &[(
+                "https://gw.example.net/v1/models".to_string(),
+                "gw-secret-value-123".to_string()
+            )]
+        );
+        let log: String = s
+            .audit
+            .list(30)
+            .await
+            .unwrap()
+            .iter()
+            .map(|e| e.to_value().to_string())
+            .collect();
+        assert!(
+            log.contains("connections.test") && log.contains("gw.example.net"),
+            "{log}"
+        );
+        assert!(
+            !log.contains("gw-secret-value"),
+            "the key is never logged (CWE-532)"
+        );
+        assert_eq!(
+            s.ok("connections.remove", json!({"id": "lab"})).await["ok"],
+            true
+        );
+        assert_eq!(
+            s.ok("connections.list", Value::Null).await["items"],
+            json!([])
         );
     }
 }

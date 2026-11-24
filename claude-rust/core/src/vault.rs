@@ -47,6 +47,11 @@ pub fn vault_name(name: Option<&Value>) -> Option<&'static str> {
     }
 }
 
+/// Slots only the shell reads and writes (never reachable through `vault.read` / `vault.write`, whose names come
+/// from VAULT_NAMES): the Connections list of desktop phase 8.
+/// Security: the window cannot rewrite a connection's address behind the person's back (CWE-639, CWE-522).
+pub const SHELL_SLOTS: [&str; 1] = ["connections"];
+
 fn unreadable() -> BridgeError {
     BridgeError::new(ErrorCode::Vault, "Saved data could not be opened. Restore a backup or start fresh; the file was left as it is.")
 }
@@ -89,7 +94,11 @@ impl Vault {
         Vault {
             dir,
             key: DataKey::new(store, VAULT_KEY_ACCOUNT),
-            slots: VAULT_NAMES.iter().map(|n| (*n, Mutex::new(()))).collect(),
+            slots: VAULT_NAMES
+                .iter()
+                .chain(SHELL_SLOTS.iter())
+                .map(|n| (*n, Mutex::new(())))
+                .collect(),
         }
     }
 
@@ -106,6 +115,26 @@ impl Vault {
     pub fn read(&self, name: Option<&Value>) -> Result<Value, BridgeError> {
         let name =
             vault_name(name).ok_or_else(|| BridgeError::bad_request("Unknown storage slot."))?;
+        self.read_slot(name)
+    }
+
+    /// Reads one of [`SHELL_SLOTS`] (blocking); for the shell's own use only.
+    pub fn read_shell(&self, name: &'static str) -> Result<Value, BridgeError> {
+        if !SHELL_SLOTS.contains(&name) {
+            return Err(BridgeError::bad_request("Unknown storage slot."));
+        }
+        self.read_slot(name)
+    }
+
+    /// Writes one of [`SHELL_SLOTS`] (blocking); for the shell's own use only.
+    pub fn write_shell(&self, name: &'static str, value: &Value) -> Result<(), BridgeError> {
+        if !SHELL_SLOTS.contains(&name) {
+            return Err(BridgeError::bad_request("Unknown storage slot."));
+        }
+        self.write_slot(name, Some(value))
+    }
+
+    fn read_slot(&self, name: &'static str) -> Result<Value, BridgeError> {
         let _slot = self.lock(name);
         let Some(text) = read_text_capped(&self.slot_path(name), MAX_VAULT_BYTES * 2)
             .map_err(|_| BridgeError::internal())?
@@ -130,6 +159,10 @@ impl Vault {
     pub fn write(&self, name: Option<&Value>, value: Option<&Value>) -> Result<(), BridgeError> {
         let name =
             vault_name(name).ok_or_else(|| BridgeError::bad_request("Unknown storage slot."))?;
+        self.write_slot(name, value)
+    }
+
+    fn write_slot(&self, name: &'static str, value: Option<&Value>) -> Result<(), BridgeError> {
         // `JSON.stringify(value ?? null)`.
         let plain = to_js_json(value.unwrap_or(&Value::Null));
         if plain.len() > MAX_VAULT_BYTES {

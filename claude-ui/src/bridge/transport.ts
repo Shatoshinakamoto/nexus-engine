@@ -105,6 +105,13 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       diff: (id, path, content) => c("workspace.diff", { id, path, content }),
       apply: (id, path, content, expectedSha256) => c("workspace.apply", { id, path, content, expectedSha256 }),
     },
+    connections: {
+      list: () => c("connections.list"),
+      save: (connection) => c("connections.save", { connection }),
+      remove: (id) => c("connections.remove", { id }),
+      setEnabled: (enabled) => c("connections.setEnabled", { enabled }),
+      test: (id) => c("connections.test", { id }),
+    },
     events: {
       on(handler) {
         return transport.subscribe((raw) => {

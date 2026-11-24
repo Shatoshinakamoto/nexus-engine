@@ -110,6 +110,8 @@ const demoWorkspace = {
     ["src/config.toml", "[app]\nname = \"demo\"\nport = 8080\n"],
   ]),
 };
+/** Connections of the demo (no network is used in the browser preview). */
+const demoConnections: { enabled: boolean; items: import("./types").ConnectionInfo[] } = { enabled: false, items: [] };
 const notAttached = () => ({ ok: false as const, error: "That folder is not attached.", code: "E_BAD_REQUEST" as const });
 
 /** The same prefix/suffix line diff the shell uses (claude-rust core/src/workspace.rs line_diff). */
@@ -708,6 +710,36 @@ export function createMockBridge(): Bridge {
         demoWorkspace.files.set(path, content);
         addAudit("workspace.apply", `${DEMO_WS.path}/${path}`, "allowed", "Allowed in the confirmation dialog (demo)");
         return delay({ ok: true as const, sha256: await webSha256Hex(content) }, 200);
+      },
+    },
+    // Connections in the demo: kept in memory; "save" and "setEnabled" stand in for the native dialogs.
+    connections: {
+      async list() {
+        return delay({ ok: true as const, enabled: demoConnections.enabled, items: [...demoConnections.items] });
+      },
+      async save(connection) {
+        if (!/^https:\/\/[^/?#@\s]+/i.test(connection.baseUrl) || /^https:\/\/(localhost|127\.|\[::1\])/i.test(connection.baseUrl)) return delay({ ok: false as const, error: "Only https addresses of other services are allowed.", code: "E_BAD_REQUEST" as const });
+        const clean = { ...connection, baseUrl: connection.baseUrl.replace(/\/+$/, "") };
+        const i = demoConnections.items.findIndex((c) => c.id === clean.id);
+        if (i >= 0) demoConnections.items[i] = clean;
+        else demoConnections.items.push(clean);
+        addAudit("connections.save", new URL(clean.baseUrl).host, "allowed", "Allowed in the confirmation dialog (demo)");
+        return delay({ ok: true as const, connection: clean }, 200);
+      },
+      async remove(id) {
+        demoConnections.items = demoConnections.items.filter((c) => c.id !== id);
+        return delay({ ok: true as const });
+      },
+      async setEnabled(enabled) {
+        demoConnections.enabled = enabled;
+        return delay({ ok: true as const, enabled });
+      },
+      async test(id) {
+        if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on first.", code: "E_PRIVACY_LOCK" as const });
+        const c = demoConnections.items.find((x) => x.id === id);
+        if (!c) return delay({ ok: false as const, error: "Unknown connection.", code: "E_BAD_REQUEST" as const });
+        // The demo never contacts anything: it answers with a made-up model list.
+        return delay({ ok: true as const, status: 200, models: c.kind === "p2p-ai" ? ["llama3.2:3b", "qwen2.5:7b"] : ["gpt-demo-mini"] }, 400);
       },
     },
     events: {

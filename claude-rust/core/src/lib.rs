@@ -55,6 +55,7 @@ pub mod bridge;
 pub mod catalog_search;
 pub mod chat;
 pub mod config_store;
+pub mod connections;
 pub mod crypto;
 pub mod diagnostics;
 pub mod fsutil;

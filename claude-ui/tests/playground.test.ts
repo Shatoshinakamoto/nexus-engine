@@ -63,3 +63,17 @@ test("the demo diff matches the shell's prefix and suffix rule", async () => {
   assert.deepEqual([demoLineDiff("a\nb\nc\nd\n", "a\nB\nc\nd\ne\n").added, demoLineDiff("a\nb\nc\nd\n", "a\nB\nc\nd\ne\n").removed], [4, 3]);
   assert.equal(demoLineDiff("same\n", "same\n").diff, "");
 });
+
+test("connection ids and node helper commands are safe to use", async () => {
+  const { connectionId, nodeHelperCommands } = await import("../src/views/Connections.tsx");
+  assert.equal(connectionId("Lab Gateway (EU)!", []), "lab-gateway-eu");
+  assert.equal(connectionId("Lab Gateway", ["lab-gateway"]), "lab-gateway-2");
+  assert.equal(connectionId("😀", []), "connection");
+  const c = nodeHelperCommands(11435, "~/.config/nexus/p2p-token");
+  assert.ok(c.serve.includes("--profile p2p-ai") && !c.serve.includes("--host"), "the helper never exposes the proxy by itself");
+  assert.ok(c.check.includes("http://127.0.0.1:11435/nexus/p2p/profile"));
+  const hostile = nodeHelperCommands(11435, "/tmp/x'; rm -rf ~; echo '");
+  // A real shell reads the quoted path back as one word, without running anything.
+  const word = execFileSync("/bin/sh", ["-c", `printf %s ${hostile.serve.split("--p2p-token-file ")[1].split(" --port")[0]}`]).toString();
+  assert.equal(word, "/tmp/x'; rm -rf ~; echo '");
+});

@@ -52,6 +52,19 @@ pub trait Fetcher: Send + Sync {
         timeout: Duration,
         max_bytes: usize,
     ) -> BoxFuture<Result<FetchReply, FetchError>>;
+
+    /// Like [`Fetcher::get`] but sends `authorization: Bearer <token>` (desktop phase 8, Connections test).
+    /// The default refuses, so a client that was not built for credentials never sends one.
+    /// Security: callers pass only an https URL the person confirmed for this key (crate::connections).
+    fn get_bearer(
+        &self,
+        _url: String,
+        _bearer: String,
+        _timeout: Duration,
+        _max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        Box::pin(async { Err(FetchError::Unreachable) })
+    }
 }
 
 /// The real client: rustls with the platform verifier, system proxy, https only, no redirects, no cookies.
@@ -74,22 +87,30 @@ impl ReqwestFetcher {
     }
 }
 
-impl Fetcher for ReqwestFetcher {
-    fn get(
+impl ReqwestFetcher {
+    /// One GET with an optional bearer token; shared by `get` and `get_bearer`.
+    fn fetch(
         &self,
         url: String,
+        bearer: Option<String>,
         timeout: Duration,
         max_bytes: usize,
     ) -> BoxFuture<Result<FetchReply, FetchError>> {
         let client = self.client.clone();
         Box::pin(async move {
             let work = async {
-                let mut res = client
+                let mut req = client
                     .get(&url)
-                    .header(reqwest::header::ACCEPT, "application/json")
-                    .send()
-                    .await
-                    .map_err(|_| FetchError::Unreachable)?;
+                    .header(reqwest::header::ACCEPT, "application/json");
+                if let Some(token) = bearer {
+                    // SECURITY: the token is marked sensitive so it is left out of reqwest's debug output (CWE-532).
+                    let mut value =
+                        reqwest::header::HeaderValue::from_str(&format!("Bearer {token}"))
+                            .map_err(|_| FetchError::Unreachable)?;
+                    value.set_sensitive(true);
+                    req = req.header(reqwest::header::AUTHORIZATION, value);
+                }
+                let mut res = req.send().await.map_err(|_| FetchError::Unreachable)?;
                 let status = res.status().as_u16();
                 let mut body: Vec<u8> = Vec::new();
                 // SECURITY: read incrementally and stop at the cap (CWE-400).
@@ -108,6 +129,27 @@ impl Fetcher for ReqwestFetcher {
                 .await
                 .unwrap_or(Err(FetchError::Timeout))
         })
+    }
+}
+
+impl Fetcher for ReqwestFetcher {
+    fn get(
+        &self,
+        url: String,
+        timeout: Duration,
+        max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        self.fetch(url, None, timeout, max_bytes)
+    }
+
+    fn get_bearer(
+        &self,
+        url: String,
+        bearer: String,
+        timeout: Duration,
+        max_bytes: usize,
+    ) -> BoxFuture<Result<FetchReply, FetchError>> {
+        self.fetch(url, Some(bearer), timeout, max_bytes)
     }
 }
 

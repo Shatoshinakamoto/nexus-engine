@@ -22,6 +22,7 @@ export type ViewId =
   | "memory"
   | "runtime"
   | "api"
+  | "connections"
   | "activity"
   | "help"
   | "settings";

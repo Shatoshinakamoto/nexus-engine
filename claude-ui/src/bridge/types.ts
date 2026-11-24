@@ -439,6 +439,15 @@ export interface WorkspaceDiff {
   diff: string;
 }
 
+/** One connection to another service (desktop plan P26). `secret` names a key in Settings › Keys, never the key. */
+export interface ConnectionInfo {
+  id: string;
+  name: string;
+  kind: "openai" | "p2p-ai";
+  baseUrl: string;
+  secret: string | null;
+}
+
 export interface Bridge {
   readonly kind: "tauri" | "mock";
   app: {
@@ -550,6 +559,18 @@ export interface Bridge {
     search(id: string, query: string): Promise<{ ok: true; hits: WorkspaceHit[]; truncated: boolean } | WorkspaceFail>;
     diff(id: string, path: string, content: string): Promise<({ ok: true } & WorkspaceDiff) | WorkspaceFail>;
     apply(id: string, path: string, content: string, expectedSha256: string | null): Promise<{ ok: true; sha256: string; unchanged?: boolean } | WorkspaceFail>;
+  };
+  /**
+   * Connections to other services (desktop plan P26). Adding one, or changing its address or key, asks in a native
+   * dialog that names the host and the key; `test` is refused with E_PRIVACY_LOCK until `setEnabled(true)` was
+   * allowed in a native dialog. Keys stay in the key store and are never returned.
+   */
+  connections: {
+    list(): Promise<{ ok: true; enabled: boolean; items: ConnectionInfo[] } | WorkspaceFail>;
+    save(connection: ConnectionInfo): Promise<{ ok: true; connection: ConnectionInfo } | WorkspaceFail>;
+    remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
+    setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
+    test(id: string): Promise<{ ok: true; status: number; models: string[] } | (WorkspaceFail & { status?: number })>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }
