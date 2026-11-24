@@ -1,0 +1,11 @@
+id: 2026-11-24_102255Z_history-test_3264ee8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.9
+commit: 3264ee8682a15080f6a809dc6af6916991991703
+machine: cloud
