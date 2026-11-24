@@ -1,0 +1,42 @@
+   Compiling nexus-desktop v0.1.0 (/home/user/nexus-engine/deprecated/desktop-rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.45s
+     Running unittests src/lib.rs (deprecated/desktop-rust/target/debug/deps/nexus_desktop_lib-79574ba753856e39)
+
+running 12 tests
+test catalog::tests::builds_pull_plans_including_nexus_gguf_and_nxm_v2 ... ok
+test catalog::tests::lists_honest_sources_and_blocks_disallowed_hosts ... ok
+test models::tests::classifies_known_containers ... ok
+test models::tests::architecture_hints_are_advisory ... ok
+test graph::tests::validates_cycle_detection_integer_ports_and_unlink ... ok
+test graph::tests::graph_session_persists_and_reloads ... ok
+test models::tests::only_unconverted_formats_are_convertible ... ok
+test models::tests::scanning_a_missing_root_reports_an_error ... ok
+test proxy_client::tests::enforces_loopback_allowlist ... ok
+test tests::validates_launch_spec_loopback_port_and_configurable_mock ... ok
+test tests::dropping_proxy_process_reaps_running_child ... ok
+test proxy_client::tests::performs_loopback_roundtrip_and_captures_nexus_headers ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (deprecated/desktop-rust/target/debug/deps/nexus_desktop-d02ba471e0dc6696)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_desktop_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling nexus-desktop-tauri v0.1.0 (/home/user/nexus-engine/deprecated/nexus-desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/main.rs (deprecated/nexus-desktop/src-tauri/target/debug/deps/nexus_desktop_tauri-35667dc6ca0bf70b)
+
+running 2 tests
+test tests::enforces_strict_loopback_endpoints_and_static_sidecar_allowlist ... ok
+test tests::resolves_persisted_studio_settings_and_rejects_non_loopback_overrides ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

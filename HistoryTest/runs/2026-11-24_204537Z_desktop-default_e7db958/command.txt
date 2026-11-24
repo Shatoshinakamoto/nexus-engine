@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --manifest-path deprecated/desktop-rust/Cargo.toml && cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml

@@ -1,0 +1,11 @@
+id: 2026-11-24_204544Z_history-test_e7db958
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 428
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 2.2
+commit: e7db958e96e75be4af3ace077256ece98cb27e89
+machine: cloud

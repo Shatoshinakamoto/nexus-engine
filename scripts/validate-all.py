@@ -459,11 +459,11 @@ def main() -> int:
         runner.step("npm-build", ["run", "build"], executable=npm or "npm", needs=("npm-ci",))
         runner.step("npm-typecheck", ["run", "typecheck"], executable=npm or "npm", needs=("npm-ci",))
         runner.step("npm-tests", ["test"], executable=npm or "npm", needs=("npm-ci",))
-        desktop_tests = sorted((ROOT / "desktop/electron/test").glob("*.test.js"))
+        desktop_tests = sorted((ROOT / "deprecated/desktop-electron/test").glob("*.test.js"))
         if node and desktop_tests:
             runner.step("electron-desktop-tests", ["--test", *[str(path.relative_to(ROOT)) for path in desktop_tests]], executable=node)
         else:
-            runner.record("electron-desktop-tests", [node or "node", "--test", "desktop/electron/test/*.test.js"], "blocked", 127, utc_now(), 0, "electron-desktop-tests.log", "Node or desktop test files unavailable.")
+            runner.record("electron-desktop-tests", [node or "node", "--test", "deprecated/desktop-electron/test/*.test.js"], "blocked", 127, utc_now(), 0, "electron-desktop-tests.log", "Node or desktop test files unavailable.")
 
         # Rust formatting, lint, release build, workspace tests and focused policy test.
         runner.step("rustfmt-check", ["fmt", "--all", "--", "--check"], executable=cargo or "cargo")

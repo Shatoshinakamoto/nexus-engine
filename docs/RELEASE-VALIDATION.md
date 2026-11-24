@@ -87,7 +87,29 @@ Expected:
 - six workspace crates compile without warnings,
 - `cargo test --workspace` green (library unit tests, including ternary
   quantization and IR parsing properties),
-- `npm test` green for `mcp-gateway`, `nexus-cli`, `baseline-runner`.
+- `npm test` green for `mcp-gateway`, `nexus-cli`, `baseline-runner` and the
+  deprecated `deprecated/nexus-desktop` workspace.
+
+Desktop apps. The default desktop app is NEXUS Desktop (`claude-ui/` and
+`claude-rust/`, see [`features/claude-desktop.md`](features/claude-desktop.md)).
+The older desktop apps moved to `deprecated/` on 2026-11-24 (see
+[`../deprecated/README.md`](../deprecated/README.md)). They are not shipped, but
+their tests still run:
+
+```bash
+npm run desktop:test              # NEXUS Desktop: claude-ui and claude-rust script tests
+npm run desktop:deprecated:test   # deprecated Electron shell (deprecated/desktop-electron)
+(cd claude-rust && cargo test --locked -p claude-rust-core)
+cargo test --manifest-path deprecated/desktop-rust/Cargo.toml
+cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml
+```
+
+Measured on 2026-11-24 in the cloud after the move: `claude-ui` `131/131` tests
+and a clean typecheck, `claude-rust` script tests `27/27`, `claude-rust-core`
+Cargo tests `155` + `12` pass, deprecated Electron `84/84`,
+`deprecated/desktop-rust` `12/12` and `deprecated/nexus-desktop/src-tauri` `2/2`.
+`scripts/release-check.sh` runs the NEXUS Desktop tests as gate A3 and the
+deprecated Electron tests as gate A3b.
 
 Artifacts required by the E2E harness:
 
@@ -158,19 +180,23 @@ python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
 
 The workflow `.github/workflows/ci.yml` mirrors gates A–C:
 
-- `rust` — fmt/clippy (informational), release build, unit tests, binary artifact
-- `js` — Node 22 install, build, tests, CLI smoke test
+- `rust` — fmt/clippy (informational), release build, unit tests (including the Cargo tests in `deprecated/desktop-rust` and `deprecated/nexus-desktop/src-tauri`), binary artifact
+- `js` — Node 22 install, build, tests, CLI smoke test, deprecated Electron tests (`deprecated/desktop-electron`)
+- `desktop`: NEXUS Desktop tests, `claude-ui` typecheck and tests, `claude-rust` script tests, `cargo test --locked -p claude-rust-core`
 - `e2e-validate` — Python compile + suite validation
 - `e2e` — matrix over tiers 1–4, each uploading `tierN.json` + `tierN.log`
 - `container-smoke` — builds the dual-track image, starts it in mock mode, checks `/health` + `/api/tags`, both Track 2 binaries, and Python compiler imports
 
 For this repository's current maintainer workflow, push commits to `main` and
 inspect the resulting Actions run. The workflow also supports pull requests and
-manual dispatch. Require the Rust, JS, validation, all four tier jobs, and container-smoke to be
-green before tagging; do not treat a queued or cancelled run as a pass.
+manual dispatch. Require the Rust, JS, NEXUS Desktop (`desktop`), validation, all four tier jobs, and container-smoke to be
+green before tagging (the `release-gate` job checks the same list; `windows-build` is not in it, so check it by hand); do not treat a queued or cancelled run as a pass.
 
 Release packaging: `.github/workflows/release.yml` builds Linux/macOS/Windows
 binaries on tag `v*` and publishes a GitHub release with generated notes.
+The NEXUS Desktop installers are built by `.github/workflows/claude-desktop.yml`
+(see [`commands/claude-rust.md`](commands/claude-rust.md)). The deprecated
+desktop apps are not packaged.
 
 ---
 
@@ -271,7 +297,7 @@ Required adversarial cases:
 - [x] GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
 - [ ] Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release.
 
-Verified local execution: `cargo test --workspace` (`228` passed, `4` WGPU hardware ignored) + `src-tauri` (`2/2`) + `desktop/rust` (`12/12`), root `npm test` (`144` passed: `mcp-gateway` `96/96`, `nexus-cli` `9/9`, `nexus-desktop` `33/33` `v2.8.0` incl. Simple/Advanced modes, DnD layout customizer & Community Quorums Hub/Publishing, `baseline-runner` `6/6`), `desktop/electron` (`84/84`), Python (`test_gguf_reader.py` `12/12`, `test_compile_weights.py` `3/3`, `tests/test_*.py` `111` passed / `3` skipped), `234/234` E2E tests (`T1-4`), `python3 tests/security/run_tier5.py` (`mcp_gateway_http` `96/96` + `rust_proxy_policy` `1/1`), `node tests/security/run_gateway_proxy_integration.mjs` (`11/11`), `scripts/coverage-audit.py --check`, `scripts/verify-fourth-mode-checklist.py` (`16,860/16,860`), and `node scripts/generate-registry.mjs --check` (`20` toolkits, `8` quorums) passed on 2026-11-23 (`--features native-webview` Tauri GUI link requires WebKitGTK and `desktop/rust/frontend` Vite bundling requires `npm install`).
+Verified local execution: `cargo test --workspace` (`228` passed, `4` WGPU hardware ignored) + `src-tauri` (`2/2`) + `desktop/rust` (`12/12`) (these and the `nexus-desktop` and `desktop/electron` counts below were measured at the old paths; the folders are now under `deprecated/`), root `npm test` (`144` passed: `mcp-gateway` `96/96`, `nexus-cli` `9/9`, `nexus-desktop` `33/33` `v2.8.0` incl. Simple/Advanced modes, DnD layout customizer & Community Quorums Hub/Publishing, `baseline-runner` `6/6`), `desktop/electron` (`84/84`), Python (`test_gguf_reader.py` `12/12`, `test_compile_weights.py` `3/3`, `tests/test_*.py` `111` passed / `3` skipped), `234/234` E2E tests (`T1-4`), `python3 tests/security/run_tier5.py` (`mcp_gateway_http` `96/96` + `rust_proxy_policy` `1/1`), `node tests/security/run_gateway_proxy_integration.mjs` (`11/11`), `scripts/coverage-audit.py --check`, `scripts/verify-fourth-mode-checklist.py` (`16,860/16,860`), and `node scripts/generate-registry.mjs --check` (`20` toolkits, `8` quorums) passed on 2026-11-23 (`--features native-webview` Tauri GUI link requires WebKitGTK and `desktop/rust/frontend` Vite bundling requires `npm install`).
 
 Write/destructive actions are default-denied unless the proxy operator explicitly
 sets comma-separated exact tool names in `NEXUS_ALLOW_WRITE_TOOLS` or

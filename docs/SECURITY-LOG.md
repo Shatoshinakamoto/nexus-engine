@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-24 — Old desktop apps moved to `deprecated/`, NEXUS Desktop tested on every push (`.github/workflows/ci.yml`, `.dockerignore`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Related weaknesses: CWE-829 (untrusted install scripts), CWE-1104 (unmaintained components).
+- **Severity:** not scored; no vulnerability was found or fixed. KEV listed: not applicable.
+- **Affected:** `deprecated/` (was `desktop/electron`, `desktop/rust` and `packages/nexus-desktop`), `.github/workflows/ci.yml`, `.dockerignore`, `Makefile`, `package.json`, `package-lock.json`, `pnpm-workspace.yaml`, `scripts/release-check.sh`, `scripts/validate-all.py` and `scripts/coverage-audit.py`.
+- **What changed:**
+  - The old desktop apps moved, unchanged apart from their path comments, into `deprecated/`. [`deprecated/README.md`](../deprecated/README.md) explains them.
+  - A new CI job, `desktop`, tests NEXUS Desktop on every push and pull request. Its actions are pinned to full commit SHAs. The checkout keeps no credentials. `npm ci --ignore-scripts` installs only what the lock files list, with their integrity hashes, and runs no install scripts. Cargo runs with `--locked`. The job inherits the workflow's read-only `contents: read` permission.
+  - The engine container image's build context now excludes `deprecated/`. The image never shipped these apps.
+- **Why it is secure now:**
+  - The default app is tested on every change (NIST SP 800-218 PW.8; NIST SP 800-53 SA-11).
+  - The new job follows the existing supply-chain controls (SLSA, NIST SP 800-161 SR-3, CM-7).
+  - The deprecated code is still tested, so a regression in it is still caught (RV.1). It is not shipped in any installer or image.
+- **Accepted risk:**
+  - The older jobs in `ci.yml` still use tag-pinned actions (`actions/checkout@v4` and others). This was true before this change. [`docs/configuration/ci-workflow.md`](configuration/ci-workflow.md) records it, with a TODO to pin them by SHA.
+  - The deprecated apps keep their dependencies and get no new features until they are removed.
+- **Verification:** all pass, recorded by `scripts/history_test.py`: [`2026-11-24_204459Z_desktop-default_e7db958`](../HistoryTest/runs/2026-11-24_204459Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204501Z_desktop-default_e7db958`](../HistoryTest/runs/2026-11-24_204501Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204502Z_desktop-default_e7db958`](../HistoryTest/runs/2026-11-24_204502Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204510Z_desktop-default_e7db958`](../HistoryTest/runs/2026-11-24_204510Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204535Z_desktop-default_e7db958`](../HistoryTest/runs/2026-11-24_204535Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204537Z_desktop-default_e7db958`](../HistoryTest/runs/2026-11-24_204537Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204537Z_desktop-default_e7db958-2`](../HistoryTest/runs/2026-11-24_204537Z_desktop-default_e7db958-2/RUN.md), [`2026-11-24_204544Z_history-test_e7db958`](../HistoryTest/runs/2026-11-24_204544Z_history-test_e7db958/RUN.md).
+
 ## 2026-11-24 — Design only: owner decisions `UNX-D1` to `UNX-D10` for the unified `.nxm` plan
 - **Type:** hardening (design only; no code, configuration or dependency changed)
 - **CVE / CWE / advisory:** none remediated. The decisions fix design rules against CWE-502 (`UNX-D5`: pickle-based files are never loaded in process; they are refused, with sandboxed conversion offered), CWE-327 (`UNX-D4`: ECDSA P-256 with SHA-256 as the signature default; Ed25519 not used without a later explicit yes), CWE-359 (`UNX-D7`: Hub lookups only on an explicit user action) and CWE-1357 (`UNX-D6`: only permissively licensed native engines are bundled; Python stacks are user-installed connections).

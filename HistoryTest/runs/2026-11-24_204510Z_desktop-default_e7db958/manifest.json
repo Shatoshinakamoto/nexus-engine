@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bd938235589eb3b467c314bf93e8aad4de15e0fe86b95e71d584af3eebd6c977",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "590e77e777d63e74a9a2f85964b6df42fb1c53d97f74c0c365ce27a26c0e558a",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "17ff9d7e2a506f1c642675d5ec0ebd40f8145aa67232a5423b2569e237a16939",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "453ecb8479e491ec704064474d2d94e1344a956f68d598a3d0ca9ff06fd07969",
+   "size": 48056
+  },
+  "results/summary.txt": {
+   "sha256": "4c0f7b60ebad9e36682e8d69a6ce2d31d152239e05627cc8c3def3d82e3728b2",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad45a89dc63d090dd67faf0857fbd27af3ddfa9be948e6d46d130f670a6ad471",
+  "run_id": "2026-11-24_204502Z_desktop-default_e7db958"
+ },
+ "run": {
+  "area": "desktop-default",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e7db958e96e75be4af3ace077256ece98cb27e89",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T20:45:10Z",
+  "dirty": false,
+  "duration_s": 24.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_204510Z_desktop-default_e7db958",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Root workspaces build and tests, including deprecated/nexus-desktop",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

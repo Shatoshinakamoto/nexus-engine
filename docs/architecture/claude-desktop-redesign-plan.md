@@ -8,6 +8,14 @@ building. Section 11.2 (one universal app once the current work is finished) was
 2026-11-23, while PR 4 was being built. Nothing in `desktop/`, `packages/nexus-desktop/` or the crates is changed by this plan; the new apps live in
 new top-level folders and talk to the existing services over their HTTP APIs.
 
+**Current state (2026-11-24):** NEXUS Desktop (`claude-ui/` and `claude-rust/`) is now the default desktop app. At the
+owner's request the older apps named in this plan moved into `deprecated/` on 2026-11-24: `desktop/electron/` is now
+`deprecated/desktop-electron/`, `desktop/rust/` is now `deprecated/desktop-rust/`, `desktop/README.md` is now
+`deprecated/desktop-shells-README.md`, and `packages/nexus-desktop/` is now `deprecated/nexus-desktop/`. They get no
+new features and are not shipped, but their tests still run in CI. The plan text below keeps the old paths as they
+were when it was written; see [`deprecated/README.md`](../../deprecated/README.md) for the table and
+[`docs/features/claude-desktop.md`](../features/claude-desktop.md) for the current app.
+
 **Requested by:** the project owner, in the NexusEngine project thread "Rebuild desktop apps as claude-electron and
 claude-rust".
 
@@ -36,6 +44,9 @@ only where a system fails the checks in section 11.2.
 ## 2. What I studied and what I found
 
 ### 2.1 Current NEXUS desktop surfaces (kept as they are)
+
+> Since 2026-11-24 these surfaces are in `deprecated/` (`deprecated/desktop-electron`, `deprecated/desktop-rust`,
+> `deprecated/nexus-desktop`). The table below describes them as they were when the plan was written.
 
 | Surface | Stack | Strengths worth keeping | Problems the redesign fixes |
 |---|---|---|---|
@@ -477,6 +488,9 @@ gets the usual confirmation. **Skip** on the first run saves only `setupDone: tr
 start with the app. **Close** on a wizard opened again saves nothing; it asks first only when something was changed.
 
 ### 5.6 Living beside the old apps (fourth pass)
+
+> Since 2026-11-24 the old apps are deprecated and live in `deprecated/`; NEXUS Desktop is the default. The rules
+> below still hold for anyone who keeps an old app installed.
 
 - **Separate identities.** New bundle ids and data folders (sections 4.2 and 12.1), so installing or removing the new
   apps never touches "NEXUS Command Center" or Studio.
@@ -1032,6 +1046,13 @@ takes only `--shell tauri`, and the parity cases that came from the Electron mai
 `claude-rust/parity/frozen-electron.json` (each input checked), so the Rust core is still held to the same answers.
 The roadmap continues with every former Electron feature living in the Tauri app only.
 
+On 2026-11-24, after N5, the owner asked to move the older desktop apps (the Electron Command Center, its Tauri
+port and NEXUS Studio) into `deprecated/` and make NEXUS Desktop the default. That move is done: the root scripts
+`npm run desktop:test`, `make desktop-test` and `make desktop` now run NEXUS Desktop, the `desktop` job in
+`.github/workflows/ci.yml` tests it on every push and pull request, and the old apps' tests run from their new paths
+(`npm run desktop:deprecated:test`, `make desktop-deprecated-test`). The folders `claude-ui/` and `claude-rust/` keep
+their names. See [`deprecated/README.md`](../../deprecated/README.md).
+
 Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.
 
 **Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):
@@ -1062,7 +1083,8 @@ rename of `claude-rust/` to a neutral name can happen in U4 if the owner wants o
 
 - Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
   build unsigned until then.
-- Whether the new apps should eventually replace `desktop/` and `packages/nexus-desktop` (not part of this work).
+- Decided 2026-11-24: the older apps moved to `deprecated/` and NEXUS Desktop is the default
+  ([`deprecated/README.md`](../../deprecated/README.md)). Removing them entirely is still open.
 - An offline backup of the update-signing key (section 10.4).
 - For the universal app (section 11.2): whether an Electron build stays for any system that fails the gate. (The
   final bundle id was decided on 2026-11-24: `dev.nexusengine.nexus-desktop`, a new neutral id.)

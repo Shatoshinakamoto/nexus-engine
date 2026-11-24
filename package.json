@@ -6,7 +6,8 @@
   "license": "MIT",
   "workspaces": [
     "packages/*",
-    "benchmarks/*"
+    "benchmarks/*",
+    "deprecated/nexus-desktop"
   ],
   "engines": {
     "node": ">=22.5.0"
@@ -21,7 +22,8 @@
     "e2e:tier3": "python3 tests/e2e/run_e2e.py --tier 3",
     "e2e:tier4": "python3 tests/e2e/run_e2e.py --tier 4",
     "e2e": "python3 tests/e2e/run_e2e.py --all",
-    "desktop:test": "node --test desktop/electron/test/*.test.js",
+    "desktop:test": "npm --prefix claude-ui test && npm --prefix claude-rust test",
+    "desktop:deprecated:test": "node --test deprecated/desktop-electron/test/*.test.js",
     "coverage": "python3 scripts/coverage-audit.py --check"
   },
   "devDependencies": {

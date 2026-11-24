@@ -1,0 +1,518 @@
+
+> nexus-engine@0.1.0 desktop:deprecated:test
+> node --test deprecated/desktop-electron/test/*.test.js
+
+TAP version 13
+# Subtest: CLI build scripts preserve compiler failure and use the portable executable helper
+ok 1 - CLI build scripts preserve compiler failure and use the portable executable helper
+  ---
+  duration_ms: 0.947173
+  type: 'test'
+  ...
+# Subtest: a failed TypeScript compile stops the build before the executable helper
+ok 2 - a failed TypeScript compile stops the build before the executable helper
+  ---
+  duration_ms: 7.084035
+  type: 'test'
+  ...
+# Subtest: executable helper handles compiled files and rejects missing ones
+ok 3 - executable helper handles compiled files and rejects missing ones
+  ---
+  duration_ms: 49.740144
+  type: 'test'
+  ...
+# Subtest: every advertised source carries an honest status
+ok 4 - every advertised source carries an honest status
+  ---
+  duration_ms: 1.234733
+  type: 'test'
+  ...
+# Subtest: hugging face search builds an encoded API request
+ok 5 - hugging face search builds an encoded API request
+  ---
+  duration_ms: 0.278737
+  type: 'test'
+  ...
+# Subtest: mamba search reuses hugging face with a filter
+ok 6 - mamba search reuses hugging face with a filter
+  ---
+  duration_ms: 0.140884
+  type: 'test'
+  ...
+# Subtest: ollama and the ternary registry do not pretend to have a JSON API
+ok 7 - ollama and the ternary registry do not pretend to have a JSON API
+  ---
+  duration_ms: 0.167668
+  type: 'test'
+  ...
+# Subtest: egress is restricted to allow-listed hosts
+ok 8 - egress is restricted to allow-listed hosts
+  ---
+  duration_ms: 0.36782
+  type: 'test'
+  ...
+# Subtest: hugging face results normalise into catalogue rows
+ok 9 - hugging face results normalise into catalogue rows
+  ---
+  duration_ms: 0.28566
+  type: 'test'
+  ...
+# Subtest: ollama tags normalise with tag, family and size
+ok 10 - ollama tags normalise with tag, family and size
+  ---
+  duration_ms: 0.212448
+  type: 'test'
+  ...
+# Subtest: pull plans describe pull → inspect → convert → register → serve
+ok 11 - pull plans describe pull → inspect → convert → register → serve
+  ---
+  duration_ms: 0.284033
+  type: 'test'
+  ...
+# Subtest: an empty session exposes the node catalogue and validation
+ok 12 - an empty session exposes the node catalogue and validation
+  ---
+  duration_ms: 1.23427
+  type: 'test'
+  ...
+# Subtest: apply() dispatches every supported operation
+ok 13 - apply() dispatches every supported operation
+  ---
+  duration_ms: 2.182091
+  type: 'test'
+  ...
+# Subtest: errors are reported without losing the current graph
+ok 14 - errors are reported without losing the current graph
+  ---
+  duration_ms: 0.342091
+  type: 'test'
+  ...
+# Subtest: graph JSON persists and reloads from disk
+ok 15 - graph JSON persists and reloads from disk
+  ---
+  duration_ms: 1.417133
+  type: 'test'
+  ...
+# Subtest: a corrupt or missing file falls back to the in-memory graph
+ok 16 - a corrupt or missing file falls back to the in-memory graph
+  ---
+  duration_ms: 0.665366
+  type: 'test'
+  ...
+# Subtest: node catalogue drives defaults for every field type
+ok 17 - node catalogue drives defaults for every field type
+  ---
+  duration_ms: 0.840977
+  type: 'test'
+  ...
+# Subtest: params are clamped, coerced and stripped of unknown keys
+ok 18 - params are clamped, coerced and stripped of unknown keys
+  ---
+  duration_ms: 0.188017
+  type: 'test'
+  ...
+# Subtest: updateNode patches params and rejects unknown nodes
+ok 19 - updateNode patches params and rejects unknown nodes
+  ---
+  duration_ms: 1.657866
+  type: 'test'
+  ...
+# Subtest: graphs are immutable: operations return copies
+ok 20 - graphs are immutable: operations return copies
+  ---
+  duration_ms: 0.232047
+  type: 'test'
+  ...
+# Subtest: edge rules: no self links, no duplicates, no cycles, ports must exist
+ok 21 - edge rules: no self links, no duplicates, no cycles, ports must exist
+  ---
+  duration_ms: 0.238454
+  type: 'test'
+  ...
+# Subtest: removing a node removes its edges
+ok 22 - removing a node removes its edges
+  ---
+  duration_ms: 0.58023
+  type: 'test'
+  ...
+# Subtest: topological order follows the pipeline
+ok 23 - topological order follows the pipeline
+  ---
+  duration_ms: 0.164857
+  type: 'test'
+  ...
+# Subtest: validation flags missing pieces and returns warnings separately
+ok 24 - validation flags missing pieces and returns warnings separately
+  ---
+  duration_ms: 0.482873
+  type: 'test'
+  ...
+# Subtest: a privileged port and duplicate ports are detected
+ok 25 - a privileged port and duplicate ports are detected
+  ---
+  duration_ms: 0.335494
+  type: 'test'
+  ...
+# Subtest: serialise/deserialise round-trips and rebuilds ids
+ok 26 - serialise/deserialise round-trips and rebuilds ids
+  ---
+  duration_ms: 0.663982
+  type: 'test'
+  ...
+# Subtest: deserialize rejects junk and repairs partial input
+ok 27 - deserialize rejects junk and repairs partial input
+  ---
+  duration_ms: 1.097606
+  type: 'test'
+  ...
+# Subtest: disconnect removes exactly one edge
+ok 28 - disconnect removes exactly one edge
+  ---
+  duration_ms: 0.160118
+  type: 'test'
+  ...
+# Subtest: unlinkNode removes all edges incident to a node, nextEdgeId stays monotonic, ports round to integers, and nxm-v2/raw source formats work
+ok 29 - unlinkNode removes all edges incident to a node, nextEdgeId stays monotonic, ports round to integers, and nxm-v2/raw source formats work
+  ---
+  duration_ms: 0.132791
+  type: 'test'
+  ...
+# Subtest: allow-listed channels pass and unknown ones are blocked
+ok 30 - allow-listed channels pass and unknown ones are blocked
+  ---
+  duration_ms: 0.772632
+  type: 'test'
+  ...
+# Subtest: proxy actions map to client methods and nothing else
+ok 31 - proxy actions map to client methods and nothing else
+  ---
+  duration_ms: 0.139847
+  type: 'test'
+  ...
+# Subtest: payloads must be plain objects
+ok 32 - payloads must be plain objects
+  ---
+  duration_ms: 0.501507
+  type: 'test'
+  ...
+# Subtest: payloads above the byte ceiling are rejected
+ok 33 - payloads above the byte ceiling are rejected
+  ---
+  duration_ms: 0.132005
+  type: 'test'
+  ...
+# Subtest: main process wires a locked-down window, tray, menu and IPC handlers
+ok 34 - main process wires a locked-down window, tray, menu and IPC handlers
+  ---
+  duration_ms: 18.771067
+  type: 'test'
+  ...
+# Subtest: preload exposes only the allow-listed bridge and filters events
+ok 35 - preload exposes only the allow-listed bridge and filters events
+  ---
+  duration_ms: 0.588825
+  type: 'test'
+  ...
+# Subtest: classifies known containers and ignores everything else
+ok 36 - classifies known containers and ignores everything else
+  ---
+  duration_ms: 0.615881
+  type: 'test'
+  ...
+# Subtest: reports which formats the converter can consume
+ok 37 - reports which formats the converter can consume
+  ---
+  duration_ms: 0.74769
+  type: 'test'
+  ...
+# Subtest: architecture hints stay advisory
+ok 38 - architecture hints stay advisory
+  ---
+  duration_ms: 0.183741
+  type: 'test'
+  ...
+# Subtest: scans a tree, skips symlinks, and records sizes
+ok 39 - scans a tree, skips symlinks, and records sizes
+  ---
+  duration_ms: 0.587931
+  type: 'test'
+  ...
+# Subtest: missing roots are reported, not thrown
+ok 40 - missing roots are reported, not thrown
+  ---
+  duration_ms: 1.003789
+  type: 'test'
+  ...
+# Subtest: summary totals bytes and per-format counts
+ok 41 - summary totals bytes and per-format counts
+  ---
+  duration_ms: 0.279331
+  type: 'test'
+  ...
+# Subtest: formatBytes is human readable
+ok 42 - formatBytes is human readable
+  ---
+  duration_ms: 0.136965
+  type: 'test'
+  ...
+# Subtest: archHint avoids -awq and -alpha false positives while matching -a3b, -a2.7b, and mixtral MoE tags
+ok 43 - archHint avoids -awq and -alpha false positives while matching -a3b, -a2.7b, and mixtral MoE tags
+  ---
+  duration_ms: 0.111478
+  type: 'test'
+  ...
+# Subtest: defaults to the loopback proxy and normalises the base URL
+ok 44 - defaults to the loopback proxy and normalises the base URL
+  ---
+  duration_ms: 0.964756
+  type: 'test'
+  ...
+# Subtest: refuses a non-loopback host unless explicitly allowed
+ok 45 - refuses a non-loopback host unless explicitly allowed
+  ---
+  duration_ms: 0.398394
+  type: 'test'
+  ...
+# Subtest: health() hits GET /health and returns the parsed body
+ok 46 - health() hits GET /health and returns the parsed body
+  ---
+  duration_ms: 1.800416
+  type: 'test'
+  ...
+# Subtest: POST helpers send JSON bodies with the right paths
+ok 47 - POST helpers send JSON bodies with the right paths
+  ---
+  duration_ms: 0.392245
+  type: 'test'
+  ...
+# Subtest: non-2xx responses become ProxyError with status and message
+ok 48 - non-2xx responses become ProxyError with status and message
+  ---
+  duration_ms: 0.296298
+  type: 'test'
+  ...
+# Subtest: non-JSON bodies are preserved instead of throwing
+ok 49 - non-JSON bodies are preserved instead of throwing
+  ---
+  duration_ms: 0.326951
+  type: 'test'
+  ...
+# Subtest: a hung upstream aborts at the configured timeout
+ok 50 - a hung upstream aborts at the configured timeout
+  ---
+  duration_ms: 20.465804
+  type: 'test'
+  ...
+# Subtest: connection failures are reported with the base URL
+ok 51 - connection failures are reported with the base URL
+  ---
+  duration_ms: 0.406287
+  type: 'test'
+  ...
+# Subtest: preserves x-nexus-* headers and supports inspect/route/prune actions
+ok 52 - preserves x-nexus-* headers and supports inspect/route/prune actions
+  ---
+  duration_ms: 0.734821
+  type: 'test'
+  ...
+# Subtest: invokeWithHeaders isolates per-request x-nexus-* headers across concurrent calls and hits new proxy endpoints
+ok 53 - invokeWithHeaders isolates per-request x-nexus-* headers across concurrent calls and hits new proxy endpoints
+  ---
+  duration_ms: 0.76111
+  type: 'test'
+  ...
+# Subtest: every element the controller looks up exists in index.html
+ok 54 - every element the controller looks up exists in index.html
+  ---
+  duration_ms: 1.173249
+  type: 'test'
+  ...
+# Subtest: index.html ships a strict CSP and no inline script
+ok 55 - index.html ships a strict CSP and no inline script
+  ---
+  duration_ms: 0.234306
+  type: 'test'
+  ...
+# Subtest: preview.html stays a faithful copy of index.html
+ok 56 - preview.html stays a faithful copy of index.html
+  ---
+  duration_ms: 1.460925
+  type: 'test'
+  ...
+# Subtest: preview comparison handles Windows line endings without hiding markup drift
+ok 57 - preview comparison handles Windows line endings without hiding markup drift
+  ---
+  duration_ms: 3.719265
+  type: 'test'
+  ...
+# Subtest: boot settles on Overview and loads sources plus the graph
+ok 58 - boot settles on Overview and loads sources plus the graph
+  ---
+  duration_ms: 9.907611
+  type: 'test'
+  ...
+# Subtest: tabs switch visibility without touching the supervisor
+ok 59 - tabs switch visibility without touching the supervisor
+  ---
+  duration_ms: 3.54485
+  type: 'test'
+  ...
+# Subtest: scanning renders the inventory with size and format badges
+ok 60 - scanning renders the inventory with size and format badges
+  ---
+  duration_ms: 3.33991
+  type: 'test'
+  ...
+# Subtest: the model filter narrows the list
+ok 61 - the model filter narrows the list
+  ---
+  duration_ms: 2.024134
+  type: 'test'
+  ...
+# Subtest: search results can be promoted into the pull reference
+ok 62 - search results can be promoted into the pull reference
+  ---
+  duration_ms: 13.962976
+  type: 'test'
+  ...
+# Subtest: pull planning renders the ordered steps
+ok 63 - pull planning renders the ordered steps
+  ---
+  duration_ms: 1.717655
+  type: 'test'
+  ...
+# Subtest: graph resume renders node cards, edges and the inspector
+ok 64 - graph resume renders node cards, edges and the inspector
+  ---
+  duration_ms: 2.28746
+  type: 'test'
+  ...
+# Subtest: graph edits are sent as operations, never as raw mutation
+ok 65 - graph edits are sent as operations, never as raw mutation
+  ---
+  duration_ms: 3.810341
+  type: 'test'
+  ...
+# Subtest: chat, tool and airlock payloads keep the proxy contract
+ok 66 - chat, tool and airlock payloads keep the proxy contract
+  ---
+  duration_ms: 2.130637
+  type: 'test'
+  ...
+# Subtest: invalid tool JSON never reaches the proxy
+ok 67 - invalid tool JSON never reaches the proxy
+  ---
+  duration_ms: 1.903246
+  type: 'test'
+  ...
+# Subtest: supervisor events drive the status pill and the log pane
+ok 68 - supervisor events drive the status pill and the log pane
+  ---
+  duration_ms: 3.930383
+  type: 'test'
+  ...
+# Subtest: settings persist to storage and reset cleanly
+ok 69 - settings persist to storage and reset cleanly
+  ---
+  duration_ms: 2.822923
+  type: 'test'
+  ...
+# Subtest: offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog with zero calls
+ok 70 - offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog with zero calls
+  ---
+  duration_ms: 5.138348
+  type: 'test'
+  ...
+# Subtest: Settings tab Fourth Mode M x \#B Fit Calculator and Safe Diagnostic Summary work offline cleanly
+ok 71 - Settings tab Fourth Mode M x \#B Fit Calculator and Safe Diagnostic Summary work offline cleanly
+  ---
+  duration_ms: 1.981212
+  type: 'test'
+  ...
+# Subtest: Overview inspect/prune buttons and Graph disconnect/reset actions wire through bridge cleanly
+ok 72 - Overview inspect/prune buttons and Graph disconnect/reset actions wire through bridge cleanly
+  ---
+  duration_ms: 2.198937
+  type: 'test'
+  ...
+# Subtest: Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/config tuning work end-to-end
+ok 73 - Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/config tuning work end-to-end
+  ---
+  duration_ms: 3.073651
+  type: 'test'
+  ...
+# Subtest: supports Simple/Advanced display mode switching and customizable layout persistence
+ok 74 - supports Simple/Advanced display mode switching and customizable layout persistence
+  ---
+  duration_ms: 1.757943
+  type: 'test'
+  ...
+# Subtest: backoffDelay grows exponentially and is capped
+ok 75 - backoffDelay grows exponentially and is capped
+  ---
+  duration_ms: 0.593392
+  type: 'test'
+  ...
+# Subtest: start() spawns the binary without a shell and waits for health
+ok 76 - start() spawns the binary without a shell and waits for health
+  ---
+  duration_ms: 5.739516
+  type: 'test'
+  ...
+# Subtest: stdout/stderr are captured in the log ring buffer
+ok 77 - stdout/stderr are captured in the log ring buffer
+  ---
+  duration_ms: 2.005001
+  type: 'test'
+  ...
+# Subtest: stop() terminates the child and reports the stopped state
+ok 78 - stop() terminates the child and reports the stopped state
+  ---
+  duration_ms: 0.95135
+  type: 'test'
+  ...
+# Subtest: unexpected exits restart with backoff until maxRestarts, then fail
+ok 79 - unexpected exits restart with backoff until maxRestarts, then fail
+  ---
+  duration_ms: 1514.68711
+  type: 'test'
+  ...
+# Subtest: start() rejects when health never becomes ready
+ok 80 - start() rejects when health never becomes ready
+  ---
+  duration_ms: 61.098683
+  type: 'test'
+  ...
+# Subtest: a spawn error rejects start() and leaves the supervisor stopped
+ok 81 - a spawn error rejects start() and leaves the supervisor stopped
+  ---
+  duration_ms: 0.724641
+  type: 'test'
+  ...
+# Subtest: refuses non-loopback healthUrl, kills child on readiness timeout, buffers split chunks, and scrubs PEM/userinfo credentials
+ok 82 - refuses non-loopback healthUrl, kills child on readiness timeout, buffers split chunks, and scrubs PEM/userinfo credentials
+  ---
+  duration_ms: 26.526119
+  type: 'test'
+  ...
+# Subtest: validates multi-runtime MCP toolkits, scrubs secrets, and blocks SSRF/shell injection
+ok 83 - validates multi-runtime MCP toolkits, scrubs secrets, and blocks SSRF/shell injection
+  ---
+  duration_ms: 4.198616
+  type: 'test'
+  ...
+# Subtest: custom & community quorum CRUD, deterministic evaluation, and built-in protection work
+ok 84 - custom & community quorum CRUD, deterministic evaluation, and built-in protection work
+  ---
+  duration_ms: 3.203698
+  type: 'test'
+  ...
+1..84
+# tests 84
+# suites 0
+# pass 84
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1797.388067

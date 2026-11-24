@@ -420,3 +420,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_193925Z_history-test_bff71c9,2026-11-24T19:39:25Z,history-test,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive integrity and append-only check SignPath signing job, records commit"
 2026-11-24_195230Z_claude-rust_6c64c3d,2026-11-24T19:52:30Z,claude-rust,6c64c3d,PR #21,cloud container,pass,27,0,0,Desktop script tests after merging main into PR #21
 2026-11-24_195230Z_history-test_6c64c3d,2026-11-24T19:52:30Z,history-test,6c64c3d,PR #21,cloud container,pass,420,0,0,Archive integrity check after merging main
+2026-11-24_204459Z_desktop-default_e7db958,2026-11-24T20:44:59Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,27,0,0,NEXUS Desktop tests: npm run desktop:test (claude-ui and claude-rust)
+2026-11-24_204501Z_desktop-default_e7db958,2026-11-24T20:45:01Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,,,,claude-ui type check
+2026-11-24_204502Z_desktop-default_e7db958,2026-11-24T20:45:02Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,167,0,0,claude-rust-core cargo tests
+2026-11-24_204510Z_desktop-default_e7db958,2026-11-24T20:45:10Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,34,0,0,"Root workspaces build and tests, including deprecated/nexus-desktop"
+2026-11-24_204535Z_desktop-default_e7db958,2026-11-24T20:45:35Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,84,0,0,Deprecated Electron shell tests at the new path
+2026-11-24_204537Z_desktop-default_e7db958,2026-11-24T20:45:37Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,14,0,0,Deprecated Rust crates tests at the new paths
+2026-11-24_204537Z_desktop-default_e7db958-2,2026-11-24T20:45:37Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,,,,"Coverage audit, workflow YAML, shell syntax and changed-docs link check"
+2026-11-24_204544Z_history-test_e7db958,2026-11-24T20:45:44Z,history-test,e7db958,claude/project-thread-4nhwej,cloud container,pass,428,0,0,Archive integrity check

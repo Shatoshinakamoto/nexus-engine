@@ -121,6 +121,15 @@ if [[ ! -x .venv/bin/python3 ]]; then
     && .venv/bin/pip install --quiet -r research/weight-compiler/requirements.txt \
     || { bad ".venv setup failed"; GATE0_FAIL=1; }
 fi
+# NEXUS Desktop (gate A3) has its own lock files outside the root workspace. Install them from those lock files,
+# with their integrity hashes and without install scripts (SECURITY: CWE-829), when they are missing.
+for app in claude-ui claude-rust; do
+  if [[ ! -d "${app}/node_modules" ]]; then
+    info "Installing ${app} dependencies from ${app}/package-lock.json"
+    npm --prefix "${app}" ci --ignore-scripts --no-audit --no-fund >/dev/null \
+      || { bad "${app} dependencies could not be installed: run 'npm --prefix ${app} ci --ignore-scripts'"; GATE0_FAIL=1; }
+  fi
+done
 if [[ "${GATE0_FAIL}" -ne 0 ]]; then
   record "Gate 0: toolchain" "FAIL" "-"
   bad "Toolchain requirements unmet; aborting."
@@ -141,8 +150,12 @@ GATE_A=$?
 ###############################################################################
 run_gate "Gate A2: scope coverage audit" "${REPORT_DIR}/gate-a2-coverage.log" \
   python3 scripts/coverage-audit.py --check || GATE_A=1
-run_gate "Gate A3: desktop tests" "${REPORT_DIR}/gate-a3-desktop.log" \
-  node --test desktop/electron/test/*.test.js || GATE_A=1
+# NEXUS Desktop (claude-ui + claude-rust) is the default desktop app; the Electron shell in deprecated/ is still
+# tested until it is removed, so a regression there does not go unnoticed.
+run_gate "Gate A3: desktop tests (NEXUS Desktop)" "${REPORT_DIR}/gate-a3-desktop.log" \
+  bash -c 'npm --prefix claude-ui test && npm --prefix claude-rust test' || GATE_A=1
+run_gate "Gate A3b: deprecated Electron shell tests" "${REPORT_DIR}/gate-a3b-desktop-deprecated.log" \
+  node --test deprecated/desktop-electron/test/*.test.js || GATE_A=1
 run_gate "Gate A4: GGUF ingestion" "${REPORT_DIR}/gate-a4-converter.log" \
   python3 research/converter/test_gguf_reader.py || GATE_A=1
 run_gate "Gate A5: weight compiler CLI" "${REPORT_DIR}/gate-a5-weight-compiler.log" \

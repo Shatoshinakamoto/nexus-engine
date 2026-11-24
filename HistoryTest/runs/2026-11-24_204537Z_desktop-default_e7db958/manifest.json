@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dad9ee203af3b48316988a000cf64d81dd2a8406e5423b41e3aa0ca54d8b2924",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "ef5a525a8efde573b6df5441127192198fd59cb2142cb1b1fc2b9368d73b69b0",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "f55be073aaa9aa801d5b007775af42e61af8ba636af8ad7085b0b3e5bbe0d179",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "dd3e7c43e10a0ca0f7737cbf68d5d162d8b0158b011fb7fddb3fa43f15157145",
+   "size": 2169
+  },
+  "results/summary.txt": {
+   "sha256": "e75db2a9f34badcd91c4279a3ea0843df4ac44b22c9e2cb2eb766eb92dff9c4c",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b188ae98eb630b5c68fa9b53b1da3d32fc5251ac657ee6404de2aacbe97d7c4a",
+  "run_id": "2026-11-24_204535Z_desktop-default_e7db958"
+ },
+ "run": {
+  "area": "desktop-default",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e7db958e96e75be4af3ace077256ece98cb27e89",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T20:45:37Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_204537Z_desktop-default_e7db958",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Deprecated Rust crates tests at the new paths",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

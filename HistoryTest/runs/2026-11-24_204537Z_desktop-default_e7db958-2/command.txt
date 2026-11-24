@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/coverage-audit.py --check && python3 -c "import yaml;[yaml.safe_load(open(f)) for f in (\".github/workflows/ci.yml\",)];print(\"yaml ok\")" && bash -n scripts/release-check.sh && echo "bash -n ok" && python3 -I /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/links.py

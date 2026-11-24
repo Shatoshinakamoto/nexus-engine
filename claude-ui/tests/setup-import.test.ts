@@ -251,7 +251,7 @@ test("the proxy runs with the chosen engine state file, or the app's own", () =>
   assert.equal(kept.plan.args[kept.plan.args.indexOf("--db-path") + 1], "/home/me/.nexus-studio/nexus_state.db");
 });
 
-/** Studio's own defaults (packages/nexus-desktop/src/server.ts buildDefaultSettings) with a few changes. */
+/** Studio's own defaults (deprecated/nexus-desktop/src/server.ts buildDefaultSettings) with a few changes. */
 function studioFile(): Record<string, unknown> {
   return {
     proxyUrl: "http://127.0.0.1:11435",

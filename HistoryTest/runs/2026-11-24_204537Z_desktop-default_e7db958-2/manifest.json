@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "94b89643a2b3f1a85fd1fc4ac069c15e22c8c8ef0d02026b4d0163ec53804afd",
+   "size": 1579
+  },
+  "command.txt": {
+   "sha256": "27865bf5ffdf0cf8c541e1c064b182b60b64ae71160bb5c41d6948b977975ec1",
+   "size": 380
+  },
+  "environment.md": {
+   "sha256": "fbbfa6175fea66e860e72c8d9dd19d773a00aefb2ee644f13469688e969ea665",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b2314a2e616585b27aade8e59d6395aa00f41826a47630a5e28e70a5c3abfa9b",
+   "size": 83
+  },
+  "results/summary.txt": {
+   "sha256": "8accb972c617dd45d357e982e2772a49d61b3f946768436c06c5bae57263d82e",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dc5d118c1d33f42d00b76ec50935a5d9bc82a10b61ce3c16e9502a4524eb5e7e",
+  "run_id": "2026-11-24_204537Z_desktop-default_e7db958"
+ },
+ "run": {
+  "area": "desktop-default",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e7db958e96e75be4af3ace077256ece98cb27e89",
+  "count_unit": "",
+  "date_utc": "2026-11-24T20:45:37Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_204537Z_desktop-default_e7db958-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Coverage audit, workflow YAML, shell syntax and changed-docs link check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

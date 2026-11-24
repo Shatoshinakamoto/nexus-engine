@@ -637,7 +637,7 @@ pub async fn ollama_info(port: u16, http: &dyn HttpPort) -> Value {
 /// @param home the person's home folder. @param env reads an environment variable (XDG_CONFIG_HOME, APPDATA).
 /// @param other_bundle_id the Electron variant's bundle id (its data folder name).
 /// @returns (Studio's file, the Electron variant's file). Studio: `<home>/.nexus-studio/studio-settings.json`
-///          (packages/nexus-desktop/src/server.ts resolveDesktopConfig). Electron: its `appData` folder, which is
+///          (deprecated/nexus-desktop/src/server.ts resolveDesktopConfig). Electron: its `appData` folder, which is
 ///          `$XDG_CONFIG_HOME` (when absolute) or `~/.config` on Linux, `~/Library/Application Support` on macOS
 ///          and `%APPDATA%` on Windows, plus `<bundle id>/claude-desktop.json`.
 /// Security: only fixed names are joined to folders from the environment; a relative XDG_CONFIG_HOME or APPDATA

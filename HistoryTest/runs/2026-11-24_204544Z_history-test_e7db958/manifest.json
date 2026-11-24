@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6aa2178d80df1e44bbd2ae27b2a399a7369361a7b2282203de4f968b2a03f745",
+   "size": 1384
+  },
+  "command.txt": {
+   "sha256": "b03acd89904045539df5c92389bc4e16b97d1928dfd06066eac5fb466b1d01ed",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "55c2057a0077e480c7962d0c361e0127e39d0f9b4c3aa2c7389acbd1b2f45de9",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "3c0676f7ef7945efad950aa552f7d467d8e0ea8c56586eeefadfab10dcb96bc1",
+   "size": 19459
+  },
+  "results/summary.txt": {
+   "sha256": "39877dccf8d1fb86547baec4978a4def3a76b074f92c48aead6b7e0e762f69ad",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "62908bfc21e4d2973d66d021692c580651a66b933fd281646b1de0254295eb3b",
+  "run_id": "2026-11-24_204537Z_desktop-default_e7db958-2"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e7db958e96e75be4af3ace077256ece98cb27e89",
+  "count_unit": "packages",
+  "date_utc": "2026-11-24T20:45:44Z",
+  "dirty": false,
+  "duration_s": 2.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_204544Z_history-test_e7db958",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 428,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Archive integrity check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

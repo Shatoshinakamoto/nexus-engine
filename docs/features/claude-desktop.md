@@ -6,8 +6,15 @@ as a single executable with its own Node.js), the first-run wizard with the NEXU
 inbox (PR 4c), unsigned installers (PR 5) with signing support waiting for the owner's certificate (step N4), and its
 final name and bundle id `dev.nexusengine.nexus-desktop` (step N2). The Electron shell (`claude-electron/`) that was
 built beside it until PR 5 was removed on 2026-11-24 (plan section 11.2 step N5); every feature it had is in the Tauri
-app, and its source stays in git history (last at commit `4f9662b`). The older desktop apps in `desktop/electron`,
-`desktop/rust` and `packages/nexus-desktop` are unchanged and keep working side by side.
+app, and its source stays in git history (last at commit `4f9662b`).
+
+**NEXUS Desktop is the default desktop app since 2026-11-24.** On that date, at the owner's request, the older
+desktop apps moved into the `deprecated/` folder: the Electron Command Center (`desktop/electron` is now
+`deprecated/desktop-electron`), its Tauri port (`desktop/rust` is now `deprecated/desktop-rust`) and NEXUS Studio
+(`packages/nexus-desktop` is now `deprecated/nexus-desktop`). They get no new features and are not shipped, but they
+still build and their tests still run in CI. [`deprecated/README.md`](../../deprecated/README.md) has the full
+old-path to new-path table, and [`desktop-app.md`](desktop-app.md) describes those apps. The default commands
+`npm run desktop:test`, `make desktop-test` and `make desktop` now run NEXUS Desktop.
 
 Plan: [`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md).
 Settings file: [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md); the Tauri
@@ -324,6 +331,25 @@ Each output folder holds the installers, a CycloneDX SBOM, `package-manifest.jso
 [`claude-rust-package`](../commands/claude-rust-package.md) (with `--sign` for signed builds),
 [`desktop-sbom`](../commands/desktop-sbom.md); CI builds: [`claude-desktop-workflow`](../configuration/claude-desktop-workflow.md).
 
+### Tests and CI
+
+From the repository root, `npm run desktop:test` (or `make desktop-test`) runs the interface tests
+(`npm --prefix claude-ui test`) and the packaging-script tests (`npm --prefix claude-rust test`). `make desktop`
+builds the interface and starts the app with `cd claude-rust && cargo run --locked -p claude-rust`.
+
+Two GitHub Actions workflows cover the app:
+
+- The `desktop` job in `.github/workflows/ci.yml` ("NEXUS Desktop tests (claude-ui, claude-rust)") runs on every
+  push and pull request on `ubuntu-24.04`. It uses SHA-pinned `actions/checkout` and `actions/setup-node`, installs
+  the locked packages with `npm ci --ignore-scripts` in `claude-ui` and `claude-rust` (no install scripts run),
+  then runs the `claude-ui` type check and tests, the `claude-rust` npm tests, and
+  `cargo test --locked -p claude-rust-core` in `claude-rust`.
+- `.github/workflows/claude-desktop.yml` builds the installers
+  ([`claude-desktop-workflow`](../configuration/claude-desktop-workflow.md)).
+
+The release check `scripts/release-check.sh` runs these tests as gate A3. The tests of the deprecated apps run in
+their own CI steps and in gate A3b (see [`deprecated/README.md`](../../deprecated/README.md)).
+
 ## 5. Dependencies
 
 | Package | Version | Purpose | CVE check |
@@ -489,8 +515,13 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 ## 8. Test evidence
 
+After the move of the older apps into `deprecated/` on 2026-11-24, the tests were run again in the cloud: the
+`claude-ui` tests passed 131 of 131 and its type check was clean, the `claude-rust` script tests passed 27 of 27, and
+the `claude-rust-core` cargo tests passed (155 and 12 tests in its two test groups). The archived runs are listed in the first row of the table below.
+
 | What | Run |
 |---|---|
+| NEXUS Desktop as the default, old apps in `deprecated/`: `npm run desktop:test` (claude-ui 131 of 131, claude-rust scripts 27 of 27), claude-ui type check, claude-rust-core 167 tests, root workspaces build and 155 tests (incl. deprecated/nexus-desktop 34), deprecated Electron 84 of 84, deprecated Rust crates 14 tests, coverage audit, workflow YAML, shell syntax and link check, archive check; all pass | [`2026-11-24_204459Z_desktop-default_e7db958`](../../HistoryTest/runs/2026-11-24_204459Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204501Z_desktop-default_e7db958`](../../HistoryTest/runs/2026-11-24_204501Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204502Z_desktop-default_e7db958`](../../HistoryTest/runs/2026-11-24_204502Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204510Z_desktop-default_e7db958`](../../HistoryTest/runs/2026-11-24_204510Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204535Z_desktop-default_e7db958`](../../HistoryTest/runs/2026-11-24_204535Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204537Z_desktop-default_e7db958`](../../HistoryTest/runs/2026-11-24_204537Z_desktop-default_e7db958/RUN.md), [`2026-11-24_204537Z_desktop-default_e7db958-2`](../../HistoryTest/runs/2026-11-24_204537Z_desktop-default_e7db958-2/RUN.md), [`2026-11-24_204544Z_history-test_e7db958`](../../HistoryTest/runs/2026-11-24_204544Z_history-test_e7db958/RUN.md) |
 | SignPath signing: packaging-script tests with the new checker 27 of 27 in the cloud, version-resource tests 3 of 3; on the owner's PC the service programs carry product name NEXUS Desktop 0.1.0, an unsigned MSI was built and inspected (paths `PFiles/NEXUS Desktop/...`, summary subject and author read), one test expected POSIX paths (partial; fixed, then 27 of 27); OSV has no advisory for the SignPath action; hidden characters, gitleaks, ignore list and archive check pass | [`2026-11-24_192646Z_claude-rust_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192646Z_claude-rust_1dcb0b2/RUN.md), [`2026-11-24_192646Z_proxy_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192646Z_proxy_1dcb0b2/RUN.md), [`2026-11-24_192824Z_claude-rust_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192824Z_claude-rust_1dcb0b2/RUN.md), [`2026-11-24_193846Z_claude-rust_5ed70c8`](../../HistoryTest/runs/2026-11-24_193846Z_claude-rust_5ed70c8/RUN.md), [`2026-11-24_192745Z_security-scan_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192745Z_security-scan_1dcb0b2/RUN.md), [`2026-11-24_192715Z_security-scan_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2/RUN.md), [`2026-11-24_192715Z_security-scan_1dcb0b2-2`](../../HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2-2/RUN.md), [`2026-11-24_192716Z_security-scan_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192716Z_security-scan_1dcb0b2/RUN.md), [`2026-11-24_192731Z_history-test_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192731Z_history-test_1dcb0b2/RUN.md) |
 | FIDO-locked signing key: unit tests with a fake authenticator (11 of 11, including the PSModulePath test) and packaging-script tests (14 of 14) in the cloud; on the owner's PC enroll and check passed (enrolled with Windows Hello, so tied to that PC), signing attempt 1 failed on an inherited PSModulePath (fixed in e2fc5c1) and attempt 2 passed (key non-exportable during the run and gone from every store after; tampered copy gives HashMismatch); the wrong-authenticator check was not run, so the PC verdict is partial | [`2026-11-24_110500Z_claude-rust_a48444b`](../../HistoryTest/runs/2026-11-24_110500Z_claude-rust_a48444b/RUN.md), [`2026-11-24_112104Z_claude-rust_f2ed766`](../../HistoryTest/runs/2026-11-24_112104Z_claude-rust_f2ed766/RUN.md), [`2026-11-24_112111Z_claude-rust_f2ed766`](../../HistoryTest/runs/2026-11-24_112111Z_claude-rust_f2ed766/RUN.md) |
 | Self-signed signing: on the owner's PC, copies of the 23df4fc installers signed with a throwaway self-signed certificate (UnknownError, untrusted root, intact; a flipped byte gives HashMismatch; certificate removed from every store); packaging-script tests with the new rule | [`2026-11-24_105700Z_claude-rust_23df4fc`](../../HistoryTest/runs/2026-11-24_105700Z_claude-rust_23df4fc/RUN.md), [`2026-11-24_110101Z_claude-rust_0d446f9`](../../HistoryTest/runs/2026-11-24_110101Z_claude-rust_0d446f9/RUN.md) |

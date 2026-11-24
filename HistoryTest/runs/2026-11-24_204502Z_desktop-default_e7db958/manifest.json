@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b9e2893838ce6e55cbd122e07b32faf13c95c61336a454514245a69a1098e68",
+   "size": 1541
+  },
+  "command.txt": {
+   "sha256": "290d375e5f59b55ad60d568f92c53370698b44ef516576d5914df96f5cf982fc",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "d8188b6ed131633045815deb32d06b0c13ce2905a55f8ef84ad41329b8e7b360",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "e4bb3bcec45a2dfe36cf3d47917a1d9bb556ee036fc65a314d68feae4c9a3a11",
+   "size": 11761
+  },
+  "results/summary.txt": {
+   "sha256": "9def412ff36ddf3bf22be84052d723df4452a81c67fd3f92c611e15d3e2cc731",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2cb6d0e4e89537cf670fff9b483f29d08f53daea5ec83e9e765b815db75585bb",
+  "run_id": "2026-11-24_204501Z_desktop-default_e7db958"
+ },
+ "run": {
+  "area": "desktop-default",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e7db958e96e75be4af3ace077256ece98cb27e89",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T20:45:02Z",
+  "dirty": false,
+  "duration_s": 8.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_204502Z_desktop-default_e7db958",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 167,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core cargo tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

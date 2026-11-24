@@ -626,7 +626,7 @@ export function createMockBridge(): Bridge {
       },
       async importPreview(source) {
         if (source !== "studio") return { ok: false, error: "No other NEXUS Desktop settings were found.", code: "E_UNAVAILABLE" };
-        // A typical Studio file (its defaults plus a few changes), as packages/nexus-desktop writes it.
+        // A typical Studio file (its defaults plus a few changes), as the old Studio (deprecated/nexus-desktop) writes it.
         const studio: Record<string, unknown> = {
           proxyUrl: "http://127.0.0.1:11435",
           runtimeUrl: "http://127.0.0.1:11436",
