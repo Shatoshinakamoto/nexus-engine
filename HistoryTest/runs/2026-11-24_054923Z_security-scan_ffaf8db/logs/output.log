@@ -1,0 +1,21 @@
+commits c301dea..ffaf8db (origin/main..HEAD), scanned in a clone without a checkout
+== with-list: gitleaks git --log-opts=c301dea1d3aac772ff2f0922ee2c793e7be0eb41..ffaf8db3057e364d14e010b4d9aba04ba870342f /tmp/tmp1ckumkak/clone --gitleaks-ignore-path /home/user/nexus-engine/.gitleaksignore
+5:49AM INF Unknown SCM platform. Use --platform to include links in findings. host=
+5:49AM INF 39 commits scanned.
+5:49AM INF scanned ~12633068 bytes (12.63 MB) in 6.96s
+5:49AM INF no leaks found
+gitleaks exit code: 0
+0 finding(s)
+== without-list: gitleaks git --log-opts=c301dea1d3aac772ff2f0922ee2c793e7be0eb41..ffaf8db3057e364d14e010b4d9aba04ba870342f /tmp/tmp1ckumkak/clone --gitleaks-ignore-path /nonexistent
+5:49AM INF Unknown SCM platform. Use --platform to include links in findings. host=
+5:49AM INF 39 commits scanned.
+5:49AM INF scanned ~12633068 bytes (12.63 MB) in 7.23s
+5:49AM WRN leaks found: 4
+gitleaks exit code: 1
+finding: commit 4eeb097 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+finding: commit 4eeb097 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+finding: commit ddec7f5 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+finding: commit ddec7f5 claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+4 finding(s)
+with the list: 0 finding(s); without it: 4, every one a reviewed entry
+check: pass

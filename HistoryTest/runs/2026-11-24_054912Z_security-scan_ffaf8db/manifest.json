@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0e84f4a8c974ed02d5ce21c61eed2ebd35223b1564d46f4387f3571209e991e8",
+   "size": 2100
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "f72fa57ee141e4c76f8fa7ac281fd889022b0b984f37698b657e5b7b89908ba7",
+   "size": 757
+  },
+  "environment.md": {
+   "sha256": "e2d68da64f4df3b9392fdaf545d2c0fea1f808e3dbd31cfd0537c546aa7a830e",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "a7032b30a51e2c7895448f8aeb907eccbff90778e9af1eb69ecb76ef43274902",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "ceb7cdbf45fd9cdb008d44aac4786e803a07873762fc4947a79f885edcaa8761",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b492fd1564925590ce7ee3ad3bbba9b791ff58ecd458ad1d80c867d1f25f8b63",
+  "run_id": "2026-11-24_054420Z_claude-rust_2678caa"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "ffaf8db3057e364d14e010b4d9aba04ba870342f",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:49:12Z",
+  "dirty": false,
+  "duration_s": 2.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_054912Z_security-scan_ffaf8db",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks of PR 4, last checks before push",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters at the Windows-fix records commit ffaf8db, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
