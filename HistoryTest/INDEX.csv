@@ -414,3 +414,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_192745Z_security-scan_1dcb0b2,2026-11-24T19:27:45Z,security-scan,1dcb0b2,,cloud container,pass,,,,OSV lookup of the SignPath GitHub action
 2026-11-24_192824Z_claude-rust_1dcb0b2,2026-11-24T19:28:24Z,claude-rust,1dcb0b2,,user PC (Windows),partial,6,1,0,"PC: version resource, unsigned MSI and MSI inspection for SignPath"
 2026-11-24_193846Z_claude-rust_5ed70c8,2026-11-24T19:38:46Z,claude-rust,5ed70c8,,cloud container,pass,27,0,0,Packaging and signing script tests after the Windows path fix
+2026-11-24_193908Z_security-scan_bff71c9,2026-11-24T19:39:08Z,security-scan,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters SignPath signing job, records commit, with controls"
+2026-11-24_193909Z_security-scan_bff71c9,2026-11-24T19:39:09Z,security-scan,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits SignPath signing job, records commit"
+2026-11-24_193909Z_security-scan_bff71c9-2,2026-11-24T19:39:09Z,security-scan,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, SignPath signing job, records commit"
+2026-11-24_193925Z_history-test_bff71c9,2026-11-24T19:39:25Z,history-test,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive integrity and append-only check SignPath signing job, records commit"
