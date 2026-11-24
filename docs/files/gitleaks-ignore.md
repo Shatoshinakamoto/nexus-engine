@@ -48,6 +48,7 @@ scanning, pre-commit hooks) from reporting the same text.
 | Entry | Added | Requested by | Why it is not a secret |
 |---|---|---|---|
 | `claude-rust/parity/fixtures.json:generic-api-key:10` | 2026-11-23 | NEXUS Desktop redesign (Rust port), parity fixtures | Line 10 is the `redact` section of the generated parity fixtures: inputs such as `passwd=x` followed by generated characters, made by [`claude-rust/parity/generate-fixtures.ts`](../../claude-rust/parity/generate-fixtures.ts) from a fixed seed to check that the Rust redactor removes the same values as the TypeScript one. gitleaks's `generic-api-key` rule matches two of them (`passwd=…`, reported redacted). The file is regenerated, never edited by hand, and `--check` fails when it differs from the generator. |
+| `claude-rust/core/src/updates.rs:generic-api-key:338` | 2026-11-24 | NEXUS Desktop in-app update feed (plan section 10.4) | Line 338 is test input in `a_check_cleans_feed_text_and_offers_only_a_valid_version`: release notes containing the made-up `token=abcdef123456`, placed there on purpose to check that secret-like feed text is masked before the window sees it. It is not a credential for anything. If the line moves, update the entry (the ignore-list check fails otherwise). |
 
 ## Verify
 
@@ -59,7 +60,8 @@ gitleaks dir --no-banner --redact claude-rust/parity
 # The same without the list: expect 2 findings, both claude-rust/parity/fixtures.json:generic-api-key:10.
 gitleaks dir --no-banner --redact --gitleaks-ignore-path /nonexistent claude-rust/parity
 # The commits without the list, in a clone without a checkout (no .gitleaksignore in the scanned folder): expect
-# only claude-rust/parity/fixtures.json:generic-api-key:10 (at 0a5d877: twice in ddec7f5, twice in 4eeb097).
+# only the reviewed entries above (at 0a5d877: fixtures.json twice in ddec7f5 and twice in 4eeb097; since
+# 2026-11-24 also claude-rust/core/src/updates.rs:generic-api-key:338 in 3489f58).
 tmp="$(mktemp -d)"
 git clone --quiet --no-checkout --shared . "$tmp/clone"
 gitleaks git --no-banner --redact --gitleaks-ignore-path /nonexistent \
