@@ -1,6 +1,7 @@
 # UNX Isolated Backend Protocol & Platform Isolation Spike (`UNX-RUN-01`, `UNX-RUN-21`, `UNX-SEC-01`)
 
-**Status:** Approved `UNX-P0` initial specification & measured isolation spike (2026-11-24; protocol finalised at `UNX-P3` gate).  
+**Status:** Merged `UNX-P0` initial specification & measured isolation spike (2026-11-24; protocol finalised at `UNX-P3` gate).
+
 **Owner decisions applied:** `UNX-D3` (isolated helper backends first), `UNX-D6` (bundle permissive native engines only; others user-installed), `UNX-D11` & `UNX-D13` (production tools run headless and isolated).
 
 ---

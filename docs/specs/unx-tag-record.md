@@ -1,7 +1,9 @@
 # UNX Tag Record & Taxonomy Versioning Specification (`UNX-DOC-02`, `UNX-TAX-07`, `UNX-SEC-01`)
 
-**Status:** Approved `UNX-P0` specification (2026-11-24).  
-**Schema:** [`../../registry/schemas/unx-tag-record.schema.json`](../../registry/schemas/unx-tag-record.schema.json).  
+**Status:** Merged `UNX-P0` specification (2026-11-24).
+
+**Schema:** [`../../registry/schemas/unx-tag-record.schema.json`](../../registry/schemas/unx-tag-record.schema.json).
+
 **Related registries:** [`../files/unx-taxonomy-and-format-registries.md`](../files/unx-taxonomy-and-format-registries.md).
 
 ---

@@ -1,7 +1,9 @@
 # UNX Model Production, Canonical Dataset & Modification Record Specification (`UNX-DOC-11`, `UNX-CON-17`, `UNX-SEC-01`)
 
-**Status:** Approved `UNX-P0` specification (2026-11-24; implemented in `UNX-P9` after `UNX-P3` gate).  
-**Owner decisions applied:** `UNX-D11`–`UNX-D18`.  
+**Status:** Merged `UNX-P0` specification (2026-11-24; implemented in `UNX-P9` after `UNX-P3` gate).
+
+**Owner decisions applied:** `UNX-D11`–`UNX-D18`.
+
 **Schema:** [`../../registry/schemas/unx-production-record.schema.json`](../../registry/schemas/unx-production-record.schema.json).
 
 ---

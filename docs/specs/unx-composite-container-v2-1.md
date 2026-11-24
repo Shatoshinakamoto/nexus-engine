@@ -1,7 +1,9 @@
 # UNX Composite `.nxm` v2.1 Container Specification (`UNX-CON-01`, `UNX-CON-16`, `UNX-SEC-01`)
 
-**Status:** Approved `UNX-P0` specification (2026-11-24).  
-**Owner decisions applied:** `UNX-D1` (Option A additive `.nxm` v2.1 + Option C linked store), `UNX-D2` (linked by default), `UNX-D4` (ECDSA P-256 + SHA-256).  
+**Status:** Merged `UNX-P0` specification (2026-11-24).
+
+**Owner decisions applied:** `UNX-D1` (Option A additive `.nxm` v2.1 + Option C linked store), `UNX-D2` (linked by default), `UNX-D4` (ECDSA P-256 + SHA-256).
+
 **Schema:** [`../../registry/schemas/unx-container-directory.schema.json`](../../registry/schemas/unx-container-directory.schema.json).
 
 ---
