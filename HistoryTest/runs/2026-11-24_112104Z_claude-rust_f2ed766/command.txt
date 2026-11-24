@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/venv-fido/bin/python -I -m unittest discover -s claude-rust/tests/scripts -p test_fido_signing_key.py -v

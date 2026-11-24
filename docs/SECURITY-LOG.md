@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Code-signing key locked by a FIDO2 security key (`claude-rust/scripts/fido-signing-key.py`)
+- **Type:** hardening, with an accepted risk
+- **CVE / CWE / advisory:** none. Controls: CWE-312 and CWE-522 (the private key is only stored sealed; the password exists only in memory, derived from the authenticator's PRF secret with HKDF-SHA256 and never written, printed or put on a command line), CWE-320 / NIST SP 800-57 (one fixed key, non-exportable in the store and only for the length of `run`, removed in a `finally`), CWE-345 and CWE-347 (unlock checks the PKCS#12 MAC, thumbprint, self-issue, Code Signing EKU and dates before use), CWE-78 (PowerShell gets no shell and no inherited `PSModulePath`; values pass by stdin and environment), CWE-732 (files written with O_EXCL and mode 0600), NIST SP 800-131A (RSA-3072, SHA-256, AES-256-CBC with HMAC-SHA256 in PBES2), NIST SP 800-218 PW.4 (fido2 2.2.1, cryptography 50.0.2, cffi 2.1.1, pycparser 3.12, hash-pinned; OSV found no advisories on 2026-11-24).
+- **Severity:** low. Accepted by the owner (2026-11-24): losing the authenticator loses the key (there is no copy of the password); an enrollment made with Windows Hello is tied to that one PC's TPM instead of the security key; signatures stay self-signed ("Unknown publisher"); while `run` runs, other programs running as the user could use the key in the store.
+- **Affected:** new `claude-rust/scripts/fido-signing-key.py`, `requirements-fido-signing.txt`, `tests/scripts/test_fido_signing_key.py`; `claude-rust/scripts/signing.mjs` (PSModulePath).
+- **What changed:** the signing key no longer has to sit unprotected in the Windows store between builds; it is unlocked by a touch of the authenticator only when signing.
+- **Why it is secure now:** without the authenticator the sealed file is useless, and the key cannot be exported while it is in the store.
+- **Verification:** runs [`2026-11-24_110500Z_claude-rust_a48444b`](../HistoryTest/runs/2026-11-24_110500Z_claude-rust_a48444b/RUN.md) (owner's PC, partial: wrong-authenticator check not run), [`2026-11-24_112104Z_claude-rust_f2ed766`](../HistoryTest/runs/2026-11-24_112104Z_claude-rust_f2ed766/RUN.md) (11 of 11), [`2026-11-24_112111Z_claude-rust_f2ed766`](../HistoryTest/runs/2026-11-24_112111Z_claude-rust_f2ed766/RUN.md) (14 of 14).
+
+---
+
 ## 2026-11-24 — Self-signed code signing allowed, never presented as trusted (`claude-rust/scripts/signing.mjs`, `package.mjs`)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none. Controls: CWE-347 (every signature read back; HashMismatch and NotSigned fail), CWE-345 (the manifest records `selfSigned: true`; the trusted method never accepts an untrusted root), CWE-20 (`NEXUS_SIGN_SELF_SIGNED` must be `1`, only with a thumbprint), NIST SP 800-131A (SHA-256), NIST SP 800-57 (the key stays non-exportable in the owner's store).

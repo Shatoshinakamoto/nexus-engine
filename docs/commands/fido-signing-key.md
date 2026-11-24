@@ -107,6 +107,10 @@ All four are pinned with the SHA-256 of every file PyPI offers, in
   use a certificate authority, Azure Trusted Signing or SignPath Foundation.
 - **While `run` runs,** any program running as you could use the key in the store. Sign on a computer you trust and
   run nothing else meanwhile.
+- **Windows Hello instead of a security key.** If you pick this computer's passkey (Windows Hello) in the dialog,
+  the key is locked by this computer's TPM rather than by your security key, and only this computer can unlock it.
+  To tie it to a security key, enroll a new folder and choose "Security key" in the dialog.
+- **Keep the folder somewhere lasting,** not under `%TEMP%`, which cleanup tools may empty.
 - **PRF support** is needed on the security key (most FIDO2 keys have hmac-secret) and in Windows' WebAuthn API.
 
 ## Troubleshooting
@@ -118,7 +122,14 @@ All four are pinned with the SHA-256 of every file PyPI offers, in
 | `the signing key did not unlock` | Another security key, or `signing-key.p12` was changed. |
 | `the certificate is not valid today` | It has expired: enroll a new folder. |
 | `WARNING: could not remove certificate` | Run `cleanup --dir <folder>`. |
+| `the security-key dialog was closed or timed out` | Run the command again and touch the key when Windows asks. |
+| `CouldNotAutoloadMatchingModule` from Import-PfxCertificate | Fixed in the tool (it no longer passes PowerShell 7's `PSModulePath` to Windows PowerShell 5.1); update your copy. |
 
 ## Test evidence
 
-See [`features/claude-desktop.md`](../features/claude-desktop.md) section 8, "FIDO-locked signing key".
+See [`features/claude-desktop.md`](../features/claude-desktop.md) section 8, "FIDO-locked signing key":
+
+- Owner's PC, manual, partial (enroll, check and sign passed; wrong-authenticator check not run):
+  [`2026-11-24_110500Z_claude-rust_a48444b`](../../HistoryTest/runs/2026-11-24_110500Z_claude-rust_a48444b/RUN.md)
+- Unit tests, 11 of 11: [`2026-11-24_112104Z_claude-rust_f2ed766`](../../HistoryTest/runs/2026-11-24_112104Z_claude-rust_f2ed766/RUN.md)
+- Packaging-script tests, 14 of 14: [`2026-11-24_112111Z_claude-rust_f2ed766`](../../HistoryTest/runs/2026-11-24_112111Z_claude-rust_f2ed766/RUN.md)

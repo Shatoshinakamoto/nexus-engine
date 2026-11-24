@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cef87f3bbe02c96a0c345b1c28c1d7f0d9efd46b53eb180f242f74fe203fa8a5",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "f46d0f72dd5eaccafd6d7c453f89885c6ba6b9d8479d8bd1ee63c587c4e14b80",
+   "size": 241
+  },
+  "environment.md": {
+   "sha256": "f384bbf2c63e1db9b728a083ee251b7fa11c1300ece906b428d5454c83f6852d",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "c59d5e48390c645c2dbfd01540d8c0e847b6dd4790ef0646be30642774a475e1",
+   "size": 3382
+  },
+  "results/summary.txt": {
+   "sha256": "a1bd3aeee19d729199801a9595d5b646281db4e816de4a05ecc3c169a5234b12",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aea141ef386ef97e941b921f41b9f5bc3f261eb5d56317721156e05087d9eed4",
+  "run_id": "2026-11-24_110101Z_claude-rust_0d446f9"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f2ed766eb6bb92111bf167b8614f722bbd7c8373",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T11:21:04Z",
+  "dirty": false,
+  "duration_s": 2.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_112104Z_claude-rust_f2ed766",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FIDO signing-key tool unit tests (fake authenticator)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

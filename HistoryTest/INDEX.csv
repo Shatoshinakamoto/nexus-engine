@@ -402,3 +402,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_105002Z_security-scan_62a8d82,2026-11-24T10:50:02Z,security-scan,62a8d82,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed findings, over the whole PR #19 history and the new commits"
 2026-11-24_105700Z_claude-rust_23df4fc,2026-11-24T10:57:00Z,claude-rust,23df4fc,PR #21,user PC (Windows),pass,5,0,,"Self-signed Authenticode signature on copies of the Windows installers: applied, intact, tamper detected, certificate re"
 2026-11-24_110101Z_claude-rust_0d446f9,2026-11-24T11:01:01Z,claude-rust,0d446f9,PR #21,cloud container,pass,14,0,0,Packaging-script tests with the self-signed signing rule
+2026-11-24_110500Z_claude-rust_a48444b,2026-11-24T11:05:00Z,claude-rust,a48444b,,user PC (Windows),partial,4,1,1,"PC: FIDO-locked signing key enroll, check and sign"
+2026-11-24_112104Z_claude-rust_f2ed766,2026-11-24T11:21:04Z,claude-rust,f2ed766,,cloud container,pass,11,0,0,FIDO signing-key tool unit tests (fake authenticator)
+2026-11-24_112111Z_claude-rust_f2ed766,2026-11-24T11:21:11Z,claude-rust,f2ed766,,cloud container,pass,14,0,0,Packaging and signing script tests

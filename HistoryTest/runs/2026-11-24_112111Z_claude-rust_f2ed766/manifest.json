@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "951928ccd4ecd04b742f1370662972c87fb5b30a7b833b163dc50c2e06dcee49",
+   "size": 1368
+  },
+  "command.txt": {
+   "sha256": "595a59f92fb4e0b33448acbba03eb2753069dbca4970ff4118ff711c426fad25",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "a1eea8f6371a09e52a5e1dc380b9e5b059a01ab4bd977f3af37ac0c722061724",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "0a463a55a75791eb64695531d040a5b4d752e9730e63ea55ac875ece4ac4a915",
+   "size": 2878
+  },
+  "results/summary.txt": {
+   "sha256": "421aaea32051249e33f3c81cfbfc09326e237fa2567e3d831a69aa8dd7533ae0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8f64646ec076ac99dcf54be8d9957c39e9bfd828633fa1fef77d08adaeb9110",
+  "run_id": "2026-11-24_112104Z_claude-rust_f2ed766"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f2ed766eb6bb92111bf167b8614f722bbd7c8373",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T11:21:11Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_112111Z_claude-rust_f2ed766",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Packaging and signing script tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
