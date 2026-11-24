@@ -25,9 +25,9 @@ change settings with a review step. One React interface (`claude-ui/`) is shared
 
 | Folder | What it is | State |
 |---|---|---|
-| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 118 unit tests, a 149-check browser smoke test (every view and the setup wizard in both themes, with axe) |
+| `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 122 unit tests, a 167-check browser smoke test (every view and the setup wizard in both themes, with axe) |
 | `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services (the MCP gateway from its own bundle, in a utility process), asks for confirmations, keeps the stores | Built, 126 unit tests, a 23-check headless smoke test with the MCP gateway and a fresh install |
-| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 31 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 130 core, 12 parity and 11 app unit tests and a 30-check end-to-end test of the real window on Linux with the MCP gateway and a fresh install; on Windows (at 6845144, before the setup wizard) the release build, 112 unit and parity tests, clippy and the fixtures check pass |
+| `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 34 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 134 core, 12 parity and 11 app unit tests and a 30-check end-to-end test of the real window on Linux with the MCP gateway and a fresh install; on Windows (at 6845144, before the setup wizard) the release build, 112 unit and parity tests, clippy and the fixtures check pass |
 
 ## 2. How it works
 
@@ -211,6 +211,8 @@ The Tauri shell keeps the same threat model and the same bridge rules (ported an
 | Window guards: the app's own pages only; no new windows (allow-listed links go to the browser through `app.openExternal`); downloads only for the settings export, under a cleaned name in Downloads that never replaces a file; every web permission denied; no file paths on drag and drop; the inspector only in development builds | `src-tauri/src/window.rs`, `core/src/window_rules.rs` | CWE-601, CWE-22, CWE-73, CWE-250 |
 | WebKitGTK page sandbox (bubblewrap, seccomp, own namespaces) turned on before WebKit starts; its state is logged | `src-tauri/src/webkit_sandbox.rs` | NIST SC-39, CWE-653 |
 | Confirmations: Cancel is the keyboard default (Return and Escape decline), modal, plain text; the GTK dialog closes itself when the question expires | `src-tauri/src/dialog.rs`, `core/src/approvals.rs` | CWE-1188, CWE-451, NIST AC-3 |
+| Confirmations show everything (PR 4c): wrapped lines, pages of 12 lines with the allow button on the last page only, a request needing more than 8 pages refused and audited; values and lists in change descriptions never cut | `claude-ui/src/shared/approval-pages.ts`, `claude-electron/src/main/{approvals,describe}.ts`, `core/src/{approvals,describe,config_diff}.rs` | CWE-451, NIST AC-3, AU-3 |
+| Approvals inbox (Activity, "Waiting for your answer"): lists waiting confirmations without their content and can only decline, by a shell-made UUID; "Left running from last session" on Home offers Stop or Keep, Keep audited | `claude-ui/src/views/{Activity,Home}.tsx`, `claude-electron/src/main/{approvals,supervisor,bridge}.ts`, `core/src/{approvals,supervisor,bridge,app}.rs` | AC-6, CM-7, AU-2 |
 | One running copy per user (a second launch's arguments are ignored), `umask 077`, one quit sequence that stops every service the app started | `src-tauri/src/main.rs` | CWE-88, CWE-276, NIST SI-17 |
 | Both data keys from the OS CSPRNG and kept only in the OS key store, with no file fallback; secrets and vault slots sealed with AES-256-GCM, names bound as additional data | `core/src/keystore.rs`, `secrets.rs`, `vault.rs`, `crypto.rs` | CWE-312, CWE-321, CWE-345, NIST SC-28, SP 800-57 |
 | Loopback HTTP with hyper: the request line is sent exactly as the endpoint table built it (no `.` or `..` resolution), fixed host, size caps and timeouts | `core/src/http.rs`, `endpoints.rs` | CWE-22, CWE-918, CWE-400 |
@@ -379,11 +381,12 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 - First-run program search: only Windows network (UNC) paths are recognized as network folders. A network folder
   behind a drive letter or a mount point looks like a local folder, so a program there is offered like any other;
   the confirmation shows its path. Letters that look alike in different scripts are not detected in any path.
-- Confirmation dialogs show at most 12 lines of at most 300 characters, and a settings save lists at most 8 of its
-  sensitive changes followed by "…and N more changes like these". A save with more sensitive changes, a service
-  command line or a list of newly allowed tools longer than a line is therefore shown only in part; the request
-  digest in the dialog and the Activity entry cover the whole request. Until the dialogs show every such change
-  (planned with the approvals inbox, PR 4c), read a long change with "Check changes" in Settings before saving it.
+- Confirmation dialogs (since PR 4c, 2026-11-24) show every change in full: long lines are wrapped, not cut, a
+  question that needs more than 12 lines continues on further pages ("Page 2 of 3", the allow button only on the
+  last page, "Next page" before it), and a request that would need more than 8 pages (96 lines) is refused with
+  "This request is too long to show in full in a confirmation (…), so it was not done. Make the change in smaller
+  parts." and written to Activity as declined. Each page has its own full timeout. Very long service command
+  lines or allow lists therefore have to be saved in smaller parts.
   The first-run version check is not affected: its program path is limited to 200 characters and shown whole.
   The wizard has been driven end to end in both shells on Linux only (skip path); its other steps are covered by the
   browser smoke test with the demo bridge and by unit tests.

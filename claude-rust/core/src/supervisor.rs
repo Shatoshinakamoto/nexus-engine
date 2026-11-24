@@ -174,6 +174,8 @@ pub struct ServiceStatus {
     pub started_at: Option<f64>,
     pub last_error: Option<String>,
     pub version: Option<String>,
+    /// True for a service taken over from the last session until the person chose Keep or Stop on Home (PR 4c).
+    pub adopted: bool,
 }
 
 fn loopback_url(port: u16) -> String {
@@ -192,6 +194,7 @@ impl ServiceStatus {
             started_at: None,
             last_error: None,
             version: None,
+            adopted: false,
         }
     }
 
@@ -209,6 +212,7 @@ impl ServiceStatus {
             "startedAt": self.started_at.map(number_value),
             "lastError": self.last_error,
             "version": self.version,
+            "adopted": self.adopted,
         })
     }
 }
@@ -523,7 +527,18 @@ impl Supervisor {
     }
 
     fn set(&self, s: &mut Slot, f: impl FnOnce(&mut ServiceStatus)) {
+        let (before_state, before_adopted) = (s.status.state, s.status.adopted);
         f(&mut s.status);
+        // "Left running from last session" holds only while that same process runs: any other state ends the offer
+        // (port of the Electron supervisor's rule).
+        let state_changed = s.status.state != before_state;
+        let still_running = matches!(
+            s.status.state,
+            ServiceState::Running | ServiceState::Unhealthy
+        );
+        if state_changed && !still_running && s.status.adopted == before_adopted {
+            s.status.adopted = false;
+        }
         self.host.emit_status(&s.status);
     }
 
@@ -632,6 +647,8 @@ impl Supervisor {
                             st.pid = Some(pid);
                             st.started_at = Some(record.started_at);
                             st.last_error = None;
+                            // Shows Home's "Left running from last session: Stop / Keep" until answered.
+                            st.adopted = true;
                         });
                         self.log(s, LogStream::System, &format!("Left running from the last session (PID {pid}); NEXUS Desktop manages it again."));
                         self.watch_health(s);
@@ -1302,6 +1319,33 @@ impl Supervisor {
             }
         });
         s.restart = Some(task.abort_handle());
+    }
+
+    /// Keeps a service taken over from the last session ("Left running from last session: Keep"), so Home stops
+    /// offering Stop / Keep for it; the answer is recorded (NIST AU-2). Other services are left as they are.
+    /// @throws BridgeError E_BAD_REQUEST for an unknown id.
+    pub async fn keep(&self, id: Option<&Value>) -> Result<ServiceStatus, BridgeError> {
+        let id = Self::parse_id(id)?;
+        let kept = self.with(id, |s| {
+            if !s.status.adopted {
+                return None;
+            }
+            self.set(s, |st| st.adopted = false);
+            self.log(s, LogStream::System, "Kept running from the last session.");
+            Some(s.status.pid)
+        });
+        if let Some(pid) = kept {
+            let pid = pid.map_or_else(|| "?".to_string(), |p| p.to_string());
+            self.host
+                .audit(entry(
+                    "services.keep",
+                    id.as_str(),
+                    "allowed",
+                    &format!("Kept PID {pid} running from the last session"),
+                ))
+                .await;
+        }
+        Ok(self.status(id))
     }
 
     /// Stops a managed service: SIGTERM to its group, then SIGKILL after 5 s. External services are left alone.
@@ -2021,6 +2065,34 @@ mod tests {
             );
             assert!(pids["services"].get("runtime").is_none());
         }
+        // Home offers "Left running from last session: Stop / Keep" until the person answers (PR 4c).
+        assert!(state(&h, ServiceId::Proxy).adopted);
+        assert!(
+            !state(&h, ServiceId::Runtime).adopted,
+            "an external service is not offered"
+        );
+        let keeps = |h: &Harness| {
+            h.host
+                .rec
+                .lock()
+                .unwrap()
+                .audits
+                .iter()
+                .filter(|a| a.action == "services.keep")
+                .count()
+        };
+        let runtime = h.sup.keep(Some(&json!("runtime"))).await.unwrap();
+        assert!(!runtime.adopted);
+        assert_eq!(
+            keeps(&h),
+            0,
+            "Keep on a service that was not taken over changes nothing"
+        );
+        let kept = h.sup.keep(Some(&json!("proxy"))).await.unwrap();
+        assert_eq!((kept.adopted, kept.state), (false, ServiceState::Running));
+        h.sup.keep(Some(&json!("proxy"))).await.unwrap();
+        assert_eq!(keeps(&h), 1, "Keep is recorded once");
+        assert!(h.sup.keep(Some(&json!("__proto__"))).await.is_err());
         // The adopted process ends on its own: a crash with a restart, as for any other child.
         tx.send(ChildEvent::Exit {
             code: None,

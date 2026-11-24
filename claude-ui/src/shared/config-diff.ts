@@ -123,7 +123,9 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
     // proxy's own protections; the shell applies saved tuning at every proxy start, so both are confirmed when saved
     // (CWE-15 external control of configuration, NIST CM-5).
     const sensitive = (k === "system_instructions_override" && typeof b === "string") || ((GUARD_KEYS as readonly string[]).includes(k) && b === false);
-    add(`tuning.${k}`, b === undefined ? `Engine tuning ${k}: back to the proxy default` : `Engine tuning ${k}: ${typeof b === "string" ? `${b.slice(0, 40)}${b.length > 40 ? "…" : ""}` : String(b)}`, sensitive);
+    // New system instructions are shown whole, because they are confirmed (CWE-451); other text values are shortened
+    // for the settings list.
+    add(`tuning.${k}`, b === undefined ? `Engine tuning ${k}: back to the proxy default` : `Engine tuning ${k}: ${typeof b === "string" ? (sensitive ? b : `${b.slice(0, 40)}${b.length > 40 ? "…" : ""}`) : String(b)}`, sensitive);
   }
   return out.sort((a, b) => Number(b.sensitive) - Number(a.sensitive));
 }

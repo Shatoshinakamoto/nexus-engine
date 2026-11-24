@@ -103,6 +103,8 @@ pub trait ServicesPort: Send + Sync {
     fn start(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
     fn stop(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
     fn restart(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
+    /// "Left running from last session: Keep" (PR 4c).
+    fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>>;
 }
 
 impl ServicesPort for Arc<Supervisor> {
@@ -123,6 +125,10 @@ impl ServicesPort for Arc<Supervisor> {
     fn restart(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>> {
         let sup = Arc::clone(self);
         Box::pin(async move { sup.restart(id.as_ref()).await })
+    }
+    fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>> {
+        let sup = Arc::clone(self);
+        Box::pin(async move { Supervisor::keep(&sup, id.as_ref()).await })
     }
 }
 
@@ -223,6 +229,17 @@ pub fn plain_payload(payload: Value, max_bytes: usize) -> Result<Value, BridgeEr
         ));
     }
     Ok(payload)
+}
+
+/// True for an approval id in the form the app makes: 8-4-4-4-12 lowercase hex (as claude-electron's check).
+fn is_approval_id(id: &str) -> bool {
+    let parts: Vec<&str> = id.split('-').collect();
+    parts.len() == 5
+        && parts.iter().zip([8, 4, 4, 4, 12]).all(|(p, n)| {
+            p.len() == n
+                && p.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
 }
 
 fn field<'a>(payload: &'a Value, key: &str) -> Option<&'a Value> {
@@ -443,6 +460,7 @@ impl Bridge {
                 .restart(field(&p, "id").cloned())
                 .await?
                 .to_value()),
+            "services.keep" => Ok(d.services.keep(field(&p, "id").cloned()).await?.to_value()),
             "services.logs" => {
                 let limit = int_option(field(&p, "limit"), 500, MAX_LOG_LINES)?;
                 Ok(Value::Array(
@@ -540,6 +558,21 @@ impl Bridge {
             }
             "secrets.remove" => self.remove_secret(field(&p, "name")).await,
 
+            // The approvals inbox (PR 4c): the window may list and decline waiting confirmations, never allow one.
+            "approvals.pending" => {
+                Ok(serde_json::to_value(d.approvals.pending())
+                    .map_err(|_| BridgeError::internal())?)
+            }
+            "approvals.decline" => {
+                // SECURITY: an id is one the app made (8-4-4-4-12 lowercase hex); anything else is refused (CWE-20).
+                let id = field(&p, "id")
+                    .and_then(Value::as_str)
+                    .filter(|id| is_approval_id(id));
+                let Some(id) = id else {
+                    return Err(BridgeError::bad_request("Unknown confirmation."));
+                };
+                Ok(json!({ "ok": d.approvals.decline(id) }))
+            }
             "audit.list" => {
                 let limit = int_option(field(&p, "limit"), 200, MAX_AUDIT_LIST)?;
                 let entries = d.audit.list(limit).await.map_err(|e| {
@@ -1073,6 +1106,7 @@ mod tests {
             started_at: None,
             last_error: None,
             version: None,
+            adopted: false,
         }
     }
 
@@ -1106,6 +1140,14 @@ mod tests {
         }
         fn restart(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>> {
             self.stop(id)
+        }
+        fn keep(&self, id: Option<Value>) -> BoxFuture<Result<ServiceStatus, BridgeError>> {
+            self.calls
+                .lock()
+                .unwrap()
+                .push(format!("keep:{}", crate::js::js_to_string(id.as_ref())));
+            let s = self.list.lock().unwrap()[0].clone();
+            Box::pin(async move { Ok(s) })
         }
     }
 
@@ -1879,6 +1921,56 @@ mod tests {
             .collect();
         assert!(!targets.contains("token=secret") && targets.contains("https://github.com/x"));
         assert!(targets.contains("javascript://alert(1)"));
+    }
+
+    #[tokio::test]
+    async fn the_approvals_inbox_lists_and_declines_only_ids_the_app_made() {
+        let s = setup("bridge-inbox", vec![]);
+        assert_eq!(s.ok("approvals.pending", json!(null)).await, json!([]));
+        s.answers(None);
+        let asking = s.ok("models.pull", json!({"model": "llama3.2"}));
+        let checking = async {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            let pending = s.ok("approvals.pending", json!(null)).await;
+            assert_eq!(pending[0]["action"], "models.pull");
+            let id = pending[0]["id"].as_str().unwrap().to_string();
+            let bad_ids = [
+                json!(null),
+                json!({}),
+                json!({"id": 5}),
+                json!({"id": "x"}),
+                json!({"id": format!("G{}", &id[1..])}),
+                json!({"id": format!("{id} ")}),
+            ];
+            for bad in bad_ids {
+                assert!(s.call("approvals.decline", bad).await.is_err());
+            }
+            assert_eq!(
+                s.ok(
+                    "approvals.decline",
+                    json!({"id": "00000000-0000-0000-0000-000000000000"})
+                )
+                .await,
+                json!({"ok": false})
+            );
+            assert_eq!(
+                s.ok("approvals.decline", json!({"id": id})).await,
+                json!({"ok": true})
+            );
+        };
+        let (reply, ()) = tokio::join!(asking, checking);
+        assert_eq!(
+            reply,
+            json!({"ok": false, "error": "Cancelled. Nothing was downloaded.", "code": "E_DECLINED", "declined": true})
+        );
+        assert_eq!(s.ok("approvals.pending", json!(null)).await, json!([]));
+        s.ok("services.keep", json!({"id": "proxy"})).await;
+        assert!(s
+            .services
+            .calls
+            .lock()
+            .unwrap()
+            .contains(&"keep:proxy".to_string()));
     }
 
     #[tokio::test]

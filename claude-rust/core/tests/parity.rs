@@ -11,6 +11,7 @@
 //! differently by the two apps (CWE-436 interpretation conflict, CWE-347, NIST SA-11 developer testing).
 //! Dependencies: serde_json; claude-rust-core.
 
+use claude_rust_core::approvals;
 use claude_rust_core::audit::{
     chain_entry, parse_audit_line, request_digest, verify_chain, AuditEntry, NewAuditEntry,
 };
@@ -383,6 +384,25 @@ fn text_cleaning() {
             format!("{} max {max}", c["value"]),
             quote_value(Some(&c["value"]), max),
             s(&c["output"]).to_string(),
+        );
+    }
+    r.finish();
+    let mut r = Report::new("dialogLayout");
+    for c in section("dialogLayout") {
+        let detail: Vec<String> = c["detail"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| s(v).to_string())
+            .collect();
+        let got = match approvals::layout_dialog_detail(&detail) {
+            approvals::DialogLayout::Pages(pages) => json!({ "ok": true, "pages": pages }),
+            approvals::DialogLayout::TooLong(lines) => json!({ "ok": false, "lines": lines }),
+        };
+        r.eq(
+            format!("{} lines", detail.len()),
+            got.to_string(),
+            c["output"].to_string(),
         );
     }
     r.finish();

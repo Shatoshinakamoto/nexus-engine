@@ -154,6 +154,7 @@ are 31. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`,
 | `app.openExternal` | Open an allow-listed https link (section 1). | 4 KiB |
 | `app.diagnostics` | Write the redacted support bundle. | 4 KiB |
 | `services.list`, `services.start`, `services.stop`, `services.restart`, `services.logs` | Service supervisor. | 4 KiB |
+| `services.keep` | Keep a service that was left running from the last session (Home's "Left running from last session" offer); written to Activity, starts and stops nothing. Added 2026-11-24, PR 4c. | 4 KiB |
 | `proxy.call`, `runtime.call` | One named action of the proxy or runtime; the shared endpoint table turns it into a fixed method and path. | 257 KiB |
 | `chat.start`, `chat.cancel` | Streamed chat through the proxy. | 2 MiB + 16 KiB, 4 KiB |
 | `models.scan` | List model files in folders the person picked. | 193 KiB |
@@ -161,6 +162,7 @@ are 31. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`,
 | `catalog.search` | Search the Hugging Face Hub when the privacy switch allows it. | 4 KiB |
 | `config.get`, `config.set`, `config.reset`, `config.exportJson`, `config.importJson` | Settings. | 4 KiB, 65 KiB, 4 KiB, 4 KiB, 129 KiB |
 | `secrets.list`, `secrets.set`, `secrets.remove` | Keys: names and dates only, values are write-only. | 4 KiB, 33 KiB, 4 KiB |
+| `approvals.pending`, `approvals.decline` | Activity's "Waiting for your answer" inbox: list the confirmations waiting (action, target, title, since; never the change itself), and decline one by its id. Only ids the shell made (random UUIDs) are accepted; there is no way to allow from the page. Added 2026-11-24, PR 4c. | 4 KiB |
 | `audit.list`, `audit.verify` | Activity log and its hash-chain check. | 4 KiB |
 | `vault.read`, `vault.write` | Encrypted app data slots (section 11). | 4 KiB, 8 MiB + 64 KiB |
 | `setup.find` | First-run wizard: look for `nexus-proxy` and `nexus-runtime` (bundled copy, `target/release` of a named checkout, absolute `PATH` entries) and for settings to import. Reads names and file types only; runs nothing. | 4 KiB |

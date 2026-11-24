@@ -30,7 +30,7 @@
  */
 
 import type { BridgeMethod } from "../../../claude-ui/src/bridge/methods.ts";
-import type { AppInfo, AuditEntry, CallResult, DesktopConfig, LogEntry, ProxyAction, RuntimeAction, SecretMeta, ServiceId, ServiceStatus } from "../../../claude-ui/src/bridge/types.ts";
+import type { AppInfo, AuditEntry, CallResult, DesktopConfig, LogEntry, PendingApproval, ProxyAction, RuntimeAction, SecretMeta, ServiceId, ServiceStatus } from "../../../claude-ui/src/bridge/types.ts";
 import { PROXY_ACTIONS, RUNTIME_ACTIONS, SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../../../claude-ui/src/bridge/types.ts";
 import { requestDigest, type NewAuditEntry } from "../../../claude-ui/src/shared/audit.ts";
 import { defaultConfig, MAX_CONFIG_BYTES, parseConfigJson, validateConfig } from "../../../claude-ui/src/shared/config.ts";
@@ -69,13 +69,18 @@ export interface BridgeDeps {
     start(id: unknown): Promise<ServiceStatus>;
     stop(id: unknown): Promise<ServiceStatus>;
     restart(id: unknown): Promise<ServiceStatus>;
+    keep(id: unknown): Promise<ServiceStatus>;
   };
   audit: {
     append(fields: NewAuditEntry): Promise<unknown>;
     list(limit: number): Promise<AuditEntry[]>;
     verify(): Promise<{ ok: boolean; entries: number; brokenAt: number | null }>;
   };
-  approvals: { request(req: ApprovalRequest): Promise<{ decision: Decision; digest: string }> };
+  approvals: {
+    request(req: ApprovalRequest): Promise<{ decision: Decision; digest: string }>;
+    pending(): PendingApproval[];
+    decline(id: string): boolean;
+  };
   secrets: {
     list(): Promise<SecretMeta[]>;
     set(name: unknown, value: unknown): Promise<void>;
@@ -292,6 +297,7 @@ export function createHandlers(deps: BridgeDeps): Record<BridgeMethod, Handler> 
     "services.start": async (payload) => deps.supervisor.start(obj(payload).id),
     "services.stop": async (payload) => deps.supervisor.stop(obj(payload).id),
     "services.restart": async (payload) => deps.supervisor.restart(obj(payload).id),
+    "services.keep": async (payload) => deps.supervisor.keep(obj(payload).id),
     "services.logs": async (payload) => {
       const p = obj(payload);
       return deps.supervisor.logs(p.id, intOption(p.limit, 500, MAX_LOG_LINES));
@@ -376,6 +382,14 @@ export function createHandlers(deps: BridgeDeps): Record<BridgeMethod, Handler> 
       }
     },
 
+    // The approvals inbox (PR 4c): the window may list and decline waiting confirmations, never allow one.
+    "approvals.pending": async () => deps.approvals.pending(),
+    "approvals.decline": async (payload) => {
+      const id = obj(payload).id;
+      // SECURITY: an id is a UUID the shell made; anything else is refused before it is looked up (CWE-20).
+      if (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) fail("E_BAD_REQUEST", "Unknown confirmation.");
+      return { ok: deps.approvals.decline(id) };
+    },
     "audit.list": async (payload) => deps.audit.list(intOption(obj(payload).limit, 200, MAX_AUDIT_LIST)),
     "audit.verify": async () => {
       const r = await deps.audit.verify();

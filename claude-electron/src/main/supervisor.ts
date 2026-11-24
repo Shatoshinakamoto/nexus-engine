@@ -175,7 +175,7 @@ export class Supervisor {
       const clock = this.clock;
       this.slots.set(id, {
         id,
-        status: { id, label: LABELS[id], state: "stopped", managed: id !== "ollama", port, url: `http://127.0.0.1:${port}`, pid: null, restarts: 0, startedAt: null, lastError: null, version: null },
+        status: { id, label: LABELS[id], state: "stopped", managed: id !== "ollama", port, url: `http://127.0.0.1:${port}`, pid: null, restarts: 0, startedAt: null, lastError: null, version: null, adopted: false },
         child: null,
         stopping: false,
         busy: false,
@@ -198,7 +198,9 @@ export class Supervisor {
   }
 
   private set(s: Slot, patch: Partial<ServiceStatus>): void {
-    s.status = { ...s.status, ...patch };
+    // "Left running from last session" holds only while that same process runs: any other state ends the offer.
+    const ends = patch.state !== undefined && patch.state !== "running" && patch.state !== "unhealthy";
+    s.status = { ...s.status, ...patch, ...(ends && patch.adopted === undefined ? { adopted: false } : {}) };
     this.deps.emitStatus({ ...s.status });
   }
 
@@ -250,7 +252,8 @@ export class Supervisor {
         this.attach(s, handle);
         // Keep the record, so pids.json still lets a later launch adopt the same process again.
         this.pidCache[id] = record!;
-        this.set(s, { state: "running", managed: true, pid: handle.pid, startedAt: record!.startedAt, lastError: null });
+        // adopted: true shows Home's "Left running from last session: Stop / Keep" until the person answers (PR 4c).
+        this.set(s, { state: "running", managed: true, pid: handle.pid, startedAt: record!.startedAt, lastError: null, adopted: true });
         this.log(s, "system", `Left running from the last session (PID ${handle.pid}); NEXUS Desktop manages it again.`);
         await this.deps.audit({ action: "services.adopt", target: id, decision: "auto", detail: `Re-attached to PID ${handle.pid} after matching its program and start time`, digest: "0".repeat(64) });
         this.watchHealth(s);
@@ -544,6 +547,20 @@ export class Supervisor {
   private clearRestart(s: Slot): void {
     if (s.restartTimer) this.clock.clearTimeout(s.restartTimer);
     s.restartTimer = null;
+  }
+
+  /**
+   * Keeps a service taken over from the last session ("Left running from last session: Keep"), so Home stops
+   * offering Stop / Keep for it. The answer is recorded (NIST AU-2). A service that was not taken over is left as is.
+   * @param id a service id (allow-listed); @returns its status.
+   */
+  async keep(id: unknown): Promise<ServiceStatus> {
+    const s = this.slot(id);
+    if (!s.status.adopted) return { ...s.status };
+    this.set(s, { adopted: false });
+    this.log(s, "system", "Kept running from the last session.");
+    await this.deps.audit({ action: "services.keep", target: s.id, decision: "allowed", detail: `Kept PID ${s.status.pid ?? "?"} running from the last session`, digest: "0".repeat(64) });
+    return { ...s.status };
   }
 
   /** Stops a managed service: SIGTERM to its group, then SIGKILL after 5 s. External services are left alone. */

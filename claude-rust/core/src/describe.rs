@@ -83,12 +83,18 @@ pub fn quote_value(value: Option<&Value>, max: usize) -> String {
     shorten(js_trim(&flat), max)
 }
 
+/// Cleans one dialog line without shortening it: every run of control, separator and bidi characters becomes one
+/// space, then the text is trimmed as JavaScript trims (port of claude-ui shared/approval-pages.ts `cleanDialogText`).
+pub fn clean_dialog_text(text: &str) -> String {
+    js_trim(&QUOTE_STRIP.replace_all(text, " ")).to_string()
+}
+
 /// [`quote_value`] for text.
 pub fn quote(text: &str, max: usize) -> String {
     quote_value(Some(&Value::String(text.to_string())), max)
 }
 
-/// Short JSON for a dialog line (never the full value); `None` (undefined) is written as null.
+/// JSON of a value for a dialog line (in full when `max` is FULL); `None` (undefined) is written as null.
 fn brief(value: Option<&Value>, max: usize) -> String {
     let text = match value {
         None => "null".to_string(),
@@ -97,11 +103,11 @@ fn brief(value: Option<&Value>, max: usize) -> String {
     quote(&text, max)
 }
 
-// TODO(security): a save with more than MAX_LISTED sensitive changes, or with a line longer than the dialog's
-// 300-character line limit (crate::approvals), is only partly shown; the digest and the Activity entry still
-// cover the whole request. Show every change that decides what runs, or refuse what cannot be shown (planned for
-// PR 4c with the approvals inbox; docs/features/claude-desktop.md section 6).
-const MAX_LISTED: usize = 8;
+// SECURITY: every value in a question and its detail lines is shown in full (cleaned, never cut), and every change
+// is listed: crate::approvals wraps long lines and shows long requests on pages, or refuses one that would need
+// more than 8 pages (layout_dialog_detail), so nothing that decides what runs is hidden (CWE-451). Only the audit
+// target stays short (it is a label; the digest covers the whole request). Port of claude-electron describe.ts.
+const FULL: usize = usize::MAX;
 
 fn risk_words(r: ToolRisk) -> &'static str {
     match r {
@@ -170,10 +176,10 @@ pub fn describe_proxy(
             "Remove",
         ),
         "memoriesDelete" => {
-            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), 80);
+            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), FULL);
             let session = quote_value(
                 nullish_or(b.get("session_id"), Some(&s("default-session"))),
-                80,
+                FULL,
             );
             req(
                 act,
@@ -195,7 +201,7 @@ pub fn describe_proxy(
         "failuresClear" => {
             let has = truthy(b.get("session_id"));
             let session = if has {
-                quote_value(b.get("session_id"), 80)
+                quote_value(b.get("session_id"), FULL)
             } else {
                 String::new()
             };
@@ -221,7 +227,7 @@ pub fn describe_proxy(
             )
         }
         "toolsExecute" => {
-            let tool = quote_value(nullish_or(b.get("tool_name"), Some(&empty)), 120);
+            let tool = quote_value(nullish_or(b.get("tool_name"), Some(&empty)), FULL);
             let tool_name = js_to_string(nullish_or(b.get("tool_name"), Some(&empty)));
             let risk = tool_risk(config, &tool_name);
             let note = if config.mcp.policy(&tool_name).is_some() {
@@ -243,7 +249,7 @@ pub fn describe_proxy(
                     format!("Risk: {}{note}", risk_words(risk)),
                     format!(
                         "Arguments: {}",
-                        brief(nullish_or(b.get("args"), Some(&empty_obj)), 160)
+                        brief(nullish_or(b.get("args"), Some(&empty_obj)), FULL)
                     ),
                     "The proxy runs it through the MCP gateway with your tool policies.".into(),
                 ],
@@ -257,7 +263,6 @@ pub fn describe_proxy(
             };
             let mut lines: Vec<String> = steps
                 .iter()
-                .take(MAX_LISTED)
                 .enumerate()
                 .map(|(i, st)| {
                     let step = o(Some(st));
@@ -265,14 +270,11 @@ pub fn describe_proxy(
                     format!(
                         "{}. {} ({})",
                         i + 1,
-                        quote(&name, 100),
+                        quote(&name, FULL),
                         risk_words(tool_risk(config, &name))
                     )
                 })
                 .collect();
-            if steps.len() > MAX_LISTED {
-                lines.push(format!("…and {} more steps", steps.len() - MAX_LISTED));
-            }
             lines.push(
                 "Steps that write or delete still pause unless the proxy was allowed to run them."
                     .into(),
@@ -292,11 +294,11 @@ pub fn describe_proxy(
         }
         "configSet" => {
             let mut lines: Vec<String> = Vec::new();
-            for (k, v) in js_entries(&b).into_iter().take(MAX_LISTED) {
+            for (k, v) in js_entries(&b).into_iter() {
                 if k == "system_instructions_override" {
                     lines.push(match v {
                         Value::String(text) => {
-                            format!("New system instructions: {}", quote(text, 120))
+                            format!("New system instructions: {}", quote(text, FULL))
                         }
                         _ => "System instructions: back to the default".into(),
                     });
@@ -305,11 +307,8 @@ pub fn describe_proxy(
                 {
                     lines.push(format!("Turns off the guard {k}"));
                 } else {
-                    lines.push(format!("{}: {}", quote(k, 60), brief(Some(v), 80)));
+                    lines.push(format!("{}: {}", quote(k, FULL), brief(Some(v), FULL)));
                 }
-            }
-            if b.len() > MAX_LISTED {
-                lines.push(format!("…and {} more keys", b.len() - MAX_LISTED));
             }
             lines.push("The running proxy uses these values until it stops.".into());
             req(
@@ -341,7 +340,7 @@ pub fn describe_proxy(
             vec![format!(
                 "Request: {} {}",
                 call.method,
-                quote(&call.path, 120)
+                quote(&call.path, FULL)
             )],
             "Allow once",
         ),
@@ -357,7 +356,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     match action {
         "safeguardsToggle" => {
             let on = b.get("enabled") == Some(&Value::Bool(true));
-            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), 80);
+            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), FULL);
             req(
                 act,
                 body,
@@ -377,7 +376,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             )
         }
         "safeguardsProfile" => {
-            let id = quote_value(nullish_or(b.get("profile_id"), Some(&empty)), 80);
+            let id = quote_value(nullish_or(b.get("profile_id"), Some(&empty)), FULL);
             req(
                 act,
                 body,
@@ -399,7 +398,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             vec![
                 format!(
                     "Model: {} · {}",
-                    quote_value(nullish_or(b.get("model_id"), Some(&empty)), 80),
+                    quote_value(nullish_or(b.get("model_id"), Some(&empty)), FULL),
                     if b.get("enabled") == Some(&Value::Bool(false)) {
                         "governor off"
                     } else {
@@ -408,9 +407,9 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 ),
                 format!(
                     "Targets: CPU {} %, GPU {} %, memory {} MB",
-                    brief(b.get("target_cpu_pct"), 12),
-                    brief(b.get("target_gpu_pct"), 12),
-                    brief(b.get("target_ram_mb"), 16)
+                    brief(b.get("target_cpu_pct"), FULL),
+                    brief(b.get("target_gpu_pct"), FULL),
+                    brief(b.get("target_ram_mb"), FULL)
                 ),
                 if b.get("allow_p2p_sweep_offload") == Some(&Value::Bool(true)) {
                     "Work may be offloaded to sweep peers.".into()
@@ -421,7 +420,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             "Save",
         ),
         "sweepPeersAdd" => {
-            let url = quote_value(nullish_or(b.get("endpoint_url"), Some(&empty)), 200);
+            let url = quote_value(nullish_or(b.get("endpoint_url"), Some(&empty)), FULL);
             let raw_url = js_to_string(nullish_or(b.get("endpoint_url"), Some(&empty)));
             let plain =
                 raw_url.len() >= 5 && raw_url.as_bytes()[..5].eq_ignore_ascii_case(b"http:");
@@ -433,7 +432,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 format!("Address: {url}"),
                 format!(
                     "Trust: {}",
-                    quote_value(nullish_or(b.get("trust_tier"), Some(&empty)), 20)
+                    quote_value(nullish_or(b.get("trust_tier"), Some(&empty)), FULL)
                 ),
                 "The runtime may send model work to this address.".into(),
             ];
@@ -444,7 +443,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 act,
                 body,
                 quote_value(nullish_or(b.get("peer_id"), Some(&s("peer"))), 80),
-                format!("Add the peer {}?", quote_value(shown, 80)),
+                format!("Add the peer {}?", quote_value(shown, FULL)),
                 detail,
                 "Add peer",
             )
@@ -456,7 +455,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 act,
                 body,
                 quote(&id, 80),
-                format!("Remove the peer {}?", quote(&id, 80)),
+                format!("Remove the peer {}?", quote(&id, FULL)),
                 vec!["The runtime stops sending work to it.".into()],
                 "Remove",
             )
@@ -468,7 +467,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             "Apply the recommended settings for this device?".into(),
             vec![
                 "The runtime changes its own settings to the recommendation you saw.".into(),
-                format!("Request: {}", brief(Some(&Value::Object(b.clone())), 160)),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
             ],
             "Apply",
         ),
@@ -480,7 +479,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             vec![format!(
                 "Request: {} {}",
                 call.method,
-                quote(&call.path, 120)
+                quote(&call.path, FULL)
             )],
             "Allow once",
         ),
@@ -508,17 +507,7 @@ pub fn describe_config_save(
     action: &str,
 ) -> ApprovalRequest {
     let sensitive: Vec<&ConfigChange> = changes.iter().filter(|c| c.sensitive).collect();
-    let mut lines: Vec<String> = sensitive
-        .iter()
-        .take(MAX_LISTED)
-        .map(|c| c.label.clone())
-        .collect();
-    if sensitive.len() > MAX_LISTED {
-        lines.push(format!(
-            "…and {} more changes like these",
-            sensitive.len() - MAX_LISTED
-        ));
-    }
+    let mut lines: Vec<String> = sensitive.iter().map(|c| c.label.clone()).collect();
     for kind in ServiceKind::ALL {
         let (before, after) = (command_line(prev, kind), command_line(next, kind));
         if before != after {
@@ -568,14 +557,7 @@ pub fn describe_config_save(
 
 /// The confirmation for an import without sensitive changes (an import is always confirmed, plan §4.6).
 pub fn describe_import(changes: &[ConfigChange], next: &DesktopConfig) -> ApprovalRequest {
-    let mut lines: Vec<String> = changes
-        .iter()
-        .take(MAX_LISTED)
-        .map(|c| c.label.clone())
-        .collect();
-    if changes.len() > MAX_LISTED {
-        lines.push(format!("…and {} more changes", changes.len() - MAX_LISTED));
-    }
+    let lines: Vec<String> = changes.iter().map(|c| c.label.clone()).collect();
     ApprovalRequest {
         action: "config.importJson".into(),
         target: "settings file".into(),
@@ -611,10 +593,10 @@ pub fn describe_secret_remove(name: &str) -> ApprovalRequest {
     ApprovalRequest {
         action: "secrets.remove".into(),
         target: name.to_string(),
-        title: format!("Remove the key {} from the keychain?", quote(name, 64)),
+        title: format!("Remove the key {} from the keychain?", quote(name, FULL)),
         detail: vec![format!(
             "MCP servers that use ${{secret:{}}} will not start until you add it again.",
-            quote(name, 64)
+            quote(name, FULL)
         )],
         body: json!({ "name": name }),
         allow_label: Some("Remove".into()),
@@ -631,7 +613,7 @@ pub fn describe_pull(model: &str) -> ApprovalRequest {
     ApprovalRequest {
         action: "models.pull".into(),
         target: model.to_string(),
-        title: format!("Download {} with Ollama?", quote(model, 120)),
+        title: format!("Download {} with Ollama?", quote(model, FULL)),
         detail: vec![
             "Ollama downloads the model from its registry into its own models folder.".into(),
             size,

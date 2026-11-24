@@ -28,6 +28,7 @@ const ACTION_LABELS: Record<string, string> = {
   "services.stop": "Stopped a service",
   "services.restart": "Restarted a service",
   "services.adopt": "Took over a service left running",
+  "services.keep": "Kept a service left running",
   "services.crashLoop": "Stopped a service that kept crashing",
   "proxy.toolsExecute": "Ran a tool",
   "proxy.workflowsExecute": "Ran a workflow",
@@ -65,6 +66,54 @@ export function actionLabel(action: string): string {
 }
 
 type DecisionFilter = "all" | AuditEntry["decision"];
+
+/**
+ * The approvals inbox (PR 4c): confirmations that wait for an answer or are on screen. The window can only decline
+ * one here; allowing happens in the system dialog, so a web page or a model reply cannot approve anything.
+ */
+function ApprovalsInbox() {
+  const bridge = useBridge();
+  const items = useApp((s) => s.approvals);
+  const now = useNow(10_000);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const decline = async (id: string) => {
+    setBusy(id);
+    try {
+      const r = await bridge.approvals.decline(id);
+      if (!r.ok) toast("info", "That question was already answered");
+    } catch (e) {
+      toast("danger", "Could not decline", e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Card title="Waiting for your answer" subtitle={items.length === 0 ? "Nothing is waiting" : `${items.length} waiting, oldest first`}>
+      {items.length === 0 ? (
+        <p className="small muted">When NEXUS Desktop asks before doing something, the question also appears here, so you can decline it from this window. To allow it, answer the system dialog.</p>
+      ) : (
+        <ul className="inbox" aria-live="polite">
+          {items.map((p) => (
+            <li key={p.id} className="inbox-row">
+              <div className="inbox-main">
+                <div>{p.title}</div>
+                <div className="small muted">
+                  {actionLabel(p.action)} · <span className="mono">{p.target}</span> · asked {fmtRelative(p.since, now)}
+                </div>
+              </div>
+              <Badge tone={p.shown ? "info" : "neutral"}>{p.shown ? "On screen" : "Waiting its turn"}</Badge>
+              <Button size="sm" busy={busy === p.id} onClick={() => void decline(p.id)} aria-label={`Decline: ${p.title}`}>
+                Decline
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 function AuditLog() {
   const bridge = useBridge();
@@ -107,6 +156,7 @@ function AuditLog() {
       <Callout tone="info" title="Approvals are system dialogs.">
         NEXUS Desktop asks before anything runs code, deletes data or changes safety settings, in a dialog from your operating system rather than inside this window, so a web page or a model reply cannot fake one. Every answer is recorded here.
       </Callout>
+      <ApprovalsInbox />
       {check ? (
         check.ok ? (
           <Callout tone="ok" title="The log is intact.">

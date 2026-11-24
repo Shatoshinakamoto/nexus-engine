@@ -85,6 +85,8 @@ async function openView(page, name) {
 
 /** Resolves true once the locator is visible, false after `timeout` ms. */
 const shows = (locator, timeout = 4000) => locator.waitFor({ timeout }).then(() => true, () => false);
+/** Resolves true once the locator is gone, false after `timeout` ms. */
+const hides = (locator, timeout = 4000) => locator.first().waitFor({ state: "hidden", timeout }).then(() => true, () => false);
 
 /**
  * Opens a page in its own browser context that records console errors, page errors and CSP violations.
@@ -302,12 +304,42 @@ async function setupAgain(browser, theme) {
   await page.context().close();
 }
 
+/**
+ * The approvals inbox in Activity and the "Left running from last session" offer on Home (PR 4c), with the demo's
+ * `?pending-approval` and `?left-running` switches: what waits is listed and can be declined; a service taken over
+ * from the last session is offered Stop / Keep, and Keep ends the offer.
+ */
+async function inboxAndLeftRunning(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(`${URL_BASE}?pending-approval&left-running`);
+  await page.getByRole("heading", { level: 1, name: "Home", exact: true }).waitFor({ timeout: 5000 });
+  const offer = page.getByText("Left running from last session");
+  check(`[${theme}] Home offers Stop / Keep for a service left running`, await shows(offer));
+  check(`[${theme}] the offer names the service`, await shows(page.getByRole("button", { name: "Keep NEXUS Runtime running" })));
+  if (shots) await page.screenshot({ path: join(out, `${theme}-home-left-running.png`), fullPage: false });
+  await axe(page, `[${theme}] Home › Left running`);
+  await page.getByRole("button", { name: "Keep NEXUS Runtime running" }).click();
+  check(`[${theme}] Keep ends the offer`, await hides(offer));
+  await openView(page, "Activity");
+  const question = page.getByText("Run the tool filesystem:write_file?");
+  check(`[${theme}] Activity lists the waiting confirmation`, await shows(question));
+  check(`[${theme}] the inbox has no allow button`, (await page.getByRole("button", { name: /^(Allow( once)?|Run once|Approve)$/ }).count()) === 0);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-activity-inbox.png`), fullPage: false });
+  await axe(page, `[${theme}] Activity › Inbox`);
+  await page.getByRole("button", { name: "Decline: Run the tool filesystem:write_file?" }).click();
+  check(`[${theme}] Decline removes it from the inbox`, await shows(page.getByText("Nothing is waiting")));
+  check(`[${theme}] the decline is recorded`, await shows(page.getByText("Declined in Activity").first()));
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
 async function setupFlows(theme) {
   const browser = await chromium.launch();
   try {
     await setupFinish(browser, theme);
     await setupSkip(browser, theme);
     await setupAgain(browser, theme);
+    await inboxAndLeftRunning(browser, theme);
   } finally {
     await browser.close();
   }

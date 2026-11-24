@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 31] = [
+pub const BRIDGE_METHODS: [&str; 34] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -20,6 +20,7 @@ pub const BRIDGE_METHODS: [&str; 31] = [
     "services.stop",
     "services.restart",
     "services.logs",
+    "services.keep",
     "proxy.call",
     "runtime.call",
     "chat.start",
@@ -35,6 +36,8 @@ pub const BRIDGE_METHODS: [&str; 31] = [
     "secrets.list",
     "secrets.set",
     "secrets.remove",
+    "approvals.pending",
+    "approvals.decline",
     "audit.list",
     "audit.verify",
     "vault.read",

@@ -17,7 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import { join } from "node:path";
 import { defaultConfig } from "../../claude-ui/src/shared/config.ts";
 import { requestDigest } from "../../claude-ui/src/shared/audit.ts";
-import { Approvals, quote } from "../src/main/approvals.ts";
+import { Approvals, NEXT_PAGE_LABEL, quote } from "../src/main/approvals.ts";
 import { archivePath, AuditLog, nodeSha256Hex, parseAuditLine } from "../src/main/audit-log.ts";
 import { ConfigStore } from "../src/main/config-store.ts";
 import { BridgeError } from "../src/main/errors.ts";
@@ -77,6 +77,84 @@ test("at most 5 approvals can wait", async (t) => {
   const waiting = Array.from({ length: MAX_PENDING_APPROVALS }, () => a.request(req));
   await assert.rejects(a.request(req), isCode("E_BUSY"));
   await Promise.all(waiting);
+});
+
+test("a long request is shown on pages with the allow button only on the last page (CWE-451)", async (t) => {
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const audit = await AuditLog.open({ path: join(dir, "audit.jsonl") });
+  const dialog = scriptedDialog([true, true, true]);
+  const a = new Approvals(dialog, audit);
+  const detail = [...Array.from({ length: 20 }, (_, i) => `change ${i + 1}`), "x".repeat(650)];
+  const r = await a.request({ action: "config.set", target: "settings", title: "Save these settings?", detail, body: { n: 1 }, allowLabel: "Save" });
+  assert.equal(r.decision, "allowed");
+  assert.deepEqual(dialog.asked.map((q) => q.allowLabel), [NEXT_PAGE_LABEL, "Save"], "two pages: Next page, then Save");
+  assert.match(dialog.asked[0].detail, /^change 1\n/);
+  assert.match(dialog.asked[0].detail, /Page 1 of 2/);
+  assert.match(dialog.asked[1].detail, /Page 2 of 2/);
+  // Nothing is cut: every change and every character of the long line is on a page.
+  const shown = dialog.asked.map((q) => q.detail).join("\n");
+  for (let i = 1; i <= 20; i++) assert.match(shown, new RegExp(`^change ${i}$`, "m"));
+  assert.equal((shown.match(/x/g) ?? []).length, 650);
+  assert.doesNotMatch(shown, /…/);
+});
+
+test("Cancel on an early page declines, and a request too long to show is refused and recorded", async (t) => {
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const audit = await AuditLog.open({ path: join(dir, "audit.jsonl") });
+  const dialog = scriptedDialog([false]);
+  const a = new Approvals(dialog, audit);
+  const pages2 = Array.from({ length: 13 }, (_, i) => `line ${i}`);
+  const declined = await a.request({ action: "config.set", target: "settings", title: "Save?", detail: pages2, body: {} });
+  assert.equal(declined.decision, "declined");
+  assert.equal(dialog.asked.length, 1, "the second page is never shown after Cancel");
+  const tooLong = Array.from({ length: 97 }, (_, i) => `line ${i}`);
+  await assert.rejects(a.request({ action: "config.set", target: "settings", title: "Save?", detail: tooLong, body: {} }), isCode("E_TOO_LARGE"));
+  assert.equal(dialog.asked.length, 1, "nothing is shown for a request that does not fit");
+  const [last] = await audit.list(1);
+  assert.equal(last.decision, "declined");
+  assert.equal(last.detail, "Refused: too long to show in full (97 lines)");
+});
+
+test("a long question is also shown in full in the details", async (t) => {
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const audit = await AuditLog.open({ path: join(dir, "audit.jsonl") });
+  const dialog = scriptedDialog([true]);
+  const a = new Approvals(dialog, audit);
+  const name = "n".repeat(200);
+  await a.request({ action: "proxy.toolsExecute", target: name, title: `Run the tool ${name}?`, detail: ["Risk: writes data"], body: {} });
+  assert.ok(dialog.asked[0].message.endsWith("…"), "the title line is shortened");
+  assert.ok(dialog.asked[0].detail.replace(/\n {2}/g, "").includes(`Question in full: Run the tool ${name}?`));
+});
+
+test("the approvals inbox lists waiting confirmations and can only decline them", async (t) => {
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const audit = await AuditLog.open({ path: join(dir, "audit.jsonl") });
+  const dialog = scriptedDialog(["hang", "hang"]);
+  const seen: number[] = [];
+  const a = new Approvals(dialog, audit, 60_000, (items) => seen.push(items.length));
+  const req = { action: "secrets.remove", target: "K", title: "Remove the key K?", detail: [], body: { name: "K" } };
+  const first = a.request(req);
+  const second = a.request({ ...req, title: "Remove the key L?", target: "L" });
+  await new Promise((r) => setImmediate(r));
+  const pending = a.pending();
+  assert.deepEqual(pending.map((p) => [p.title, p.shown]), [["Remove the key K?", true], ["Remove the key L?", false]]);
+  assert.match(pending[0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  // Declining the queued one: it is never shown.
+  assert.equal(a.decline(pending[1].id), true);
+  assert.equal(a.decline(pending[1].id), false, "only once");
+  assert.equal(a.decline("not-an-id"), false);
+  // Declining the one on screen closes it.
+  assert.equal(a.decline(pending[0].id), true);
+  const [r1, r2] = await Promise.all([first, second]);
+  assert.deepEqual([r1.decision, r2.decision], ["declined", "declined"]);
+  assert.equal(r1.entry.detail, "Declined in Activity");
+  assert.equal(dialog.asked.length, 1, "the queued confirmation was never shown");
+  assert.deepEqual(a.pending(), []);
+  assert.ok(seen.length >= 4 && seen.at(-1) === 0, "every change was reported, ending empty");
 });
 
 test("quoted values cannot add lines or reverse text", () => {

@@ -141,7 +141,7 @@ test("readCapped stops reading (and cancels the body) once the cap is passed", a
 // ---------------------------------------------------------------------------------------------------------------
 
 function status(id: ServiceStatus["id"], extra: Partial<ServiceStatus> = {}): ServiceStatus {
-  return { id, label: id, state: "running", managed: true, port: 11435, url: "http://127.0.0.1:11435", pid: 4242, restarts: 1, startedAt: 1, lastError: null, version: "2.9.0", ...extra };
+  return { id, label: id, state: "running", managed: true, port: 11435, url: "http://127.0.0.1:11435", pid: 4242, restarts: 1, startedAt: 1, lastError: null, version: "2.9.0", adopted: false, ...extra };
 }
 
 function diagInput(over: Partial<DiagnosticsInput> = {}): DiagnosticsInput {

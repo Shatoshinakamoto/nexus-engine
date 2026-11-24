@@ -395,6 +395,8 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             || (GUARD_KEYS.contains(&k.as_str()) && b == Some(&Value::Bool(false)));
         let label = match b {
             None => format!("Engine tuning {k}: back to the proxy default"),
+            // New system instructions are shown whole, because they are confirmed (CWE-451).
+            Some(Value::String(s)) if sensitive => format!("Engine tuning {k}: {s}"),
             Some(Value::String(s)) => {
                 let more = if utf16_len(s) > 40 { "…" } else { "" };
                 format!("Engine tuning {k}: {}{more}", utf16_prefix(s, 40))

@@ -674,6 +674,11 @@ impl App {
         ));
         let vault = Arc::new(Vault::new(l.vault_dir.clone(), Arc::clone(&opts.key_store)));
         let approvals = Arc::new(Approvals::new(Arc::clone(&opts.dialog), Arc::clone(&audit)));
+        // The approvals inbox in Activity follows every change of the waiting list (PR 4c).
+        let approvals_emit = Arc::clone(&emit);
+        approvals.set_on_change(Arc::new(move |pending| {
+            approvals_emit(json!({ "type": "approvals", "pending": pending }))
+        }));
         let files = LogFiles::new(l.logs_dir.clone());
         files.prune(SystemTime::now());
         let logs = Arc::new(LogWriter::start(files)?);

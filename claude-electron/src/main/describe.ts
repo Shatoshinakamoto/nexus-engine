@@ -26,11 +26,11 @@ import { approxSize, downloadBytes, MAX_PROGRAM_PATH_CHARS, PROGRAM_NAMES, type 
 import { quote, type ApprovalRequest } from "./approvals.ts";
 
 const RISK_WORDS: Record<ToolRisk, string> = { readonly: "read-only", write: "writes data", destructive: "can delete or overwrite data" };
-// TODO(security): a save with more than MAX_LISTED sensitive changes, or with a line longer than the dialog's
-// 300-character line limit (./approvals), is only partly shown; the digest and the Activity entry still cover the
-// whole request. Show every change that decides what runs, or refuse what cannot be shown (planned for PR 4c with
-// the approvals inbox; docs/features/claude-desktop.md section 6).
-const MAX_LISTED = 8;
+// SECURITY: every value in a question and its detail lines is shown in full (cleaned, never cut), and every change
+// is listed: the approvals layer wraps long lines and shows long requests on pages, or refuses one that would need
+// more than 8 pages (shared/approval-pages.ts), so nothing that decides what runs is hidden (CWE-451). Only the
+// audit `target` stays short (it is a label; the digest covers the whole request).
+const FULL = Number.POSITIVE_INFINITY;
 
 function o(body: unknown): Record<string, unknown> {
   return body !== null && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
@@ -42,15 +42,15 @@ export function toolRisk(config: DesktopConfig, tool: string): ToolRisk {
   return r === "readonly" || r === "write" || r === "destructive" ? r : "destructive";
 }
 
-/** Short JSON for a dialog line (never the full value). */
-function brief(value: unknown, max = 160): string {
+/** JSON of a value for a dialog line, in full (cleaned; the dialog wraps and pages long lines). */
+function brief(value: unknown): string {
   let text: string;
   try {
     text = JSON.stringify(value) ?? "null";
   } catch {
     text = "(not shown)";
   }
-  return quote(text, max);
+  return quote(text, FULL);
 }
 
 /**
@@ -64,13 +64,13 @@ export function describeProxy(action: ProxyAction, call: EndpointCall, config: D
     case "statePrune":
       return { ...base, target: "engine store", title: "Remove expired artifacts from the engine's store?", detail: ["Artifacts whose time to live has passed are deleted from the proxy's database.", "This cannot be undone."], allowLabel: "Remove" };
     case "memoriesDelete": {
-      const id = quote(b.id ?? "", 80);
-      return { ...base, target: id || "memory", title: "Delete this memory?", detail: [`Memory: ${id}`, `Session: ${quote(b.session_id ?? "default-session", 80)}`, "The engine stops recalling it. This cannot be undone."], allowLabel: "Delete" };
+      const id = quote(b.id ?? "", FULL);
+      return { ...base, target: id || "memory", title: "Delete this memory?", detail: [`Memory: ${id}`, `Session: ${quote(b.session_id ?? "default-session", FULL)}`, "The engine stops recalling it. This cannot be undone."], allowLabel: "Delete" };
     }
     case "failuresClear":
-      return { ...base, target: b.session_id ? quote(b.session_id, 80) : "all sessions", title: "Clear the failure memory?", detail: ["The engine forgets which tool calls failed before, so it may try them again.", b.session_id ? `Session: ${quote(b.session_id, 80)}` : "Applies to every session."], allowLabel: "Clear" };
+      return { ...base, target: b.session_id ? quote(b.session_id, FULL) : "all sessions", title: "Clear the failure memory?", detail: ["The engine forgets which tool calls failed before, so it may try them again.", b.session_id ? `Session: ${quote(b.session_id, FULL)}` : "Applies to every session."], allowLabel: "Clear" };
     case "toolsExecute": {
-      const tool = quote(b.tool_name ?? "", 120);
+      const tool = quote(b.tool_name ?? "", FULL);
       const risk = toolRisk(config, String(b.tool_name ?? ""));
       return {
         ...base,
@@ -82,11 +82,10 @@ export function describeProxy(action: ProxyAction, call: EndpointCall, config: D
     }
     case "workflowsExecute": {
       const steps = Array.isArray(b.steps) ? (b.steps as unknown[]) : [];
-      const lines = steps.slice(0, MAX_LISTED).map((s, i) => {
+      const lines = steps.map((s, i) => {
         const name = String(o(s).tool_name ?? "");
-        return `${i + 1}. ${quote(name, 100)} (${RISK_WORDS[toolRisk(config, name)]})`;
+        return `${i + 1}. ${quote(name, FULL)} (${RISK_WORDS[toolRisk(config, name)]})`;
       });
-      if (steps.length > MAX_LISTED) lines.push(`…and ${steps.length - MAX_LISTED} more steps`);
       return {
         ...base,
         target: `${steps.length} steps`,
@@ -97,19 +96,18 @@ export function describeProxy(action: ProxyAction, call: EndpointCall, config: D
     }
     case "configSet": {
       const lines: string[] = [];
-      for (const [k, v] of Object.entries(b).slice(0, MAX_LISTED)) {
-        if (k === "system_instructions_override") lines.push(typeof v === "string" ? `New system instructions: ${quote(v, 120)}` : "System instructions: back to the default");
+      for (const [k, v] of Object.entries(b)) {
+        if (k === "system_instructions_override") lines.push(typeof v === "string" ? `New system instructions: ${quote(v, FULL)}` : "System instructions: back to the default");
         else if (v === false && ["failure_loop_guard", "strict_schema_validation", "require_fact_provenance"].includes(k)) lines.push(`Turns off the guard ${k}`);
-        else lines.push(`${quote(k, 60)}: ${brief(v, 80)}`);
+        else lines.push(`${quote(k, FULL)}: ${brief(v)}`);
       }
-      if (Object.keys(b).length > MAX_LISTED) lines.push(`…and ${Object.keys(b).length - MAX_LISTED} more keys`);
       return { ...base, target: "proxy tuning", title: "Change the engine's live tuning?", detail: [...lines, "The running proxy uses these values until it stops."], allowLabel: "Apply" };
     }
     case "configReset":
       return { ...base, target: "proxy tuning", title: "Reset the engine's live tuning to its defaults?", detail: ["The running proxy goes back to its built-in budgets, caches and guards.", "Tuning saved in Settings is not changed."], allowLabel: "Reset" };
     default:
       // Only the actions in SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
-      return { ...base, target: action, title: `Allow the proxy action ${action}?`, detail: [`Request: ${call.method} ${quote(call.path, 120)}`], allowLabel: "Allow once" };
+      return { ...base, target: action, title: `Allow the proxy action ${action}?`, detail: [`Request: ${call.method} ${quote(call.path, FULL)}`], allowLabel: "Allow once" };
   }
 }
 
@@ -120,11 +118,11 @@ export function describeRuntime(action: RuntimeAction, call: EndpointCall): Appr
   switch (action) {
     case "safeguardsToggle": {
       const on = b.enabled === true;
-      const id = quote(b.id ?? "", 80);
+      const id = quote(b.id ?? "", FULL);
       return { ...base, target: id || "safeguard", title: `Turn ${on ? "on" : "off"} the safeguard ${id}?`, detail: [on ? "The runtime adds this check to its answers again." : "The runtime stops making this check on its answers."], allowLabel: on ? "Turn on" : "Turn off" };
     }
     case "safeguardsProfile": {
-      const id = quote(b.profile_id ?? "", 80);
+      const id = quote(b.profile_id ?? "", FULL);
       return { ...base, target: id || "profile", title: `Apply the safeguard profile ${id}?`, detail: ["A profile switches several safeguards on or off at once."], allowLabel: "Apply" };
     }
     case "governorSet":
@@ -133,32 +131,32 @@ export function describeRuntime(action: RuntimeAction, call: EndpointCall): Appr
         target: quote(b.model_id ?? "governor", 80),
         title: "Save the governor settings?",
         detail: [
-          `Model: ${quote(b.model_id ?? "", 80)} · ${b.enabled === false ? "governor off" : "governor on"}`,
-          `Targets: CPU ${brief(b.target_cpu_pct, 12)} %, GPU ${brief(b.target_gpu_pct, 12)} %, memory ${brief(b.target_ram_mb, 16)} MB`,
+          `Model: ${quote(b.model_id ?? "", FULL)} · ${b.enabled === false ? "governor off" : "governor on"}`,
+          `Targets: CPU ${brief(b.target_cpu_pct)} %, GPU ${brief(b.target_gpu_pct)} %, memory ${brief(b.target_ram_mb)} MB`,
           b.allow_p2p_sweep_offload === true ? "Work may be offloaded to sweep peers." : "No work is offloaded to peers.",
         ],
         allowLabel: "Save",
       };
     case "sweepPeersAdd": {
-      const url = quote(b.endpoint_url ?? "", 200);
+      const url = quote(b.endpoint_url ?? "", FULL);
       const plain = /^http:/i.test(String(b.endpoint_url ?? ""));
       return {
         ...base,
         target: quote(b.peer_id ?? "peer", 80),
-        title: `Add the peer ${quote(b.display_name ?? b.peer_id ?? "", 80)}?`,
-        detail: [`Address: ${url}`, `Trust: ${quote(b.trust_tier ?? "", 20)}`, "The runtime may send model work to this address.", ...(plain ? ["The address uses http, so that traffic is not encrypted."] : [])],
+        title: `Add the peer ${quote(b.display_name ?? b.peer_id ?? "", FULL)}?`,
+        detail: [`Address: ${url}`, `Trust: ${quote(b.trust_tier ?? "", FULL)}`, "The runtime may send model work to this address.", ...(plain ? ["The address uses http, so that traffic is not encrypted."] : [])],
         allowLabel: "Add peer",
       };
     }
     case "sweepPeersRemove": {
       // The id was checked against [A-Za-z0-9._-]{1,64} when the path was built, so it needs no decoding.
       const id = call.path.split("/").pop() ?? "";
-      return { ...base, target: quote(id, 80), title: `Remove the peer ${quote(id, 80)}?`, detail: ["The runtime stops sending work to it."], allowLabel: "Remove" };
+      return { ...base, target: quote(id, 80), title: `Remove the peer ${quote(id, FULL)}?`, detail: ["The runtime stops sending work to it."], allowLabel: "Remove" };
     }
     case "tuneForDeviceApply":
-      return { ...base, target: "runtime settings", title: "Apply the recommended settings for this device?", detail: ["The runtime changes its own settings to the recommendation you saw.", `Request: ${brief(b, 160)}`], allowLabel: "Apply" };
+      return { ...base, target: "runtime settings", title: "Apply the recommended settings for this device?", detail: ["The runtime changes its own settings to the recommendation you saw.", `Request: ${brief(b)}`], allowLabel: "Apply" };
     default:
-      return { ...base, target: action, title: `Allow the runtime action ${action}?`, detail: [`Request: ${call.method} ${quote(call.path, 120)}`], allowLabel: "Allow once" };
+      return { ...base, target: action, title: `Allow the runtime action ${action}?`, detail: [`Request: ${call.method} ${quote(call.path, FULL)}`], allowLabel: "Allow once" };
   }
 }
 
@@ -174,8 +172,7 @@ export function commandLine(config: DesktopConfig, id: "proxy" | "runtime" | "ga
  */
 export function describeConfigSave(prev: DesktopConfig, next: DesktopConfig, changes: readonly ConfigChange[], action: "config.set" | "config.importJson"): ApprovalRequest {
   const sensitive = changes.filter((c) => c.sensitive);
-  const lines = sensitive.slice(0, MAX_LISTED).map((c) => c.label);
-  if (sensitive.length > MAX_LISTED) lines.push(`…and ${sensitive.length - MAX_LISTED} more changes like these`);
+  const lines = sensitive.map((c) => c.label);
   for (const id of ["proxy", "runtime", "gateway"] as const) {
     const before = commandLine(prev, id);
     const after = commandLine(next, id);
@@ -197,8 +194,7 @@ export function describeConfigSave(prev: DesktopConfig, next: DesktopConfig, cha
 
 /** Confirmation for an import without sensitive changes (an import is always confirmed, plan §4.6). */
 export function describeImport(changes: readonly ConfigChange[], next: DesktopConfig): ApprovalRequest {
-  const lines = changes.slice(0, MAX_LISTED).map((c) => c.label);
-  if (changes.length > MAX_LISTED) lines.push(`…and ${changes.length - MAX_LISTED} more changes`);
+  const lines = changes.map((c) => c.label);
   return { action: "config.importJson", target: "settings file", title: "Import these settings?", detail: lines.length ? lines : ["The file matches your current settings."], body: { changes: changes.map((c) => c.path), next }, allowLabel: "Import" };
 }
 
@@ -214,7 +210,7 @@ export function describeReset(): ApprovalRequest {
 }
 
 export function describeSecretRemove(name: string): ApprovalRequest {
-  return { action: "secrets.remove", target: name, title: `Remove the key ${quote(name, 64)} from the keychain?`, detail: [`MCP servers that use \${secret:${quote(name, 64)}} will not start until you add it again.`], body: { name }, allowLabel: "Remove" };
+  return { action: "secrets.remove", target: name, title: `Remove the key ${quote(name, FULL)} from the keychain?`, detail: [`MCP servers that use \${secret:${quote(name, FULL)}} will not start until you add it again.`], body: { name }, allowLabel: "Remove" };
 }
 
 export function describePull(model: string): ApprovalRequest {
@@ -223,7 +219,7 @@ export function describePull(model: string): ApprovalRequest {
   return {
     action: "models.pull",
     target: model,
-    title: `Download ${quote(model, 120)} with Ollama?`,
+    title: `Download ${quote(model, FULL)} with Ollama?`,
     detail: ["Ollama downloads the model from its registry into its own models folder.", bytes !== null ? `About ${approxSize(bytes)} to download.` : "Large models can be many gigabytes."],
     body: { model },
     allowLabel: "Download",

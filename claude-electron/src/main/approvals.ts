@@ -63,6 +63,9 @@ export interface DialogPort {
   confirm(q: { title: string; message: string; detail: string; allowLabel: string; signal: AbortSignal }): Promise<boolean>;
 }
 
+/** Longest question in a dialog's title line; a longer one is also shown in full in the details. */
+const MAX_TITLE = 160;
+
 /** Label of the button that moves to the next page of a long confirmation. */
 export const NEXT_PAGE_LABEL = "Next page";
 
@@ -128,10 +131,13 @@ export class Approvals {
   async request(req: ApprovalRequest): Promise<{ decision: Decision; entry: AuditEntry; digest: string }> {
     // SECURITY: bounded queue so a renderer cannot stack up dialogs without end (CWE-400).
     if (this.waiting.size >= MAX_PENDING_APPROVALS) fail("E_BUSY", "Too many confirmations are waiting. Answer the open one first.");
-    const layout = layoutDialogDetail(req.detail);
+    // The question is shortened to fit the dialog's title line; when it was, it is repeated in full above the
+    // details, so a long name in it is still shown whole (CWE-451).
+    const question = cleanDialogText(req.title);
+    const layout = layoutDialogDetail(question.length > MAX_TITLE ? [`Question in full: ${question}`, ...req.detail] : req.detail);
     const id = randomUUID();
     const w: Waiting = {
-      item: { id, action: req.action, target: quote(req.target, 200), title: quote(req.title, 160), since: Date.now(), shown: false },
+      item: { id, action: req.action, target: quote(req.target, 200), title: quote(req.title, MAX_TITLE), since: Date.now(), shown: false },
       controller: new AbortController(),
       declinedInInbox: false,
     };
@@ -184,7 +190,7 @@ export class Approvals {
       const answer = await this.askPage(
         {
           title: "NEXUS Desktop",
-          message: quote(req.title, 160),
+          message: quote(req.title, MAX_TITLE),
           detail: lines.join("\n"),
           // SECURITY: the allow button is only on the last page, after every line was shown (CWE-451).
           allowLabel: last ? req.allowLabel ?? "Allow once" : NEXT_PAGE_LABEL,

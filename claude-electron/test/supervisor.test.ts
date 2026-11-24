@@ -229,10 +229,33 @@ test("a service left running is adopted only when the orphan check matches", asy
   assert.equal(state(h.sup, "proxy").managed, true);
   assert.equal(state(h.sup, "runtime").state, "external", "no match: left alone");
   assert.ok(h.audits.some((a) => a.action === "services.adopt" && a.target === "proxy"));
+  // Home offers "Left running from last session: Stop / Keep" until the person answers (PR 4c).
+  assert.equal(state(h.sup, "proxy").adopted, true);
+  assert.equal(state(h.sup, "runtime").adopted, false, "an external service is not offered");
+  assert.equal((await h.sup.keep("runtime")).adopted, false, "Keep on a service that was not taken over changes nothing");
+  assert.ok(!h.audits.some((a) => a.action === "services.keep"));
+  assert.equal((await h.sup.keep("proxy")).adopted, false);
+  assert.equal((await h.sup.keep("proxy")).state, "running", "Keep keeps it running");
+  assert.equal(h.audits.filter((a) => a.action === "services.keep" && a.target === "proxy").length, 1, "Keep is recorded once");
+  await assert.rejects(h.sup.keep("__proto__"), /Unknown service/);
   await settle();
   const pids = JSON.parse(readFileSync(join(h.dir, "services", "pids.json"), "utf8"));
   assert.deepEqual(pids.services.proxy, record, "the adopted record is kept, so the next launch can adopt it again");
   assert.equal(pids.services.runtime, undefined, "a record that did not match is dropped");
+  await h.sup.shutdown();
+});
+
+test("Stop on a service left running ends the offer", async (t) => {
+  const record: PidRecord = { pid: 4242, startedAt: 1, exe: "/usr/bin/nexus-proxy", startTicks: "777" };
+  const exits: (() => void)[] = [];
+  const adopted: ChildHandle = { pid: 4242, onExit: (cb) => void exits.push(() => cb(0, null)), onLine: () => undefined, kill: () => exits.forEach((f) => f()) };
+  const h = harness(t, { healthy: new Set([11435]), adopt: async (id) => (id === "proxy" ? adopted : null) });
+  writeFileSync(join(h.dir, "services", "pids.json"), JSON.stringify({ v: 1, services: { proxy: record } }));
+  await h.sup.init();
+  assert.equal(state(h.sup, "proxy").adopted, true);
+  const stopped = await h.sup.stop("proxy");
+  assert.equal(stopped.state, "stopped");
+  assert.equal(stopped.adopted, false, "a stopped service is no longer offered");
   await h.sup.shutdown();
 });
 

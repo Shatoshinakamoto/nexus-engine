@@ -33,6 +33,7 @@ import {
   type ProxyAction,
   type RuntimeAction,
 } from "../../claude-ui/src/bridge/types.ts";
+import { layoutDialogDetail } from "../../claude-ui/src/shared/approval-pages.ts";
 import { chainEntry, cleanField, requestDigest, verifyChain } from "../../claude-ui/src/shared/audit.ts";
 import { canonicalJson } from "../../claude-ui/src/shared/canonical.ts";
 import { assertCatalogUrl, catalogRequest, installedNames, normalizeCatalog, OLLAMA_PULL_REF } from "../../claude-ui/src/shared/catalog.ts";
@@ -309,6 +310,24 @@ out.quote = Array.from({ length: 150 }, () => (chance(0.6) ? rstr(14) : anyValue
   const max = pick([120, 80, 12, 5, 2, 1]);
   return { value: v, max, output: quote(v, max) };
 });
+
+// Dialog pages (PR 4c): wrapping at 300 UTF-16 units, pages of 12 lines, at most 8 pages, surrogate pairs kept
+// whole, separators and bidi controls cleaned. Characters outside the Basic Multilingual Plane and controls are
+// built from code points so this file holds no invisible characters.
+const ASTRAL = String.fromCodePoint(0x1f600);
+const BIDI = String.fromCharCode(0x202e);
+const LINE_SEP = String.fromCharCode(0x2028);
+const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+const numbered = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`);
+const DIALOG_DETAILS: string[][] = [
+  [], [""], ["short"], ["x".repeat(300)], ["x".repeat(301)], ["x".repeat(299) + ASTRAL], ["x".repeat(298) + ASTRAL + "y"],
+  ["x".repeat(597) + ASTRAL + "z"], [words(200)], [`a ${"b".repeat(400)}`], [" ".repeat(400)], [`${"x".repeat(150)} ${"y".repeat(200)}`],
+  [`${"x".repeat(149)} ${"y".repeat(200)}`], [`${"x".repeat(300)} ${"y".repeat(10)}`], [`evil${BIDI}line\nnext${LINE_SEP}more`],
+  numbered(12), numbered(13), numbered(96), numbered(97), ["x".repeat(300 * 96)], ["x".repeat(300 * 97)],
+  [...numbered(90), words(100)], ["  padded  ", "\tTabbed\t", ""],
+  ...Array.from({ length: 120 }, () => Array.from({ length: int(20) }, () => (chance(0.3) ? rstr(14).repeat(1 + int(40)) : rstr(14)))),
+];
+out.dialogLayout = DIALOG_DETAILS.map((detail) => ({ detail, output: layoutDialogDetail(detail) }));
 
 // Links.
 const URLS = [

@@ -123,7 +123,8 @@ async function main(): Promise<void> {
   const cipher = electronCipher();
   const secrets = new SecretStore(l.secrets, cipher);
   const vault = new Vault(l.vaultDir, l.vaultKey, cipher);
-  const approvals = new Approvals(electronDialog(() => window), audit);
+  // The approvals inbox in Activity follows every change of the waiting list (PR 4c).
+  const approvals = new Approvals(electronDialog(() => window), audit, undefined, (pending) => emit({ type: "approvals", pending }));
   const logFiles = new LogFiles(l.logsDir);
   await logFiles.prune();
 

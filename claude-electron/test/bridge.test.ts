@@ -30,7 +30,7 @@ import { fakeCipher, scriptedDialog, tempDir } from "./support/fakes.ts";
 type Reply = Partial<HttpReply> & { status: number };
 
 function svc(id: ServiceStatus["id"], state: ServiceStatus["state"], port: number): ServiceStatus {
-  return { id, label: id === "proxy" ? "NEXUS Proxy" : id === "runtime" ? "NEXUS Runtime" : id === "gateway" ? "MCP Gateway" : "Ollama", state, managed: id !== "ollama", port, url: `http://127.0.0.1:${port}`, pid: null, restarts: 0, startedAt: null, lastError: null, version: null };
+  return { id, label: id === "proxy" ? "NEXUS Proxy" : id === "runtime" ? "NEXUS Runtime" : id === "gateway" ? "MCP Gateway" : "Ollama", state, managed: id !== "ollama", port, url: `http://127.0.0.1:${port}`, pid: null, restarts: 0, startedAt: null, lastError: null, version: null, adopted: false };
 }
 
 async function setup(t: { after(fn: () => void): void }, opts: { answers?: (boolean | "hang")[]; replies?: Reply[]; states?: Partial<Record<ServiceStatus["id"], ServiceStatus["state"]>>; now?: () => number; setupEnv?: (dir: string) => Partial<SetupEnv>; versions?: ({ ok: true; stdout: string } | { ok: false; error: string })[] } = {}) {
@@ -67,6 +67,7 @@ async function setup(t: { after(fn: () => void): void }, opts: { answers?: (bool
       start: async (id) => (calls.push(`start:${String(id)}`), services[0]),
       stop: async (id) => (calls.push(`stop:${String(id)}`), services[0]),
       restart: async (id) => (calls.push(`restart:${String(id)}`), services[0]),
+      keep: async (id) => (calls.push(`keep:${String(id)}`), services[0]),
     },
     audit,
     approvals,
@@ -311,6 +312,24 @@ test("list limits follow section 4.6", async (t) => {
   assert.deepEqual(await s.h["audit.verify"](null), { ok: true, entries: 0, brokenAt: null });
   await s.h["services.start"]({ id: "proxy" });
   assert.deepEqual(s.calls, ["start:proxy"]);
+  await s.h["services.keep"]({ id: "proxy" });
+  assert.deepEqual(s.calls, ["start:proxy", "keep:proxy"]);
+});
+
+test("the approvals inbox: list, and decline only with an id the shell made", async (t) => {
+  const s = await setup(t, { answers: ["hang"] });
+  assert.deepEqual(await s.h["approvals.pending"](null), []);
+  const asking = s.h["models.pull"]({ model: "llama3.2" });
+  await new Promise((r) => setTimeout(r, 5));
+  const [item] = (await s.h["approvals.pending"](null)) as { id: string; action: string; shown: boolean }[];
+  assert.equal(item.action, "models.pull");
+  for (const bad of [null, {}, { id: 5 }, { id: "x" }, { id: `G${item.id.slice(1)}` }, { id: `${item.id} ` }]) {
+    await assert.rejects(s.h["approvals.decline"](bad), /Unknown confirmation/);
+  }
+  assert.deepEqual(await s.h["approvals.decline"]({ id: "00000000-0000-0000-0000-000000000000" }), { ok: false });
+  assert.deepEqual(await s.h["approvals.decline"]({ id: item.id }), { ok: true });
+  assert.deepEqual(await asking, { ok: false, error: "Cancelled. Nothing was downloaded.", code: "E_DECLINED", declined: true });
+  assert.deepEqual(await s.h["approvals.pending"](null), []);
 });
 
 test("catalog search respects the privacy switch in the shell, which is off until turned on", async (t) => {

@@ -2,15 +2,18 @@
  * File: claude-ui/src/views/Home.tsx
  * Purpose: Home: one card per service with start/stop/restart and logs, the local token-savings summary,
  *          a getting-started checklist that ticks itself from live checks (with a way back into the first-run
- *          wizard, plan §5.5), and recent activity (plan §5.4).
+ *          wizard, plan §5.5), recent activity (plan §5.4), and the "Left running from last session: Stop / Keep"
+ *          offer for services the app took over from its previous session (plan §4.8, PR 4c).
  * Inputs: store (services, ledger, audit), bridge calls. Every number comes from a live source or shows "—".
- * Security: service control goes through the shell, which owns process launch (no shell strings, CWE-78);
+ * Security: service control goes through the shell, which owns process launch (no shell strings, CWE-78); the
+ *          shell only marks a service as left running when its PID, start time and program matched the last
+ *          session's record (CWE-283), and both answers are recorded in Activity (NIST AU-2);
  *          log lines arrive already redacted by the shell (CWE-532).
  */
 
 import { useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
-import { Badge, Button, Card, Dot, Drawer, EmptyState, Page, Sparkline, Stat, fmtCompact, fmtNumber, fmtRelative, fmtTime } from "../components/ui";
+import { Badge, Button, Callout, Card, Dot, Drawer, EmptyState, Page, Sparkline, Stat, fmtCompact, fmtNumber, fmtRelative, fmtTime } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { navigate, openSetup, toast, today, useApp, useAsync } from "../lib/store";
 import { STATE_LABEL, serviceTone } from "../layout/Shell";
@@ -24,6 +27,48 @@ const SERVICE_ROLE: Record<ServiceId, string> = {
   gateway: "Connects MCP servers and enforces tool policies",
   ollama: "Local model server (detected, not managed)",
 };
+
+/**
+ * The offer for services taken over from the last session: Stop ends them, Keep keeps them running as if this
+ * session had started them. Shown until the person answers; nothing is decided for them.
+ */
+function LeftRunning({ items }: { items: ServiceStatus[] }) {
+  const bridge = useBridge();
+  const [busy, setBusy] = useState<string | null>(null);
+  if (items.length === 0) return null;
+  const act = async (s: ServiceStatus, what: "stop" | "keep") => {
+    setBusy(`${s.id}:${what}`);
+    try {
+      if (what === "stop") await bridge.services.stop(s.id);
+      else await bridge.services.keep(s.id);
+      toast("ok", what === "stop" ? `${s.label} stopped` : `${s.label} keeps running`);
+    } catch (e) {
+      toast("danger", what === "stop" ? `Could not stop ${s.label}` : `Could not keep ${s.label}`, e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Callout tone="info" title="Left running from last session">
+      <p>The app was closed before these services stopped. They were started by NEXUS Desktop last time, so it can stop them or keep them running.</p>
+      <ul className="inbox">
+        {items.map((s) => (
+          <li key={s.id} className="inbox-row">
+            <div className="inbox-main">
+              {s.label} <span className="small muted">· port {s.port}{s.pid ? ` · PID ${s.pid}` : ""}</span>
+            </div>
+            <Button size="sm" busy={busy === `${s.id}:stop`} onClick={() => void act(s, "stop")} aria-label={`Stop ${s.label}`}>
+              Stop
+            </Button>
+            <Button size="sm" variant="primary" busy={busy === `${s.id}:keep`} onClick={() => void act(s, "keep")} aria-label={`Keep ${s.label} running`}>
+              Keep
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Callout>
+  );
+}
 
 function ServiceCard({ s, onLogs }: { s: ServiceStatus; onLogs: (id: ServiceId) => void }) {
   const bridge = useBridge();
@@ -195,6 +240,7 @@ export function HomeView() {
         </Button>
       }
     >
+      <LeftRunning items={sorted.filter((s) => s.adopted && s.state === "running")} />
       <div className="grid cols-4">
         {sorted.length === 0 ? <Card><EmptyState title="Looking for services…" /></Card> : sorted.map((s) => <ServiceCard key={s.id} s={s} onLogs={setLogsFor} />)}
       </div>
