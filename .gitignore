@@ -54,3 +54,6 @@ HistoryTest/runs/.packing-*/
 
 # Local Docker build output
 .docker/
+
+# Container bearer token created by scripts/gen-container-token.sh (CWE-798)
+secrets/

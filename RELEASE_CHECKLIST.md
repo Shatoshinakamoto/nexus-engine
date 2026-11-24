@@ -100,21 +100,23 @@ python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
 
 ```bash
 docker build -t nexus-engine:local .
-docker run --rm -p 127.0.0.1:11435:11435 -e NEXUS_MOCK_OLLAMA=1 nexus-engine:local
+scripts/gen-container-token.sh   # the container refuses to start without a bearer token (p2p-ai profile)
+docker run --rm -p 127.0.0.1:11435:11435 -e NEXUS_MOCK_OLLAMA=1 \
+  -v "$PWD/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro" nexus-engine:local
 curl -s localhost:11435/health
 ```
 
-- [ ] Image builds (verify in CI `container-smoke` or Docker-enabled host)
-- [ ] Healthcheck reports healthy
-- [ ] `nexus-runtime --help`, `nexus-ollama --help`, `nexus-ir --help` and `nexus-ternary --help` work inside the image
-- [ ] Python imports `numpy`, `scipy`, and `safetensors` inside the image
-- [ ] `docker compose up --build` works
+- [x] Image builds (verify in CI `container-smoke` or Docker-enabled host) (2026-11-24, local Docker host)
+- [x] Healthcheck reports healthy (2026-11-24, local Docker host)
+- [x] `nexus-runtime --help`, `nexus-ollama --help`, `nexus-ir --help` and `nexus-ternary --help` work inside the image (2026-11-24, local Docker host)
+- [x] Python imports `numpy`, `scipy`, and `safetensors` inside the image (2026-11-24, local Docker host)
+- [x] `docker compose up --build` works (2026-11-24, local Docker host)
 
 ---
 
 ## Gate 6 — Security and legal
 
-- [ ] `cargo audit` output recorded in `docs/SECURITY-LOG.md`
+- [x] `cargo audit` output recorded in `docs/SECURITY-LOG.md` (2026-11-24)
 - [x] `npm audit` and `npm audit --omit=dev` report zero vulnerabilities (2026-11-19; remediation recorded in `docs/SECURITY-LOG.md`)
 - [x] No `.env` files found; credential-pattern matches are deliberate synthetic redaction-test fixtures (reviewed locally)
 - [x] `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results (re-verified locally)

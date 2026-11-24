@@ -23,6 +23,7 @@ Do not change the Compose port mapping to `11435:11435` on an internet-facing ma
 The default Compose configuration starts the deterministic mock upstream. It does not require Ollama, a model download, or a GPU.
 
 ```bash
+./scripts/gen-container-token.sh
 docker compose up --build
 ```
 
@@ -30,7 +31,7 @@ In another terminal:
 
 ```bash
 curl --fail http://127.0.0.1:11435/health
-curl --fail http://127.0.0.1:11435/api/tags
+curl --fail -H "Authorization: Bearer $(cat secrets/nexus_p2p_token)" http://127.0.0.1:11435/api/tags
 ```
 
 Stop the stack with `Ctrl+C`, or run `docker compose down`. The named `nexus-data` volume remains so state survives container recreation.
@@ -83,8 +84,10 @@ Local read/list adapters run only when mock tools are explicitly enabled, and ho
 For a container deployment, mount only the workspace that NEXUS should be able to inspect, preferably read-only:
 
 ```bash
+./scripts/gen-container-token.sh
 docker run --rm \
   -p 127.0.0.1:11435:11435 \
+  -v "$PWD/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro" \
   -v "$PWD/workspace:/workspace:ro" \
   -e NEXUS_FS_ROOT=/workspace \
   -e NEXUS_MOCK_TOOLS=1 \
