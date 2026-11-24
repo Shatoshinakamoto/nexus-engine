@@ -418,3 +418,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_193909Z_security-scan_bff71c9,2026-11-24T19:39:09Z,security-scan,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits SignPath signing job, records commit"
 2026-11-24_193909Z_security-scan_bff71c9-2,2026-11-24T19:39:09Z,security-scan,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, SignPath signing job, records commit"
 2026-11-24_193925Z_history-test_bff71c9,2026-11-24T19:39:25Z,history-test,bff71c9,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive integrity and append-only check SignPath signing job, records commit"
+2026-11-24_195230Z_claude-rust_6c64c3d,2026-11-24T19:52:30Z,claude-rust,6c64c3d,PR #21,cloud container,pass,27,0,0,Desktop script tests after merging main into PR #21
+2026-11-24_195230Z_history-test_6c64c3d,2026-11-24T19:52:30Z,history-test,6c64c3d,PR #21,cloud container,pass,420,0,0,Archive integrity check after merging main

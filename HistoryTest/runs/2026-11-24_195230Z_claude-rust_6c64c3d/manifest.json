@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0aa03b63859979871402159a6e9db63f178cf2b54acd2d03275e41a5b07132c5",
+   "size": 1460
+  },
+  "command.txt": {
+   "sha256": "595a59f92fb4e0b33448acbba03eb2753069dbca4970ff4118ff711c426fad25",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "6370aeeb198aa19808db8bac7a9748205bedec099368642639315a8d6621a898",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "a88f88d56c7198aa1c5b3e28a0d61def9f080d8403e316f8d24296c3a16a9e89",
+   "size": 5600
+  },
+  "results/summary.txt": {
+   "sha256": "37e80ba6a41207547b699dcc3a9c9e5173b6395447951ba968578ec9dd35c356",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2181990a12fdd4499d52cbc4a6e13469ea3e6b8c2c88aa2b4a062c795db7f19a",
+  "run_id": "2026-11-24_193925Z_history-test_bff71c9"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #21",
+  "collected_utc": "",
+  "commit": "6c64c3dab2d025c36d7cdc2a690076ec03667cdf",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T19:52:30Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_195230Z_claude-rust_6c64c3d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 27,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop script tests after merging main into PR #21",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

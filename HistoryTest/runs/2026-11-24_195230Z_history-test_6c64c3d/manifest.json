@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "069c5919ef7ae21c8e84d90e95be31137bfbbe729dbc59190d78d1520ec4212b",
+   "size": 1396
+  },
+  "command.txt": {
+   "sha256": "b03acd89904045539df5c92389bc4e16b97d1928dfd06066eac5fb466b1d01ed",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "d70ba840909b9bbe0f7aafa5630c64f50a94762ac8f61ce3e7bebd3f5b0c907a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "42dcf29fd84836dfd79ca9a15a8c304c3e03a1eb4154907c5636283c94806fe1",
+   "size": 19076
+  },
+  "results/summary.txt": {
+   "sha256": "e6bbdf154f174bd95af1a7e5c795ed015df000b963c6aee475ec55f10537598f",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "175c74c3fd487b3cc412c3f288df8486290b851fde857b485b5684e747de9981",
+  "run_id": "2026-11-24_195230Z_claude-rust_6c64c3d"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "PR #21",
+  "collected_utc": "",
+  "commit": "6c64c3dab2d025c36d7cdc2a690076ec03667cdf",
+  "count_unit": "packages",
+  "date_utc": "2026-11-24T19:52:30Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_195230Z_history-test_6c64c3d",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 420,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Archive integrity check after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
