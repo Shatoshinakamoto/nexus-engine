@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8edf229a1377ad4153059586e486a23942a95c2cd8b3133d83f739bb6cbc2a8e",
+   "size": 2174
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "f21ec519b532f794f1e27802f6e8cf61e5de433361b552c0221cb4bcc3dfa184",
+   "size": 517
+  },
+  "environment.md": {
+   "sha256": "5de6f3902c715248ce26d5d7fe9f44574604c82f567ff60c7f8591fbe279ec32",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "0f5a4620ae613e72b55899c05140911c76737d98c00c6817077dfc5893d692bb",
+   "size": 742
+  },
+  "results/osv-installers.json": {
+   "sha256": "d5f288699867264c2a9aa4c98315a6aff8ec885e00838389ac929fe549f8e5a0",
+   "size": 22711
+  },
+  "results/summary.txt": {
+   "sha256": "ad1d81c5e9b176d62ba9f1c330f31407ea3ea20398c422f9788ed35c1ded824d",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2d2c9a01be1e807666de958a41b75690e7d7fb6baffa3f9e41d7f33766bd0cc3",
+  "run_id": "2026-11-24_084615Z_security-scan_dc1dcc7"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "dc1dcc73b5f6ff4511809379d3fb8d2db8a18693",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:46:16Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084616Z_security-scan_dc1dcc7",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories after the in-app update feed: what the Tauri installer ships (SBOM) and the packaging tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

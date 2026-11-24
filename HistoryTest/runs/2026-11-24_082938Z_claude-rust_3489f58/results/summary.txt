@@ -1,0 +1,11 @@
+id: 2026-11-24_082938Z_claude-rust_3489f58
+verdict: pass
+verdict_reason: Every expected output exists and every check behaved as specified.
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3489f58
+machine: cloud

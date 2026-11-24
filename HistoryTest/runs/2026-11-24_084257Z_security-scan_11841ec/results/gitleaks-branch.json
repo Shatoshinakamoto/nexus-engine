@@ -1,0 +1,23 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 338,
+  "EndLine": 338,
+  "StartColumn": 39,
+  "EndColumn": 57,
+  "Match": "token=[REDACTED:secret] ",
+  "Secret": "[REDACTED:secret]",
+  "File": "claude-rust/core/src/updates.rs",
+  "SymlinkFile": "",
+  "Commit": "3489f58bcd94a6b3d58ea19477061e15bb950f4f",
+  "Link": "https://github.com/Shatoshinakamoto/nexus-engine/blob/3489f58bcd94a6b3d58ea19477061e15bb950f4f/claude-rust/core/src/updates.rs#L338",
+  "Entropy": 3.5849626,
+  "Author": "Claude",
+  "Email": "[REDACTED:email]",
+  "Date": "2026-11-24T08:29:31Z",
+  "Message": "NEXUS Desktop: in-app update feed (check, confirm, signed install)\n\nAdds the updates.check and updates.install bridge methods behind the\nprivacy switch, the Settings screen's Check now and Install, the shell's\nupdater port on tauri-plugin-updater 2.14.1 (registered only when the\nembedded config names a minisign key and an https feed with signed\nversions), and package.mjs --update-pubkey/--update-endpoint with\nupdate-signing.mjs.\n\nCo-Authored-By: Claude Opus 5.5 \[REDACTED:email]\u003e\nClaude-Session: https://claude.ai/code/session_01NgztdqxdGKHvXcy2rth7i9",
+  "Tags": [],
+  "Fingerprint": "3489f58bcd94a6b3d58ea19477061e15bb950f4f:claude-rust/core/src/updates.rs:generic-api-key:338"
+ }
+]

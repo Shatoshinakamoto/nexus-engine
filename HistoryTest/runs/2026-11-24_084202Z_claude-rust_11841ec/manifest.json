@@ -1,0 +1,158 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c5abb51af61ce44e450dc36dd727977fe81c558f0ba55a34c6787c8a8c6c650",
+   "size": 3220
+  },
+  "command.txt": {
+   "sha256": "70c660123e3771d09fdd4c7a23f16cb222fdccf75669b6e634c13050df170b6f",
+   "size": 515
+  },
+  "environment.md": {
+   "sha256": "ff222f2890b93da92061d31f609723abe83bffa3fd91985c70ee6088f1b1cdee",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "e3570ec4a7d5b7953168367c7b780c78bb9148c2883e436de9c9e0129f9c0cba",
+   "size": 2454
+  },
+  "results/e2e/data/audit.jsonl": {
+   "sha256": "df71edb95ceff5e93c190d0b14fdaa784f2148f40cb80c14e4205edde8f2f5ba",
+   "size": 3931
+  },
+  "results/e2e/data/claude-desktop.json": {
+   "sha256": "bee6828a79509e6421d2ebc8502285f7dbccfd393d693a5d20759be3135a1cdd",
+   "size": 1311
+  },
+  "results/e2e/data/gateway.log": {
+   "sha256": "d20d2089118d72d2b769a3c5e8a3047c4a8898d3d239d4b659bd8a72b50873f3",
+   "size": 1104
+  },
+  "results/e2e/data/proxy.log": {
+   "sha256": "3f1245995ca789592c0465e5388aef47b15bce3a3b58ada189320e78c57da0b6",
+   "size": 2534
+  },
+  "results/e2e/driver.log": {
+   "sha256": "aefd2ed71798d26b7531cd09473e9d28a3f1394a2affcffd150c6306e2bb9056",
+   "size": 1563
+  },
+  "results/e2e/results.json": {
+   "sha256": "5469b1a580c6134a1f48211e429539758c89b8a3e52c05b9ba87d215c104aecb",
+   "size": 11773
+  },
+  "results/e2e/screens/01-start.png": {
+   "sha256": "ad1b5a6385ddb523285d05ca0e8cada325b306c0412e2ca4f2649e26bc5175c2",
+   "size": 134690
+  },
+  "results/e2e/screens/02-home.png": {
+   "sha256": "33cb92941eb9b22d68f4445ccc424fb9844704ec1925f8b80b9b5406953b9ffb",
+   "size": 137867
+  },
+  "results/e2e/screens/03-chat.png": {
+   "sha256": "020c6415c36057262800d679b72a0be5af0a8ee369fc4e0f5ec1c41607e2d6ea",
+   "size": 70507
+  },
+  "results/e2e/screens/04-models.png": {
+   "sha256": "137d5d81a00058f230814000b17b3c835ca164299d2a13bcb2c92e3395bae475",
+   "size": 70765
+  },
+  "results/e2e/screens/05-tools.png": {
+   "sha256": "8f118e8b0f0c0b1c624bbd1a3fcf3f28ac3afa76c77bccae6da00673b3eea6f8",
+   "size": 77074
+  },
+  "results/e2e/screens/06-workflows.png": {
+   "sha256": "3fbe9677de2ad91efa2a803c4c84d892a899a6db44c3c9274df11dfeca134877",
+   "size": 102629
+  },
+  "results/e2e/screens/07-memory.png": {
+   "sha256": "2f53979d6440e4c335b3c1d639b6350e08ae2aef850ea3f021a09015bd68f260",
+   "size": 75292
+  },
+  "results/e2e/screens/08-runtime.png": {
+   "sha256": "e0d38d286a973a0b048bd0487f907dd831fb37ec3bd1dec6d2836ca1f4d9ad35",
+   "size": 76008
+  },
+  "results/e2e/screens/09-activity.png": {
+   "sha256": "68e0d56da4efbe91e3f364ed2d73aaea685e6373f5f9bee646eb72adf166ead5",
+   "size": 136577
+  },
+  "results/e2e/screens/10-help.png": {
+   "sha256": "047a174df37a4acb321a64c393152327f559068b0cfbb587d2a2cc9f1416b650",
+   "size": 183333
+  },
+  "results/e2e/screens/11-settings.png": {
+   "sha256": "140f6e0c4d6bba0883672d4d444d5eabe1a70def95f2b1ca29eb9af00ebc955d",
+   "size": 102260
+  },
+  "results/e2e/screens/20-first-run.png": {
+   "sha256": "a73fcc4cd16e48d0a969cffda7a7817b3cdd7b17d4115328df12b50781cddedf",
+   "size": 62133
+  },
+  "results/e2e/screens/21-after-skip.png": {
+   "sha256": "df8b756c2d11c7fa1e2bee0ed21c7fb931cb2d1b8c4289eaeabf0e9a9081d0c1",
+   "size": 170291
+  },
+  "results/e2e/screens/21-skip-dialog.png": {
+   "sha256": "245edd4ddffc2731297de74832c64d8b7737969b60bd32fea4f9acf137ac983f",
+   "size": 70856
+  },
+  "results/e2e/screens/approval-allow-focused.png": {
+   "sha256": "f9d5db6fb8134dc054cd295976995bf5b64fedad825afb6c0150dddc4cedac31",
+   "size": 104249
+  },
+  "results/e2e/screens/approval-question.png": {
+   "sha256": "8ed1b410c15b2641a5362223cc697dad1c7204d4bf77131fa8edc260db724d75",
+   "size": 103219
+  },
+  "results/e2e/screens/export-notice.png": {
+   "sha256": "34d207ff493585f508a1ee78bcecdd97d6c3e10a8f4199ba19bb604ff8db75c9",
+   "size": 105665
+  },
+  "results/e2e/sockets.json": {
+   "sha256": "aa87d5f77fc5568288d337ce4faf378a275270b6ca8c7a3141696df1f794d4fc",
+   "size": 7290
+  },
+  "results/e2e/summary.txt": {
+   "sha256": "c0f0212367e079b9a8d8af27c4ba3066895b30de2da12d1a5db5c19b7494f9d8",
+   "size": 2498
+  },
+  "results/summary.txt": {
+   "sha256": "be127105e5a24cc2cf25b19930535765ec5ac11ff1d4691c0e02a0399439394f",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6aac86f0b78bace0bca9d00590455c5a852f1c07741a4b834e1058c848821686",
+  "run_id": "2026-11-24_083843Z_claude-rust_11841ec"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "11841ec514adbb0c0b8976be40f64d825593d216",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T08:42:02Z",
+  "dirty": false,
+  "duration_s": 28.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084202Z_claude-rust_11841ec",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 30,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Installed deb with the updater plugin registered, in a real window",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

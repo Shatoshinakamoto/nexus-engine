@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0bd11a03414124d1aed52ba570e45cdebd8b9613031f2786101182aeab07620a",
+   "size": 1934
+  },
+  "artifacts/check_gitleaks_ignore.py": {
+   "sha256": "21561ea7e5d8b35d0b86894023cab56a3f0965773814b69879e882ab40c75921",
+   "size": 5572
+  },
+  "command.txt": {
+   "sha256": "26166020aa86ca635fd9db439d4308cac38b4ac10b89dee637f78e0a906025ff",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "b8f5c92c74fb2346f97bce432637e504320ff8521f8d43eb036531dbf4a8105d",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "2af9e6f0979f366b3bf163419ccd7f5e48203562babccc49b8c12a4c099eb286",
+   "size": 1580
+  },
+  "results/summary.txt": {
+   "sha256": "6a8ac9f622472211eec0ad29e03f7310f2d82648cb24e05e04993707ad4f2bd8",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cde57202ab42b99fdd64be8031201d50bde286102f6d023c32a3ef81570e344c",
+  "run_id": "2026-11-24_084617Z_security-scan_dc1dcc7"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "dc1dcc73b5f6ff4511809379d3fb8d2db8a18693",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:46:26Z",
+  "dirty": false,
+  "duration_s": 21.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084626Z_security-scan_dc1dcc7",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The secret-scan ignore list hides only the reviewed finding, after the in-app update feed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

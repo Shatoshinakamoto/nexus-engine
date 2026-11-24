@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c56665edc545a2608cb6d5749c44325522ed8821dc5f1ccb454f658a8bac5c4b",
+   "size": 1587
+  },
+  "command.txt": {
+   "sha256": "d4c759944f3e3d3d64eeda241965f59f44b0c61d137669a65f46b1c034db0eb8",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "9f43385f3ac3fa7d4502fda621c7c1df7f565e9df92e4c3203feb031245fc7c3",
+   "size": 317
+  },
+  "logs/output.log": {
+   "sha256": "3a862ddef088c6ae42b2249b4ab435d6c9e19d9e489772740d07d486788e0297",
+   "size": 26086
+  },
+  "results/summary.txt": {
+   "sha256": "91ac6d0466a431a91aa665110926f0bd4a1bc2125dc46cbb5c0f3260dd7dcbff",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17737a4e1b561ed7b3cd2adffe16bb5e2157b76420cd502da845e8ea55149f16",
+  "run_id": "2026-11-24_082938Z_claude-rust_3489f58"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7730df19e7f4600ecc93bdd93c3f7466d3645b23",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T08:37:07Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_083707Z_claude-ui_7730df1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 122,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui type check, unit tests and build with Check now and Install",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
