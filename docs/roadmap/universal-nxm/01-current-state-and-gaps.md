@@ -115,6 +115,24 @@ All items **[R]**, from `desktop/electron/src/lib/model-registry.js` and `catalo
 - Default scan roots: the Ollama, Hugging Face, LM Studio and Nexus cache folders and `~/models`; depth 6, at most 5000 entries, symbolic links not followed.
 - The catalog knows four sources (Ollama, Hugging Face, Mamba, ternary) and an allow-list of hosts.
 
+### 1.6 Model production today
+
+The owner put producing models in scope on 2026-11-24 (`UNX-RSH-08`). All items **[R]**. This is what exists to build on.
+
+| Area | What exists | What is missing |
+|---|---|---|
+| Conversion | `nexus-ollama compile <source> --output <model.nexus> [--policy] [--group-size 128] [--verify-digest]` reads GGUF, safetensors or an Ollama store and writes `.nexus` v1 only (`crates/nexus-ollama/src/main.rs:6-9, 63-88`, `compiler.rs:40-56`) | Any other output; `.nxm` output (`UNX-GAP-06`) |
+| Quantisation | Five policies: `ternary-hybrid` (default), `ternary-all`, `q8_0`, `q4_0`, `f16`. Ternary is round-to-nearest with an absmean scale per matrix or per group (`crates/nexus-ternary-kernels/src/lib.rs:147-200`, `grouped.rs:3-6`). Encoders exist for Q8_0 and Q4_0 only; 21 GGML block formats can be read (`quant.rs:3-7`) | Calibration data, activation statistics, quantisation-aware training, distillation |
+| Fidelity | Per-tensor cosine similarity and mean squared error in a `ConversionReport` inside the manifest (`compiler.rs:644-648, 680-745`, `nexus_format.rs:300-340`) | A threshold: a poor conversion still writes a file. Weight cosine is not a task-quality measure |
+| "SVD calibration" | An analysis option of the research Python compiler that reports singular values and changes no weight (`research/weight-compiler/compile_weights.py:50-54, 211-256`); a desktop graph field `calibration` and registry notes "Absmean + SVD calibration" and "ternary distillation" (`desktop/rust/src/graph.rs:157-160`, `desktop/electron/src/lib/model-registry.js:35-37`) | Any code that uses that field; the web Studio passes only policy and group size (`packages/nexus-desktop/src/server.ts:111, 125, 1104-1148`) |
+| Training | A toy linear router trained with hand-written gradient steps on synthetic data (`research/shard-routing/toy_learned_router.py:59-72`); standalone helpers for a Lion-style update, a Fisher-weighted merge of two vectors and others, exercised only by unit tests and not wired to a file or route (`crates/nexus-runtime/src/fourth_mode_domains.rs:352-420`) | Training, fine-tuning, adapters, preference tuning, merging or distillation of a real model |
+| Adapters | SEG7 `seg7_cow_episodic_adapter_ring` is an opaque byte slot (`crates/nexus-ollama/src/safetensors_nx.rs:893, 909`) | A LoRA format, loader, apply, merge or unmerge |
+| Growth | Mitosis clones a cell with its output scale set to zero, so the child has no effect until it is trained; no code trains it (`safetensors_nx.rs:659-668`) | A trainer |
+| Training data | `NxDatasetLedger` keeps DPO-style rows with an SPDX licence, a lineage hash and an origin-trust value, accepted fail-closed with secrets scrubbed (`crates/nexus-runtime/src/fourth_mode.rs:1194-1265`). `/v1/nexus/growth/unlearn` removes ledger rows, not weights (`server.rs:1974-1989`) | Anything that trains on the ledger |
+| Routes | `/nexus/models/convert`, `/v1/nexus/datasets/append`, `/v1/nexus/datasets/ledger` and `/v1/nexus/growth/unlearn` are routed. The list `V1_NEXUS_API_ENDPOINTS` also names `/v1/nexus/assimilate/distill`, `/v1/nexus/assimilate/verify-fidelity`, `/v1/nexus/verify/calibration` and `/v1/nexus/grow/mitosis`, `/unlearn`, `/rollback`, `/consolidate` and `/canary-eval`, which the router does not register; `/v1/nexus/grow/determined-size` and `/v1/nexus/distributed/grow` are routed (`fourth_mode_domains.rs:1120`, `server.rs:581-660`) | Those names are not capability, and this plan does not cite them as such |
+
+The repository's own roadmap already says that turning a dense model into a mixture of experts or a state-space model needs training or distillation, and that ternary quality comes from models trained as ternary, not from casting a dense checkpoint (`docs/roadmap/NXLLM-ROADMAP.md:17-18, 444-446`, `docs/ROADMAP_STATUS.md:12`) **[R]**. The governance for training already written in [`../../track2/nexus-brain-desktop-continuous-learning.md`](../../track2/nexus-brain-desktop-continuous-learning.md), section 3 (level L4: a separate candidate adapter or model, approved licensed data, gated by evaluation, rollback, revocation and quarantine) **[R]** is the policy basis for phase `UNX-P9`.
+
 ---
 
 ## 2. Evidence levels of today's `.nxm` claims
@@ -158,6 +176,10 @@ Each gap has an id that later pages refer to.
 | `UNX-GAP-16` | No job queue for long-running generation, and no arbitration of GPU memory between different model kinds | **[R]** 1.3 (no such routes) | Page 07 |
 | `UNX-GAP-17` | An unrecognised architecture falls back silently to `DenseTransformer`, and a GGUF file without an architecture key is treated as `llama` (`crates/nexus-ollama/src/arch.rs`) | **[R]** 1.4 | Pages 04, 09 |
 | `UNX-GAP-18` | A file's extension and its content can disagree: the web Studio can write `.nexus` v1 content under an `.nxm` name | **[R]** 1.3 | Pages 02, 04 |
+| `UNX-GAP-19` | No training, fine-tuning, adapter or merge path exists for a real model | **[R]** 1.6 | Page 09, phase `UNX-P9` |
+| `UNX-GAP-20` | Quantisation uses no calibration data, and a conversion has no fidelity threshold | **[R]** 1.6 | Page 09 (`UNX-QA-12`, `UNX-RUN-32`) |
+| `UNX-GAP-21` | Labels describe features that do not exist: the desktop `calibration` field is ignored, "SVD calibration" is analysis only, and "distillation" names in the registry and in `PROJECT.md` describe post-training quantisation | **[R]** 1.6 | Page 09 (`UNX-DOC-12`) |
+| `UNX-GAP-22` | The unlearn route removes dataset-ledger rows, not weights, although its name suggests more | **[R]** 1.6 | Page 09 (`UNX-DOC-12`) |
 
 ---
 

@@ -6,6 +6,8 @@
 
 **Scope of this folder:** goals, design proposals, a reference catalog and a task backlog. It is a planning record. It is not a specification that code must already follow, and it makes no performance or quality claim.
 
+**Scope extended on 2026-11-24:** the owner put producing models in scope (training, fine-tuning including adapters, merging, quantising and converting, for text, image, video and speech). Page 09 adds goal `UNX-G11`, phase `UNX-P9` and its tasks; pages 01, 02, 03, 05, 06, 07 and 08 carry the matching baseline, kinds, tags, records, tools, requirements and rules.
+
 ---
 
 ## 1. Read this first
@@ -17,7 +19,7 @@
 | [`03-capability-and-tag-taxonomy.md`](03-capability-and-tag-taxonomy.md) | The tag vocabulary: the 57 Hugging Face task ids, plus modality, feature, component-role, architecture, format and governance tags, and how trust in a tag is recorded. |
 | [`04-automatic-detection-and-tagging.md`](04-automatic-detection-and-tagging.md) | How a file gets its tags without running it: the detection pipeline, the signature tables, the Tag Record, and when tags are worked out again. |
 | [`05-composite-nxm-container.md`](05-composite-nxm-container.md) | How many models of different kinds live in one `.nxm`, how the file grows, the three container options, and the backward-compatibility rules. |
-| [`06-ecosystem-software-catalog.md`](06-ecosystem-software-catalog.md) | Plain-text fact sheets for ComfyUI, the Stable Diffusion web UIs, AnythingLLM, LM Studio, Ollama and seven other tools; 30 more tools read from their own sources on 2026-11-24 (sections 2.8, 3.3, 4.7, 5.1, 6.3); one-line rows for about sixteen more; and a list of tools not reviewed yet (task `UNX-DOC-08`). |
+| [`06-ecosystem-software-catalog.md`](06-ecosystem-software-catalog.md) | Plain-text fact sheets for ComfyUI, the Stable Diffusion web UIs, AnythingLLM, LM Studio, Ollama and seven other tools; 30 more tools read from their own sources on 2026-11-24 (sections 2.8, 3.3, 4.7, 5.1, 6.3); about twenty model-production tools read the same day (section 6.4); one-line rows for about sixteen more; and a list of tools not reviewed yet (task `UNX-DOC-08`). |
 | [`07-nexus-parity-map.md`](07-nexus-parity-map.md) | Feature by feature: what those tools do, what NEXUS has, and what the backend and the desktop app each need. |
 | [`08-security-and-supply-chain.md`](08-security-and-supply-chain.md) | Threat model, the real advisories that shaped the rules, and the security rules every later task must follow. |
 | [`09-roadmap-goals-and-tasks.md`](09-roadmap-goals-and-tasks.md) | Goals, non-goals, phases with exit gates, the task backlog, risks and the decisions the owner needs to make. |
@@ -55,7 +57,7 @@ People use that phrase for three different things. The plan treats them separate
 |---|---|---|
 | **One container** that can carry any kind of model | A file layout, a manifest and integrity rules | Engineering. Planned (page 05). |
 | **One runtime** that can execute any of them | Many inference engines behind one API | Engineering, but wide. Planned in stages, first through isolated helper processes, later natively where it is proven (pages 07 and 09). |
-| **One set of weights** that does every modality jointly | Training a model that way | Research. A file format cannot create this by gluing files together. The format must be able to *carry* such a model and must not pretend to *make* one. |
+| **One set of weights** that does every modality jointly | Training a model that way | Research. A file format cannot create this by gluing files together. The format must be able to *carry* such a model and must not pretend to *make* one. Pre-training one from scratch stays out of scope; fine-tuning and trained adapters that join existing components are in scope from 2026-11-24 (page 09, `UNX-P9`). |
 
 The combined `.nxm` in this plan is the first two together: a container of components plus declared pipelines between them. To a user that looks like one model that can chat, see, listen, speak and draw. Inside, it is honest about which component does what.
 
@@ -122,6 +124,7 @@ Full text, measures and non-goals are on page 09.
 | `UNX-G8` | Feature parity with the reference apps is tracked row by row, not claimed in general. |
 | `UNX-G9` | Secure by design: no code from model files, verified integrity, signed distribution, isolated backends. |
 | `UNX-G10` | Quality and speed claims only with a reproducible report. |
+| `UNX-G11` | Models are produced (fine-tuned, adapted, merged, quantised, converted) through isolated tools, each output with a production record and an evaluation against its base. |
 
 ---
 
@@ -141,6 +144,7 @@ Each has a recommendation. Work that does not depend on a decision is marked as 
 | `UNX-D8` | First generative modality after text | Speech before image, unless image generation matters more to the owner | Speech models are small, run on CPU and have a clear quality measure. Image pipelines are still tagged and composed from the first phase. |
 | `UNX-D9` | When to register planned rows in `PROJECT.md` | At the start of phase `UNX-P1`, not now | Keeps the coverage audit unchanged while this is still a plan. |
 | `UNX-D10` | Default content rules for generated media | Safe defaults on, user-adjustable through the existing safeguards presets | Voice cloning and image generation carry consent and misuse risks (page 08). |
+| `UNX-D11` | How models are produced | Wrap existing training, merging and quantising tools as isolated, user-installed production backends; no NEXUS trainer for now | They already cover text, image, video and speech **[L]** (page 06, section 6.4); a trainer of our own would add attack surface and upkeep before any measurement shows a gain. |
 
 ---
 
@@ -148,7 +152,7 @@ Each has a recommendation. Work that does not depend on a decision is marked as 
 
 | Existing page | Relationship |
 |---|---|
-| [`../NXLLM-ROADMAP.md`](../NXLLM-ROADMAP.md) | The conversion roadmap. This plan adds phases `UNX-P0` to `UNX-P8` beside its N1 to N10 phases and builds on N2 (ingestion) and N6 (vision, signing). |
+| [`../NXLLM-ROADMAP.md`](../NXLLM-ROADMAP.md) | The conversion roadmap. This plan adds phases `UNX-P0` to `UNX-P9` beside its N1 to N10 phases and builds on N2 (ingestion) and N6 (vision, signing). |
 | [`../../track2/unified-nxm-format-consolidation-plan.md`](../../track2/unified-nxm-format-consolidation-plan.md) | The plan that merged Fourth Mode into `.nxm` v2. Its open Stage 2 items (magic sniffing in one loader, compiling to `.nxm`) are prerequisites here. |
 | [`../../track2/universal-model-design.md`](../../track2/universal-model-design.md) | Earlier proposal for a universal package. Its principles are reused: unknown operations must not silently become a generic Transformer, fail closed, check payload hashes. |
 | [`../../track2/fourth-mode-and-nextgen-format-brainstorm.md`](../../track2/fourth-mode-and-nextgen-format-brainstorm.md) | Source of the 8-segment idea and of several growth ideas that page 05 generalises. |
@@ -162,6 +166,7 @@ Each has a recommendation. Work that does not depend on a decision is marked as 
 - It does not claim that any new format, modality or endpoint works. Nothing was built.
 - It does not claim that ternary or other low-bit encodings keep quality on image, audio or video models. That is a research question with a go or no-go gate (page 09, phase `UNX-P7`).
 - It does not claim that composing files produces a jointly trained multi-modal model. It produces a container and pipelines.
+- It does not claim that NEXUS can train or fine-tune any model today. The repository converts and quantises by rounding only **[R]** (page 01, section 1.6).
 - It does not claim compliance with any standard. The security page names the controls the design aims at; formal compliance needs an assessment.
 - The catalog (page 06) is a snapshot. Items marked **[K]** were not re-checked, and even **[L]** items age quickly.
 

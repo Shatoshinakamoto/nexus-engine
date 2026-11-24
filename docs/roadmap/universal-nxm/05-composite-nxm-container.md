@@ -38,6 +38,7 @@ flowchart LR
   C1 --> TR[Tag Record]
   CA --> TR
   LG[Growth ledger] --> TR
+  PR[Production record] --> LG
 ```
 
 | Concept | Definition | Stored as |
@@ -50,6 +51,7 @@ flowchart LR
 | **Pipeline** | An ordered set of bindings that yields one capability | A row in the pipeline table |
 | **Capability** | A task the whole can perform, with a status (page 03, section 9) | Derived, kept in the Tag Record |
 | **Growth ledger** | The append-only history of changes, one generation per change | A table |
+| **Production record** **[P]** | How a produced component was made: job kind, recipe, tool and version, base and dataset digests with licences, calibration data, consent ids, evaluation report | A row in the `productions` section, linked to the ledger entry that added the output (section 6.1) |
 
 ---
 
@@ -63,7 +65,7 @@ Five levels. The plan delivers C0 to C3. C4 is named so the format does not bloc
 | **C1** | Linked composite | A small `.nxm` that lists components kept in outside files, by digest. | The composite profile (phase `UNX-P2`). |
 | **C2** | Packed composite | The same, with the bytes inside the file. | As C1. |
 | **C3** | Orchestrated composite | C1 or C2 plus declared pipelines the runtime executes, including cascades such as speech to text to language model to speech, and a router that picks the component for a request. | Backends (phases `UNX-P3` to `UNX-P6`). |
-| **C4** | Fused model | One set of weights trained to handle several modalities jointly, or components joined by trained adapters. | Training. Not something conversion or packing can produce. The container can carry such a model as ordinary components. |
+| **C4** | Fused model | One set of weights trained to handle several modalities jointly, or components joined by trained adapters. | Training. Not something conversion or packing can produce. The container can carry such a model as ordinary components. **[P]** Since 2026-11-24 the plan produces the second kind locally (trained adapters that join existing components, phase `UNX-P9`); joint pre-training from scratch stays a non-goal (page 09). |
 
 A C3 composite that chats, sees, hears, speaks and draws is, for the person using it, one model that does everything. Its record still says "orchestrated", because that affects latency, memory and quality, and because the honest label costs nothing.
 
@@ -160,6 +162,7 @@ then          more blobs, extension directory generation 2, and so on
 | `tag_record` | The composite's intrinsic Tag Record (page 04, section 9), as computed by whoever wrote this generation. For a reader it is declared metadata (`UNX-SR-09`) **[P]**: on import and on first use the tagger re-derives format, safety class, roles, bindings and capabilities from the blobs themselves and uses its own result; any difference from the stored record is shown as a finding. A stored trust level above `declared` is never taken over from a file, and a stored safety class can only be made stricter by re-derivation, never weaker. |
 | `ledger` | The entries of this generation only (generation, time as claimed by the writer, action, component, capability diff) plus the root and offset of the previous directory. Older entries are read by walking that chain; a reader bounds the walk by the ledger entry limit and verifies each directory's digest before following it. Compaction folds the chain into one ledger blob listed by digest. Licence texts are blobs listed by digest, never inline. **[P]** |
 | `licenses` | Licence ids and texts or references |
+| `productions` **[P]** | One record per produced component: job kind (train, fine-tune, merge, quantise, convert), tool name and version, the recipe as a blob by digest, in which every local path is replaced by the digest of the component or dataset it names (the tool's verbatim file, such as `mergekit_config.yml` and its card, `recipe.yaml`, `quantize_config.json` or a training configuration, stays only in the local private store, never in a composite or an export: `UNX-SR-11`, `UNX-SR-25`), parent component digests with their relations (page 03, section 7), each dataset and calibration set by digest with its licence, consent record ids where a person's voice or likeness was used, the evaluation report by digest, and the ledger generation that added the output. Producer metadata that names folders, people or machines is removed first (`UNX-SR-25`). A produced component never inherits a parent's signature or trust (`UNX-SR-23`). |
 | `signature block` (outside the directory) | Algorithm id, key id, signature over the root and the generation |
 
 ### 6.2 The legacy segments inside a composite
@@ -361,6 +364,7 @@ Reading the table:
 3. The honest route to native non-text components is a measured study per component kind, with a go or no-go gate (phase `UNX-P7`).
 4. The four execution modes stay what they are. A passthrough component is not a fifth mode; it is a component run by a backend, tagged `exec:passthrough`.
 5. An **A** means the mechanism can apply to such components in principle; the label in the first column says what exists today. In the language-model column it means the mechanism is defined for such models in this repository. How far each one has been proven on real models is a separate matter, set out on page 01, section 2.
+6. **With production in scope [P].** The **R** cells for ternary encoding are the ones a training-aware route could change: quantisation-aware training or distillation into the ternary layout is study `UNX-RSH-09` in `UNX-P7`. The mitosis row is unchanged (A only for native cell-major models, R or N elsewhere): mitosis creates a child with zero output scale that no code trains **[R]** (`crates/nexus-ollama/src/safetensors_nx.rs:659-668`). Adapters produced in `UNX-P9` are passthrough components; they do not change the copy-on-write adapter ring row, which is an opaque byte slot today **[R]** (`safetensors_nx.rs:893, 909`).
 
 ---
 
@@ -377,6 +381,7 @@ Reading the table:
 9. **Identity and location [P]** (review F-G05). Path hints and offsets change when a linked file moves or the file is compacted, although no model byte changed. Proposal: the directory has an identity part (digests, sizes, roles, bindings, tags, defaults) and a location part (path hints, storage mode, offsets). The signature covers a separate identity root over the identity part only; the directory digest still covers both. Relinking and compaction then keep the identity root and every signature. The specification must decide whether this replaces or adds to the single root of section 6.5.
 10. **Run defaults [P]** (review F-G29). A `defaults` record per component and per composite: system prompt, sampling or generation parameters, template choice and recommended settings, each with its source (GGUF `general.sampling.*` keys, an Ollama `params` layer, a model card, the user). Precedence: the user's choice, then the composite, then the component, then the backend. A system prompt from a file is untrusted text and is shown to the user on import (`UNX-SR-10`).
 11. A per-component segment table, so that a later profile can hold more than one native component (see section 6.2).
+12. **Production records [P].** The limits for the `productions` section; whether a large training configuration or evaluation report is always a blob; and how a record refers to a dataset that stays outside the file (by digest and licence only, never by path) (`UNX-CON-17`).
 
 ---
 

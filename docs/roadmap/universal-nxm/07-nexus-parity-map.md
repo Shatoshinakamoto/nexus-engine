@@ -38,6 +38,7 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 | I. Workflows | A swarm-graph editor for model topologies | Medium. No generative node graph. |
 | J. API surface | Two dialects for text | Medium |
 | K. Operations and trust | Safeguards registry, loopback defaults, hardening log; no signing, no multi-user | Medium |
+| L. Model production | Conversion and round-to-nearest quantisation into `.nexus` v1; no training, fine-tuning, adapters or merging of real models (page 01, section 1.6) | Large. The reference trainers are Python stacks; the plan wraps them (page 09, `UNX-P9`). |
 
 ---
 
@@ -164,6 +165,22 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 | `PAR-K6` | Content safeguards for generated media | Not stated by most | Safeguards registry for text domains | Extend presets to image, voice and video (page 08) | Safeguard toggles with plain explanations | `UNX-P4`, `UNX-P5` | P1 |
 | `PAR-K7` | Signed installers and signed models | Not stated by most | Planned (roadmap N6, next priorities) | Signature verification for `.nxm` | Signer shown; warnings for unsigned | `UNX-P2`, `UNX-P8` | P1 |
 
+### L. Model production
+
+Added on 2026-11-24 after the owner put producing models in scope (`UNX-RSH-08`). Tools are those of page 06, sections 2.8, 6.3 and 6.4.
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-L1` | Fine-tune language models: LoRA, QLoRA and full fine-tuning | Unsloth, Axolotl, LLaMA-Factory, TRL with PEFT, MLX LM, TextGen | **[R]** None. The only gradient-based loop is a toy router on synthetic data (`research/shard-routing/toy_learned_router.py`) | Production job interface and an isolated text production backend | A fine-tune wizard with base, dataset, method, preset and an estimate | `UNX-P9` | P1 |
+| `PAR-L2` | Preference tuning and reinforcement learning (DPO, KTO, ORPO, GRPO) | TRL, Axolotl, LLaMA-Factory, Unsloth | **[R]** The `.nxdataset` ledger holds DPO-style positive and negative rows with licence and lineage; nothing trains on it | Preference-data import, ledger rows usable as a dataset with consent | Dataset view shows chosen and rejected pairs and which runs used them | `UNX-P9` | P2 |
+| `PAR-L3` | Image and video adapters and fine-tunes (LoRA, LoHa, LoKr, OFT, DreamBooth, textual inversion) | kohya sd-scripts, Kohya's GUI, OneTrainer, SimpleTuner, musubi-tuner, AI Toolkit, Diffusers examples | None | Image and video production backend; `.safetensors` output only; captions from sidecar files | Training-set builder with captions; sample previews during a run | `UNX-P9` | P1 |
+| `PAR-L4` | Train or fine-tune a voice | Piper (speech synthesis), Applio and RVC WebUI (voice conversion) | None | Speech production backend; consent record before every speech-synthesis or voice-conversion job (`UNX-SR-22`) | Consent step and a recording-quality check | `UNX-P9` | P2 |
+| `PAR-L5` | Merge models | mergekit, ComfyUI merge nodes, kohya sd-scripts LoRA merging, Applio model blender | **[R]** `fisher_merge_cells` exists as a standalone helper exercised only by unit tests | Merges from a recipe, with every parent in the lineage | Merge editor with parents, method and weights | `UNX-P9` | P2 |
+| `PAR-L6` | Quantise and convert with calibration data | llama.cpp (`llama-imatrix`, `llama-quantize`), llm-compressor, GPTQModel, MLX LM, ExLlamaV3 | **[R]** `nexus-ollama compile` to `.nexus` v1 with five policies; ternary by round-to-nearest without calibration; a per-tensor fidelity report with no threshold | Calibrated quantisation, one pinned llama.cpp step, a fidelity threshold | "Calibrate on my data" beside the size choice, with the report | `UNX-P9`; threshold in `UNX-P2` | P1 |
+| `PAR-L7` | Training datasets | LLaMA-Factory, Axolotl, TRL, MLX LM, SimpleTuner, kohya sd-scripts (dataset formats) | **[R]** The `.nxdataset` ledger only | Canonical dataset format, importers, licence and consent per dataset | Dataset library with licence, size and consent state | `UNX-P9` | P1 |
+| `PAR-L8` | A record of how a model was produced, and its evaluation | mergekit (card and `mergekit_config.yml`), llm-compressor (`recipe.yaml`), llama.cpp (`quantize.imatrix.*` keys), kohya sd-scripts (`ss_*` keys) | **[R]** A fidelity report for conversions; `spdx_license` and a lineage hash on cells and dataset rows | Production record in the container; evaluation against the base; outputs as new, unverified components | Production record and a comparison with the base on every produced model | `UNX-P9` | P0 |
+| `PAR-L9` | Control of long production jobs | Not stated as a feature by the tools reviewed | Job record planned (`UNX-RUN-20`) | Limits on disk, memory, GPU, time and temperature; cancel; resume from own checkpoints | Progress, resource use and stop in the activity view | `UNX-P9` | P1 |
+
 ---
 
 ## 4. Backend requirements
@@ -216,6 +233,16 @@ Consolidated from section 3, with the tasks on page 09 that deliver each require
 | `BR-42` | Audio encoders and video frame sampling as inputs to a language model, through the same binding model as image projectors | E3 | `UNX-P4`, `UNX-P6` | `UNX-RUN-17` |
 | `BR-43` | Job arrays for batches, grids and parameter sweeps | G7 | `UNX-P5` | `UNX-RUN-08` |
 | `BR-44` | Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite that holds both models | G8 | `UNX-P5` | `UNX-CMP-10` |
+| `BR-45` | A production job interface: train, fine-tune, merge, quantise and convert jobs run by isolated production backends on the shared job record, with cancel and resume from this install's own checkpoints | L1, L3, L4, L9 | `UNX-P9` | `UNX-RUN-27`, `UNX-API-16`, `UNX-RUN-34` |
+| `BR-46` | Text production backend with TRL and PEFT as the reference and optional user-installed tools, including preference tuning; a hardware row per tool | L1, L2 | `UNX-P9` | `UNX-RUN-28`, `UNX-SEC-19` |
+| `BR-47` | Image and video production backend with `.safetensors` output only | L3 | `UNX-P9` | `UNX-RUN-29`, `UNX-SEC-19` |
+| `BR-48` | Speech production backend with a consent check before any job on a person's voice | L4 | `UNX-P9` | `UNX-RUN-30`, `UNX-SEC-18` |
+| `BR-49` | Merges from a recipe, and adapter merge and unmerge in a composite | L5 | `UNX-P9` | `UNX-RUN-31`, `UNX-CMP-13` |
+| `BR-50` | Calibrated quantisation and conversion through one pinned llama.cpp step and the native compiler, with a fidelity threshold | L6 | `UNX-P2` for the threshold, `UNX-P9` | `UNX-QA-12`, `UNX-RUN-32` |
+| `BR-51` | Canonical dataset format, importers and intake rules | L2, L7 | `UNX-P9` | `UNX-FMT-17`, `UNX-SEC-17` |
+| `BR-52` | Production record in the container; outputs as new components with inherited licence flags; recognition of production artefacts and lineage read from producer metadata; metadata hygiene; a modification record on export | L8 | `UNX-P0` to `UNX-P9` | `UNX-CON-17`, `UNX-CMP-12`, `UNX-FMT-18`, `UNX-TAX-12`, `UNX-DET-17`, `UNX-SEC-20`, `UNX-SEC-21` |
+| `BR-53` | Evaluation of every produced model against its base, and reproducibility of recipes | L8 | `UNX-P9` | `UNX-QA-10`, `UNX-QA-11` |
+| `BR-54` | Resource limits for production jobs | L9 | `UNX-P9` | `UNX-RUN-33` |
 
 **Rows of section 3 with no requirement here.** `PAR-B1`, `PAR-D1` and `PAR-D5` are done and only need keeping. `PAR-K4` needs nothing new from the backend. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan, and each needs its own design. Every other row is cited above.
 
@@ -223,7 +250,7 @@ Consolidated from section 3, with the tasks on page 09 that deliver each require
 
 ## 5. Desktop requirements
 
-Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-07` on page 09 hand these over.
+Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-07` and `UNX-DSK-09` on page 09 hand these over.
 
 | Id | Requirement | Section | From rows | Phase |
 |---|---|---|---|---|
@@ -267,6 +294,13 @@ Requirements, not designs. Sections named in the second column are those of the 
 | `DR-38` | Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch | Chat | E3 | `UNX-P4`, `UNX-P6` |
 | `DR-39` | "Edit this image" with a text field; a sweep builder for batches and grids; "improve my prompt" and "describe this image" | New: Create | G3, G7, G8 | `UNX-P5` |
 | `DR-40` | Workflow import dialog with a compatibility report that names every step that cannot be mapped | Workflows | I3 | `UNX-P8` |
+| `DR-41` | A fine-tune wizard: choose the base model, the dataset, the method (adapter or full) and a preset; see a time, memory and disk estimate and the tool that will run it before starting | Models; New: Produce | L1, L3 | `UNX-P9` |
+| `DR-42` | A dataset library: licence, size, row count, consent state and the production runs that used each dataset; preference data shown as chosen and rejected pairs | Memory; New: Produce | L2, L7 | `UNX-P9` |
+| `DR-43` | A consent step before every speech or voice-conversion job, and image or video jobs the user marks as containing identifiable people, and a quality check of the recordings; revoking consent shows which outputs are quarantined | New: Produce; Settings | L4 | `UNX-P9` |
+| `DR-44` | A merge editor: parents, method, weights and base, with the licence result shown before the merge runs | New: Produce | L5 | `UNX-P9` |
+| `DR-45` | The size choice of `DR-32` extended with "calibrate on my data", showing the calibration set and the fidelity report | Models | L6 | `UNX-P9` |
+| `DR-46` | Each produced model shows its production record (base, data, recipe, tool, consent) and a comparison with its base from the evaluation report, and is marked "produced here, not verified" until a conformance run | Models | L8 | `UNX-P9` |
+| `DR-47` | Production jobs in the activity view with progress, resource use (disk, memory, GPU, temperature), sample previews where the tool provides them, and stop and resume | Activity | L9 | `UNX-P9` |
 
 **Rows of section 3 with no requirement here.** `PAR-B1` to `PAR-B4`, `PAR-D1` and `PAR-D5` need no new interface. `PAR-C4` relies on the Memory section that the redesign already plans. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan. Every other row is cited above.
 
@@ -320,6 +354,7 @@ Requirements, not designs. Sections named in the second column are those of the 
 | Video route, realtime voice channel | Whichever dialect clients use at that time | Video, live voice | `UNX-P6` |
 | Messages and responses dialects | Anthropic, OpenAI | Client compatibility | optional |
 | Image-UI dialects | AUTOMATIC1111-style, ComfyUI-style | Reuse of existing front ends, as KoboldCpp does **[L]** | optional, `UNX-P8` |
+| Production jobs and datasets | native | Submit a fine-tune, merge, quantise or convert job from a recipe; list datasets and production records; cancel | `UNX-P9` |
 
 ---
 

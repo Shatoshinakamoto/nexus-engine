@@ -52,7 +52,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 
 | Document | One-Line Description |
 |---|---|
-| [`docs/roadmap/universal-nxm/README.md`](./roadmap/universal-nxm/README.md) | Start here: the plan on one page, the evidence labels, goals `UNX-G1`–`UNX-G10` and the ten owner decisions `UNX-D1`–`UNX-D10`. |
+| [`docs/roadmap/universal-nxm/README.md`](./roadmap/universal-nxm/README.md) | Start here: the plan on one page, the evidence labels, goals `UNX-G1`–`UNX-G11` and the eleven owner decisions `UNX-D1`–`UNX-D11`. |
 | [`docs/roadmap/universal-nxm/01-current-state-and-gaps.md`](./roadmap/universal-nxm/01-current-state-and-gaps.md) | What `.nexus` v1 and `.nxm` v2 do today as read from the code, the gaps (`UNX-GAP-01`–`UNX-GAP-18`) and the behaviours that must not break (`UNX-INV-01`–`UNX-INV-10`). |
 | [`docs/roadmap/universal-nxm/02-model-format-landscape.md`](./roadmap/universal-nxm/02-model-format-landscape.md) | Model file formats (GGUF, safetensors, ONNX, Diffusers folders, pickle checkpoints and more), each with a safety class, a way to recognise it and a planned support tier. |
 | [`docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md`](./roadmap/universal-nxm/03-capability-and-tag-taxonomy.md) | Tag vocabulary: the 57 Hugging Face task ids plus modality, feature, role, architecture, format, governance and resource tags, with a trust level on every tag. |
@@ -61,7 +61,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md`](./roadmap/universal-nxm/06-ecosystem-software-catalog.md) | Plain-text reference catalog of Ollama, LM Studio, AnythingLLM, Open WebUI, ComfyUI, the Stable Diffusion web UIs and other engines, apps and libraries. |
 | [`docs/roadmap/universal-nxm/07-nexus-parity-map.md`](./roadmap/universal-nxm/07-nexus-parity-map.md) | Feature-by-feature map (`PAR-A1`–`PAR-K7`) of what those tools do, what NEXUS has today, and what the backend (`BR-01`–`BR-44`) and the desktop app (`DR-01`–`DR-40`) need. |
 | [`docs/roadmap/universal-nxm/08-security-and-supply-chain.md`](./roadmap/universal-nxm/08-security-and-supply-chain.md) | Threat model, the published advisories that shaped the design (checked live on 2026-11-23) and security rules `UNX-SR-01`–`UNX-SR-19`. |
-| [`docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](./roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) | Goals with measures, non-goals, phases `UNX-P0`–`UNX-P8` with exit gates, a backlog of 162 tasks, risks and the owner decisions in detail. |
+| [`docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](./roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) | Goals with measures, non-goals, phases `UNX-P0`–`UNX-P9` with exit gates (P9 is model production, in scope since 2026-11-24), a backlog of 190 tasks, risks and the owner decisions in detail. |
 | [`docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md`](./roadmap/universal-nxm/review/2026-11-24-independent-review.md) | Independent review of the plan on 2026-11-24: every reviewer finding with evidence and proposed text, the skeptic verdicts, and the critic's list of missing software, formats and gaps. The work list for the follow-up corrections. |
 
 ---

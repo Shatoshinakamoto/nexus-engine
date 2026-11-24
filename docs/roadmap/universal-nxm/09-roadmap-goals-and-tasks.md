@@ -22,10 +22,11 @@ This page is the working list. It turns pages 01 to 08 into goals with measures,
 | `UNX-G8` | **Parity that can be checked.** Feature parity with the reference tools is tracked row by row. | Every row on page 07 has a state; the catalog and the map are refreshed each phase. |
 | `UNX-G9` | **Secure by design.** No code from model files, verified integrity, signed distribution, isolated backends. | The rules on page 08 are met by tests; each phase has a security log entry; no rule is relaxed without a recorded decision. |
 | `UNX-G10` | **Evidence before claims.** No quality or speed statement without a reproducible report. | Every number published for a new modality links to its report and says what was not measured. |
+| `UNX-G11` | **Produce models, honestly recorded.** Fine-tune, train adapters for, merge, quantise and convert text, image, video and speech models on the user's machine through isolated tools, with every output traceable to its inputs. | Every produced component carries a production record (recipe, tool and version, base and dataset digests with licences, consent where a person is involved) and an evaluation report against its base; the `UNX-P9` gate is met for each modality that is offered; nothing produced is shown as `verified` before a conformance run, and nothing inherits a signature. |
 
 ### Not goals
 
-1. Training a jointly multi-modal model. The container can carry one; this plan does not produce one.
+1. Pre-training a jointly multi-modal model from scratch. Producing models is in scope since the owner's answer of 2026-11-24 (`UNX-RSH-08`, goal `UNX-G11`, phase `UNX-P9`): fine-tuning, adapters (including trained adapters that join existing components), merging, quantising and converting, for text, image, video and speech models. Joint pre-training stays out. The research for this change found no reviewed tool that does it on one machine; the tools on page 06, section 6.4 fine-tune, continue pre-training or adapt an existing base model **[L]**, and llama.cpp calls its own fine-tuning work in progress, for FP32 models, shown on Stories 260K and Llama 3.2 1B with 24 GB **[L]** (https://raw.githubusercontent.com/ggml-org/llama.cpp/master/examples/training/README.md, read 2026-11-24). The compute such models need is beyond the single machine this plan targets **[K]**. The container can still carry such a model.
 2. Replacing node-graph tools and their extension ecosystems. NEXUS aims to run the common pipelines well and to interoperate.
 3. Executing custom code from repositories, extensions or workflows.
 4. A hosted or cloud service. Everything here runs on the user's machine.
@@ -48,6 +49,10 @@ flowchart LR
   P5 --> P6
   P2 --> P7[UNX-P7 Native encodings research]
   P6 --> P8[UNX-P8 Workflows, distribution, parity pass]
+  P3 --> P9[UNX-P9 Model production]
+  P4 -.-> P9
+  P5 -.-> P9
+  P6 -.-> P9
 ```
 
 | Phase | Name | Delivers | Exit gate |
@@ -60,11 +65,14 @@ flowchart LR
 | `UNX-P5` | Image generation | Job queue with progress, text to image, image to image, inpainting, adapters, control models, upscaling, gallery with embedded generation records, media capabilities as tools. | With a fixed seed, outputs match the reference engine within a stated tolerance. Language model and image model share one GPU without failure. Safeguards apply before output. |
 | `UNX-P6` | Video, music, realtime voice | Text and image to video, music and sound generation, streaming voice, audio and video input to language models. | Each capability measured and published with its limits. Large-model handling proven on a machine that cannot hold everything at once. |
 | `UNX-P7` | Native encodings for non-text components (research) | A fidelity harness and one study per component kind: does ternary or another low-bit encoding, cell tiling or sliced execution hold quality? | For each kind, a published report ending in "adopt", "adopt with limits" or "does not meet the budget". No native non-text component ships without the first two. |
-| `UNX-P8` | Workflows, distribution and parity pass | Capability-graph executor and node editor, optional importers and API dialects, signed distribution of composites, bill of materials per composite, a full refresh of pages 06 and 07. | Every P0 and P1 row on page 07 is met or explicitly deferred with a reason. |
+| `UNX-P8` | Workflows, distribution and parity pass | Capability-graph executor and node editor, optional importers and API dialects, signed distribution of composites, bill of materials per composite, a full refresh of pages 06 and 07. | Every P0 and P1 row on page 07 outside section L is met or explicitly deferred with a reason; section L is judged at the `UNX-P9` gate. |
+| `UNX-P9` | Model production | Owner decision `UNX-D11` applied. A production job interface over isolated, user-installed tools; a canonical dataset format with importers and intake rules; adapters and fine-tunes for text, then image and video, then speech; merging from a recipe; calibrated quantisation and conversion through one pinned llama.cpp step and the native compiler; a production record and an evaluation report on every output; consent before any training on a person's voice or likeness. | For each modality offered, one adapter or fine-tune of a public base model on a public dataset with a known licence is produced, evaluated against its base with the same suite, and recorded. One merge and one calibrated quantisation are re-run from their recipes and match by digest or within a stated tolerance. Isolation, resource-limit and consent tests pass. No pickle is opened in a trusted process; pickle is opened only in the section 6 sandbox of page 08 (and, if the owner accepts the exception of `UNX-SR-20`, for this install's own checkpoints in the isolated production backend). Each production tool passes a no-network test. The rows of page 07, section L are judged at this gate, not at the P8 gate. |
 
 **Prerequisite from the existing roadmap.** Stage 2 of the consolidation plan, a single loader for both containers and compiling a real text model into `.nxm`, is assumed by `UNX-P1` and `UNX-P2`. It is listed below as `UNX-FMT-02` and `UNX-CON-13` so it is not lost. **What is needed, exactly [P]** (review F-G09): the single loader is needed before `UNX-P1`; the quality threshold of that stage is not needed by any passthrough work in `UNX-P1` to `UNX-P5`, which may proceed while it is open. Only native components (`UNX-P7`) wait for it. The open validation failures of the existing roadmap are a named risk in section 5, for the owner to weigh.
 
-**Order of P4 and P5.** They are independent after P3. If only one can be worked on at a time, decision `UNX-D8` chooses.
+**Order of P4 and P5.** They are independent after P3. If only one can be worked on at a time, decision `UNX-D8` chooses. Dotted edges mark the per-modality waits of `UNX-P9`; the resource limits of `UNX-RUN-33` build on `UNX-RUN-25` (P5).
+
+**Order of P9 [P].** Text production can start once P3 has met its gate. Image and video production waits for the P5 gate (and P6 for video), and speech production for the P4 gate, because a produced model is evaluated with the same backend that will run it. The ternary training study `UNX-RSH-09` belongs to P7, not P9.
 
 **Desktop work** runs beside every phase and is owned by the desktop redesign. Tasks `UNX-DSK-*` hand over requirements; they do not schedule that work.
 
@@ -78,7 +86,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-DOC-01` | Record owner decisions `UNX-D1` to `UNX-D10` | P0 | | Each decision has a dated entry here and, where it sets or relaxes a security rule, in the security log |
+| `UNX-DOC-01` | Record owner decisions `UNX-D1` to `UNX-D11` | P0 | | Each decision has a dated entry here and, where it sets or relaxes a security rule, in the security log |
 | `UNX-DOC-02` | Tag Record specification with a JSON Schema | P0 | | Specification under `docs/specs/`; schema validates the examples |
 | `UNX-DOC-03` | Specification of the registry files (tasks, features, roles, architecture, base groups, licence flags) | P0 | | Documented under `docs/files/` with the entry-by-entry rules the project requires |
 | `UNX-DOC-04` | Register planned feature rows in `PROJECT.md` and regenerate the coverage matrix | P1 | `UNX-D9` | Coverage audit passes with the new rows |
@@ -88,6 +96,8 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-DOC-08` | Bring the high-priority software of the review's part F to full fact sheets on page 06, starting with ComfyUI Desktop, the speech runtimes and the image front ends; add a coverage table per cluster (full sheet, one line, not reviewed) | P1 | | Every high-priority item has a sheet with live sources or is listed as not reviewed with a reason |
 | `UNX-DOC-09` | Format registry as a data file with a schema (page 02 tables, recognition rules, class, tier, action) | P0 | | Detection reads the registry; a format is added by data, not code |
 | `UNX-DOC-10` | One verdict for each capability found in the survey that has neither a parity row nor a non-goal: distributed inference, 3D generation, cloud providers, metrics, client libraries, workflow templates, personas, code execution, model comparison, keep-alive and unload, token counting | P1 | | Each item is planned with a phase, existing, or out of scope with a reason |
+| `UNX-DOC-11` | Production specification: the job, the recipe and the production record with a JSON Schema, the canonical dataset format, and the evaluation report per modality | P0 | `UNX-DOC-02` | Specification under `docs/specs/`; the schema validates example records for an adapter, a merge, a calibrated quantisation and a voice fine-tune |
+| `UNX-DOC-12` | Correct labels that describe features that do not exist (`UNX-GAP-21`): the desktop `calibration` field and the "Absmean + SVD calibration" and "ternary distillation" registry notes, and "Distillation" in the research compiler's name in `PROJECT.md`, and the name and description of `/v1/nexus/growth/unlearn` (`UNX-GAP-22`) | P1 | | Each label matches what the code does or says "planned"; the desktop labels are listed as a note for the desktop redesign beside `UNX-DSK-08` |
 
 ### 3.2 Formats and readers
 
@@ -109,6 +119,8 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-FMT-14` | Recognise the packaging and auxiliary kinds of page 02, section 3.9 | P1, P2 | `UNX-DOC-09` | Each kind has a test file and is named, never shown as unknown |
 | `UNX-FMT-15` | GGUF kind decision table: `general.type`, architecture name to role, projector flags, importance matrices, split keys, sampling defaults | P1 | `UNX-FMT-03` | Adapters, projectors, importance matrices and speech or image GGUF files get the right role in tests |
 | `UNX-FMT-16` | An action for every format: link as it is, convert in the sandbox, or refuse with guidance | P1 | `UNX-DOC-09` | The registry has the action for every row; S2 input is never loaded in the runtime |
+| `UNX-FMT-17` | Bounded readers and importers for the canonical dataset format and the common source layouts: JSONL `messages` and preference rows, Alpaca and ShareGPT JSON, Parquet, CSV, captions as same-stem `.txt` sidecars, Diffusers `metadata.jsonl`, Piper `metadata.csv` with a WAV folder | P9 | `UNX-DOC-11` | Each layout imports in tests with every path confined (`UNX-SR-21`); a dataset with a loading script or a pickle member is refused |
+| `UNX-FMT-18` | Recognise production artefacts (page 02, section 3.9): PEFT adapter folders, trainer checkpoint folders, merge and quantisation recipes, importance-matrix files, RVC `.pth` with `.index`, Piper `.onnx.json` | P1 | `UNX-DOC-09`, `UNX-FMT-15` | Each kind has a test file, a role and a safety class; checkpoint pickle is S2 and is never opened in a trusted process |
 
 ### 3.3 Taxonomy
 
@@ -125,6 +137,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-TAX-09` | Image-ecosystem tables: sharing-site model type to role, base-model name to architecture family (kept as data), ModelSpec key to Tag Record field; a usage block for trigger words, native resolution, prediction type and recommended settings | P1 | | A file from each major image tool is tagged with its usage hints and their source |
 | `UNX-TAX-10` | Capability status transitions: evidence for each state, the events that invalidate it, and declared versus verified as a separate field | P1 | | Every transition has a test; a probe failure moves a capability out of `available` |
 | `UNX-TAX-11` | A table of the roles each task needs, required or optional, so `incomplete` names the missing part; a contract for the `router` role | P1 | | Every task in section 9.2 of page 03 is in the table |
+| `UNX-TAX-12` | Production roles, relations and tags of page 03: roles `training-set`, `calibration-set`, `importance-matrix`, `production-recipe`, `optimizer-state`; relation `extracted`; `calibrated-on:`; `adapter-kind:` and `adapter-layout:`; provenance `local-production` | P1 | `UNX-TAX-03` | Each entry is in the registry with its export mapping to the Hub's four relation values, and each has a test |
 
 ### 3.4 Detection
 
@@ -146,6 +159,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-DET-14` | Read-only store readers for image tools: ComfyUI and ComfyUI Desktop path files, AUTOMATIC1111 and Forge, InvokeAI, SwarmUI, Stability Matrix; folder-to-role table as data | P3 | `UNX-DET-12` | Each store is listed with roles at trust level `guessed`; no file is moved |
 | `UNX-DET-15` | Variant sets, same content across stores (a tensor-payload digest beside the file digest), and skip rules for partial and placeholder files | P1 | | Two stores holding the same model show one model; a download in progress is never tagged |
 | `UNX-DET-16` | Tag Records for models that are not local files: location `local`, `upstream-local` or `remote`, provider-declared trust, always marked, hidden in offline mode, never counted in a composite | P2 | | A remote model never makes a local composite `available` |
+| `UNX-DET-17` | Lineage from producer metadata: the mergekit card and `mergekit_config.yml`, GGUF `general.base_model.*` and `quantize.imatrix.*` keys, kohya `ss_*` hashes, ModelSpec `merged_from`, llm-compressor `recipe.yaml`, GPTQModel `meta` | P1 | `UNX-DET-07`, `UNX-TAX-12` | A merged, a quantised and a LoRA file from the corpus each get `derived-from` entries at trust level `declared`, with no local path in the record |
 
 ### 3.5 Container
 
@@ -167,6 +181,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-CON-14` | File-set blobs: member list, set digest, folder view in linked mode, offsets in packed mode | P2 | `UNX-CON-01` | A sharded model and an ONNX model with external data are one component each, in both modes |
 | `UNX-CON-15` | Golden corpus of existing `.nxm` and `.nexus` files with byte-level expectations, run before any container change | P0 | | The corpus runs in continuous integration and fails on any unexpected byte change |
 | `UNX-CON-16` | Identity root versus location part of the directory, and the run-defaults record (page 05, section 12, items 9 and 10) | P0 | `UNX-D1` | The specification states what a signature covers and keeps signatures across relink and compaction in tests |
+| `UNX-CON-17` | Production records in the container specification: the `productions` section of page 05, its link to the ledger entry, its limits, and recipes stored as blobs by digest | P0 | `UNX-CON-01`, `UNX-DOC-11` | The specification fixes the fields and limits; a record survives compaction and relink in the design review |
 
 ### 3.6 Composition and store
 
@@ -183,6 +198,8 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-CMP-09` | Router component with the "orchestrated" note, and the strict any-to-any rule | P6 | | `any-to-any` appears only for a jointly trained component as page 03 requires; a router over separate models never produces it |
 | `UNX-CMP-10` | Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite | P5 | `UNX-CMP-03`, `UNX-RUN-09` | A composite that holds a language model and an image model offers both pipelines; one that lacks either does not |
 | `UNX-CMP-11` | A lineage entry and a fidelity report from every conversion | P2 | `UNX-DOC-02` | No conversion finishes without both; the report says what was measured and what was not |
+| `UNX-CMP-12` | Produced outputs enter the store as new components: own digest, provenance `local-production`, no inherited trust or signature, the union of every input's restriction flags, export blocked while input licences conflict or any is unknown until the user records a decision (`UNX-SR-22`) | P9 | `UNX-CMP-06`, `UNX-CON-17` | Tests show a LoRA on a non-commercial base stays non-commercial and an output with an unknown dataset licence cannot be exported |
+| `UNX-CMP-13` | Adapter lifecycle in a composite: bind an adapter to its base by digest, merge it into a new component, and keep the unmerged pair until the user removes it | P9 | `UNX-RUN-15`, `UNX-CMP-03` | A merge writes a new component with a production record; the base and the adapter are unchanged and still bound |
 
 ### 3.7 Runtime and backends
 
@@ -214,6 +231,14 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-RUN-24` | Helper lifetime: helpers end with their parent, health check and restart budget, idle unload, orphan sweep at start | P3 | `UNX-RUN-02` | Killing the runtime leaves no helper running in tests on each platform |
 | `UNX-RUN-25` | Memory budget across several loaded backends: resource estimate per component, eviction rule, pre-load fit check | P5 | `UNX-RUN-04` | A load that would not fit is refused or evicts by policy, and the desktop is told why |
 | `UNX-RUN-26` | Embedding-space identity: each stored vector records embedder digest, dimension, pooling and prompt variant; mixed spaces are refused; a changed embedder starts a visible re-index job | P3 | `UNX-RUN-05` | A search across two embedders is refused in tests |
+| `UNX-RUN-27` | Production job interface: train, fine-tune, merge, quantise and convert as job kinds on the job record of `UNX-RUN-20`, run by production backends under the supervisor with the rules of `UNX-SR-24`; cancel; resume only from checkpoints this install wrote, identified by digest | P9 | `UNX-RUN-02`, `UNX-RUN-20`, `UNX-D11` | A job is started, cancelled, resumed and finished in tests; a foreign checkpoint is refused; a cancelled job leaves nothing in the store; a job submitted without user confirmation is refused in tests |
+| `UNX-RUN-28` | Text production backend: TRL with PEFT as the reference; Unsloth, Axolotl, LLaMA-Factory and MLX LM as optional user-installed connections; `trust_remote_code` off; telemetry switched off; a hardware row per tool in the platform table of `UNX-RUN-23` | P9 | `UNX-RUN-27`, `UNX-FMT-17`, `UNX-SEC-19` | A LoRA and a preference-tuned adapter of a small public model are produced and pass `UNX-QA-10` |
+| `UNX-RUN-29` | Image and video production backend: LoRA and related adapters and fine-tunes through kohya sd-scripts, musubi-tuner, AI Toolkit or the Diffusers examples; output forced to `.safetensors`; captions from sidecar files | P9 | `UNX-RUN-27`, `UNX-RUN-09`, `UNX-SEC-19` | An image LoRA and, after the P6 gate, a video LoRA are produced, applied through the image backend and pass `UNX-QA-10` |
+| `UNX-RUN-30` | Speech production backend: Piper voice fine-tuning with ONNX export; voice-conversion training only behind the consent record of `UNX-SEC-18` | P9 | `UNX-RUN-27`, `UNX-RUN-06`, `UNX-SEC-18` | A voice is fine-tuned on a public, licensed sample set and runs in the speech backend; a job without consent is refused in tests |
+| `UNX-RUN-31` | Merge backend: mergekit from a recipe, run with the network blocked (`UNX-SR-24`) and absolute local paths so that its card step does not fail on a Hub lookup; paths are replaced by digests before the recipe enters a production record; image checkpoint merges with the same record | P9 | `UNX-RUN-27`, `UNX-SEC-19` | A merge is re-run from its recipe to the same digest with the offline switch on |
+| `UNX-RUN-32` | Quantise and convert: one pinned llama.cpp step (`convert_hf_to_gguf.py`, `llama-imatrix`, `llama-quantize`) with separate projector files for multimodal models, the native `nexus-ollama compile`, and calibration data taken from a recorded dataset | P9 | `UNX-RUN-27`, `UNX-CMP-11`, `UNX-FMT-17` | A calibrated GGUF quantisation and a native conversion each carry a fidelity report and a production record naming the calibration data |
+| `UNX-RUN-33` | Production job limits: disk for checkpoints, memory, GPU memory, wall time, device temperature, dataset decompression | P9 | `UNX-RUN-27`, `UNX-RUN-25` | Each limit stops a job in tests and the desktop is told why |
+| `UNX-RUN-34` | Connector training: train a projector or adapter that joins an existing encoder to an existing language model, recorded as a new component bound to both by digest | P9 | `UNX-RUN-28`, `UNX-CMP-13` | One connector of public models is trained and passes `UNX-QA-10` |
 
 ### 3.8 API
 
@@ -234,6 +259,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-API-13` | Neutral generation-parameter schema per task, with support reported per backend and a sampler and scheduler name registry with aliases | P3 | `UNX-RUN-01` | The desktop builds one form from the schema; the OpenAI dialect maps a stated subset |
 | `UNX-API-14` | Route placement per modality (proxy or runtime), media parts passed through untouched by text-only stages, per-route body limits, streamed uploads and file-handle outputs | P3 | | A large audio upload and an image output work within stated limits |
 | `UNX-API-15` | Who renders chat templates and parses tool calls: the backend by default, fixed renderers for native components, template text as untrusted input with size and time limits | P3 | `UNX-RUN-01` | The decision is recorded and a hostile template is contained in tests |
+| `UNX-API-16` | Production routes: submit a job from a recipe, status, events, cancel, result, list datasets and production records; management token required | P9 | `UNX-RUN-27`, `UNX-API-06` | Every route is documented and refuses unauthorised and cross-origin calls in tests |
 
 ### 3.9 Desktop hand-over
 
@@ -247,6 +273,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-DSK-06` | `DR-26`, `DR-27`, `DR-40`: video, audio, workflows, workflow import | P6, P8 | | Same |
 | `UNX-DSK-07` | `DR-29`, `DR-30`: help pages and accessibility | each | | Same |
 | `UNX-DSK-08` | Requirements to add for the desktop redesign: which new actions need approval (download, conversion, backend install, probe, recording, exposure beyond loopback), a storage view, an optional link handler with confirmation, a first-run hardware check, and a contract test per requirement group | P1 | | The requirements are written on page 07 and handed over with their tests |
+| `UNX-DSK-09` | `DR-41` to `DR-47`: fine-tune wizard, dataset library, voice-training consent, merge editor, calibrated quantisation, production record and comparison, production jobs | P9 | | Same |
 
 ### 3.10 Security
 
@@ -268,6 +295,11 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-SEC-14` | Bill of materials for a composite: components, digests, licences, lineage and the backends it needs | P8 | `UNX-CMP-06` | Exported in SPDX or CycloneDX form and checked against the directory |
 | `UNX-SEC-15` | Legal read on labelling generated audio, images and video and on consent for voice cloning in the target markets, recorded on page 08 | P3 | `UNX-D10` | The record exists before the P4 gate |
 | `UNX-SEC-16` | Interop with existing signing and packaging: verify and keep OpenSSF model signatures as provenance, decide whether the composite signature uses that manifest form, compare DDUF, `model.yaml` and OCI model artifacts with Option A | P2 | `UNX-SEC-04` | The comparison and decisions are recorded on pages 05 and 08 |
+| `UNX-SEC-17` | Dataset intake rules of `UNX-SR-21`: data formats only, no loading scripts, paths confined, decompression bounded, the Datasets library at 5.0.1 or later | P9 | `UNX-SEC-03`, `UNX-FMT-17` | Hostile datasets (traversal in `file_name`, a loading script, a pickle member, a compression bomb) are refused in tests |
+| `UNX-SEC-18` | Consent for training on a person's voice or likeness: the voice-cloning consent step and the `sensitive:` tags extended to production jobs; revoking consent quarantines the outputs | P9 | `UNX-SEC-07`, `UNX-SEC-15` | A job on a voice or face dataset without a consent record is refused, and revoking consent quarantines its outputs, in tests |
+| `UNX-SEC-19` | Review of each production tool under `UNX-SEC-06`: licence (`unsloth_zoo` LGPL 3.0 or later, Unsloth Studio AGPL 3.0, OneTrainer AGPL 3.0, SimpleTuner AGPL 3.0 or later, Piper GPL 3.0 or later, mergekit LGPL 3.0 only), advisories, pins with hashes, telemetry, installer; AutoAWQ and torchtune are not used | P9 | `UNX-SEC-06`, `UNX-D11` | One recorded review per tool before it is offered; LLaMA-Factory only at 0.9.4 or later and only after the status of GHSA-xj56-p8mm-qmxj is confirmed |
+| `UNX-SEC-20` | Producer metadata hygiene (`UNX-SR-25`): strip or hash fields that name folders, captions, prompts, people or machines before packing or export | P9 | `UNX-DET-17` | Corpus files with `ss_dataset_dirs`, `quantize.imatrix.file` and ComfyUI `prompt` keys are packed and exported with no local detail left |
+| `UNX-SEC-21` | Modification record on export of a produced model: what changed, from which base, with which data, and the Commission's indicative one-third compute criterion shown beside it (page 08, section 8); a legal read added to `UNX-SEC-15` | P9 | `UNX-SEC-15`, `UNX-CMP-12` | The record is generated for each produced model and makes no compliance claim. The criterion is shown as quoted text with its source and date; NEXUS computes no ratio and shows no pass or fail. |
 
 ### 3.11 Quality and measurement
 
@@ -282,6 +314,9 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-QA-07` | Scan and inspect performance measured; budgets set from the first measurement | P1 | | Budgets recorded |
 | `UNX-QA-08` | Each phase's suite run on Windows and Linux | each | | Results archived with the release evidence |
 | `UNX-QA-09` | A test or study for every A and M cell of the mechanism matrix (page 05, section 11), and a QA task for the P6 gate | P2, P6 | | Every A and M cell links a test or a study result |
+| `UNX-QA-10` | Evaluation gate for produced models: the same suite run on the base and on the output per modality (held-out loss and task suites for text, a fixed prompt set with reference outputs for image and video, error rate and a listening check for speech), with results in the production record | P9 | `UNX-QA-03` | No produced model reaches `available` without a report; each report states what was not measured |
+| `UNX-QA-11` | Reproducibility of recipes | P9 | `UNX-CON-17`, `UNX-RUN-27` | A merge and a quantisation re-run to the same digest; a training run re-runs within a stated tolerance, or the cause of the difference is recorded |
+| `UNX-QA-12` | A fidelity threshold for conversions (`UNX-GAP-20`): a conversion below the stated threshold is not committed unless the user accepts it, and the acceptance is recorded | P2 | `UNX-CMP-11` | Tests show a low-fidelity conversion is held and the acceptance logged; the page states the basis of the threshold |
 
 ### 3.12 Research
 
@@ -295,6 +330,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-RSH-06` | Watch jointly trained multi-modal models and how the container carries them | recurring | | Note at each phase start |
 | `UNX-RSH-07` | Go or no-go report per component kind | P7 | | Each kind ends in "adopt", "adopt with limits" or "does not meet the budget" |
 | `UNX-RSH-08` | Owner answer on whether producing models (training, fine-tuning, merging, quantising) is in scope. **Answered by the owner on 2026-11-24: in scope.** The tasks, requirements and rules it needs are added from that date | P0 | | Done: the answer is recorded on pages 01, 06 and 09 |
+| `UNX-RSH-09` | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model | P7 | `UNX-RSH-01` | Report with a verdict, measured with a task-level evaluation and not with weight cosine alone |
 
 ---
 
@@ -312,6 +348,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-D8` | First generative modality if only one at a time? | Speech; image | Speech first: small models, CPU-friendly, a clear measure. Choose image first if it matters more; image pipelines are tagged and composed from P1 either way | Order of P4 and P5 |
 | `UNX-D9` | When to register planned rows in `PROJECT.md`? | Now; at the start of P1 | At the start of P1 | `UNX-DOC-04` |
 | `UNX-D10` | Default content rules for generated media, and which are locked? | Owner's choice, informed by law | Safe defaults on; consent for voice cloning; the locked set decided before P4 | `UNX-SEC-07` |
+| `UNX-D11` | How are models produced? | Wrap existing tools as isolated production backends; write a NEXUS trainer; both | Wrap existing tools as user-installed connections, as `UNX-D6` recommends for Python stacks, with TRL and PEFT as the reference and one pinned llama.cpp step for conversion; no NEXUS trainer before `UNX-RSH-09` reports | `UNX-RUN-27`, `UNX-SEC-19`, P9 |
 
 **Work that needs no decision:** `UNX-FMT-01`, `UNX-TAX-01`, `UNX-TAX-02`, `UNX-TAX-03`, `UNX-DOC-02`, `UNX-QA-01`, `UNX-DET-01` to `UNX-DET-07`, `UNX-FMT-02` to `UNX-FMT-08`, `UNX-DET-13`, `UNX-SEC-02`, `UNX-SEC-12`, `UNX-SEC-13`. Most of P1 can proceed whatever the answers are.
 
@@ -335,6 +372,8 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | Generated media is misused | Harm to people outside the product | Safeguards, consent, provenance records; decision `UNX-D10`. |
 | An old tool rewrites a new file | Extension silently lost | Root mismatch detection; documented limitation. |
 | Isolation differs per operating system | Weaker containment on some platforms | A profile per platform, tested on each; a backend is not offered where it cannot be isolated. |
+| Produced models carry poisoned data, memorised personal data or a licence they should not | Harm to users and to people in the data; licence breaches | Dataset digests and licences in every production record, consent for voices and faces, evaluation against the base, private training artefacts, inherited licence flags (`UNX-SR-20` to `UNX-SR-25`). A backdoor that a fixed evaluation does not reveal remains possible **[K]**. |
+| Production tools are large Python stacks, some copyleft, some with advisories or no longer maintained | Attack surface, licence obligations, abandoned dependencies | Isolation, user-installed connections only, one review per tool (`UNX-SEC-19`), pins with hashes. |
 
 ---
 
@@ -356,7 +395,7 @@ Compatibility is the rule. These are the deliberate exceptions, each to be annou
 
 If work started tomorrow, this order gives the earliest useful result and surfaces the biggest unknowns first.
 
-1. `UNX-DOC-01`: get the ten decisions answered, at least `UNX-D1`, `UNX-D3` and `UNX-D5`.
+1. `UNX-DOC-01`: get the eleven decisions answered, at least `UNX-D1`, `UNX-D3` and `UNX-D5`.
 2. `UNX-FMT-01`, `UNX-TAX-01`, `UNX-TAX-02`: turn the **[K]** facts into verified facts.
 3. `UNX-QA-01`: the corpus. Everything after is measured against it.
 4. `UNX-DOC-02`, `UNX-TAX-03`: Tag Record and role contracts.
