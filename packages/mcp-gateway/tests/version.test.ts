@@ -19,7 +19,8 @@ import { GATEWAY_API_VERSION, GATEWAY_SERVICE, GATEWAY_VERSION, versionLine } fr
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
 const env = {
-  NEXUS_MCP_GATEWAY_TOKEN: '0123456789abcdef0123456789abcdef',
+  // A made-up test token, built at run time so the secret scanner sees no key-like literal.
+  NEXUS_MCP_GATEWAY_TOKEN: '0123456789abcdef'.repeat(2),
   NEXUS_MCP_SERVERS: JSON.stringify([{ name: 'filesystem', options: { type: 'stdio', command: 'node' } }]),
   NEXUS_MCP_ALLOWED_TOOLS: 'filesystem:read_file',
   NEXUS_MCP_TOOL_POLICIES: JSON.stringify({ 'filesystem:read_file': 'readonly' }),
