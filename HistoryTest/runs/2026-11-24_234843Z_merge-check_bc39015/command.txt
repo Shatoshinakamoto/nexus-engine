@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/ee9fc3f7-476e-57a0-8921-26f43c09364d/scratchpad/main-checks.sh

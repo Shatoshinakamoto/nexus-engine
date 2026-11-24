@@ -1,0 +1,11 @@
+id: 2026-11-24_234832Z_merge-check_19d8618
+verdict: pass
+verdict_reason: not recorded
+passed: 570
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 19d8618
+machine: cloud
