@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec8ac2f4ed5906619a502649f97d9f8a038dd18f880936c0cab3c5737844309c",
+   "size": 1904
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bfaa0b59582b040e2e5dd807e16266d1f5a6b45d3c1ce60b6ff0e78aaaef4ded",
+   "size": 130
+  },
+  "logs/pr25-cargo.log": {
+   "sha256": "9d1da2e42a50e9da41d9cfeec2311e93fcfa63999642879547cdd0bde8be2e35",
+   "size": 37816
+  },
+  "logs/pr25-desktop.log": {
+   "sha256": "370f5a25c6a0e5051dbad31b726574a86c1302a040604072fe667744d664a2f3",
+   "size": 31962
+  },
+  "logs/pr25-npm.log": {
+   "sha256": "1bbb79b8cead8f8ffb28d18bcf938ddfacd36ebbbf9e833c8435540ef3115afd",
+   "size": 48418
+  },
+  "results/summary.txt": {
+   "sha256": "7d86c5b2ab2334705301c889540053ce7e015202758d9a390f4413ce7ff3d0fe",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "453c09b8a2649dd9b1154773d53e6df8e75e755543c926b0b4c991c408a9e68d",
+  "run_id": "2026-11-24_204544Z_history-test_e7db958"
+ },
+ "run": {
+  "area": "merge-check",
+  "branch_or_pr": "#25",
+  "collected_utc": "2026-11-24T23:48:32Z",
+  "commit": "19d8618",
+  "count_unit": "",
+  "date_utc": "2026-11-24T23:48:32Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_234832Z_merge-check_19d8618",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 570,
+  "record": "imported",
+  "redactions": {
+   "logs/pr25-cargo.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "merge open PRs thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR #25 pre-merge checks: cargo, npm, desktop",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

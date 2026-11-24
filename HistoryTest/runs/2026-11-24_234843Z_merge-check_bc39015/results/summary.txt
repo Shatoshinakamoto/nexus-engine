@@ -1,0 +1,11 @@
+id: 2026-11-24_234843Z_merge-check_bc39015
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 118
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 49.0
+commit: bc39015b9f9cc5393c7f2058b380abb125a5a09f
+machine: cloud

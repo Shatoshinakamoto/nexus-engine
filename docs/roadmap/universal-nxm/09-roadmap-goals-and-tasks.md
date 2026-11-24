@@ -87,23 +87,23 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
 | `UNX-DOC-01` | Record owner decisions `UNX-D1` to `UNX-D18` | P0 | | Each decision has a dated entry here and, where it sets or relaxes a security rule, in the security log |
-| `UNX-DOC-02` | Tag Record specification with a JSON Schema | P0 | | Specification under `docs/specs/`; schema validates the examples |
-| `UNX-DOC-03` | Specification of the registry files (tasks, features, roles, architecture, base groups, licence flags) | P0 | | Documented under `docs/files/` with the entry-by-entry rules the project requires |
+| `UNX-DOC-02` | Tag Record specification with a JSON Schema | P0 | | Specification under `docs/specs/`; schema validates the examples **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `docs/specs/unx-tag-record.md`. |
+| `UNX-DOC-03` | Specification of the registry files (tasks, features, roles, architecture, base groups, licence flags) | P0 | | Documented under `docs/files/` with the entry-by-entry rules the project requires **Done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26) and [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `docs/files/unx-registries-and-corpora.md`, `docs/files/unx-taxonomy-and-format-registries.md`. |
 | `UNX-DOC-04` | Register planned feature rows in `PROJECT.md` and regenerate the coverage matrix | P1 | `UNX-D9` | Coverage audit passes with the new rows |
 | `UNX-DOC-05` | Feature page for each shipped phase | each | | Page has the required sections and links its test evidence |
 | `UNX-DOC-06` | Refresh the catalog and the advisory tables | each | | Dates on pages 06 and 08 updated; changes noted |
 | `UNX-DOC-07` | Release notes for each visible behaviour change in section 6 | P1, P2 | | Changelog entries exist before release |
 | `UNX-DOC-08` | Bring the high-priority software of the review's part F to full fact sheets on page 06, starting with ComfyUI Desktop, the speech runtimes and the image front ends; add a coverage table per cluster (full sheet, one line, not reviewed) | P1 | | Every high-priority item has a sheet with live sources or is listed as not reviewed with a reason. **Done on 2026-11-24 for the high, medium and low items of part F (page 06, sections 2.8 to 6.5, coverage table in section 9).** |
-| `UNX-DOC-09` | Format registry as a data file with a schema (page 02 tables, recognition rules, class, tier, action) | P0 | | Detection reads the registry; a format is added by data, not code |
+| `UNX-DOC-09` | Format registry as a data file with a schema (page 02 tables, recognition rules, class, tier, action) | P0 | | Detection reads the registry; a format is added by data, not code **Data file and schema done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `registry/unx-formats.json`. Detection reading it comes with `UNX-DET-02`. |
 | `UNX-DOC-10` | One verdict for each capability found in the survey that has neither a parity row nor a non-goal: distributed inference, 3D generation, cloud providers, metrics, client libraries, workflow templates, personas, code execution, model comparison, keep-alive and unload, token counting | P1 | | Each item is planned with a phase, existing, or out of scope with a reason |
-| `UNX-DOC-11` | Production specification: the job, the recipe and the production record with a JSON Schema, the canonical dataset format, and the evaluation report per modality | P0 | `UNX-DOC-02` | Specification under `docs/specs/`; the schema validates example records for an adapter, a merge, a calibrated quantisation and a voice fine-tune |
+| `UNX-DOC-11` | Production specification: the job, the recipe and the production record with a JSON Schema, the canonical dataset format, and the evaluation report per modality | P0 | `UNX-DOC-02` | Specification under `docs/specs/`; the schema validates example records for an adapter, a merge, a calibrated quantisation and a voice fine-tune **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `docs/specs/unx-model-production.md`. |
 | `UNX-DOC-12` | Correct labels that describe features that do not exist (`UNX-GAP-21`): the desktop `calibration` field and the "Absmean + SVD calibration" and "ternary distillation" registry notes, and "Distillation" in the research compiler's name in `PROJECT.md`, and the name and description of `/v1/nexus/growth/unlearn` (`UNX-GAP-22`) | P1 | | Each label matches what the code does or says "planned"; the desktop labels are listed as a note for the desktop redesign beside `UNX-DSK-08` |
 
 ### 3.2 Formats and readers
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-FMT-01` | Verify every signature and **[K]** fact on page 02 against upstream specifications | P0 | | Each row cites its source or is removed |
+| `UNX-FMT-01` | Verify every signature and **[K]** fact on page 02 against upstream specifications | P0 | | Each row cites its source or is removed **Done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26):** parser-facing signatures on page 02 verified against upstream sources (duplicate `ORTM` row removed). |
 | `UNX-FMT-02` | One loader that sniffs the magic and opens `.nexus` or `.nxm` | P1 | | Both containers open through one entry point; unknown magic is refused |
 | `UNX-FMT-03` | Bounded GGUF header reader exposing all descriptive keys without reading tensors | P1 | `UNX-FMT-01` | Licence, tags, languages, base model and size label reach the Tag Record |
 | `UNX-FMT-04` | Bounded safetensors header reader with strict JSON | P1 | `UNX-FMT-01` | Duplicate keys, oversize headers and overlapping ranges are rejected |
@@ -127,13 +127,13 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-TAX-01` | Machine-readable task list from the Hub package, pinned by version | P0 | | 57 ids and their subtasks load from a data file |
-| `UNX-TAX-02` | Compare Hub package 0.21.28 with the newest version | P0 | | Differences recorded on page 03 |
-| `UNX-TAX-03` | Feature and role registries, each role with its contract | P0 | | Every role states inputs, outputs and what must match |
+| `UNX-TAX-01` | Machine-readable task list from the Hub package, pinned by version | P0 | | 57 ids and their subtasks load from a data file **Done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26):** `registry/unx-hf-tasks.json`. |
+| `UNX-TAX-02` | Compare Hub package 0.21.28 with the newest version | P0 | | Differences recorded on page 03 **Done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26):** 0.21.28 and 0.22.27 compared on page 03. |
+| `UNX-TAX-03` | Feature and role registries, each role with its contract | P0 | | Every role states inputs, outputs and what must match **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `registry/unx-features-and-roles.json`. |
 | `UNX-TAX-04` | Architecture and base-group registries seeded from the corpus | P1 | `UNX-QA-01` | Registry covers the corpus; "unknown" is a valid value |
 | `UNX-TAX-05` | Verify and encode the mapping tables on page 03, section 10 | P1 | | Each **[K]** row verified or removed |
 | `UNX-TAX-06` | Existing capability strings as derived aliases | P1 | `UNX-DET-07` | Strings appear only when true; change noted (`UNX-DOC-07`) |
-| `UNX-TAX-07` | Versioning and deprecation process | P0 | | Written into the specification |
+| `UNX-TAX-07` | Versioning and deprecation process | P0 | | Written into the specification **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** in `docs/specs/unx-tag-record.md`. |
 | `UNX-TAX-08` | Hub tag categories (page 03, section 10.4), including the `lib:` and `lang:` tags, and the four Hub relation values | P1 | | Every Hub tag type has a mapping or is stored as a source tag |
 | `UNX-TAX-09` | Image-ecosystem tables: sharing-site model type to role, base-model name to architecture family (kept as data), ModelSpec key to Tag Record field; a usage block for trigger words, native resolution, prediction type and recommended settings | P1 | | A file from each major image tool is tagged with its usage hints and their source |
 | `UNX-TAX-10` | Capability status transitions: evidence for each state, the events that invalidate it, and declared versus verified as a separate field | P1 | | Every transition has a test; a probe failure moves a capability out of `available` |
@@ -166,7 +166,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-CON-01` | Specification of the chosen container option | P0 | `UNX-D1` | Byte layout, directory schema, canonical encoding and limits are fixed |
+| `UNX-CON-01` | Specification of the chosen container option | P0 | `UNX-D1` | Byte layout, directory schema, canonical encoding and limits are fixed **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `docs/specs/unx-composite-container-v2-1.md`. |
 | `UNX-CON-02` | Streaming reader: page 0 and directory only, ranged reads | P2 | `UNX-CON-01` | A file larger than memory is inspected within a fixed memory bound |
 | `UNX-CON-03` | Writer: atomic create, append commit protocol | P2 | `UNX-CON-01` | Crash injection at every step, including a torn write of the whole of page 0, leaves a readable or repairable file |
 | `UNX-CON-04` | Root definition and verification; integrity state for legacy files | P2 | | A flipped bit anywhere is detected; legacy files report "not covered" |
@@ -180,9 +180,9 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-CON-12` | Mask byte handling | P2 | | A non-zero mask on a plain v2 file gives a warning and the existing round-trip test still passes; a 2.1 file with a non-zero mask is refused |
 | `UNX-CON-13` | Compile a real text model into the native `.nxm` segments | prerequisite | consolidation plan Stage 2 | A converted model is written to `.nxm` with a fidelity report |
 | `UNX-CON-14` | File-set blobs: member list, set digest, folder view in linked mode, offsets in packed mode | P2 | `UNX-CON-01` | A sharded model and an ONNX model with external data are one component each, in both modes |
-| `UNX-CON-15` | Golden corpus of existing `.nxm` and `.nexus` files with byte-level expectations, run before any container change | P0 | | The corpus runs in continuous integration and fails on any unexpected byte change |
-| `UNX-CON-16` | Identity root versus location part of the directory, and the run-defaults record (page 05, section 12, items 9 and 10) | P0 | `UNX-D1` | The specification states what a signature covers and keeps signatures across relink and compaction in tests |
-| `UNX-CON-17` | Production records in the container specification: the `productions` section of page 05, its link to the ledger entry, its limits, and recipes stored as blobs by digest | P0 | `UNX-CON-01`, `UNX-DOC-11` | The specification fixes the fields and limits; a record survives compaction and relink in the design review |
+| `UNX-CON-15` | Golden corpus of existing `.nxm` and `.nexus` files with byte-level expectations, run before any container change | P0 | | The corpus runs in continuous integration and fails on any unexpected byte change **Done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26):** `registry/unx-golden-containers.json` and `crates/nexus-ollama/tests/golden_container_corpus.rs`, run by `cargo test --workspace` in CI. |
+| `UNX-CON-16` | Identity root versus location part of the directory, and the run-defaults record (page 05, section 12, items 9 and 10) | P0 | `UNX-D1` | The specification states what a signature covers and keeps signatures across relink and compaction in tests **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** same specification. |
+| `UNX-CON-17` | Production records in the container specification: the `productions` section of page 05, its link to the ledger entry, its limits, and recipes stored as blobs by digest | P0 | `UNX-CON-01`, `UNX-DOC-11` | The specification fixes the fields and limits; a record survives compaction and relink in the design review **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** same specification, `productions` section. |
 
 ### 3.6 Composition and store
 
@@ -206,7 +206,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-RUN-01` | Backend protocol specification | P0, final in P3 | `UNX-D3` | Handshake, calls, data channels and limits are fixed |
+| `UNX-RUN-01` | Backend protocol specification | P0, final in P3 | `UNX-D3` | Handshake, calls, data channels and limits are fixed **P0 draft done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `docs/specs/unx-backend-protocol-and-isolation.md`; final in P3. |
 | `UNX-RUN-02` | Supervisor: start, verify, isolate, limit, restart | P3 | `UNX-RUN-01` | A crashing backend does not affect the runtime |
 | `UNX-RUN-03` | Isolation profiles for Windows, Linux and macOS | P3 | | Tests show no network and no extra file access |
 | `UNX-RUN-04` | Capability router and load policy across component kinds | P3 | | Requests reach the right component; eviction follows policy |
@@ -226,7 +226,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-RUN-18` | Capability-graph executor without custom code nodes; optional importers for a documented subset of another tool's workflow files | P8 | `UNX-CMP-08` | A saved graph runs through conformant backends only; an imported workflow comes with a report of every step that could not be mapped; nothing imported is executed as code |
 | `UNX-RUN-19` | Speech backend comparison: the llama.cpp server's speech and realtime routes against dedicated speech runtimes (sherpa-onnx, whisper.cpp), with licence, platform and model-coverage columns; phonemizer as a required auxiliary with its licence | P3 | | A recorded choice before `UNX-RUN-06` starts |
 | `UNX-RUN-20` | Job record, progress events, cancel and resume after restart, sharing the event stream of the desktop redesign | P1 | | Store scans, downloads and conversions report progress and can be cancelled |
-| `UNX-RUN-21` | Isolation feasibility spike: one CPU parser helper and one GPU backend under the intended profile on each operating system | P0 | | What works and what does not is recorded per platform; the minimal no-network, read-only profile is ready for P1 |
+| `UNX-RUN-21` | Isolation feasibility spike: one CPU parser helper and one GPU backend under the intended profile on each operating system | P0 | | What works and what does not is recorded per platform; the minimal no-network, read-only profile is ready for P1 **Linux part done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27).** The Windows measurement is still open: the spec only compares Windows primitives, it was not run on Windows. |
 | `UNX-RUN-22` | Architecture family in the handshake and a preflight call that answers can-load, cannot-load or unknown without loading weights | P3 | `UNX-RUN-01` | `available` requires can-load in tests |
 | `UNX-RUN-23` | Backend distribution: catalogue with version, platform, accelerator, digest and signature; install on demand with approval; pinning and rollback; one platform support table that gates and tests cite | P3 | `UNX-SEC-06` | A backend is installed, verified and rolled back in a test |
 | `UNX-RUN-24` | Helper lifetime: helpers end with their parent, health check and restart budget, idle unload, orphan sweep at start | P3 | `UNX-RUN-02` | Killing the runtime leaves no helper running in tests on each platform |
@@ -280,7 +280,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-SEC-01` | Threat-model review of each specification before code | P0, each | | Review recorded with the specification |
+| `UNX-SEC-01` | Threat-model review of each specification before code | P0, each | | Review recorded with the specification **Recorded on 2026-11-24 for the six P0 specifications of [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27);** repeats for each later specification. |
 | `UNX-SEC-02` | Fuzz targets and a hostile-file corpus for every parser | P1 | | Runs in continuous integration |
 | `UNX-SEC-03` | Sandboxed converter for unsafe formats | P2 | `UNX-D5` | Escape review done; conversion works on test files |
 | `UNX-SEC-04` | Signature library choice, key storage, rotation and revocation design, the user's trust list and how the signer is shown | P2 | `UNX-D4` | Design reviewed; library advisory check recorded |
@@ -306,7 +306,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-QA-01` | Test corpus: public models with digests, expected tags and header descriptors; licence review | P0, P1 | | List merged; no weights in the repository |
+| `UNX-QA-01` | Test corpus: public models with digests, expected tags and header descriptors; licence review | P0, P1 | | List merged; no weights in the repository **P0 part done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26):** `registry/unx-test-corpus.json` (digests only); the P1 part stays open. |
 | `UNX-QA-02` | Tagger accuracy report | P1 | `UNX-DET-05` | Report meets or misses each target, stated plainly |
 | `UNX-QA-03` | Conformance suites per task | P3 onward | | One suite per claimed task |
 | `UNX-QA-04` | Speech measures on a public sample set | P4 | | Published with hardware and settings |
