@@ -81,6 +81,7 @@ converted into a faithful MoE or Mamba model without training/distillation.
 | L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | 🟡 Analytic N9/M9 roofline preflight (`/v1/nexus/tune-for-device`, `/api/desktop/tune-for-device`, `NOT_FEASIBLE_ON_THIS_PROFILE`) implemented; empirical multi-round target-hardware calibration remains open |
 | Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N10 / M10); no living feasibility notebook yet |
 | — | Fully validated vision quality/performance pipeline | ⚠️ code-level support exists; end-to-end quality, efficiency and compatibility remain to be measured |
+| Format / planning | Unified multi-modal `.nxm`: more model formats, a tag taxonomy, automatic tagging and one combined container for text, image, voice and video models (`UNX-P0`–`UNX-P8`) | ⏳ planned, docs only (2026-11-23); no code, test or endpoint exists. See [`universal-nxm/README.md`](universal-nxm/README.md) |
 
 ---
 
@@ -465,6 +466,45 @@ negative results and uncertainty; a better algorithm or future hardware may
 change the answer. The exit gate is not “solve the physics”: it is that every
 release-planning cycle records a real review, refreshes the experiment backlog,
 and updates the best-known evidence without erasing the north-star objective.
+
+### UNX-P0 … UNX-P8 — Unified multi-modal `.nxm` (planned, docs only)
+
+Phases N1 to N10 are about text models: conversion, runtime speed and
+measurement. A separate plan, dated 2026-11-23, widens the scope to every kind
+of model file and to image, voice and video models, with one combined `.nxm` as
+the container. Its phases carry their own prefix so that they cannot be mistaken
+for the N phases above or for the research hypothesis numbers used in
+`docs/track2/`.
+
+- `UNX-P0`: owner decisions and specifications.
+- `UNX-P1`: inspect and tag every model file, read-only, without executing
+  anything from it.
+- `UNX-P2`: composite `.nxm`, with many components in one file, linked or
+  packed, with verified digests and signatures.
+- `UNX-P3`: isolated helper backends; embeddings, reranking and image input.
+- `UNX-P4`: speech. `UNX-P5`: image generation. `UNX-P6`: video, music and
+  realtime voice.
+- `UNX-P7`: research. Do the native low-bit encodings hold quality on non-text
+  components? Each study ends in "adopt", "adopt with limits" or "does not meet
+  the budget".
+- `UNX-P8`: workflows, signed distribution and a full parity pass against the
+  reference apps.
+
+How it connects to the phases above:
+
+- It builds on N2 (ingestion) and N6 (vision ingest, signing). It replaces
+  neither.
+- It assumes Stage 2 of
+  [`../track2/unified-nxm-format-consolidation-plan.md`](../track2/unified-nxm-format-consolidation-plan.md):
+  one loader for both containers, and compiling a real text model into `.nxm`.
+- The honesty rules in section 8 apply unchanged. No phase claims a speed or
+  quality result without a reproducible report.
+- **Status:** plan only. No code, test or endpoint exists for any `UNX` phase.
+  Ten owner decisions (`UNX-D1`–`UNX-D10`) are open; `UNX-D1`, `UNX-D3` and
+  `UNX-D5` are needed first.
+- **Exit gates:** one per phase, listed in
+  [`universal-nxm/09-roadmap-goals-and-tasks.md`](universal-nxm/09-roadmap-goals-and-tasks.md).
+  Start reading at [`universal-nxm/README.md`](universal-nxm/README.md).
 
 ---
 

@@ -1,0 +1,367 @@
+# 05. The composite `.nxm`: many models in one container
+
+**Status:** plan (docs only), 2026-11-23. Nothing here is implemented. Byte layouts on this page are sketches to show that the idea fits; the binding layout is the job of the specification task `UNX-CON-01`.
+
+Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
+
+This page answers: how can one `.nxm` hold a language model, an image generator, a speech recogniser and a voice at the same time, grow over time, keep working with today's readers, and still tell the truth about what it can do.
+
+---
+
+## 1. Requirements
+
+| Id | Requirement |
+|---|---|
+| R1 | One `.nxm` can describe many components of any modality. |
+| R2 | A component can be added, replaced or removed later without rewriting the others. |
+| R3 | After every change, tags and capabilities are worked out again and the change is recorded. |
+| R4 | A component can be used without copying its bytes (linked), or carried inside the file unchanged (packed), or re-encoded natively. |
+| R5 | Only the components needed for a request are opened and loaded. |
+| R6 | Every byte that can influence execution is covered by a digest that is actually verified. |
+| R7 | The file can be signed, and the signature can be checked before anything is loaded. |
+| R8 | Files of 100 GB and more are handled without reading them into memory. |
+| R9 | Existing `.nexus` v1 and `.nxm` v2 files and readers keep working (`UNX-INV-01` to `UNX-INV-03`). |
+| R10 | Identical bytes are stored once, however many pipelines use them. |
+| R11 | Anything packed can be taken out again, bit for bit. No lock-in. |
+| R12 | The file never claims a capability its parts cannot support. |
+
+---
+
+## 2. The model behind the file
+
+```mermaid
+flowchart LR
+  B1[Blob: bytes by digest] --> C1[Component: role and encoding]
+  C1 --> BI[Binding: checked connection]
+  BI --> PL[Pipeline: ordered bindings]
+  PL --> CA[Capability with status]
+  C1 --> TR[Tag Record]
+  CA --> TR
+  LG[Growth ledger] --> TR
+```
+
+| Concept | Definition | Stored as |
+|---|---|---|
+| **Blob** | A run of bytes identified by its SHA-256 digest | An extent inside the file, or a reference to an outside file |
+| **Component** | A blob, or a named part of a blob, with one or more roles | A row in the component table |
+| **View** | A component that is a subset of a blob's tensors, chosen by name prefix | A row that points at a blob plus a filter. Lets an all-in-one checkpoint appear as denoiser, autoencoder and text encoder without copying a byte. |
+| **Encoding** | `passthrough/<format>` or `nexus-native/<type>` | A field of the component |
+| **Binding** | A connection between two components with the checks it passed | A row in the binding table |
+| **Pipeline** | An ordered set of bindings that yields one capability | A row in the pipeline table |
+| **Capability** | A task the whole can perform, with a status (page 03, section 9) | Derived, kept in the Tag Record |
+| **Growth ledger** | The append-only history of changes, one generation per change | A table |
+
+---
+
+## 3. How tightly things are combined
+
+Five levels. The plan delivers C0 to C3. C4 is named so the format does not block it, and so nobody confuses C3 with it.
+
+| Level | Name | What it is | Needs |
+|---|---|---|---|
+| **C0** | Library | Separate files. A shared index holds their Tag Records. | The tagger only (phase `UNX-P1`). No container change. |
+| **C1** | Linked composite | A small `.nxm` that lists components kept in outside files, by digest. | The composite profile (phase `UNX-P2`). |
+| **C2** | Packed composite | The same, with the bytes inside the file. | As C1. |
+| **C3** | Orchestrated composite | C1 or C2 plus declared pipelines the runtime executes, including cascades such as speech to text to language model to speech, and a router that picks the component for a request. | Backends (phases `UNX-P3` to `UNX-P6`). |
+| **C4** | Fused model | One set of weights trained to handle several modalities jointly, or components joined by trained adapters. | Training. Not something conversion or packing can produce. The container can carry such a model as ordinary components. |
+
+A C3 composite that chats, sees, hears, speaks and draws is, for the person using it, one model that does everything. Its record still says "orchestrated", because that affects latency, memory and quality, and because the honest label costs nothing.
+
+---
+
+## 4. Where the bytes live
+
+| Mode | What the file holds | Strengths | Weaknesses |
+|---|---|---|---|
+| **Linked** | Digest, size, relative path hints | No copy. Instant. The original file stays usable by other tools. A helper backend can open it by path. | Not self-contained. If the outside file moves or changes, the component is reported as missing or changed. |
+| **Packed** | The original bytes, unchanged, at a page-aligned offset | One file to move, archive or sign. Digest of the original still verifies. | Uses disk space. Most third-party engines open models by file path, not by offset inside another file, so running a packed component means either a backend that accepts a file handle with an offset and a length, a copy-on-write clone on file systems that have one, or a plain cached copy. |
+| **Native** | Tensors re-encoded into Nexus types | Native execution, low-bit encodings, cell-level growth and repair | Conversion changes numbers. A fidelity report is mandatory, and for most non-text models this is research (section 11). |
+
+Recommendation (`UNX-D2`): **linked by default** for third-party models, packed for hand-over and archiving, native only where measured. This is also why the first working composite needs no new execution engine at all.
+
+**Deduplication.** Because blobs are addressed by digest, a text encoder shared by an image pipeline and a video pipeline is stored once. This matters in practice: shared text encoders and autoencoders are among the largest files in image and video setups.
+
+---
+
+## 5. Three ways to change the container
+
+### 5.1 What today's reader allows
+
+Established on page 01 **[R]**: the `.nxm` v2 reader checks the magic, reads the mask byte, copies the root, and validates eight (offset, length) pairs. It does not read page 0 beyond byte 175, does not verify the root, allows gaps between segments, and allows bytes after the last segment. A v2 reader therefore opens any file that has a valid v2 header and eight valid segments, whatever else the file contains.
+
+### 5.2 The options
+
+| | **A. Additive profile `.nxm` v2.1** | **B. New major `.nxm` v3** | **C. Component store with pack and unpack** |
+|---|---|---|---|
+| Idea | Keep magic and the eight segments. Put a locator in the unused part of page 0 that points at an extension directory placed after the legacy segments. | New magic, new header designed for components from the start. | Leave `.nxm` alone. Keep components in a content-addressed folder; a composite is a manifest file; `.nxm` is produced only as an export. |
+| Old files in new readers | Work unchanged | Work through a second code path kept forever | Work unchanged |
+| New files in old readers | Open as plain v2: eight segments visible, extension invisible | Rejected with "invalid magic". Fails closed. | Not applicable for the folder; exports behave as A or B |
+| Risk | An old **writer** that rewrites a new file drops the extension. Detectable, see 6.5. | Two formats to maintain, test and secure | "One file to run it all" becomes "one folder", which is not what was asked |
+| Design freedom | Limited by the legacy header | Full | Full for the store |
+| Effort | Smallest | Largest | Medium |
+| Fits `UNX-INV-03` | Yes | No, by choice | Yes |
+
+### 5.3 Recommendation
+
+**Option A for the file, with option C's content-addressed store as the on-disk form of linked components.** The composite is always one `.nxm`. In linked mode its blobs live in the store or in the user's existing model folders. In packed mode they live in the file. Nothing in today's format has to be given up, and no deployed model depends on the header bytes the extension would use.
+
+Option B stays on the table as the clean break if a future need cannot be met additively. This is owner decision `UNX-D1`.
+
+---
+
+## 6. Option A in detail
+
+### 6.1 File layout sketch
+
+```
+page 0        legacy header, bytes 0 to 175, unchanged
+              extension locator, slot A      (in the region old readers ignore)
+              extension locator, slot B
+pages 1..n    legacy segments SEG0 to SEG7, same rules as today
+then          blob area: page-aligned extents, append-only
+then          extension directory, generation 1
+then          more blobs, extension directory generation 2, and so on
+```
+
+**Extension locator** (two copies, written alternately):
+
+| Field | Purpose |
+|---|---|
+| Marker and locator version | Tells a new reader that the profile is present |
+| Generation number | Higher wins |
+| Directory offset and length | Where the current directory is |
+| Directory SHA-256 | The directory is trusted only if this matches |
+| Previous directory offset | Roll back one generation |
+| Flags | Reserved |
+
+**Extension directory** (canonical JSON, size-capped, strictly parsed: no duplicate keys, bounded depth):
+
+| Section | Content |
+|---|---|
+| `profile` | Profile version, minimum reader version, feature list |
+| `legacy` | Digests of the eight legacy segments |
+| `blobs` | Digest, storage mode, offset and length or path hints, chunk size, chunk-tree root |
+| `components` | Id, display name, roles, encoding, format, safety class, blob or view, lineage, licence id, generation added |
+| `bindings` | From component and port, to component and port, checks passed |
+| `pipelines` | Capability id and ordered steps |
+| `tag_record` | The composite's intrinsic Tag Record (page 04, section 9) |
+| `ledger` | Generation, time, action, component, capability diff, previous root |
+| `licenses` | Licence ids and texts or references |
+| `signatures` | Algorithm id, key id, signature over the root |
+
+### 6.2 The legacy segments inside a composite
+
+- The eight slots keep their meaning. A native text component keeps using them exactly as today.
+- SEG0 gains additive keys, for example the profile version and a one-line summary, so a tool that only prints SEG0 shows something sensible. Existing keys such as `family` keep their meaning **[R]**.
+- A composite with no native component still writes eight valid segments. Empty ones cost one page each **[R]**.
+- SEG6, the multimodal codec slot, stays reserved. Codecs such as image autoencoders and audio codecs are ordinary components in the new tables. Giving SEG6 a second meaning now would create two places for the same thing.
+
+### 6.3 Growing
+
+Adding a component never moves existing bytes.
+
+1. Append the new blob at a page boundary. Flush to disk.
+2. Append a new directory that includes the new component, the recomputed Tag Record and a ledger entry. Flush.
+3. Write the locator slot that is not current, with generation plus one and the new directory's digest. Flush.
+4. Update the legacy root field as a mirror. Best effort.
+
+If the process dies at any step, the reader finds the highest-generation locator whose directory digest verifies and uses it. Bytes after that directory are leftovers and are overwritten by the next append. This is the same commit discipline the `.nexus` writer applies with temporary files and atomic rename **[R]**, adapted to appending.
+
+Creating a file and compacting one are whole-file operations and keep the existing rule: write a sibling temporary file, flush, rename atomically.
+
+### 6.4 Removing, replacing, compacting
+
+- Removing a component writes a new directory without it and a ledger entry. The bytes stay in the file until compaction.
+- Replacing is a removal plus an addition in one generation.
+- Compaction rewrites the file without unreferenced bytes. It needs free space equal to the compacted size.
+- Rolling back means making an earlier directory current again. This generalises `rollback_to_generation` of the cell allocation table **[R]** from cells to components.
+
+**Honesty note on removal.** Until compaction, removed bytes are still on disk and recoverable. The interface must say "removed from use" and not "deleted" or "unlearned". For native cell-major components, `surgical_unlearn_by_lineage` **[R]** removes cells from the active table; the same caveat applies to the bytes, and removing cells is not proof that a model no longer reproduces what it learned from them.
+
+### 6.5 Integrity
+
+Today the root field is written and never checked **[R]** (`UNX-GAP-03`). For profile 2.1:
+
+- Each blob has a SHA-256 digest and a hash tree over fixed-size chunks, so a range can be verified without hashing the whole blob. This also makes downloads resumable and verifiable piece by piece.
+- The directory lists the digests of all blobs and of the eight legacy segments.
+- The **root** is the SHA-256 of the canonical directory without its `signatures` section. Verifying the root therefore covers everything.
+- The reader verifies the directory before trusting any offset in it, and verifies a blob range before handing it to a parser or backend. A mismatch stops the load with a clear error.
+- If an old tool rewrites a 2.1 file, the extension is lost but the old root value is carried over by the old writer. A new reader sees a 2.1 root with no matching directory and reports "extension lost", instead of silently treating the file as plain v2.
+- For plain v2 files the root keeps today's meaning: an unverified value. Their integrity state is reported as "not covered".
+- Linked blobs are verified against their recorded digest before first use and whenever size or modification time changes.
+
+Parity for repair (`compute_neural_raid_xor_parity` **[R]**) can be offered per blob as an optional section. Parity repairs accidental damage. It is not a security control.
+
+### 6.6 Signatures
+
+- A signature covers the root. Verification happens before any component is opened.
+- An algorithm identifier is stored with every signature, so algorithms can be added and retired.
+- Default proposal: ECDSA with P-256 and SHA-256, which is on the project's approved list. An earlier brainstorm names Ed25519 for SEG0 **[R]**; using it needs an explicit owner decision (`UNX-D4`). A post-quantum signature can be added later through the same identifier, which matters for model files expected to be trusted for many years.
+- Each growth step by a different party adds a signature over the new root; the ledger keeps the previous root, so the chain of who added what can be followed.
+- Private keys are never stored in a model file, in the repository or in logs. Key handling is on page 08.
+- Unsigned files remain usable. They are labelled unsigned, and policy can restrict what unsigned content may do.
+
+### 6.7 Confidentiality
+
+The `encrypted_segments_mask` byte exists and no encryption is implemented **[R]**. This plan does not add encryption in its first phases. When it is added, it should be authenticated encryption per blob with keys kept outside the file, designed as its own task with its own review. Until then the mask must be zero in files NEXUS writes, and a non-zero mask must be reported as "encrypted segments are not supported", not ignored.
+
+### 6.8 Large files
+
+Inspection today reads the whole file and refuses anything above 64 MiB **[R]** (`UNX-GAP-04`). A composite reader must:
+
+- read page 0, then the directory, each with a size cap, and nothing else until a component is requested;
+- map or range-read blob extents instead of copying them to the heap;
+- never hold more than one bounded metadata structure per file in memory during a library scan.
+
+An old reader meeting a large 2.1 file fails with its size-cap error. That is acceptable: it fails closed, and old readers could not execute `.nxm` content anyway **[R]**.
+
+---
+
+## 7. Worked examples
+
+Illustrative directory fragments. Digests shortened.
+
+### 7.1 Vision chat, linked
+
+```json
+{
+  "components": [
+    { "id": "c-llm", "roles": ["llm", "tokenizer", "chat-template"],
+      "encoding": "passthrough/gguf", "blob": "sha256:aaaa", "storage": "linked" },
+    { "id": "c-proj", "roles": ["mm-projector", "vision-encoder"],
+      "encoding": "passthrough/gguf", "blob": "sha256:bbbb", "storage": "linked" }
+  ],
+  "bindings": [
+    { "from": "c-proj.embeddings", "to": "c-llm.input-embeddings",
+      "checks": ["width-equal", "family-match"] }
+  ],
+  "pipelines": [
+    { "capability": "image-text-to-text", "steps": ["c-proj", "c-llm"] }
+  ]
+}
+```
+
+Capabilities: `text-generation`, `image-text-to-text`; feature `vision`.
+
+### 7.2 Image kit from an all-in-one checkpoint, with views
+
+```json
+{
+  "components": [
+    { "id": "c-unet", "roles": ["denoiser-unet"], "view": { "blob": "sha256:cccc", "prefix": "model.diffusion_model." } },
+    { "id": "c-vae",  "roles": ["vae"],           "view": { "blob": "sha256:cccc", "prefix": "first_stage_model." } },
+    { "id": "c-te",   "roles": ["text-encoder"],  "view": { "blob": "sha256:cccc", "prefix": "cond_stage_model." } },
+    { "id": "c-style", "roles": ["lora"], "blob": "sha256:dddd" },
+    { "id": "c-depth", "roles": ["controlnet"], "blob": "sha256:eeee" },
+    { "id": "c-up",    "roles": ["upscaler"], "blob": "sha256:ffff" }
+  ]
+}
+```
+
+Capabilities: `text-to-image`, `image-to-image`, inpainting through the sampler, `control:depth`, `image-to-image/super-resolution`. One checkpoint blob, three views, no bytes copied.
+
+### 7.3 Growing into a voice assistant
+
+| Generation | Change | Capability diff recorded in the ledger |
+|---|---|---|
+| 1 | Add a language model | plus `text-generation` |
+| 2 | Add a speech recogniser | plus `automatic-speech-recognition` |
+| 3 | Add a speech synthesiser with a voice pack | plus `text-to-speech`, plus `nx:voice-chat` (cascade) |
+| 4 | Add the image kit of 7.2 | plus `text-to-image`, `image-to-image` |
+| 5 | Remove the voice pack | `text-to-speech` becomes incomplete: missing `voice-pack`; `nx:voice-chat` becomes incomplete |
+| 6 | Roll back to generation 4 | Capabilities of generation 4 restored |
+
+At generation 4 the record lists text, speech and image capabilities. It does not list `any-to-any`: there is no router component and the parts are a cascade (page 03, section 9.2).
+
+---
+
+## 8. Loading only what is needed
+
+- A request names a capability. The runtime resolves the pipeline, then opens only those components.
+- Components compete for memory. The placement policy is the existing three-tier idea **[R]**: accelerator memory, main memory, disk. Components are loaded on demand and the least recently used one is evicted first, with the option to pin.
+- Switching between a language model and an image model on one GPU is the common case. Other tools handle it with automatic offloading and memory budgets **[L]** (page 06: ComfyUI, LocalAI). NEXUS needs the same, under the existing resource governor.
+- The "fits on this machine" verdict is computed per component and per pipeline from header sizes, using the device tuner's approach **[R]**. It is an estimate and is labelled as one.
+
+---
+
+## 9. Backward compatibility matrix
+
+| Reader | `.nexus` v1 file | `.nxm` v2 file (today's) | `.nxm` 2.1 composite |
+|---|---|---|---|
+| **Today's runtime (v2.9.0)** | Runs **[R]** | Inspects up to 64 MiB, refuses text generation **[R]** | Sees eight valid segments and nothing else. Reports the constant capability strings. Files above 64 MiB are refused by the size cap. No component is executed. |
+| **Future runtime** | Runs exactly as before (`UNX-INV-01`) | Same eight segments byte for byte (`UNX-INV-02`); a Tag Record is derived from what the segments prove; integrity reported as "not covered" | Full support |
+
+| Writer | Effect on a 2.1 file |
+|---|---|
+| Today's v2 writer re-serialising a parsed container | Extension dropped. Detected by new readers (section 6.5). Documented as not extension-preserving. |
+| Future writer | Preserves every section it does not understand, or refuses to write |
+
+**Relationship to `.nexus` v1.** A v1 file can be a component as it is, linked or packed, with encoding `passthrough/nexus-v1`, and is executed by the existing text runtime without any change. The first useful composite can therefore be "an existing `.nexus` model plus a projector plus a speech model", with the v1 file untouched. The v1 specification is not modified by this plan.
+
+**No lock-in.** `unpack` writes any packed passthrough component back out with its original digest. A linked component was never taken in.
+
+---
+
+## 10. Interop summary
+
+| Question | Answer |
+|---|---|
+| Can a GGUF, safetensors or ONNX file be used without conversion? | Yes, as a linked or packed passthrough component, run by a backend that understands it. |
+| Does NEXUS change those bytes? | No. Passthrough is bit for bit. |
+| Can a composite be turned back into separate files? | Yes, see above. |
+| Can other tools read a composite? | They can read the linked originals directly. A packed composite needs NEXUS, or `unpack`. |
+| Can a Hub repository or an Ollama model become a composite? | Yes: each recognised file becomes a component, and the folder layout or manifest supplies the bindings (page 04, section 4.1). |
+
+---
+
+## 11. Which existing `.nxm` mechanisms apply to which components
+
+This is the heart of "keep everything the current `.nxm` does". Legend: **A** applies as it is, because it works on bytes or components, whatever the numbers mean. **M** plausible, must be measured before it is offered. **R** research, expect quality loss without training. **N** not applicable.
+
+| Mechanism **[R]** | Language models | Text, vision and audio encoders | Projectors and adapters | Diffusion transformers | Convolutional denoisers | Autoencoders, vocoders, upscalers | Speech recognisers |
+|---|---|---|---|---|---|---|---|
+| Page alignment, memory mapping | A | A | A | A | A | A | A |
+| Digests, hash tree, verified root | A | A | A | A | A | A | A |
+| XOR parity repair | A | A | A | A | A | A | A |
+| Component-level ledger, rollback | A | A | A | A | A | A | A |
+| Three-tier placement | A | A | A | A | A | A | A |
+| Copy-on-write adapter ring | A | M | N | M | M | N | M |
+| Cell-major tiling of feed-forward blocks | A for native ternary models | M | N | M | N | N | M |
+| Cell mitosis, unlearning by lineage | A for native cell-major models | R | N | R | N | N | R |
+| Ternary encoding | R without training-aware quantisation: about 0.78 to 0.85 cosine per matrix measured after the fact **[R]** | R | N | R | R | N for now | R |
+| Sparse ternary blocks, fast Walsh-Hadamard transform | As ternary | R | N | R | R | N | R |
+| Sliced execution | A for native components | R | N | R | N | N | R |
+| Matryoshka fractional cells | R | M for embedders trained for truncation | N | R | N | N | R |
+| State templates | State-space models only | N | N | N | N | N | N |
+| Engram index | A | N | N | N | N | N | N |
+| Verifier and grammar contracts | A for text output | N | N | Needs an equivalent "output contract": size, duration, required safety checker | same | N | A for transcripts |
+| Four execution modes | A | N | N | N | N | N | N |
+
+Reading the table:
+
+1. Everything that is about **bytes and components** carries over at once. That is most of what makes `.nxm` a trustworthy container.
+2. Everything that is about **low-bit numbers** is unproven outside text decoders, and already costly inside them without training **[R]**. Image, audio and video decoders are known to show visible or audible damage from aggressive quantisation **[K]**. They start as passthrough components at their original precision.
+3. The honest route to native non-text components is a measured study per component kind, with a go or no-go gate (phase `UNX-P7`).
+4. The four execution modes stay what they are. A passthrough component is not a fifth mode; it is a component run by a backend, tagged `exec:passthrough`.
+5. An **A** in the language-model column means the mechanism is defined for such models in this repository. How far each one has been proven on real models is a separate matter, set out on page 01, section 2.
+
+---
+
+## 12. Open questions for the specification task
+
+1. Canonical encoding of the directory: canonical JSON as proposed, or a binary form. JSON matches the rest of the project and is inspectable; it needs strict canonicalisation rules for hashing.
+2. Exact offsets of the two locator slots in page 0, and whether one of the seven padding bytes should carry a profile hint.
+3. Chunk size for the hash tree: a trade-off between tree size and verification granularity.
+4. Whether views may span more than one prefix, and how a view's identity is defined when the underlying blob is re-quantised.
+5. How path hints for linked blobs are stored so that they help on the same machine but leak nothing when a file is shared: relative to a named root, never absolute (page 08).
+6. Whether the ledger stores full capability diffs or only the generation's root and recomputes diffs on demand.
+7. Limits: maximum components, bindings, directory size.
+8. How a native text component in the legacy segments and the same model as a row in the component table refer to each other.
+
+---
+
+## 13. Sources
+
+- Repository, commit `9143454`: `crates/nexus-ollama/src/safetensors_nx.rs`, `crates/nexus-ollama/src/nexus_format.rs`, `crates/nexus-runtime/src/server.rs`.
+- [`../../specs/nexus-format.md`](../../specs/nexus-format.md), [`../../track2/unified-nxm-format-consolidation-plan.md`](../../track2/unified-nxm-format-consolidation-plan.md), [`../../track2/universal-model-design.md`](../../track2/universal-model-design.md), [`../../track2/fourth-mode-and-nextgen-format-brainstorm.md`](../../track2/fourth-mode-and-nextgen-format-brainstorm.md).
+- Pages 01 to 04 of this folder.

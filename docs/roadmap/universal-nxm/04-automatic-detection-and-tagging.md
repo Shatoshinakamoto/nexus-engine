@@ -1,0 +1,399 @@
+# 04. Automatic detection and tagging
+
+**Status:** plan (docs only), 2026-11-23. Nothing here is implemented.
+
+Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
+
+This page describes how a model file gets its tags without anyone typing them and without the file being run. The vocabulary is on page 03. The security rules it must obey are on page 08.
+
+Everything on this page is **[P]** unless marked. The signature tables in section 5 are **[K]**: they describe conventions of other projects from memory and must be confirmed against real files before use (task `UNX-DET-03`).
+
+---
+
+## 1. Principles
+
+1. **Read, never run.** Detection parses headers and metadata. It does not load weights into a framework, does not unpickle, does not render templates, does not import code, and does not start a model.
+2. **Bytes beat names.** The signature decides the format. The extension and the file name are hints of the lowest trust.
+3. **Structure beats claims.** What the tensor table proves outranks what the metadata says (page 03, trust levels).
+4. **Every tag can be explained.** A tag records the rule that produced it and the evidence the rule saw.
+5. **Bounded.** Every read has a size limit, a count limit and a time limit decided before reading.
+6. **Deterministic.** The same bytes and the same rule pack give the same Tag Record on every machine.
+7. **Unknown is a valid answer.** A file that matches nothing is labelled unknown and listed for review. It is never forced into the nearest category.
+8. **Offline by default.** No network request is made unless the user asked for one (`UNX-D7`).
+
+---
+
+## 2. The pipeline
+
+```mermaid
+flowchart TD
+  S0[0 Acquire safely] --> S1[1 Sniff container and group files]
+  S1 --> S2[2 Read declared metadata]
+  S2 --> S3[3 Fingerprint structure]
+  S3 --> S4[4 Apply rule pack]
+  S4 --> S5[5 Check compatibility between parts]
+  S5 --> S6[6 Optional conformance probe]
+  S6 --> S7[7 Write Tag Record]
+  S7 --> S8[8 Re-derive when something changes]
+```
+
+| Stage | Input | Output | Trust produced |
+|---|---|---|---|
+| 0. Acquire safely | A path chosen by the user or found in an approved folder | A confined, size-checked handle | none |
+| 1. Sniff and group | First bytes, folder listing | Format, safety class, file group (shards, sidecars, repository) | derived (format) |
+| 2. Declared metadata | Header key-values, config files, model card | Declared tags | declared |
+| 3. Structural fingerprint | Tensor names, shapes, types; graph inputs and outputs | Structural facts | derived |
+| 4. Rule pack | Facts from stages 1 to 3 | Tags with confidence and evidence | derived or guessed |
+| 5. Compatibility | Tags of all parts of a group or composite | Proposed bindings, capability list | derived |
+| 6. Probe (optional, opt-in) | A complete, runnable pipeline and an installed backend | Pass or fail per task | verified |
+| 7. Tag Record | Everything above | One JSON document | all |
+| 8. Re-derive | A change event | An updated record and a diff | all |
+
+Stages 0 to 5 and 7 need no backend and no GPU. They are the whole of phase `UNX-P1`.
+
+---
+
+## 3. Stage 0: acquire safely
+
+| Control | Proposed rule | Why |
+|---|---|---|
+| Roots | Only folders the user approved, plus an explicit single file | Least privilege |
+| Links | A symbolic link or junction is followed only when its resolved target stays inside the same approved root. Otherwise it is skipped and reported. | The Hub download cache stores files as links into a sibling `blobs` folder **[K]**, so "never follow" would miss them, and "always follow" would escape the root. The current registry never follows links **[R]**. |
+| External references | A reference inside a model file (ONNX external data, shard lists, sidecars) must resolve inside the model's own folder | Path traversal through such references has been exploited **[L]** (page 08) |
+| Size before read | The length of every header, table and string is checked against a cap before memory is allocated | Resource exhaustion |
+| Metadata cap | 64 MiB per file, the cap `.nexus` v1 already uses for its manifest **[R]** | Consistency |
+| Counts | Caps on key count, tensor count, array length, string length, nesting depth, dimensions per tensor | Resource exhaustion |
+| Arithmetic | Checked multiplication and addition for every offset and size | Integer overflow |
+| Layout | All offsets inside the file; no overlapping tensor ranges, the rule the `.nexus` writer already enforces **[R]** | Out-of-bounds reads |
+| Archives | Only the directory of a ZIP is read. Member names with parent-folder or absolute paths are rejected. Nothing is extracted to disk. | Path traversal, decompression bombs |
+| Timeouts | A wall-clock limit per file and per scan | Hangs |
+| Payload | Weight bytes are not read during tagging. Digests are computed separately, in the background, with progress. | Speed |
+| Process | Parsers for formats outside the Rust core run in a helper process with no network and read-only access | Containment |
+
+---
+
+## 4. Stages 1 and 2: sniffing, grouping and declared metadata
+
+### 4.1 Sniff and group
+
+Format signatures are on page 02, section 2. After sniffing, files are grouped so a "model" is the unit that gets tagged:
+
+| Group kind | How it is recognised |
+|---|---|
+| GGUF shard set | The shard suffix in the file name **[L]**, confirmed by matching split keys inside the files |
+| Model plus projector | A file whose name or metadata marks it as a projector sidecar, next to a model of a matching family |
+| Model plus adapter | Adapter metadata naming a base, next to that base |
+| Transformers repository | `config.json` next to weight files |
+| Diffusers pipeline | `model_index.json` at the root |
+| Voice pair | A speech model next to its JSON description |
+| Ollama model | A manifest and the blobs it lists **[R]** |
+| Loose single file | Everything else |
+
+### 4.2 Declared metadata sources
+
+| Source | Fields used | Trust |
+|---|---|---|
+| GGUF key-values | `general.*`, architecture keys, tokenizer keys (page 02, section 6) **[L]** | declared, except counts and sizes that the tensor table confirms |
+| safetensors `__metadata__` | Free-form strings; some trainers write a model specification, a base-model version and a network module name **[K]** | declared |
+| `config.json` | `architectures`, `model_type`, sizes, label maps, quantisation config; presence of `auto_map` marks custom code | declared; `auto_map` raises the safety class to S2 |
+| `model_index.json` | Pipeline class and component classes | declared, confirmed structurally per component |
+| `modules.json`, pooling config | Embedding model layout | declared |
+| `adapter_config.json` | Adapter type, base model, task type, rank | declared |
+| `preprocessor_config.json`, `processor_config.json` | Image size, normalisation, audio sample rate | declared |
+| Tokenizer files | Vocabulary size, special tokens, chat template text | declared; vocabulary size is cross-checked against the embedding table |
+| ONNX model properties | Producer, operator-set versions, metadata properties, typed inputs and outputs | declared for properties, derived for inputs and outputs |
+| Ollama manifest | Layer media types: model, projector, template, system, params, licence **[R]** | declared |
+| Model card front matter | `pipeline_tag`, `library_name`, `license`, `language`, `base_model`, `tags`, `datasets` | declared |
+| Folder the user placed the file in | For example a `loras` or `vae` folder | guessed |
+| File name | Size labels, quantisation labels, family names | guessed |
+
+Text taken from any of these is **data**. It is length-limited, stripped of control and direction-changing characters before display, never rendered as a template, and never passed to a language model as an instruction (page 08).
+
+---
+
+## 5. Stage 3: structural fingerprints
+
+Fingerprints look only at the tensor table: names, shapes and types. They are what makes tagging work for the many safetensors files that carry no metadata at all.
+
+**All tables in this section are [K].** They record naming conventions of other projects as remembered, to show the method and to seed the rule pack. Each row must be confirmed on real files and given test fixtures before it is trusted.
+
+### 5.1 Text models
+
+| Evidence | Suggests |
+|---|---|
+| GGUF tensors named like `token_embd.weight`, `blk.N.attn_q.weight`, `output.weight` | Decoder language model, role `llm` |
+| Transformers-style names like `model.layers.N.self_attn.q_proj.weight` with a language-model head | Decoder language model |
+| Per-layer expert gates and stacked expert matrices | Mixture of experts, the detection `arch.rs` already performs **[R]** |
+| State-space names (input projection, 1-D convolution, time-step projection, state matrices) | State-space model **[R]** |
+| Encoder names like `encoder.layer.N.attention.self.query` with word, position and type embeddings | Encoder model; the head decides the task: masked-language head, classifier, token classifier, span head |
+| A classifier head with exactly one output | Cross-encoder reranker, task `text-ranking` |
+| Pooling configuration next to an encoder | Embedding model, task `feature-extraction` |
+| Encoder and decoder stacks with shared embeddings | Sequence-to-sequence model, `text-generation/text2text-generation` |
+
+### 5.2 Vision and audio inputs for language models
+
+| Evidence | Suggests |
+|---|---|
+| Vision tower and text tower with a shared projection and a temperature scalar | Contrastive image-text model: `zero-shot-image-classification`, roles `vision-encoder` and `text-encoder` |
+| Vision tower only | `vision-encoder`, `image-feature-extraction` |
+| A small stack of projection matrices whose output width equals a language model's embedding width | `mm-projector` |
+| GGUF file with a projector architecture marker and vision tensors | Projector sidecar |
+| Convolutional audio front end followed by encoder blocks, with no text decoder | `audio-encoder` |
+
+### 5.3 Image generation
+
+| Evidence | Suggests |
+|---|---|
+| Denoiser input, middle and output block groups under a diffusion-model prefix | `denoiser-unet`, `arch:unet-ldm` |
+| Width of the cross-attention key matrices in that denoiser | Which text encoder it expects, hence the `base:` group |
+| Channel count of the first convolution: the usual latent channel count, or more | Standard model, or `inpaint-native` and instruction-edit variants when extra channels are present |
+| Text-encoder key groups inside the same file: one encoder, an encoder of a different family, or two | First, second or extra-large generation |
+| Paired "double" and "single" transformer block groups, or "joint" block groups | `denoiser-dit` of the newer transformer families |
+| A guidance-embedding input present or absent | Guidance-distilled or few-step variant |
+| Encoder and decoder convolution stacks with quantisation convolutions | `vae`; the decoder's input channels give the latent size |
+| Names ending in paired down and up matrices with an optional alpha, with a trainer prefix naming denoiser or text-encoder modules | `lora`; the module names and widths give the `base:` group |
+| Factorised weight pairs with other suffixes | Other low-rank adapter variants |
+| Hint-block and zero-convolution key groups | `controlnet` |
+| One or two tiny embedding tensors | `textual-inversion` |
+| Residual-dense or attention upscaler layouts | `upscaler`; the scale factor follows from the upsampling layers |
+| Temporal attention key groups | `motion-module` |
+
+For a Diffusers folder none of this guessing is needed: `model_index.json` and each component's `config.json` state the classes, and the fingerprint only confirms them.
+
+### 5.4 Speech
+
+| Evidence | Suggests |
+|---|---|
+| Encoder starting with two 1-D convolutions over mel bins, plus a text decoder with token embeddings | `asr`, Whisper-style |
+| Mel-bin count of the first convolution, encoder width and vocabulary size | Size class, generation, and multilingual versus English-only |
+| Text encoder, flow and waveform decoder groups in one model, or an ONNX graph with phoneme-id and scale inputs | Single-stage `tts-acoustic` with built-in vocoder |
+| Upsampling stacks from mel to waveform | `vocoder` |
+| Encoder, residual vector quantiser and decoder | `audio-codec` |
+| A file of fixed-size vectors keyed by voice names | `voice-pack` |
+| A language model whose vocabulary includes audio-codec tokens | Speech language model, needs an `audio-codec` component |
+
+### 5.5 Graph formats
+
+For ONNX and similar formats, the typed inputs and outputs are the fingerprint: token ids in and logits out; pixel tensors in and class scores out; audio samples in and text tokens out. The operator list adds evidence, for example the presence of recurrent, convolutional or attention operators. The graph is read as data. It is not executed and custom operator libraries are not loaded.
+
+---
+
+## 6. Stage 4: the rule pack
+
+Rules are **data**. A rule cannot run code, read files or call the network.
+
+- A rule has an id, conditions over the facts of stages 1 to 3, the tags it emits, a confidence, and a short human explanation.
+- Conditions are limited to: format equals, key exists, key matches a pattern, shape equals or has a given length at a position, type equals, count comparisons, and metadata equals.
+- Patterns use a linear-time matcher without backtracking, so a hostile tensor name cannot stall the scanner.
+- The rule pack is versioned, hashed and shipped with the application. A user-supplied pack is possible but is loaded as untrusted data and can only produce `guessed` tags.
+- When rules disagree, the trust order of page 03 applies, then the higher confidence. All matching rules are kept in the evidence list.
+- A file that triggers rules from two unrelated families is flagged as a possible polyglot and is not given either tag above `guessed`.
+
+Example rule, illustrative only:
+
+```json
+{
+  "id": "image.denoiser.unet-ldm.cross-attention-768",
+  "explain": "Denoiser blocks under the diffusion-model prefix with 768-wide cross-attention keys",
+  "when": {
+    "format": ["safetensors", "gguf"],
+    "key_exists": ["model.diffusion_model.input_blocks.0.0.weight"],
+    "shape_at": {
+      "key": "model.diffusion_model.input_blocks.1.1.transformer_blocks.0.attn2.to_k.weight",
+      "axis": 1,
+      "equals": 768
+    }
+  },
+  "emit": [
+    { "layer": "role", "value": "denoiser-unet" },
+    { "layer": "arch", "value": "unet-ldm" },
+    { "layer": "base", "value": "first-generation" }
+  ],
+  "confidence": 0.97
+}
+```
+
+---
+
+## 7. Stage 5: compatibility between parts
+
+Tags of single files are not enough to say what a group can do. Stage 5 checks whether parts fit, and proposes bindings (page 05).
+
+| Check | Example |
+|---|---|
+| Widths agree | Projector output equals language-model embedding width; text-encoder output equals denoiser cross-attention width |
+| Channels agree | Autoencoder latent channels equal denoiser input channels, minus extra inpainting channels |
+| Same compatibility group | Adapter, control model and denoiser share a `base:` tag |
+| Vocabulary agrees | Tokenizer size equals embedding rows; draft model and main model share a vocabulary |
+| Rates agree | Acoustic model and vocoder use the same sample rate and feature size |
+| Languages overlap | Speech recogniser, language model and speech synthesiser share at least one language |
+
+A failed check does not delete anything. It produces a capability with status `incomplete` and a reason a person can read: "this adapter is for another base model".
+
+---
+
+## 8. Stage 6: conformance probes
+
+A probe is the only way a tag becomes `verified`.
+
+- Opt-in, per capability. Never run automatically on import.
+- Only for S0 and S1 components, only through a registered backend, only inside that backend's isolation profile.
+- Tiny and deterministic: one token, one denoising step at a very small size, one second of audio. Fixed seed.
+- Records the backend name and version, the input digest, the output digest and the time.
+- A probe proves "this pipeline executes on this machine and returns the right kind of output". It does not prove quality. Quality needs the reports required by `UNX-G10`.
+
+---
+
+## 9. Stage 7: the Tag Record
+
+One JSON document per subject. A subject is a component, a file group or a whole composite. Illustrative example for a text model with a matching vision projector:
+
+```json
+{
+  "tag_record_version": 1,
+  "taxonomy": { "nx": "draft-2026-11", "hf_tasks": "0.21.28" },
+  "rule_pack": { "version": "draft", "sha256": "…" },
+  "subject": { "kind": "group", "id": "sha256:…", "display_name": "example-vision-chat" },
+  "modality": { "in": ["text", "image"], "out": ["text"] },
+  "tasks": [
+    {
+      "id": "text-generation",
+      "trust": "derived",
+      "confidence": 0.99,
+      "evidence": [
+        { "rule": "text.decoder.gguf", "saw": "tensor names and architecture key" }
+      ]
+    },
+    {
+      "id": "image-text-to-text",
+      "trust": "derived",
+      "confidence": 0.95,
+      "evidence": [
+        { "rule": "bind.projector-width", "saw": "projector output width equals embedding width" }
+      ]
+    }
+  ],
+  "features": [
+    { "id": "vision", "trust": "derived" },
+    { "id": "tools", "trust": "declared", "evidence": [{ "saw": "tool section in chat template" }] }
+  ],
+  "roles": [
+    { "component": "sha256:…", "role": "llm" },
+    { "component": "sha256:…", "role": "mm-projector" },
+    { "component": "sha256:…", "role": "vision-encoder" }
+  ],
+  "architecture": { "arch": "llama", "params": 0, "context": 0 },
+  "format": { "container": "gguf", "encoding": "q4_k_m", "safety_class": "S0" },
+  "governance": { "license": "unknown", "integrity": "digest-pending", "provenance": "imported" },
+  "disagreements": [],
+  "unknowns": ["languages"],
+  "generated_at": "2026-11-23T00:00:00Z"
+}
+```
+
+Rules for the record:
+
+1. It contains intrinsic facts only. Machine-dependent status (`available`, `no-runtime`, `verified`) is kept in a local overlay keyed by the record's digest.
+2. It never contains absolute paths, user names, host names or raw trainer metadata.
+3. `disagreements` lists every case where a declared tag lost to a derived one.
+4. `unknowns` lists what could not be determined, so the interface can ask instead of pretending.
+5. It is small enough to embed in a composite and to show in full in the desktop app.
+
+---
+
+## 10. Stage 8: when tags are worked out again
+
+| Trigger | What is recomputed |
+|---|---|
+| A component is added, removed or replaced in a composite | Stage 5 for the composite; capability diff recorded |
+| A binding is changed by the user | Stage 5 |
+| The rule pack or taxonomy version changes | Stages 4 and 5 for every record, in the background |
+| A backend is installed, updated or removed | Only the local status overlay; `verified` entries for that backend expire |
+| A linked file's size or modification time changes | Its digest is recomputed; on mismatch the component is marked changed and its capabilities become `blocked` until the user accepts the new file |
+| The user edits a label | Only the user overlay |
+
+Results are cached by content digest and rule-pack digest, so re-deriving an unchanged file costs nothing. Every recomputation appends an entry to the composite's growth ledger (page 05), which gives each change a generation number in the same spirit as the cell allocation table's generations **[R]**.
+
+---
+
+## 11. What cannot be detected from bytes
+
+Stating this plainly prevents false confidence.
+
+| Fact | Why not | What NEXUS does instead |
+|---|---|---|
+| Whether a model is safe, unbiased or free of planted behaviour | Not visible in structure | Says nothing about it. Tags are not a safety verdict. |
+| Output quality | Needs evaluation | Shows evaluation reports when they exist |
+| Licence | A legal fact | Uses the declared value and marks it declared |
+| Which languages a language model handles well | Not structural | Declared only |
+| Noise-prediction type of some image models | Same structure either way | Declared, or unknown; a wrong guess gives broken images, so no guessing |
+| What a control model was trained on (edges, depth, pose) | Same structure | Declared or from the file name as a guess |
+| What a style adapter depicts | Not structural | Declared |
+| Whether a merged checkpoint includes parts under another licence | Not recorded in the file | Unknown; shown as unknown |
+| Whether declared lineage is true | A claim | Kept as declared unless digests match a known source |
+
+---
+
+## 12. Measuring the tagger
+
+| Measure | Target for phase `UNX-P1` | How |
+|---|---|---|
+| Format recognition | No error on the corpus | Signature tests |
+| Modality | At least 99 percent agreement | Against a hand-checked corpus |
+| Task | At least 97 percent agreement with the Hub's own `pipeline_tag` where structure allows a decision | Corpus |
+| Role | At least 98 percent | Corpus |
+| Compatibility group | At least 95 percent, and never a confident wrong answer | Corpus |
+| Unknown rate | Reported openly per family | Corpus |
+| Malformed input | No crash, no hang, no out-of-bounds access, bounded memory | Fuzzing and a set of hand-made hostile files |
+
+The corpus is a list of public models with their digests and expected tags, plus self-made descriptors of their headers (names, shapes, types, metadata keys). Model weights are not stored in the repository. Building it is task `UNX-QA-01`, including a check that each source's licence allows keeping the descriptor.
+
+Speed targets are set after the first measurement, not before. The design constraint is that tagging reads headers only, so a library scan should be limited by file-system listing, not by model size.
+
+---
+
+## 13. Abuse cases the tagger must survive
+
+| Case | Control | Rule on page 08 |
+|---|---|---|
+| Metadata lies about the task | Structure outranks claims; disagreement is shown | `UNX-SR-09` |
+| A pickle file renamed to look like safetensors | Signature decides; mismatch reported | `UNX-SR-02` |
+| One file valid as two formats | Polyglot flag, no confident tag | `UNX-SR-02` |
+| Header length of several gigabytes | Cap checked before allocation | `UNX-SR-03` |
+| ZIP with path-escaping names or huge expansion | Directory-only read, name checks, nothing extracted | `UNX-SR-03`, `UNX-SR-04` |
+| External-data path pointing outside the folder | Confinement to the model folder | `UNX-SR-04` |
+| Chat template that is really an attack on the template engine | Templates are not rendered during tagging; at run time only by a sandboxed engine | `UNX-SR-05` |
+| Tensor names crafted to stall pattern matching | Linear-time matcher, name length cap | `UNX-SR-03` |
+| Model card text written to instruct an AI agent | Card text is data; it is never placed in an agent's instructions | `UNX-SR-10` |
+| Names with direction-changing or invisible characters | Stripped before display; raw value kept only in the evidence store | `UNX-SR-10` |
+| Trainer metadata containing someone's local paths | Never shown raw, never logged | `UNX-SR-11` |
+
+---
+
+## 14. Optional Hub lookup
+
+When the user asks for it, NEXUS can fetch a model's public card data from the Hub and add it as `declared` evidence. Constraints: only on an explicit action, only to the allow-listed host the catalog already uses **[R]**, only the model id is sent, results are cached, and failures change nothing. A looked-up tag never outranks structure.
+
+---
+
+## 15. Where the results appear
+
+Additive only (`UNX-INV-04`). Names are proposals.
+
+| Surface | Change |
+|---|---|
+| `GET /nexus/models/inspect` | Gains a `tag_record` object. Existing fields unchanged. |
+| `GET /nexus/models/list` | Each item gains a short `tags` summary: modality, top tasks, roles. |
+| `unified_capabilities` | Same strings, now only when true (`UNX-INV-05`). |
+| New: taxonomy endpoint | Returns the vocabulary and its versions so clients do not hard-code it. |
+| New: explain endpoint | Returns the evidence for one tag: "why does it say this". |
+| Command line | `inspect` and `explain` commands printing the same record. |
+| Desktop | Badges with trust styling, an evidence drawer, an "unknown, help me classify" prompt (page 07). |
+
+---
+
+## 16. Sources
+
+- Page 02 and page 03 of this folder and their sources.
+- Repository, commit `9143454`: `crates/nexus-ollama/src/{arch.rs,gguf.rs,ollama.rs,nexus_format.rs}`, `desktop/electron/src/lib/model-registry.js`.
+- Advisory evidence for the abuse cases: page 08.
