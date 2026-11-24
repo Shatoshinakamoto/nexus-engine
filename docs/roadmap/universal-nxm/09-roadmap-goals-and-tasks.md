@@ -53,9 +53,9 @@ flowchart LR
 | Phase | Name | Delivers | Exit gate |
 |---|---|---|---|
 | `UNX-P0` | Decisions and specifications | Owner decisions recorded. Specifications for the Tag Record, the taxonomy registries, the container option chosen, and the backend protocol. A verified format table. The test-corpus list. | Specifications reviewed and merged. Every **[K]** fact that a parser will rely on is verified or removed. |
-| `UNX-P1` | Inspect and tag everything (read-only) | Safe readers for wave-1 formats, the rule pack, Tag Records in the API and desktop, derived capability strings, fit and licence labels, refusal messages for unsafe formats. No execution of anything new. | Accuracy targets on page 04 met on the corpus. Fuzzing clean. No model content executed. Existing tests unchanged and green. |
-| `UNX-P2` | Composite `.nxm` | Reader and writer for the chosen container option, component store, compose operations, ledger and rollback, verified digests, signatures, sandboxed conversion of unsafe formats, verified downloads. | A composite of three component kinds is created, grown, rolled back, verified and unpacked. Today's reader opens it as page 05 says. Crash-injection and negative integrity tests pass. |
-| `UNX-P3` | Isolated backends; embeddings, reranking, vision input | Backend protocol and supervisor, the first text-side backend, capability router and memory policy, embeddings and rerank routes, native image input, API keys and host rules. | Conformance suites pass for each claimed task. Isolation tests pass on Windows and Linux. A vision model keeps its projector from import to answer. |
+| `UNX-P1` | Inspect and tag everything (read-only) | Safe readers for wave-1 formats, the rule pack, Tag Records in the API and desktop, derived capability strings, fit and licence labels, refusal messages for unsafe formats, one offline switch. No execution of anything new. | Accuracy targets on page 04 met on the corpus. Fuzzing clean. No model content executed. Existing tests unchanged and green. |
+| `UNX-P2` | Composite `.nxm` | Reader and writer for the chosen container option, component store, compose operations, ledger and rollback, verified digests, signatures, sandboxed conversion of unsafe formats, verified downloads, a lineage entry and a fidelity report from every conversion. | A composite of three component kinds is created, grown, rolled back, verified and unpacked. Today's reader opens it as page 05 says. Crash-injection and negative integrity tests pass. |
+| `UNX-P3` | Isolated backends; embeddings, reranking, vision input | Backend protocol and supervisor, the first text-side backend, capability router and memory policy, embeddings and rerank routes, native image input, document extraction with citations, a vision-encoder backend, adapters applied without a reload, API keys and host rules. | Conformance suites pass for each claimed task. Isolation tests pass on Windows and Linux. A vision model keeps its projector from import to answer. |
 | `UNX-P4` | Speech | Speech recognition, speech synthesis, voice-activity detection, cascade voice conversation, media safeguards for audio. | Error rate and real-time factor measured on a public sample set and published. Recording state is always visible. Voice cloning is off and behind consent. |
 | `UNX-P5` | Image generation | Job queue with progress, text to image, image to image, inpainting, adapters, control models, upscaling, gallery with embedded generation records, media capabilities as tools. | With a fixed seed, outputs match the reference engine within a stated tolerance. Language model and image model share one GPU without failure. Safeguards apply before output. |
 | `UNX-P6` | Video, music, realtime voice | Text and image to video, music and sound generation, streaming voice, audio and video input to language models. | Each capability measured and published with its limits. Large-model handling proven on a machine that cannot hold everything at once. |
@@ -72,7 +72,7 @@ flowchart LR
 
 ## 3. Task backlog
 
-All tasks are **todo**. "Done when" is the definition of done. Dependencies name tasks or decisions.
+All tasks are **todo**. "Done when" is the definition of done. Dependencies name tasks or decisions. Page 07, section 4 names the tasks that deliver each backend requirement; the desktop requirements are handed over by the tasks in section 3.9. Ids are stable: a task added later goes at the end of its table.
 
 ### 3.1 Documentation and governance
 
@@ -101,7 +101,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-FMT-09` | ONNX reader for inputs, outputs, operator sets and properties, with confined external data | P1 or P3 | `UNX-FMT-01` | No reference leaves the model folder; nothing is executed |
 | `UNX-FMT-10` | Wave-2 readers (page 02, section 7) | P3 | | Each format reaches tier T3 by the criteria on page 02 |
 | `UNX-FMT-11` | Signature-only recognisers and refusal messages for unsafe and opaque formats | P1 | `UNX-D5` | Each refusal names format, reason and alternative |
-| `UNX-FMT-12` | Encoding registry with named codecs and the passthrough rule | P2 | | A foreign encoding is stored bit for bit and labelled |
+| `UNX-FMT-12` | Encoding registry with named codecs, the passthrough rule and a size class for every encoding | P2 | | A foreign encoding is stored bit for bit and labelled; every encoding maps to a size class |
 | `UNX-FMT-13` | Study a lossless bridge between GGML ternary types and the Nexus ternary layout | P7 | | Report |
 
 ### 3.3 Taxonomy
@@ -132,6 +132,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-DET-10` | Optional Hub lookup with consent, allow-list and cache | P2 | `UNX-D7` | No request without an explicit action |
 | `UNX-DET-11` | Conformance probe framework | P3 | `UNX-RUN-01` | A passed probe sets "verified" and expires with the backend version |
 | `UNX-DET-12` | Background digesting with progress and resume | P1 | | Large files are digested without blocking the list |
+| `UNX-DET-13` | Resource estimate per component and per pipeline from header sizes, feeding the fit label | P1 | `UNX-FMT-03`, `UNX-FMT-04` | Every estimate names its inputs and is labelled an estimate; where a runtime exists it is compared with a measured load and the error is recorded |
 
 ### 3.5 Container
 
@@ -164,6 +165,8 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-CMP-07` | Verified, resumable downloads into the store | P2 | `UNX-CON-05` | An interrupted download resumes; a wrong byte is caught |
 | `UNX-CMP-08` | Pipelines exported and imported as data | P2 | | A pipeline moves between composites |
 | `UNX-CMP-09` | Router component and the strict any-to-any rule | P6 | | The tag appears only under the rule on page 03 |
+| `UNX-CMP-10` | Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite | P5 | `UNX-CMP-03`, `UNX-RUN-09` | A composite that holds a language model and an image model offers both pipelines; one that lacks either does not |
+| `UNX-CMP-11` | A lineage entry and a fidelity report from every conversion | P2 | `UNX-DOC-02` | No conversion finishes without both; the report says what was measured and what was not |
 
 ### 3.7 Runtime and backends
 
@@ -173,15 +176,20 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-RUN-02` | Supervisor: start, verify, isolate, limit, restart | P3 | `UNX-RUN-01` | A crashing backend does not affect the runtime |
 | `UNX-RUN-03` | Isolation profiles for Windows, Linux and macOS | P3 | | Tests show no network and no extra file access |
 | `UNX-RUN-04` | Capability router and load policy across component kinds | P3 | | Requests reach the right component; eviction follows policy |
-| `UNX-RUN-05` | First backend: GGUF text with projector, embeddings, reranking | P3 | `UNX-SEC-06` | Conformance passes for each task |
+| `UNX-RUN-05` | First backend: GGUF text with projector, embeddings, reranking and schema-constrained output | P3 | `UNX-SEC-06` | Conformance passes for each task and each declared feature |
 | `UNX-RUN-06` | Speech backends | P4 | `UNX-SEC-06` | Conformance passes; metrics published |
 | `UNX-RUN-07` | Cascade voice pipeline | P4 | `UNX-RUN-06` | Speech in, speech out through a language model |
-| `UNX-RUN-08` | Job queue with progress, previews, cancel and persistence | P5 | | A job survives a restart or is reported failed, never lost silently |
+| `UNX-RUN-08` | Job queue with progress, previews, cancel, persistence and job arrays | P5 | | A job survives a restart or is reported failed, never lost silently; an array reports each of its jobs |
 | `UNX-RUN-09` | Image backend | P5 | `UNX-SEC-06`, `UNX-RUN-08` | The tasks in page 07 rows G1 to G4 pass conformance |
 | `UNX-RUN-10` | Video and audio-generation backends | P6 | | Conformance passes; limits documented |
 | `UNX-RUN-11` | Realtime voice transport | P6 | | Interruptible two-way speech |
 | `UNX-RUN-12` | Hand-off of packed components to backends | P3 | | Ranged handle, clone or cached copy, chosen per platform and tested |
 | `UNX-RUN-13` | Sandboxed renderer for chat templates | P3 | | The known template-injection pattern is harmless in a test |
+| `UNX-RUN-14` | Document extraction, chunking and a vector index beside full-text search, with citations in answers; embedding-based recall for memories; text recognition for image-only pages where an `nx:ocr` backend exists | P3 | `UNX-RUN-05` | An answer over an ingested document cites the passages it used; document parsers are bounded (`UNX-SR-03`) and, where they are not part of the Rust core, run in an isolated helper process (`UNX-SR-07`); an image-only page is recognised or reported as unreadable |
+| `UNX-RUN-15` | Adapter components applied and removed without a reload; a `draft-model` role with its vocabulary check | P3; draft models with N3 | `UNX-RUN-05`, `UNX-TAX-03` | An adapter that does not fit its base is refused with a reason; a draft model with a different vocabulary is refused |
+| `UNX-RUN-16` | Vision-encoder backend for image embeddings and zero-shot labels | P3 | `UNX-SEC-06` | Conformance passes for `image-feature-extraction` and `zero-shot-image-classification` |
+| `UNX-RUN-17` | Audio encoders and video frame sampling as inputs to a language model | P4, P6 | `UNX-RUN-05` | A model with an audio encoder answers about a clip, and one with frame sampling about a short video, each through a conformant backend and bound as page 05 describes |
+| `UNX-RUN-18` | Capability-graph executor without custom code nodes; optional importers for a documented subset of another tool's workflow files | P8 | `UNX-CMP-08` | A saved graph runs through conformant backends only; an imported workflow comes with a report of every step that could not be mapped; nothing imported is executed as code |
 
 ### 3.8 API
 
@@ -195,7 +203,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-API-06` | Keys, trusted hosts and origin rules | P3 | | Management routes refuse unauthorised and cross-origin calls |
 | `UNX-API-07` | Transcription and speech routes | P4 | `UNX-RUN-06` | Existing clients work unchanged |
 | `UNX-API-08` | Job routes; image generation and edit routes | P5 | `UNX-RUN-08` | Long work reports progress and can be cancelled |
-| `UNX-API-09` | Video route and realtime channel | P6 | | |
+| `UNX-API-09` | Video route and realtime channel | P6 | `UNX-RUN-10`, `UNX-RUN-11` | A video job returns a file with its generation record; the realtime channel carries speech both ways with the delay measured; each is refused when no conformant backend is present |
 | `UNX-API-10` | Optional dialect adapters | P3, P8 | | Each adapter has a compatibility test |
 | `UNX-API-11` | Media capabilities exposed as tools through the gateway | P5 | | An agent can request an image under gateway policy |
 | `UNX-API-12` | Route documentation for every new route | each | | The coverage audit passes |
@@ -205,11 +213,11 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
 | `UNX-DSK-01` | Hand requirements `DR-01` to `DR-08` and `DR-28` to the desktop redesign | P1 | | Accepted into its backlog or returned with reasons |
-| `UNX-DSK-02` | `DR-09` to `DR-12`: composition view | P2 | | Same |
-| `UNX-DSK-03` | `DR-13` to `DR-17`: backends, loaded components, images in chat, retrieval settings, exposure settings | P3 | | Same |
-| `UNX-DSK-04` | `DR-18`, `DR-19`: voice | P4 | | Same |
-| `UNX-DSK-05` | `DR-20` to `DR-25`: create, canvas, jobs, gallery, inline media, safeguards | P5 | | Same |
-| `UNX-DSK-06` | `DR-26`, `DR-27`: video, audio, workflows | P6, P8 | | Same |
+| `UNX-DSK-02` | `DR-09` to `DR-12` and `DR-31` to `DR-33`: composition view, hub search, size choice, conversion wizard | P2 | | Same |
+| `UNX-DSK-03` | `DR-13` to `DR-17` and `DR-34` to `DR-37`: backends, loaded components, images in chat, retrieval settings, exposure settings, adapters and draft models, documents in chat, image search, schema field and API playground | P3 | | Same |
+| `UNX-DSK-04` | `DR-18`, `DR-19`, `DR-38`: voice, and audio or video attached in chat | P4, P6 | | Same |
+| `UNX-DSK-05` | `DR-20` to `DR-25` and `DR-39`: create, canvas, jobs, gallery, inline media, safeguards, image editing, sweeps and prompt help | P5 | | Same |
+| `UNX-DSK-06` | `DR-26`, `DR-27`, `DR-40`: video, audio, workflows, workflow import | P6, P8 | | Same |
 | `UNX-DSK-07` | `DR-29`, `DR-30`: help pages and accessibility | each | | Same |
 
 ### 3.10 Security
@@ -228,6 +236,8 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-SEC-10` | Security event logging for the new components | P1 onward | | Refusals and failures are logged without sensitive content |
 | `UNX-SEC-11` | Advisory scan with the known-exploited check, and secret scan, for every new lockfile | P1 | | Fails the build on a match |
 | `UNX-SEC-12` | Display sanitising for model-supplied strings | P1 | | Direction-changing and control characters never reach the screen |
+| `UNX-SEC-13` | One offline switch enforced in the runtime, the proxy and the backend supervisor | P1, extended in P3 | | With the switch on, tests show no outbound connection from the runtime or the proxy, and from P3 on from any helper backend; the state is readable through the API |
+| `UNX-SEC-14` | Bill of materials for a composite: components, digests, licences, lineage and the backends it needs | P8 | `UNX-CMP-06` | Exported in SPDX or CycloneDX form and checked against the directory |
 
 ### 3.11 Quality and measurement
 
@@ -271,7 +281,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-D9` | When to register planned rows in `PROJECT.md`? | Now; at the start of P1 | At the start of P1 | `UNX-DOC-04` |
 | `UNX-D10` | Default content rules for generated media, and which are locked? | Owner's choice, informed by law | Safe defaults on; consent for voice cloning; the locked set decided before P4 | `UNX-SEC-07` |
 
-**Work that needs no decision:** `UNX-FMT-01`, `UNX-TAX-01`, `UNX-TAX-02`, `UNX-TAX-03`, `UNX-DOC-02`, `UNX-QA-01`, `UNX-DET-01` to `UNX-DET-07`, `UNX-FMT-02` to `UNX-FMT-08`, `UNX-SEC-02`, `UNX-SEC-12`. Most of P1 can proceed whatever the answers are.
+**Work that needs no decision:** `UNX-FMT-01`, `UNX-TAX-01`, `UNX-TAX-02`, `UNX-TAX-03`, `UNX-DOC-02`, `UNX-QA-01`, `UNX-DET-01` to `UNX-DET-07`, `UNX-FMT-02` to `UNX-FMT-08`, `UNX-DET-13`, `UNX-SEC-02`, `UNX-SEC-12`, `UNX-SEC-13`. Most of P1 can proceed whatever the answers are.
 
 ---
 

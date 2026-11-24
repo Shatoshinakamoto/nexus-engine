@@ -58,9 +58,9 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md`](./roadmap/universal-nxm/04-automatic-detection-and-tagging.md) | How a file gets its tags without being run: detection stages, signature tables, the Tag Record and accuracy targets. |
 | [`docs/roadmap/universal-nxm/05-composite-nxm-container.md`](./roadmap/universal-nxm/05-composite-nxm-container.md) | How many model types live in one `.nxm` that grows and works out its tags again on every change, three container options and the backward-compatibility rules. |
 | [`docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md`](./roadmap/universal-nxm/06-ecosystem-software-catalog.md) | Plain-text reference catalog of Ollama, LM Studio, AnythingLLM, Open WebUI, ComfyUI, the Stable Diffusion web UIs and other engines, apps and libraries. |
-| [`docs/roadmap/universal-nxm/07-nexus-parity-map.md`](./roadmap/universal-nxm/07-nexus-parity-map.md) | Feature-by-feature map (`PAR-A1`–`PAR-K7`) of what those tools do, what NEXUS has today, and what the backend (`BR-01`–`BR-32`) and the desktop app (`DR-01`–`DR-30`) need. |
+| [`docs/roadmap/universal-nxm/07-nexus-parity-map.md`](./roadmap/universal-nxm/07-nexus-parity-map.md) | Feature-by-feature map (`PAR-A1`–`PAR-K7`) of what those tools do, what NEXUS has today, and what the backend (`BR-01`–`BR-44`) and the desktop app (`DR-01`–`DR-40`) need. |
 | [`docs/roadmap/universal-nxm/08-security-and-supply-chain.md`](./roadmap/universal-nxm/08-security-and-supply-chain.md) | Threat model, the published advisories that shaped the design (checked live on 2026-11-23) and security rules `UNX-SR-01`–`UNX-SR-18`. |
-| [`docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](./roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) | Goals with measures, non-goals, phases `UNX-P0`–`UNX-P8` with exit gates, a backlog of 120 tasks, risks and the owner decisions in detail. |
+| [`docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](./roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) | Goals with measures, non-goals, phases `UNX-P0`–`UNX-P8` with exit gates, a backlog of 130 tasks, risks and the owner decisions in detail. |
 
 ---
 

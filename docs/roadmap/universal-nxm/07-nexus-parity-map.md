@@ -168,67 +168,81 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 
 ## 4. Backend requirements
 
-Consolidated from section 3. Ids are stable.
+Consolidated from section 3, with the tasks on page 09 that deliver each requirement. Ids are stable: a requirement added later goes at the end, so the table is not in phase order.
 
-| Id | Requirement | From rows | Phase |
-|---|---|---|---|
-| `BR-01` | Signature-based format detection and bounded header readers for every wave-1 format | A1 | `UNX-P1` |
-| `BR-02` | Tag Record generation, storage and re-derivation | A2, D2, J4 | `UNX-P1` |
-| `BR-03` | File grouping: shards, sidecars, repositories, Ollama layers, Hub cache | A3 | `UNX-P1` |
-| `BR-04` | Additive fields on inspect and list routes; taxonomy and explain routes | A2, J4 | `UNX-P1` |
-| `BR-05` | Derived capability strings in existing responses | A2, B2 | `UNX-P1` |
-| `BR-06` | Resource estimate per component and pipeline | A5 | `UNX-P1` |
-| `BR-07` | Licence tags, flags and the most-restrictive rule | A9 | `UNX-P1` |
-| `BR-08` | One loader that sniffs the magic and opens `.nexus` or `.nxm` | prerequisite | `UNX-P1` |
-| `BR-09` | Composite reader and writer for the chosen container option, streaming, with verified digests | A7, A11 | `UNX-P2` |
-| `BR-10` | Content-addressed component store with deduplication and garbage collection | A8 | `UNX-P2` |
-| `BR-11` | Compose, add, remove, replace, verify, roll back, compact, unpack operations | A7, I1 | `UNX-P2` |
-| `BR-12` | Signature creation and verification | A11, K7 | `UNX-P2` |
-| `BR-13` | Sandboxed converter for unsafe formats | A10 | `UNX-P2` |
-| `BR-14` | Verified, resumable downloads | A4 | `UNX-P2` |
-| `BR-15` | Backend protocol, supervisor, registry and isolation profiles | K2 | `UNX-P3` |
-| `BR-16` | Capability router and load policy across component kinds | B11, G5 | `UNX-P3` |
-| `BR-17` | Embedding and rerank backends and routes | B5, B6 | `UNX-P3` |
-| `BR-18` | Native vision input through projector binding | E1, E2 | `UNX-P3` |
-| `BR-19` | API keys, trusted hosts, origin rules for non-loopback use | J3 | `UNX-P3` |
-| `BR-20` | Document extraction and vector index beside full-text search | C1, C2 | `UNX-P3` |
-| `BR-21` | Speech recognition, speech synthesis and voice-activity backends and routes | F1, F2 | `UNX-P4` |
-| `BR-22` | Cascade voice pipeline with streaming | F3 | `UNX-P4` |
-| `BR-23` | Job queue: submit, progress events, previews, cancel, result, persistence across restarts | J2, G1 | `UNX-P5` |
-| `BR-24` | Image backend with adapters, control models, upscalers and masks | G1 to G4 | `UNX-P5` |
-| `BR-25` | Output validation and generation records embedded in outputs | G6 | `UNX-P5` |
-| `BR-26` | Media safeguards and consent records | K6, F4 | `UNX-P4`, `UNX-P5` |
-| `BR-27` | Media capabilities exposed as tools | D3 | `UNX-P5` |
-| `BR-28` | Video and audio-generation backends | H1 to H3 | `UNX-P6` |
-| `BR-29` | Realtime voice transport | F3 | `UNX-P6` |
-| `BR-30` | Fidelity harness for native encodings of non-text components | page 05, section 11 | `UNX-P7` |
-| `BR-31` | Capability-graph executor and optional workflow importers | I2, I3 | `UNX-P8` |
-| `BR-32` | Optional dialect adapters: Anthropic messages, responses, image-UI dialects | B3, B4, J1 | `UNX-P3`, `UNX-P8` |
+| Id | Requirement | From rows | Phase | Tasks on page 09 |
+|---|---|---|---|---|
+| `BR-01` | Signature-based format detection and bounded header readers for every wave-1 format | A1 | `UNX-P1` | `UNX-DET-02`, `UNX-FMT-03` to `UNX-FMT-05`, `UNX-FMT-09`, `UNX-FMT-11` |
+| `BR-02` | Tag Record generation, storage and re-derivation | A2, D2, J4 | `UNX-P1` | `UNX-DET-05`, `UNX-DET-07`, `UNX-DET-08` |
+| `BR-03` | File grouping: shards, sidecars, repositories, Ollama layers, Hub cache | A3 | `UNX-P1` | `UNX-FMT-06` to `UNX-FMT-08` |
+| `BR-04` | Additive fields on inspect and list routes; taxonomy and explain routes | A2, J4 | `UNX-P1` | `UNX-API-01`, `UNX-DET-09` |
+| `BR-05` | Derived capability strings in existing responses | A2, B2 | `UNX-P1` | `UNX-TAX-06`, `UNX-API-02` |
+| `BR-06` | Resource estimate per component and pipeline | A5 | `UNX-P1` | `UNX-DET-13` |
+| `BR-07` | Licence tags, flags and the most-restrictive rule | A9 | `UNX-P1` | `UNX-SEC-09`, `UNX-CMP-06` |
+| `BR-08` | One loader that sniffs the magic and opens `.nexus` or `.nxm` | prerequisite | `UNX-P1` | `UNX-FMT-02` |
+| `BR-09` | Composite reader and writer for the chosen container option, streaming, with verified digests | A7, A11 | `UNX-P2` | `UNX-CON-01` to `UNX-CON-05` |
+| `BR-10` | Content-addressed component store with deduplication and garbage collection | A8 | `UNX-P2` | `UNX-CMP-01` |
+| `BR-11` | Compose, add, remove, replace, verify, roll back, compact, unpack operations | A7, I1 | `UNX-P2` | `UNX-CMP-02`, `UNX-CMP-08`, `UNX-CON-07` |
+| `BR-12` | Signature creation and verification | A11, K7 | `UNX-P2` | `UNX-SEC-04`, `UNX-SEC-05` |
+| `BR-13` | Sandboxed converter for unsafe formats | A10 | `UNX-P2` | `UNX-SEC-03` |
+| `BR-14` | Verified, resumable downloads | A4 | `UNX-P2` | `UNX-CMP-07` |
+| `BR-15` | Backend protocol, supervisor, registry and isolation profiles | K1, K2 | `UNX-P3` | `UNX-RUN-01` to `UNX-RUN-03` |
+| `BR-16` | Capability router and load policy across component kinds | B11, G5 | `UNX-P3` | `UNX-RUN-04` |
+| `BR-17` | Embedding and rerank backends and routes | B5, B6 | `UNX-P3` | `UNX-RUN-05`, `UNX-API-05` |
+| `BR-18` | Native vision input through projector binding | E1, E2 | `UNX-P3` | `UNX-FMT-06`, `UNX-RUN-05`, `UNX-API-05` |
+| `BR-19` | API keys, trusted hosts, origin rules for non-loopback use | J3 | `UNX-P3` | `UNX-API-06` |
+| `BR-20` | Document extraction and vector index beside full-text search | C1, C2 | `UNX-P3` | `UNX-RUN-14` |
+| `BR-21` | Speech recognition, speech synthesis and voice-activity backends and routes | F1, F2 | `UNX-P4` | `UNX-RUN-06`, `UNX-API-07` |
+| `BR-22` | Cascade voice pipeline with streaming | F3 | `UNX-P4` | `UNX-RUN-07` |
+| `BR-23` | Job queue: submit, progress events, previews, cancel, result, persistence across restarts | J2, G1 | `UNX-P5` | `UNX-RUN-08`, `UNX-API-08` |
+| `BR-24` | Image backend with adapters, control models, upscalers and masks | G1 to G4 | `UNX-P5` | `UNX-RUN-09`, `UNX-API-08` |
+| `BR-25` | Output validation and generation records embedded in outputs | G6 | `UNX-P5` | `UNX-SEC-08`, `UNX-RUN-09` |
+| `BR-26` | Media safeguards and consent records | K6, F4 | `UNX-P4`, `UNX-P5` | `UNX-SEC-07` |
+| `BR-27` | Media capabilities exposed as tools | D3 | `UNX-P5` | `UNX-API-11` |
+| `BR-28` | Video and audio-generation backends | H1 to H3 | `UNX-P6` | `UNX-RUN-10`, `UNX-API-09` |
+| `BR-29` | Realtime voice transport | F3 | `UNX-P6` | `UNX-RUN-11`, `UNX-API-09` |
+| `BR-30` | Fidelity harness for native encodings of non-text components | page 05, section 11 | `UNX-P7` | `UNX-RSH-01` |
+| `BR-31` | Capability-graph executor and optional workflow importers | I2, I3 | `UNX-P8` | `UNX-RUN-18` |
+| `BR-32` | Optional dialect adapters: Anthropic messages, responses, image-UI dialects | B3, B4, J1 | `UNX-P3`, `UNX-P8` | `UNX-API-10` |
+| `BR-33` | One offline switch, enforced in the runtime, the proxy and the backend supervisor, that blocks every outbound request | K3 | `UNX-P1`, extended in `UNX-P3` | `UNX-SEC-13` |
+| `BR-34` | Encodings mapped to plain size classes, with the numbers kept available | A6 | `UNX-P2` | `UNX-FMT-12` |
+| `BR-35` | A lineage entry and a fidelity report from every conversion | A12 | `UNX-P2` | `UNX-CMP-11` |
+| `BR-36` | Schema-constrained output declared as a feature in the backend handshake | B7 | `UNX-P3` | `UNX-RUN-01`, `UNX-RUN-05` |
+| `BR-37` | Adapter components with a hot-apply call; a `draft-model` role with a vocabulary check | B9, B10 | `UNX-P3`; draft models with N3 | `UNX-RUN-15` |
+| `BR-38` | Parallel requests and batching as roadmap phase N3 plans them; each helper backend states its concurrency limit in the handshake | B8 | N3, `UNX-P3` | roadmap phase N3, `UNX-RUN-01` |
+| `BR-39` | Vision-encoder backend for image embeddings and zero-shot labels | E4 | `UNX-P3` | `UNX-RUN-16` |
+| `BR-40` | Text recognition (`nx:ocr`) through a backend, used by document extraction for image-only pages | C3 | `UNX-P3` or later | `UNX-RUN-14` |
+| `BR-41` | Embedding-based recall for memories once `BR-17` exists | C4 | `UNX-P3` | `UNX-RUN-14` |
+| `BR-42` | Audio encoders and video frame sampling as inputs to a language model, through the same binding model as image projectors | E3 | `UNX-P4`, `UNX-P6` | `UNX-RUN-17` |
+| `BR-43` | Job arrays for batches, grids and parameter sweeps | G7 | `UNX-P5` | `UNX-RUN-08` |
+| `BR-44` | Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite that holds both models | G8 | `UNX-P5` | `UNX-CMP-10` |
+
+**Rows of section 3 with no requirement here.** `PAR-B1`, `PAR-D1` and `PAR-D5` are done and only need keeping. `PAR-K4` needs nothing new from the backend. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan, and each needs its own design. Every other row is cited above.
 
 ---
 
 ## 5. Desktop requirements
 
-Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed.
+Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-07` on page 09 hand these over.
 
 | Id | Requirement | Section | From rows | Phase |
 |---|---|---|---|---|
-| `DR-01` | Model cards show modality, tasks, features and roles as badges styled by trust level | Models | A2 | `UNX-P1` |
+| `DR-01` | Model cards show modality, tasks, features (tool calling among them) and roles as badges styled by trust level | Models | A2, D2 | `UNX-P1` |
 | `DR-02` | An evidence drawer explains every badge in one or two sentences | Models | A2 | `UNX-P1` |
 | `DR-03` | Unknown models are listed as unknown with a "help classify" action; user labels are visibly user labels | Models | A2 | `UNX-P1` |
-| `DR-04` | Disagreements between what a file claims and what it contains are shown | Models | A2 | `UNX-P1` |
+| `DR-04` | The detected format is shown, and so is any disagreement between what a file claims and what it contains | Models | A1, A2 | `UNX-P1` |
 | `DR-05` | "Found on this computer" groups models by where they came from, without copying | Models | A3 | `UNX-P1` |
 | `DR-06` | Fit label per model and per pipeline with the reason | Models | A5 | `UNX-P1` |
-| `DR-07` | Licence, integrity state and signer on every card; refusal messages for unsafe formats with a guided conversion | Models | A9, A10, A11 | `UNX-P1`, `UNX-P2` |
+| `DR-07` | Licence, integrity state and signer on every card, with unsigned files marked as unsigned; refusal messages for unsafe formats with a guided conversion | Models | A9, A10, A11, K7 | `UNX-P1`, `UNX-P2` |
 | `DR-08` | Filters by task and modality using the taxonomy served by the backend, never a hard-coded list | Models | J4 | `UNX-P1` |
 | `DR-09` | A composition view: parts of a composite, their roles, what is bound, what is missing to unlock a capability | Models | A7 | `UNX-P2` |
 | `DR-10` | "Add to this model" flow that shows the capability diff before the change is made, and a history with roll back | Models | A7 | `UNX-P2` |
 | `DR-11` | Linked versus packed is shown in plain words with the disk cost | Models | A7, A8 | `UNX-P2` |
 | `DR-12` | Deleting a shared part warns which pipelines lose a capability | Models | A8 | `UNX-P2` |
-| `DR-13` | Backends page: installed engines, versions, health, isolation state, what each unlocks | Runtime | K2 | `UNX-P3` |
+| `DR-13` | Backends page: installed engines, versions, health, isolation state, what each unlocks, and every process that is running | Runtime | K1, K2 | `UNX-P3` |
 | `DR-14` | Loaded-components panel: what is in GPU memory and main memory, what will be evicted next, pin and unload | Runtime | B11, G5 | `UNX-P3` |
-| `DR-15` | Image attach, paste and drag in chat, with a clear indicator when the chosen model cannot see | Chat | E1 | `UNX-P3` |
-| `DR-16` | Embedding and rerank model choice in retrieval settings; sources shown under answers | Chat, Memory | B5, B6, C1 | `UNX-P3` |
+| `DR-15` | Image attach, paste and drag in chat, with a clear indicator when the chosen model cannot see | Chat | E1, E2 | `UNX-P3` |
+| `DR-16` | Embedding and rerank model choice in retrieval settings; sources shown under answers | Chat, Memory | B5, B6, C1, C2 | `UNX-P3` |
 | `DR-17` | Exposure settings for the local API: keys, hosts, off by default, with a warning when leaving loopback | Settings | J3 | `UNX-P3` |
 | `DR-18` | Microphone input with an always-visible recording state; file transcription | Chat | F1 | `UNX-P4` |
 | `DR-19` | Read-aloud and a voice picker; hands-free conversation mode | Chat | F2, F3 | `UNX-P4` |
@@ -238,11 +252,23 @@ Requirements, not designs. Sections named in the second column are those of the 
 | `DR-23` | Gallery: outputs with their full settings, "reuse settings", compare, export with or without embedded record | New: Gallery | G6 | `UNX-P5` |
 | `DR-24` | Media results inline in chat when a tool produces them | Chat | D3 | `UNX-P5` |
 | `DR-25` | Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped | Settings | K6, F4 | `UNX-P4` to `UNX-P6` |
-| `DR-26` | Video and audio generation views with duration, frame rate and preview | New: Create | H1, H2 | `UNX-P6` |
+| `DR-26` | Video and audio generation views with duration, frame rate and preview, and post-processing steps such as frame interpolation and upscaling | New: Create | H1, H2, H3 | `UNX-P6` |
 | `DR-27` | Pipeline shown as a simple read-only graph; later a node editor | Workflows | I1, I2 | `UNX-P2`, `UNX-P8` |
 | `DR-28` | One offline switch and a visible indicator; no telemetry, stated plainly | Settings, Home | K3, K4 | `UNX-P1` |
 | `DR-29` | Help pages for every new term: component, role, linked, packed, trust level | Help | all | each phase |
-| `DR-30` | All of the above reachable by keyboard and screen reader, matching the accessibility goal of the redesign | all | all | each phase |
+| `DR-30` | Every requirement in this table reachable by keyboard and screen reader, matching the accessibility goal of the redesign | all | all | each phase |
+| `DR-31` | Hub search with the same task filters; licence, size and safety class shown before a download starts; downloads show progress and can resume | Models | A4 | `UNX-P2` |
+| `DR-32` | A size choice in plain words (small, balanced, large) with the numbers on demand | Models | A6 | `UNX-P2` |
+| `DR-33` | A conversion wizard that shows the lineage and the fidelity report before the result is used | Models | A12 | `UNX-P2` |
+| `DR-34` | Per model: the adapters that fit it, a draft-model choice and a concurrency setting | Models, Runtime | B8, B9, B10 | `UNX-P3`; draft models and concurrency with N3 |
+| `DR-35` | Documents dropped into a chat, with extraction progress and a plain note for pages that could not be read; scanned pages are recognised automatically when a text-recognition capability is available | Chat | C1, C3 | `UNX-P3` |
+| `DR-36` | Search images by text | Memory; later New: Gallery | E4 | `UNX-P3` |
+| `DR-37` | A schema field for constrained output, and the API playground kept in step with new routes and dialects | Help (API reference); the API playground is a later phase of the redesign | B7, J1 | `UNX-P3` |
+| `DR-38` | Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch | Chat | E3 | `UNX-P4`, `UNX-P6` |
+| `DR-39` | "Edit this image" with a text field; a sweep builder for batches and grids; "improve my prompt" and "describe this image" | New: Create | G3, G7, G8 | `UNX-P5` |
+| `DR-40` | Workflow import dialog with a compatibility report that names every step that cannot be mapped | Workflows | I3 | `UNX-P8` |
+
+**Rows of section 3 with no requirement here.** `PAR-B1` to `PAR-B4`, `PAR-D1` and `PAR-D5` need no new interface. `PAR-C4` relies on the Memory section that the redesign already plans. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan. Every other row is cited above.
 
 ---
 
