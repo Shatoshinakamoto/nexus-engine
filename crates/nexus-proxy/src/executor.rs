@@ -409,6 +409,12 @@ pub fn execute_tool_pipeline_tuned(
         );
     }
 
+    // Live events: ids only, never the output (CWE-200).
+    if let Some(id) = raw_artifact_id.as_deref() {
+        crate::events::airlock_captured(&session_id, "tool", id);
+    }
+    crate::events::tool_executed(&session_id, &tool_name, false, raw_artifact_id.as_deref());
+
     ToolExecuteResponse {
         tool_call_id,
         success: true,

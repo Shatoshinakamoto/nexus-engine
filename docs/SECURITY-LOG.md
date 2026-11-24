@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Live events and token totals without content; tuning stored and re-checked (`crates/nexus-proxy/src/{events,ledger}.rs`, `routes/state.rs`, `crates/nexus-store`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200 and CWE-532 (no content in events), CWE-117 (control characters dropped from labels), CWE-400 and CWE-770 (bounded viewers, buffers and maps), CWE-362 (viewer slots taken with compare-and-swap), CWE-404 (streams end at shutdown), CWE-20 (all-or-nothing tuning update; stored copy re-validated), CWE-209 (fixed error texts when the database fails).
+- **Severity:** not applicable. No dependency added (tokio broadcast and watch, futures-util, both already used).
+- **Affected:** `crates/nexus-proxy/src/{events.rs,ledger.rs,lib.rs,server.rs,executor.rs,failure_memory.rs,routes/{state,chat,tools,airlock}.rs}`, `crates/nexus-store/src/lib.rs` (new `settings` table: key `a-z0-9._-` up to 64 characters, value up to 64 KiB).
+- **What changed:** new read-only routes `GET /nexus/events` and `GET /nexus/metrics/tokens`; `POST /nexus/config` validates every field on a copy before anything changes and stores the result; at start the stored copy passes the same checks or is ignored in favour of the startup values (fail safe: the loop guard and verification stay at their defaults).
+- **Why it is secure now:** a viewer of the stream learns which tools ran and how many tokens were used, never what was said or returned (NIST AC-3, SC-7: same loopback-only exposure as the existing routes); a crafted id cannot inject lines into a viewer; a slow or many viewers cannot exhaust memory (NIST SC-5); a damaged database cannot switch a guard into an unchecked state (NIST SI-10). Loopback is still not authentication; that is unchanged and documented on the feature page.
+- **Verification:** `crates/nexus-proxy/tests/events_tokens_tuning.rs` on the real binary (an event for a chat turn without its text; totals; tuning across a restart; a half-invalid update refused with nothing applied; reset; a tampered stored copy ignored; an open event viewer does not block a SIGTERM stop, exit status 0), unit tests in `events.rs`, `ledger.rs` and nexus-store's `settings_round_trip_and_reject_bad_keys_and_sizes`. Recorded in HistoryTest (see the runs of this commit).
+
+---
+
 ## 2026-11-24 — Graceful shutdown of the services, version reports, no port clash (`crates/nexus-proxy`, `crates/nexus-runtime`, `packages/mcp-gateway`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-404 (improper resource shutdown), CWE-200 (kept: `/health` shows no configuration).

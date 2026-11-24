@@ -307,6 +307,12 @@ pub(crate) async fn execute_gateway_tool(
         );
     }
 
+    // Live events: ids only, never the output (CWE-200).
+    if let Some(id) = artifact_id.as_deref() {
+        crate::events::airlock_captured(&session_id, "tool", id);
+    }
+    crate::events::tool_executed(&session_id, &tool_name, false, artifact_id.as_deref());
+
     Ok(ToolExecuteResponse {
         tool_call_id: call_id,
         success: true,

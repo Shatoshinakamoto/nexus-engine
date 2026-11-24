@@ -193,8 +193,11 @@ impl AppState {
             .build()?;
         let mcp_gateway = load_mcp_gateway_config()?;
 
-        let runtime_tuning = Arc::new(RwLock::new(crate::ProxyRuntimeTuning::from_proxy_config(
-            &config,
+        // Live tuning survives restarts (backend idea 57): a valid stored copy wins over the startup values.
+        let startup_tuning = crate::ProxyRuntimeTuning::from_proxy_config(&config);
+        let runtime_tuning = Arc::new(RwLock::new(crate::routes::state::load_stored_tuning(
+            &store,
+            &startup_tuning,
         )));
 
         Ok(Self {
@@ -360,6 +363,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/packer/preview", post(packer_preview_handler))
         .route("/nexus/config", get(config_get_handler).post(config_post_handler))
         .route("/nexus/config/reset", post(config_reset_handler))
+        // Live event stream and token totals (plan section 8, ideas 9 and 10); ids and counts only.
+        .route("/nexus/events", get(crate::events::events_handler))
+        .route("/nexus/metrics/tokens", get(crate::ledger::tokens_handler))
         // Airlock, tool catalog/routing/execution & declarative workflows
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
         .route("/nexus/airlock/query", post(airlock_query_handler))
@@ -428,6 +434,8 @@ pub async fn shutdown_signal() {
         _ = ctrl_c => {}
         _ = terminate => {}
     }
+    // Event-stream viewers never close by themselves; end them so the graceful shutdown can finish (idea 9).
+    crate::events::end_streams();
 }
 
 #[cfg(test)]

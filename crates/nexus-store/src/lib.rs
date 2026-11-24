@@ -720,6 +720,14 @@ impl NexusStore {
             );
             CREATE INDEX IF NOT EXISTS idx_tool_cards_tool_name ON tool_cards(tool_name);
 
+            -- Small operator settings that must survive a restart (backend idea 57: the proxy's live tuning).
+            -- Keys are fixed names chosen by the code, values are JSON text (validated again when read).
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+
             CREATE VIRTUAL TABLE IF NOT EXISTS tool_cards_fts USING fts5(
                 id UNINDEXED,
                 tool_name,
@@ -1973,11 +1981,92 @@ impl NexusStore {
         let _ = conn.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
         Ok(deleted)
     }
+
+    /// Longest settings key accepted by [`Self::put_setting`].
+    pub const MAX_SETTING_KEY: usize = 64;
+    /// Largest settings value accepted by [`Self::put_setting`] (64 KiB of JSON text).
+    pub const MAX_SETTING_VALUE: usize = 64 * 1024;
+
+    /// Checks a settings key: 1 to 64 characters of `a-z`, `0-9`, `.`, `_`, `-`.
+    /// SECURITY: allow-list key format (CWE-20); keys are always code constants, never request input.
+    fn valid_setting_key(key: &str) -> bool {
+        (1..=Self::MAX_SETTING_KEY).contains(&key.len())
+            && key
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-'))
+    }
+
+    /// Stores (or replaces) one setting (backend idea 57).
+    ///
+    /// # Errors
+    /// [`StoreError::Validation`] for a malformed key or a value over [`Self::MAX_SETTING_VALUE`] bytes;
+    /// [`StoreError::Sqlite`] on database failure.
+    ///
+    /// # Security
+    /// Parameterized statement (CWE-89); size cap (CWE-400).
+    pub fn put_setting(&self, key: &str, value: &str, now_ms: i64) -> Result<(), StoreError> {
+        if !Self::valid_setting_key(key) {
+            return Err(StoreError::Validation("invalid settings key".into()));
+        }
+        if value.len() > Self::MAX_SETTING_VALUE {
+            return Err(StoreError::Validation("settings value too large".into()));
+        }
+        let conn = self.lock_conn();
+        conn.execute(
+            "INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            params![key, value, now_ms],
+        )?;
+        Ok(())
+    }
+
+    /// Reads one setting, or `None` when it was never stored.
+    ///
+    /// # Security
+    /// Parameterized statement (CWE-89). The caller must validate the value again: the file can be edited outside
+    /// the program.
+    pub fn get_setting(&self, key: &str) -> Result<Option<String>, StoreError> {
+        if !Self::valid_setting_key(key) {
+            return Err(StoreError::Validation("invalid settings key".into()));
+        }
+        let conn = self.lock_conn();
+        let mut stmt = conn.prepare("SELECT value FROM settings WHERE key = ?1")?;
+        let mut rows = stmt.query(params![key])?;
+        match rows.next()? {
+            Some(row) => Ok(Some(row.get(0)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// Removes one setting; returns whether it existed.
+    pub fn delete_setting(&self, key: &str) -> Result<bool, StoreError> {
+        if !Self::valid_setting_key(key) {
+            return Err(StoreError::Validation("invalid settings key".into()));
+        }
+        let conn = self.lock_conn();
+        Ok(conn.execute("DELETE FROM settings WHERE key = ?1", params![key])? > 0)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_round_trip_and_reject_bad_keys_and_sizes() {
+        let store = NexusStore::open_in_memory().unwrap();
+        assert_eq!(store.get_setting("proxy.tuning").unwrap(), None);
+        store.put_setting("proxy.tuning", "{\"a\":1}", 1).unwrap();
+        store.put_setting("proxy.tuning", "{\"a\":2}", 2).unwrap();
+        assert_eq!(store.get_setting("proxy.tuning").unwrap().as_deref(), Some("{\"a\":2}"));
+        assert!(store.delete_setting("proxy.tuning").unwrap());
+        assert!(!store.delete_setting("proxy.tuning").unwrap());
+        for bad in ["", "Proxy", "a b", "x';--", &"k".repeat(65)] {
+            assert!(store.put_setting(bad, "1", 1).is_err(), "{bad}");
+            assert!(store.get_setting(bad).is_err(), "{bad}");
+        }
+        assert!(store.put_setting("big", &"x".repeat(NexusStore::MAX_SETTING_VALUE + 1), 1).is_err());
+    }
 
     fn batch_card(id: &str, purpose: &str) -> ToolCard {
         ToolCard {

@@ -317,9 +317,10 @@ async fn normalize_messages_with_vision_airlock(
                 "tool_call_id": tool_call_id.as_deref().unwrap_or(""),
             })
             .to_string();
-            if let Ok(nexus_airlock::AirlockOutcome::Intercepted { concept_map, .. }) =
+            if let Ok(nexus_airlock::AirlockOutcome::Intercepted { concept_map, artifact_id, .. }) =
                 dynamic_airlock.intercept(tool_label, &args_json, text.as_bytes(), Some(3_600_000), &state.store)
             {
+                crate::events::airlock_captured(session_id, "chat", &artifact_id);
                 text = concept_map;
             }
         }
@@ -693,6 +694,8 @@ pub async fn api_chat_handler(
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
+    crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
 
     // Live upstream forwarding (fail-closed HTTP 502 on error; defer Vision Airlock commit until upstream succeeds)
     if !state.config.mock_ollama {
@@ -903,6 +906,8 @@ pub async fn openai_chat_completions_handler(
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
+    crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
 
     // Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`), fail-closed HTTP 502 on upstream failure.
     if !state.config.mock_ollama {
@@ -1122,6 +1127,8 @@ pub async fn api_generate_handler(
     packer.push_message("turn_0", "user", prompt, None);
     let packed = packer.pack_prompt(session_id, prompt, &state.store)?;
     let telemetry = compute_telemetry(&packed, original_tokens, 0, 0, state.config.mock_ollama);
+    // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
+    crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
 
     if !state.config.mock_ollama {
         let upstream_url = format!("{}/api/generate", state.config.ollama_url.trim_end_matches('/'));
