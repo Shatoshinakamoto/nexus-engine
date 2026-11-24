@@ -395,8 +395,39 @@ pub async fn run_server(
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
 
-    axum::serve(listener, app).await?;
+    // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
     Ok(())
+}
+
+/// Resolves when the process is asked to stop: Ctrl-C (SIGINT) everywhere, and SIGTERM on Unix (backend idea 59).
+/// `axum::serve(..).with_graceful_shutdown(..)` then stops accepting connections and lets in-flight requests finish
+/// before the process exits, so a supervisor's stop never cuts a streamed answer or a database write in half.
+/// SECURITY: an orderly stop avoids half-written state (CWE-404 improper shutdown; NIST SC-24 fail in known state).
+/// If no signal handler can be installed the future never resolves, so the server keeps running as before.
+pub async fn shutdown_signal() {
+    let ctrl_c = async {
+        if tokio::signal::ctrl_c().await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut s) => {
+                s.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
 }
 
 #[cfg(test)]

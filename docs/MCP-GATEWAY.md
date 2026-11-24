@@ -47,16 +47,18 @@ Start the Gateway first, then start the proxy with the same token and policy:
 ```bash
 npm run start --workspace @nexus-engine/mcp-gateway
 # in the proxy service environment:
-export NEXUS_MCP_GATEWAY_URL='http://127.0.0.1:11436'
+export NEXUS_MCP_GATEWAY_URL='http://127.0.0.1:11437'
 # NEXUS_MCP_GATEWAY_TOKEN and NEXUS_MCP_TOOL_POLICIES are shared above
 cargo run --release -p nexus-proxy
 ```
 
-The Gateway defaults to `127.0.0.1:11436`, exposes an unauthenticated minimal
-`GET /health`, and requires Bearer authentication for tool discovery and calls.
-The separate native runtime also defaults to port 11436; if running both on the
-same host, configure a different port for one service and update the Gateway URL
-in the proxy configuration. The Gateway token authenticates the proxy-to-Gateway
+The Gateway defaults to `127.0.0.1:11437` (it was 11436 until 2026-11-24, which
+clashed with the native runtime's default; set `NEXUS_MCP_GATEWAY_PORT=11436` to
+keep the old port), exposes an unauthenticated minimal `GET /health`
+(`{"status":"ok","service":"nexus-mcp-gateway","version":"0.1.0","api_version":1}`:
+no servers, tools or paths), and requires Bearer authentication for tool
+discovery and calls. `node dist/host/service.js --version` prints
+`nexus-mcp-gateway <version>` and exits without reading any configuration. The Gateway token authenticates the proxy-to-Gateway
 connection, not clients connecting to the proxy or native runtime.
 The proxy fails startup if the configured Gateway is unreachable, its tool list
 is incomplete, or a discovered ToolCard disagrees with the trusted policy. The

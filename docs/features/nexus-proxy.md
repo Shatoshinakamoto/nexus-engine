@@ -31,7 +31,7 @@ It serves as the active execution gateway for Track 1, embedding:
 
 | Endpoint | Method | Purpose |
 |---|---|---|
-| `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy"}`) |
+| `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<NEXUS_BUILD_COMMIT or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
 | `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup (1-hour default TTL, deferred on live streams until stream completion), and `x-nexus-*` telemetry headers |
 | `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and `x-nexus-*` telemetry headers |
 | `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |

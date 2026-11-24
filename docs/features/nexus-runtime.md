@@ -33,6 +33,11 @@ Loopback binding is not a substitute for authentication on a shared machine.
 ## How to use it
 
 Run `nexus-runtime run --help` or `nexus-runtime serve --help` for CLI options.
+
+`GET /health` reports `version`, `api_version` and `build` (the `NEXUS_BUILD_COMMIT` set at compile time, else
+`unknown`) beside the model counts, and `serve` stops gracefully on SIGTERM or Ctrl-C: it stops accepting
+connections, lets in-flight requests finish and exits with status 0 (backend ideas 12 and 59, 2026-11-24;
+`tests/graceful_shutdown.rs`).
 HTTP management and configuration endpoints exposed on `nexus-runtime`:
 - `GET /v1/nexus/runtime/config` & `POST /v1/nexus/runtime/config`: Inspect or live-update runtime mode, tier, threads, context window, batch size, RAM budget, GPU offload, lookahead horizon, sampling defaults, speculative decoding, and zero-skipping.
 - `POST /v1/nexus/runtime/config/reset`: Restore default runtime tuning parameters (preserving startup `ram_budget_mb` when configured) and persist Fourth Mode state.

@@ -126,6 +126,12 @@ it synchronizes the allow-listed ToolCards and refuses mismatched policy. Use
 [`docs/MCP-GATEWAY.md`](../MCP-GATEWAY.md) for deployment variables and startup
 order.
 
+Since 2026-11-24 (backend ideas 12, 14 and 60 of the desktop redesign plan) the
+service listens on port 11437 by default, `--version` prints
+`nexus-mcp-gateway <version>` without reading any configuration, and
+`GET /health` adds `version` and `api_version` (`src/version.ts`; tested in
+`tests/version.test.ts`, which also checks the constant against `package.json`).
+
 This is **not yet release-verified**: Cargo is unavailable in the current
 workspace. A later Windows bundle reports a passing six-case Rust↔Node smoke,
 including a sequential workflow, on a heavily modified checkout; it does not

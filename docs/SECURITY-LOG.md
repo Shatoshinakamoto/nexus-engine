@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Graceful shutdown of the services, version reports, no port clash (`crates/nexus-proxy`, `crates/nexus-runtime`, `packages/mcp-gateway`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-404 (improper resource shutdown), CWE-200 (kept: `/health` shows no configuration).
+- **Severity:** not applicable. No dependency added.
+- **Affected:** `crates/nexus-proxy/src/{server.rs,routes/health.rs}`, `crates/nexus-runtime/src/server.rs`, `packages/mcp-gateway/src/{version.ts,host/gateway-http.ts,host/service.ts}`.
+- **What changed:** proxy and runtime serve with `with_graceful_shutdown` on SIGTERM and Ctrl-C, so a stop lets in-flight requests and database writes finish instead of cutting them; `/health` reports only name, version, API level and build commit; the gateway's `--version` is answered before any configuration is read (no token, no MCP server started); the gateway's default port moves from 11436 to 11437 so it cannot collide with nexus-runtime.
+- **Why it is secure now:** known-state stop (NIST SC-24), no configuration disclosure on the unauthenticated route (NIST SC-7, AC-3), and no accidental cross-service connection on a shared port.
+- **Verification:** `crates/nexus-proxy/tests/graceful_shutdown.rs` and `crates/nexus-runtime/tests/graceful_shutdown.rs` (real binaries: `/health` version, SIGTERM, exit status 0), `crates/nexus-proxy/src/routes/health.rs` unit test, `packages/mcp-gateway/tests/version.test.ts` (4 tests); full gateway suite 100 of 100 after `npm run build`. Recorded in HistoryTest (see the runs of this commit).
+
+---
+
 ## 2026-11-24 — In-app update feed with signed packages and signed versions, off by default (`claude-rust/core/src/updates.rs`, `claude-rust/src-tauri/src/updates.rs`, `claude-rust/scripts/{update-signing,package}.mjs`)
 - **Type:** hardening (new feature built to plan section 10.4)
 - **CVE / CWE / advisory:** none remediated. Controls address CWE-494 (download of code without integrity check), CWE-347, CWE-757 (downgrade), CWE-319, CWE-295, CWE-807, CWE-451, CWE-20, CWE-522 and CWE-749.

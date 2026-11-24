@@ -6,6 +6,7 @@
 // Security references: CWE-306 (authentication), CWE-400 (resource limits).
 // =============================================================================
 
+import { GATEWAY_API_VERSION, GATEWAY_SERVICE, GATEWAY_VERSION } from '../version.js';
 import { timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -36,6 +37,9 @@ export interface GatewayHttpConfig {
   host: string;
   port: number;
 }
+
+/** Default TCP port of the gateway (11436 is nexus-runtime's, 11435 nexus-proxy's, 11434 Ollama's). */
+export const DEFAULT_GATEWAY_PORT = 11437;
 
 export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): GatewayHttpConfig {
   const token = env.NEXUS_MCP_GATEWAY_TOKEN ?? '';
@@ -152,7 +156,8 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
   if (cleanHost !== 'localhost' && !(isIP(cleanHost) === 4 && cleanHost.startsWith('127.')) && cleanHost !== '::1') {
     throw new Error('MCP Gateway must bind to loopback; remote access is not supported');
   }
-  const port = Number(env.NEXUS_MCP_GATEWAY_PORT ?? '11436');
+  // Default 11437 (backend idea 14): 11436 belongs to nexus-runtime, so the two never clash on one machine.
+  const port = Number(env.NEXUS_MCP_GATEWAY_PORT ?? String(DEFAULT_GATEWAY_PORT));
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('NEXUS_MCP_GATEWAY_PORT is invalid');
   return { token, servers, allowedTools, toolPolicies, schemaPins, host, port };
 }
@@ -287,7 +292,8 @@ export function createGatewayHttpHandler(
         sendJson(res, 405, { error: 'Method not allowed' });
         return;
       }
-      sendJson(res, 200, { status: 'ok', service: 'nexus-mcp-gateway' });
+      // Version and API level only (backend idea 12): no paths, servers or tool names before authentication (CWE-200).
+      sendJson(res, 200, { status: 'ok', service: GATEWAY_SERVICE, version: GATEWAY_VERSION, api_version: GATEWAY_API_VERSION });
       return;
     }
     if (pathname === '/ready') {

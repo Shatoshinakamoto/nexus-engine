@@ -8,6 +8,7 @@
 // =============================================================================
 
 export * from './types.js';
+export * from './version.js';
 export * from './security/redactor.js';
 export * from './security/rate-limiter.js';
 export * from './security/allow-list.js';

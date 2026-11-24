@@ -5,11 +5,18 @@
 // =============================================================================
 
 import { createServer } from 'node:http';
+import { versionLine } from '../version.js';
 import { McpHostPool } from './mcp-host-pool.js';
 import { SqliteStore } from '../store/sqlite-store.js';
 import { assertApprovedGatewaySchemas, assertCompleteGatewayRegistry, createGatewayHttpHandler, parseGatewayConfig } from './gateway-http.js';
 
 async function main(): Promise<void> {
+  // `--version` (backend idea 60): answered before any configuration is read, so it never needs a token, starts no
+  // MCP server and prints nothing about the setup. Any other argument is ignored, as before.
+  if (process.argv.slice(2).includes('--version')) {
+    console.log(versionLine());
+    return;
+  }
   const config = parseGatewayConfig();
   const dbPath = process.env.NEXUS_DB_PATH?.trim();
   const store = dbPath ? new SqliteStore(dbPath) : undefined;

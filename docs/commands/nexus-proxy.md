@@ -57,7 +57,7 @@ curl -s localhost:11435/health
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/health` | Liveness (`{"status":"ok","service":"nexus-proxy"}`) |
+| GET | `/health` | Liveness (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<NEXUS_BUILD_COMMIT or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
 | GET | `/nexus/state/summary` | Row counts for the five core tables |
 | POST | `/nexus/airlock/ingest` | Archive a payload; returns Concept Map when intercepted |
 | POST | `/nexus/tools/execute` | Run a tool through verifier → cache → airlock |
