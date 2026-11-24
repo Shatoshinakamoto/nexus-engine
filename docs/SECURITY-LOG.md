@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-24 — `UNX-P0` specification threat-model reviews (`UNX-SEC-01`) and Linux `seccomp-bpf` isolation spike (`UNX-RUN-21`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-502 (Deserialisation of Untrusted Data), CWE-436 (Interpretation Conflict / ZIP-HDF5 polyglots), CWE-345 / CWE-347 (Signature & Identity Root Verification), CWE-367 (TOCTOU File Access), CWE-250 (Execution with Unnecessary Privileges), and CWE-200 / CWE-359 (Local Path & Private Training Data Exposure).
+- **Severity:** not scored; preventative controls for `UNX-P0` specifications (`UNX-SR-01`–`UNX-SR-25`). KEV listed: not applicable.
+- **Affected:** `docs/specs/unx-tag-record.md`, `docs/specs/unx-composite-container-v2-1.md`, `docs/specs/unx-backend-protocol-and-isolation.md`, `docs/specs/unx-model-production.md`, `docs/files/unx-taxonomy-and-format-registries.md`, `registry/unx-{formats,features-and-roles,license-flags}.json`, `registry/schemas/unx-*.schema.json`, `tests/test_unx_p0_specifications.py`.
+- **What changed:**
+  1. Recorded STRIDE threat-model reviews (`UNX-SEC-01`) for all four `UNX-P0` specifications: Tag Record (`UNX-DOC-02`), `.nxm` v2.1 composite container with identity-vs-location split (`UNX-CON-01`, `UNX-CON-16`), isolated helper backend protocol (`UNX-RUN-01`), and model production / `.nxdataset` intake (`UNX-DOC-11`, `UNX-CON-17`).
+  2. Executed a live Linux `6.18.57` isolation spike (`UNX-RUN-21`), finding `RLIMIT_FSIZE=0` alone still allows 0-byte file creation and Landlock returns `ENOSYS` on kernels without `CONFIG_SECURITY_LANDLOCK`, while `PR_SET_NO_NEW_PRIVS` + architecture-checked `seccomp-bpf` + pre-opened `O_RDONLY` FD (`UNX-SR-19`) deterministically blocks `/etc/passwd` reads, disk writes, and `AF_INET` sockets (`EACCES`) on any `CONFIG_SECCOMP_FILTER` kernel.
+- **Why it is secure now:** Enforces `S2 => T4` non-link refusal in schema-validated format data, keeps ECDSA P-256 signatures intact across relink/compaction without trusting mutable path hints (`NIST SP 800-53 SI-7`, `SC-13`), and validates the Linux parser helper sandbox in automated tests (`NIST SP 800-53 SC-39`, `SA-11`).
+- **Verification:** `python3 -m unittest -v tests/test_unx_p0_specifications.py` (`6/6` pass including live `seccomp-bpf` child process test), `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+
 ## 2026-11-24 — Old desktop apps moved to `deprecated/`, NEXUS Desktop tested on every push (`.github/workflows/ci.yml`, `.dockerignore`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Related weaknesses: CWE-829 (untrusted install scripts), CWE-1104 (unmaintained components).
