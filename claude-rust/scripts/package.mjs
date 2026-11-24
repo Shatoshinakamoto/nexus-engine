@@ -35,8 +35,9 @@
  *    always matches a commit (SLSA provenance); the manifest records the commit and whether the tree was clean.
  *  - The output folder must be new or empty, so nothing is overwritten or deleted there (CWE-73). The staging
  *    folder target/package/ is this script's own and is recreated on each run.
- *  - Child processes get argument lists, never a shell (CWE-78), except `npm` on Windows, which is a .cmd file and
- *    needs one; its arguments are fixed strings. The Tauri CLI runs as `node tauri.js`, without its .cmd wrapper.
+ *  - Child processes get argument lists, never a shell (CWE-78). npm runs as `node npm-cli.js` from the npm that
+ *    ships with the running Node.js, so Windows needs neither npm.cmd nor a shell (Node.js DEP0190, found on the
+ *    owner's PC on 2026-11-24). The Tauri CLI runs as `node tauri.js`, without its .cmd wrapper.
  *  - Code signing only with --sign (plan section 10.4, step N4; signing.mjs): the settings come from the environment,
  *    a partial or stray setting stops the script, a dirty tree is never signed, the bundled gateway and service
  *    programs are signed before Tauri packs them, and every signature is verified before the manifest says
@@ -124,7 +125,7 @@ function parseArgs(argv) {
 /**
  * Runs a program and returns its standard output, or stops the script when it fails.
  * @param {string} cmd the program. @param {string[]} args its arguments. @param {object} [options] cwd, env, quiet.
- * Security: no shell (CWE-78) unless `shell` is set by the caller for npm on Windows with fixed arguments.
+ * Security: no shell, ever (CWE-78).
  */
 function run(cmd, args, options = {}) {
   const r = spawnSync(cmd, args, {
@@ -132,7 +133,7 @@ function run(cmd, args, options = {}) {
     env: options.env ?? process.env,
     encoding: "utf8",
     stdio: options.quiet ? ["ignore", "pipe", "pipe"] : ["ignore", "inherit", "inherit"],
-    shell: options.shell ?? false,
+    shell: false,
     maxBuffer: 64 * 1024 * 1024,
   });
   if (r.error) fail(`${cmd} could not be started: ${r.error.message}`);
@@ -249,7 +250,10 @@ function main() {
   mkdirSync(join(staging, "bin"), { recursive: true });
 
   step("building the shared interface (claude-ui)");
-  run(windows ? "npm.cmd" : "npm", ["run", "build"], { cwd: join(repo, "claude-ui"), shell: windows });
+  // SECURITY: npm's own entry script, run with this Node.js: no .cmd file and no shell on Windows (CWE-78).
+  const npmCli = join(dirname(process.execPath), ...(windows ? [] : ["..", "lib"]), "node_modules", "npm", "bin", "npm-cli.js");
+  if (!existsSync(npmCli)) fail(`npm was not found beside this Node.js (${npmCli})`);
+  run(process.execPath, [npmCli, "run", "build"], { cwd: join(repo, "claude-ui") });
 
   step("bundling the MCP gateway");
   run(process.execPath, [join(repo, "scripts", "build-gateway-bundle.mjs"), join(staging, "gateway")]);

@@ -999,6 +999,11 @@ data to carry over, and reading another app's key-store entry is its own securit
 key must be re-sealed under the new app's key). It is kept as a follow-up for the owner to ask for, and is needed only
 if a preview is ever given to people. Tested on Linux; the Windows run is part of N3.
 
+N3 passed on 2026-11-24 on the owner's Windows 11 PC at `fe2b6a8`: clippy and 143 tests, NSIS and MSI installers from
+a clean tree with the gateway and services inside (contents and hashes checked without installing), the
+single-executable gateway runs and fails closed without settings, both installers NotSigned as expected
+(`HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8`). macOS waits for a Mac.
+
 N4 was prepared on 2026-11-24 without keys: `package.mjs --sign` with `scripts/signing.mjs` signs and verifies on
 Windows (signtool with a store or token certificate, or Azure Trusted Signing) and macOS (Developer ID and
 notarisation), and refuses every incomplete setting. It is finished when the owner's certificate gives a signed
