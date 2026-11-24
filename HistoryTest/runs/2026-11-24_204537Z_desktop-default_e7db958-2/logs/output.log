@@ -1,0 +1,4 @@
+OK   31 features, 33 routes, 13 CLI commands covered.
+yaml ok
+bash -n ok
+broken: 0

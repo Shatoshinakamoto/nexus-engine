@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1cd46ce33cc0fa65aa38b1e1f7307b30536eed6cf34818d9958b7a356eacd330",
+   "size": 1506
+  },
+  "command.txt": {
+   "sha256": "18953349dd6f0b30d07cc1791af9eb4d4143cd19cc89a87284289ba7eede8008",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "92d611b8690a953f25d695b7dc87ec7521102a051a4c360c479f56813bb2a1e3",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "9e23db67c17b50d8983a45a15f7c44be84354b7e4684fe99dd1b9c61a8dae393",
+   "size": 16056
+  },
+  "results/summary.txt": {
+   "sha256": "930ecb071aa1fffaccf177458fe7a0bbf49659d32b690b2eaae81af2d08a9113",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ab9fc986010b7e4f212f0ff94f4493897a67affb6bfd581e7149c381e2e684c",
+  "run_id": "2026-11-24_204510Z_desktop-default_e7db958"
+ },
+ "run": {
+  "area": "desktop-default",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e7db958e96e75be4af3ace077256ece98cb27e89",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T20:45:35Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_204535Z_desktop-default_e7db958",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 84,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Deprecated Electron shell tests at the new path",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

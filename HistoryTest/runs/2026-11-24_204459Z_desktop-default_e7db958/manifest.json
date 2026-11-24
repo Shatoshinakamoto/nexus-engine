@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "833225189a847e4932b7ac8a5738a989efa0c45f341488817417e36363308234",
+   "size": 1550
+  },
+  "command.txt": {
+   "sha256": "f1090f446be6a229c8685b0f730929bf93bacbb5af0e7e494b2e8e56793652b2",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "404e802884014652ef58754be2b5a50911eef433ba51f37369aa536d3356545b",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "7749949d4e7d0bfede82d55c5236a45f084f26e4e5c308d892c2cd7cbb7a0414",
+   "size": 31633
+  },
+  "results/summary.txt": {
+   "sha256": "159d2f78ca81827570ab65b020e31e85f06e2f0f2f7ba1d0b18a77d834321ccd",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5e01bdd456e3a5ba9b3e0ee42093bdee8d27c0be5c3053cf6cee9ac71c5e228e",
+  "run_id": "2026-11-24_195230Z_history-test_6c64c3d"
+ },
+ "run": {
+  "area": "desktop-default",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "e7db958e96e75be4af3ace077256ece98cb27e89",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T20:44:59Z",
+  "dirty": false,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_204459Z_desktop-default_e7db958",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 27,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS Desktop tests: npm run desktop:test (claude-ui and claude-rust)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
