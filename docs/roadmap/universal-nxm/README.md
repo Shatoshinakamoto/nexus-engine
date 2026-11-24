@@ -96,7 +96,7 @@ flowchart LR
 | **Role** | The job a component can do in a pipeline, for example `vae` or `mm-projector` (page 03). |
 | **Binding** | A declared, checked connection between two components, for example "this projector feeds this language model". |
 | **Pipeline** | An ordered set of bindings that produces a capability, for example text to image. |
-| **Capability** | Something the whole can do for a user. It has a status: available, incomplete, no runtime, or blocked by policy. |
+| **Capability** | Something the whole can do for a user. It has a status: available, incomplete, no runtime, blocked by policy, or unverified (page 03, section 9.1). |
 | **Tag Record** | The machine-readable result of inspection: all tags with their evidence and trust level. |
 | **Composite `.nxm`** | An `.nxm` that holds, or links to, more than one component. |
 | **Linked / packed / native** | Where the bytes live: outside the file and referenced by digest, inside the file unchanged, or inside the file re-encoded into Nexus tensor types. |

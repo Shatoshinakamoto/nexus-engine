@@ -68,18 +68,18 @@ flowchart LR
 
 | Category | Example in this plan | Main rules |
 |---|---|---|
-| Spoofing | A file claims to be a known model or carries a forged signature; a look-alike download site | `UNX-SR-06`, `UNX-SR-09`, `UNX-SR-12` |
-| Tampering | A model is altered after download; a linked file is swapped; an old tool drops the extension; an older signed generation is put back (rollback); the extension is removed on purpose (downgrade) | `UNX-SR-06`, `UNX-SR-14` |
+| Spoofing | A file claims to be a known model or carries a forged signature; a look-alike download site; a file valid as two formats; a replaced backend binary; a local process posing as a backend | `UNX-SR-02`, `UNX-SR-06`, `UNX-SR-07`, `UNX-SR-09`, `UNX-SR-12`, `UNX-SR-16` |
+| Tampering | A model is altered after download; a linked file is swapped; an old tool drops the extension; an older signed generation is put back (rollback); the extension is removed on purpose (downgrade); a path or archive name in a file points outside its folder; a dependency is replaced | `UNX-SR-04`, `UNX-SR-06`, `UNX-SR-14`, `UNX-SR-15` |
 | Repudiation | Nobody can say who added a component or which backend produced an output | `UNX-SR-17`, growth ledger |
 | Information disclosure | Local paths in metadata; memory disclosed by a parser bug; a hub lookup revealing what the user owns | `UNX-SR-03`, `UNX-SR-11`, `UNX-SR-12` |
 | Denial of service | Header bombs, archive bombs, runaway generation jobs | `UNX-SR-03`, job limits |
-| Elevation of privilege | Code execution through unpickling, templates, custom operators, extensions or a parser overflow | `UNX-SR-01`, `UNX-SR-05`, `UNX-SR-07` |
+| Elevation of privilege | Code execution through unpickling, templates, custom operators, extensions or a parser overflow; a web page driving the local API through the user's browser; model-card text read as instructions by an agent | `UNX-SR-01`, `UNX-SR-05`, `UNX-SR-07`, `UNX-SR-08`, `UNX-SR-11` |
 
 ---
 
 ## 4. What real advisories teach
 
-Every id in this section was returned by a live query to the OSV database on 2026-11-23, and every severity vector is copied from that record. Exploit-prediction scores (EPSS) come from the FIRST interface on the same day, where one was fetched. Ids recalled from memory that the database did not return were left out.
+Every id in this section was returned by a live query to the OSV database on 2026-11-23, and every severity vector is copied from that record. Exploit-prediction scores (EPSS) come from the FIRST interface: the first set on 2026-11-23, the rest added on 2026-11-24 from the scores published for 2026-11-23. Ids recalled from memory that the database did not return were left out.
 
 **Known Exploited Vulnerabilities check [L]:** the CISA catalogue of 2026-11-23 (version 2026.11.23, 1792 entries) lists none of the ids below, and no entry names Ollama, ComfyUI, Gradio, Open WebUI, Hugging Face, PyTorch, ONNX, Keras, llama.cpp, vLLM, AnythingLLM or LM Studio. Neighbouring AI tooling is in the catalogue (workflow builders, a model gateway, an experiment tracker, a cluster framework), which shows that this class of software is being attacked in practice.
 
@@ -88,10 +88,10 @@ Every id in this section was returned by a live query to the OSV database on 202
 | Id | Product | What went wrong | Severity vector | EPSS | Rule |
 |---|---|---|---|---|---|
 | CVE-2024-37032 | Ollama before 0.1.34 | The digest format was not validated when building a model path | `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H` | 0.896 (99.8th percentile) | `UNX-SR-04` |
-| CVE-2026-7020 | Ollama | Path traversal in digest-to-path during model transfer | `CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:P` | 0.009 | `UNX-SR-04` |
+| CVE-2026-7020 | Ollama up to 0.20.2 | Path traversal in digest-to-path during model transfer | `CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:P` | 0.009 | `UNX-SR-04` |
 | CVE-2024-45436 | Ollama before 0.1.47 | ZIP members extracted outside the parent folder | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N` | 0.026 | `UNX-SR-04` |
 | CVE-2025-63389 | Ollama up to 0.12.3 | Management endpoints without authentication | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | 0.008 | `UNX-SR-08` |
-| CVE-2026-115917 | vLLM | Permissive default cross-origin rules | `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:N/A:N` | not fetched | `UNX-SR-08` |
+| CVE-2026-115917 | vLLM before 0.32.0 | Permissive default cross-origin rules | `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:N/A:N` | 0.003 (23rd percentile) **[L]** 2026-11-24 | `UNX-SR-08` |
 
 The same mistake, a digest used as a path, was reported in the same product in 2024 and again in 2026. A rule that is only applied once does not hold.
 
@@ -99,16 +99,15 @@ The same mistake, a digest used as a path, was reported in the same product in 2
 
 | Id | Product | What went wrong | Severity vector | EPSS | Rule |
 |---|---|---|---|---|---|
-| CVE-2026-7482 | Ollama | Heap out-of-bounds read while parsing GGUF tensors, disclosing process memory to remote callers | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:H/SC:N/SI:N/SA:N/AU:Y/R:A/V:D/RE:L/U:Red` | 0.071 | `UNX-SR-03` |
-| CVE-2025-49847 | llama.cpp | Buffer overflow from a malicious GGUF | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | 0.006 | `UNX-SR-03` |
-| CVE-2025-52566 | llama.cpp | Signed versus unsigned heap overflow in the tokenizer | `CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H` | not fetched | `UNX-SR-03` |
+| CVE-2026-7482 | Ollama before 0.17.1 | Heap out-of-bounds read while parsing GGUF tensors, disclosing process memory to remote callers | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:H/SC:N/SI:N/SA:N/AU:Y/R:A/V:D/RE:L/U:Red` | 0.071 | `UNX-SR-03` |
+| CVE-2025-49847 | llama.cpp before b5662 | Buffer overflow from a malicious GGUF | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | 0.006 | `UNX-SR-03` |
 | CVE-2025-62608 | MLX | Heap overflow in its loader | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:L/SC:N/SI:N/SA:N/E:P` | 0.006 | `UNX-SR-03` |
-| CVE-2025-62609 | MLX | Wild pointer dereference in its GGUF loader | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:P` | not fetched | `UNX-SR-03` |
+| CVE-2025-62609 | MLX before 0.29.4 | Wild pointer dereference in its GGUF loader | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:P` | 0.004 (35th percentile) **[L]** 2026-11-24 | `UNX-SR-03` |
 | CVE-2022-25882 | onnx before 1.13.0 | External-data field pointing outside the model folder | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N/E:P` | 0.017 | `UNX-SR-04` |
 | CVE-2024-27318 | onnx up to 1.15.0 | The same again, bypassing the earlier fix | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` | 0.012 | `UNX-SR-04` |
-| CVE-2026-49114 | onnx | Following symbolic links and path traversal leading to arbitrary file write | `CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:A/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N` | not fetched | `UNX-SR-04` |
-| CVE-2026-115922 | onnx | Denial of service through unchecked expansion of packed tensors | `CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` | not fetched | `UNX-SR-03` |
-| CVE-2026-63632 | onnx | Heap over-read in a version converter | `CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L` | not fetched | `UNX-SR-03` |
+| CVE-2026-49114 | onnx before 1.21.0 | Following symbolic links and path traversal leading to arbitrary file write | `CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:A/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N` | 0.002 (5th percentile) **[L]** 2026-11-24 | `UNX-SR-04` |
+| CVE-2026-115922 | onnx before 1.22.0 | Denial of service through unchecked expansion of packed tensors | `CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` | 0.001 (3rd percentile) **[L]** 2026-11-24 | `UNX-SR-03` |
+| CVE-2026-63632 | onnx before 1.22.0 | Heap over-read in a version converter | `CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L` | 0.002 (6th percentile) **[L]** 2026-11-24 | `UNX-SR-03` |
 
 A data-only format is only as safe as its parser. GGUF, ONNX and `.npy` cannot carry code by design, and their parsers still had memory-safety and path flaws that an attacker could use; none of these ids is in the known-exploited catalogue **[L]**. Row: "| CVE-2025-62608 | MLX before 0.29.4 | Out-of-bounds heap read of 13 bytes in its NumPy `.npy` loader | (vector unchanged) | 0.006 | `UNX-SR-03` |"
 
@@ -116,24 +115,24 @@ A data-only format is only as safe as its parser. GGUF, ONNX and `.npy` cannot c
 
 | Id | Product | What went wrong | Severity vector | EPSS | Rule |
 |---|---|---|---|---|---|
-| CVE-2025-32434 | PyTorch | Loading with the weights-only safeguard still led to remote code execution | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` | 0.024 | `UNX-SR-01` |
-| CVE-2026-24747 | PyTorch | Remote code execution through untrusted checkpoint files | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | 0.008 | `UNX-SR-01` |
-| CVE-2026-4538 | PyTorch | Deserialisation flaw when loading exported programs | `CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P` | not fetched | `UNX-SR-01` |
+| CVE-2025-32434 | PyTorch up to 2.5.1 | Loading with the weights-only safeguard still led to remote code execution | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` | 0.024 | `UNX-SR-01` |
+| CVE-2026-24747 | PyTorch before 2.10.0 | Remote code execution through untrusted checkpoint files | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | 0.008 | `UNX-SR-01` |
+| CVE-2026-4538 | PyTorch | Deserialisation flaw when loading exported programs | `CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P` | 0.003 (21st percentile) **[L]** 2026-11-24 | `UNX-SR-01` |
 | CVE-2024-3660 | Keras before 2.13 | Arbitrary code injection through model files | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | 0.017 | `UNX-SR-01` |
 | CVE-2025-1550 | Keras | Code execution through a crafted model configuration | `CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H` | 0.026 | `UNX-SR-01` |
-| CVE-2026-12481 | Keras | Deserialisation of untrusted data | `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | not fetched | `UNX-SR-01` |
-| PYSEC-2026-3634 | Keras | A wrapper layer can load unsafe pickle data | `CVSS:3.0/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | not applicable | `UNX-SR-01` |
-| CVE-2026-9335 | Keras | External links in HDF5 files not handled | `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N` | not fetched | `UNX-SR-04` |
-| CVE-2026-12570 | Keras | Denial of service through HDF5 shape bombs | `CVSS:3.0/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H` | not fetched | `UNX-SR-03` |
-| CVE-2026-12482 | Keras | Path traversal through symbolic-link names in archives | `CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:L/A:N` | not fetched | `UNX-SR-04` |
-| CVE-2023-6730, CVE-2023-7018 | Transformers | Deserialisation of untrusted data | `CVSS:3.0/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:H` and `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H` | not fetched | `UNX-SR-01` |
-| CVE-2024-11392, CVE-2024-11393, CVE-2024-11394 | Transformers | Code execution through deserialisation in three model loaders | `CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` for the first, `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` for the other two | not fetched | `UNX-SR-01` |
+| CVE-2026-12481 | Keras | Deserialisation of untrusted data | `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | 0.007 (55th percentile) **[L]** 2026-11-24 | `UNX-SR-01` |
+| PYSEC-2026-3634 (CVE-2026-12484) | Keras (the record's ranges say fixed in 3.12.3 and 3.15.0, while its text names 3.15.0 as affected; treat 3.15.0 as affected until this is resolved) | A wrapper layer can load unsafe pickle data | `CVSS:3.0/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` | 0.003 (24th percentile), scored under the CVE alias **[L]** 2026-11-24 | `UNX-SR-01` |
+| CVE-2026-9335 | Keras | External links in HDF5 files not handled | `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N` | 0.008 (56th percentile) **[L]** 2026-11-24 | `UNX-SR-04` |
+| CVE-2026-12570 | Keras | Denial of service through HDF5 shape bombs | `CVSS:3.0/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H` | 0.002 (9th percentile) **[L]** 2026-11-24 | `UNX-SR-03` |
+| CVE-2026-12482 | Keras | Path traversal through symbolic-link names in archives | `CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:L/A:N` | 0.003 (27th percentile) **[L]** 2026-11-24 | `UNX-SR-04` |
+| CVE-2023-6730, CVE-2023-7018 | Transformers | Deserialisation of untrusted data | `CVSS:3.0/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:H` and `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H` | 0.009 (61st percentile) and 0.007 (55th percentile) **[L]** 2026-11-24 | `UNX-SR-01` |
+| CVE-2024-11392, CVE-2024-11393, CVE-2024-11394 | Transformers | Code execution through deserialisation in three model loaders | `CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` for the first, `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` for the other two | 0.077 (95th percentile), 0.033 (89th) and 0.027 (86th), in the order of the ids **[L]** 2026-11-24 | `UNX-SR-01` |
 | CVE-2026-80047 | Transformers | Remote code written to disk before the consent check | `CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H` | 0.001 | `UNX-SR-01` |
 | CVE-2026-9856 | Transformers | Path traversal through chat-template names when saving | `CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:L` | 0.005 | `UNX-SR-04`, `UNX-SR-05` |
-| CVE-2026-44513, CVE-2026-44827 | Diffusers | Bypasses of the custom-code safeguard | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` (both) | 0.011 and 0.007 | `UNX-SR-01` |
+| CVE-2026-44513, CVE-2026-44827 | Diffusers before 0.38.0 | Bypasses of the custom-code safeguard | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H` (both) | 0.011 and 0.007 | `UNX-SR-01` |
 | CVE-2026-45804 | Diffusers | Time-of-check bypass of the same safeguard | `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | 0.004 | `UNX-SR-01` |
-| CVE-2025-1716, CVE-2025-1889, CVE-2025-1944, CVE-2025-1945 | picklescan | Four ways past the scanner: an unlisted call, non-standard file extensions, and two ZIP tricks | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N` for the first two; `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:L/SC:N/SI:L/SA:L` for the last two | not fetched | `UNX-SR-01`, `UNX-SR-02` |
-| CVE-2026-56315 | picklescan | Code execution through standard-library modules the scanner did not block | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` | not fetched | `UNX-SR-01` |
+| CVE-2025-1716, CVE-2025-1889, CVE-2025-1944, CVE-2025-1945 | picklescan | Four ways past the scanner: an unlisted call, non-standard file extensions, and two ZIP tricks | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N` for the first two; `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:L/SC:N/SI:L/SA:L` for the last two | 0.017 (78th percentile), 0.004 (34th), 0.003 (27th) and 0.006 (47th), in the order of the ids **[L]** 2026-11-24 | `UNX-SR-01`, `UNX-SR-02` |
+| CVE-2026-56315 | picklescan before 1.0.4 | Code execution through standard-library modules the scanner did not block | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` | 0.011 (68th percentile) **[L]** 2026-11-24 | `UNX-SR-01` |
 
 The safeguards themselves keep failing: the restricted loader, safe mode, the custom-code switch, the scanner. The OSV database holds 92 advisories for the scanner alone **[L]**. The conclusion for NEXUS is not "use a better scanner". It is "do not load these formats where it matters".
 
@@ -142,14 +141,15 @@ The safeguards themselves keep failing: the restricted loader, safe mode, the cu
 | Id | Product | What went wrong | Severity vector | EPSS | Rule |
 |---|---|---|---|---|---|
 | CVE-2024-34359 | llama-cpp-python | Template injection through a chat template stored in model metadata, leading to code execution | `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H` | 0.260 | `UNX-SR-05` |
-| CVE-2024-42479 | llama.cpp | Write-what-where in its remote procedure server | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` | not fetched | `UNX-SR-07` |
-| CVE-2026-115912 | vLLM | A forged shared-memory handle reaches an unpickling call in a worker | `CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H` | not fetched | `UNX-SR-07` |
-| CVE-2026-115915 | vLLM | An untrusted image format handed to an external renderer gives denial of service or code execution | `CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` | not fetched | `UNX-SR-13` |
-| CVE-2026-115913 | vLLM | One maximum-length audio input exhausts memory | `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` | not fetched | `UNX-SR-03` |
+| CVE-2024-42479 | llama.cpp before b3561 | Write-what-where in its remote procedure server | `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` | 0.026 (86th percentile) **[L]** 2026-11-24 | `UNX-SR-07` |
+| CVE-2026-115912 | vLLM before 0.32.0 | A forged shared-memory handle reaches an unpickling call in a worker | `CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H` | 0.005 (47th percentile) **[L]** 2026-11-24 | `UNX-SR-07` |
+| CVE-2026-115915 | vLLM before 0.32.0 | An untrusted image format handed to an external renderer gives denial of service or code execution | `CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` | 0.007 (52nd percentile) **[L]** 2026-11-24 | `UNX-SR-13` |
+| CVE-2026-115913 | vLLM before 0.32.0 | One maximum-length audio input exhausts memory | `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` | 0.003 (27th percentile) **[L]** 2026-11-24 | `UNX-SR-03` |
 | CVE-2024-21574 | ComfyUI extension manager | An unvalidated package field on a custom-node install endpoint leads to code execution | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H` | 0.011 | `UNX-SR-01`, `UNX-SR-08` |
-| CVE-2024-21575 | A ComfyUI node pack | Path traversal through an uploaded file name | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N` | not fetched | `UNX-SR-04` |
+| CVE-2024-21575 | A ComfyUI node pack | Path traversal through an uploaded file name | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N` | 0.010 (64th percentile) **[L]** 2026-11-24 | `UNX-SR-04` |
+| CVE-2025-52566 | llama.cpp before b5721 | Signed versus unsigned heap overflow in the tokenizer, reached through crafted text input at inference time, not through the model file | `CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H` | 0.004 (33rd percentile) **[L]** 2026-11-24 | `UNX-SR-03`, `UNX-SR-07` |
 
-Also recorded for Ollama and verified as existing ids, without their details being re-read: CVE-2024-39719, CVE-2024-39720, CVE-2024-39721, CVE-2024-39722, CVE-2025-51471, CVE-2025-0312. A file-overwrite flaw in an onnx helper is CVE-2024-5187 (`CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+Also recorded for Ollama **[L]** (OSV and FIRST EPSS, 2026-11-24): CVE-2024-39719 (through 0.3.14, file-existence disclosure through the create route, EPSS 0.042); CVE-2024-39720 (before 0.1.46, a crash from a malformed GGUF, 0.024); CVE-2024-39721 (before 0.1.34, a user-supplied path naming a blocking device hangs the server, 0.027; rule `UNX-SR-04`); CVE-2024-39722 (before 0.1.46, which files exist exposed through the push route, 0.040); CVE-2025-51471 (0.6.7, an authentication token sent to a host named in the registry's reply, 0.191, 97th percentile; rule `UNX-SR-12`: credentials go only to the host the user chose); CVE-2025-0312 (up to 0.3.14, null dereference from a crafted GGUF, 0.006). A file-overwrite flaw in an onnx model-download helper is CVE-2024-5187 (`CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`, EPSS 0.012, 68th percentile).
 
 ---
 
@@ -164,9 +164,9 @@ Every task on page 09 must satisfy the rules that apply to it. A rule can only b
 | `UNX-SR-03` | **Bounded parsing.** Sizes, counts, depths and times are capped before reading. Arithmetic on offsets and sizes is checked. Nothing is allocated from an unvalidated length. Pattern matching is linear-time. Parsers are written in a memory-safe language where NEXUS writes them, and fuzzed. | CWE-125, CWE-787, CWE-190, CWE-400, CWE-770, CWE-409, CWE-1333 |
 | `UNX-SR-04` | **Nothing from a file becomes a path unchecked.** Digests are validated as digests before use. External references stay inside the model folder. Links are followed only inside the approved root. Archives are never extracted. Output paths are never built from model-supplied names. | CWE-22, CWE-59, CWE-73 |
 | `UNX-SR-05` | **Templates are untrusted programs.** A chat template from a model is rendered only by a sandboxed engine with no file, network, import or attribute-escape facilities, with size and step limits. Templates are never rendered during tagging. | CWE-1336, CWE-94 |
-| `UNX-SR-06` | **Verify before use.** Directory and blob digests are checked before any offset is trusted or any byte is handed on. A present signature is verified before load. Any mismatch stops the operation. Integrity state is always shown. | CWE-345, CWE-347, CWE-354 |
+| `UNX-SR-06` | **Verify before use.** Directory and blob digests are checked before any offset is trusted or any byte is handed on. A present signature is verified before load, and it counts only if it verifies under a public key in the user's local trust list; a key carried in the file is never a trust anchor. The interface never shows a bare "signed": it shows "signed by <name in the trust list>", "signed by an unknown key <fingerprint>" (treated as unsigned by policy), or "signature invalid" (load refused). A revoked or expired key is shown as such and treated as unknown. Adding a key to the trust list is a deliberate user action and a logged security event (`UNX-SR-17`) **[P]**. Any mismatch stops the operation. Integrity state is always shown. | CWE-345, CWE-347, CWE-354 |
 | `UNX-SR-07` | **Foreign engines are isolated.** Separate process, least privilege, no network by default, read-only model access, resource limits, no listening port, binary checked against a pinned digest before start. No object deserialisation between runtime and backend. | CWE-250, CWE-502, CWE-668 |
-| `UNX-SR-08` | **The local API is closed by default.** Loopback only unless the user changes it. Management actions (import, delete, compose, convert, install) always need authorisation when the API is reachable beyond loopback, and never accept cross-origin browser requests. No wildcard origins. | CWE-306, CWE-284, CWE-942, CWE-352 |
+| `UNX-SR-08` | **The local API is closed by default.** Loopback only unless the user changes it. Every request is refused unless its Host header is on an allow-list (by default `127.0.0.1`, `[::1]` and `localhost` with the configured port), which blocks DNS rebinding. A request that carries an Origin header is refused unless the origin is on an allow-list, for every route, not only management ones. No wildcard origins. Management actions (import, delete, compose, convert, install) need a token even on loopback; the desktop app reads a per-install secret from a file only the user can read. Beyond loopback every route needs authorisation. **[P]** | CWE-306, CWE-284, CWE-942, CWE-352 |
 | `UNX-SR-09` | **Structure outranks claims.** Declared metadata never overrides structural evidence. Every tag shows its trust level. Only a conformance run produces "verified". | CWE-345 |
 | `UNX-SR-10` | **Model-supplied text is data.** Names, descriptions, cards and metadata are length-limited, stripped of control and direction-changing characters, encoded for the display context, and never placed where an AI agent would read them as instructions. | CWE-79, CWE-116, CWE-451, CWE-1427 |
 | `UNX-SR-11` | **No local details leak.** Tag Records, composites, exports and logs contain no absolute paths, user names or host names. Trainer metadata is not shown or logged raw. | CWE-200, CWE-532 |
@@ -178,6 +178,8 @@ Every task on page 09 must satisfy the rules that apply to it. A rule can only b
 | `UNX-SR-17` | **Security events are recorded.** Refusals, integrity and signature failures, policy blocks, backend crashes and exposure changes are logged with time and cause, without sensitive content and with log input sanitised. | CWE-778, CWE-117 |
 | `UNX-SR-18` | **No parser or route without hostile tests.** Each new parser ships with a fuzz target and a corpus of malformed files. Each new route ships with negative tests. | CWE-20 |
 | `UNX-SR-19` | **Files can change under the reader.** Metadata is copied into owned memory with a size cap before parsing, never parsed from a memory mapping. Only weight payloads are mapped, read-only, from files other processes cannot write where the platform allows. Verification and use go through one open handle, never a path checked and then reopened. A fault on a truncated mapping ends a helper backend, not the runtime. | CWE-367, CWE-362 |
+
+The CWE numbers in this table were checked against the names in CWE version 5.0 **[L]** (cwe.mitre.org, 2026-11-24).
 
 ---
 
@@ -201,7 +203,7 @@ Repositories that require custom code (`auto_map`, `trust_remote_code`) are tagg
 | Use | Choice **[P]** | Note |
 |---|---|---|
 | Content digests, hash trees, root | SHA-256 | Already used throughout the repository **[R]** |
-| Signatures | ECDSA P-256 with SHA-256 by default, algorithm identifier stored with each signature | Owner decision `UNX-D4` covers Ed25519. A post-quantum signature can be added through the identifier. |
+| Signatures | ECDSA P-256 with SHA-256 by default, algorithm identifier stored with each signature | Owner decision `UNX-D4` covers Ed25519. FIPS 186-5 approves both ECDSA and EdDSA **[L]** (NIST, 2026-11-24); Ed25519 is simply not on the project's own list today, and whether a given validated module offers it has to be checked for the chosen library (`UNX-SEC-04`). A post-quantum signature (ML-DSA, FIPS 204 **[L]**) can be added through the identifier. |
 | Future encryption of blobs | AES-256-GCM per chunk, not per blob: each fixed-size chunk is its own authenticated message with a unique nonce derived from a per-blob random value and the chunk index, and the chunk index, a final-chunk flag and the blob digest as associated data, so chunks cannot be reordered, dropped or moved between blobs. One GCM message is limited to 2^39 - 256 bits, about 64 GiB **[L]** (NIST SP 800-38D, 2026-11-24), below the blob sizes this plan targets. Keys outside the file. | Not in the first phases (page 05, section 6.7) |
 | Session secrets between runtime and backends | Operating-system random source | Never a general-purpose random function |
 | Downloads | TLS 1.2 or later, 1.3 preferred, certificate verification always on | |
@@ -281,9 +283,9 @@ Aims, not attestations.
 | Area | References |
 |---|---|
 | Secure development (NIST SP 800-218) | PW.1 design to meet security requirements; PW.4 reuse well-secured software; PW.5 secure coding; PW.7 review; PW.8 test; PS.2 release integrity; RV.1 identify vulnerabilities on an ongoing basis |
-| Controls (NIST SP 800-53 Rev. 5) | SI-7 integrity; SI-10 input validation; SI-3 malicious code protection; SC-13 cryptographic protection; SC-12 key management; SC-39 process isolation; SC-7 boundary protection; AC-3 and AC-6 access enforcement and least privilege; CM-7 least functionality; CM-14 signed components; AU-2, AU-3 and AU-10 audit and non-repudiation; RA-5 vulnerability monitoring; SR-3, SR-4 and SR-11 supply chain controls, provenance and component authenticity; SA-11 developer testing |
+| Controls (NIST SP 800-53 Rev. 5, titles checked against catalogue release 5.2.0 **[L]** 2026-11-24) | SI-7 integrity; SI-10 input validation; SI-3 malicious code protection; SC-13 cryptographic protection; SC-12 key management; SC-39 process isolation; SC-7 boundary protection; AC-3 and AC-6 access enforcement and least privilege; CM-7 least functionality; CM-14 signed components; AU-2, AU-3 and AU-10 audit and non-repudiation; RA-5 vulnerability monitoring; SR-3, SR-4 and SR-11 supply chain controls, provenance and component authenticity; SA-11 developer testing |
 | Application verification (OWASP ASVS 4.0.3 numbering) | V1 architecture; V5 validation and encoding, including V5.5 deserialisation prevention; V6 stored cryptography; V10 malicious code; V12 files and resources; V14 configuration and dependencies |
-| API risks (OWASP API Security Top 10, 2023) | API2 broken authentication; API4 unrestricted resource consumption; API5 broken function level authorisation; API8 security misconfiguration |
+| API risks (OWASP API Security Top 10, 2023; titles checked **[L]** 2026-11-24) | API2 broken authentication; API4 unrestricted resource consumption; API5 broken function level authorisation; API8 security misconfiguration |
 | Language-model application risks (OWASP Top 10 for LLM Applications) | Prompt injection and supply chain entries **[K]** |
 | Cryptography | FIPS 140-3 for modules where required; NIST SP 800-57 for key management; FIPS 204 as the candidate post-quantum signature |
 | Supply chain | SLSA provenance levels and a software bill of materials in SPDX or CycloneDX form for each backend **[K]** |

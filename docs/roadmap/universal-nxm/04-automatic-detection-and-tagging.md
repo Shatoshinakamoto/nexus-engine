@@ -58,14 +58,14 @@ Stages 0 to 5 and 7 need no backend and no GPU. They are the whole of phase `UNX
 | Control | Proposed rule | Why |
 |---|---|---|
 | Roots | Only folders the user approved, plus an explicit single file | Least privilege |
-| Links | A symbolic link or junction is followed only when its resolved target stays inside the same approved root. Otherwise it is skipped and reported. | The Hub download cache stores files in `snapshots/<revision>/` as relative links (`../../blobs/<hash>`) **[L]** (huggingface_hub cache guide, 2026-11-24), so "never follow" would miss them, and "always follow" would escape the root. Where links are unavailable (common on Windows) the snapshot holds real files and no `blobs` entry **[L]**; with Xet storage a `blobs/<etag>` entry may itself be a link to `<cache>/blobs/<prefix>/<hash>`, outside the `models--org--name` folder **[L]**. So the approved root for a Hub cache is the cache folder itself, never a single snapshot folder, and a chain of links is followed only while every hop stays inside that root **[P]**. The Electron and Rust desktop scanners never follow links; the web Studio scan already follows a link only when its resolved target stays inside the models folder **[R]**, which is the rule proposed here. |
+| Links | A symbolic link or junction is followed only when its target stays inside the same approved root, and the check is made on the opened file, not on the path **[P]**: open relative to a handle on the root with link-escape refused by the operating system where it offers that, otherwise open, then compare the opened file's real path with the root, then read only through that handle. The opened object must be a regular file. Otherwise it is skipped and reported. | The Hub download cache stores files in `snapshots/<revision>/` as relative links (`../../blobs/<hash>`) **[L]** (huggingface_hub cache guide, 2026-11-24), so "never follow" would miss them, and "always follow" would escape the root. Where links are unavailable (common on Windows) the snapshot holds real files and no `blobs` entry **[L]**; with Xet storage a `blobs/<etag>` entry may itself be a link to `<cache>/blobs/<prefix>/<hash>`, outside the `models--org--name` folder **[L]**. So the approved root for a Hub cache is the cache folder itself, never a single snapshot folder, and a chain of links is followed only while every hop stays inside that root **[P]**. The Electron and Rust desktop scanners never follow links; the web Studio scan already follows a link only when its resolved target stays inside the models folder **[R]**, which is the rule proposed here. |
 | External references | A reference inside a model file (ONNX external data, shard lists, sidecars) must resolve inside the model's own folder | Path traversal through such references has been exploited **[L]** (page 08) |
 | Size before read | The length of every header, table and string is checked against a cap before memory is allocated | Resource exhaustion |
 | Metadata cap | 64 MiB per file, the cap `.nexus` v1 already uses for its manifest **[R]** | Consistency |
 | Counts | Caps on key count, tensor count, array length, string length, nesting depth, dimensions per tensor | Resource exhaustion |
 | Arithmetic | Checked multiplication and addition for every offset and size | Integer overflow |
-| Layout | All offsets inside the file; no overlapping tensor ranges, the rule the `.nexus` reader already enforces on open **[R]** | Out-of-bounds reads |
-| Archives | Only the directory of a ZIP is read. Member names with parent-folder or absolute paths are rejected. Nothing is extracted to disk. | Path traversal, decompression bombs |
+| Layout | All offsets inside the file; no overlapping tensor ranges, the rule the `.nexus` reader already enforces on open **[R]**. For safetensors also: tensor ranges cover the data buffer completely with no holes, the file ends exactly where the buffer ends, and a header with a duplicate JSON key is rejected **[L]** (safetensors README and tensor.rs, 2026-11-24). Trailing bytes after the last tensor of any format are reported **[P]**. | Out-of-bounds reads, polyglot files, parser disagreement |
+| Archives | A ZIP is recognised by its end record, found from the end of the file, as well as by `PK\x03\x04` at the start. The central directory is read with caps on entry count and name length, and for each entry the local header is read too (headers only, no payload): name, sizes, flags and compression method must agree. Any disagreement, more than one end record, data before the first local header, encrypted or multi-disk flags, or a member name with a parent-folder or absolute path makes the file `inconsistent-archive`: class S2, no tags, a finding. Nothing is extracted to disk. **[P]** | Path traversal, decompression bombs, and scanners fooled by a directory that differs from the local headers **[L]** (OSV CVE-2025-1944, CVE-2025-1945, 2026-11-24) |
 | Timeouts | A wall-clock limit per file and per scan | Hangs |
 | Payload | Weight bytes are not read during tagging. Digests are computed separately, in the background, with progress. | Speed |
 | Process | Parsers for formats outside the Rust core run in a helper process with no network and read-only access | Containment |
@@ -148,12 +148,14 @@ Fingerprints look only at the tensor table: names, shapes and types. They are wh
 | Width of the cross-attention key matrices in that denoiser | Which text encoder it expects, hence the `base:` group |
 | Channel count of the first convolution: the usual latent channel count, or more | Standard model, or `inpaint-native` and instruction-edit variants when extra channels are present |
 | Text-encoder key groups inside the same file: one encoder, an encoder of a different family, or two | First, second or extra-large generation |
-| Paired "double" and "single" transformer block groups, or "joint" block groups | `denoiser-dit` of the newer transformer families |
+| `double_blocks.N.` together with `single_blocks.N.` key groups, or `joint_blocks.N.` key groups **[L]** (ComfyUI model_detection.py and a real file, 2026-11-24) | `denoiser-dit` of the newer transformer families |
+| `guidance_in.in_layer.weight` present | The model takes a guidance value as an input (guidance-distilled variant) **[L]** |
+| `guidance_in.*` absent in the same family | Few-step variant without a guidance input (**[L]** for the test, **[K]** for the interpretation) |
 | A guidance-embedding input present or absent | Guidance-distilled or few-step variant |
 | `encoder.*` and `decoder.*` convolution stacks with `decoder.conv_in.weight` present (alone, or under `first_stage_model.` or `vae.`); `quant_conv` and `post_quant_conv` are present in older autoencoders and absent in newer ones, so they are supporting evidence only **[L]** (real file, Diffusers and ComfyUI sources, 2026-11-24) | `vae`; dimension 1 of `decoder.conv_in.weight` gives the latent channel count |
-| Names ending in paired down and up matrices with an optional alpha, with a trainer prefix naming denoiser or text-encoder modules | `lora`; the module names and widths give the `base:` group |
+| Key pairs `<module>.lora_down.weight` and `<module>.lora_up.weight` with optional `<module>.alpha` and `<module>.dora_scale`, under the prefixes `lora_unet_`, `lora_te_`, `lora_te1_`, `lora_te2_` (kohya layout); or `<module>.lora_A.weight` and `<module>.lora_B.weight`, or `<module>.lora.down.weight` and `<module>.lora.up.weight` (Diffusers and PEFT layouts) **[L]** (a real file and ComfyUI sources, 2026-11-24). Keys `hada_w1_a` / `hada_w2_a` mark the LoHa variant and `lokr_w1` / `lokr_w2` the LoKr variant **[L]** | `lora`; the module names and widths give the `base:` group |
 | Factorised weight pairs with other suffixes | Other low-rank adapter variants |
-| Hint-block and zero-convolution key groups | `controlnet` |
+| Original layout: `input_hint_block.*` and `zero_convs.*` (sometimes under `control_model.`). Diffusers layout: `controlnet_cond_embedding.*` and `controlnet_down_blocks.*`. Transformer control models: `controlnet_blocks.*` **[L]** (ComfyUI controlnet.py and a real file, 2026-11-24) | `controlnet`; the channel count of the first hint convolution gives the number of hint channels |
 | One or two tiny embedding tensors | `textual-inversion` |
 | Residual-dense or attention upscaler layouts | `upscaler`; the scale factor follows from the upsampling layers |
 | Temporal attention key groups | `motion-module` |
@@ -169,7 +171,7 @@ For a Diffusers folder none of this guessing is needed: `model_index.json` and e
 | Text encoder, flow and waveform decoder groups in one model, or an ONNX graph with phoneme-id and scale inputs | Single-stage `tts-acoustic` with built-in vocoder |
 | Upsampling stacks from mel to waveform | `vocoder` |
 | Encoder, residual vector quantiser and decoder | `audio-codec` |
-| A file of fixed-size vectors keyed by voice names | `voice-pack` |
+| A voice-vector file next to a speech model. Three containers are seen for the same content **[L]** (Hub listings and file bytes, 2026-11-24): one PyTorch pickle archive per voice (`voices/<name>.pt`: S2, T4, convert before use), one headerless float `.bin` per voice (no signature: recognised only by folder and size), or one NumPy archive holding all voices keyed by name (read with pickle loading forbidden) | `voice-pack` |
 | A language model whose vocabulary includes audio-codec tokens | Speech language model, needs an `audio-codec` component |
 
 ### 5.5 Graph formats
@@ -198,20 +200,29 @@ Example rule, illustrative only:
   "when": {
     "format": ["safetensors"],
     "key_exists": ["model.diffusion_model.input_blocks.0.0.weight"],
-    "shape_at": {
-      "key": "model.diffusion_model.input_blocks.1.1.transformer_blocks.0.attn2.to_k.weight",
-      "axis": 1,
-      "equals": 768
-    }
+    "shape_at": [
+      {
+        "key": "model.diffusion_model.input_blocks.1.1.transformer_blocks.0.attn2.to_k.weight",
+        "axis": 1,
+        "equals": 768
+      },
+      {
+        "key": "model.diffusion_model.input_blocks.0.0.weight",
+        "axis": 1,
+        "equals": 4
+      }
+    ]
   },
   "emit": [
     { "layer": "role", "value": "denoiser-unet" },
     { "layer": "arch", "value": "unet-ldm" },
     { "layer": "base", "value": "first-generation" }
   ],
-  "confidence": 0.97
+  "confidence": 0.9
 }
 ```
+
+768-wide cross-attention alone is shared by other models (an image-to-3D model and the instruction-edit variant, both with 8 input channels) **[L]** (ComfyUI `supported_models.py`, 2026-11-24), so the rule also requires 4 input channels; every entry in `shape_at` must hold. Block positions differ per family, so each family needs its own key.
 
 Rules are written against one normalised view of the tensor table **[P]**. Before rules run, the GGUF reader must (a) reverse the stored dimension order, because GGUF writes dimensions last-to-first compared with safetensors **[L]** (llama.cpp `gguf_writer.py`, 2026-11-24); (b) treat a missing `model.diffusion_model.` prefix as normal, because image GGUF converters strip it **[L]** (ComfyUI-GGUF `convert.py`, 2026-11-24); and (c) use `comfy.gguf.orig_shape.<tensor>` when present, because some converters store reshaped tensors **[L]**. For image GGUF files `general.architecture` carries values such as `flux`, `sd1`, `sdxl` and `sd3` **[L]**, which is declared evidence.
 
@@ -314,7 +325,7 @@ Rules for the record:
 | A linked file's size or modification time changes | Its digest is recomputed; on mismatch the component is marked changed and its capabilities become `blocked` until the user accepts the new file |
 | The user edits a label | Only the user overlay |
 
-Results are cached by content digest and rule-pack digest, so re-deriving an unchanged file costs nothing. Every recomputation appends an entry to the composite's growth ledger (page 05), which gives each change a generation number in the same spirit as the cell allocation table's generations **[R]**.
+Results are cached by content digest and rule-pack digest, so re-deriving an unchanged file costs nothing. A change to a composite's components or bindings appends an entry to its growth ledger (page 05), which gives each change a generation number in the same spirit as the cell allocation table's generations **[R]**. A recomputation caused only by a new rule pack or taxonomy version updates the local overlay and does not write to the file. **[P]**
 
 ---
 

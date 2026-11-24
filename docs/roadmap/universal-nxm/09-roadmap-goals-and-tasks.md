@@ -227,7 +227,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-SEC-01` | Threat-model review of each specification before code | P0, each | | Review recorded with the specification |
 | `UNX-SEC-02` | Fuzz targets and a hostile-file corpus for every parser | P1 | | Runs in continuous integration |
 | `UNX-SEC-03` | Sandboxed converter for unsafe formats | P2 | `UNX-D5` | Escape review done; conversion works on test files |
-| `UNX-SEC-04` | Signature library choice, key storage, rotation and revocation design | P2 | `UNX-D4` | Design reviewed; library advisory check recorded |
+| `UNX-SEC-04` | Signature library choice, key storage, rotation and revocation design, the user's trust list and how the signer is shown | P2 | `UNX-D4` | Design reviewed; library advisory check recorded |
 | `UNX-SEC-05` | Signing, verification and policy for unsigned files | P2 | `UNX-SEC-04` | Forged and altered files are refused in tests |
 | `UNX-SEC-06` | Review of each candidate backend: licence, advisories, build, bill of materials, pin | P3 onward | `UNX-D6` | One recorded review per backend before it is bundled |
 | `UNX-SEC-07` | Media safeguard presets and consent records | P4, P5 | `UNX-D10` | Tests show the locked rules cannot be switched off |

@@ -65,7 +65,7 @@ Rules **[P]**:
 
 ### 4.1 The Hugging Face task list
 
-**[L]** Read in full on 2026-11-23 from `src/pipelines.ts` of the `@huggingface/tasks` package, version 0.21.28. The package registry showed 0.22.26 as the newest version on that day; the difference between the two was not examined (task `UNX-TAX-02`). The Hub groups tasks under seven modalities: multimodal, nlp, cv, audio, tabular, rl, other. There are 57 task ids.
+**[L]** Read in full on 2026-11-23 from `src/pipelines.ts` of the `@huggingface/tasks` package, version 0.21.28. The newest version on 2026-11-24 was 0.22.26. Its `src/pipelines.ts` is byte-identical to 0.21.28: the same 57 ids, modalities and subtasks **[L]** (cdn.jsdelivr.net, 2026-11-24). Between the two versions only `src/library-to-tasks.ts` changed, in the list of pipelines removed from Transformers 5 (section 4.2). Task `UNX-TAX-02` is done for these two files. The Hub groups tasks under seven modalities: multimodal, nlp, cv, audio, tabular, rl, other. There are 57 task ids.
 
 The "in to out" column is this plan's reading of each task **[P]**. The "planned" column says when NEXUS intends to do more than tag it; "tag" means recognise and label only.
 
@@ -153,6 +153,8 @@ The "in to out" column is this plan's reading of each task **[P]**. The "planned
 | `text-classification` | acceptability-classification, entity-linking-classification, fact-checking, intent-classification, language-identification, multi-class-classification, multi-label-classification, multi-input-text-classification, natural-language-inference, semantic-similarity-classification, sentiment-classification, topic-classification, semantic-similarity-scoring, sentiment-scoring, sentiment-analysis, hate-speech-detection, text-scoring |
 | `token-classification` | named-entity-recognition, part-of-speech, parsing, lemmatization, word-sense-disambiguation, coreference-resolution |
 | `question-answering` | extractive-qa, open-domain-qa, closed-domain-qa |
+| `visual-question-answering` | visual-question-answering |
+| `document-question-answering` | document-question-answering |
 | `summarization` | news-articles-summarization, news-articles-headline-generation |
 | `text-generation` | dialogue-modeling, dialogue-generation, conversational, language-modeling, text-simplification, explanation-generation, abstractive-qa, open-domain-abstractive-qa, closed-domain-qa, open-book-qa, closed-book-qa, text2text-generation |
 | `fill-mask` | slot-filling, masked-language-modeling |
@@ -170,6 +172,8 @@ The "in to out" column is this plan's reading of each task **[P]**. The "planned
 | `tabular-to-text` | rdf-to-text |
 | `time-series-forecasting` | univariate-time-series-forecasting, multivariate-time-series-forecasting |
 | `robotics` | grasping, task-planning |
+
+The table shows the main entries; 22 tasks have subtasks in all. `closed-domain-qa` is listed under both `question-answering` and `text-generation`, so a subtask is only unique in the `task/subtask` form **[L]** (pipelines.ts 0.22.26, 2026-11-24).
 
 Two details worth knowing **[L]**: sequence-to-sequence text models are a subtask of `text-generation` (`text2text-generation`), and the same package (`src/library-to-tasks.ts`) lists pipelines removed in version 5 of the Transformers library: `image-to-text`, `summarization` and `translation` in 0.21.28, and since 0.21.55 also `image-to-image`, `question-answering` and `visual-question-answering` (six in 0.22.26) **[L]** (checked 2026-11-24). A backend built on Transformers 5 or later cannot be assumed to offer these six as pipelines.. They remain valid Hub task ids, so they remain valid tags here.
 
@@ -200,9 +204,11 @@ Everything else that sounds like a task is modelled as a feature (section 5) or 
 | `thinking` | intrinsic | Emits a separate reasoning channel | Template or special tokens (derived), or declared |
 | `vision` | intrinsic | Accepts images: the roles for `image-text-to-text` are complete and bound (whether it is `available` on this machine is environmental) | Projector present and bound |
 | `audio-in`, `video-in` | intrinsic | Accepts audio or video as input | Encoder present and bound |
+| `audio-out`, `image-out` | intrinsic | A language model that itself emits speech or images, without a separate synthesizer **[P]** | Output head or codec decoder present and bound; or declared (Hub `any-to-any`) |
+| `chat` | intrinsic | Has a chat template; without it only raw completion is offered **[P]** | `chat-template` component present |
 | `insert` | intrinsic | Fill-in-the-middle completion | Infill special tokens present |
 | `embedding` | intrinsic | Alias of `feature-extraction` | Pooling configuration |
-| `rerank` | intrinsic | Alias of `text-ranking` | Single-score classification head or declared pooling type |
+| `rerank` | intrinsic | Alias of `text-ranking` | Single-score classification head or declared pooling type. Hub rerankers are often declared as `text-classification` **[L]** (for example BAAI/bge-reranker-v2-m3, Hub API, 2026-11-24): a declared `text-classification` plus a single-score head is recorded as derived `text-ranking`, with the declared value kept and not counted as a contradiction. |
 | `multilingual` plus language list | intrinsic | Languages covered | Declared; for speech recognisers the vocabulary size is structural evidence |
 | `voice-cloning` | intrinsic | Speaks in a voice taken from a reference clip | Speaker-encoder input present. Governance-sensitive (page 08) |
 | `multi-speaker`, `voice-pack` | intrinsic | Selectable built-in voices | Speaker table or voice vectors present |
@@ -217,7 +223,7 @@ Everything else that sounds like a task is modelled as a feature (section 5) or 
 | `speculative-draft` | environmental | Can use or act as a draft model | Backend handshake plus matching vocabulary |
 | `batching` | environmental | Parallel requests | Backend handshake |
 
-**How other tools name the same things [K]:** Ollama reports per-model capabilities named `completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`. LM Studio shows badges for vision, tool use and reasoning. Jan shows "Fits", "May be slow" and "Won't fit" **[L]**, which is a resource verdict, not a capability. The feature names above were chosen so these map one to one.
+**How other tools name the same things:** Ollama defines the capabilities `completion`, `tools`, `insert`, `vision`, `embedding`, `thinking`, `image`, `audio`, `decision` and `speech` **[L]** (types/model/capability.go, main branch, 2026-11-24). LM Studio's model.yaml carries the flags `vision`, `reasoning` and `trainedForToolUse` under `metadataOverrides`, for presentation in its model catalogue and search **[L]** (lmstudio.ai/docs/app/modelyaml, 2026-11-24); how the app displays them was not checked. Jan shows "Fits", "May be slow" and "Won't fit" **[L]**, which is a resource verdict, not a capability. `tools`, `insert`, `vision`, `embedding` and `thinking` keep Ollama's names; the others need the mapping in section 10.3 (`completion` is the task `text-generation`, `audio` is `audio-in`, `reasoning` is `thinking`, `trainedForToolUse` is `tools`).
 
 ---
 
@@ -229,9 +235,11 @@ Everything else that sounds like a task is modelled as a feature (section 5) or 
 |---|---|
 | Text | `llm`, `text-encoder`, `embedder`, `reranker`, `classifier`, `guard`, `draft-model`, `tokenizer`, `chat-template` |
 | Vision input | `vision-encoder`, `mm-projector`, `image-processor` (preprocessing settings: size, crop, normalisation), `ocr-model`, `detector`, `segmenter`, `depth-estimator`, `pose-estimator` |
-| Image and video generation | `denoiser-unet`, `denoiser-dit`, `vae`, `vae-tiny`, `scheduler-config`, `controlnet`, `t2i-adapter`, `ip-adapter`, `lora`, `textual-inversion`, `hypernetwork`, `upscaler`, `face-restorer`, `motion-module`, `frame-interpolator`, `safety-checker` |
-| Speech and audio | `asr`, `audio-encoder`, `tts-acoustic`, `vocoder`, `audio-codec`, `voice-pack`, `speaker-encoder`, `voice-converter`, `vad`, `diarizer` |
+| Image and video generation | `denoiser-unet`, `denoiser-dit`, `vae`, `vae-tiny`, `scheduler-config`, `controlnet`, `t2i-adapter`, `ip-adapter`, `lora`, `textual-inversion`, `hypernetwork`, `upscaler`, `face-restorer`, `motion-module`, `frame-interpolator`, `safety-checker`, `prior` (first stage of a two-stage generator), `latent-decoder` (a second-stage decoder that is not a `vae`), `refiner`, `latent-upscaler`, `style-model`, `grounding-adapter`, `identity-adapter`, `watermarker` |
+| Speech and audio | `asr`, `audio-encoder`, `tts-acoustic`, `vocoder`, `audio-codec`, `voice-pack`, `speaker-encoder`, `voice-converter`, `vad`, `diarizer`, `audio-feature-config`, `phonemizer`, `tts-end-to-end` |
 | Glue | `router`, `checkpoint-bundle` (a file that contains several roles), `adapter` (any low-rank or prefix adapter not covered above) |
+
+The last eight image roles and last three audio roles are names **[P]** for parts read from Diffusers `model_index.json` files and ComfyUI `folder_paths.py` **[L]** (2026-11-24); for example the Stable Cascade `decoder` and `vqgan` are a `latent-decoder`. `vision-encoder` also serves as the conditioning image encoder of image-to-video pipelines and of `ip-adapter`, and `image-processor` also covers the Diffusers `feature_extractor` and `image_processor` entries.
 
 Every role has a short contract: what it takes, what it gives, and what must match its neighbours (page 05, bindings). For example `vae` takes latents with a channel count and gives pixels; `mm-projector` takes vision features of one width and gives language-model embeddings of another.
 
@@ -243,7 +251,7 @@ Every role has a short contract: what it takes, what it gives, and what must mat
 
 - `arch:<family>` names the network family: for example `arch:llama`, `arch:mamba`, `arch:bert`, `arch:t5`, `arch:clip`, `arch:whisper`, `arch:unet-ldm`, `arch:dit`. The list is a registry that grows; an unregistered family is recorded as `arch:unknown` with the raw evidence kept.
 - `base:<id>` names a **compatibility group**: adapters, control models and autoencoders only work with the base they were made for. Examples of groups in the image world are the first, second and extra-large Stable Diffusion generations and the newer transformer-based families. The id list is a registry (task `UNX-TAX-04`), and the detector must be able to say "base unknown".
-- `derived-from:<digest or hub id>` with a relation: `finetune`, `adapter`, `quantized`, `merge`, `distilled`, `converted`. The Hub records the same idea in model cards as a base-model relation **[K]**; GGUF has `general.base_model.*` keys **[L]**.
+- `derived-from:<digest or hub id>`, one entry per parent (a merge has several), each with a relation: `finetune`, `adapter`, `quantized`, `merge`, `distilled`, `converted`. The Hub model card has `base_model` (one id or a list) and `base_model_relation` with exactly four values, `adapter`, `merge`, `quantized`, `finetune` **[L]** (Hub model-cards documentation, 2026-11-24). `distilled` and `converted` are NEXUS-only: on export `distilled` becomes `finetune`, and `converted` becomes `quantized` only when the conversion changed the number encoding, otherwise the relation is left out. GGUF has `general.base_model.count` and `general.base_model.{id}.*` keys but no relation key **[L]** (GGUF specification, 2026-11-24).
 - `param-count`, `layer-count`, `width`: plain numbers from headers.
 
 The existing four architecture kinds **[R]** map to `arch:` tags plus a structural class: `DenseTransformer`, `SparseMoe`, `MambaSsm`, `HybridAttentionSsm`. They are not removed.
@@ -277,11 +285,13 @@ A single component has tasks. A composite has **capabilities**: tasks that are p
 
 | Status | Meaning |
 |---|---|
-| `available` | All required roles are present and bound, and a backend on this machine can run the pipeline. |
-| `incomplete` | Some required role is missing. The record says which. |
+| `available` | All required roles are present and bound, a backend on this machine can run the pipeline, and the conformance check for this task and backend version has passed. |
+| `incomplete` | Some required role is missing, or all are present but a "must match" condition fails. The record says which role or which condition. |
 | `no-runtime` | The parts are complete but no installed backend can run them. |
 | `blocked` | Policy forbids it: licence flag, safeguard preset, unsigned source, or safety class. |
 | `unverified` | Would be available, but the conformance check for it has not been run yet. |
+
+**[P]** A capability has exactly one status, chosen in this order: `incomplete`, then `blocked`, then `no-runtime`, then `unverified`, then `available`. The record keeps every reason that applies, not only the first.
 
 Only the completeness verdict depends on the file alone (intrinsic): `complete` (all required roles present and bound) or `incomplete`. It may be written into a shared file. `available`, `no-runtime`, `blocked` and `unverified` depend on the machine and the policy (environmental) and are never written into a file that will be shared. **[P]**
 
@@ -303,7 +313,8 @@ Only the completeness verdict depends on the file alone (intrinsic): `complete` 
 | Style and subject adapters | Text-to-image set plus `lora` | Same `base:` group; target modules exist | Adds no task; listed as an applied modifier. |
 | `image-to-image/super-resolution` | `upscaler` alone | | |
 | `automatic-speech-recognition` | `asr` | | |
-| `text-to-speech` | `tts-acoustic`, `vocoder` or `audio-codec`, optional `voice-pack` | Sample rate; feature dimensions | |
+| `text-ranking` | `reranker`, `tokenizer` | Vocabulary size | Adds feature `rerank`. |
+| `text-to-speech` | A text front end (`tokenizer`, or `phonemizer` with its symbol map), then either `tts-end-to-end` alone, or `tts-acoustic` with `vocoder` or `audio-codec`; optional `voice-pack`; `speaker-encoder` for `voice-cloning` | Symbol table of the front end equals the model's; sample rate; feature dimensions | If the phonemizer is an external program (for example espeak for Piper voices **[L]**, voice config on the Hub, 2026-11-24), the capability is `no-runtime` until a backend that provides it is present. |
 | `nx:voice-chat` | `asr`, `llm`, `text-to-speech` set, optional `vad` | Shared language | Marked as a cascade pipeline. |
 | `text-to-video` | `text-encoder` with `tokenizer`, video denoiser, video `vae`, scheduler as for image | As for image | |
 | `image-to-video` | Video denoiser, video `vae` with its encoder half, and whatever the denoiser is conditioned on: a conditioning `vision-encoder` with its `image-processor` (Stable Video Diffusion has no text encoder), or `text-encoder` with `tokenizer` plus a `vision-encoder` with `image-processor` (Wan 2.1 image-to-video) **[L]** (Diffusers `model_index.json` on the Hub, 2026-11-24) | Image-encoder output width equals the denoiser's image-conditioning width; latent channels equal; same `base:` group | A text-to-video kit does not gain image-to-video unless its denoiser was built for image conditioning. |
@@ -373,10 +384,10 @@ The old strings are still returned in `unified_capabilities`, now only when true
 
 | Source | Their term | Maps to |
 |---|---|---|
-| Model sharing sites for image models | Checkpoint, LoRA and its variants, Textual Inversion, Hypernetwork, ControlNet, VAE, Upscaler, Motion Module | Roles in section 6, with the site's base-model field mapped to `base:` |
+| Civitai model types **[L]** (public API validation list, 2026-11-24) | `Checkpoint` to `checkpoint-bundle`; `LORA`, `LoCon`, `DoRA` to `lora`; `TextualInversion` to `textual-inversion`; `Hypernetwork` to `hypernetwork`; `Controlnet` to `controlnet`; `VAE` to `vae`; `Upscaler` to `upscaler`; `MotionModule` to `motion-module`; `TextEncoder`, `CLIP` to `text-encoder`; `UNet` to `denoiser-unet` or `denoiser-dit`; `CLIPVision` to `vision-encoder`; `Detection` to `detector`; `LLM`, `VisionLanguage` to `llm` (with projector check); `AestheticGradient`, `Other` to role unknown; `Poses`, `Wildcards`, `Workflows`, `ComfyWorkflows` are not model weights and get no role | Declared roles, with the site's base-model field mapped to `base:` **[K]** |
 | ComfyUI model folders **[L]** (folder_paths.py, master, 2026-11-24) | `checkpoints`, `diffusion_models` (also the older folder `unet`), `vae`, `vae_approx`, `text_encoders` (also the older folder `clip`), `loras`, `controlnet` (the same category also reads the folder `t2i_adapter`), `upscale_models`, `latent_upscale_models`, `embeddings`, `clip_vision`, `hypernetworks`, `style_models`, `gligen`, `photomaker`, `model_patches`, `audio_encoders`, `frame_interpolation`, `detection`, `classifiers`, `background_removal`, `geometry_estimation`, `optical_flow`, `diffusers` (a folder layout) | Roles at trust level `guessed` (a folder name is a weak pattern, section 3). A file under `controlnet` may be a `t2i-adapter`. `configs` and `datasets` hold no weights; `custom_nodes` is code and is never inspected as a model. |
 | Ollama | Capabilities `completion`, `tools`, `insert`, `vision`, `embedding`, `thinking`, `image` (image generation), `audio`, `decision`, `speech` **[L]** (types/model/capability.go and server/images.go, main branch, 2026-11-24) | `completion` to task `text-generation`; `tools`, `insert`, `thinking`, `vision` to the features of the same name; `embedding` to `feature-extraction`; `audio` (set from GGUF `audio.block_count` or an audio projector) to feature `audio-in`; `image` to task `text-to-image`; `decision` (set from GGUF key `decision.type`) and `speech`: kept as declared raw strings until their meaning is examined |
-| GGUF | `general.tags`, `general.languages`, `general.license` and the base-model keys **[L]** | Declared tags of layers 5 and 7 |
+| GGUF **[L]** (GGUF specification, 2026-11-24) | `general.tags` (free strings), `general.languages` (two-letter ISO 639 codes), `general.license` (an SPDX expression), `general.base_model.count` and `general.base_model.{id}.*` | Declared tags of layers 5 and 7; `general.tags` values become task tags only when they equal a Hub task id |
 
 ---
 
