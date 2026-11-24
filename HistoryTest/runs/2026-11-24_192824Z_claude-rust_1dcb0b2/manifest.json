@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0ef08ee70072994fb9081550f4a491db3a3a726b492868b29faba86b68fac97",
+   "size": 1865
+  },
+  "artifacts/pc-report-signpath.md": {
+   "sha256": "85f992c257b7901d2c4e0c4cba8ae1be5084bb98fb6f7f6d03c21ccbbbb66681",
+   "size": 2296
+  },
+  "command.txt": {
+   "sha256": "f35fb271b60b2b92270de5737a585e7664470b95534738f5307e7fba78f03d93",
+   "size": 329
+  },
+  "environment.md": {
+   "sha256": "c13bb60a6cc84a40630e37b046bab616eb6bc082b4a7010c23402c357404cbcb",
+   "size": 132
+  },
+  "results/summary.txt": {
+   "sha256": "de6a499a951dca6147f386c217604f1af1cb54d9a63cbec3b25cbb2a80a44e97",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "278860989823f50454c6390593dc5c2bcbf74078d6a8f1911b2b270f70381d62",
+  "run_id": "2026-11-24_192745Z_security-scan_1dcb0b2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-24T19:38:38Z",
+  "commit": "1dcb0b2531018364bdedd7558041c1a6a1f3c48a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T19:28:24Z",
+  "dirty": false,
+  "duration_s": 534.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_192824Z_claude-rust_1dcb0b2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 6,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC: version resource, unsigned MSI and MSI inspection for SignPath",
+  "verdict": "partial",
+  "verdict_reason": "The SignPath job's Windows parts cannot run in the Linux cloud"
+ },
+ "schema": 1
+}

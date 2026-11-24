@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f06ceb4c4bb5dd10c973dbe7b2958e75f54aaedf08d92fef4c5f7ca80c7b6e19",
+   "size": 2454
+  },
+  "artifacts/pc-report-23df4fc.md": {
+   "sha256": "47efa256b8673c17975e2a7e41c20095e2e75ef5d5433351c6cabb981af486a4",
+   "size": 5111
+  },
+  "command.txt": {
+   "sha256": "9faaa0bb55e7eee6eac4e97857073e68360fadf5ba5a2a71a12d82990619890d",
+   "size": 137
+  },
+  "environment.md": {
+   "sha256": "2c57a844895dd0c47202227419b10aa2e21b2903f552fb471e17e1178550b036",
+   "size": 316
+  },
+  "results/summary.txt": {
+   "sha256": "60b6ab020763220173d087ee1b6c6ef41f8175285b197b30f8167b85e07907f0",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c55992fa822a149ca5a466e1b50a768c59cfc48b911b9d06f068d76d822eea6d",
+  "run_id": "2026-11-24_102730Z_proxy_23df4fc-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "main (PR #19 merged)",
+  "collected_utc": "2026-11-24T10:44:15Z",
+  "commit": "23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:27:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_102730Z_claude-rust_23df4fc-3",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows run of desktop phases 7-10 on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "written report from the Claude Code session on the owner's Windows PC (Remote Control); raw logs stayed there",
+  "title": "NSIS and MSI from a clean tree on Windows: first attempt without the claude-rust tools",
+  "verdict": "fail",
+  "verdict_reason": "Exit code 1."
+ },
+ "schema": 1
+}

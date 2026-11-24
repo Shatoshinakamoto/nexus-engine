@@ -1,0 +1,1 @@
+claude-ui\node_modules\.bin\tsx claude-rust\parity\generate-fixtures.ts --check

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "53e2b9dd0bf1dd2b420fc79c8a815213c96ead3c34db12e85bebf86b04c0134c",
+   "size": 1869
+  },
+  "artifacts/check_gitleaks_ignore_range.py": {
+   "sha256": "60268257270cdd5367044120c2facc949ef80876ec4c6d1575f4aad96e3f5f8c",
+   "size": 5597
+  },
+  "command.txt": {
+   "sha256": "ad39ced537e39bf7c01f3fd96e9c76da5e126d102dd52c6e0363af01be03b04f",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "424ad4ff3c21bc24a5db6029e6b3831254d0afc72e0d506c476d055760969940",
+   "size": 299
+  },
+  "logs/output.log": {
+   "sha256": "de6626bfe98ba9accd50bf08c44ef45862d63dbeeabe772e9260f6ac17884691",
+   "size": 1794
+  },
+  "results/summary.txt": {
+   "sha256": "ceea04db79fe513482ffbbd3f4efaf1dce5047719e32450b61eda9c36e721335",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3737617b08dc49bd13401719a3971595bc410fda3a548ddccc8b16dd760e5c53",
+  "run_id": "2026-11-24_104915Z_history-test_62a8d82"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "62a8d8294b3113f70c4386cec99014c4fd81b638",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:50:02Z",
+  "dirty": false,
+  "duration_s": 24.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_105002Z_security-scan_62a8d82",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows-run fixes after PR #19",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The secret-scan ignore list hides only the reviewed findings, over the whole PR #19 history and the new commits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

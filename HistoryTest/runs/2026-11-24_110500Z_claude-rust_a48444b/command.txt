@@ -1,0 +1,1 @@
+python fido-signing-key.py enroll --dir %TEMP%\nexus-fido-test\key; python fido-signing-key.py check --dir ...; python fido-signing-key.py run --dir ... -- signtool sign /fd SHA256 /sha1 <thumbprint> <copy.exe>; powershell Get-AuthenticodeSignature <copy.exe>

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2713b05ac08a90372c4103f70df1ab183bf857f6270ba274a066f72f1965652f",
+   "size": 2074
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "1a5de1ab2eb189012fc2f959a25f0a13dd105330fb39d3ec9f6ed0912376d8ac",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "4960472c0136427fb3145049243db14eb48e32e4af96c6bc60eefae996c3146a",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "603e3a931f299e499755da909a5037c96e4012b64bb5880fb44eccb2bed7830b",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ff4b0153b3e40a2ffa536280e7e9ec8d7fe20b59e26f7021225a812551a7f64",
+  "run_id": "2026-11-24_104827Z_proxy_8e1ef6b"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "62a8d8294b3113f70c4386cec99014c4fd81b638",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:48:59Z",
+  "dirty": false,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_104859Z_security-scan_62a8d82",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows-run fixes after PR #19",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters Windows-run fixes after PR #19, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f41096eac6cd25796ba376894270cbc672d85c1e24fd342a6db2f9a0039e5f0",
+   "size": 2063
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "dbdb2df8d5743e559a5fca8ec997219b89750118eef687c38585cd36fca2c275",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "1c0e706b17284839b55114676cf3daefff09297690be7a0492b3d98bd76c9165",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "2703e8d57dfcfbb92e87117e28d8ff2f3c7c79a08605b09124d786d9faa925a3",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1fd912365db1ecfe3b4ca6628f15941aabea4fbef3b9fe5a957f9f110e93a0de",
+  "run_id": "2026-11-24_192646Z_proxy_1dcb0b2"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1dcb0b2531018364bdedd7558041c1a6a1f3c48a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T19:27:15Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_192715Z_security-scan_1dcb0b2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: SignPath signing job (PR #21)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters SignPath signing job, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

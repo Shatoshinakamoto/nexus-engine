@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "48cea268f2d7f17021c251c218a01a74e65458809d3aa4936290c751bcb19306",
+   "size": 1365
+  },
+  "command.txt": {
+   "sha256": "135e8ec61df4e4637734a64a8b9e026f870d536ee34ae1176beaef412d8050a3",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "320b317c751692638e93e6dbd8905700f48d2cdeccc85a02e38a1e5712bbe6c5",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "0ce9a83ac59537e3f585c924c079e7c265fa704326f0c6f4391424367e55e46f",
+   "size": 487
+  },
+  "results/summary.txt": {
+   "sha256": "2484864cc175a1f02a6b47b74b41d57be3e18dce1d0fe7199e486e3185fc159d",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba5ba7883dc035420867c3679b4d1978e44cd6675b8aa7570c4eecd9387fc2b7",
+  "run_id": "2026-11-24_192646Z_claude-rust_1dcb0b2"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1dcb0b2531018364bdedd7558041c1a6a1f3c48a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T19:26:46Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_192646Z_proxy_1dcb0b2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows version resource build-script tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

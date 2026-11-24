@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c65eef910d7b76bc86197bf0fef4ea0eb23df4adac229de2fe71577b1c493eca",
+   "size": 2728
+  },
+  "artifacts/pc-report-self-signed.md": {
+   "sha256": "ec5cd5875c2c9a9e0a037c8dcf1ab33f31e0692c2b41b23a046c4eaa9655732d",
+   "size": 2488
+  },
+  "command.txt": {
+   "sha256": "148c76b26361b0c7aaf87b1817fc16a2f6048801a3f05ebd592638b598c93ed8",
+   "size": 263
+  },
+  "environment.md": {
+   "sha256": "0eb961d0a7932f9fe075e4c1375a65e694ab71ecbca14f60f69a27c2b96d3ed8",
+   "size": 208
+  },
+  "results/summary.txt": {
+   "sha256": "0d5fcf9c88a679a2a059282b5bc211036408c896bb601b31c717bb9e81b8ad55",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "57a7180fbfff5dc6efc250b1ebc76ea4ff2d111b58912c9b3590d8dbf41120fd",
+  "run_id": "2026-11-24_105002Z_security-scan_62a8d82"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #21",
+  "collected_utc": "2026-11-24T11:00:40Z",
+  "commit": "23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:57:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_105700Z_claude-rust_23df4fc",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 5,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: self-signed code signing test on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "written report from the Claude Code session on the owner's Windows PC (Remote Control)",
+  "title": "Self-signed Authenticode signature on copies of the Windows installers: applied, intact, tamper detected, certificate re",
+  "verdict": "pass",
+  "verdict_reason": "Every observation matched the expected result."
+ },
+ "schema": 1
+}

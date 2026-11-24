@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running tests/windows_version_resource.rs (target/debug/deps/windows_version_resource-2620c6a47a49f234)
+
+running 3 tests
+test only_plain_versions_that_fit_a_versioninfo_field_are_accepted ... ok
+test strings_cannot_end_their_literal_or_add_lines ... ok
+test the_resource_names_the_product_version_and_file ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

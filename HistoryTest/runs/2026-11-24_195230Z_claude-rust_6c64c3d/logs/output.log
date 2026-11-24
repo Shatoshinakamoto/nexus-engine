@@ -1,0 +1,176 @@
+
+> @nexus-engine/claude-rust-packaging@0.1.0 test
+> node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs tests/scripts/external-signing.test.mjs
+
+TAP version 13
+# Subtest: the app version comes from [workspace.package] and must be plain x.y.z
+ok 1 - the app version comes from [workspace.package] and must be plain x.y.z
+  ---
+  duration_ms: 32.607927
+  type: 'test'
+  ...
+# Subtest: verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+ok 2 - verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+  ---
+  duration_ms: 31.757
+  type: 'test'
+  ...
+# Subtest: the common name is read as one value, quotes and all
+ok 3 - the common name is read as one value, quotes and all
+  ---
+  duration_ms: 0.334657
+  type: 'test'
+  ...
+# Subtest: only a Valid, timestamped signature by the exact publisher is accepted
+ok 4 - only a Valid, timestamped signature by the exact publisher is accepted
+  ---
+  duration_ms: 0.275507
+  type: 'test'
+  ...
+# Subtest: signed programs must carry the product name and the build's version
+ok 5 - signed programs must carry the product name and the build's version
+  ---
+  duration_ms: 0.124592
+  type: 'test'
+  ...
+# Subtest: only an unsigned Windows MSI build without update packages is taken
+ok 6 - only an unsigned Windows MSI build without update packages is taken
+  ---
+  duration_ms: 0.435405
+  type: 'test'
+  ...
+# Subtest: each program to sign is found exactly once inside the unpacked MSI
+ok 7 - each program to sign is found exactly once inside the unpacked MSI
+  ---
+  duration_ms: 0.175991
+  type: 'test'
+  ...
+# Subtest: the service may only add signatures to the named programs
+ok 8 - the service may only add signatures to the named programs
+  ---
+  duration_ms: 0.361086
+  type: 'test'
+  ...
+# Subtest: the signed manifest and SHA256SUMS describe the signed files
+ok 9 - the signed manifest and SHA256SUMS describe the signed files
+  ---
+  duration_ms: 0.483565
+  type: 'test'
+  ...
+# Subtest: a test-signed run checks everything but trust, and is never called signed
+ok 10 - a test-signed run checks everything but trust, and is never called signed
+  ---
+  duration_ms: 0.369397
+  type: 'test'
+  ...
+# Subtest: an exported MSI table is read as columns and rows
+ok 11 - an exported MSI table is read as columns and rows
+  ---
+  duration_ms: 0.211216
+  type: 'test'
+  ...
+# Subtest: the installer database may differ only in the signature tables and the signed programs' sizes
+ok 12 - the installer database may differ only in the signature tables and the signed programs' sizes
+  ---
+  duration_ms: 0.706757
+  type: 'test'
+  ...
+# Subtest: signed programs get their new hashes in resources and services
+ok 13 - signed programs get their new hashes in resources and services
+  ---
+  duration_ms: 0.221555
+  type: 'test'
+  ...
+# Subtest: without --sign nothing is signed, and a stray signing setting is refused
+ok 14 - without --sign nothing is signed, and a stray signing setting is refused
+  ---
+  duration_ms: 1.063482
+  type: 'test'
+  ...
+# Subtest: Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+ok 15 - Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+  ---
+  duration_ms: 0.605757
+  type: 'test'
+  ...
+# Subtest: Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+ok 16 - Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+  ---
+  duration_ms: 0.498561
+  type: 'test'
+  ...
+# Subtest: read-back signatures: what each method accepts
+ok 17 - read-back signatures: what each method accepts
+  ---
+  duration_ms: 0.365961
+  type: 'test'
+  ...
+# Subtest: Windows with Azure Trusted Signing
+ok 18 - Windows with Azure Trusted Signing
+  ---
+  duration_ms: 0.152386
+  type: 'test'
+  ...
+# Subtest: Windows settings that are missing, partial, mixed or malformed are refused
+ok 19 - Windows settings that are missing, partial, mixed or malformed are refused
+  ---
+  duration_ms: 0.505879
+  type: 'test'
+  ...
+# Subtest: macOS needs a Developer ID identity and notarisation credentials
+ok 20 - macOS needs a Developer ID identity and notarisation credentials
+  ---
+  duration_ms: 0.329393
+  type: 'test'
+  ...
+# Subtest: Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+ok 21 - Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+  ---
+  duration_ms: 0.077107
+  type: 'test'
+  ...
+# Subtest: no options and no key: no updater
+ok 22 - no options and no key: no updater
+  ---
+  duration_ms: 1.561793
+  type: 'test'
+  ...
+# Subtest: a private key without the options is refused
+ok 23 - a private key without the options is refused
+  ---
+  duration_ms: 0.371014
+  type: 'test'
+  ...
+# Subtest: both options with the private key: the overlay turns signed update packages and signed versions on
+ok 24 - both options with the private key: the overlay turns signed update packages and signed versions on
+  ---
+  duration_ms: 0.849326
+  type: 'test'
+  ...
+# Subtest: half settings are refused
+ok 25 - half settings are refused
+  ---
+  duration_ms: 0.163799
+  type: 'test'
+  ...
+# Subtest: feed addresses must be https without credentials
+ok 26 - feed addresses must be https without credentials
+  ---
+  duration_ms: 0.504985
+  type: 'test'
+  ...
+# Subtest: public key files are checked
+ok 27 - public key files are checked
+  ---
+  duration_ms: 0.374791
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 119.584097

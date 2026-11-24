@@ -3,7 +3,7 @@
  * Purpose: Unit tests of claude-rust/scripts/signing.mjs (plan section 10.4, step N4): which signing settings are
  *          accepted, and that every missing, partial, stray or malformed one is refused before a build starts.
  *          Real signatures need the owner's certificate and are checked on the signing machine (verifySignatures).
- * Run: node --test claude-rust/tests/scripts/ (Node.js built-in test runner; no dependencies).
+ * Run: npm --prefix claude-rust test (Node.js built-in test runner; no dependencies).
  * Security: these are the negative tests for the fail-closed rules (CWE-347, CWE-59, CWE-319, CWE-20, CWE-78).
  */
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { signingPlan } from "../../scripts/signing.mjs";
+import { judgeAuthenticode, signingPlan } from "../../scripts/signing.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "signing-test-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -40,6 +40,41 @@ test("Windows with a certificate in the store: SHA-256, timestamp, thumbprint, a
   assert.equal(p.method, "certificate");
   assert.equal(p.thumbprint, THUMB);
   assert.deepEqual(p.overlay.windows.signCommand, { cmd: signtool, args: ["sign", "/fd", "sha256", "/tr", TS, "/td", "sha256", "/sha1", THUMB, "/v", "%1"] });
+});
+
+test("Windows with the owner's own self-signed certificate: explicit switch, optional timestamp", () => {
+  const p = win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_CERT_SHA1: THUMB, NEXUS_SIGN_SELF_SIGNED: "1" });
+  assert.equal(p.method, "self-signed");
+  assert.equal(p.timestamped, false);
+  assert.deepEqual(p.args, ["sign", "/fd", "sha256", "/sha1", THUMB, "/v", "%1"], "no timestamp option without a URL");
+  const t = win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_CERT_SHA1: THUMB, NEXUS_SIGN_SELF_SIGNED: "1", NEXUS_SIGN_TIMESTAMP_URL: TS });
+  assert.deepEqual(t.args, ["sign", "/fd", "sha256", "/tr", TS, "/td", "sha256", "/sha1", THUMB, "/v", "%1"]);
+  assert.throws(() => win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_CERT_SHA1: THUMB, NEXUS_SIGN_SELF_SIGNED: "yes" }), /must be 1 or unset/);
+  assert.throws(() => win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_DLIB: dlib, NEXUS_SIGN_DMDF: dmdf, NEXUS_SIGN_SELF_SIGNED: "1" }), /needs NEXUS_SIGN_CERT_SHA1/);
+  assert.throws(() => win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_CERT_SHA1: THUMB, NEXUS_SIGN_SELF_SIGNED: "1", NEXUS_SIGN_TIMESTAMP_URL: "http://ts.example.test" }), /https URL/);
+  assert.throws(() => win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_CERT_SHA1: THUMB }), /NEXUS_SIGN_TIMESTAMP_URL must be an https URL/, "a trusted certificate still needs a timestamp");
+  assert.throws(() => signingPlan({ sign: false, platform: "win32", env: { NEXUS_SIGN_SELF_SIGNED: "1" } }), /--sign was not given/);
+  assert.throws(() => mac({ NEXUS_SIGN_SELF_SIGNED: "1", APPLE_SIGNING_IDENTITY: "Developer ID Application: X (T)" }), /Windows setting/);
+});
+
+test("read-back signatures: what each method accepts", () => {
+  const self = win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_CERT_SHA1: THUMB, NEXUS_SIGN_SELF_SIGNED: "1" });
+  const ca = win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_TIMESTAMP_URL: TS, NEXUS_SIGN_CERT_SHA1: THUMB });
+  const ok = (plan, s) => assert.doesNotThrow(() => judgeAuthenticode(plan, "f", s));
+  const no = (plan, s, re) => assert.throws(() => judgeAuthenticode(plan, "f", s), re);
+  // What Windows 11 reported on the owner's PC for an intact self-signed signature (2026-11-24).
+  ok(self, { status: "UnknownError", thumbprint: THUMB.toLowerCase(), selfIssued: true, timestamped: false });
+  ok(self, { status: "NotTrusted", thumbprint: THUMB, selfIssued: true });
+  ok(self, { status: "Valid", thumbprint: THUMB, selfIssued: true }, "the owner trusts it on this computer");
+  no(self, { status: "HashMismatch", thumbprint: THUMB, selfIssued: true }, /HashMismatch/);
+  no(self, { status: "NotSigned", thumbprint: "", selfIssued: false }, /another certificate/);
+  no(self, { status: "UnknownError", thumbprint: THUMB, selfIssued: false }, /not an intact self-signed/, "a chain from a real CA with a broken link is not accepted as self-signed");
+  no(self, { status: "UnknownError", thumbprint: "F".repeat(40), selfIssued: true }, /another certificate/);
+  const selfTs = win({ NEXUS_SIGNTOOL: signtool, NEXUS_SIGN_CERT_SHA1: THUMB, NEXUS_SIGN_SELF_SIGNED: "1", NEXUS_SIGN_TIMESTAMP_URL: TS });
+  no(selfTs, { status: "UnknownError", thumbprint: THUMB, selfIssued: true, timestamped: false }, /timestamp was asked for/);
+  ok(ca, { status: "Valid", thumbprint: THUMB, timestamped: true });
+  no(ca, { status: "UnknownError", thumbprint: THUMB, selfIssued: true, timestamped: true }, /not Valid/, "the trusted method never accepts an untrusted root");
+  no(ca, { status: "Valid", thumbprint: THUMB, timestamped: false }, /no timestamp/);
 });
 
 test("Windows with Azure Trusted Signing", () => {

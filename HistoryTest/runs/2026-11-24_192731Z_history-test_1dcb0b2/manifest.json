@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "812c31a4531ef16cc7c6e6653c0e3c513a14ecad2b0d7feb9b2ca07924c69f85",
+   "size": 1781
+  },
+  "command.txt": {
+   "sha256": "78c16f813881348060fdb0fbcc3a5a154215f5719b3933c50290efb06a83ac90",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "ddcc50d8b5afd32e8a0773041cb0fc70fde1e1e552f7666b898bd56cbd85a056",
+   "size": 224
+  },
+  "logs/output.log": {
+   "sha256": "1b5aa05996ffc731ec0726c322b88fcaf2741ccfd990032c056552c52ac93e7b",
+   "size": 55
+  },
+  "results/summary.txt": {
+   "sha256": "31c42edcfed80870e9514439adbc7f6bf174fbea66f2c90dad28f7ffc5ed0583",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0049dab9579a967936f45bd6c680b5ffd448171081df1273ada911ba22961247",
+  "run_id": "2026-11-24_192716Z_security-scan_1dcb0b2"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1dcb0b2531018364bdedd7558041c1a6a1f3c48a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T19:27:31Z",
+  "dirty": false,
+  "duration_s": 3.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_192731Z_history-test_1dcb0b2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: SignPath signing job (PR #21)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Test archive integrity and append-only check SignPath signing job",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
