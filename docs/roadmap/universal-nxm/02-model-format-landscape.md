@@ -99,7 +99,7 @@ Column **Carries**: W weights, G computation graph, C executable code, M descrip
 | ONNX | W G M | S1 | Rich: typed inputs and outputs, operator sets, producer, free-form properties | T3 in wave 2, T2 with an isolated ONNX backend | Large models keep weights in external files referenced by path. Path traversal through those references has been exploited **[L]**. Custom operator libraries are native code and are never loaded. |
 | ONNX Runtime `.ort` | W G | S1 | Medium | T3 | Device-optimised form of ONNX. |
 | TFLite / LiteRT | W G M | S1 | Medium | T3 | Common for on-device vision and audio. |
-| TensorFlow SavedModel | W G | S1 with caution | Medium | T3 metadata only | Graph operators can read and write files. Never executed in the main process. |
+| TensorFlow SavedModel | W G C | **S2** | Medium | T4 for execution; T3 for reading `saved_model.pb` metadata only | The TensorFlow security policy states that untrusted graphs and SavedModels are equivalent to untrusted code **[L]** (tensorflow SECURITY.md, 2026-11-24). Graph operators can read and write files. Never executed in the main process. |
 | OpenVINO IR | W G M | S1 | Medium | T3, T2 if an OpenVINO backend is ever added | |
 | Core ML | W G M | S1 | Medium | T3 | Apple only. |
 | ExecuTorch `.pte` | W G | S1 | Poor | T3 | Mobile and embedded. |
@@ -115,7 +115,7 @@ A "model" on a hub is usually a folder. The folder layout carries more tag signa
 | Layout | Marker files | What they tell us | Class |
 |---|---|---|---|
 | Transformers repository | `config.json` (`architectures`, `model_type`), `generation_config.json`, `preprocessor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, weights as safetensors or pickle | Architecture class, hence task; modality from the processor config; chat support from the template | S0 with safetensors weights. S2 if `auto_map` points at custom code or the weights are pickle |
-| Diffusers pipeline | `model_index.json` (`_class_name` and one entry per component), subfolders such as `unet` or `transformer`, `vae`, `text_encoder`, `text_encoder_2`, `scheduler`, `tokenizer` | The complete pipeline, its component classes and scheduler: the richest source for image, video and audio generators | S0 with safetensors weights |
+| Diffusers pipeline | `model_index.json` (`_class_name` and one entry per component), subfolders such as `unet` or `transformer`, `vae`, `text_encoder`, `text_encoder_2`, `scheduler`, `tokenizer` | The complete pipeline, its component classes and scheduler: the richest source for image, video and audio generators. Each component entry is a `[library, class]` pair **[L]** (Diffusers, 2026-11-24) | S0 only when every weight file is safetensors and every `[library, class]` pair names a class on a fixed allow-list of known libraries **[P]**. S2 when `_class_name` or a component names a class outside the allow-list, or when the repository holds `pipeline.py` or other `.py` files, because Diffusers loads such custom code with `trust_remote_code` **[L]** |
 | Sentence-Transformers | `modules.json`, `1_Pooling/config.json`, `config_sentence_transformers.json` | Embedding model, pooling mode, output size, prompts | S0 with safetensors weights |
 | PEFT adapter | `adapter_config.json` (`peft_type`, `base_model_name_or_path`, `task_type`), `adapter_model.safetensors` | Adapter kind and the base model it fits | S0 |
 | OpenCLIP, timm | `open_clip_config.json`; `config.json` with `pretrained_cfg` | Vision or vision-text encoder, input size, normalisation | S0 with safetensors weights |

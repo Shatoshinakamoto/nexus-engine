@@ -140,7 +140,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 |---|---|---|---|---|
 | `UNX-CON-01` | Specification of the chosen container option | P0 | `UNX-D1` | Byte layout, directory schema, canonical encoding and limits are fixed |
 | `UNX-CON-02` | Streaming reader: page 0 and directory only, ranged reads | P2 | `UNX-CON-01` | A file larger than memory is inspected within a fixed memory bound |
-| `UNX-CON-03` | Writer: atomic create, append commit protocol | P2 | `UNX-CON-01` | Crash injection at every step leaves a readable file |
+| `UNX-CON-03` | Writer: atomic create, append commit protocol | P2 | `UNX-CON-01` | Crash injection at every step, including a torn write of the whole of page 0, leaves a readable or repairable file |
 | `UNX-CON-04` | Root definition and verification; integrity state for legacy files | P2 | | A flipped bit anywhere is detected; legacy files report "not covered" |
 | `UNX-CON-05` | Hash tree per blob and ranged verification | P2 | | A range verifies without hashing the whole blob |
 | `UNX-CON-06` | Views onto parts of a blob | P2 | | An all-in-one checkpoint appears as its parts with no copy |

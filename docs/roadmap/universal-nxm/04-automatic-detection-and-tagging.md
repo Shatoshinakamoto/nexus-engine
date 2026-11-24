@@ -95,7 +95,7 @@ Format signatures are on page 02, section 2. After sniffing, files are grouped s
 |---|---|---|
 | GGUF key-values | `general.*`, architecture keys, tokenizer keys (page 02, section 6) **[L]** | declared, except counts and sizes that the tensor table confirms |
 | safetensors `__metadata__` | Free-form strings; some trainers write a model specification, a base-model version and a network module name **[K]** | declared |
-| `config.json` | `architectures`, `model_type`, sizes, label maps, quantisation config; presence of `auto_map` marks custom code | declared; `auto_map` raises the safety class to S2 |
+| `config.json`, `tokenizer_config.json`, `preprocessor_config.json`, `processor_config.json` | `architectures`, `model_type`, sizes, label maps, quantisation config; an `auto_map` key in **any** of these files marks custom code **[L]** (transformers auto classes, 2026-11-24); any `.py` file in the repository is reported | declared; `auto_map` in any of them raises the safety class of the repository to S2 |
 | `model_index.json` | Pipeline class and component classes | declared, confirmed structurally per component |
 | `modules.json`, pooling config | Embedding model layout | declared |
 | `adapter_config.json` | Adapter type, base model, task type, rank | declared |
@@ -196,7 +196,7 @@ Example rule, illustrative only:
   "id": "image.denoiser.unet-ldm.cross-attention-768",
   "explain": "Denoiser blocks under the diffusion-model prefix with 768-wide cross-attention keys",
   "when": {
-    "format": ["safetensors", "gguf"],
+    "format": ["safetensors"],
     "key_exists": ["model.diffusion_model.input_blocks.0.0.weight"],
     "shape_at": {
       "key": "model.diffusion_model.input_blocks.1.1.transformer_blocks.0.attn2.to_k.weight",
@@ -212,6 +212,8 @@ Example rule, illustrative only:
   "confidence": 0.97
 }
 ```
+
+Rules are written against one normalised view of the tensor table **[P]**. Before rules run, the GGUF reader must (a) reverse the stored dimension order, because GGUF writes dimensions last-to-first compared with safetensors **[L]** (llama.cpp `gguf_writer.py`, 2026-11-24); (b) treat a missing `model.diffusion_model.` prefix as normal, because image GGUF converters strip it **[L]** (ComfyUI-GGUF `convert.py`, 2026-11-24); and (c) use `comfy.gguf.orig_shape.<tensor>` when present, because some converters store reshaped tensors **[L]**. For image GGUF files `general.architecture` carries values such as `flux`, `sd1`, `sdxl` and `sd3` **[L]**, which is declared evidence.
 
 ---
 
