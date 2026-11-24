@@ -58,14 +58,27 @@ make mock-proxy
 # Real Ollama at 127.0.0.1:11434
 make proxy
 
-# Fourth Mode native runtime (:11436) & Desktop Studio (:11438)
+# Fourth Mode native runtime (:11436)
 ./target/release/nexus-runtime serve --models-dir ./models --host 127.0.0.1 --port 11436
-node packages/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models
+
+# NEXUS Desktop, the default desktop app (claude-ui interface + claude-rust Tauri 2 app)
+npm --prefix claude-ui ci --ignore-scripts
+make desktop                       # builds claude-ui, then runs the app from claude-rust
+make desktop-test                  # claude-ui and claude-rust script tests (same as npm run desktop:test)
 ```
 
-The proxy listens on `http://127.0.0.1:11435` (25 routes), the native `.nexus`/`.nxm`
-runtime on `http://127.0.0.1:11436` (Fourth Mode + Configurable Domain Safeguards),
-and NexusEngineLLM Studio on `http://127.0.0.1:11438`. Proxy routes include:
+The proxy listens on `http://127.0.0.1:11435` (25 routes) and the native `.nexus`/`.nxm`
+runtime on `http://127.0.0.1:11436` (Fourth Mode + Configurable Domain Safeguards).
+NEXUS Desktop runs as a desktop window, as the current user, and binds its services to `127.0.0.1` only.
+Build, test and start options are in [docs/commands/claude-rust.md](docs/commands/claude-rust.md), and the
+design and security model are in [docs/features/claude-desktop.md](docs/features/claude-desktop.md).
+
+The old NexusEngineLLM Studio web server (`:11438`) is deprecated. It now lives in `deprecated/nexus-desktop/`
+and still starts with
+`node deprecated/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models`
+after `npm run build`. See [deprecated/README.md](deprecated/README.md).
+
+Proxy routes include:
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -83,13 +96,22 @@ and NexusEngineLLM Studio on `http://127.0.0.1:11438`. Proxy routes include:
 
 - **MCP Gateway & Rust bridge (`docs/MCP-GATEWAY.md`)**: Loopback Node Gateway service (`packages/mcp-gateway`) with startup ToolCard sync, operator-owned risk policy (`NEXUS_MCP_TOOL_POLICIES`), fail-closed `NEXUS_ALLOW_WRITE_TOOLS` / `NEXUS_ALLOW_DESTRUCTIVE_TOOLS`, and local `#/` JSON Schema validation compiled and verified end-to-end (`11/11` `run_gateway_proxy_integration.mjs`, `96/96` Tier 5 Gateway tests).
 - **Fourth Mode, Autonomous Governor & P2P Audit Sweep (`nexus-runtime :11436`)**: Native `.nexus` v1 / `.nxm` v2 runtime featuring elastic `M x #B` execution, live model growth past `600B`, distributed `5.00T` swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, **Autonomous 1B-Token Resource Governor & Policy Pool** (`/v1/nexus/governor/*`), **Multi-User P2P Full Audit Sweep Connector** (`/v1/nexus/distributed/sweep/*`, `/v1/nexus/format/verify`), and **Configurable Domain Safeguards** (`/v1/nexus/safeguards*` with 12 toggleable contexts, plain-English summaries, `Authorized Pentest Lab` / `Strict Airgap` presets, `nxguard_<sha256>` receipts, and an immutable sandbox core).
-- **Desktop Surfaces ([live screenshots](docs/features/desktop-app.md#screenshots))**:
-  - `packages/nexus-desktop` — Loopback **NexusEngineLLM Studio** (`:11438`, `8` interactive views incl. Tab 02 **Unified Model Collection & Format Verifier**, Tab 03 Multi-Runtime Public MCP Registry w/ `.nxmcp.json` import + `Publish Public MCP Package` & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **05 · Sliced Execution & P2P Swarm** w/ Autonomous 1B-Token Governor + Policy Pool, Multi-User P2P Audit Sweep Connector, **Community Quorums Hub & Graphical Designer** w/ `.nxquorum.json` import + per-seat simulation sliders + **Publish to Community Quorums** [4-point Readiness Checklist, SHA-256 bundle, GitHub Issue/PR Composer], Fourth Mode `5.00T` + Safeguards Console, Dual-Mode Wiki & Tutorials [`17` topics, `13` tutorials], Developer API Docs `v2.9.0`, and Daemon/SQLite Settings; `34/34` tests + `src-tauri` `2/2`).
-  - `desktop/electron` — Sandboxed **Command Center** (`7` tabs incl. `Unified Models`, `Sliced Execution, Toolkits & P2P` w/ 1B-Token Governor + P2P Audit Sweep + Community Quorums Hub, `.nxmcp.json`/`.nxquorum.json` import & Publish PR/Issue Composer, offline Dual-Mode `Wiki & API Docs`, `$M \times \#B$` Fit Calculator, and Swarm Topology Editor; `84/84` tests) plus `desktop/rust` pure-Rust Tauri backend (`12/12` headless tests) and public [`registry/README.md`](registry/README.md) (`20` MCP toolkits + `8` quorums).
+- **NEXUS Desktop (default desktop app)**: `claude-ui/` holds the React interface and `claude-rust/` holds the
+  Tauri 2 app, its Rust core, the installers and the signing. The installers are built by
+  `.github/workflows/claude-desktop.yml`, and the `desktop` job in `.github/workflows/ci.yml` tests the app on every
+  push and pull request. On 2026-11-24 the `claude-ui` tests passed 131/131, the `claude-rust` script tests passed
+  27/27, and the `claude-rust-core` cargo tests passed (155 + 12). See
+  [docs/features/claude-desktop.md](docs/features/claude-desktop.md) and
+  [docs/commands/claude-rust.md](docs/commands/claude-rust.md).
+- **Deprecated desktop surfaces ([live screenshots](docs/features/desktop-app.md#screenshots))**: these moved to
+  `deprecated/` on 2026-11-24. They still build and their tests still run in CI, but they get no new features and
+  are not shipped. See [deprecated/README.md](deprecated/README.md) for the old path to new path table.
+  - `deprecated/nexus-desktop` (was `packages/nexus-desktop`) — Loopback **NexusEngineLLM Studio** (`:11438`, `8` interactive views incl. Tab 02 **Unified Model Collection & Format Verifier**, Tab 03 Multi-Runtime Public MCP Registry w/ `.nxmcp.json` import + `Publish Public MCP Package` & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **05 · Sliced Execution & P2P Swarm** w/ Autonomous 1B-Token Governor + Policy Pool, Multi-User P2P Audit Sweep Connector, **Community Quorums Hub & Graphical Designer** w/ `.nxquorum.json` import + per-seat simulation sliders + **Publish to Community Quorums** [4-point Readiness Checklist, SHA-256 bundle, GitHub Issue/PR Composer], Fourth Mode `5.00T` + Safeguards Console, Dual-Mode Wiki & Tutorials [`17` topics, `13` tutorials], Developer API Docs `v2.9.0`, and Daemon/SQLite Settings; `34/34` tests + `src-tauri` `2/2`).
+  - `deprecated/desktop-electron` (was `desktop/electron`) — Sandboxed **Command Center** (`7` tabs incl. `Unified Models`, `Sliced Execution, Toolkits & P2P` w/ 1B-Token Governor + P2P Audit Sweep + Community Quorums Hub, `.nxmcp.json`/`.nxquorum.json` import & Publish PR/Issue Composer, offline Dual-Mode `Wiki & API Docs`, `$M \times \#B$` Fit Calculator, and Swarm Topology Editor; `84/84` tests, run with `npm run desktop:deprecated:test`) plus `deprecated/desktop-rust` (was `desktop/rust`) pure-Rust Tauri backend (`12/12` headless tests). The public [`registry/README.md`](registry/README.md) (`20` MCP toolkits + `8` quorums) is not part of the move and stays where it is.
 
 Point any Ollama or OpenAI-compatible client at `http://127.0.0.1:11435`. See
 [docs/user-guide/using-with-clients.md](docs/user-guide/using-with-clients.md) and
-[docs/features/desktop-app.md](docs/features/desktop-app.md).
+[docs/features/claude-desktop.md](docs/features/claude-desktop.md).
 
 ### First request
 
@@ -189,7 +211,10 @@ its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
 | [docs/track2/fourth-mode-safeguards-architecture.md](docs/track2/fourth-mode-safeguards-architecture.md) | Configurable Domain Safeguards & Fourth Mode control plane |
 | [docs/track2/unified-nxm-format-consolidation-plan.md](docs/track2/unified-nxm-format-consolidation-plan.md) | Unified `.nxm` / `.nexus` consolidation & format verifier plan |
 | [docs/architecture/p2p-ai-porting-and-orchestration-plan.md](docs/architecture/p2p-ai-porting-and-orchestration-plan.md) | `P2P-AI` porting & multi-user Full Audit Sweep orchestration architecture |
-| [docs/features/desktop-app.md](docs/features/desktop-app.md) | Desktop Studio (`nexus-desktop`) & Electron/Rust Command Center |
+| [docs/features/claude-desktop.md](docs/features/claude-desktop.md) | NEXUS Desktop, the default desktop app (`claude-ui` + `claude-rust`) |
+| [docs/commands/claude-rust.md](docs/commands/claude-rust.md) | Build, test and start NEXUS Desktop |
+| [deprecated/README.md](deprecated/README.md) | The deprecated desktop apps, their new paths and what still uses them |
+| [docs/features/desktop-app.md](docs/features/desktop-app.md) | Deprecated: Desktop Studio (`deprecated/nexus-desktop`) and the Electron/Rust Command Center (`deprecated/desktop-electron`, `deprecated/desktop-rust`) |
 | [registry/README.md](registry/README.md) | Public Multi-Runtime MCP Toolkit & Community Quorum Registry (PR-ready directory) |
 | [docs/README.md](docs/README.md) | Complete documentation index |
 | [docs/features/](docs/features/) | Per-component deep dives |
@@ -210,7 +235,7 @@ its own job. Tagging `v*` builds Linux/macOS/Windows binaries via
 | M5 | 234-test E2E suite (`234/234`) + Tier 5 adversarial (`97/97`) + validation | ✅ DONE (Docker/cargo-audit open at release tag) |
 | M6 | Native compiler (`nexus-ollama`), `.nexus`/`.nxm`, `nexus-runtime`, Fourth Mode, Safeguards & Custom Quorums (`16,860/16,860`) | ✅ DONE (Code & Fixture Verified) |
 | M7 | Live middleware parity, vision Airlock, SQLite efficiency & MCP bridge (`11/11`) | ✅ DONE |
-| M8 | Desktop Studio (`34/34` + `2/2` Tauri), Electron (`84/84`), Rust backend (`12/12`), public `registry/` (`20` toolkits, `8` quorums), benchmarks & docs | 🔄 IN PROGRESS (Core UI w/ `Simple`/`Advanced` modes, Drag-and-Drop layout, Unified `.nxm`/`.nexus` Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep & headless tests DONE; native WebKitGTK/Vite packaging open) |
+| M8 | Desktop Studio (`34/34` + `2/2` Tauri), Electron (`84/84`), Rust backend (`12/12`) (these three moved to `deprecated/` on 2026-11-24), public `registry/` (`20` toolkits, `8` quorums), benchmarks & docs | 🔄 IN PROGRESS (Core UI w/ `Simple`/`Advanced` modes, Drag-and-Drop layout, Unified `.nxm`/`.nexus` Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep & headless tests DONE; native WebKitGTK/Vite packaging open) |
 | M9 | Adaptive device benchmarking and target-rate tuning | ⏳ PLANNED (N9) |
 | M10 | Persistent large-model feasibility research loop | ⏳ PLANNED (N10) |
 

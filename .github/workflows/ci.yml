@@ -408,20 +408,22 @@ jobs:
   release-gate:
     name: Release gate
     if: always()
-    needs: [rust, js, bridge-integration, e2e-validate, e2e, container-smoke]
+    # The default desktop app's tests (job desktop) gate a release too, since 2026-11-24.
+    needs: [rust, js, desktop, bridge-integration, e2e-validate, e2e, container-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate dependency results
         env:
           RUST: ${{ needs.rust.result }}
           JS: ${{ needs.js.result }}
+          DESKTOP: ${{ needs.desktop.result }}
           BRIDGE: ${{ needs.bridge-integration.result }}
           VALIDATE: ${{ needs.e2e-validate.result }}
           E2E: ${{ needs.e2e.result }}
           CONTAINER: ${{ needs.container-smoke.result }}
         run: |
-          echo "rust=$RUST js=$JS bridge=$BRIDGE validate=$VALIDATE e2e=$E2E container=$CONTAINER"
-          for result in "$RUST" "$JS" "$BRIDGE" "$VALIDATE" "$E2E" "$CONTAINER"; do
+          echo "rust=$RUST js=$JS desktop=$DESKTOP bridge=$BRIDGE validate=$VALIDATE e2e=$E2E container=$CONTAINER"
+          for result in "$RUST" "$JS" "$DESKTOP" "$BRIDGE" "$VALIDATE" "$E2E" "$CONTAINER"; do
             if [[ "$result" != "success" ]]; then
               echo "::error::one or more required jobs did not succeed"
               exit 1

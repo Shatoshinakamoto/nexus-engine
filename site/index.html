@@ -269,7 +269,7 @@ nexus-ternary matmul --rows 2 --cols 8 \
       <div class="wrap">
         <div class="section-head">
           <h2>Thirty-one tracked features, five layers</h2>
-          <p>F-01…F-20 cover the original engine; F-21…F-28 add the native compiler/runtime, middleware parity, Studio, benchmarks, Fourth Mode &amp; Safeguards, and docs; F-29…F-31 cover the Electron Command Center (80 headless tests), local catalog and swarm graph alongside `desktop/rust` (`12` tests). Implementation status and verification gates are documented separately.</p>
+          <p>F-01…F-20 cover the original engine; F-21…F-28 add the native compiler/runtime, middleware parity, Studio, benchmarks, Fourth Mode &amp; Safeguards, and docs; F-29…F-31 cover the Electron Command Center (80 headless tests), local catalog and swarm graph alongside the Rust port (`12` tests). F-27 and F-29…F-31 are now deprecated and live in <code>deprecated/</code>. Implementation status and verification gates are documented separately.</p>
         </div>
 
         <div class="grid four">
@@ -303,26 +303,33 @@ nexus-ternary matmul --rows 2 --cols 8 \
       <div class="wrap">
         <div class="section-head">
           <h2>A command center on your desktop</h2>
-          <p><code>packages/nexus-desktop</code> serves the 8-tab Studio Control Plane (:11438) alongside F-29–F-31 <code>desktop/electron</code> (6 tabs, swarm graph) and <code>desktop/rust</code> Tauri modules.</p>
+          <p>NEXUS Desktop is the default desktop app: the React interface in <code>claude-ui/</code> and the Tauri 2 app in <code>claude-rust/</code>, with its installers and signing. The older apps moved to <code>deprecated/</code> on 2026-11-24 and get no new features: the Studio Control Plane (:11438) is now <code>deprecated/nexus-desktop</code>, and the F-29–F-31 Electron shell and its Tauri port are now <code>deprecated/desktop-electron</code> and <code>deprecated/desktop-rust</code>.</p>
         </div>
 
         <div class="grid two">
           <div class="card accent-teal">
             <h3>What it does</h3>
             <ul class="checks">
-              <li>Supervises <code>nexus-proxy</code> &amp; <code>nexus-runtime</code>: <code>/health</code> readiness, backoff restarts, sandbox flags, live logs</li>
-              <li>Chat + X-Ray, Models &amp; Converter, MCP Toolkit/Airlock, Fourth Mode <code>5.00T</code> &amp; Configurable Domain Safeguards, Dual-Mode Wiki, and API Docs</li>
-              <li>Sandboxed renderer, allow-listed IPC, CSRF/loopback guards, CSP <code>default-src 'self'</code>/<code>'none'</code></li>
+              <li>NEXUS Desktop: a Tauri 2 app with a Rust core and a React interface (<code>claude-rust/</code>, <code>claude-ui/</code>)</li>
+              <li>Starts and watches <code>nexus-proxy</code>, <code>nexus-runtime</code> and the MCP gateway, each bound to 127.0.0.1</li>
+              <li>First-run setup (with import of old Studio settings), chat, models, tools and an approvals inbox</li>
+              <li>Installers for Linux (deb, rpm) and Windows (NSIS, MSI), each with an SBOM and SHA256SUMS</li>
             </ul>
-            <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-app.md" rel="noopener">Architecture and security model →</a>
+            <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/claude-desktop.md" rel="noopener">Architecture and security model →</a>
+            <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener">Deprecated desktop apps and their new paths →</a>
           </div>
 
           <div class="card accent-violet">
             <h3>Run it</h3>
-            <pre><code>node packages/nexus-desktop/dist/index.js          # Studio (:11438)
-npm --prefix desktop/electron start                # Electron shell
-npm --prefix desktop/electron test                 # 80 tests, no display
-npm test                                           # 140 workspace tests</code></pre>
+            <pre><code>make desktop                                       # NEXUS Desktop (build claude-ui, run claude-rust)
+make desktop-test                                  # claude-ui and claude-rust script tests
+npm test                                           # workspace tests
+
+# Deprecated, kept until removed
+node deprecated/nexus-desktop/dist/index.js        # old Studio (:11438)
+npm --prefix deprecated/desktop-electron start     # old Electron shell
+npm run desktop:deprecated:test                    # old Electron tests, no display</code></pre>
+            <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/claude-rust.md" rel="noopener">Build, test and start options →</a>
           </div>
         </div>
       </div>
@@ -348,7 +355,7 @@ npm test                                           # 140 workspace tests</code><
                 <tr><td>M5</td><td>234-test E2E (234/234) + Tier 5 (97/97)</td><td><span class="ok">done (local)</span></td></tr>
                 <tr><td>M6</td><td>Native compiler, .nexus/.nxm, runtime &amp; safeguards</td><td><span class="ok">done (fixture/code)</span></td></tr>
                 <tr><td>M7</td><td>Live middleware parity, vision &amp; MCP bridge (11/11)</td><td><span class="ok">done</span></td></tr>
-                <tr><td>M8</td><td>Studio (30/30), Electron (80/80), Rust UI, benchmarks &amp; docs</td><td><span class="wip">in progress (packaging open)</span></td></tr>
+                <tr><td>M8</td><td>Studio (30/30), Electron (80/80), Rust UI (now deprecated), benchmarks &amp; docs</td><td><span class="wip">in progress (packaging open)</span></td></tr>
                 <tr><td>M9</td><td>Adaptive target-rate benchmark tuner</td><td><span class="wip">planned</span></td></tr>
                 <tr><td>M10</td><td>Persistent large-model feasibility research</td><td><span class="wip">planned</span></td></tr>
               </tbody>

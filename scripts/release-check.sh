@@ -121,6 +121,15 @@ if [[ ! -x .venv/bin/python3 ]]; then
     && .venv/bin/pip install --quiet -r research/weight-compiler/requirements.txt \
     || { bad ".venv setup failed"; GATE0_FAIL=1; }
 fi
+# NEXUS Desktop (gate A3) has its own lock files outside the root workspace. Install them from those lock files,
+# with their integrity hashes and without install scripts (SECURITY: CWE-829), when they are missing.
+for app in claude-ui claude-rust; do
+  if [[ ! -d "${app}/node_modules" ]]; then
+    info "Installing ${app} dependencies from ${app}/package-lock.json"
+    npm --prefix "${app}" ci --ignore-scripts --no-audit --no-fund >/dev/null \
+      || { bad "${app} dependencies could not be installed: run 'npm --prefix ${app} ci --ignore-scripts'"; GATE0_FAIL=1; }
+  fi
+done
 if [[ "${GATE0_FAIL}" -ne 0 ]]; then
   record "Gate 0: toolchain" "FAIL" "-"
   bad "Toolchain requirements unmet; aborting."

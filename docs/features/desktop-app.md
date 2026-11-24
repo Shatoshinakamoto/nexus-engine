@@ -1,9 +1,28 @@
-# Desktop Command Center (`desktop/`) — F-29 · F-30 · F-31
+# Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31
+
+> **Deprecated on 2026-11-24.** At the owner's request, the apps on this page moved into the `deprecated/`
+> folder on 2026-11-24. They are replaced by **NEXUS Desktop** (`claude-ui/` and `claude-rust/`), which is now the
+> default desktop app. See [`docs/features/claude-desktop.md`](claude-desktop.md) for the current app and
+> [`deprecated/README.md`](../../deprecated/README.md) for the old-path to new-path table. The apps on this page get
+> no new features and are not shipped, but they still build and their tests still run in CI.
+>
+> | Old path | Path now |
+> | --- | --- |
+> | `desktop/electron/` | `deprecated/desktop-electron/` |
+> | `desktop/rust/` | `deprecated/desktop-rust/` |
+> | `desktop/README.md` | `deprecated/desktop-shells-README.md` |
+> | `packages/nexus-desktop/` | `deprecated/nexus-desktop/` |
+>
+> The paths and commands on this page use the new locations. The test counts below were first measured at the old
+> paths. After the move, on 2026-11-24, the tests were run again at the new paths: the Electron tests passed 84/84,
+> `cargo test` for `deprecated/desktop-rust` passed 12/12, `deprecated/nexus-desktop/src-tauri` passed 2/2, and the
+> `deprecated/nexus-desktop` workspace tests (34) passed as part of the root `npm test`.
 
 ## Overview
 
-Two shells, one product. `desktop/electron` ships today; `desktop/rust`
-(Tauri 2 + React/TypeScript) is the port target. Both render the same sections,
+Two shells, one product, both deprecated since 2026-11-24 and not shipped. `deprecated/desktop-electron` was the
+shipping shell until then; `deprecated/desktop-rust` (Tauri 2 + React/TypeScript) was its planned port, and NEXUS
+Desktop (`claude-rust/`) replaced both. Both render the same sections,
 support Google Material 3 translucent utility bars with selectable **Simple**
 (consumer-friendly default) vs. **Advanced** (full developer/telemetry controls)
 display modes plus **Drag-and-Drop customizable layouts**, and speak the same
@@ -11,21 +30,21 @@ display modes plus **Drag-and-Drop customizable layouts**, and speak the same
 
 | Item | Value |
 | --- | --- |
-| Shipping shell | `desktop/electron` — Electron 33, vanilla ES2022 renderer (`7` tabs, `6` in Simple Mode: `Home`, `AI Models`, `Ask AI`, `Preferences`, `Learn`, `Apps, Councils & P2P`; opaque sticky Google Material 3 utility bar w/ `[ Simple \| Advanced ]` toggle, `4` layout presets + `Reset Layout`, draggable tab & card customizer w/ `↑`/`↓`, `Full/Half Width`, `Hide`/`+ Show` tray; `Unified Models` container classification, `Sliced Execution, Toolkits & P2P` w/ Autonomous 1B-Token Resource Governor & Policy Pool, Multi-User P2P Audit Sweep Planner, Multi-Runtime MCP Registry + `.nxmcp.json`/`.nxquorum.json` Importer + Community Quorums Hub + **Verify & Publish PR Composer**, Chat Quick Auto-Run Bar & Universal `4-Mode × Low–Ultra` Auto-Configurator + live `/nexus/config` tuning & `configReset`, `5` themes, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
-| Parallel Studio UI | `packages/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, sticky translucent topbar w/ `[ Simple \| Advanced ]` Display Mode switch persisted across reloads & `/api/desktop/settings` `uiMode` + `layoutConfig`, **Drag-and-Drop Layout Customizer** w/ draggable `⋮⋮` card handles & sidebar nav tabs, `↑`/`↓` keyboard reordering, `Full/Half Width` toggle, `Hide`/`+ Show` restore tray, and `4` curated layout presets; `8` views [`6` consumer views in Simple Mode, `8` full engineering views in Advanced], Persistent Sidebar Mode Ribbon, 5-Stage Pipeline Flow SVG, **Unified Model Collection & `.nxm`/`.nexus` Format Verifier**, Multi-Runtime Public MCP Registry w/ repo/branch sync + `.nxmcp.json` import + `Publish Public MCP Package` + Custom Builder w/ opt-in stdio JSON-RPC probe + SQLite registration, **`05 · Sliced Execution & P2P Swarm`** w/ **Autonomous 1B-Token Resource Governor & Allowed Execution Policy Pool** + **Multi-User P2P Full Audit Sweep Connector** + **Community Quorums Hub & Graphical Designer**, Universal `Low–Ultra` Auto-Run Bars, N9/M9 Analytic Roofline Device Tuner & Context Scaling SVG, `4×4` Hardware Auto-Configurator Matrix, `6` themes + `5` accents + UI scale, full Developer Control Plane live-synced with `/nexus/config` & `/v1/nexus/runtime/config` + `reset` + Live Config Diff, Configurable Domain Safeguards, Dual-Mode Wiki/Tutorials [`17` topics / `13` tutorials] & API Playground `v2.9.0` [`13` families]) · `34/34` tests (`src-tauri` headless `2/2`) |
-| Port target | `desktop/rust` — Tauri 2, pure-Rust backend (`12/12` headless tests, incl. `configGet`, `configPost`, `configReset`) + React 18 / TS frontend (`Simple \| Advanced` Display Mode toggle, React HTML5 Drag-and-Drop card & tab customizer w/ `↑`/`↓`, `Full/Half Width`, `Hide`/`+ Show` tray, and Layout Presets, `Unified Models` capabilities, `5` themes, persistent Quick Auto-Run Strip, live proxy tuning + `/nexus/config` reset, and `Sliced Execution, Toolkits & P2P` tab w/ 1B-Token Governor & P2P Audit Sweep) |
-| Electron tests | `npm --prefix desktop/electron test` → **84** `node:test` cases, no display |
-| Browser preview | `python3 -m http.server 8090 --directory desktop/electron/src/renderer` → `/preview.html` |
+| Electron shell (deprecated, formerly the shipping shell) | `deprecated/desktop-electron` — Electron 33, vanilla ES2022 renderer (`7` tabs, `6` in Simple Mode: `Home`, `AI Models`, `Ask AI`, `Preferences`, `Learn`, `Apps, Councils & P2P`; opaque sticky Google Material 3 utility bar w/ `[ Simple \| Advanced ]` toggle, `4` layout presets + `Reset Layout`, draggable tab & card customizer w/ `↑`/`↓`, `Full/Half Width`, `Hide`/`+ Show` tray; `Unified Models` container classification, `Sliced Execution, Toolkits & P2P` w/ Autonomous 1B-Token Resource Governor & Policy Pool, Multi-User P2P Audit Sweep Planner, Multi-Runtime MCP Registry + `.nxmcp.json`/`.nxquorum.json` Importer + Community Quorums Hub + **Verify & Publish PR Composer**, Chat Quick Auto-Run Bar & Universal `4-Mode × Low–Ultra` Auto-Configurator + live `/nexus/config` tuning & `configReset`, `5` themes, Fourth Mode $M \times \#B$ Fit Calculator, Safe Diagnostic Summary Copy, `Ctrl+K` tab cycler) |
+| Parallel Studio UI | `deprecated/nexus-desktop` — Loopback Studio (`127.0.0.1:11438`, sticky translucent topbar w/ `[ Simple \| Advanced ]` Display Mode switch persisted across reloads & `/api/desktop/settings` `uiMode` + `layoutConfig`, **Drag-and-Drop Layout Customizer** w/ draggable `⋮⋮` card handles & sidebar nav tabs, `↑`/`↓` keyboard reordering, `Full/Half Width` toggle, `Hide`/`+ Show` restore tray, and `4` curated layout presets; `8` views [`6` consumer views in Simple Mode, `8` full engineering views in Advanced], Persistent Sidebar Mode Ribbon, 5-Stage Pipeline Flow SVG, **Unified Model Collection & `.nxm`/`.nexus` Format Verifier**, Multi-Runtime Public MCP Registry w/ repo/branch sync + `.nxmcp.json` import + `Publish Public MCP Package` + Custom Builder w/ opt-in stdio JSON-RPC probe + SQLite registration, **`05 · Sliced Execution & P2P Swarm`** w/ **Autonomous 1B-Token Resource Governor & Allowed Execution Policy Pool** + **Multi-User P2P Full Audit Sweep Connector** + **Community Quorums Hub & Graphical Designer**, Universal `Low–Ultra` Auto-Run Bars, N9/M9 Analytic Roofline Device Tuner & Context Scaling SVG, `4×4` Hardware Auto-Configurator Matrix, `6` themes + `5` accents + UI scale, full Developer Control Plane live-synced with `/nexus/config` & `/v1/nexus/runtime/config` + `reset` + Live Config Diff, Configurable Domain Safeguards, Dual-Mode Wiki/Tutorials [`17` topics / `13` tutorials] & API Playground `v2.9.0` [`13` families]) · `34/34` tests (`src-tauri` headless `2/2`) |
+| Port target | `deprecated/desktop-rust` — Tauri 2, pure-Rust backend (`12/12` headless tests, incl. `configGet`, `configPost`, `configReset`) + React 18 / TS frontend (`Simple \| Advanced` Display Mode toggle, React HTML5 Drag-and-Drop card & tab customizer w/ `↑`/`↓`, `Full/Half Width`, `Hide`/`+ Show` tray, and Layout Presets, `Unified Models` capabilities, `5` themes, persistent Quick Auto-Run Strip, live proxy tuning + `/nexus/config` reset, and `Sliced Execution, Toolkits & P2P` tab w/ 1B-Token Governor & P2P Audit Sweep) |
+| Electron tests | `npm --prefix deprecated/desktop-electron test` → **84** `node:test` cases, no display |
+| Browser preview | `python3 -m http.server 8090 --directory deprecated/desktop-electron/src/renderer` → `/preview.html` |
 | Public registry | [`registry/README.md`](../../registry/README.md) (`20` curated multi-runtime MCP toolkits + `8` built-in/community quorums generated via `node scripts/generate-registry.mjs`) |
-| Milestones | Electron shell (`84/84`) + Studio 8-tab Control Plane (`34/34`, `src-tauri` `2/2`) + `desktop/rust` headless modules (`12/12`) implemented and tested; Vite frontend bundle install, `--features native-webview` Tauri GUI build, packaged installers, & real-display GTK/macOS launch remain environment-dependent |
+| Milestones | Electron shell (`84/84`) + Studio 8-tab Control Plane (`34/34`, `src-tauri` `2/2`) + `deprecated/desktop-rust` headless modules (`12/12`) implemented and tested; Vite frontend bundle install, `--features native-webview` Tauri GUI build, packaged installers, & real-display GTK/macOS launch remain environment-dependent |
 
 ---
 
 ## Screenshots
 
-Captured from live headless Chromium (`1440×900`, zero console errors; `28` views total) connected to compiled `nexus-proxy --mock-ollama`, `nexus-runtime serve`, `packages/nexus-desktop`, and `desktop/electron` `preview.html`:
+Captured from live headless Chromium (`1440×900`, zero console errors; `28` views total) connected to compiled `nexus-proxy --mock-ollama`, `nexus-runtime serve`, `deprecated/nexus-desktop`, and `deprecated/desktop-electron` `preview.html`:
 
-### NexusEngineLLM Desktop Studio (`packages/nexus-desktop`)
+### NexusEngineLLM Desktop Studio (`deprecated/nexus-desktop`)
 
 | View | Capture | Highlights Observed |
 |---|---|---|
@@ -49,7 +68,7 @@ Captured from live headless Chromium (`1440×900`, zero console errors; `28` vie
 | Settings, Themes & Auto-Configurator | ![Settings and Control](../screenshots/studio_08_settings_control.png) | `6` Themes, `5` Accents, UI Scale, Display Mode selector, Universal `4-Mode × Low–Ultra` Auto-Tuner & Preflight Advisor |
 | Dev Control Plane (`Midnight Slate`) & Config Diff | ![Developer Control Plane Midnight Theme](../screenshots/studio_08b_dev_control_midnight.png) | Live `proxy: live synced` / `runtime: live synced` dials, `Reset Backend Defaults`, and Live vs. Auto-Preset Config Diff |
 
-### NEXUS Command Center (`desktop/electron`)
+### NEXUS Command Center (`deprecated/desktop-electron`)
 
 | View | Capture |
 |---|---|
@@ -102,7 +121,7 @@ operations and renders snapshots.
 
 ## 3. F-30 — Model discovery, catalog and conversion planning
 
-**`src/lib/model-registry.js`** (the Rust twin is `desktop/rust/src/models.rs`)
+**`src/lib/model-registry.js`** (the Rust twin is `deprecated/desktop-rust/src/models.rs`)
 
 - Read-only walk of `~/.ollama/models`, `~/models`, `~/.cache/huggingface/hub`,
   `~/.lmstudio/models`, `~/.cache/nexus/models`; `NEXUS_MODEL_DIRS` overrides.
@@ -170,7 +189,7 @@ Guarantees enforced in code and covered by tests:
 | Egress | main process only, allow-listed hosts, `redirect: 'error'`, 8 s abort |
 | Shell | `shell:false`, argument arrays only |
 
-## 6. Tests (84 total cases verified via `npm --prefix desktop/electron test`, `desktop/electron/test/`)
+## 6. Tests (84 total cases verified via `npm --prefix deprecated/desktop-electron test`, `deprecated/desktop-electron/test/`)
 
 | File | Cases | Covers |
 | --- | --- | --- |
@@ -187,7 +206,7 @@ Guarantees enforced in code and covered by tests:
 
 ## 7. F-27 — Parallel Studio/Tauri desktop surface
 
-`packages/nexus-desktop` is the parallel loopback Studio implementation in the
+`deprecated/nexus-desktop` is the parallel loopback Studio implementation in the
 integrated tree (`8` interactive views). It provides a persistent Sidebar Active
 Mode Ribbon, Chat/Vision + Context Packer X-Ray (with Per-Turn Sparkline,
 Hardware Envelope, 5-Stage NEXUS Pipeline Flow SVG, and 6-Section Budget SVG
@@ -212,9 +231,9 @@ syncing `GET/POST/reset` across `/nexus/config*`, `/v1/nexus/runtime/config*`,
 Daemon Supervisor, SQLite WAL Pruner & SVG storage chart,
 Secret-Scrubbed Diagnostics Export, `Ctrl+K` Command Palette) through a local web server (`33/33` unit/HTTP tests).
 Its `src-tauri/` crate uses an optional `native-webview` Cargo feature (`--features native-webview`)
-so headless builds pass `cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml` (`2/2`)
+so headless builds pass `cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml` (`2/2`)
 without WebKitGTK while real GUI packaging targets can enable the native webview feature.
-Its HTTP/SSE test suite is in `packages/nexus-desktop/tests/`. This is separate
+Its HTTP/SSE test suite is in `deprecated/nexus-desktop/tests/`. This is separate
 from the Electron shell documented above, not a port already completed or a
 shared implementation contract proven across both clients. Local packaging and
 real model workflow verification remain outstanding.
@@ -273,10 +292,10 @@ HTTP streaming measurements). Detailed phases and exit criteria: [`NXLLM-ROADMAP
 
 | Verify Check | Status |
 | --- | --- |
-| Electron logic + renderer tests | ✅ 84/84 pass locally (`npm --prefix desktop/electron test`, incl. `Simple`/`Advanced` Display Mode toggle + Graph redirect safety, Drag-and-Drop Layout Customizer & preset persistence, `Toolkits & Quorums` tab + Multi-Runtime MCP Registry & Custom Quorum CRUD/veto logic, offline `Wiki & API Docs`, `#quickAutoBar` + Universal `4-Mode × Low–Ultra` Auto-Tuner + `configPost` + `configReset`, `5` themes, Overview `memories`/`failures`/`ps`/`v1/models`, Chat `#generateBtn` & `chatHistory`, `unlinkNode`, `invokeWithHeaders`, Fit Calculator `coreB`, Safe Diagnostics Copy, `Ctrl+K`) |
-| Studio Web UI + HTTP integration tests | ✅ 33/33 pass locally (`npm --prefix packages/nexus-desktop test`, incl. `uiMode` [`simple`/`advanced`] & bounded `layoutConfig` persistence + HTML/JS assertions, Community Quorums Hub `/api/desktop/quorums/{sync,import,publish}` + `.nxquorum.json`/`.nxmcp.json` bundles + `CWE-798` secret-leak blocking + `generate-registry.mjs --merge && --check` staging, Multi-Runtime MCP Public Catalog, `CWE-78` shell-meta blocking, secret-scrubbed public `mcp-toolkits.json` generator, live stdio JSON-RPC `initialize`+`tools/list` probe, `raw.githubusercontent.com` SSRF guard, Custom & Community Quorum CRUD + VETO evaluation + built-in protection, Storage/GPU/CPU hardware detection, N9/M9 `/api/desktop/tune-for-device`, 16-cell `4-Mode × Low–Ultra` Matrix, `/api/desktop/auto-configure` + `/api/desktop/backend-config{,/reset}` live proxy/runtime sync, `6` themes / `5` accents / UI scale, CSRF guards, `//` SSRF collapse, sandbox env flags, daemon `/logs/clear`, `modelsDir` reset, Tab `08`, WAL Prune, X-Ray, `Ctrl+K`, API Catalog `v2.7.0`) |
+| Electron logic + renderer tests | ✅ 84/84 pass locally (`npm --prefix deprecated/desktop-electron test`, incl. `Simple`/`Advanced` Display Mode toggle + Graph redirect safety, Drag-and-Drop Layout Customizer & preset persistence, `Toolkits & Quorums` tab + Multi-Runtime MCP Registry & Custom Quorum CRUD/veto logic, offline `Wiki & API Docs`, `#quickAutoBar` + Universal `4-Mode × Low–Ultra` Auto-Tuner + `configPost` + `configReset`, `5` themes, Overview `memories`/`failures`/`ps`/`v1/models`, Chat `#generateBtn` & `chatHistory`, `unlinkNode`, `invokeWithHeaders`, Fit Calculator `coreB`, Safe Diagnostics Copy, `Ctrl+K`) |
+| Studio Web UI + HTTP integration tests | ✅ 33/33 pass locally (`npm --prefix deprecated/nexus-desktop test`, incl. `uiMode` [`simple`/`advanced`] & bounded `layoutConfig` persistence + HTML/JS assertions, Community Quorums Hub `/api/desktop/quorums/{sync,import,publish}` + `.nxquorum.json`/`.nxmcp.json` bundles + `CWE-798` secret-leak blocking + `generate-registry.mjs --merge && --check` staging, Multi-Runtime MCP Public Catalog, `CWE-78` shell-meta blocking, secret-scrubbed public `mcp-toolkits.json` generator, live stdio JSON-RPC `initialize`+`tools/list` probe, `raw.githubusercontent.com` SSRF guard, Custom & Community Quorum CRUD + VETO evaluation + built-in protection, Storage/GPU/CPU hardware detection, N9/M9 `/api/desktop/tune-for-device`, 16-cell `4-Mode × Low–Ultra` Matrix, `/api/desktop/auto-configure` + `/api/desktop/backend-config{,/reset}` live proxy/runtime sync, `6` themes / `5` accents / UI scale, CSRF guards, `//` SSRF collapse, sandbox env flags, daemon `/logs/clear`, `modelsDir` reset, Tab `08`, WAL Prune, X-Ray, `Ctrl+K`, API Catalog `v2.7.0`) |
 | Browser preview of the identical markup | ✅ served from `src/renderer/preview.html` with synced mock bridge |
-| `src-tauri` & `desktop/rust` headless crates | ✅ `12/12` `desktop/rust` unit tests (`models`, `catalog`, `graph`, `proxy_client` incl. `configPost`/`configReset`, `lib`) + `2/2` `src-tauri` headless tests pass locally without GTK (`desktop/rust/frontend` TS/React UI written w/ `5` themes, persistent Quick Auto-Run Strip, `/nexus/config` reset, and `Toolkits & Quorums` tab; esbuild bundle verified; `--features native-webview` requires `webkit2gtk-4.1`) |
+| `src-tauri` & `deprecated/desktop-rust` headless crates | ✅ `12/12` `deprecated/desktop-rust` unit tests (`models`, `catalog`, `graph`, `proxy_client` incl. `configPost`/`configReset`, `lib`) + `2/2` `src-tauri` headless tests pass locally without GTK (`deprecated/desktop-rust/frontend` TS/React UI written w/ `5` themes, persistent Quick Auto-Run Strip, `/nexus/config` reset, and `Toolkits & Quorums` tab; esbuild bundle verified; `--features native-webview` requires `webkit2gtk-4.1`) |
 | Third-party MCP runtimes & community quorum PRs | ⚠️ Running third-party toolkits live requires their CLI runtimes (`npx`, `uvx`, `docker`, or native binaries) on `PATH`; missing executables render sample tool schemas safely instead of probing/spawning. Future cryptographic signing & reputation checks for community-contributed quorums remain planned roadmap items. |
 | Real Electron window | ⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM |
 | Packaged installers | ⚠️ not built here; `electron-builder` targets configured |
@@ -298,8 +317,35 @@ an independent security certification.
 
 ## How to use it
 
-Install the desktop dependencies, then follow `desktop/electron/README.md` to
-start the shell. For headless logic tests run `npm --prefix desktop/electron test`.
+These apps are deprecated. For everyday use, run NEXUS Desktop instead (`make desktop`, see
+[`docs/features/claude-desktop.md`](claude-desktop.md)). To work on the old apps, use the commands below from the
+repository root.
+
+```bash
+# Electron shell: install, start and run the headless logic tests (84 cases, no display needed)
+npm --prefix deprecated/desktop-electron install
+npm --prefix deprecated/desktop-electron start
+npm --prefix deprecated/desktop-electron test
+
+# The same Electron tests through the root scripts
+npm run desktop:deprecated:test
+make desktop-deprecated-test
+
+# Browser preview of the Electron UI with demo data (dev only, loopback)
+python3 -m http.server 8090 --bind 127.0.0.1 --directory deprecated/desktop-electron/src/renderer
+
+# Tauri port and Studio scaffold: headless Rust tests (no WebKitGTK needed)
+cargo test --manifest-path deprecated/desktop-rust/Cargo.toml
+cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml
+
+# Studio web server on 127.0.0.1:11438 (npm workspace)
+npm run build --workspace @nexus-engine/nexus-desktop
+npm run start --workspace @nexus-engine/nexus-desktop
+```
+
+See [`deprecated/desktop-electron/README.md`](../../deprecated/desktop-electron/README.md) and
+[`deprecated/desktop-shells-README.md`](../../deprecated/desktop-shells-README.md) for more detail. Note that
+`npm run desktop:test` and `make desktop-test` now test NEXUS Desktop, not these apps.
 
 ## Dependencies
 
@@ -309,8 +355,11 @@ custom or public registry MCP toolkits live requires the matching runtime CLI on
 
 ## Limitations
 
+These apps are deprecated since 2026-11-24. They get no new features and are not shipped; known gaps below
+will not be closed here. Use NEXUS Desktop ([`claude-desktop.md`](claude-desktop.md)) for new work.
+
 Packaging, GTK/macOS real-window verification, full Vite bundle install for
-`desktop/rust/frontend`, automated multi-round empirical live-model calibration
+`deprecated/desktop-rust/frontend`, automated multi-round empirical live-model calibration
 for N9/M9, and decentralized cryptographic signing/reputation scoring for community-contributed
 quorum/toolkit PRs remain separate from headless verification and analytic roofline preflight.
 

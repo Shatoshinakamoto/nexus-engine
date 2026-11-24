@@ -1,6 +1,6 @@
 # NEXUS Engine — Agent Handoff Notes
 
-**Last updated**: 2026-11-22
+**Last updated**: 2026-11-24
 **Current branch**: `main`
 
 ## Current status
@@ -11,11 +11,13 @@
 | M5 – E2E and release hardening | ✅ DONE (`234/234` E2E, `97/97` Tier 5, `231` Cargo workspace + `4` WGPU ignored; Docker/`cargo-audit` open at release tag) |
 | M6 – Native compiler, `.nexus`/`.nxm` format, runtime & Fourth Mode | ✅ DONE (`16,860/16,860` capability checklist, Autonomous 1B-Token Governor + Policy Pools, Multi-User P2P Sweep Planner, Unified `.nxm`/`.nexus` Format Verifier, Configurable Domain Safeguards, Custom/Community Quorums `/v1/nexus/quorums*`, `82+1+13` `nexus-runtime` tests; `N9` empirical multi-round hardware trials open) |
 | M7 – Middleware parity, vision and MCP bridge | ✅ DONE (`11/11` `run_gateway_proxy_integration.mjs`, `33/33` `nexus-proxy`, `17/17` `nexus-store`, `14/14` `nexus-airlock`) |
-| M8 – Studio, Electron/Rust desktop, public registry, benchmarks and docs | 🔄 IN PROGRESS (Studio `34/34` `v2.9.0` + `src-tauri` `2/2`, Electron `84/84`, `desktop/rust` `12/12` w/ Google Material 3 `Simple`/`Advanced` modes, Drag-and-Drop layout customizer, Unified `.nxm`/`.nexus` Collection & Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep, `registry/` `20` MCP toolkits + `8` quorums, `nexus-cli` `9/9`; signed installer packaging, `desktop/rust/frontend` Vite bundle & `--features native-webview` build pending) |
+| M8 – Studio, Electron/Rust desktop, public registry, benchmarks and docs | 🔄 IN PROGRESS (Studio `34/34` `v2.9.0` + `src-tauri` `2/2`, Electron `84/84`, `desktop/rust` `12/12` w/ Google Material 3 `Simple`/`Advanced` modes, Drag-and-Drop layout customizer, Unified `.nxm`/`.nexus` Collection & Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep, `registry/` `20` MCP toolkits + `8` quorums, `nexus-cli` `9/9`; signed installer packaging, `desktop/rust/frontend` Vite bundle & `--features native-webview` build pending). These counts were measured before 2026-11-24, when Studio, Electron and `desktop/rust` moved to `deprecated/`. |
 | M9 – Adaptive device benchmark and target-rate tuner | 🔄 PARTIAL (N9 analytic roofline preflight via `/v1/nexus/tune-for-device` & Studio `NOT_FEASIBLE_ON_THIS_PROFILE` gate implemented; multi-round live-model empirical calibration open) |
 | M10 – Persistent feasibility research loop | ⏳ PLANNED (N10); revisit as algorithms, models and hardware evolve |
 
-Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compiler/runtime, middleware parity, Studio, benchmarks and documentation. Keep both desktop surfaces cleanly synchronized.
+Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compiler/runtime, middleware parity, Studio, benchmarks and documentation.
+
+**Desktop apps (2026-11-24):** the default desktop app is NEXUS Desktop: the React interface in `claude-ui/` and the Tauri 2 app, installers and signing in `claude-rust/` (feature page [`docs/features/claude-desktop.md`](docs/features/claude-desktop.md), command page [`docs/commands/claude-rust.md`](docs/commands/claude-rust.md)). At the owner's request the old desktop apps moved to `deprecated/`: `desktop/electron/` is now `deprecated/desktop-electron/`, `desktop/rust/` is now `deprecated/desktop-rust/`, `desktop/README.md` is now `deprecated/desktop-shells-README.md`, and `packages/nexus-desktop/` is now `deprecated/nexus-desktop/`. They still build and their tests still run in CI, but they get no new features and are not shipped. New desktop work goes into NEXUS Desktop only. See [`deprecated/README.md`](deprecated/README.md).
 
 **Verification scope:** Local Rust, Node, Python, Tier 1–4 E2E, Tier 5 adversarial, Gateway↔Proxy integration, and headless Chromium Desktop verification are current in this environment; Docker container execution, `cargo-audit`, WebKitGTK (`--features native-webview`) / Vite frontend installs, target-GPU `N9/M9` hardware benchmarks, local runtime availability (`npx`/`uvx`/`docker`/binaries) for third-party MCP toolkits, and cryptographic PR signing/reputation for community quorums remain environment-dependent or planned roadmap items.
 
@@ -30,8 +32,8 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 ## What is already in place (do not redo)
 
 ### Build & CI
-- Rust workspace includes the original crates plus `nexus-ollama` and `nexus-runtime` alongside standalone `packages/nexus-desktop/src-tauri` and `desktop/rust`; Node packages include the MCP gateway, CLI, Studio and benchmark runner; Python Track 2/compiler prototypes remain alongside native code.
-- `.github/workflows/ci.yml` — Rust build/unit tests (`--workspace` + desktop crates), TypeScript build/tests + `verify-fourth-mode-checklist.py`, suite validation, live Rust↔Gateway + Tier 5 checks, container smoke, and a 4-tier E2E matrix with JSON report artifacts.
+- Rust workspace includes the original crates plus `nexus-ollama` and `nexus-runtime` alongside standalone `deprecated/nexus-desktop/src-tauri` and `deprecated/desktop-rust` (each its own Cargo workspace); NEXUS Desktop lives in `claude-ui/` and `claude-rust/`; Node workspaces are `packages/*`, `benchmarks/*` and `deprecated/nexus-desktop` (MCP gateway, CLI, deprecated Studio and benchmark runner); Python Track 2/compiler prototypes remain alongside native code.
+- `.github/workflows/ci.yml` — Rust build/unit tests (`--workspace` + the deprecated desktop crates under `deprecated/`), a `desktop` job for NEXUS Desktop (`claude-ui` typecheck and tests, `claude-rust` script tests, `cargo test --locked -p claude-rust-core`), deprecated Electron tests in the `js` and `windows-build` jobs, TypeScript build/tests + `verify-fourth-mode-checklist.py`, suite validation, live Rust↔Gateway + Tier 5 checks, container smoke, and a 4-tier E2E matrix with JSON report artifacts.
 - `.github/workflows/release.yml` — multi-OS binaries (`nexus-proxy`, `nexus-runtime`, `nexus-ollama`, `nexus-ir`, `nexus-ternary`) + GitHub release on `v*` tags.
 - `rust-toolchain.toml`, `npm` lockfile, pinned `.venv` requirements.
 
@@ -41,6 +43,8 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 - `scripts/run-proxy.sh` — proxy launcher (mock or real Ollama).
 - `Makefile` — `install build release proxy mock-proxy test test-rust test-js
   validate e2e e2e-tier1..4 e2e-report fmt lint audit docker-build docker-run`.
+  `make desktop-test` runs the NEXUS Desktop script tests (`claude-ui`, `claude-rust`), `make desktop` builds `claude-ui` and runs the
+  `claude-rust` app, and `make desktop-deprecated-test` runs the deprecated Electron tests.
 - Portable E2E harness paths (`NEXUS_E2E_SCRATCH`, dynamic `REPO_ROOT`); no per-machine path edit should be required.
 
 ### Release assets
@@ -56,17 +60,18 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 
 ## Current verified baseline (2026-11-23)
 
-- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**231 passed, 4 WGPU hardware ignored**) + `desktop/rust` (**12/12**) + `packages/nexus-desktop/src-tauri` (**2/2**).
+- **Rust workspace**: `cargo build --release --workspace` & `cargo test --workspace` (**231 passed, 4 WGPU hardware ignored**) + `desktop/rust` (**12/12**) + `packages/nexus-desktop/src-tauri` (**2/2**). These folders are now `deprecated/desktop-rust` and `deprecated/nexus-desktop/src-tauri`.
 - **MCP Gateway & Rust Bridge (`tests/security/run_gateway_proxy_integration.mjs`)**: **11/11 passed** end-to-end, including stdio discovery/calls, operator-enforced policy (`NEXUS_MCP_TOOL_POLICIES`), local `#/` `$ref`/composition/RE2 validation, timeout/cancellation, and redaction.
 - **Tier 5 Adversarial Runner (`tests/security/run_tier5.py`)**: **97/97 passed** (`mcp_gateway_http` **96/96** + `rust_proxy_policy` **1/1**).
 - **Tier 1–4 Opaque-Box E2E Suite (`tests/e2e/run_e2e.py --all`)**: **234/234 passed** (`100` Tier 1, `100` Tier 2, `22` Tier 3, `12` Tier 4).
-- **Desktop Surfaces & Public Registry**: `packages/nexus-desktop` Studio **34/34** (`v2.9.0`: 8 tabs incl. Tab 02 **Unified Model Collection & `.nxm`/`.nexus` Format Verifier**, Tab 03 Multi-Runtime Public MCP Registry w/ `.nxmcp.json` import + `Publish Public MCP Package` & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **05 · Sliced Execution & P2P Swarm** w/ **Autonomous 1B-Token Resource Governor & Policy Pool**, **Multi-User P2P Full Audit Sweep Connector**, **Community Quorums Hub** + Graphical Topology SVG Designer + per-seat score sliders + `.nxquorum.json` import + **Publish to Community Quorums** [4-point Readiness Checklist, SHA-256 bundles, `registry/` merge staging, GitHub Issue/PR Composer] + Fourth Mode `5.00T` + `12` Safeguards, N9/M9 Device Tuner, Pipeline Flow SVG, Live Config Diff, Dual-Mode Wiki [`17` topics, `13` tutorials], API Docs v2.9.0 [`13` families], and Settings) + `desktop/electron` **84/84** (`7` tabs incl. `Unified Models`, `Sliced Execution, Toolkits & P2P` w/ 1B-Token Governor + P2P Audit Sweep + Community Quorums Hub & Publish PR composer synced cleanly) + `registry/` (`node scripts/generate-registry.mjs --check`: `20` MCP toolkits, `8` quorums).
+- **Desktop Surfaces & Public Registry**: `packages/nexus-desktop` Studio **34/34** (`v2.9.0`: 8 tabs incl. Tab 02 **Unified Model Collection & `.nxm`/`.nexus` Format Verifier**, Tab 03 Multi-Runtime Public MCP Registry w/ `.nxmcp.json` import + `Publish Public MCP Package` & Custom Builder w/ stdio JSON-RPC probe, Tab 05 **05 · Sliced Execution & P2P Swarm** w/ **Autonomous 1B-Token Resource Governor & Policy Pool**, **Multi-User P2P Full Audit Sweep Connector**, **Community Quorums Hub** + Graphical Topology SVG Designer + per-seat score sliders + `.nxquorum.json` import + **Publish to Community Quorums** [4-point Readiness Checklist, SHA-256 bundles, `registry/` merge staging, GitHub Issue/PR Composer] + Fourth Mode `5.00T` + `12` Safeguards, N9/M9 Device Tuner, Pipeline Flow SVG, Live Config Diff, Dual-Mode Wiki [`17` topics, `13` tutorials], API Docs v2.9.0 [`13` families], and Settings) + `desktop/electron` **84/84** (`7` tabs incl. `Unified Models`, `Sliced Execution, Toolkits & P2P` w/ 1B-Token Governor + P2P Audit Sweep + Community Quorums Hub & Publish PR composer synced cleanly) + `registry/` (`node scripts/generate-registry.mjs --check`: `20` MCP toolkits, `8` quorums). These counts were measured at the old paths; Studio is now `deprecated/nexus-desktop` and Electron is now `deprecated/desktop-electron`.
+- **After the move to `deprecated/` (measured 2026-11-24 in the cloud)**: NEXUS Desktop `claude-ui` **131/131** tests and a clean typecheck, `claude-rust` script tests **27/27**, `claude-rust-core` Cargo tests **155 + 12** pass; root `npm test` passes after `npm run build` (`mcp-gateway` **106**, `nexus-cli` **9**, `baseline-runner` **6**, `deprecated/nexus-desktop` **34**); deprecated Electron **84/84**; `cargo test` for `deprecated/desktop-rust` **12/12** and `deprecated/nexus-desktop/src-tauri` **2/2**; `scripts/coverage-audit.py --check` OK (`31` features, `33` routes, `13` CLI commands).
 - **Track 2 & Fourth Mode**: `verify-fourth-mode-checklist.py` **16,860/16,860** `[x]`; Python unit tests (`test_gguf_reader.py` **12/12**, `test_compile_weights.py` **3/3**, `tests/test_*.py` **111/114** passed with **2 Windows + 1 opt-in WGPU tests skipped**).
 
 ## Remaining release-tag actions
 
 1. **Docker & `cargo-audit` in CI/Docker host**: Run `docker build` / `docker compose up --build` and `cargo audit` (record output in `docs/SECURITY-LOG.md`), and verify all GitHub Actions jobs pass on `main`.
-2. **Native GUI Desktop packaging**: Install `desktop/rust/frontend` (`npm install && npm run build`) and compile Tauri bundles with `--features native-webview` (WebKitGTK on Linux, plus macOS/Windows targets) and `npm --prefix desktop/electron run dist`.
+2. **Native GUI Desktop packaging**: Build the signed NEXUS Desktop installers from `claude-rust/` with `.github/workflows/claude-desktop.yml` (see [`docs/commands/claude-rust.md`](docs/commands/claude-rust.md)). The deprecated apps in `deprecated/` are not shipped, so their packaging steps (`deprecated/desktop-rust/frontend` Vite bundle, `--features native-webview`, `npm --prefix deprecated/desktop-electron run dist`) are no longer release actions.
 3. **Final tag commit**: Promote `[Unreleased]` to `[0.1.0]` in `docs/CHANGELOG.md`, tick final CI/Docker/audit/tag boxes in `RELEASE_CHECKLIST.md`, tag `v0.1.0`, and push to trigger `.github/workflows/release.yml`.
 
 ---

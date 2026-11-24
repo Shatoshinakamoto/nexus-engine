@@ -6,8 +6,15 @@ as a single executable with its own Node.js), the first-run wizard with the NEXU
 inbox (PR 4c), unsigned installers (PR 5) with signing support waiting for the owner's certificate (step N4), and its
 final name and bundle id `dev.nexusengine.nexus-desktop` (step N2). The Electron shell (`claude-electron/`) that was
 built beside it until PR 5 was removed on 2026-11-24 (plan section 11.2 step N5); every feature it had is in the Tauri
-app, and its source stays in git history (last at commit `4f9662b`). The older desktop apps in `desktop/electron`,
-`desktop/rust` and `packages/nexus-desktop` are unchanged and keep working side by side.
+app, and its source stays in git history (last at commit `4f9662b`).
+
+**NEXUS Desktop is the default desktop app since 2026-11-24.** On that date, at the owner's request, the older
+desktop apps moved into the `deprecated/` folder: the Electron Command Center (`desktop/electron` is now
+`deprecated/desktop-electron`), its Tauri port (`desktop/rust` is now `deprecated/desktop-rust`) and NEXUS Studio
+(`packages/nexus-desktop` is now `deprecated/nexus-desktop`). They get no new features and are not shipped, but they
+still build and their tests still run in CI. [`deprecated/README.md`](../../deprecated/README.md) has the full
+old-path to new-path table, and [`desktop-app.md`](desktop-app.md) describes those apps. The default commands
+`npm run desktop:test`, `make desktop-test` and `make desktop` now run NEXUS Desktop.
 
 Plan: [`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md).
 Settings file: [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md); the Tauri
@@ -324,6 +331,25 @@ Each output folder holds the installers, a CycloneDX SBOM, `package-manifest.jso
 [`claude-rust-package`](../commands/claude-rust-package.md) (with `--sign` for signed builds),
 [`desktop-sbom`](../commands/desktop-sbom.md); CI builds: [`claude-desktop-workflow`](../configuration/claude-desktop-workflow.md).
 
+### Tests and CI
+
+From the repository root, `npm run desktop:test` (or `make desktop-test`) runs the interface tests
+(`npm --prefix claude-ui test`) and the packaging-script tests (`npm --prefix claude-rust test`). `make desktop`
+builds the interface and starts the app with `cd claude-rust && cargo run --locked -p claude-rust`.
+
+Two GitHub Actions workflows cover the app:
+
+- The `desktop` job in `.github/workflows/ci.yml` ("NEXUS Desktop tests (claude-ui, claude-rust)") runs on every
+  push and pull request on `ubuntu-24.04`. It uses SHA-pinned `actions/checkout` and `actions/setup-node`, installs
+  the locked packages with `npm ci --ignore-scripts` in `claude-ui` and `claude-rust` (no install scripts run),
+  then runs the `claude-ui` type check and tests, the `claude-rust` npm tests, and
+  `cargo test --locked -p claude-rust-core` in `claude-rust`.
+- `.github/workflows/claude-desktop.yml` builds the installers
+  ([`claude-desktop-workflow`](../configuration/claude-desktop-workflow.md)).
+
+The release check `scripts/release-check.sh` runs these tests as gate A3. The tests of the deprecated apps run in
+their own CI steps and in gate A3b (see [`deprecated/README.md`](../../deprecated/README.md)).
+
 ## 5. Dependencies
 
 | Package | Version | Purpose | CVE check |
@@ -488,6 +514,10 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 | `build: the MCP gateway bundle could not be built` | The repository root's packages are missing or not the locked ones | `npm ci --ignore-scripts` in the repository root, then build again ([details](../commands/build-gateway-bundle.md#troubleshooting)) |
 
 ## 8. Test evidence
+
+After the move of the older apps into `deprecated/` on 2026-11-24, the tests were run again in the cloud: the
+`claude-ui` tests passed 131 of 131 and its type check was clean, the `claude-rust` script tests passed 27 of 27, and
+the `claude-rust-core` cargo tests passed (155 and 12 tests in its two test groups). The archived runs are listed in the first row of the table below.
 
 | What | Run |
 |---|---|

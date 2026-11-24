@@ -37,8 +37,11 @@ offload on a workstation — with per-stage quality deltas you can measure.
 
 ```
 ┌── L5  Desktop surfaces ────────────────────────────────────────────────────┐
-│ packages/nexus-desktop (Studio + standalone Tauri scaffold)                │
-│ desktop/electron (Electron Command Center + model catalog + graph editor) │
+│ claude-ui + claude-rust: NEXUS Desktop, the default desktop app (Tauri 2)  │
+│ deprecated/ (since 2026-11-24, tested in CI, not shipped):                 │
+│   nexus-desktop (Studio + standalone Tauri scaffold)                       │
+│   desktop-electron (Electron Command Center + catalog + graph editor)      │
+│   desktop-rust (headless-tested Tauri 2 port of the Electron shell)        │
 ├── L4  Serving ─────────────────────────────────────────────────────────────┤
 │ nexus-proxy: middleware / Ollama-facing API on 11435                      │
 │ nexus-runtime: native .nexus OpenAI/Ollama API on 11436                   │
@@ -76,8 +79,8 @@ converted into a faithful MoE or Mamba model without training/distillation.
 | L3 | Grouped ternary, SIMD and Transformer/MoE/SSM kernels | ✅ implementation present; performance and quality on representative real models need reproducible measurements |
 | L3 | `nexus-runtime` generation/API + hardware tier planner | ✅ implementation present; actual tok/s, model coverage, long-context stability and resource scaling are not established as product guarantees |
 | L4 | Middleware proxy, vision/MCP additions and native runtime APIs | ✅ code paths built & pass `cargo test --workspace`, `234/234` E2E, Tier 5 (`93/93` + `1/1`), and `run_gateway_proxy_integration.mjs`; Docker smoke & external Ollama hardware trials remain environment-dependent |
-| L5 | Electron Command Center, model catalog, swarm-graph editor, offline Wiki & Toolkits/Quorums (`F-29`–`F-31`) | ✅ `83/83` Electron tests (`Toolkits & Quorums` w/ Community Quorums Hub cards/filters, `.nxmcp.json`/`.nxquorum.json` import, Clean/Adversarial VETO presets & Publish PR/Issue Composer + `github.com` allow-listed `openExternal`, `tabDocs` offline Dual-Mode Wiki/API Docs, Overview inspect/prune, multi-turn Chat + `/api/generate`, `unlinkNode`, Fit Calculator `coreB` fix, & race-free `x-nexus-*` headers); graph edits/validates configuration while `nexus-runtime` hosts the Distributed `5.00T` Swarm Coordinator |
-| L5 | `packages/nexus-desktop` Studio (`33/33`), `src-tauri` (`2/2`), and `desktop/rust` (`12/12` headless Rust) | 🟡 All headless logic & HTTP suites pass cleanly (`12/12` pure-Rust `desktop/rust` tests + React/TS `frontend/` UI w/ Community Quorums Hub & Publish Bundle, `33/33` Studio `v2.7.0` tests on `127.0.0.1:11438` incl. Community Quorums Hub + 4-point Readiness Checklist + `generate-registry.mjs --merge && --check` staging, `2/2` `src-tauri` headless tests); `desktop/rust/frontend` `npm install` + Vite build, `--features native-webview` WebKitGTK link, signed packaging, & real-display GUI launch remain environment-dependent |
+| L5 | Electron Command Center, model catalog, swarm-graph editor, offline Wiki & Toolkits/Quorums (`F-29`–`F-31`); deprecated since 2026-11-24, now `deprecated/desktop-electron` | ✅ `83/83` Electron tests (measured at the old path `desktop/electron`) (`Toolkits & Quorums` w/ Community Quorums Hub cards/filters, `.nxmcp.json`/`.nxquorum.json` import, Clean/Adversarial VETO presets & Publish PR/Issue Composer + `github.com` allow-listed `openExternal`, `tabDocs` offline Dual-Mode Wiki/API Docs, Overview inspect/prune, multi-turn Chat + `/api/generate`, `unlinkNode`, Fit Calculator `coreB` fix, & race-free `x-nexus-*` headers); graph edits/validates configuration while `nexus-runtime` hosts the Distributed `5.00T` Swarm Coordinator |
+| L5 | `packages/nexus-desktop` Studio (`33/33`), `src-tauri` (`2/2`), and `desktop/rust` (`12/12` headless Rust); deprecated since 2026-11-24, now `deprecated/nexus-desktop` and `deprecated/desktop-rust` (counts measured at the old paths) | 🟡 All headless logic & HTTP suites pass cleanly (`12/12` pure-Rust `desktop/rust` tests + React/TS `frontend/` UI w/ Community Quorums Hub & Publish Bundle, `33/33` Studio `v2.7.0` tests on `127.0.0.1:11438` incl. Community Quorums Hub + 4-point Readiness Checklist + `generate-registry.mjs --merge && --check` staging, `2/2` `src-tauri` headless tests); `desktop/rust/frontend` `npm install` + Vite build, `--features native-webview` WebKitGTK link, signed packaging, & real-display GUI launch remain environment-dependent |
 | L5 / benchmark | Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations | 🟡 Analytic N9/M9 roofline preflight (`/v1/nexus/tune-for-device`, `/api/desktop/tune-for-device`, `NOT_FEASIBLE_ON_THIS_PROFILE`) implemented; empirical multi-round target-hardware calibration remains open |
 | Research governance | Persistent, evidence-driven revisit of the large-model/low-resource north star | ⏳ planned (N10 / M10); no living feasibility notebook yet |
 | — | Fully validated vision quality/performance pipeline | ⚠️ code-level support exists; end-to-end quality, efficiency and compatibility remain to be measured |
@@ -404,7 +407,7 @@ multi-GPU inference.
 - [x] Add host/model inventory and the analytic roofline estimator (`evaluate_device_tune`)
   with unit-tested bounds and explicit estimated vs. measured separation.
 - [x] Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
-  feasibility evaluator to the Studio desktop UI (`packages/nexus-desktop`) and
+  feasibility evaluator to the Studio desktop UI (`packages/nexus-desktop`, now `deprecated/nexus-desktop`) and
   runtime HTTP API (`/v1/nexus/tune-for-device`, `/v1/nexus/auto-configure`).
 - [ ] Validate on representative small, medium and large live checkpoints across
   dedicated consumer/workstation/accelerator hosts; publish anonymized hardware-independent
@@ -510,7 +513,13 @@ How it connects to the phases above:
 
 ## 7. What the desktop app is for
 
-`desktop/electron`, `desktop/rust` (Tauri), and `packages/nexus-desktop` (Studio) form the control plane for all of the above:
+The default desktop app is NEXUS Desktop: the React interface in `claude-ui/` and the Tauri 2 app in `claude-rust/` (see
+[`../features/claude-desktop.md`](../features/claude-desktop.md)). New desktop work goes there. The older apps that this
+section first described, the Electron Command Center, its Tauri port and NEXUS Studio, moved on 2026-11-24 to
+`deprecated/desktop-electron`, `deprecated/desktop-rust` and `deprecated/nexus-desktop`. They still build and are tested
+in CI, but they get no new features and are not shipped (see [`../../deprecated/README.md`](../../deprecated/README.md)).
+
+The desktop apps form the control plane for all of the above:
 
 - **Models** — see everything you already own, filter by convertibility, add it to
   a topology, or plan a pull from Ollama / Hugging Face / Mamba / ternary.
@@ -530,6 +539,6 @@ call `nexus-ir` in-process instead of shelling out.
 1. A feature is "done" only when its tests run in CI **and** the docs say what it
    does not do.
 2. No performance or quality claim without a committed, reproducible artefact.
-3. Scaffolding is labelled scaffolding — `desktop/rust` pure-Rust backend logic passes `12/12` headless unit tests while Vite/WebKitGTK GUI bundling, MoE/SSM post-hoc conversion, and the public ternary registry remain incomplete.
+3. Scaffolding is labelled scaffolding — `desktop/rust` (now `deprecated/desktop-rust`) pure-Rust backend logic passes `12/12` headless unit tests while Vite/WebKitGTK GUI bundling, MoE/SSM post-hoc conversion, and the public ternary registry remain incomplete.
 4. The coverage gate (`scripts/coverage-audit.py`) fails the build if a feature
    loses its documentation or its tests.

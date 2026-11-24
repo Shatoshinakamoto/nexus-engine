@@ -1,8 +1,17 @@
 # `deprecated/desktop-electron` — NEXUS Command Center (Electron)
 
-The shipping desktop client: an Electron shell that supervises `nexus-proxy`
+> **Deprecated.** On 2026-11-24, at the owner's request, this shell moved from `desktop/electron/` to
+> `deprecated/desktop-electron/`. It gets no new features and is not shipped, but its tests still run in CI. The
+> default desktop app is now NEXUS Desktop, described in
+> [`docs/features/claude-desktop.md`](../../docs/features/claude-desktop.md). See
+> [`deprecated/README.md`](../README.md) for the old-path to new-path table.
+
+The former shipping desktop client: an Electron shell that supervises `nexus-proxy`
 and renders six sections — Overview, Models, Swarm graph, Chat, Settings, and
 Wiki & API Docs.
+
+Run these commands from this folder (`deprecated/desktop-electron/`). From the repository root, use
+`npm --prefix deprecated/desktop-electron <command>`, or `npm run desktop:deprecated:test` for the tests.
 
 ```bash
 npm install          # Electron + electron-builder
@@ -15,7 +24,7 @@ npm run dist         # AppImage / dmg / nsis installers
 Browser preview of the identical markup with a mock bridge (dev only):
 
 ```bash
-python3 -m http.server 8090 --directory src/renderer
+python3 -m http.server 8090 --bind 127.0.0.1 --directory src/renderer
 # http://127.0.0.1:8090/preview.html
 ```
 

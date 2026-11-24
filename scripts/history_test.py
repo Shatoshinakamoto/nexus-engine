@@ -13,7 +13,7 @@ every repository of the project keeps its test history the same way. Changes fro
 examples, and pass/fail counts read from Node's test runner (TAP summary lines) for the claude-ui tests.
 
 Where it fits: plain repository tooling next to the other scripts in scripts/. Nothing in the NEXUS crates, packages,
-desktop apps (desktop/, claude-electron/, claude-rust/, claude-ui/) or container images reads HistoryTest/ or this
+desktop apps (deprecated/, claude-electron/, claude-rust/, claude-ui/) or container images reads HistoryTest/ or this
 script.
 
 Inputs / trust boundary: a command to run (given by the developer on the command line), and files to copy in (logs,

@@ -1,5 +1,11 @@
 # NexusEngineLLM Native Desktop Shell (Tauri v2 Scaffold)
 
+> **Deprecated.** On 2026-11-24, at the owner's request, NEXUS Studio and this scaffold moved from
+> `packages/nexus-desktop/` to `deprecated/nexus-desktop/`. They get no new features and are not shipped, but the
+> workspace tests and this crate's Cargo tests still run in CI. The default desktop app is now NEXUS Desktop,
+> described in [`docs/features/claude-desktop.md`](../../../docs/features/claude-desktop.md). See
+> [`deprecated/README.md`](../../README.md) for the old-path to new-path table. The commands below use the new paths.
+
 This directory contains the **standalone** Tauri v2 desktop wrapper for `@nexus-engine/nexus-desktop`.
 
 > **Why is `src-tauri/` intentionally excluded from the root `Cargo.toml`?**
@@ -14,6 +20,9 @@ npm run build --workspace @nexus-engine/nexus-desktop
 npm run start --workspace @nexus-engine/nexus-desktop
 # Open http://127.0.0.1:11438
 ```
+
+The headless tests of this crate run from the repository root with
+`cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml`.
 
 ## 2. Building Native Windows / macOS / Linux Installers (`cargo tauri build`)
 

@@ -35,7 +35,7 @@ bash scripts/setup-dev.sh
 - [x] `npm run build` produces all workspace `dist/` trees
 - [x] `.venv` contains numpy, scipy, safetensors (or system Python 3.11)
 
-Gates 1–3, 6, 8, and 9 below reflect local workspace execution; CI, Docker container builds, `cargo audit`, native GUI installer packaging, and `v0.1.0` tagging run against the pushed commit/runner environment.
+Gates 1–3, 6, 8, and 9 below reflect local workspace execution; CI, Docker container builds, `cargo audit`, native GUI installer packaging (NEXUS Desktop installers from `claude-rust/`), and `v0.1.0` tagging run against the pushed commit/runner environment.
 
 ---
 
@@ -63,6 +63,9 @@ npm test
 - [x] `nexus-proxy`, `nexus-runtime`, `nexus-ollama`, `nexus-ir`, `nexus-ternary` exist in `target/release/`
 - [x] Rust unit tests green (`228` passed, `4` WGPU hardware ignored + `12/12` `desktop/rust` + `2/2` `src-tauri`)
 - [x] TypeScript tests green (`144` root workspace tests + `83` `desktop/electron` tests)
+  - Note (2026-11-24): the two items above were measured at the old paths. `desktop/rust` is now `deprecated/desktop-rust`, `src-tauri` is now `deprecated/nexus-desktop/src-tauri`, and `desktop/electron` is now `deprecated/desktop-electron`. See [`deprecated/README.md`](deprecated/README.md).
+- [x] NEXUS Desktop tests green (the default desktop app, `claude-ui/` and `claude-rust/`; measured 2026-11-24 in the cloud): `claude-ui` `131/131` tests and a clean typecheck, `claude-rust` script tests `27/27`, `claude-rust-core` Cargo tests `155` + `12` pass (`npm run desktop:test`, `scripts/release-check.sh` gate A3)
+- [x] Deprecated desktop apps still green after the move (measured 2026-11-24 in the cloud): Electron `84/84` (`npm run desktop:deprecated:test`, gate A3b), `deprecated/desktop-rust` `12/12`, `deprecated/nexus-desktop/src-tauri` `2/2`, and `deprecated/nexus-desktop` `34` tests in root `npm test`. They are not shipped in a release.
 - [x] CLI smoke: `node packages/nexus-cli/dist/index.js --help` (incl. `tools catalog`, `tools add`, `registry generate`, also baseline-runner `--help`) & `node scripts/generate-registry.mjs --check` (`20` toolkits, `8` quorums)
 
 ---
