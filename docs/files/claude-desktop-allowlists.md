@@ -89,8 +89,8 @@ INSECURE — DEV ONLY in `vite.config.ts` and never written into `dist/`.
 
 ## 4. Requests the app window may make (Electron)
 
-`rendererRequestAllowed` in [`claude-electron/src/main/ui-files.ts`](../../claude-electron/src/main/ui-files.ts),
-installed as the window session's `onBeforeRequest` filter, a second line behind the CSP (CWE-918, NIST SC-7).
+`rendererRequestAllowed` in `claude-electron/src/main/ui-files.ts`,
+installed as the window session's `onBeforeRequest` filter, a second line behind the CSP (CWE-918, NIST SC-7). This section describes the Electron shell, which was removed on 2026-11-24; the file is in git history at commit `4f9662b`.
 
 | Allowed | Why | Added |
 |---|---|---|
@@ -118,7 +118,7 @@ network log on 2026-11-23, see the security log).
 
 ## 6. Window permissions
 
-`hardenSession` in [`claude-electron/src/main/main.ts`](../../claude-electron/src/main/main.ts).
+`hardenSession` in `claude-electron/src/main/main.ts`. This section describes the Electron shell, which was removed on 2026-11-24; the file is in git history at commit `4f9662b`.
 
 | Permission | Decision | Why | Added |
 |---|---|---|---|
