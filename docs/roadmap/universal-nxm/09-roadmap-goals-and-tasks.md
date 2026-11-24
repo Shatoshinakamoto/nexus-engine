@@ -164,7 +164,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-CMP-06` | Licence aggregation | P2 | `UNX-SEC-09` | A composite shows every licence and the strictest flags |
 | `UNX-CMP-07` | Verified, resumable downloads into the store | P2 | `UNX-CON-05` | An interrupted download resumes; a wrong byte is caught |
 | `UNX-CMP-08` | Pipelines exported and imported as data | P2 | | A pipeline moves between composites |
-| `UNX-CMP-09` | Router component and the strict any-to-any rule | P6 | | The tag appears only under the rule on page 03 |
+| `UNX-CMP-09` | Router component with the "orchestrated" note, and the strict any-to-any rule | P6 | | `any-to-any` appears only for a jointly trained component as page 03 requires; a router over separate models never produces it |
 | `UNX-CMP-10` | Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite | P5 | `UNX-CMP-03`, `UNX-RUN-09` | A composite that holds a language model and an image model offers both pipelines; one that lacks either does not |
 | `UNX-CMP-11` | A lineage entry and a fidelity report from every conversion | P2 | `UNX-DOC-02` | No conversion finishes without both; the report says what was measured and what was not |
 

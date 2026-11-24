@@ -198,7 +198,7 @@ Everything else that sounds like a task is modelled as a feature (section 5) or 
 |---|---|---|---|
 | `tools` | intrinsic | Emits structured tool calls | Chat template contains tool sections (derived), or declared |
 | `thinking` | intrinsic | Emits a separate reasoning channel | Template or special tokens (derived), or declared |
-| `vision` | intrinsic | Accepts images. Alias of task `image-text-to-text` being available | Projector present and bound |
+| `vision` | intrinsic | Accepts images: the roles for `image-text-to-text` are complete and bound (whether it is `available` on this machine is environmental) | Projector present and bound |
 | `audio-in`, `video-in` | intrinsic | Accepts audio or video as input | Encoder present and bound |
 | `insert` | intrinsic | Fill-in-the-middle completion | Infill special tokens present |
 | `embedding` | intrinsic | Alias of `feature-extraction` | Pooling configuration |
@@ -228,7 +228,7 @@ Everything else that sounds like a task is modelled as a feature (section 5) or 
 | Group | Roles |
 |---|---|
 | Text | `llm`, `text-encoder`, `embedder`, `reranker`, `classifier`, `guard`, `draft-model`, `tokenizer`, `chat-template` |
-| Vision input | `vision-encoder`, `mm-projector`, `ocr-model`, `detector`, `segmenter`, `depth-estimator`, `pose-estimator` |
+| Vision input | `vision-encoder`, `mm-projector`, `image-processor` (preprocessing settings: size, crop, normalisation), `ocr-model`, `detector`, `segmenter`, `depth-estimator`, `pose-estimator` |
 | Image and video generation | `denoiser-unet`, `denoiser-dit`, `vae`, `vae-tiny`, `scheduler-config`, `controlnet`, `t2i-adapter`, `ip-adapter`, `lora`, `textual-inversion`, `hypernetwork`, `upscaler`, `face-restorer`, `motion-module`, `frame-interpolator`, `safety-checker` |
 | Speech and audio | `asr`, `audio-encoder`, `tts-acoustic`, `vocoder`, `audio-codec`, `voice-pack`, `speaker-encoder`, `voice-converter`, `vad`, `diarizer` |
 | Glue | `router`, `checkpoint-bundle` (a file that contains several roles), `adapter` (any low-rank or prefix adapter not covered above) |
@@ -283,7 +283,7 @@ A single component has tasks. A composite has **capabilities**: tasks that are p
 | `blocked` | Policy forbids it: licence flag, safeguard preset, unsigned source, or safety class. |
 | `unverified` | Would be available, but the conformance check for it has not been run yet. |
 
-The first two depend only on the file (intrinsic). The last three depend on the machine and the policy (environmental) and are never written into a file that will be shared.
+Only the completeness verdict depends on the file alone (intrinsic): `complete` (all required roles present and bound) or `incomplete`. It may be written into a shared file. `available`, `no-runtime`, `blocked` and `unverified` depend on the machine and the policy (environmental) and are never written into a file that will be shared. **[P]**
 
 ### 9.2 Example emergence rules
 
@@ -292,11 +292,11 @@ The first two depend only on the file (intrinsic). The last three depend on the 
 | Capability | Required roles | Must match | Notes |
 |---|---|---|---|
 | `text-generation` | `llm`, `tokenizer` | Vocabulary size | |
-| `image-text-to-text` | `llm`, `vision-encoder`, `mm-projector` | Projector output width equals language-model embedding width; projector family matches | Adds feature `vision`. This is exactly what the current converter loses **[R]** (`UNX-GAP-08`). |
-| `audio-text-to-text` | `llm`, `audio-encoder`, `mm-projector` | Widths as above | |
+| `image-text-to-text` | `llm`, `tokenizer`, `chat-template` with an image placeholder, `vision-encoder`, `mm-projector`, `image-processor` | Vision-encoder output width equals projector input width; projector output width equals language-model embedding width; and the projector is tied to this language model by lineage (same `derived-from` or declared base model) or by a pairing the source declares (same repository, same manifest). Width equality alone gives `incomplete` with the reason "projector not proven to belong to this language model"; a user may force a try, which becomes `available` only after a conformance run | Adds feature `vision`. This is exactly what the current converter loses **[R]** (`UNX-GAP-08`). |
+| `audio-text-to-text` | `llm`, `tokenizer`, `chat-template` with an audio placeholder, `audio-encoder`, `mm-projector` | Widths and lineage as above | |
 | `feature-extraction`, `sentence-similarity` | `embedder`, `tokenizer` | | |
 | `text-retrieval` | `embedder`, optional `reranker` | Same language coverage | The index is user data, outside the model file. |
-| `text-to-image` | `text-encoder` (one or more), `denoiser-unet` or `denoiser-dit`, `vae`, `scheduler-config` | Encoder output width equals denoiser cross-attention width; latent channels equal; same `base:` group | |
+| `text-to-image` | `text-encoder` (one or more) each with its own `tokenizer`, `denoiser-unet` or `denoiser-dit`, `vae`; `scheduler-config` if present, otherwise the registered default for the `base:` group and prediction type | Each tokenizer vocabulary matches its text encoder; encoder output width equals denoiser cross-attention width; latent channels equal; same `base:` group | Diffusers pipelines list one tokenizer per text encoder (one in SD 1.5, two in SDXL) **[K]**. If the scheduler is defaulted, the record says so. |
 | `image-to-image` | As text to image | As above | The autoencoder must include its encoder half. |
 | `image-to-image/image-inpainting` | As above | Either `inpaint-native` or a mask-capable sampler | |
 | Control features | Text-to-image set plus `controlnet` | Same `base:` group | Adds `control:<kind>`. |
@@ -305,8 +305,9 @@ The first two depend only on the file (intrinsic). The last three depend on the 
 | `automatic-speech-recognition` | `asr` | | |
 | `text-to-speech` | `tts-acoustic`, `vocoder` or `audio-codec`, optional `voice-pack` | Sample rate; feature dimensions | |
 | `nx:voice-chat` | `asr`, `llm`, `text-to-speech` set, optional `vad` | Shared language | Marked as a cascade pipeline. |
-| `text-to-video`, `image-to-video` | Text encoder, video denoiser, video `vae` | As for image | |
-| `any-to-any` | A `router`, at least three input modalities and three output modalities each `available` | | Strict on purpose. If the parts are a cascade, the record says "orchestrated", so nobody mistakes it for a jointly trained model. |
+| `text-to-video` | `text-encoder` with `tokenizer`, video denoiser, video `vae`, scheduler as for image | As for image | |
+| `image-to-video` | Video denoiser, video `vae` with its encoder half, and whatever the denoiser is conditioned on: a conditioning `vision-encoder` with its `image-processor` (Stable Video Diffusion has no text encoder), or `text-encoder` with `tokenizer` plus a `vision-encoder` with `image-processor` (Wan 2.1 image-to-video) **[K]** | Image-encoder output width equals the denoiser's image-conditioning width; latent channels equal; same `base:` group | A text-to-video kit does not gain image-to-video unless its denoiser was built for image conditioning. |
+| `any-to-any` | Only a single component (or a jointly trained component set) whose own task is `any-to-any`, declared or derived, with its encoders and decoders bound | As declared by the component | Never produced from a cascade. A `router` over separate models yields the individual capabilities plus the composition note "orchestrated", not the Hub id `any-to-any`, so nobody mistakes it for a jointly trained model. Hub models with this tag have no router and often only two output modalities **[K]**. |
 
 ### 9.3 Growing
 

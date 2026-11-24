@@ -285,7 +285,7 @@ Capabilities: `text-to-image`, `image-to-image`, inpainting through the sampler,
 | 5 | Remove the voice pack | `text-to-speech` becomes incomplete: missing `voice-pack`; `nx:voice-chat` becomes incomplete |
 | 6 | Roll back to generation 4 (written as a new generation) | Capabilities of generation 4 restored; the ledger keeps generation 5 |
 
-At generation 4 the record lists text, speech and image capabilities. It does not list `any-to-any`: there is no router component and the parts are a cascade (page 03, section 9.2).
+At generation 4 the record lists text, speech and image capabilities. It does not list `any-to-any`: the parts are a cascade of separate models, not one jointly trained component (page 03, section 9.2).
 
 ---
 
