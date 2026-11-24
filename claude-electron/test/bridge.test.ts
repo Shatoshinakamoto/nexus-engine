@@ -353,6 +353,8 @@ test("setup.checkProgram runs only a plain, existing program path the person all
     [{ service: "proxy", path: "nexus-proxy" }, "E_BAD_REQUEST"],
     [{ service: "proxy", path: `${s.dir}/tools/../tools/nexus-proxy` }, "E_BAD_REQUEST"],
     [{ service: "runtime", path: proxy }, "E_BAD_REQUEST"],
+    // Longer than the 200 characters the confirmation shows whole (CWE-451).
+    [{ service: "proxy", path: `${s.dir}/${"p".repeat(200)}/nexus-proxy` }, "E_BAD_REQUEST"],
     [{ service: "proxy", path: join(s.dir, "missing", "nexus-proxy") }, "E_UNAVAILABLE"],
   ] as const) {
     const r = (await s.h["setup.checkProgram"](payload)) as { ok: boolean; code?: string };

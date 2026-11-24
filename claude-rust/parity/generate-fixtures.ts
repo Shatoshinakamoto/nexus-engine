@@ -440,6 +440,8 @@ const CHECK_PROGRAMS = [
   ["runtime", "C:\\Program Files\\NEXUS\\nexus-runtime.exe"],
   ["proxy", `/x/${cp(0x202e)}yxorp-suxen/nexus-proxy`],
   ["runtime", "/" + "d/".repeat(200) + "nexus-runtime"],
+  // The longest path the shells let through (200 characters): shown whole.
+  ["proxy", `/${"p".repeat(187)}/nexus-proxy`],
 ] as const;
 for (const [service, path] of CHECK_PROGRAMS) describeCases.push({ kind: "checkProgram", service, path, request: describeCheckProgram(service, path) });
 out.describe = describeCases;
@@ -646,6 +648,13 @@ setupOut.isProgramPath = [false, true].flatMap((windows) =>
 const PROGRAM_PATH_INPUTS: unknown[] = [
   ...PROGRAM_PATHS, " /usr/bin/nexus-proxy ", "\\\\server\\share\\nexus-proxy.exe", "//server/share/nexus-proxy.exe", "C:/bin/../nexus-proxy.exe", "bin/nexus-proxy",
   `/x/${cp(0x202e)}/nexus-proxy`, `/${"x".repeat(1020)}/nexus-proxy`, "C:/Program Files/NEXUS/nexus-runtime.exe", 5, null,
+  // The 200-character limit (MAX_PROGRAM_PATH_CHARS) on both sides of the boundary, counted after trimming and, on
+  // Windows, after / becomes a backslash; two with characters outside the Basic Multilingual Plane (two UTF-16 units
+  // each).
+  `/${"p".repeat(187)}/nexus-proxy`, `/${"p".repeat(188)}/nexus-proxy`, ` /${"p".repeat(187)}/nexus-proxy `,
+  `/${"r".repeat(185)}/nexus-runtime`, `/${"r".repeat(186)}/nexus-runtime`,
+  `C:/${"w".repeat(181)}/nexus-proxy.exe`, `C:\\${"w".repeat(182)}\\nexus-proxy.exe`, `C:\\${"w".repeat(179)}\\nexus-runtime.exe`,
+  `/${cp(0x1f600).repeat(93)}/nexus-proxy`, `/${cp(0x1f600).repeat(94)}/nexus-proxy`,
 ];
 setupOut.checkProgramPath = [false, true].flatMap((windows) =>
   SETUP_SERVICES.flatMap((service) => PROGRAM_PATH_INPUTS.map((raw) => ({ raw, service, windows, result: checkProgramPath(raw, service, windows) }))),

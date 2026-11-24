@@ -803,7 +803,8 @@ impl Bridge {
         };
         let setup = &self.deps.setup;
         let windows = setup.env.windows;
-        // SECURITY: absolute, plain, named exactly like the program, no network folder (CWE-73, CWE-427).
+        // SECURITY: absolute, plain, named exactly like the program, at most 200 characters, no network (UNC)
+        // path (CWE-73, CWE-427, CWE-451).
         let path =
             match check_program_path(field(p, "path").unwrap_or(&Value::Null), service, windows) {
                 Ok(path) => path,
@@ -2027,6 +2028,11 @@ mod tests {
             ),
             (
                 json!({ "service": "runtime", "path": proxy }),
+                "E_BAD_REQUEST",
+            ),
+            // Longer than the 200 characters the confirmation shows whole (CWE-451).
+            (
+                json!({ "service": "proxy", "path": format!("{d}/{}/nexus-proxy", "p".repeat(200)) }),
                 "E_BAD_REQUEST",
             ),
             (

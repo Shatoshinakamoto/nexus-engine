@@ -10,18 +10,22 @@
 //! `/api/tags` reply (all untrusted).
 //! Outputs: ordered candidate paths, cleaned folders, parsed versions and bounded model lists.
 //! Security:
-//!  - Only absolute PATH entries are searched; relative entries, ".", empty entries and network (UNC) folders are
-//!    skipped, so a program planted in the folder the app was started from, or on a share, is never offered
-//!    (CWE-427 uncontrolled search path element, CWE-426 untrusted search path).
+//!  - Only absolute PATH entries are searched; relative entries, ".", empty entries and, on Windows, network
+//!    (UNC) paths are skipped, so a program planted in the folder the app was started from, or on a
+//!    `\\server\share` path, is never offered (CWE-427 uncontrolled search path element, CWE-426 untrusted search
+//!    path). A network folder behind a drive letter or a mount point looks like a local folder and cannot be told
+//!    apart here.
 //!  - A candidate is only a path to show: the shell runs `--version` only after the person confirms that exact
-//!    path in a native dialog, and only for a file named exactly like the NEXUS program (CWE-78, CWE-829).
+//!    path in a native dialog, and only for a file named exactly like the NEXUS program (CWE-78, CWE-829). A
+//!    program path may have at most 200 characters, which is what the dialog and the Activity log show without
+//!    cutting (CWE-451).
 //!  - A `--version` answer must name the expected program, so a different program at that path is reported
 //!    instead of being saved as the proxy (CWE-345 insufficient verification of data authenticity).
 //!  - Folders typed by the person must be absolute and free of `..`, control, bidirectional and zero-width
 //!    characters, so a path cannot climb out of what is shown or display differently from what is used (CWE-22,
 //!    CWE-117, CWE-451). The characters are tested by code point, so this file contains none of them.
-//!  - Every list is bounded (64 PATH entries, 500 models, 1,024-character paths) against oversized input
-//!    (CWE-400).
+//!  - Every list is bounded (64 PATH entries, 500 models, 1,024-character folders, 200-character program paths)
+//!    against oversized input (CWE-400).
 //!
 //! Dependencies: regex, serde_json, crate::js (JavaScript string rules).
 
@@ -102,6 +106,10 @@ impl CandidatePath {
 
 /// Longest folder or file path accepted (characters, UTF-16 code units as in JavaScript).
 pub const MAX_FOLDER_CHARS: usize = 1024;
+/// Longest path of a program the wizard runs to read its version (UTF-16 code units, as in JavaScript). The
+/// confirmation shows a path of this length whole on one line and the Activity log records it whole (both cut
+/// longer text), so the person always sees and keeps the exact path that ran (CWE-451).
+pub const MAX_PROGRAM_PATH_CHARS: usize = 200;
 /// At most this many PATH entries are searched; the rest are counted as skipped.
 pub const MAX_PATH_ENTRIES: usize = 64;
 /// At most this many installed models are listed from Ollama's reply.
@@ -250,7 +258,8 @@ fn check_absolute_path(raw: &str, windows: bool, m: PathMessages) -> Result<Stri
     if has_hidden_or_control(value) {
         return Err(m.hidden);
     }
-    // SECURITY: a network folder could hold a program planted by someone else (CWE-427).
+    // SECURITY: a network (UNC) path could hold a program planted by someone else (CWE-427). A share behind a
+    // drive letter is not recognized here.
     if windows && (value.starts_with("\\\\") || value.starts_with("//")) {
         return Err(m.network);
     }
@@ -288,9 +297,11 @@ pub fn check_folder(raw: &str, windows: bool) -> Result<String, String> {
 }
 
 /// Checks the path of a program the window asks the shell to run with `--version` (`setup.checkProgram`):
-/// the same checks as [`check_folder`], and the last part must be exactly the NEXUS program's file name.
-/// Anything but text is refused like an empty path, as in TypeScript.
-/// SECURITY: the window cannot have any other program run (CWE-78, CWE-427, CWE-829).
+/// the same checks as [`check_folder`], the last part must be exactly the NEXUS program's file name, and the path
+/// has at most [`MAX_PROGRAM_PATH_CHARS`] characters. Anything but text is refused like an empty path, as in
+/// TypeScript.
+/// SECURITY: the window cannot have any other program run (CWE-78, CWE-427, CWE-829), and the confirmation never
+/// shows only part of the path (CWE-451).
 pub fn check_program_path(
     raw: &Value,
     service: SetupService,
@@ -304,6 +315,13 @@ pub fn check_program_path(
     };
     if !is_program_path(&path, service, windows) {
         return Err(format!("Only a program named {file} can be checked here."));
+    }
+    // SECURITY: a longer path would be cut in the confirmation dialog, and the person would allow a program whose
+    // folder they could not read in full (CWE-451 user interface misrepresentation of critical information).
+    if utf16_len(&path) > MAX_PROGRAM_PATH_CHARS {
+        return Err(format!(
+            "Only paths of up to {MAX_PROGRAM_PATH_CHARS} characters can be checked here, so that the confirmation shows the whole path. Move {file} to a shorter path."
+        ));
     }
     Ok(path)
 }
@@ -338,8 +356,8 @@ fn path_key(path: &str, windows: bool) -> String {
 
 /// The PATH folders that may be searched, in order, and how many entries were skipped.
 /// `windows`: `;` separated, entries may be quoted, names compared without case.
-/// SECURITY: relative entries, ".", empty entries (both mean the current folder), network folders and entries
-/// with hidden characters are skipped (CWE-427); at most MAX_PATH_ENTRIES folders (CWE-400).
+/// SECURITY: relative entries, ".", empty entries (both mean the current folder), network (UNC) paths on
+/// Windows and entries with hidden characters are skipped (CWE-427); at most MAX_PATH_ENTRIES folders (CWE-400).
 pub fn search_path_entries(path_value: &str, windows: bool) -> (Vec<String>, usize) {
     let mut dirs: Vec<String> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();

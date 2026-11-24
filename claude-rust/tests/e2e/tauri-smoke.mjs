@@ -17,7 +17,8 @@
  *         repository root, and Node.js 22.13 or newer must be on the caller's PATH.
  *         Needs an X display, a D-Bus session bus, xdotool, xprop, ImageMagick `import` and Python 3:
  *         `xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-smoke.mjs`.
- *         A fresh temporary home and data folder with a pre-written claude-desktop.json on free ports are used,
+ *         A fresh temporary home and data folder with a pre-written claude-desktop.json are used; its ports, and
+ *         the WebDriver's, are free loopback ports between 20000 and 29999, none used twice in a run,
  *         and the app gets an allow-listed environment (display, session bus, locale, temporary folder), never
  *         the caller's own variables. Run it as an ordinary account, not root.
  * Outputs: TAP lines on stdout ("ok N - name"); in --out: results.json, summary.txt, driver.log (WebKitWebDriver
@@ -39,12 +40,14 @@
  *  - WebKit automation is turned on for this run only, through TAURI_WEBVIEW_AUTOMATION=true in the driver's
  *    environment; the app has no test hook. Native dialogs are answered with real key presses (XTEST).
  *  - Child programs are started with argument arrays, never through a shell (CWE-78); nothing here downloads.
- * Dependencies: Node.js 22 (fetch, node:child_process, node:fs), WebKitWebDriver from the same WebKitGTK as the
+ * Dependencies: Node.js 22 (fetch, node:child_process, node:crypto, node:fs, node:net), WebKitWebDriver from the same
+ *   WebKitGTK as the
  *   app (Debian/Ubuntu package webkit2gtk-driver), xdotool, xprop (x11-utils), ImageMagick, Python 3 with
  *   libX11 (./x11_close.py).
  */
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomInt } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
@@ -112,16 +115,57 @@ for (const p of [appBinary]) if (p.includes("'")) cannotStart(`Paths with a sing
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** A free loopback port (bound once, then released). */
-function freePort() {
-  return new Promise((res, rej) => {
+/** First and last port the test hands out, and how many that is. */
+const PORT_FIRST = 20000;
+const PORT_LAST = 29999;
+const PORT_COUNT = PORT_LAST - PORT_FIRST + 1;
+/** Ports this run has handed out already; no port is given twice. */
+const handedOut = new Set();
+
+/** The range the kernel takes "any free port" and outgoing connections from (Linux), or null when it is unknown. */
+function ephemeralRange() {
+  try {
+    const [low, high] = readFileSync("/proc/sys/net/ipv4/ip_local_port_range", "utf8").trim().split(/\s+/).map(Number);
+    return Number.isInteger(low) && Number.isInteger(high) && low <= high ? [low, high] : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when nothing holds the loopback port right now (bound once, then released). */
+function canBind(port) {
+  return new Promise((res) => {
     const s = net.createServer();
-    s.once("error", rej);
-    s.listen(0, "127.0.0.1", () => {
-      const { port } = s.address();
-      s.close(() => res(port));
-    });
+    s.once("error", () => res(false));
+    s.listen(port, "127.0.0.1", () => s.close(() => res(true)));
   });
+}
+
+/**
+ * A loopback port for a service or the driver: between 20000 and 29999, free right now, outside the kernel's own
+ * range where that is known, and never handed out twice in one run.
+ * Why not "any free port" (port 0): the kernel picks those from its ephemeral range and may hand the same number
+ * out again as soon as it is released, to the next caller here or as the source port of an outgoing connection,
+ * before the app has bound it. A run on 2026-11-23 failed that way: the port written into the settings for the
+ * proxy was given to the WebDriver a minute later, and the app rightly refused to start the proxy on it.
+ * The start of the search is random (CSPRNG), so two runs on one computer rarely try the same port first.
+ */
+async function freePort() {
+  const kernel = ephemeralRange();
+  const start = randomInt(PORT_COUNT);
+  // Second pass without the kernel-range rule, for a computer whose ephemeral range covers all of 20000-29999.
+  for (const avoidKernelRange of [true, false]) {
+    for (let i = 0; i < PORT_COUNT; i++) {
+      const port = PORT_FIRST + ((start + i) % PORT_COUNT);
+      if (handedOut.has(port)) continue;
+      if (avoidKernelRange && kernel && port >= kernel[0] && port <= kernel[1]) continue;
+      if (await canBind(port)) {
+        handedOut.add(port);
+        return port;
+      }
+    }
+  }
+  throw new Error(`no free loopback port between ${PORT_FIRST} and ${PORT_LAST}`);
 }
 
 /** True when something accepts connections on the loopback port. */
@@ -136,13 +180,17 @@ function portOpen(port) {
   });
 }
 
-/** Polls `fn` until it returns a truthy value; throws `what` after `ms`. */
+/**
+ * Polls `fn` until it returns a truthy value; throws `what` after `ms`.
+ * @param what the failure message, or a function that builds it at the moment of the failure (so it can show the
+ *             last state the poll saw, not the state from before the wait).
+ */
 async function waitFor(fn, ms, what) {
   const end = Date.now() + ms;
   for (;;) {
     const v = await fn();
     if (v) return v;
-    if (Date.now() > end) throw new Error(what);
+    if (Date.now() > end) throw new Error(typeof what === "function" ? what() : what);
     await sleep(200);
   }
 }
@@ -721,7 +769,7 @@ await check("the app starts nexus-proxy on its own port and reports it running",
     const r = await call("services.list");
     proxyStatus = r.value?.find?.((s) => s.id === "proxy") ?? null;
     return proxyStatus?.state === "running";
-  }, 45_000, `the proxy did not reach "running": ${JSON.stringify(proxyStatus)}`);
+  }, 45_000, () => `the proxy did not reach "running": ${JSON.stringify(proxyStatus)}`);
   expect(proxyStatus.port === ports.proxy && proxyStatus.managed === true && Number.isInteger(proxyStatus.pid), JSON.stringify(proxyStatus));
   return { port: proxyStatus.port, pid: proxyStatus.pid, version: proxyStatus.version };
 });
@@ -733,7 +781,7 @@ await check("the bundled MCP gateway runs with the system Node.js and answers on
     gatewayStatus = r.value?.find?.((s) => s.id === "gateway") ?? null;
     if (["crashed", "unavailable"].includes(gatewayStatus?.state)) throw new Error(`the gateway is ${gatewayStatus.state}: ${gatewayStatus.lastError}`);
     return gatewayStatus?.state === "running";
-  }, 45_000, `the gateway did not reach "running": ${JSON.stringify(gatewayStatus)}`);
+  }, 45_000, () => `the gateway did not reach "running": ${JSON.stringify(gatewayStatus)}`);
   expect(gatewayStatus.port === ports.gateway && gatewayStatus.managed === true && Number.isInteger(gatewayStatus.pid), JSON.stringify(gatewayStatus));
   // Its health route needs no token; everything else does, and the token never leaves the app.
   const health = await fetch(`http://127.0.0.1:${ports.gateway}/health`).then((r) => r.json());
@@ -1128,7 +1176,9 @@ await check("a fresh install opens the setup wizard and starts nothing by itself
   const list = await call("services.list");
   const state = (id) => list.value?.find?.((s) => s.id === id)?.state;
   expect(state("proxy") === "stopped" && state("gateway") === "stopped", `services before setup: ${JSON.stringify(list).slice(0, 600)}`);
-  expect(!(await portOpen(firstRunPorts.proxy)) && !(await portOpen(firstRunPorts.gateway)), "a service port answers before setup is done");
+  const answering = [];
+  for (const id of ["proxy", "gateway"]) if (await portOpen(firstRunPorts[id])) answering.push(`${id} (port ${firstRunPorts[id]})`);
+  expect(answering.length === 0, `a service port answers before setup is done: ${answering.join(", ")}`);
   const log = await call("services.logs", { id: "proxy" });
   expect(/Not started automatically: the first-run setup is not finished yet\./.test(JSON.stringify(log.value ?? log.error)), "the proxy log does not say why it did not start");
   await wd.screenshot("20-first-run.png");
@@ -1155,7 +1205,7 @@ await check("skipping the setup saves only that it is done, then starts the prox
     firstRunProxy = r.value?.find?.((s) => s.id === "proxy") ?? null;
     firstRunGateway = r.value?.find?.((s) => s.id === "gateway") ?? null;
     return firstRunProxy?.state === "running" && firstRunGateway?.state === "running";
-  }, 45_000, `the services did not start after the setup was skipped: ${JSON.stringify([firstRunProxy, firstRunGateway])}`);
+  }, 45_000, () => `the services did not start after the setup was skipped: ${JSON.stringify([firstRunProxy, firstRunGateway])}`);
   expect(firstRunProxy.port === firstRunPorts.proxy && Number.isInteger(firstRunProxy.pid), JSON.stringify(firstRunProxy));
   const saved = JSON.parse(readFileSync(join(firstRunData, "claude-desktop.json"), "utf8"));
   expect(saved.setupDone === true, "the settings file does not say the setup is done");

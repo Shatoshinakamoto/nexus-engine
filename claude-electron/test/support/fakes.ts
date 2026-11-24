@@ -10,7 +10,7 @@
  */
 
 import http from "node:http";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
@@ -20,9 +20,12 @@ import type { ChildHandle, Spawner } from "../../src/main/spawn.ts";
 import type { Clock } from "../../src/main/supervisor.ts";
 import type { LaunchPlan } from "../../../claude-ui/src/shared/launch.ts";
 
-/** A fresh private temporary folder, removed by `cleanup`. */
+/**
+ * A fresh private temporary folder, removed by `cleanup`. The path is the folder's real path (on macOS the system
+ * temporary folder is reached through the /var link), because the engine state checks refuse links on the way.
+ */
 export function tempDir(prefix = "nexus-electron-test-"): { dir: string; cleanup: () => void } {
-  const dir = mkdtempSync(join(tmpdir(), prefix));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 

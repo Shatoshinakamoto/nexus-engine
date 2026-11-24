@@ -918,6 +918,14 @@ what to do next.
 | **5** | Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow | Unsigned installers build in CI; signing waits for the owner's certificates |
 | **6 (optional)** | Additive backend APIs from §8 (event stream, token ledger, approval hook) | Proxy/gateway tests, reviewed separately |
 
+Added to PR 4 on 2026-11-24, from a review of the first-run code: the native confirmations must show everything that
+decides what runs. Today a dialog holds at most 12 lines of 300 characters, and a settings save lists at most 8
+sensitive changes, so a very long change is shown in part (its digest and its Activity entry cover all of it). With
+the approvals inbox, every sensitive change is shown in full (further pages of the dialog, with the allow button on
+the last page, and long lines wrapped instead of cut), or a save that cannot be shown in full is refused. On Windows
+the engine state file rule also refuses a junction on the way and a path without a drive letter; both are tested on
+the owner's Windows PC.
+
 ### 11.1 Later phases (after the first release)
 
 | Phase | Content |

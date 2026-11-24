@@ -414,7 +414,8 @@ export function createHandlers(deps: BridgeDeps): Record<BridgeMethod, Handler> 
       if (p.service !== "proxy" && p.service !== "runtime") return { ok: false, error: "Only nexus-proxy and nexus-runtime can be checked here.", code: "E_BAD_REQUEST" };
       const service: SetupService = p.service;
       const windows = deps.setup.windows;
-      // SECURITY: absolute, plain, named exactly like the program, no network folder (CWE-73, CWE-427).
+      // SECURITY: absolute, plain, named exactly like the program, at most 200 characters, no network (UNC) path
+      // (CWE-73, CWE-427, CWE-451).
       const checked = checkProgramPath(p.path, service, windows);
       if (!checked.ok) return { ok: false, error: checked.error, code: "E_BAD_REQUEST" };
       const path = checked.path;

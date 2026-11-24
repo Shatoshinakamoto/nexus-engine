@@ -141,7 +141,36 @@ test("an engine state file must be the person's own SQLite file that no one else
   mkdirSync(join(dir, "state", "folder.db"));
   assert.equal(await engineStateProblem(join(dir, "state", "folder.db"), env), "That is not a file.");
   assert.equal(await engineStateProblem(join(dir, "state", "missing.db"), env), "The file was not found.");
-  for (const bad of ["relative.db", "/a/../b.db", `${good}.txt`, ""]) assert.equal(await engineStateProblem(bad, env), "Not an absolute path to a .db, .sqlite or .sqlite3 file.", bad);
+  // A drive-letter path is relative on Linux and macOS, so it is refused there even though its shape is accepted.
+  for (const bad of ["relative.db", "/a/../b.db", `${good}.txt`, "", ["C:", "state", "nexus_state.db"].join("\\"), "C:/state/nexus_state.db"]) {
+    assert.equal(await engineStateProblem(bad, env), "Not an absolute path to a .db, .sqlite or .sqlite3 file.", bad);
+  }
+});
+
+test("every folder above the engine state file is checked, and a link on the way is refused (CWE-367, CWE-59)", async (t) => {
+  if (!POSIX) return;
+  const { dir, cleanup } = tempDir();
+  t.after(cleanup);
+  const env = envFor(dir);
+  // <dir>/shared/state/nexus_state.db: the file and its own folder are private; the folder above them is changed.
+  const shared = join(dir, "shared");
+  mkdirSync(shared, { mode: 0o700 });
+  const good = stateFile(shared);
+  assert.equal(await engineStateProblem(good, env), null);
+  const above = `Other users can change the folder ${shared} above the file. Remove their write access first (chmod go-w).`;
+  chmodSync(shared, 0o777);
+  assert.equal(await engineStateProblem(good, env), above, "someone else could rename state/ and put their own file there");
+  chmodSync(shared, 0o770);
+  assert.equal(await engineStateProblem(good, env), above, "group write counts too");
+  chmodSync(shared, 0o1777);
+  assert.equal(await engineStateProblem(good, env), null, "a sticky folder keeps others from renaming what is in it");
+  chmodSync(shared, 0o755);
+  // A link on the way is refused even when it leads to the right file: it could be pointed elsewhere later.
+  symlinkSync(join(shared, "state"), join(dir, "alias"));
+  assert.equal(await engineStateProblem(join(dir, "alias", "nexus_state.db"), env), "The path goes through a symbolic link. Use the file's real path, without links.");
+  // "//" and "/./" are not links.
+  assert.equal(await engineStateProblem(good.replace("/state/", "//state/"), env), null);
+  assert.equal(await engineStateProblem(good.replace("/state/", "/./state/"), env), null);
 });
 
 test("on Windows the engine state file must lie inside the person's own folder, links resolved", async (t) => {

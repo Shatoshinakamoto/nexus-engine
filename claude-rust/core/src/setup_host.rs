@@ -11,17 +11,19 @@
 //! Outputs: JSON values in the bridge contract's shapes (`SetupFindResult`, `ImportPreview`, `OllamaInfo`) and
 //! plain-English reasons. Nothing here saves settings or starts a service.
 //! Security:
-//!  - Only absolute PATH folders are searched, network folders never (crate::setup::search_path_entries,
-//!    CWE-427). A file counts as a program only when it is a regular file, executable on POSIX, and named exactly
+//!  - Only absolute PATH folders are searched, and on Windows no network (UNC) path
+//!    (crate::setup::search_path_entries, CWE-427). A file counts as a program only when it is a regular file, executable on POSIX, and named exactly
 //!    like the program; running it is the bridge's job, after a native confirmation (crate::bridge,
 //!    crate::describe).
 //!  - Settings files are read once, size-checked before and after opening, without following a symbolic link,
 //!    and mapped by allow-list (crate::fsutil::read_text_capped, crate::studio_import; CWE-59, CWE-400, CWE-915).
 //!  - The engine state file is accepted only when it is a regular SQLite file (header check) that belongs to the
-//!    person, that no other user can change, in a folder no other user can change (sticky folders aside); on
-//!    Windows it must lie inside the person's own user folder, with junctions and links resolved. The header is
-//!    read from the file that passed the checks (same identity), and the proxy start repeats the checks (CWE-73,
-//!    CWE-59, CWE-732, CWE-367; NIST AC-3).
+//!    person and that no other user can change. On POSIX its path must be its real path (no symbolic link on the
+//!    way), and every folder from its own up to / must belong to the person or to root and be unchangeable by other
+//!    users (sticky folders aside), so no other account can swap a folder between the check and the proxy's own
+//!    open (the rule OpenSSH's StrictModes applies to authorized_keys). On Windows it must lie inside the person's
+//!    own user folder, with junctions and links resolved. The header is read from the file that passed the checks
+//!    (same identity), and the proxy start repeats the checks (CWE-73, CWE-59, CWE-732, CWE-367; NIST AC-3).
 //!  - Ollama is reached only on 127.0.0.1 at the configured port, with time limits and reply caps (crate::http;
 //!    CWE-918, CWE-400). Its answers go through the shared bounded parsers.
 //!
@@ -232,7 +234,8 @@ fn same_file(a: &Metadata, b: &Metadata) -> bool {
 /// @param windows the Windows rule (inside the user folder) instead of the POSIX owner and permission rules.
 /// @param home the person's home folder. @param uid the app's user id (POSIX), None to skip the owner check.
 /// @returns None when the file can be used; otherwise a plain-English sentence saying why not.
-/// Security: refuses links, files of other users, files or folders others can write to (unless the folder is
+/// Security: refuses links (the file itself, and on POSIX any folder on the way), files of other users, files
+/// others can write to, any folder up to / that belongs to another user or that others can write to (unless it is
 /// sticky), files outside the person's own folder on Windows, and anything that is not a SQLite database. The
 /// header is read from the file that passed the checks, so a swap between check and read is noticed (CWE-73,
 /// CWE-59, CWE-732, CWE-367).
@@ -245,6 +248,14 @@ pub fn engine_state_problem(
     match check_engine_state_path(Some(&Value::String(path.to_string()))) {
         Ok(Some(_)) => {}
         _ => return Some(NOT_A_STATE_PATH.into()),
+    }
+    // SECURITY: the shape check accepts both `/...` and `C:\...` on every system (settings files move between
+    // them). On POSIX a drive-letter path is relative to the current folder, so the file checked here and the file
+    // the proxy opens could differ; only `/...` is absolute there (CWE-73).
+    // TODO(security): the matching Windows rule (refuse a path without a drive letter, and a junction or link on
+    // the way) waits for the Windows checks of PR 4, where it can be tested on a real Windows system.
+    if !windows && !path.starts_with('/') {
+        return Some(NOT_A_STATE_PATH.into());
     }
     let file = Path::new(path);
     // SECURITY: lstat, so a symbolic link is seen as a link and never followed to another file (CWE-59).
@@ -309,7 +320,12 @@ fn read_full(file: &mut File, buf: &mut [u8]) -> io::Result<usize> {
     Ok(filled)
 }
 
-/// The POSIX owner and permission rules for an engine state file and its folder.
+/// The reason given when a link on the way to the engine state file is found (POSIX).
+#[cfg(unix)]
+const LINK_ON_THE_WAY: &str =
+    "The path goes through a symbolic link. Use the file's real path, without links.";
+
+/// The POSIX owner and permission rules for an engine state file and every folder above it.
 #[cfg(unix)]
 fn posix_owner_problem(file: &Path, meta: &Metadata, uid: Option<u32>) -> Option<String> {
     use std::os::unix::fs::MetadataExt;
@@ -323,28 +339,65 @@ fn posix_owner_problem(file: &Path, meta: &Metadata, uid: Option<u32>) -> Option
             "Other users can change the file. Remove their write access first (chmod go-w).".into(),
         );
     }
-    let Some(dir) = file
-        .parent()
-        .map(|p| {
-            if p.as_os_str().is_empty() {
-                Path::new("/")
-            } else {
-                p
-            }
-        })
-        .and_then(|p| fs::metadata(p).ok())
-    else {
-        return Some("The file's folder could not be read.".into());
+    posix_folder_problem(file, uid)
+}
+
+/// The POSIX folder rules for an engine state file: the path is the file's real path, and every folder from the
+/// file's own up to / belongs to the person (or root) and cannot be changed by other users unless it is sticky.
+/// Port of `posixFolderProblem` in claude-electron `src/main/setup.ts`, with the same messages.
+/// @param file the file's absolute path (already checked: a regular file of the person's, not a link).
+/// @param uid the app's user id, or None to skip the owner checks.
+/// @returns None when every folder passes; otherwise a plain-English sentence naming the folder at fault.
+/// SECURITY: a folder that another user can write to (and that is not sticky) lets that user rename the folders
+/// below it and put a file of their own where the proxy will look, between this check and the proxy's own open; a
+/// link on the way could be pointed elsewhere the same way. So every folder is checked, on the real path, as
+/// OpenSSH's StrictModes does for authorized_keys (CWE-367, CWE-59, CWE-732; NIST AC-3).
+#[cfg(unix)]
+fn posix_folder_problem(file: &Path, uid: Option<u32>) -> Option<String> {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(real) = fs::canonicalize(file) else {
+        return Some("The file could not be read.".into());
     };
-    if uid.is_some_and(|u| dir.uid() != u && dir.uid() != 0) {
-        return Some("The file's folder belongs to another user.".into());
+    // SECURITY: the proxy opens the path as written, so it must not pass through a link that someone could point
+    // elsewhere later; "//" and "/./" are not links, so the comparison is made on the normalized path (CWE-59).
+    let normalized: PathBuf = file.components().collect();
+    if real != normalized {
+        return Some(LINK_ON_THE_WAY.into());
     }
-    let sticky = dir.mode() & 0o1000 != 0;
-    if dir.mode() & 0o022 != 0 && !sticky {
-        return Some(
-            "Other users can change the file's folder. Remove their write access first (chmod go-w)."
-                .into(),
-        );
+    let mut first = true;
+    let mut next = real.parent();
+    while let Some(dir) = next {
+        let Ok(st) = fs::symlink_metadata(dir) else {
+            return Some("The file's folder could not be read.".into());
+        };
+        // On the real path every folder is a folder; anything else means it changed since canonicalize.
+        if st.file_type().is_symlink() || !st.is_dir() {
+            return Some("The file changed while it was being checked. Try again.".into());
+        }
+        if uid.is_some_and(|u| st.uid() != u && st.uid() != 0) {
+            return Some(if first {
+                "The file's folder belongs to another user.".into()
+            } else {
+                format!(
+                    "The folder {} above the file belongs to another user.",
+                    dir.display()
+                )
+            });
+        }
+        let sticky = st.mode() & 0o1000 != 0;
+        if st.mode() & 0o022 != 0 && !sticky {
+            return Some(if first {
+                "Other users can change the file's folder. Remove their write access first (chmod go-w)."
+                    .into()
+            } else {
+                format!(
+                    "Other users can change the folder {} above the file. Remove their write access first (chmod go-w).",
+                    dir.display()
+                )
+            });
+        }
+        first = false;
+        next = dir.parent();
     }
     None
 }
@@ -837,9 +890,64 @@ mod tests {
             check(&dir.join("state/missing.db").to_string_lossy()).as_deref(),
             Some("The file was not found.")
         );
-        for bad in ["relative.db", "/a/../b.db", &format!("{good}.txt"), ""] {
+        // A drive-letter path is relative on POSIX, so it is refused there even though its shape is accepted.
+        for bad in [
+            "relative.db",
+            "/a/../b.db",
+            &format!("{good}.txt"),
+            "",
+            "C:\\state\\nexus_state.db",
+            "C:/state/nexus_state.db",
+        ] {
             assert_eq!(check(bad).as_deref(), Some(NOT_A_STATE_PATH), "{bad}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn every_folder_above_the_engine_state_is_checked_and_links_on_the_way_are_refused() {
+        let tmp = Tmp::new("setup-engine-folders");
+        let dir = tmp.path();
+        let env = env_for(dir);
+        let check = |p: &str| engine_state_problem(p, false, &env.home, env.uid);
+        // <dir>/shared/state/nexus_state.db: the file and its own folder are private; the folder above is changed.
+        let shared = dir.join("shared");
+        fs::create_dir(&shared).unwrap();
+        chmod(&shared, 0o700);
+        let good = state_file(&shared);
+        assert_eq!(check(&good), None);
+        let above = format!(
+            "Other users can change the folder {} above the file. Remove their write access first (chmod go-w).",
+            shared.display()
+        );
+        chmod(&shared, 0o777);
+        assert_eq!(
+            check(&good).as_deref(),
+            Some(above.as_str()),
+            "someone else could rename state/ and put their own file there"
+        );
+        chmod(&shared, 0o770);
+        assert_eq!(
+            check(&good).as_deref(),
+            Some(above.as_str()),
+            "group write counts too"
+        );
+        chmod(&shared, 0o1777);
+        assert_eq!(
+            check(&good),
+            None,
+            "a sticky folder keeps others from renaming what is in it"
+        );
+        chmod(&shared, 0o755);
+        // A link on the way is refused even when it leads to the right file: it could be pointed elsewhere later.
+        std::os::unix::fs::symlink(shared.join("state"), dir.join("alias")).unwrap();
+        assert_eq!(
+            check(&dir.join("alias/nexus_state.db").to_string_lossy()).as_deref(),
+            Some(LINK_ON_THE_WAY)
+        );
+        // "//" and "/./" are not links.
+        assert_eq!(check(&good.replace("/state/", "//state/")), None);
+        assert_eq!(check(&good.replace("/state/", "/./state/")), None);
     }
 
     #[cfg(unix)]

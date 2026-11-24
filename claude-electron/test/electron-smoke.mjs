@@ -8,7 +8,8 @@
  *          on a new install, checks that the first-run wizard opens, that nothing starts by itself before setup
  *          is finished or skipped (plan section 5.5), and that skipping it starts the proxy.
  * Inputs: the built app (npm run build, with build/gateway/), the service programs in ../target/release, a fresh temporary data folder
- *         with a pre-written claude-desktop.json on free ports. Run under a display (xvfb-run) as a normal user so
+ *         with a pre-written claude-desktop.json whose ports are free loopback ports between 20000 and 29999 (none
+ *         used twice in a run). Run under a display (xvfb-run) as a normal user so
  *         Chromium's sandbox is on: `xvfb-run -a node test/electron-smoke.mjs --out <folder>`.
  * Outputs: TAP lines on stdout ("ok N - name"), and in --out: results.json, summary.txt, main-process.log,
  *          netlog.json and netlog-first-run.json (Chromium's network logs of the two launches). Exit code 0 when every check passed, 1 otherwise,
@@ -24,9 +25,11 @@
  *    other than loopback (NIST SC-7, CWE-359).
  *  - The approval dialog is answered by replacing `dialog.showMessageBox` in the main process through Playwright,
  *    so the product has no test hook.
- * Dependencies: playwright (preinstalled in the test machine, resolved with require), node:http, node:fs.
+ * Dependencies: playwright (preinstalled in the test machine, resolved with require), node:http, node:fs, node:net,
+ *               node:crypto (randomInt, for the first port tried).
  */
 
+import { randomInt } from "node:crypto";
 import { createRequire } from "node:module";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -60,16 +63,57 @@ const electronBinary = require(join(appDir, "node_modules", "electron"));
 const electronVersion = require(join(appDir, "node_modules", "electron", "package.json")).version;
 const started = Date.now();
 
-/** A free loopback port (bound once, then released). */
-function freePort() {
-  return new Promise((res, rej) => {
+/** First and last port the test hands out, and how many that is. */
+const PORT_FIRST = 20000;
+const PORT_LAST = 29999;
+const PORT_COUNT = PORT_LAST - PORT_FIRST + 1;
+/** Ports this run has handed out already; no port is given twice. */
+const handedOut = new Set();
+
+/** The range the kernel takes "any free port" and outgoing connections from (Linux), or null when it is unknown. */
+function ephemeralRange() {
+  try {
+    const [low, high] = readFileSync("/proc/sys/net/ipv4/ip_local_port_range", "utf8").trim().split(/\s+/).map(Number);
+    return Number.isInteger(low) && Number.isInteger(high) && low <= high ? [low, high] : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True when nothing holds the loopback port right now (bound once, then released). */
+function canBind(port) {
+  return new Promise((res) => {
     const s = net.createServer();
-    s.once("error", rej);
-    s.listen(0, "127.0.0.1", () => {
-      const { port } = s.address();
-      s.close(() => res(port));
-    });
+    s.once("error", () => res(false));
+    s.listen(port, "127.0.0.1", () => s.close(() => res(true)));
   });
+}
+
+/**
+ * A loopback port for a service: between 20000 and 29999, free right now, outside the kernel's own
+ * range where that is known, and never handed out twice in one run.
+ * Why not "any free port" (port 0): the kernel picks those from its ephemeral range and may hand the same number
+ * out again as soon as it is released, to the next caller here or as the source port of an outgoing connection,
+ * before the app has bound it. A run of the Tauri end-to-end test on 2026-11-23 failed that way (its WebDriver was
+ * given the port written into the settings for the proxy), so both tests choose their ports like this.
+ * The start of the search is random (CSPRNG), so two runs on one computer rarely try the same port first.
+ */
+async function freePort() {
+  const kernel = ephemeralRange();
+  const start = randomInt(PORT_COUNT);
+  // Second pass without the kernel-range rule, for a computer whose ephemeral range covers all of 20000-29999.
+  for (const avoidKernelRange of [true, false]) {
+    for (let i = 0; i < PORT_COUNT; i++) {
+      const port = PORT_FIRST + ((start + i) % PORT_COUNT);
+      if (handedOut.has(port)) continue;
+      if (avoidKernelRange && kernel && port >= kernel[0] && port <= kernel[1]) continue;
+      if (await canBind(port)) {
+        handedOut.add(port);
+        return port;
+      }
+    }
+  }
+  throw new Error(`no free loopback port between ${PORT_FIRST} and ${PORT_LAST}`);
 }
 
 /** True when something accepts connections on the port. */
@@ -645,7 +689,9 @@ await check("a fresh install opens the setup wizard and starts nothing by itself
   const list = await callIn(firstRunPage, "services.list");
   const state = (id) => list.value?.find?.((s) => s.id === id)?.state;
   expect(state("proxy") === "stopped" && state("gateway") === "stopped", `services before setup: ${JSON.stringify(list).slice(0, 600)}`);
-  expect(!(await portOpen(firstRunPorts.proxy)) && !(await portOpen(firstRunPorts.gateway)), "a service port answers before setup is done");
+  const answering = [];
+  for (const id of ["proxy", "gateway"]) if (await portOpen(firstRunPorts[id])) answering.push(`${id} (port ${firstRunPorts[id]})`);
+  expect(answering.length === 0, `a service port answers before setup is done: ${answering.join(", ")}`);
   const log = await callIn(firstRunPage, "services.logs", { id: "proxy" });
   expect(/Not started automatically: the first-run setup is not finished yet\./.test(JSON.stringify(log.value ?? log.error)), "the proxy log does not say why it did not start");
   return { proxy: state("proxy"), gateway: state("gateway") };

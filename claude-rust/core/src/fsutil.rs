@@ -211,7 +211,9 @@ pub fn lexical_normalize(path: &Path) -> PathBuf {
     out
 }
 
-/// A fresh owner-only folder under the system temp folder for one test (tests only; the caller removes it).
+/// A fresh owner-only folder under the system temp folder for one test (tests only; the caller removes it). The
+/// path is the folder's real path (on macOS the temp folder is reached through the /var link), because the engine
+/// state checks refuse links on the way.
 #[cfg(test)]
 pub(crate) fn test_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -219,7 +221,7 @@ pub(crate) fn test_dir(tag: &str) -> PathBuf {
         random_hex(6).expect("random")
     ));
     ensure_private_dir(&dir).expect("test folder");
-    dir
+    std::fs::canonicalize(&dir).expect("test folder path")
 }
 
 #[cfg(test)]

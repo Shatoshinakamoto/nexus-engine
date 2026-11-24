@@ -10,16 +10,19 @@
  *         (untrusted content), Ollama's replies (bounded).
  * Outputs: plain values for the bridge handlers in ./bridge.ts. Nothing here saves settings or starts a service.
  * Security:
- *  - Only absolute PATH folders are searched, network folders never (shared searchPathEntries, CWE-427). A file
- *    counts as a program only when it is a regular file, executable on Linux and macOS, and named exactly like the
- *    program; running it is the bridge's job, after a native confirmation (./bridge.ts, ./describe.ts).
+ *  - Only absolute PATH folders are searched, and on Windows no network (UNC) path (shared searchPathEntries,
+ *    CWE-427). A file counts as a program only when it is a regular file, executable on Linux and macOS, and named
+ *    exactly like the program; running it is the bridge's job, after a native confirmation (./bridge.ts,
+ *    ./describe.ts).
  *  - Settings files are read once, size-checked before and after opening, without following a symbolic link
  *    (O_NOFOLLOW), and mapped by allow-list (shared studio-import.ts; CWE-59, CWE-400, CWE-915).
  *  - The engine state file is accepted only when it is a regular SQLite file (header check) that belongs to the
- *    person, that no other user can change, in a folder no other user can change (sticky folders aside); on Windows
- *    it must lie inside the person's own user folder, with junctions and links resolved. The checks run on the same
- *    file that was opened (device and inode compared), and the proxy start repeats them (CWE-73, CWE-59, CWE-732,
- *    CWE-367; NIST AC-3).
+ *    person and that no other user can change. On Linux and macOS its path must be its real path (no symbolic link
+ *    on the way), and every folder from its own up to / must belong to the person or to root and be unchangeable by
+ *    other users (sticky folders aside), so no other account can swap a folder between the check and the proxy's
+ *    own open (the rule OpenSSH's StrictModes applies to authorized_keys). On Windows it must lie inside the
+ *    person's own user folder, with junctions and links resolved. The checks run on the same file that was opened
+ *    (device and inode compared), and the proxy start repeats them (CWE-73, CWE-59, CWE-732, CWE-367; NIST AC-3).
  *  - Ollama is reached only on 127.0.0.1 at the configured port, with time limits and reply caps (./http;
  *    CWE-918, CWE-400). Its answers are parsed by the shared bounded parsers.
  * Dependencies: node:fs, node:path; claude-ui shared setup.ts, studio-import.ts, config.ts; ./fsutil, ./http,
@@ -120,8 +123,8 @@ async function isRegularFile(path: string): Promise<boolean> {
  * @param checkoutRaw the nexus-engine checkout folder the person typed (untrusted), or null/undefined/"" for none.
  * @returns the programs that exist, in the wizard's order, plus the import files that exist; or why the folder was
  *          refused.
- * Security: the folder passes the shared checkFolder (absolute, no "..", no hidden characters, no network folder on
- *           Windows); only fixed file names inside it are looked at (CWE-22, CWE-427).
+ * Security: the folder passes the shared checkFolder (absolute, no "..", no hidden characters, no network (UNC)
+ *           path on Windows); only fixed file names inside it are looked at (CWE-22, CWE-427).
  */
 export async function findSetup(env: SetupEnv, checkoutRaw: unknown): Promise<SetupFindResult | { ok: false; error: string; code: ErrorCode }> {
   let checkout: string | null = null;
@@ -157,14 +160,21 @@ function windowsKey(path: string): string {
  * @param env windows, home and uid from SetupEnv.
  * @returns null when the file can be used; otherwise a plain-English sentence saying why not (shown in the import
  *          preview, the settings error and the proxy card).
- * Security: refuses links, files of other users, files or folders others can write to (unless the folder is sticky),
- *           files outside the person's own folder on Windows, and anything that is not a SQLite database. The header
- *           is read from the file that passed the checks (same device and inode), so a swap between check and read
- *           is noticed (CWE-73, CWE-59, CWE-732, CWE-367).
+ * Security: refuses links (the file itself, and on Linux and macOS any folder on the way), files of other users,
+ *           files others can write to, any folder up to / that belongs to another user or that others can write to
+ *           (unless it is sticky), files outside the person's own folder on Windows, and anything that is not a
+ *           SQLite database. The header is read from the file that passed the checks (same device and inode), so a
+ *           swap between check and read is noticed (CWE-73, CWE-59, CWE-732, CWE-367).
  */
 export async function engineStateProblem(path: string, env: Pick<SetupEnv, "windows" | "home" | "uid">): Promise<string | null> {
   const shape = checkEngineStatePath(path);
   if (!shape.ok || shape.path === null) return "Not an absolute path to a .db, .sqlite or .sqlite3 file.";
+  // SECURITY: the shape check accepts both `/...` and `C:\...` on every system (settings files move between them).
+  // On Linux and macOS a drive-letter path is relative to the current folder, so the file checked here and the file
+  // the proxy opens could differ; only `/...` is absolute there (CWE-73).
+  // TODO(security): the matching Windows rule (refuse a path without a drive letter, and a junction or link on the
+  // way) waits for the Windows checks of PR 4, where it can be tested on a real Windows system.
+  if (!env.windows && !path.startsWith("/")) return "Not an absolute path to a .db, .sqlite or .sqlite3 file.";
   let st: Stats;
   try {
     // SECURITY: lstat, so a symbolic link is seen as a link and never followed to another file (CWE-59).
@@ -191,15 +201,8 @@ export async function engineStateProblem(path: string, env: Pick<SetupEnv, "wind
     // the proxy remembers and which tools it offers (CWE-732, NIST AC-3).
     if (env.uid !== null && st.uid !== env.uid) return "The file belongs to another user.";
     if ((st.mode & 0o022) !== 0) return "Other users can change the file. Remove their write access first (chmod go-w).";
-    let dir: Stats;
-    try {
-      dir = await fsp.stat(posix.dirname(path));
-    } catch {
-      return "The file's folder could not be read.";
-    }
-    if (env.uid !== null && dir.uid !== env.uid && dir.uid !== 0) return "The file's folder belongs to another user.";
-    const sticky = (dir.mode & 0o1000) !== 0;
-    if ((dir.mode & 0o022) !== 0 && !sticky) return "Other users can change the file's folder. Remove their write access first (chmod go-w).";
+    const problem = await posixFolderProblem(path, env.uid);
+    if (problem !== null) return problem;
   }
   let handle: fsp.FileHandle;
   try {
@@ -221,6 +224,53 @@ export async function engineStateProblem(path: string, env: Pick<SetupEnv, "wind
     await handle.close();
   }
   return null;
+}
+
+/** The reason given when a link on the way to the engine state file is found (Linux and macOS). */
+const LINK_ON_THE_WAY = "The path goes through a symbolic link. Use the file's real path, without links.";
+
+/**
+ * The Linux and macOS folder rules for an engine state file: the path is the file's real path, and every folder
+ * from the file's own up to / belongs to the person (or root) and cannot be changed by other users unless it is
+ * sticky.
+ * @param path the file's absolute path (already checked: a regular file of the person's, not a link).
+ * @param uid the app's user id, or null to skip the owner checks (tests).
+ * @returns null when every folder passes; otherwise a plain-English sentence naming the folder at fault.
+ * Security: a folder that another user can write to (and that is not sticky) lets that user rename the folders
+ *           below it and put a file of their own where the proxy will look, between this check and the proxy's own
+ *           open; a link on the way could be pointed elsewhere the same way. So every folder is checked, on the real
+ *           path, as OpenSSH's StrictModes does for authorized_keys (CWE-367, CWE-59, CWE-732; NIST AC-3).
+ */
+async function posixFolderProblem(path: string, uid: number | null): Promise<string | null> {
+  let real: string;
+  try {
+    real = await fsp.realpath(path);
+  } catch {
+    return "The file could not be read.";
+  }
+  // SECURITY: the proxy opens the path as written, so it must not pass through a link that someone could point
+  // elsewhere later; "//" and "/./" are not links, so the comparison is made on the normalized path (CWE-59).
+  if (real !== posix.normalize(path)) return LINK_ON_THE_WAY;
+  for (let dir = posix.dirname(real), first = true; ; first = false) {
+    let st: Stats;
+    try {
+      st = await fsp.lstat(dir);
+    } catch {
+      return "The file's folder could not be read.";
+    }
+    // On the real path every folder is a folder; anything else means it changed since realpath.
+    if (st.isSymbolicLink() || !st.isDirectory()) return "The file changed while it was being checked. Try again.";
+    if (uid !== null && st.uid !== uid && st.uid !== 0) return first ? "The file's folder belongs to another user." : `The folder ${dir} above the file belongs to another user.`;
+    const sticky = (st.mode & 0o1000) !== 0;
+    if ((st.mode & 0o022) !== 0 && !sticky) {
+      return first
+        ? "Other users can change the file's folder. Remove their write access first (chmod go-w)."
+        : `Other users can change the folder ${dir} above the file. Remove their write access first (chmod go-w).`;
+    }
+    const up = posix.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
 }
 
 /**

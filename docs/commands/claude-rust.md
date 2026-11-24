@@ -143,7 +143,10 @@ gateway bundle beside the binary you test (`node ../scripts/build-gateway-bundle
 22.13 or newer on `PATH`, and install `webkit2gtk-driver`, `xdotool`, `x11-utils` (xprop), ImageMagick, Python 3, Xvfb
 (`xvfb`) and D-Bus (`dbus`). The test stops with exit code 2 and a message naming what is missing.
 
-What it does: picks free ports, writes a fresh `claude-desktop.json` (proxy on, mock upstream, privacy switches off,
+What it does: picks free loopback ports between 20000 and 29999 for the services and for the WebDriver (bound once
+to see that they are free, outside the kernel's own range for outgoing connections where `/proc` tells it, and never
+the same port twice in a run; a port from the kernel's "any free port" range was once handed to the WebDriver after
+it had been written into the settings for the proxy), writes a fresh `claude-desktop.json` (proxy on, mock upstream, privacy switches off,
 the MCP gateway on with one stdio server, `claude-ui/tests/support/mcp-echo-server.mjs` run with the test's Node.js,
 whose one tool `fixture:echo` is allowed as read-only) into a new temporary home and data folder, and gives the app an allow-listed environment: only `DISPLAY`,
 `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS`, `LANG`, `LANGUAGE`, `LC_*`, `TZ` and `TMPDIR` come from the caller;

@@ -27,6 +27,7 @@ import {
   isHiddenOrControl,
   isProgramPath,
   MAX_PATH_ENTRIES,
+  MAX_PROGRAM_PATH_CHARS,
   parseOllamaTags,
   parseOllamaVersion,
   parseVersionOutput,
@@ -140,6 +141,24 @@ test("a typed program path must be absolute, plain and name the program (CWE-73,
     ["C:\\Tools\\nexus-proxy", true, "Only a program named nexus-proxy.exe can be checked here."],
   ];
   for (const [raw, windows, error] of cases) assert.deepEqual(checkProgramPath(raw, "proxy", windows), { ok: false, error }, String(raw).slice(0, 40));
+});
+
+test("a program path is at most 200 characters, so the confirmation shows all of it (CWE-451)", () => {
+  // SECURITY: the dialog and the Activity log would cut a longer path, and the person would allow a program whose
+  // folder they could not read in full.
+  assert.equal(MAX_PROGRAM_PATH_CHARS, 200);
+  const posix = `/${"p".repeat(187)}/nexus-proxy`;
+  assert.equal(posix.length, 200);
+  assert.deepEqual(checkProgramPath(posix, "proxy", false), { ok: true, path: posix });
+  assert.deepEqual(checkProgramPath(`  ${posix}  `, "proxy", false), { ok: true, path: posix }, "spaces around the path do not count");
+  const tooLong = "Only paths of up to 200 characters can be checked here, so that the confirmation shows the whole path. Move nexus-proxy to a shorter path.";
+  assert.deepEqual(checkProgramPath(`/p${posix}`, "proxy", false), { ok: false, error: tooLong });
+  const windows = ["C:", "w".repeat(181), "nexus-proxy.exe"].join("\\");
+  assert.equal(windows.length, 200);
+  assert.deepEqual(checkProgramPath(windows.split("\\").join("/"), "proxy", true), { ok: true, path: windows }, "either slash is accepted; the cleaned path uses backslashes");
+  assert.deepEqual(checkProgramPath(["C:", "w".repeat(182), "nexus-proxy.exe"].join("\\"), "proxy", true), { ok: false, error: tooLong.replace("nexus-proxy to", "nexus-proxy.exe to") });
+  // A long path that names another program gets the name message first.
+  assert.deepEqual(checkProgramPath(`/${"p".repeat(300)}/nexus-runtime`, "proxy", false), { ok: false, error: "Only a program named nexus-proxy can be checked here." });
 });
 
 test("a --version answer must name the expected program (CWE-345)", () => {

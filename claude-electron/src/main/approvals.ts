@@ -52,6 +52,9 @@ export interface DialogPort {
   confirm(q: { title: string; message: string; detail: string; allowLabel: string; signal: AbortSignal }): Promise<boolean>;
 }
 
+// Dialog limits: at most 12 detail lines of at most 300 characters each, so a request cannot fill the screen.
+// TODO(security): longer lines are cut with an ellipsis and further lines are left out; wrap or page them instead
+// so nothing that decides what runs is hidden (planned for PR 4c; docs/features/claude-desktop.md section 6).
 const MAX_DETAIL_LINE = 300;
 const MAX_DETAIL_LINES = 12;
 

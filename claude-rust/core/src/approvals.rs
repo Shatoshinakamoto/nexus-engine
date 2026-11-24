@@ -80,6 +80,9 @@ pub struct Answer {
     pub digest: String,
 }
 
+// Dialog limits: at most 12 detail lines of at most 300 characters each, so a request cannot fill the screen.
+// TODO(security): longer lines are cut with an ellipsis and further lines are left out; wrap or page them instead
+// so nothing that decides what runs is hidden (planned for PR 4c; docs/features/claude-desktop.md section 6).
 const MAX_DETAIL_LINE: usize = 300;
 const MAX_DETAIL_LINES: usize = 12;
 /// Shown in every dialog, because an expired dialog may stay on screen (see the header).

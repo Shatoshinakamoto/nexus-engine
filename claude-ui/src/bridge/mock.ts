@@ -11,7 +11,7 @@
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
-import { candidatePaths, checkFolder, downloadBytes, isProgramPath, parseOllamaTags } from "../shared/setup";
+import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
@@ -530,8 +530,10 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, programs: present, skippedPathEntries, checkout: folder ? { path: folder, exists: true } : null, imports: { studio: "~/.nexus-studio/studio-settings.json", other: null } }, 250);
       },
       async checkProgram(service, path) {
-        if (!isProgramPath(path, service, false)) return { ok: false, error: "Only the NEXUS programs themselves can be checked.", code: "E_BAD_REQUEST" };
-        addAudit("setup.checkProgram", path.slice(0, 200), "allowed", "Ran --version after approval (demo)");
+        // The same path rule as the shells, so the demo refuses what they refuse, with the same words.
+        const checked = checkProgramPath(path, service, false);
+        if (!checked.ok) return { ok: false, error: checked.error, code: "E_BAD_REQUEST" };
+        addAudit("setup.checkProgram", checked.path, "allowed", "Ran --version after approval (demo)");
         return delay({ ok: true as const, version: "0.1.0" }, 400);
       },
       async importPreview(source) {

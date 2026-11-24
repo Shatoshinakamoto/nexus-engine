@@ -88,7 +88,9 @@ Before it runs: `npm run build` (the test stops with exit code 2 when `build/mai
 server), a normal user account and the Playwright package (`require("playwright")` must resolve; its own
 browsers are not needed, because the test drives Electron's Chromium).
 
-What it does: picks free ports, writes a fresh `claude-desktop.json` into a new temporary data folder, points every
+What it does: picks free loopback ports between 20000 and 29999 (bound once to see that they are free, outside the
+kernel's own range for outgoing connections where `/proc` tells it, and never the same port twice in a run), writes a
+fresh `claude-desktop.json` into a new temporary data folder, points every
 proxy variable at a local canary server with `NODE_USE_ENV_PROXY=1` and an empty `NO_PROXY`, removes
 `NODE_OPTIONS`, `NEXUS_*` and `ELECTRON_*`, starts the app with Chromium's network log on, and runs 23 checks: the
 window and the interface; no Node.js in the page; renderer sandbox (seccomp and no-new-privileges) and DevTools off;

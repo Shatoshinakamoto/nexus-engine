@@ -10,17 +10,21 @@
  *         reply (all untrusted).
  * Outputs: ordered candidate paths, cleaned folders, parsed versions and bounded model lists.
  * Security:
- *  - Only absolute PATH entries are searched; relative entries, ".", empty entries and network (UNC) folders are
- *    skipped, so a program planted in the folder the app was started from, or on a share, is never offered
- *    (CWE-427 uncontrolled search path element, CWE-426 untrusted search path).
+ *  - Only absolute PATH entries are searched; relative entries, ".", empty entries and, on Windows, network (UNC)
+ *    paths are skipped, so a program planted in the folder the app was started from, or on a `\\server\share`
+ *    path, is never offered (CWE-427 uncontrolled search path element, CWE-426 untrusted search path). A network
+ *    folder behind a drive letter or a mount point looks like a local folder and cannot be told apart here.
  *  - A candidate is only a path to show: the shell runs `--version` only after the person confirms that exact path
- *    in a native dialog, and only for a file named exactly like the NEXUS program (CWE-78, CWE-829).
+ *    in a native dialog, and only for a file named exactly like the NEXUS program (CWE-78, CWE-829). A program
+ *    path may have at most 200 characters, which is what the dialog and the Activity log show without cutting
+ *    (CWE-451).
  *  - A `--version` answer must name the expected program, so a different program at that path is reported instead
  *    of being saved as the proxy (CWE-345 insufficient verification of data authenticity).
  *  - Folders typed by the person must be absolute and free of `..`, control, bidirectional and zero-width
  *    characters, so a path cannot climb out of what is shown or display differently from what is used (CWE-22,
  *    CWE-117, CWE-451). The characters are tested by code point, so this file contains none of them.
- *  - Every list is bounded (64 PATH entries, 500 models, 1,024-character paths) against oversized input (CWE-400).
+ *  - Every list is bounded (64 PATH entries, 500 models, 1,024-character folders, 200-character program paths)
+ *    against oversized input (CWE-400).
  * Dependencies: none.
  */
 
@@ -43,6 +47,12 @@ export interface CandidatePath {
 
 /** Longest folder or file path accepted (characters). */
 export const MAX_FOLDER_CHARS = 1024;
+/**
+ * Longest path of a program the wizard runs to read its version (characters). The confirmation shows a path of this
+ * length whole on one line and the Activity log records it whole (both shells cut longer text), so the person
+ * always sees and keeps the exact path that ran (CWE-451).
+ */
+export const MAX_PROGRAM_PATH_CHARS = 200;
 /** At most this many PATH entries are searched; the rest are counted as skipped. */
 export const MAX_PATH_ENTRIES = 64;
 /** At most this many installed models are listed from Ollama's reply. */
@@ -174,13 +184,19 @@ export function checkFolder(raw: unknown, windows: boolean): { ok: true; path: s
  * @param windows true on Windows.
  * @returns the cleaned path, or a plain-English reason.
  * Security: the same path checks as checkFolder, and the last part must be exactly the NEXUS program's file name,
- *           so the window cannot have any other program run (CWE-78, CWE-427, CWE-829).
+ *           so the window cannot have any other program run (CWE-78, CWE-427, CWE-829). The cleaned path has at
+ *           most MAX_PROGRAM_PATH_CHARS characters, so the confirmation never shows only part of it (CWE-451).
  */
 export function checkProgramPath(raw: unknown, service: SetupService, windows: boolean): { ok: true; path: string } | { ok: false; error: string } {
   const file = programFileName(service, windows);
   const r = checkAbsolutePath(raw, windows, programMessages(file, windows));
   if (!r.ok) return r;
   if (!isProgramPath(r.path, service, windows)) return { ok: false, error: `Only a program named ${file} can be checked here.` };
+  // SECURITY: a longer path would be cut in the confirmation dialog, and the person would allow a program whose
+  // folder they could not read in full (CWE-451 user interface misrepresentation of critical information).
+  if (r.path.length > MAX_PROGRAM_PATH_CHARS) {
+    return { ok: false, error: `Only paths of up to ${MAX_PROGRAM_PATH_CHARS} characters can be checked here, so that the confirmation shows the whole path. Move ${file} to a shorter path.` };
+  }
   return r;
 }
 
@@ -196,8 +212,8 @@ export function joinPath(dir: string, name: string, windows: boolean): string {
  * @param pathValue the PATH environment variable (untrusted).
  * @param windows true on Windows (`;` separated, entries may be quoted, names compared without case).
  * @returns at most MAX_PATH_ENTRIES absolute folders without duplicates, and how many entries were skipped.
- * Security: relative entries, ".", empty entries (both mean the current folder), network folders and entries with
- *           hidden characters are skipped (CWE-427).
+ * Security: relative entries, ".", empty entries (both mean the current folder), network (UNC) paths on Windows
+ *           and entries with hidden characters are skipped (CWE-427).
  */
 export function searchPathEntries(pathValue: string, windows: boolean): { dirs: string[]; skipped: number } {
   const dirs: string[] = [];

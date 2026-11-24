@@ -30,7 +30,7 @@ use crate::config::{DesktopConfig, ServiceKind, ToolRisk};
 use crate::config_diff::ConfigChange;
 use crate::endpoints::EndpointCall;
 use crate::js::{js_entries, js_to_string, js_trim, nullish_or, shorten, to_js_json, truthy};
-use crate::setup::{approx_size, download_bytes, SetupService};
+use crate::setup::{approx_size, download_bytes, SetupService, MAX_PROGRAM_PATH_CHARS};
 
 /// A request for the person's consent.
 #[derive(Clone, Debug, PartialEq)]
@@ -97,6 +97,10 @@ fn brief(value: Option<&Value>, max: usize) -> String {
     quote(&text, max)
 }
 
+// TODO(security): a save with more than MAX_LISTED sensitive changes, or with a line longer than the dialog's
+// 300-character line limit (crate::approvals), is only partly shown; the digest and the Activity entry still
+// cover the whole request. Show every change that decides what runs, or refuse what cannot be shown (planned for
+// PR 4c with the approvals inbox; docs/features/claude-desktop.md section 6).
 const MAX_LISTED: usize = 8;
 
 fn risk_words(r: ToolRisk) -> &'static str {
@@ -638,15 +642,18 @@ pub fn describe_pull(model: &str) -> ApprovalRequest {
 }
 
 /// The confirmation before the first-run wizard runs a program it found (plan section 5.5). `path` was already
-/// checked: named exactly like the program and a regular file.
+/// checked by crate::setup::check_program_path: named exactly like the program, at most
+/// [`MAX_PROGRAM_PATH_CHARS`] characters, and a regular file.
 /// SECURITY: names the exact path and the one argument, so the person decides about what really runs (CWE-829).
+/// Longer paths are refused before this point, so [`quote`] never cuts the path here and the "Program: " line
+/// stays under the dialog's 300-character line limit (CWE-451).
 pub fn describe_check_program(service: SetupService, path: &str) -> ApprovalRequest {
     ApprovalRequest {
         action: "setup.checkProgram".into(),
         target: path.to_string(),
         title: format!("Run {} once to check its version?", service.program_name()),
         detail: vec![
-            format!("Program: {}", quote(path, 280)),
+            format!("Program: {}", quote(path, MAX_PROGRAM_PATH_CHARS)),
             "It runs with only --version, without a shell, and is stopped after 3 seconds.".into(),
             "Allow this only if you know where this program came from.".into(),
         ],

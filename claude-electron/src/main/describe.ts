@@ -22,10 +22,14 @@
 import type { DesktopConfig, ProxyAction, RuntimeAction, ToolRisk } from "../../../claude-ui/src/bridge/types.ts";
 import type { ConfigChange } from "../../../claude-ui/src/shared/config-diff.ts";
 import type { EndpointCall } from "../../../claude-ui/src/shared/endpoints.ts";
-import { approxSize, downloadBytes, PROGRAM_NAMES, type SetupService } from "../../../claude-ui/src/shared/setup.ts";
+import { approxSize, downloadBytes, MAX_PROGRAM_PATH_CHARS, PROGRAM_NAMES, type SetupService } from "../../../claude-ui/src/shared/setup.ts";
 import { quote, type ApprovalRequest } from "./approvals.ts";
 
 const RISK_WORDS: Record<ToolRisk, string> = { readonly: "read-only", write: "writes data", destructive: "can delete or overwrite data" };
+// TODO(security): a save with more than MAX_LISTED sensitive changes, or with a line longer than the dialog's
+// 300-character line limit (./approvals), is only partly shown; the digest and the Activity entry still cover the
+// whole request. Show every change that decides what runs, or refuse what cannot be shown (planned for PR 4c with
+// the approvals inbox; docs/features/claude-desktop.md section 6).
 const MAX_LISTED = 8;
 
 function o(body: unknown): Record<string, unknown> {
@@ -229,14 +233,17 @@ export function describePull(model: string): ApprovalRequest {
 /**
  * Confirmation before the first-run wizard runs a program it found (plan section 5.5).
  * @param service which NEXUS program the file should be.
- * @param path the absolute path that will run (already checked: named like the program, a regular file).
+ * @param path the absolute path that will run (already checked by the shared checkProgramPath: named like the
+ *             program, at most MAX_PROGRAM_PATH_CHARS characters, a regular file).
+ * Security: the path is shown whole: checkProgramPath refuses longer paths, so quote() never cuts it here, and the
+ *           "Program: " line stays under the dialog's 300-character line limit (CWE-451, CWE-829).
  */
 export function describeCheckProgram(service: SetupService, path: string): ApprovalRequest {
   return {
     action: "setup.checkProgram",
     target: path,
     title: `Run ${PROGRAM_NAMES[service]} once to check its version?`,
-    detail: [`Program: ${quote(path, 280)}`, "It runs with only --version, without a shell, and is stopped after 3 seconds.", "Allow this only if you know where this program came from."],
+    detail: [`Program: ${quote(path, MAX_PROGRAM_PATH_CHARS)}`, "It runs with only --version, without a shell, and is stopped after 3 seconds.", "Allow this only if you know where this program came from."],
     body: { service, path },
     allowLabel: "Run --version",
   };
