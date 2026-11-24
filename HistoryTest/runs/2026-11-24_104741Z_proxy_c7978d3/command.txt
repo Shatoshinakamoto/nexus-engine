@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --locked -p nexus-proxy -p nexus-p2p-profile

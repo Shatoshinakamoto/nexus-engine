@@ -205,7 +205,11 @@ impl Drop for SubscriberSlot {
 fn take_slot() -> Option<SubscriberSlot> {
     let h = hub();
     // SECURITY: compare-and-swap so two clients racing for the last slot cannot both get it (CWE-362).
-    take_below(&h.subscribers, MAX_SUBSCRIBERS).then_some(SubscriberSlot)
+    // SECURITY: the slot is built only after the count was raised. `then_some(SubscriberSlot)` would build it
+    // eagerly and drop it on refusal, and its Drop would lower a count it never raised, so the cap could be
+    // exceeded (CWE-770).
+    #[allow(clippy::unnecessary_lazy_evaluations)]
+    take_below(&h.subscribers, MAX_SUBSCRIBERS).then(|| SubscriberSlot)
 }
 
 /// Adds one to `counter` when it is below `max`; returns whether a slot was taken.
