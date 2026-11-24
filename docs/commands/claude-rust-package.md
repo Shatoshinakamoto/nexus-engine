@@ -52,12 +52,42 @@ tests `npm --prefix claude-rust test`.
 | Variable | System | Required | Allowed values | What it does |
 |---|---|---|---|---|
 | `NEXUS_SIGNTOOL` | Windows | yes | absolute path of a regular file (not a link) | `signtool.exe` from the Windows SDK, for example `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64\signtool.exe`. No search through PATH (CWE-426). |
-| `NEXUS_SIGN_TIMESTAMP_URL` | Windows | yes | `https://` URL without user name or password | The certificate authority's RFC 3161 timestamp service, so signatures stay valid after the certificate expires. |
+| `NEXUS_SIGN_TIMESTAMP_URL` | Windows | yes (optional with `NEXUS_SIGN_SELF_SIGNED=1`) | `https://` URL without user name or password | The certificate authority's RFC 3161 timestamp service, so signatures stay valid after the certificate expires. |
 | `NEXUS_SIGN_CERT_SHA1` | Windows | one of the two methods | 40 hexadecimal characters | Thumbprint of a certificate in the Windows store, for example on a USB token (signtool `/sha1`). It only names the certificate; the signatures use SHA-256. |
+| `NEXUS_SIGN_SELF_SIGNED` | Windows | no | `1` or unset | Your own self-signed certificate, named by `NEXUS_SIGN_CERT_SHA1` (owner's choice of 2026-11-24). The check after the build then accepts the "root not trusted" status of that one self-issued certificate instead of `Valid`; `HashMismatch`, `NotSigned` or another signer still fail. The manifest says `"selfSigned": true`. Windows shows the installers as from an **unknown publisher**, and SmartScreen warns on other computers. **Security:** proves the files are unchanged since you signed them, not who you are to anyone else. |
 | `NEXUS_SIGN_DLIB`, `NEXUS_SIGN_DMDF` | Windows | the other method, both together | absolute paths of regular files | Azure Trusted Signing: `Azure.CodeSigning.Dlib.dll` and its metadata JSON (endpoint, account name, certificate profile). Sign-in comes from the session's Azure identity (`az login` or a workload identity). |
 | `APPLE_SIGNING_IDENTITY` | macOS | yes | `Developer ID Application: …` | The keychain identity. Ad hoc (`-`) and development identities are refused. |
 | `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_KEY_PATH` | macOS | these three, or the next three | `APPLE_API_KEY_PATH` an absolute regular file | App Store Connect API key for notarisation (read by the Tauri CLI). |
 | `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` | macOS | instead of the API key | an app-specific password | Notarisation with an Apple ID. |
+
+### Signing with your own self-signed certificate (Windows)
+
+1. Make the certificate once, in your own store only. The key is made on this computer and cannot be exported:
+   ```powershell
+   $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=NEXUS Desktop (self-signed)" `
+     -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable `
+     -NotAfter (Get-Date).AddYears(3) -CertStoreLocation Cert:\CurrentUser\My
+   $c.Thumbprint
+   ```
+   PowerShell also puts a public copy (no key) in `Cert:\CurrentUser\CA`; that copy does not make it trusted. Do not
+   add it to `Root` or `TrustedPublisher` unless you want this one computer to show it as trusted.
+2. Sign while packaging (signtool comes with the Windows SDK):
+   ```powershell
+   $env:NEXUS_SIGNTOOL = "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe"
+   $env:NEXUS_SIGN_CERT_SHA1 = "<thumbprint from step 1>"
+   $env:NEXUS_SIGN_SELF_SIGNED = "1"
+   # optional: $env:NEXUS_SIGN_TIMESTAMP_URL = "https://<an RFC 3161 timestamp service>"
+   node claude-rust\scripts\package.mjs --out $env:TEMP\nexus-signed --bundles nsis,msi --services target\release --sign
+   ```
+3. `Get-AuthenticodeSignature <installer>` shows `UnknownError` ("terminated in a root certificate which is not
+   trusted"): expected for a self-signed certificate. A changed file shows `HashMismatch`.
+4. To retire the certificate: `Remove-Item Cert:\CurrentUser\My\<thumbprint>` and the same under `CA`.
+
+A FIDO2 security key (for example a Thetis FIDO key) cannot sign files: it only answers web sign-in challenges, and
+Windows cannot use it as a certificate store. A key with a PIV (smart card) part, such as a YubiKey 5, can hold the
+certificate instead; so can the computer's TPM (`-Provider "Microsoft Platform Crypto Provider"`, RSA 2048 or ECDSA
+P-256 there). For installers that other people's computers trust, use a certificate from a certificate authority
+or Azure Trusted Signing.
 
 ## Update signing settings
 
@@ -143,6 +173,7 @@ Check an installed deb in a real window:
 |---|---|
 | `… is set, but --sign was not given` | Unset the signing variables for an unsigned build, or pass `--sign`. |
 | `either NEXUS_SIGN_CERT_SHA1 … or NEXUS_SIGN_DLIB and NEXUS_SIGN_DMDF` | Choose one Windows method. |
+| `not an intact self-signed one` | With `NEXUS_SIGN_SELF_SIGNED=1`: the file is not signed, was changed after signing (`HashMismatch`), or the certificate is not self-issued. |
 | `the signature is NotSigned/HashMismatch/UnknownError, not Valid` | Check that the certificate chains to a trusted root on this computer and that the token is plugged in and unlocked; do not publish that folder. |
 | `Gatekeeper refuses it` | Notarisation failed or the ticket is missing; read the notarytool log the Tauri CLI printed. |
 | `the Tauri CLI is missing; run npm ci in claude-rust first` | Run `npm --prefix claude-rust ci --ignore-scripts` (the pinned Tauri CLI lives in `claude-rust/package-lock.json`, not in the root one). Seen in the Windows run of 2026-11-24. |

@@ -17,6 +17,11 @@
  *                              Azure Trusted Signing: absolute paths of Azure.CodeSigning.Dlib.dll and of its
  *                              metadata JSON (endpoint, account, certificate profile). The key stays in Microsoft's
  *                              hardware security module; sign-in comes from the Azure identity of the session.
+ *     NEXUS_SIGN_SELF_SIGNED=1 (only with NEXUS_SIGN_CERT_SHA1): the certificate is the owner's own self-signed one
+ *                              (owner's choice of 2026-11-24, "Unknown publisher" accepted). The timestamp URL is
+ *                              then optional, and the check after the build accepts the "root not trusted" status
+ *                              of that one self-issued certificate instead of Valid; the manifest says
+ *                              "selfSigned": true. Windows shows such installers as from an unknown publisher.
  *   macOS: APPLE_SIGNING_IDENTITY ("Developer ID Application: …"), and for notarisation either
  *     APPLE_API_ISSUER + APPLE_API_KEY + APPLE_API_KEY_PATH or APPLE_ID + APPLE_PASSWORD + APPLE_TEAM_ID. The Tauri CLI
  *     reads these itself.
@@ -27,6 +32,8 @@
  *  - Fail closed: --sign with a missing, partial or malformed setting stops before anything is built, and a
  *    signature that the system's verifier does not call valid stops the script after the build (NIST SP 800-218
  *    PS.2, CWE-347).
+ *  - A self-signed run is never presented as trusted: it needs its own switch, only the named self-issued
+ *    certificate is accepted, a broken hash (HashMismatch) still fails, and the manifest records it (CWE-345).
  *  - SHA-256 file digests and SHA-256 timestamps only (NIST SP 800-131A; SHA-1 is never used to sign).
  *  - signtool runs from an argument list that Tauri passes to the program directly (its signCommand object form),
  *    never through a shell (CWE-78). Paths must be absolute regular files, not links (CWE-59, CWE-426).
@@ -52,6 +59,7 @@ export const SIGNING_VARS = [
   "NEXUS_SIGN_CERT_SHA1",
   "NEXUS_SIGN_DLIB",
   "NEXUS_SIGN_DMDF",
+  "NEXUS_SIGN_SELF_SIGNED",
   "APPLE_SIGNING_IDENTITY",
   "APPLE_CERTIFICATE",
 ];
@@ -95,7 +103,7 @@ function httpsUrl(name, value) {
 /**
  * Checks the environment for this run.
  * @param {{sign: boolean, platform: string, env: Record<string, string | undefined>}} input
- * @returns {null | {platform: "win32", method: "certificate" | "trusted-signing", overlay: object, signtool: string, thumbprint?: string} | {platform: "darwin", method: "developer-id", overlay: object, identity: string, notarize: boolean}}
+ * @returns {null | {platform: "win32", method: "certificate" | "trusted-signing" | "self-signed", overlay: object, signtool: string, thumbprint?: string} | {platform: "darwin", method: "developer-id", overlay: object, identity: string, notarize: boolean}}
  *   null when nothing is signed; otherwise what package.mjs needs.
  * @throws {Error} with a plain message when the settings do not fit (fail closed).
  */
@@ -109,12 +117,19 @@ export function signingPlan({ sign, platform, env }) {
   if (platform === "win32") {
     for (const v of ["APPLE_SIGNING_IDENTITY", "APPLE_CERTIFICATE"]) if (env[v]) throw new Error(`${v} is a macOS setting; unset it on Windows`);
     const signtool = regularFile("NEXUS_SIGNTOOL", env.NEXUS_SIGNTOOL);
-    const timestamp = httpsUrl("NEXUS_SIGN_TIMESTAMP_URL", env.NEXUS_SIGN_TIMESTAMP_URL);
+    const self = env.NEXUS_SIGN_SELF_SIGNED ?? "";
+    // SECURITY: an explicit switch with one allowed value, so a typo never silently changes what is accepted (CWE-20).
+    if (self !== "" && self !== "1") throw new Error("NEXUS_SIGN_SELF_SIGNED must be 1 or unset");
+    const selfSigned = self === "1";
     const byCert = Boolean(env.NEXUS_SIGN_CERT_SHA1);
     const byAzure = Boolean(env.NEXUS_SIGN_DLIB || env.NEXUS_SIGN_DMDF);
     if (byCert === byAzure) throw new Error("set either NEXUS_SIGN_CERT_SHA1 (a certificate in the Windows store) or NEXUS_SIGN_DLIB and NEXUS_SIGN_DMDF (Azure Trusted Signing), not both and not neither");
+    if (selfSigned && !byCert) throw new Error("NEXUS_SIGN_SELF_SIGNED needs NEXUS_SIGN_CERT_SHA1, the thumbprint of your own certificate");
+    // A trusted certificate's signature must carry a timestamp, or it stops being valid when the certificate expires.
+    // A self-signed one may sign offline; a timestamp is still added when a URL is given.
+    const timestamp = selfSigned && !env.NEXUS_SIGN_TIMESTAMP_URL ? null : httpsUrl("NEXUS_SIGN_TIMESTAMP_URL", env.NEXUS_SIGN_TIMESTAMP_URL);
     // Every signature: SHA-256 file digest, RFC 3161 timestamp with SHA-256 (NIST SP 800-131A).
-    const args = ["sign", "/fd", "sha256", "/tr", timestamp, "/td", "sha256"];
+    const args = ["sign", "/fd", "sha256", ...(timestamp ? ["/tr", timestamp, "/td", "sha256"] : [])];
     let method;
     let thumbprint;
     if (byCert) {
@@ -122,7 +137,7 @@ export function signingPlan({ sign, platform, env }) {
       // SECURITY: allow-list check of the thumbprint (CWE-20); it names the certificate, it is not a digest used for signing.
       if (!/^[0-9A-F]{40}$/.test(thumbprint)) throw new Error("NEXUS_SIGN_CERT_SHA1 must be 40 hexadecimal characters");
       args.push("/sha1", thumbprint);
-      method = "certificate";
+      method = selfSigned ? "self-signed" : "certificate";
     } else {
       const dlib = regularFile("NEXUS_SIGN_DLIB", env.NEXUS_SIGN_DLIB);
       const dmdf = regularFile("NEXUS_SIGN_DMDF", env.NEXUS_SIGN_DMDF);
@@ -131,10 +146,10 @@ export function signingPlan({ sign, platform, env }) {
     }
     args.push("/v", "%1");
     // Tauri's object form runs the program with these arguments directly, with "%1" replaced by each file.
-    return { platform, method, signtool, args, thumbprint, overlay: { windows: { signCommand: { cmd: signtool, args } } } };
+    return { platform, method, signtool, args, thumbprint, timestamped: Boolean(timestamp), overlay: { windows: { signCommand: { cmd: signtool, args } } } };
   }
   if (platform === "darwin") {
-    for (const v of ["NEXUS_SIGNTOOL", "NEXUS_SIGN_CERT_SHA1", "NEXUS_SIGN_DLIB", "NEXUS_SIGN_DMDF"]) if (env[v]) throw new Error(`${v} is a Windows setting; unset it on macOS`);
+    for (const v of ["NEXUS_SIGNTOOL", "NEXUS_SIGN_CERT_SHA1", "NEXUS_SIGN_DLIB", "NEXUS_SIGN_DMDF", "NEXUS_SIGN_SELF_SIGNED"]) if (env[v]) throw new Error(`${v} is a Windows setting; unset it on macOS`);
     const identity = env.APPLE_SIGNING_IDENTITY ?? "";
     // SECURITY: only a Developer ID certificate gives an app that Gatekeeper opens outside the App Store; an ad hoc
     // ("-") or development identity would be "signed" without meaning anything to the person installing it.
@@ -189,16 +204,39 @@ export function signStaged(plan, staging) {
 /**
  * Reads one file's Authenticode signature with PowerShell.
  * @param {string} file absolute path of a signed file.
- * @returns {{status: string, subject: string, thumbprint: string, timestamped: boolean}}
+ * @returns {{status: string, subject: string, thumbprint: string, selfIssued: boolean, timestamped: boolean}}
  * Security: the path goes in through an environment variable that the fixed script reads, never inside the
  * command text, so a file name cannot add PowerShell code (CWE-78; with -Command, extra arguments would be joined
  * into the command text).
  */
 function authenticode(file) {
-  const script = "$s = Get-AuthenticodeSignature -LiteralPath $env:NEXUS_VERIFY_FILE; [pscustomobject]@{status=[string]$s.Status; subject=[string]$s.SignerCertificate.Subject; thumbprint=[string]$s.SignerCertificate.Thumbprint; timestamped=($null -ne $s.TimeStamperCertificate)} | ConvertTo-Json -Compress";
+  const script = "$s = Get-AuthenticodeSignature -LiteralPath $env:NEXUS_VERIFY_FILE; [pscustomobject]@{status=[string]$s.Status; subject=[string]$s.SignerCertificate.Subject; thumbprint=[string]$s.SignerCertificate.Thumbprint; selfIssued=($null -ne $s.SignerCertificate -and $s.SignerCertificate.Subject -eq $s.SignerCertificate.Issuer); timestamped=($null -ne $s.TimeStamperCertificate)} | ConvertTo-Json -Compress";
   const r = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { ...process.env, NEXUS_VERIFY_FILE: file });
   if (r.status !== 0) throw new Error(`Get-AuthenticodeSignature failed for ${file}`);
   return JSON.parse(r.stdout.trim());
+}
+
+/**
+ * Decides whether one file's Authenticode signature, as Get-AuthenticodeSignature read it, is acceptable.
+ * @param {object} plan what signingPlan returned. @param {string} file the file's name, for the message.
+ * @param {{status: string, thumbprint: string, selfIssued?: boolean, timestamped?: boolean}} s the read-back signature.
+ * @throws {Error} when it is not acceptable.
+ * Security (CWE-347, CWE-345): a trusted method needs Valid and a timestamp. The self-signed method accepts, besides
+ *   Valid (the owner trusts the certificate on this computer), only UnknownError or NotTrusted, the statuses of an
+ *   intact signature whose root is not trusted, and only from a self-issued certificate with the planned thumbprint.
+ *   HashMismatch, NotSigned and every other status fail in both cases.
+ */
+export function judgeAuthenticode(plan, file, s) {
+  const thumbprint = String(s?.thumbprint ?? "").toUpperCase();
+  if (plan.thumbprint && thumbprint !== plan.thumbprint) throw new Error(`${file}: signed with another certificate (${s?.thumbprint || "none"})`);
+  if (plan.method === "self-signed") {
+    const untrustedRoot = (s.status === "UnknownError" || s.status === "NotTrusted") && s.selfIssued === true;
+    if (s.status !== "Valid" && !untrustedRoot) throw new Error(`${file}: the signature is ${s.status}, not an intact self-signed one`);
+    if (plan.timestamped && !s.timestamped) throw new Error(`${file}: a timestamp was asked for, but the signature has none`);
+    return;
+  }
+  if (s.status !== "Valid") throw new Error(`${file}: the signature is ${s.status}, not Valid`);
+  if (!s.timestamped) throw new Error(`${file}: the signature has no timestamp, so it would stop being valid when the certificate expires`);
 }
 
 /**
@@ -212,10 +250,8 @@ export function verifySignatures(plan, files) {
   for (const f of files) {
     if (plan.platform === "win32") {
       const s = authenticode(f.path);
-      if (s.status !== "Valid") throw new Error(`${f.file}: the signature is ${s.status}, not Valid`);
-      if (!s.timestamped) throw new Error(`${f.file}: the signature has no timestamp, so it would stop being valid when the certificate expires`);
-      if (plan.thumbprint && s.thumbprint.toUpperCase() !== plan.thumbprint) throw new Error(`${f.file}: signed with another certificate (${s.thumbprint})`);
-      out.push({ file: f.file, method: plan.method, status: s.status, subject: s.subject, thumbprint: s.thumbprint, timestamped: true });
+      judgeAuthenticode(plan, f.file, s);
+      out.push({ file: f.file, method: plan.method, status: s.status, subject: s.subject, thumbprint: s.thumbprint, timestamped: s.timestamped === true });
     } else {
       // codesign checks the signature and every nested program; spctl asks Gatekeeper whether it would open it, which
       // needs the notarisation ticket.

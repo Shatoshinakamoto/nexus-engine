@@ -1,0 +1,5 @@
+New-SelfSignedCertificate ... -CertStoreLocation Cert:\CurrentUser\My
+Set-AuthenticodeSignature -FilePath <copy> -Certificate $cert -HashAlgorithm SHA256
+Get-AuthenticodeSignature <copy>
+signtool verify /pa /v <copy>
+Remove-Item Cert:\CurrentUser\My\<thumbprint>
