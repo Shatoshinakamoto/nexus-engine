@@ -1,0 +1,22 @@
+== control: file with U+202E and U+FEFF (expect exit 1)
+control.txt: U+202E U+FEFF
+scanned 1 text files (0 binary or unreadable files skipped), 1 with hidden characters, 0 known
+exit 1: as expected
+== control: the same file named as known (expect exit 0)
+known (reviewed): control.txt: U+202E U+FEFF
+scanned 1 text files (0 binary or unreadable files skipped), 0 with hidden characters, 1 known
+exit 0: as expected
+== control: missing path (expect exit 2)
+no such file or folder: no-such-path
+exit 2: as expected
+== the scanner scans itself (expect exit 0)
+scanned 1 text files (0 binary or unreadable files skipped), 0 with hidden characters, 0 known
+exit 0: as expected
+== the scan
+known (reviewed): HistoryTest/runs/2026-11-23_153520Z_security-scan_d0a5f67/artifacts/hidden-unicode-scan.py: U+200B U+200F U+2028 U+2029 U+202A U+202E U+2066 U+2069 U+FEFF
+known (reviewed): HistoryTest/runs/2026-11-23_192239Z_security-scan_4eeb097/artifacts/hidden-unicode-scan.py: U+200B U+200F U+2028 U+2029 U+202A U+202E U+2066 U+2069 U+FEFF
+known (reviewed): HistoryTest/runs/2026-11-23_200022Z_security-scan_0a5d877/artifacts/hidden_unicode_scan.py: U+200B U+200F U+2028 U+2029 U+202A U+202E U+2066 U+2069 U+FEFF
+known (reviewed): HistoryTest/runs/2026-11-23_200151Z_security-scan_0a5d877/artifacts/hidden_unicode_scan.py: U+200B U+200F U+2028 U+2029 U+202A U+202E U+2066 U+2069 U+FEFF
+scanned 2418 text files (261 binary or unreadable files skipped), 0 with hidden characters, 4 known
+exit 0
+controls and scan: pass
