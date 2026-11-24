@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-24 — Design only: owner decisions `UNX-D1` to `UNX-D10` for the unified `.nxm` plan
+- **Type:** hardening (design only; no code, configuration or dependency changed)
+- **CVE / CWE / advisory:** none remediated. The decisions fix design rules against CWE-502 (`UNX-D5`: pickle-based files are never loaded in process; they are refused, with sandboxed conversion offered), CWE-327 (`UNX-D4`: ECDSA P-256 with SHA-256 as the signature default; Ed25519 not used without a later explicit yes), CWE-359 (`UNX-D7`: Hub lookups only on an explicit user action) and CWE-1357 (`UNX-D6`: only permissively licensed native engines are bundled; Python stacks are user-installed connections).
+- **Severity:** not scored; nothing is built. KEV listed: not applicable.
+- **Affected:** `docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md` (section 4), `README.md` (section 6), `05-composite-nxm-container.md` (sections 3 and 7), `08-security-and-supply-chain.md` (sections 6, 7 and 8).
+- **What changed:** the owner accepted the recommendation for every one of `UNX-D1` to `UNX-D10` through a decision card on 2026-11-24. No rule was relaxed. The locked set of content rules for generated media under `UNX-D10` is still to be chosen before `UNX-P4`, informed by the legal read of `UNX-SEC-15`.
+- **Why it is secure now:** as design aims only: NIST SP 800-218 PW.1, NIST SP 800-53 Rev. 5 SI-7, SC-13 and CM-7 (least functionality, for bundled engines). No compliance is claimed.
+- **Verification:** the five documentation tests, `python3 scripts/coverage-audit.py --check`, the plan's traceability check, `git diff --check`, a column-count check and a hidden-character scan, run before the commit that records these decisions.
+
 ## 2026-11-24 — Design only: owner decisions for model production in the unified `.nxm` plan
 - **Type:** hardening (design only; no code, configuration or dependency changed)
 - **CVE / CWE / advisory:** none remediated. Design weaknesses addressed: CWE-502 (the pickle-checkpoint resume exception is removed), CWE-359 (ledger rows reach training only opt-in, with licence and removal tracked).

@@ -70,7 +70,7 @@ flowchart LR
 
 **Prerequisite from the existing roadmap.** Stage 2 of the consolidation plan, a single loader for both containers and compiling a real text model into `.nxm`, is assumed by `UNX-P1` and `UNX-P2`. It is listed below as `UNX-FMT-02` and `UNX-CON-13` so it is not lost. **What is needed, exactly [P]** (review F-G09): the single loader is needed before `UNX-P1`; the quality threshold of that stage is not needed by any passthrough work in `UNX-P1` to `UNX-P5`, which may proceed while it is open. Only native components (`UNX-P7`) wait for it. The open validation failures of the existing roadmap are a named risk in section 5, for the owner to weigh.
 
-**Order of P4 and P5.** They are independent after P3. If only one can be worked on at a time, decision `UNX-D8` chooses. Dotted edges mark the per-modality waits of `UNX-P9`; the resource limits of `UNX-RUN-33` build on `UNX-RUN-25` (P5).
+**Order of P4 and P5.** They are independent after P3. If only one can be worked on at a time, speech comes first (owner decision `UNX-D8`, 2026-11-24). Dotted edges mark the per-modality waits of `UNX-P9`; the resource limits of `UNX-RUN-33` build on `UNX-RUN-25` (P5).
 
 **Order of P9 [P].** Text production can start once P3 has met its gate. Image and video production waits for the P5 gate (and P6 for video), and speech production for the P4 gate and, under `UNX-D12`, for image production to meet its part of the P9 gate even if P4 ends first, because a produced model is evaluated with the same backend that will run it. The ternary training study `UNX-RSH-09` belongs to P7, not P9. The order text, then image and video, then speech is owner decision `UNX-D12`.
 
@@ -339,16 +339,16 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
-| `UNX-D1` | How does the container grow? | A additive `.nxm` v2.1; B new `.nxm` v3; C store with pack and unpack | A, with C's store for linked components (page 05, section 5) | `UNX-CON-01` and everything in P2 |
-| `UNX-D2` | Default storage for third-party models? | Linked; packed | Linked | Defaults in P2 |
-| `UNX-D3` | How are new modalities executed first? | Isolated helper backends; native kernels first | Isolated backends first, native after measurement | P3 to P7 |
-| `UNX-D4` | Signature algorithm? | ECDSA P-256; Ed25519; both | ECDSA P-256 default, algorithm field for others | `UNX-SEC-04` |
-| `UNX-D5` | Policy for code-carrying formats? | Refuse entirely; refuse and offer sandboxed conversion; load with a scanner | Refuse and offer sandboxed conversion. Never the third option. | `UNX-FMT-11`, `UNX-SEC-03` |
-| `UNX-D6` | Which engines may be bundled? | Permissive native engines only; also copyleft engines; also Python stacks | Permissive native engines as bundled helpers; anything else as a user-installed connection | `UNX-SEC-06`, backend choice |
-| `UNX-D7` | Network use during tagging? | Never; on request; in the background | On request only | `UNX-DET-10` |
-| `UNX-D8` | First generative modality if only one at a time? | Speech; image | Speech first: small models, CPU-friendly, a clear measure. Choose image first if it matters more; image pipelines are tagged and composed from P1 either way | Order of P4 and P5 |
-| `UNX-D9` | When to register planned rows in `PROJECT.md`? | Now; at the start of P1 | At the start of P1 | `UNX-DOC-04` |
-| `UNX-D10` | Default content rules for generated media, and which are locked? | Owner's choice, informed by law | Safe defaults on; consent for voice cloning; the locked set decided before P4 | `UNX-SEC-07` |
+| `UNX-D1` | How does the container grow? | A additive `.nxm` v2.1; B new `.nxm` v3; C store with pack and unpack | A, with C's store for linked components (page 05, section 5). **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-CON-01` and everything in P2 |
+| `UNX-D2` | Default storage for third-party models? | Linked; packed | Linked. **Decided by the owner on 2026-11-24: this recommendation.** | Defaults in P2 |
+| `UNX-D3` | How are new modalities executed first? | Isolated helper backends; native kernels first | Isolated backends first, native after measurement. **Decided by the owner on 2026-11-24: this recommendation.** | P3 to P7 |
+| `UNX-D4` | Signature algorithm? | ECDSA P-256; Ed25519; both | ECDSA P-256 default, algorithm field for others. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-SEC-04` |
+| `UNX-D5` | Policy for code-carrying formats? | Refuse entirely; refuse and offer sandboxed conversion; load with a scanner | Refuse and offer sandboxed conversion. Never the third option. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-FMT-11`, `UNX-SEC-03` |
+| `UNX-D6` | Which engines may be bundled? | Permissive native engines only; also copyleft engines; also Python stacks | Permissive native engines as bundled helpers; anything else as a user-installed connection. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-SEC-06`, backend choice |
+| `UNX-D7` | Network use during tagging? | Never; on request; in the background | On request only. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-DET-10` |
+| `UNX-D8` | First generative modality if only one at a time? | Speech; image | Speech first: small models, CPU-friendly, a clear measure. Choose image first if it matters more; image pipelines are tagged and composed from P1 either way. **Decided by the owner on 2026-11-24: this recommendation.** | Order of P4 and P5 |
+| `UNX-D9` | When to register planned rows in `PROJECT.md`? | Now; at the start of P1 | At the start of P1. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-DOC-04` |
+| `UNX-D10` | Default content rules for generated media, and which are locked? | Owner's choice, informed by law | Safe defaults on; consent for voice cloning; the locked set decided before P4. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-SEC-07` |
 | `UNX-D11` | How are models produced? | Wrap existing tools as isolated production backends; write a NEXUS trainer; both | Wrap existing tools as user-installed connections, as `UNX-D6` recommends for Python stacks, with TRL and PEFT as the reference and one pinned llama.cpp step for conversion; no NEXUS trainer before `UNX-RSH-09` reports. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-RUN-27`, `UNX-SEC-19`, P9 |
 | `UNX-D12` | Which modality does `UNX-P9` produce first after text? | Image and video; speech | Image (video after the P6 gate), speech last: the reviewed image tools Diffusers and kohya sd-scripts write safetensors directly **[L]** (page 06, sections 6.3 and 6.4), while Piper fine-tuning starts from a pickle Lightning checkpoint that `UNX-D18` keeps out of every backend until a safetensors start path exists. **Decided by the owner on 2026-11-24: this recommendation.** | Order of P9, `UNX-RUN-29`, `UNX-RUN-30` |
 | `UNX-D13` | May copyleft production tools be offered? | List only; offer as separate user-installed connections; bundle | Offer them as separate user-installed connections, never bundled, as `UNX-D6` says for Python stacks: OneTrainer, SimpleTuner and Unsloth Studio (AGPL), Piper (GPL), `unsloth_zoo` and mergekit (LGPL). NEXUS does not modify them or link them into its own processes, never starts their web UI or server (`UNX-SR-24`), and names the licence before install and in every production record. The legal read stays with `UNX-SEC-15`. **Decided by the owner on 2026-11-24: this recommendation.** | `UNX-SEC-19`, `UNX-RUN-28` to `UNX-RUN-31` |
@@ -403,7 +403,7 @@ Compatibility is the rule. These are the deliberate exceptions, each to be annou
 
 If work started tomorrow, this order gives the earliest useful result and surfaces the biggest unknowns first.
 
-1. `UNX-DOC-01`: get decisions `UNX-D1` to `UNX-D10` answered, at least `UNX-D1`, `UNX-D3` and `UNX-D5` (`UNX-D11` to `UNX-D18` were answered on 2026-11-24).
+1. `UNX-DOC-01`: all eighteen decisions were answered on 2026-11-24 by accepting the recommendations; what remains is the locked set of content rules under `UNX-D10`, chosen before `UNX-P4`.
 2. `UNX-FMT-01`, `UNX-TAX-01`, `UNX-TAX-02`: turn the **[K]** facts into verified facts.
 3. `UNX-QA-01`: the corpus. Everything after is measured against it.
 4. `UNX-DOC-02`, `UNX-TAX-03`: Tag Record and role contracts.

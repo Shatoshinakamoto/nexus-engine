@@ -128,22 +128,22 @@ Full text, measures and non-goals are on page 09.
 
 ---
 
-## 6. Decisions the owner needs to make
+## 6. Owner decisions
 
-Each has a recommendation. Work that does not depend on a decision is marked as such on page 09.
+All eighteen are answered: on 2026-11-24 the owner accepted the recommendation for each (`UNX-D11` to `UNX-D18` first, then `UNX-D1` to `UNX-D10`). Page 09, section 4 holds the dated record. The locked set of content rules under `UNX-D10` is still chosen before `UNX-P4`.
 
 | Id | Decision | Recommendation | Why |
 |---|---|---|---|
-| `UNX-D1` | How the container grows: additive `.nxm` v2.1 profile, a new `.nxm` v3, or a component store with pack and unpack | Additive v2.1 profile, with the component store as its linked form | The current reader ignores the bytes the extension would use **[R]**, so old files and old readers keep working. |
-| `UNX-D2` | Default way to bring in third-party models | Linked | No copy of multi-gigabyte files, the original digest stays verifiable, and helper backends can open the original file directly. |
-| `UNX-D3` | How new modalities get executed first | Isolated helper backends first, native kernels second | Fastest route to breadth, and a crash or exploit in a foreign parser stays outside the main process. |
-| `UNX-D4` | Signature algorithm for signed `.nxm` files | ECDSA P-256 by default, with an algorithm field so others can be added | It is on the project's approved list. An earlier brainstorm named Ed25519 **[R]**; that needs an explicit yes. |
-| `UNX-D5` | Policy for pickle-based files (`.pt`, `.pth`, `.ckpt`, `.bin`) | Never load in process. Refuse by default, offer conversion to safetensors inside a sandbox | Pickle files can run code when loaded. Scanners for them are bypassed regularly **[L]** (page 08). |
-| `UNX-D6` | Which engines may be bundled | Permissively licensed C, C++ and Rust engines as bundled helpers. Python stacks only as user-installed connections | Licence clarity, installer size, and a much smaller attack surface. |
-| `UNX-D7` | Network use during tagging | Offline by default. Hub lookups only on an explicit user action | A lookup tells the Hub which model the user has. That is the user's choice to make. |
-| `UNX-D8` | First generative modality after text | Speech before image, unless image generation matters more to the owner | Speech models are small, run on CPU and have a clear quality measure. Image pipelines are still tagged and composed from the first phase. |
-| `UNX-D9` | When to register planned rows in `PROJECT.md` | At the start of phase `UNX-P1`, not now | Keeps the coverage audit unchanged while this is still a plan. |
-| `UNX-D10` | Default content rules for generated media | Safe defaults on, user-adjustable through the existing safeguards presets | Voice cloning and image generation carry consent and misuse risks (page 08). |
+| `UNX-D1` | How the container grows: additive `.nxm` v2.1 profile, a new `.nxm` v3, or a component store with pack and unpack | Additive v2.1 profile, with the component store as its linked form | The current reader ignores the bytes the extension would use **[R]**, so old files and old readers keep working. Decided by the owner on 2026-11-24. |
+| `UNX-D2` | Default way to bring in third-party models | Linked | No copy of multi-gigabyte files, the original digest stays verifiable, and helper backends can open the original file directly. Decided by the owner on 2026-11-24. |
+| `UNX-D3` | How new modalities get executed first | Isolated helper backends first, native kernels second | Fastest route to breadth, and a crash or exploit in a foreign parser stays outside the main process. Decided by the owner on 2026-11-24. |
+| `UNX-D4` | Signature algorithm for signed `.nxm` files | ECDSA P-256 by default, with an algorithm field so others can be added | It is on the project's approved list. An earlier brainstorm named Ed25519 **[R]**; that needs an explicit yes. Decided by the owner on 2026-11-24. |
+| `UNX-D5` | Policy for pickle-based files (`.pt`, `.pth`, `.ckpt`, `.bin`) | Never load in process. Refuse by default, offer conversion to safetensors inside a sandbox | Pickle files can run code when loaded. Scanners for them are bypassed regularly **[L]** (page 08). Decided by the owner on 2026-11-24. |
+| `UNX-D6` | Which engines may be bundled | Permissively licensed C, C++ and Rust engines as bundled helpers. Python stacks only as user-installed connections | Licence clarity, installer size, and a much smaller attack surface. Decided by the owner on 2026-11-24. |
+| `UNX-D7` | Network use during tagging | Offline by default. Hub lookups only on an explicit user action | A lookup tells the Hub which model the user has. That is the user's choice to make. Decided by the owner on 2026-11-24. |
+| `UNX-D8` | First generative modality after text | Speech before image, unless image generation matters more to the owner | Speech models are small, run on CPU and have a clear quality measure. Image pipelines are still tagged and composed from the first phase. Decided by the owner on 2026-11-24. |
+| `UNX-D9` | When to register planned rows in `PROJECT.md` | At the start of phase `UNX-P1`, not now | Keeps the coverage audit unchanged while this is still a plan. Decided by the owner on 2026-11-24. |
+| `UNX-D10` | Default content rules for generated media | Safe defaults on, user-adjustable through the existing safeguards presets | Voice cloning and image generation carry consent and misuse risks (page 08). Decided by the owner on 2026-11-24. |
 | `UNX-D11` | How models are produced | Wrap existing training, merging and quantising tools as isolated, user-installed production backends; no NEXUS trainer for now | They already cover text, image, video and speech **[L]** (page 06, section 6.4); a trainer of our own would add attack surface and upkeep before any measurement shows a gain. Decided by the owner on 2026-11-24. |
 | `UNX-D12` | First modality in model production after text | Image, then video after the P6 gate, speech last | Reviewed image tools such as Diffusers and kohya sd-scripts write safetensors directly **[L]** (page 06, sections 6.3 and 6.4); Piper fine-tuning starts from a pickle checkpoint (`UNX-D18`). Decided by the owner on 2026-11-24. |
 | `UNX-D13` | Copyleft production tools | Offered as separate user-installed connections, never bundled, licence named before install | Follows `UNX-D6`; NEXUS does not modify or link them and never starts their web UI. Decided by the owner on 2026-11-24. |

@@ -119,7 +119,7 @@ Established on page 01 **[R]**: the `.nxm` v2 reader checks the magic, reads the
 
 **Option A for the file, with option C's content-addressed store as the on-disk form of linked components.** The composite is always one `.nxm`. In linked mode its blobs live in the store or in the user's existing model folders. In packed mode they live in the file. Nothing in today's format has to be given up, and no deployed model depends on the header bytes the extension would use.
 
-Option B stays on the table as the clean break if a future need cannot be met additively. This is owner decision `UNX-D1`.
+Option B stays on the table as the clean break if a future need cannot be met additively. Owner decision `UNX-D1` (2026-11-24) chose option A, with option C's store for linked components.
 
 ---
 
@@ -216,7 +216,7 @@ Parity for repair (`compute_neural_raid_xor_parity` **[R]**) can be offered per 
 
 - A signature is computed over a fixed structure, not over the bare root **[P]**: the ASCII label `nxm-composite-signature-v1`, the algorithm identifier, the key identifier, the profile version, the generation number and the root. A verifier rebuilds this structure itself and accepts only algorithm identifiers on its own allow-list. Signatures live in a signature block outside the directory (section 6.1). Removing the signature block leaves a self-consistent unsigned file; that downgrade is caught by policy and by the store's record of what it saw before (section 6.5), not by the file. Verification happens before any component is opened.
 - An algorithm identifier is stored with every signature, so algorithms can be added and retired.
-- Default proposal: ECDSA with P-256 and SHA-256, which is on the project's approved list. An earlier brainstorm names Ed25519 for SEG0 **[R]**; using it needs an explicit owner decision (`UNX-D4`). A post-quantum signature can be added later through the same identifier, which matters for model files expected to be trusted for many years.
+- Default, decided by the owner on 2026-11-24 (`UNX-D4`): ECDSA with P-256 and SHA-256, which is on the project's approved list. An earlier brainstorm names Ed25519 for SEG0 **[R]**; it is not used unless the owner later says yes explicitly. A post-quantum signature can be added later through the same identifier, which matters for model files expected to be trusted for many years.
 - - Each growth step by a different party adds a signature over the new root. That signature vouches for the whole directory of that generation, including every earlier component. An earlier party's signature covers only its own generation's root, so each ledger entry stores that generation's root, signer key id and signature, and a reader can check each of them only while that generation's directory bytes are still present. Compaction keeps the directory bytes of every signed generation (they are small) unless the user asks to drop history, and after such a drop the interface shows earlier signers as "claimed, not verifiable". **[P]**
 - Private keys are never stored in a model file, in the repository or in logs. Key handling is on page 08.
 - Unsigned files remain usable. They are labelled unsigned, and policy can restrict what unsigned content may do.

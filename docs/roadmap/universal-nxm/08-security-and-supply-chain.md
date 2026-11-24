@@ -206,7 +206,7 @@ The CWE numbers in rows `UNX-SR-01` to `UNX-SR-19` were checked against the name
 
 ## 6. Policy for code-carrying formats
 
-Owner decision `UNX-D5`. The recommendation:
+Owner decision `UNX-D5`, decided on 2026-11-24 as recommended:
 
 1. **Recognise** pickle-based and other S2 files by signature and list them, so the user understands what they have.
 2. **Refuse** to open them in any trusted process. The message names the format and the reason in plain words.
@@ -224,7 +224,7 @@ Repositories that require custom code (`auto_map`, `trust_remote_code`) are tagg
 | Use | Choice **[P]** | Note |
 |---|---|---|
 | Content digests, hash trees, root | SHA-256 | Already used throughout the repository **[R]** |
-| Signatures | ECDSA P-256 with SHA-256 by default, algorithm identifier stored with each signature | Owner decision `UNX-D4` covers Ed25519. FIPS 186-5 approves both ECDSA and EdDSA **[L]** (NIST, 2026-11-24); Ed25519 is simply not on the project's own list today, and whether a given validated module offers it has to be checked for the chosen library (`UNX-SEC-04`). A post-quantum signature (ML-DSA, FIPS 204 **[L]**) can be added through the identifier. |
+| Signatures | ECDSA P-256 with SHA-256 by default, algorithm identifier stored with each signature | Owner decision `UNX-D4` (2026-11-24) kept ECDSA P-256 as the default; Ed25519 is not used without a later explicit yes. FIPS 186-5 approves both ECDSA and EdDSA **[L]** (NIST, 2026-11-24); Ed25519 is simply not on the project's own list today, and whether a given validated module offers it has to be checked for the chosen library (`UNX-SEC-04`). A post-quantum signature (ML-DSA, FIPS 204 **[L]**) can be added through the identifier. |
 | Future encryption of blobs | AES-256-GCM per chunk, not per blob: each fixed-size chunk is its own authenticated message with a unique nonce derived from a per-blob random value and the chunk index, and the chunk index, a final-chunk flag and the blob digest as associated data, so chunks cannot be reordered, dropped or moved between blobs. One GCM message is limited to 2^39 - 256 bits, about 64 GiB **[L]** (NIST SP 800-38D, 2026-11-24), below the blob sizes this plan targets. Keys outside the file. | Not in the first phases (page 05, section 6.7) |
 | Session secrets between runtime and backends | Operating-system random source | Never a general-purpose random function |
 | Downloads | TLS 1.2 or later, 1.3 preferred, certificate verification always on | |
@@ -241,7 +241,7 @@ Where a deployment requires validated cryptography, the library that verifies si
 | Voice cloning | Off by default. Enabling it requires a consent step that records whose voice it is and that they agreed. Cloned output carries a provenance mark. Components with this ability are tagged `sensitive:voice-cloning`. |
 | Likeness and biometrics | Speaker embeddings and face-identity models are tagged `sensitive:`. Reference clips and images are user content and stay local. |
 | Provenance of generated media | Every output carries a generation record (model digests, pipeline, settings, time). An open content-credentials standard is a candidate for the visible form **[K]**; choosing one is task `UNX-SEC-08`. |
-| Content safeguards | The existing safeguards registry is extended to image, voice and video. Rules that must never be switchable belong in its locked core **[R]**. Which rules those are for generated media is owner decision `UNX-D10`, informed by law. |
+| Content safeguards | The existing safeguards registry is extended to image, voice and video. Rules that must never be switchable belong in its locked core **[R]**. Owner decision `UNX-D10` (2026-11-24): safe defaults on and consent for voice cloning; which rules are locked for generated media is chosen before `UNX-P4`, informed by the legal read of `UNX-SEC-15`. |
 | Model licences | Licences are shown before download and on every model. A composite shows every licence and the most restrictive flags. NEXUS reports; it does not give legal advice. |
 | Hub lookups | Tell the hub which model the user has. Only on request (`UNX-D7`). |
 | Trainer metadata | Can contain the author's folder names and data-set labels. Used for detection, never displayed raw. |
