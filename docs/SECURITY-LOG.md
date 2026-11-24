@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Viewer and request caps without the deprecated `fetch_update` (`crates/nexus-proxy/src/events.rs`, `crates/nexus-p2p-profile/src/lib.rs`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Controls kept: CWE-362 and CWE-770 (at most 8 event viewers; the P2P-AI profile's concurrency cap).
+- **Severity:** not applicable; no released fault. The Windows run (Rust 1.99) warned that `AtomicUsize::fetch_update` is deprecated; a future `clippy -D warnings` would have failed. `try_update` is newer than the workspace minimum (Rust 1.89), so both caps now use a small compare-and-swap loop, `take_below`, with a test of eight racing threads.
+- **Affected:** the two files above.
+- **What changed:** `take_below(counter, max)` replaces `fetch_update`. The first version built the event viewer's slot eagerly (`then_some`), so a refused viewer's drop lowered a count it had not raised and the cap could have been exceeded; `slots_are_capped` caught it in the recorded run before any push, and the slot is now built only after the count was raised.
+- **Why it is secure now:** the caps hold under contention (racing-threads tests in both crates) and the code builds without deprecation warnings on Rust 1.89 to 1.99.
+- **Verification:** runs [`2026-11-24_104737Z_claude-ui_c7978d3`](../HistoryTest/runs/2026-11-24_104737Z_claude-ui_c7978d3/RUN.md), [`2026-11-24_104741Z_proxy_c7978d3`](../HistoryTest/runs/2026-11-24_104741Z_proxy_c7978d3/RUN.md), [`2026-11-24_104827Z_proxy_8e1ef6b`](../HistoryTest/runs/2026-11-24_104827Z_proxy_8e1ef6b/RUN.md).
+
+---
+
 ## 2026-11-24 — Test recorder working folder kept out of commits (`.gitignore`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Control: CWE-532 (raw, not yet redacted test output must not be committed), NIST AU-9.

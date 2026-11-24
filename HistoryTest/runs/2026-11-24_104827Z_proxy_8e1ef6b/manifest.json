@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1adedd54ec05dd53c54c10ecb50fb7cabec3391550b23aa653d6b3d5d218b81a",
+   "size": 1500
+  },
+  "command.txt": {
+   "sha256": "e0b0b91ae901c107d7ab18d53b0726f8f2ac10d1bce8404d1465fab7f464b740",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "43b969ff766d23415691f8dbb084a5539f120d83f5da997a3e13e0a472a11181",
+   "size": 243
+  },
+  "logs/output.log": {
+   "sha256": "6d51a1dd02d09251bae387ebd4e19993b8e8ce171d8d08c08a3f9576beade93e",
+   "size": 5617
+  },
+  "results/summary.txt": {
+   "sha256": "16b174b075041b2e895acc8f9f981cc6c19cee3eebba6659e197df85779946eb",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "962f2cba77653174c508985a33f8ca84f6d445bdd1634e54718f3bf18b8165d3",
+  "run_id": "2026-11-24_104741Z_proxy_c7978d3"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "8e1ef6b57e4ed4c5d3a3a48f6561725736c4c87b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T10:48:27Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_104827Z_proxy_8e1ef6b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 54,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: fixes from the Windows run of phases 7-10",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy and nexus-p2p-profile tests after the lazy slot fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

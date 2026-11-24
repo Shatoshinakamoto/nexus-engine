@@ -393,3 +393,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_102730Z_proxy_23df4fc-2,2026-11-24T10:27:30Z,proxy,23df4fc,main (PR #19 merged),user PC (Windows),pass,2,0,,nexus-proxy on Windows: health answer and clean stop on Ctrl-C
 2026-11-24_104737Z_claude-ui_c7978d3,2026-11-24T10:47:37Z,claude-ui,c7978d3,claude/project-thread-4nhwej,cloud container,pass,131,0,0,claude-ui type check and unit tests with the portable quoting tests
 2026-11-24_104741Z_proxy_c7978d3,2026-11-24T10:47:41Z,proxy,c7978d3,claude/project-thread-4nhwej,cloud container,fail,50,1,0,nexus-proxy and nexus-p2p-profile tests with the compare-and-swap slot helper
+2026-11-24_104827Z_proxy_8e1ef6b,2026-11-24T10:48:27Z,proxy,8e1ef6b,claude/project-thread-4nhwej,cloud container,pass,54,0,0,nexus-proxy and nexus-p2p-profile tests after the lazy slot fix
