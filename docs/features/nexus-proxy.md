@@ -115,3 +115,13 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
   - Another process is bound to port 11435. Use `--port <free_port>` to specify an alternative port.
 - **Error: `Upstream Ollama unreachable`**:
   - Verify that upstream Ollama is running on the target URL or run with `--mock-ollama`.
+
+---
+
+## 8. Test Evidence
+
+| Check | Runs |
+|---|---|
+| Version on `/health`, graceful shutdown on SIGTERM (proxy and runtime) | [`2026-11-24_085734Z_proxy_1164bd8`](../../HistoryTest/runs/2026-11-24_085734Z_proxy_1164bd8/RUN.md) |
+| Event stream, token totals, stored tuning across restarts, half-invalid update refused, tampered stored copy ignored, shutdown with an open viewer (60 tests in nexus-proxy and nexus-store) | [`2026-11-24_090835Z_proxy_6711dc3`](../../HistoryTest/runs/2026-11-24_090835Z_proxy_6711dc3/RUN.md) |
+| Scans of that work (hidden characters, OSV, gitleaks, ignore list, archive); the first two gitleaks runs failed on a made-up gateway test token, kept with notes | [`2026-11-24_090853Z_security-scan_6711dc3`](../../HistoryTest/runs/2026-11-24_090853Z_security-scan_6711dc3/RUN.md), [`2026-11-24_091031Z_security-scan_b921479`](../../HistoryTest/runs/2026-11-24_091031Z_security-scan_b921479/RUN.md), [`2026-11-24_091155Z_security-scan_dfa975f`](../../HistoryTest/runs/2026-11-24_091155Z_security-scan_dfa975f/RUN.md), [`2026-11-24_091204Z_security-scan_dfa975f`](../../HistoryTest/runs/2026-11-24_091204Z_security-scan_dfa975f/RUN.md) |

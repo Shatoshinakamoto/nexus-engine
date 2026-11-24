@@ -1,0 +1,11 @@
+id: 2026-11-24_091142Z_mcp-gateway_dfa975f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 100
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 10.8
+commit: dfa975f4f26fdc3f7841be38dfad0c22bd231a84
+machine: cloud
