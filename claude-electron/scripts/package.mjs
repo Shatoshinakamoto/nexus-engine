@@ -215,7 +215,8 @@ async function main() {
   if (!existsSync(electronDist)) fail("the Electron binary is missing (node_modules/electron/dist); run npm ci");
 
   const commit = run("git", ["rev-parse", "HEAD"]).trim();
-  const dirty = run("git", ["status", "--porcelain", "--untracked-files=no"]).trim() !== "";
+  // HistoryTest/ is left out: it is the test record (never shipped), and recording a run rewrites its index.
+  const dirty = run("git", ["status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)HistoryTest"]).trim() !== "";
   if (dirty && !opts.allowDirty) fail("the working tree has uncommitted changes; commit them, or pass --allow-dirty for a local test build");
   const packed = checkBuild();
   prepareOut(opts.out);

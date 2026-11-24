@@ -198,7 +198,8 @@ function main() {
 
   // The commit and whether the tree is clean go into the manifest; a dirty tree is refused by default.
   const commit = run("git", ["rev-parse", "HEAD"], { quiet: true }).trim();
-  const dirty = run("git", ["status", "--porcelain", "--untracked-files=no"], { quiet: true }).trim() !== "";
+  // HistoryTest/ is left out: it is the test record (never shipped), and recording a run rewrites its index.
+  const dirty = run("git", ["status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)HistoryTest"], { quiet: true }).trim() !== "";
   if (dirty && !opts.allowDirty) fail("the working tree has uncommitted changes; commit them, or pass --allow-dirty for a local test build");
   prepareOut(opts.out);
 
