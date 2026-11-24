@@ -23,4 +23,5 @@ Code in the repository, a passing synthetic fixture, an analytic hardware roofli
 2. Package signed desktop installers for `desktop/electron` and compile `desktop/rust` Tauri v2 binaries on target GUI hosts.
 3. Connect N9/M9's analytic preflight + Studio UI to repeated live real-checkpoint benchmark rounds across target hardware profiles and record committed tok/s evidence.
 4. Operationalize N10/M10's dated feasibility notebook and revisit it each major milestone/release-planning cycle as model methods and hardware change.
+5. P2P-AI integration: P2P-AI profile (NX-P1), `mcp-gateway` port move (NX-P2) and OS-prefixed tool names (NX-P3) first; see [`architecture/p2p-ai-universal-sandbox-and-flows.md`](architecture/p2p-ai-universal-sandbox-and-flows.md).
 

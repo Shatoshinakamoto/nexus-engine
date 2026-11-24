@@ -4,6 +4,15 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-23 — Design only: security rules for serving P2P-AI universal sandbox flows
+- **Type:** hardening (design; no code changed)
+- **CVE / CWE / advisory:** none. Planned controls for CWE-306, CWE-639, CWE-359, CWE-441, CWE-706, CWE-862, OWASP LLM01.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** `docs/architecture/p2p-ai-universal-sandbox-and-flows.md`.
+- **What changed:** recorded that NEXUS serves P2P-AI only through a token-protected, stateless P2P-AI profile, returns tool calls without running them, keeps OS-prefixed tool names byte-identical, keeps build-log error lines verbatim in Airlock output marked untrusted, and never exposes control routes through a P2P-AI gateway.
+- **Why it is secure now:** nothing is exposed yet; the rules are set before the build (NIST SSDF PW.1, NIST AC-3, AC-6, IA-3).
+- **Verification:** docs only; relative links checked by hand. No tests run.
+
 ## 2026-11-21 — Recursive Schema Verification, Bounded Math AST, Atomic `.nexus` Publication & Tensor Overlap Hardening
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (Improper Input Validation), CWE-125 (Out-of-bounds Read), CWE-362 (Concurrent Execution using Shared Resource / TOCTOU), CWE-400 (Uncontrolled Resource Consumption), CWE-674 (Uncontrolled Recursion), CWE-682 (Incorrect Calculation).
