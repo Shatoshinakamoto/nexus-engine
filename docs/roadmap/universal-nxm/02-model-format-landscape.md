@@ -62,10 +62,10 @@ Extension is a hint. The table lists what to look at instead. All rows **[K]** u
 | ONNX Runtime format | FlatBuffers identifier `ORTM` at bytes 4 to 7 **[L]** (onnxruntime ort.fbs at tag v1.20.0, 2026-11-24) | |
 | ONNX Runtime format | FlatBuffers identifier `ORTM` at bytes 4 to 7 | |
 | ExecuTorch `.pte` | FlatBuffers identifier `ET` plus two ASCII digits at bytes 4 to 7, currently `ET12`; optional extended header at bytes 8 to 11 with magic `eh` plus two digits **[L]** (executorch program.fbs and pte-file-format.md, 2026-11-24) | The extended header gives the program size and the offset of segment data that follows the FlatBuffer; both are bounds-checked against the file size. |
-| OpenVINO IR | XML file with root element `net` plus a sibling `.bin` | |
-| Core ML | `.mlmodel` is Protocol Buffers; `.mlpackage` is a folder with `Manifest.json` | |
+| OpenVINO IR | XML file with root element `net` (with `name` and `version`) plus a sibling `.bin`, usually named `openvino_model.xml` and `openvino_model.bin` **[L]** (OpenVINO documentation and a Hub listing, 2026-11-24) | |
+| Core ML | `.mlmodel` is Protocol Buffers; `.mlpackage` is a folder with `Manifest.json` **[L]** (coremltools source, 2026-11-24) | |
 | TensorFlow SavedModel | Folder with `saved_model.pb` and `variables/` | |
-| CTranslate2 | Folder with `model.bin` and `config.json` | Used by faster-whisper |
+| CTranslate2 | Folder with `model.bin` (starts with a 32-bit format version, then the model spec name), `config.json` and vocabulary files **[L]** (CTranslate2 documentation and a real file, 2026-11-24) | Used by faster-whisper |
 | SentencePiece model | Protocol Buffers `.model` | A tokenizer, not weights |
 | Ollama blob | File named `sha256-` plus hex digest. Its type comes from the manifest layer's media type **[R]**, its content is one of the formats above | |
 | TensorRT engine | Opaque. Tied to one TensorRT version and one GPU model | Cannot be tagged from content |
@@ -123,12 +123,12 @@ A "model" on a hub is usually a folder. The folder layout carries more tag signa
 | PEFT adapter | `adapter_config.json` (`peft_type` is the only key PEFT itself requires; `base_model_name_or_path`, `revision`, `task_type`), `adapter_model.safetensors` or the pickle file `adapter_model.bin` **[L]** (peft constants.py and config.py, 2026-11-24) | Adapter kind and the base model it fits | S0 with `adapter_model.safetensors`; S2 when only `adapter_model.bin` is present |
 | OpenCLIP, timm | `open_clip_config.json`; `config.json` with `pretrained_cfg` | Vision or vision-text encoder, input size, normalisation | S0 with safetensors weights |
 | MLX repository | `config.json` plus `model*.safetensors` weights (older repositories: `.npz`); quantised variants carry `quantization: {group_size, bits}` in `config.json` **[L]** (mlx-lm source and a real repository, 2026-11-24) | Apple Silicon variant of a Transformers model | S0. S2 when `config.json` has a `model_file` key or the repository holds `.py` files, because mlx-lm then loads repository code (only with `trust_remote_code`) **[L]** |
-| Transformers.js repository | `onnx/` folder beside the usual config files | Browser or Node variant | S1 |
+| Transformers.js repository | `onnx/` folder beside the usual config files **[L]** (Hub listing, 2026-11-24) | Browser or Node variant | S1 |
 | GGUF repository | One or more `.gguf` files, optional split shards, optional `mmproj` sidecar | File naming convention gives size label, fine-tune, version, encoding, type and shard **[L]** | S0 |
 | Ollama store | `manifests/` and `blobs/`; layers typed by media type **[R]** | Model, projector, template, system prompt, parameters, licence | S0 for the layers this repository reads |
 | LM Studio store | `~/.lmstudio/models/publisher/model/file.gguf` folders **[L]** (LM Studio documentation, 2026-11-24) | Publisher and model name from the path | S0 |
-| ComfyUI `models/` tree | Subfolders such as `checkpoints`, `diffusion_models`, `vae`, `text_encoders`, `loras`, `controlnet`, `upscale_models`, `embeddings`, `clip_vision` | The folder a user put a file in is a declared role, weak evidence but useful | Depends on the file |
-| Model card | `README.md` front matter: `pipeline_tag`, `library_name`, `license`, `language`, `base_model`, `tags`, `datasets` | The author's own tags. Declared, not verified. | Text |
+| ComfyUI `models/` tree | Subfolders such as `checkpoints`, `diffusion_models`, `vae`, `text_encoders`, `loras`, `controlnet`, `upscale_models`, `embeddings`, `clip_vision`; `unet` and `clip` are legacy names for `diffusion_models` and `text_encoders` **[L]** (ComfyUI folder_paths.py, 2026-11-24) | The folder a user put a file in is a declared role, weak evidence but useful | Depends on the file |
+| Model card | `README.md` front matter: `pipeline_tag`, `library_name`, `license` (with `license_name` and `license_link` when it is `other`), `language`, `base_model` (one id or a list), `tags`, `datasets` **[L]** (Hub documentation, 2026-11-24) | The author's own tags. Declared, not verified. | Text |
 | Hub download cache | `models--org--name/snapshots/<revision>/` with links into `blobs/` | The repository id and revision, when a file was downloaded through a hub client | Depends on the files |
 
 ### 3.4 Image-generation files
@@ -158,7 +158,7 @@ Quantised variants seen in the wild **[L]** (from the Forge, Forge Neo and stabl
 | Model kind | Usual containers | Role tags | Notes |
 |---|---|---|---|
 | Speech recognition (Whisper family and others) | Pickle `.pt` (original release), safetensors (Transformers), legacy GGML `.bin` (whisper.cpp), CTranslate2 folder (faster-whisper), GGUF, ONNX | `asr` | Mel-bin count, width and vocabulary size identify the size class and whether the model is multilingual. |
-| Text to speech | ONNX with a JSON sidecar (Piper-style voices), ONNX or `.pth` (Kokoro-style), safetensors or pickle (larger models), GGUF for language-model based speech models | `tts-acoustic`, `vocoder`, `voice-pack`, `audio-codec` | Many are multi-part: text front end, acoustic model, vocoder or codec, voice vectors. |
+| Text to speech | ONNX with a JSON sidecar (Piper-style voices: `<voice>.onnx` plus `<voice>.onnx.json`, graph inputs `input`, `input_lengths`, `scales` and optional `sid` **[L]**, Piper source and a real voice, 2026-11-24), ONNX or `.pth` (Kokoro-style), safetensors or pickle (larger models), GGUF for language-model based speech models | `tts-acoustic`, `vocoder`, `voice-pack`, `audio-codec` | Many are multi-part: text front end, acoustic model, vocoder or codec, voice vectors. |
 | Voice conversion | Pickle `.pth` plus a similarity index file | `voice-converter` | Pickle, so T4 until converted. Consent rules apply (page 08). |
 | Neural audio codecs | safetensors, pickle, ONNX | `audio-codec` | Needed by speech language models and music models. |
 | Voice activity detection | ONNX, TorchScript | `vad` | Small; ONNX variant preferred. |
