@@ -389,5 +389,24 @@ def main(argv: list[str], auth_factory=FidoAuthenticator) -> int:
     return run_with_key(a.dir, command, auth)
 
 
+def entry(argv: list[str]) -> int:
+    """main() with security-key errors turned into one plain line (no traceback, CWE-209)."""
+    try:
+        return main(argv)
+    except KeyboardInterrupt:
+        print("stopped", file=sys.stderr)
+        return 130
+    except Exception as e:  # noqa: BLE001 - fido2 and Windows errors are reported, not shown as a traceback
+        if type(e).__name__ != "ClientError":
+            raise
+        cause = getattr(e, "cause", None) or e
+        text = str(cause)
+        if "cancel" in text.lower():
+            print("the security-key dialog was closed or timed out before a touch; nothing was changed", file=sys.stderr)
+        else:
+            print(f"the security key refused: {text[:300]}", file=sys.stderr)
+        return 1
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(entry(sys.argv[1:]))

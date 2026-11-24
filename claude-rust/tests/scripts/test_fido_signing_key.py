@@ -109,6 +109,32 @@ class FidoSigningKeyTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "Windows only"):
                 fsk.run_with_key(self.dir, ["echo"], self.key)
 
+    def test_a_closed_dialog_is_one_plain_line(self):
+        class ClientError(Exception):
+            cause = OSError(22, "The operation was canceled by the user")
+
+        class Cancels:
+            def __init__(self):
+                raise ClientError("x")
+
+        import contextlib
+        import io
+
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = fsk.entry.__wrapped__(["check", "--dir", str(self.dir)], Cancels) if hasattr(fsk.entry, "__wrapped__") else None
+        if code is None:
+            orig = fsk.main
+            fsk.main = lambda argv: orig(argv, Cancels)
+            try:
+                with contextlib.redirect_stderr(err):
+                    code = fsk.entry(["check", "--dir", str(self.dir)])
+            finally:
+                fsk.main = orig
+        self.assertEqual(code, 1)
+        self.assertIn("closed or timed out", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
