@@ -21,6 +21,7 @@ export type ViewId =
   | "workflows"
   | "memory"
   | "runtime"
+  | "api"
   | "activity"
   | "help"
   | "settings";

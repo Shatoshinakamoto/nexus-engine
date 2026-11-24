@@ -88,6 +88,7 @@ use crate::setup_host::{ollama_info, SetupHost};
 use crate::stream::filter_nexus_headers;
 use crate::supervisor::{ServiceId, ServiceStatus, Supervisor};
 use crate::vault::{vault_name, Vault};
+use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
 const LONG_ACTIONS: [&str; 3] = [
@@ -333,6 +334,8 @@ pub struct Bridge {
     vault_saved: Vec<Arc<Mutex<u64>>>,
     /// The update the last `updates.check` found; `updates.install` takes only this one.
     offered: crate::updates::Offered,
+    /// Folders attached to the chat Workspace during this run (desktop plan P22/P51); never saved to disk.
+    workspaces: Arc<Workspaces>,
 }
 
 impl Bridge {
@@ -348,6 +351,7 @@ impl Bridge {
                 .map(|_| Arc::new(Mutex::new(0)))
                 .collect(),
             offered: crate::updates::Offered::default(),
+            workspaces: Arc::new(Workspaces::default()),
         })
     }
 
@@ -517,6 +521,23 @@ impl Bridge {
                 )
             }
             "updates.install" => self.install_update(field(&p, "version")).await,
+
+            // The chat Workspace (desktop plan P22/P51): every call but list and attach names an attached folder.
+            "workspace.list" => Ok(json!({
+                "ok": true,
+                "workspaces": self.workspaces.list().iter().map(Workspace::to_value).collect::<Vec<_>>(),
+            })),
+            "workspace.attach" => self.workspace_attach(field(&p, "path")).await,
+            "workspace.detach" => {
+                let ok = field(&p, "id")
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| self.workspaces.remove(id));
+                Ok(json!({ "ok": ok }))
+            }
+            "workspace.files" | "workspace.read" | "workspace.search" | "workspace.diff" => {
+                self.workspace_read_only(method, &p).await
+            }
+            "workspace.apply" => self.workspace_apply(&p).await,
 
             "config.get" => Ok(d.config.get().to_value()),
             "config.set" => match validate_config(field(&p, "config").unwrap_or(&Value::Null)) {
@@ -963,6 +984,199 @@ impl Bridge {
                 })
                 .await;
                 Ok(json!({ "ok": false, "error": message }))
+            }
+        }
+    }
+
+    /// The attached folder a call names.
+    /// Security: only ids the app made and still holds resolve (CWE-639); anything else is a fixed refusal.
+    fn workspace_of(&self, p: &Value) -> Result<Workspace, Value> {
+        field(p, "id")
+            .and_then(Value::as_str)
+            .filter(|id| is_workspace_id(id))
+            .and_then(|id| self.workspaces.get(id))
+            .ok_or_else(|| json!({ "ok": false, "error": "That folder is not attached.", "code": "E_BAD_REQUEST" }))
+    }
+
+    /// `workspace.attach`: checks the folder, asks in a native dialog, then attaches it for this run.
+    /// Security: nothing is attached without an "allowed" decision bound to the canonical folder (CWE-862,
+    /// NIST AC-3); the decision is written to the activity log by the approvals module (AU-2).
+    async fn workspace_attach(&self, path: Option<&Value>) -> Result<Value, BridgeError> {
+        let Some(raw) = path.and_then(Value::as_str).map(str::to_string) else {
+            return Ok(
+                json!({ "ok": false, "error": "Type the full path of a folder.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let home = self.deps.home.clone();
+        let checked = blocking(move || Ok(crate::workspace::check_root(&raw, &home))).await?;
+        let root = match checked {
+            Ok(root) => root,
+            Err(e) => return Ok(json!({ "ok": false, "error": e, "code": "E_BAD_REQUEST" })),
+        };
+        if let Some(w) = self.workspaces.find_root(&root) {
+            return Ok(json!({ "ok": true, "workspace": w.to_value() }));
+        }
+        if !self.workspaces.has_room() {
+            return Ok(
+                json!({ "ok": false, "error": "At most 8 folders can be attached. Remove one first.", "code": "E_BUSY" }),
+            );
+        }
+        let shown = root.to_string_lossy().into_owned();
+        let answer = self
+            .deps
+            .approvals
+            .request(&crate::describe::describe_workspace_attach(&shown))
+            .await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "No folder was attached."));
+        }
+        match self.workspaces.add(root) {
+            Some(w) => Ok(json!({ "ok": true, "workspace": w.to_value() })),
+            None => Ok(
+                json!({ "ok": false, "error": "At most 8 folders can be attached. Remove one first.", "code": "E_BUSY" }),
+            ),
+        }
+    }
+
+    /// `workspace.files`, `.read`, `.search` and `.diff`: read-only calls inside an attached folder.
+    /// Security: confinement, secret-file and size rules are in crate::workspace; the file work runs on a
+    /// blocking thread so a slow disk cannot stall the bridge.
+    async fn workspace_read_only(&self, method: &str, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.workspace_of(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let text = |key: &str| field(p, key).and_then(Value::as_str).map(str::to_string);
+        let (path, query, content) = (text("path"), text("query"), text("content"));
+        let method = method.to_string();
+        let root = w.root.clone();
+        let answer = blocking(move || {
+            let r = match method.as_str() {
+                "workspace.files" => Ok(crate::workspace::files(&root)),
+                "workspace.read" => crate::workspace::read(&root, path.as_deref().unwrap_or("")),
+                "workspace.search" => crate::workspace::search(&root, query.as_deref().unwrap_or("")),
+                _ => crate::workspace::propose(&root, path.as_deref().unwrap_or(""), content.as_deref().unwrap_or(""))
+                    .map(|pr| {
+                        json!({
+                            "path": path, "isNew": pr.current_sha256.is_none(), "sha256": pr.current_sha256,
+                            "added": pr.diff.added, "removed": pr.diff.removed, "diff": pr.diff.text,
+                        })
+                    }),
+            };
+            Ok(r)
+        })
+        .await?;
+        Ok(match answer {
+            Ok(Value::Object(mut m)) => {
+                m.insert("ok".into(), Value::Bool(true));
+                Value::Object(m)
+            }
+            Ok(other) => json!({ "ok": true, "value": other }),
+            Err(e) => json!({ "ok": false, "error": e, "code": "E_BAD_REQUEST" }),
+        })
+    }
+
+    /// `workspace.apply`: saves new text in an attached folder after a native confirmation that shows the change.
+    /// Payload: `{ id, path, content, expectedSha256 }` (`expectedSha256` null for a new file).
+    /// Security: the decision is bound to the file and the new text's digest (CWE-347); the save re-checks that
+    /// the file still has the reviewed digest (CWE-367) and is atomic; the result is written to the activity log.
+    async fn workspace_apply(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.workspace_of(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let rel = field(p, "path")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let Some(content) = field(p, "content")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+        else {
+            return Ok(
+                json!({ "ok": false, "error": "There is no new text to save.", "code": "E_BAD_REQUEST" }),
+            );
+        };
+        let expected = match field(p, "expectedSha256") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(s)) if s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()) => {
+                Some(s.to_ascii_lowercase())
+            }
+            Some(_) => {
+                return Ok(
+                    json!({ "ok": false, "error": "Unknown file version.", "code": "E_BAD_REQUEST" }),
+                )
+            }
+        };
+        let (root, r2, c2) = (w.root.clone(), rel.clone(), content.clone());
+        let proposal =
+            match blocking(move || Ok(crate::workspace::propose(&root, &r2, &c2))).await? {
+                Ok(pr) => pr,
+                Err(e) => return Ok(json!({ "ok": false, "error": e, "code": "E_BAD_REQUEST" })),
+            };
+        // SECURITY: refuse before asking when the file already differs from the reviewed version (CWE-367).
+        if proposal.current_sha256 != expected {
+            return Ok(
+                json!({ "ok": false, "error": "The file changed after you reviewed it. Look at the new version and try again.", "code": "E_BAD_REQUEST" }),
+            );
+        }
+        if proposal.diff.added == 0
+            && proposal.diff.removed == 0
+            && proposal.current_sha256.is_some()
+        {
+            return Ok(json!({ "ok": true, "unchanged": true, "sha256": proposal.current_sha256 }));
+        }
+        let new_sha = crate::audit::sha256_hex_bytes(content.as_bytes());
+        let folder = w.root.to_string_lossy().into_owned();
+        let req = crate::describe::describe_workspace_save(
+            &folder,
+            &rel,
+            &new_sha,
+            proposal.current_sha256.as_deref(),
+            proposal.diff.added,
+            proposal.diff.removed,
+            &proposal.diff.preview,
+        );
+        let answer = self.deps.approvals.request(&req).await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "The file was not changed."));
+        }
+        let (root, r2) = (w.root.clone(), rel.clone());
+        let saved = blocking(move || {
+            Ok(crate::workspace::save(
+                &root,
+                &r2,
+                &content,
+                expected.as_deref(),
+            ))
+        })
+        .await?;
+        let target = utf16_prefix(&format!("{folder}/{rel}"), 200);
+        match saved {
+            Ok(sha) => {
+                self.audit(NewAuditEntry {
+                    action: "workspace.apply".into(),
+                    target,
+                    decision: "auto".into(),
+                    detail: format!(
+                        "Saved: {} lines added, {} removed",
+                        proposal.diff.added, proposal.diff.removed
+                    ),
+                    digest: answer.digest,
+                })
+                .await;
+                Ok(json!({ "ok": true, "sha256": sha }))
+            }
+            Err(e) => {
+                self.audit(NewAuditEntry {
+                    action: "workspace.apply".into(),
+                    target,
+                    decision: "failed".into(),
+                    detail: format!("Allowed, but the save failed: {e}"),
+                    digest: answer.digest,
+                })
+                .await;
+                Ok(json!({ "ok": false, "error": e }))
             }
         }
     }
@@ -2404,5 +2618,118 @@ mod tests {
             .await;
         assert_eq!(cleared["ok"], true);
         assert_eq!(s.asked(), 1);
+    }
+
+    #[tokio::test]
+    async fn the_workspace_reads_only_an_allowed_folder_and_saves_after_review() {
+        let s = setup("bridge-workspace", vec![]);
+        let project = s.dir.join("project");
+        std::fs::create_dir_all(project.join("src")).unwrap();
+        std::fs::write(project.join("src/main.rs"), "fn main() {}\n").unwrap();
+        std::fs::write(project.join(".env"), "TOKEN=secret-value").unwrap();
+        let folder = project.to_string_lossy().into_owned();
+        // The home folder itself is too broad and is refused before any dialog.
+        let home = s.dir.to_string_lossy().into_owned();
+        assert_eq!(
+            code(&s.ok("workspace.attach", json!({"path": home})).await),
+            "E_BAD_REQUEST"
+        );
+        s.answers(Some(false));
+        assert_eq!(
+            s.ok("workspace.attach", json!({"path": folder})).await["declined"],
+            true
+        );
+        assert_eq!(
+            s.ok("workspace.list", Value::Null).await["workspaces"],
+            json!([])
+        );
+        s.answers(Some(true));
+        let attached = s.ok("workspace.attach", json!({"path": folder})).await;
+        let id = attached["workspace"]["id"].as_str().unwrap().to_string();
+        assert_eq!(s.asked(), 2);
+        let listed = s.ok("workspace.files", json!({"id": id})).await.to_string();
+        assert!(
+            listed.contains("src/main.rs") && !listed.contains(".env"),
+            "{listed}"
+        );
+        let read = s
+            .ok("workspace.read", json!({"id": id, "path": "src/main.rs"}))
+            .await;
+        assert_eq!(read["text"], "fn main() {}\n");
+        for bad in ["../claude-desktop.json", ".env", "/etc/passwd"] {
+            assert_eq!(
+                s.ok("workspace.read", json!({"id": id, "path": bad})).await["ok"],
+                false,
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            code(
+                &s.ok(
+                    "workspace.read",
+                    json!({"id": "ws_0000000000000000", "path": "src/main.rs"})
+                )
+                .await
+            ),
+            "E_BAD_REQUEST",
+            "an id the app did not make"
+        );
+        let diff = s
+            .ok("workspace.diff", json!({"id": id, "path": "src/main.rs", "content": "fn main() { println!(\"hi\"); }\n"}))
+            .await;
+        assert_eq!(
+            (diff["added"].clone(), diff["removed"].clone()),
+            (json!(1), json!(1))
+        );
+        let sha = read["sha256"].clone();
+        let new_text = "fn main() { println!(\"hi\"); }\n";
+        s.answers(Some(false));
+        let no = s.ok("workspace.apply", json!({"id": id, "path": "src/main.rs", "content": new_text, "expectedSha256": sha})).await;
+        assert_eq!(no["declined"], true);
+        assert_eq!(
+            std::fs::read_to_string(project.join("src/main.rs")).unwrap(),
+            "fn main() {}\n"
+        );
+        s.answers(Some(true));
+        let stale = s
+            .ok("workspace.apply", json!({"id": id, "path": "src/main.rs", "content": new_text, "expectedSha256": "0".repeat(64)}))
+            .await;
+        assert_eq!(
+            stale["ok"], false,
+            "a stale review is refused before the dialog"
+        );
+        let asked = s.asked();
+        let yes = s.ok("workspace.apply", json!({"id": id, "path": "src/main.rs", "content": new_text, "expectedSha256": sha})).await;
+        assert_eq!(yes["ok"], true, "{yes}");
+        assert_eq!(s.asked(), asked + 1);
+        assert_eq!(
+            std::fs::read_to_string(project.join("src/main.rs")).unwrap(),
+            new_text
+        );
+        let log: String = s
+            .audit
+            .list(20)
+            .await
+            .unwrap()
+            .iter()
+            .map(|e| e.to_value().to_string())
+            .collect();
+        assert!(
+            log.contains("workspace.attach") && log.contains("Saved: 1 lines added, 1 removed"),
+            "{log}"
+        );
+        assert!(
+            !log.contains("println"),
+            "the activity log names the file, not its text"
+        );
+        assert_eq!(
+            s.ok("workspace.detach", json!({"id": id})).await["ok"],
+            true
+        );
+        assert_eq!(
+            s.ok("workspace.read", json!({"id": id, "path": "src/main.rs"}))
+                .await["ok"],
+            false
+        );
     }
 }

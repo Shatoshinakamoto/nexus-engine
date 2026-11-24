@@ -95,6 +95,16 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       importPreview: (source) => c("setup.importPreview", { source }),
       ollama: () => c("setup.ollama"),
     },
+    workspace: {
+      list: () => c("workspace.list"),
+      attach: (path) => c("workspace.attach", { path }),
+      detach: (id) => c("workspace.detach", { id }),
+      files: (id) => c("workspace.files", { id }),
+      read: (id, path) => c("workspace.read", { id, path }),
+      search: (id, query) => c("workspace.search", { id, query }),
+      diff: (id, path, content) => c("workspace.diff", { id, path, content }),
+      apply: (id, path, content, expectedSha256) => c("workspace.apply", { id, path, content, expectedSha256 }),
+    },
     events: {
       on(handler) {
         return transport.subscribe((raw) => {

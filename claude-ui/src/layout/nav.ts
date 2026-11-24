@@ -25,6 +25,7 @@ export const NAV: NavItem[] = [
   { id: "workflows", label: "Workflows", icon: "flow", group: "Engine", description: "Multi-step tool runs" },
   { id: "memory", label: "Memory", icon: "memory", group: "Engine", description: "Memories, failures, Airlock artifacts and storage" },
   { id: "runtime", label: "Runtime", icon: "cpu", group: "Engine", description: "Native .nexus/.nxm runtime controls", badge: "Experimental" },
+  { id: "api", label: "API", icon: "terminal", group: "Engine", description: "Try allowed proxy and runtime requests and copy them as curl" },
   { id: "activity", label: "Activity", icon: "activity", group: "App", description: "Audit log and service events" },
   { id: "help", label: "Help", icon: "book", group: "App", description: "Guides, shortcuts and client setup" },
   { id: "settings", label: "Settings", icon: "settings", group: "App", description: "Services, privacy, keys and appearance" },

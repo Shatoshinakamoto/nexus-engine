@@ -331,6 +331,45 @@ pub fn describe_proxy(
             ],
             "Reset",
         ),
+        "sessionRootSet" => {
+            // SECURITY: both values come from the window, so they are quoted (spoofing characters removed, CWE-451)
+            // before the person sees them; the folder is shown whole so the person approves the exact path.
+            let session = quote(
+                b.get("session_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("default-session"),
+                80,
+            );
+            let root = b
+                .get("root")
+                .and_then(Value::as_str)
+                .filter(|r| !r.trim().is_empty())
+                .map(|r| quote(r, FULL));
+            match root {
+                Some(ref folder) => req(
+                    act,
+                    body.clone(),
+                    format!("session {session}"),
+                    "Let this chat session's built-in file tools read a folder?".into(),
+                    vec![
+                        format!("Folder: {folder}"),
+                        format!("Session: {session}"),
+                        "The proxy's built-in read and list tools of this session may read files inside it (1 MiB each); \
+                         the proxy refuses a folder outside the parents its operator allows."
+                            .into(),
+                    ],
+                    "Allow",
+                ),
+                None => req(
+                    act,
+                    body.clone(),
+                    format!("session {session}"),
+                    "Remove this chat session's folder?".into(),
+                    vec![format!("Session: {session}"), "Its built-in file tools fall back to the proxy's own folder setting.".into()],
+                    "Remove",
+                ),
+            }
+        }
         // Only SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
         _ => req(
             act,
@@ -644,6 +683,69 @@ pub fn describe_check_program(service: SetupService, path: &str) -> ApprovalRequ
     }
 }
 
+/// The confirmation for attaching a folder to the chat Workspace (desktop plan P22/P51).
+/// @param path the canonical folder (checked by crate::workspace::check_root).
+/// Security: the folder is shown whole, spoofing characters removed (CWE-451), and the body names it, so the
+/// recorded decision is bound to this exact folder (CWE-347).
+pub fn describe_workspace_attach(path: &str) -> ApprovalRequest {
+    ApprovalRequest {
+        action: "workspace.attach".into(),
+        target: path.to_string(),
+        title: "Let the chat read files in this folder?".into(),
+        detail: vec![
+            format!("Folder: {}", quote(path, FULL)),
+            "The Chat page may list, read and search text files inside it (1 MiB each) until you remove it or close the app.".into(),
+            "Files that usually hold keys (.env, .git, .ssh, *.pem, *.key and similar) are never opened.".into(),
+            "Saving a change to a file asks you again, each time, with the change shown.".into(),
+        ],
+        body: json!({ "path": path }),
+        allow_label: Some("Attach".into()),
+    }
+}
+
+/// The confirmation for saving an edit in an attached folder.
+/// @param folder the workspace folder. @param rel the file inside it. @param new_sha256 SHA-256 of the new text.
+/// @param current_sha256 the file's SHA-256 now (None for a new file). @param added / removed line counts.
+/// @param preview the first changed lines.
+/// Security: the body binds the decision to the exact file and the exact new text by its digest (CWE-347); the
+/// changed lines are quoted (CWE-451).
+#[allow(clippy::too_many_arguments)]
+pub fn describe_workspace_save(
+    folder: &str,
+    rel: &str,
+    new_sha256: &str,
+    current_sha256: Option<&str>,
+    added: usize,
+    removed: usize,
+    preview: &[String],
+) -> ApprovalRequest {
+    let mut detail = vec![
+        format!("File: {}", quote(rel, FULL)),
+        format!("Folder: {}", quote(folder, FULL)),
+        if current_sha256.is_some() {
+            format!("Change: {added} lines added, {removed} lines removed")
+        } else {
+            format!("New file with {added} lines")
+        },
+    ];
+    detail.extend(preview.iter().map(|l| quote(l, 130)));
+    if added + removed > preview.len() {
+        detail.push("The whole change is shown on the Chat page.".into());
+    }
+    ApprovalRequest {
+        action: "workspace.apply".into(),
+        target: format!("{folder}/{rel}"),
+        title: if current_sha256.is_some() {
+            format!("Save changes to {}?", quote(rel, 120))
+        } else {
+            format!("Create {}?", quote(rel, 120))
+        },
+        detail,
+        body: json!({ "folder": folder, "path": rel, "sha256": new_sha256, "previous_sha256": current_sha256 }),
+        allow_label: Some("Save".into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -675,5 +777,39 @@ mod tests {
             "Risk: can delete or overwrite data (no policy set, so it is treated as destructive)"
         );
         assert_eq!(r.detail[1], "Arguments: {\"p\":\"/\"}");
+    }
+
+    #[test]
+    fn session_folder_names_the_exact_folder() {
+        let call = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("sessionRootSet")),
+            Some(&json!({"session_id": "chat-1", "root": "/home/x/pro\u{202e}ject", "extra": 1})),
+        )
+        .unwrap();
+        let r = describe_proxy("sessionRootSet", &call, &default_config());
+        assert_eq!(
+            r.title,
+            "Let this chat session's built-in file tools read a folder?"
+        );
+        assert_eq!(
+            r.detail[0], "Folder: /home/x/pro ject",
+            "spoofing characters removed"
+        );
+        assert_eq!(
+            r.body["body"],
+            json!({"session_id": "chat-1", "root": "/home/x/pro\u{202e}ject"}),
+            "extra keys dropped"
+        );
+        let call = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("sessionRootSet")),
+            Some(&json!({"session_id": "chat-1"})),
+        )
+        .unwrap();
+        assert_eq!(
+            describe_proxy("sessionRootSet", &call, &default_config()).title,
+            "Remove this chat session's folder?"
+        );
     }
 }

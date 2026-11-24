@@ -46,6 +46,15 @@ export const BRIDGE_METHODS = [
   "setup.ollama",
   "updates.check",
   "updates.install",
+  // The chat Workspace (desktop plan P22/P51, 2026-11-24): a folder the person attached in a native dialog.
+  "workspace.list",
+  "workspace.attach",
+  "workspace.detach",
+  "workspace.files",
+  "workspace.read",
+  "workspace.search",
+  "workspace.diff",
+  "workspace.apply",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

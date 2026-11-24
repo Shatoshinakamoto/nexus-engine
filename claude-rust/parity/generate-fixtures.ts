@@ -400,6 +400,13 @@ const BODY_SAMPLES: unknown[] = [
   { config: { a: 1 }, prompt: "p", observed_cpu_pct: 50, model_growth_delta_b: 9 }, { tool_name: "fs:write_file", args: { path: "/tmp/x" } },
 ];
 const endpointCases: unknown[] = [];
+/** Proxy actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
+const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set(["metricsTokens", "sessionRootGet", "sessionRootSet", "p2pProfile"]);
+// SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
+const POST_FREEZE_BODIES: unknown[] = [
+  null, {}, { session_id: "abc" }, { session_id: " a b/c?d " }, { session_id: 42 }, { session_id: "chat-1", root: "/home/x/project" },
+  { session_id: "chat-1", root: null }, { session_id: "chat-1", root: ["/x"], extra: 1, __proto__x: 2 }, { session_id: "😀".repeat(300) },
+];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {
     const call = table === "proxy" ? resolveEndpoint(PROXY_ENDPOINTS, action, body ?? null) : resolveEndpoint(RUNTIME_ENDPOINTS, action, body ?? null);
@@ -411,6 +418,12 @@ const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => 
 for (const table of ["proxy", "runtime"] as const) {
   const names = table === "proxy" ? PROXY_ACTIONS : RUNTIME_ACTIONS;
   for (const action of names) {
+    // Actions added after the Electron shell was frozen (desktop plan PR 6) take fixed bodies instead of PRNG picks,
+    // so the PRNG stream, and with it every frozen replayed case after this loop, stays exactly as recorded.
+    if (POST_FREEZE_ACTIONS.has(action)) {
+      for (const body of POST_FREEZE_BODIES) endpointCases.push({ table, action, body, ...resolve(table, action, body) });
+      continue;
+    }
     for (let i = 0; i < 4; i++) {
       const body = pick(BODY_SAMPLES);
       endpointCases.push({ table, action, body: body === undefined ? null : body, ...resolve(table, action, body) });
@@ -442,6 +455,8 @@ const RUNTIME_BODIES = [
 const cfgWithPolicies = validateConfig({ mcp: { servers: [{ name: "fs", type: "sse", url: "http://127.0.0.1:1/sse" }], allowedTools: ["fs:read", "fs:write_file"], toolPolicies: { "fs:read": "readonly", "fs:write_file": "write" } } });
 const policyConfig = cfgWithPolicies.ok ? cfgWithPolicies.config : defaultConfig();
 for (const action of SENSITIVE_PROXY_ACTIONS) {
+  // The Electron shell never knew these actions, so they have no frozen answer; core/src/describe.rs tests them.
+  if (POST_FREEZE_ACTIONS.has(action)) continue;
   for (const body of PROXY_BODIES) {
     if (!chance(0.5)) continue;
     const call = resolveEndpoint(PROXY_ENDPOINTS, action, body);

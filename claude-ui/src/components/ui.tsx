@@ -382,7 +382,8 @@ export function CodeBlock({ code, label = "Code" }: { code: string; label?: stri
   }, [code]);
   return (
     <div style={{ position: "relative" }}>
-      <pre className="code" aria-label={label}>
+      {/* A code block can scroll sideways, so it takes keyboard focus to be scrollable without a mouse (WCAG 2.1.1). */}
+      <pre className="code" aria-label={label} tabIndex={0}>
         <code>{code}</code>
       </pre>
       <Button size="sm" variant="ghost" className="code-copy" icon={copied ? "check" : "copy"} label={copied ? "Copied" : "Copy"} onClick={copy} />

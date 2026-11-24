@@ -1,6 +1,6 @@
 //! File: claude-rust/core/src/methods.rs
 //!
-//! Purpose: the allow-lists of the bridge contract: the 31 bridge method names (claude-ui
+//! Purpose: the allow-lists of the bridge contract: the 44 bridge method names (claude-ui
 //! `src/bridge/methods.ts`), the proxy and runtime actions and which of them are sensitive, and the vault slot
 //! names (claude-ui `src/bridge/types.ts`). `tests/parity.rs` checks every list against the TypeScript one.
 //! Inputs/outputs: constants and lookups.
@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 36] = [
+pub const BRIDGE_METHODS: [&str; 44] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -48,6 +48,15 @@ pub const BRIDGE_METHODS: [&str; 36] = [
     "setup.ollama",
     "updates.check",
     "updates.install",
+    // The chat Workspace (desktop plan P22/P51, 2026-11-24): a folder the person attached in a native dialog.
+    "workspace.list",
+    "workspace.attach",
+    "workspace.detach",
+    "workspace.files",
+    "workspace.read",
+    "workspace.search",
+    "workspace.diff",
+    "workspace.apply",
 ];
 
 /// True when `name` is a bridge method (exact match).
@@ -56,7 +65,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 26] = [
+pub const PROXY_ACTIONS: [&str; 30] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -83,6 +92,10 @@ pub const PROXY_ACTIONS: [&str; 26] = [
     "configGet",
     "configSet",
     "configReset",
+    "metricsTokens",
+    "sessionRootGet",
+    "sessionRootSet",
+    "p2pProfile",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
@@ -109,7 +122,7 @@ pub const RUNTIME_ACTIONS: [&str; 19] = [
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
-pub const SENSITIVE_PROXY_ACTIONS: [&str; 7] = [
+pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
     "statePrune",
     "memoriesDelete",
     "failuresClear",
@@ -117,6 +130,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 7] = [
     "workflowsExecute",
     "configSet",
     "configReset",
+    "sessionRootSet",
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.

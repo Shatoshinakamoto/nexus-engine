@@ -78,6 +78,11 @@ export const PROXY_ACTIONS = [
   "configGet",
   "configSet",
   "configReset",
+  // Desktop plan PR 6 (2026-11-24): token totals, per-session folder, P2P-AI handshake.
+  "metricsTokens",
+  "sessionRootGet",
+  "sessionRootSet",
+  "p2pProfile",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -120,6 +125,8 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   // a renderer request and needs no dialog (the saved values were confirmed when they were saved).
   "configSet",
   "configReset",
+  // Gives a session's built-in file tools a folder on disk (backend idea 58), so the person names it first.
+  "sessionRootSet",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
@@ -405,6 +412,33 @@ export interface OllamaInfo {
 }
 
 /** Everything the UI may ask of the shell. */
+/** A folder attached to the chat Workspace (desktop plan P22/P51); kept by the shell for this run only. */
+export interface WorkspaceInfo {
+  /** `ws_` and 16 hex characters, made by the shell. */
+  id: string;
+  name: string;
+  path: string;
+}
+export type WorkspaceFail = { ok: false; error: string; code?: ErrorCode; declined?: boolean };
+export interface WorkspaceFile {
+  path: string;
+  bytes: number;
+}
+export interface WorkspaceHit {
+  path: string;
+  line: number;
+  text: string;
+}
+export interface WorkspaceDiff {
+  path: string;
+  isNew: boolean;
+  /** SHA-256 of the file now, or null for a new file; pass it to `apply` as `expectedSha256`. */
+  sha256: string | null;
+  added: number;
+  removed: number;
+  diff: string;
+}
+
 export interface Bridge {
   readonly kind: "tauri" | "mock";
   app: {
@@ -501,6 +535,21 @@ export interface Bridge {
     importPreview(source: ImportSource): Promise<ImportPreview>;
     /** Whether Ollama answers on its loopback port, and which models it has. */
     ollama(): Promise<OllamaInfo>;
+  };
+  /**
+   * The chat Workspace (desktop plan P22/P51). `attach` asks in a native dialog that names the folder; `apply`
+   * asks again with the change shown, and saves only when the file still has the reviewed `expectedSha256`.
+   * Files that usually hold keys are never opened.
+   */
+  workspace: {
+    list(): Promise<{ ok: true; workspaces: WorkspaceInfo[] } | WorkspaceFail>;
+    attach(path: string): Promise<{ ok: true; workspace: WorkspaceInfo } | WorkspaceFail>;
+    detach(id: string): Promise<{ ok: boolean }>;
+    files(id: string): Promise<{ ok: true; files: WorkspaceFile[]; truncated: boolean } | WorkspaceFail>;
+    read(id: string, path: string): Promise<{ ok: true; path: string; text: string; sha256: string; bytes: number } | WorkspaceFail>;
+    search(id: string, query: string): Promise<{ ok: true; hits: WorkspaceHit[]; truncated: boolean } | WorkspaceFail>;
+    diff(id: string, path: string, content: string): Promise<({ ok: true } & WorkspaceDiff) | WorkspaceFail>;
+    apply(id: string, path: string, content: string, expectedSha256: string | null): Promise<{ ok: true; sha256: string; unchanged?: boolean } | WorkspaceFail>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

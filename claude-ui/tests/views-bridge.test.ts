@@ -332,6 +332,14 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.setup.ollama(),
     bridge.updates.check(),
     bridge.updates.install("0.2.0"),
+    bridge.workspace.list(),
+    bridge.workspace.attach("/home/x/p"),
+    bridge.workspace.detach("ws_0123456789abcdef"),
+    bridge.workspace.files("ws_0123456789abcdef"),
+    bridge.workspace.read("ws_0123456789abcdef", "a.txt"),
+    bridge.workspace.search("ws_0123456789abcdef", "x"),
+    bridge.workspace.diff("ws_0123456789abcdef", "a.txt", "y"),
+    bridge.workspace.apply("ws_0123456789abcdef", "a.txt", "y", null),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

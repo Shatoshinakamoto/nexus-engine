@@ -27,6 +27,7 @@ const ToolsView = lazy(() => import("./views/Tools").then((m) => ({ default: m.T
 const WorkflowsView = lazy(() => import("./views/Workflows").then((m) => ({ default: m.WorkflowsView })));
 const MemoryView = lazy(() => import("./views/Memory").then((m) => ({ default: m.MemoryView })));
 const RuntimeView = lazy(() => import("./views/Runtime").then((m) => ({ default: m.RuntimeView })));
+const ApiView = lazy(() => import("./views/Api").then((m) => ({ default: m.ApiView })));
 const ActivityView = lazy(() => import("./views/Activity").then((m) => ({ default: m.ActivityView })));
 const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
 const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
@@ -41,6 +42,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   workflows: WorkflowsView,
   memory: MemoryView,
   runtime: RuntimeView,
+  api: ApiView,
   activity: ActivityView,
   help: HelpView,
   settings: SettingsView,

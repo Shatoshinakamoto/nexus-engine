@@ -99,6 +99,35 @@ function hex(n: number): string {
 /** Live tuning defaults reported by a real nexus-proxy 0.1.0 (`GET /nexus/config`, 2026-11-23). */
 const TUNING_DEFAULTS: Record<string, unknown> = { active_model_mode: "standard_proxy", airlock_threshold: 250, episodic_recall_budget_tokens: 256, failure_loop_guard: true, quality_tier: "medium", readonly_cache_ttl_ms: 60000, require_fact_provenance: true, semantic_cache_enabled: true, semantic_cache_threshold: 0.85, strict_schema_validation: true, system_instructions_override: null, token_budget: 2048, top_k_tools: 5, vision_dedup_enabled: true, working_memory_max_words: 650 };
 
+
+/** The demo's made-up Workspace folder (no real files are read in the browser preview). */
+const DEMO_WS = { id: "ws_0123456789abcdef", name: "demo-project", path: "/home/you/projects/demo-project" };
+const demoWorkspace = {
+  attached: false,
+  files: new Map<string, string>([
+    ["README.md", "# Demo project\n\nA tiny project used by the NEXUS Desktop preview.\n"],
+    ["src/main.py", "def greet(name):\n    # TODO: say more\n    return f\"Hello, {name}\"\n\nprint(greet(\"NEXUS\"))\n"],
+    ["src/config.toml", "[app]\nname = \"demo\"\nport = 8080\n"],
+  ]),
+};
+const notAttached = () => ({ ok: false as const, error: "That folder is not attached.", code: "E_BAD_REQUEST" as const });
+
+/** The same prefix/suffix line diff the shell uses (claude-rust core/src/workspace.rs line_diff). */
+export function demoLineDiff(oldText: string, newText: string): { added: number; removed: number; diff: string } {
+  const lines = (t: string) => (t === "" ? [] : t.replace(/\n$/, "").split("\n"));
+  const a = lines(oldText);
+  const b = lines(newText);
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let end = 0;
+  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  const removed = a.slice(start, a.length - end);
+  const added = b.slice(start, b.length - end);
+  if (!removed.length && !added.length) return { added: 0, removed: 0, diff: "" };
+  const out = [`@@ -${start + 1},${removed.length} +${start + 1},${added.length} @@`, ...a.slice(Math.max(0, start - 3), start).map((l) => ` ${l}`), ...removed.map((l) => `-${l}`), ...added.map((l) => `+${l}`), ...a.slice(a.length - end, a.length - end + 3).map((l) => ` ${l}`)];
+  return { added: added.length, removed: removed.length, diff: `${out.join("\n")}\n` };
+}
+
 export function createMockBridge(): Bridge {
   let tuningState: Record<string, unknown> = { ...TUNING_DEFAULTS };
   const listeners = new Set<(e: BridgeEvent) => void>();
@@ -161,6 +190,9 @@ export function createMockBridge(): Bridge {
     ].map((line, i) => ({ ts: NOW - (5 - i) * 60_000, service: id, stream: "stdout" as const, line }));
 
   const ok = <T>(data: T, headers: Record<string, string> = {}): CallResult<T> => ({ ok: true, data, headers });
+
+  // Per-session folders of the demo (sessionRootSet); kept in memory like the real proxy.
+  const sessionRoots = new Map<string, string>();
 
   async function proxyCall(action: ProxyAction, body: unknown): Promise<CallResult> {
     if (services.proxy.state !== "running") return { ok: false, error: "Cannot reach nexus-proxy at http://127.0.0.1:11435", code: "E_UNAVAILABLE" };
@@ -264,6 +296,22 @@ export function createMockBridge(): Bridge {
       case "configReset":
         tuningState = { ...TUNING_DEFAULTS };
         return ok({ ok: true, reset: true, tuning: tuningState });
+      // PR 6 routes; shapes follow crates/nexus-proxy/src/ledger.rs, session_roots.rs and the P2P-AI profile page.
+      case "metricsTokens": {
+        const totals = { requests: 42, original_tokens: 96_400, packed_tokens: 18_300, saved_tokens: 78_100 };
+        return ok({ since: NOW - 3_600_000, totals, by_model: { "llama3.2:latest": totals }, sessions_tracked: 2, session: typeof b.session_id === "string" ? { session_id: b.session_id, ...totals } : null });
+      }
+      case "sessionRootGet":
+        return ok({ session_id: typeof b.session_id === "string" ? b.session_id : "default-session", root: sessionRoots.get(String(b.session_id ?? "default-session")) ?? null, enabled: true });
+      case "sessionRootSet": {
+        const id = typeof b.session_id === "string" ? b.session_id : "default-session";
+        if (typeof b.root === "string" && b.root.trim()) sessionRoots.set(id, b.root);
+        else sessionRoots.delete(id);
+        return ok({ session_id: id, root: sessionRoots.get(id) ?? null });
+      }
+      case "p2pProfile":
+        // The demo proxy runs without the P2P-AI profile, so the handshake is absent, as on a real default proxy.
+        return { ok: false, error: "not found", status: 404, code: "E_UPSTREAM" };
       default:
         return { ok: false, error: "Not available in demo", code: "E_NOT_ALLOWED" };
     }
@@ -612,6 +660,54 @@ export function createMockBridge(): Bridge {
       async ollama() {
         // Like the shells, this asks Ollama itself, so it answers whether or not the proxy runs.
         return delay({ running: true, version: "0.13.0", port: config.services.ollama.port, models: parseOllamaTags({ models: [...OLLAMA_TAGS.models, ...pulledModels] }), error: null }, 200);
+      },
+    },
+    // The chat Workspace in the demo: one made-up folder held in memory; "attach" stands in for the native dialog.
+    workspace: {
+      async list() {
+        return delay({ ok: true as const, workspaces: demoWorkspace.attached ? [DEMO_WS] : [] });
+      },
+      async attach(path) {
+        if (!path.trim().startsWith("/") && !/^[A-Za-z]:\\/.test(path.trim())) return delay({ ok: false as const, error: "Type the full path of a folder.", code: "E_BAD_REQUEST" as const });
+        demoWorkspace.attached = true;
+        addAudit("workspace.attach", DEMO_WS.path, "allowed", "Allowed in the confirmation dialog (demo)");
+        return delay({ ok: true as const, workspace: DEMO_WS }, 200);
+      },
+      async detach(id) {
+        const ok = demoWorkspace.attached && id === DEMO_WS.id;
+        demoWorkspace.attached = false;
+        return delay({ ok });
+      },
+      async files(id) {
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        return delay({ ok: true as const, truncated: false, files: [...demoWorkspace.files].map(([path, text]) => ({ path, bytes: new TextEncoder().encode(text).length })) });
+      },
+      async read(id, path) {
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const text = demoWorkspace.files.get(path);
+        if (text === undefined) return delay({ ok: false as const, error: "No such file in the folder.", code: "E_BAD_REQUEST" as const });
+        return delay({ ok: true as const, path, text, bytes: new TextEncoder().encode(text).length, sha256: await webSha256Hex(text) });
+      },
+      async search(id, query) {
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const q = query.trim().toLowerCase();
+        if (!q) return delay({ ok: false as const, error: "Type 1 to 200 characters to search for.", code: "E_BAD_REQUEST" as const });
+        const hits = [...demoWorkspace.files].flatMap(([path, text]) => text.split("\n").flatMap((line, i) => (line.toLowerCase().includes(q) ? [{ path, line: i + 1, text: line.trim().slice(0, 200) }] : [])));
+        return delay({ ok: true as const, hits: hits.slice(0, 200), truncated: hits.length > 200 });
+      },
+      async diff(id, path, content) {
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const old = demoWorkspace.files.get(path);
+        return delay({ ok: true as const, path, isNew: old === undefined, sha256: old === undefined ? null : await webSha256Hex(old), ...demoLineDiff(old ?? "", content) });
+      },
+      async apply(id, path, content, expectedSha256) {
+        if (!demoWorkspace.attached || id !== DEMO_WS.id) return delay(notAttached());
+        const old = demoWorkspace.files.get(path);
+        const current = old === undefined ? null : await webSha256Hex(old);
+        if (current !== expectedSha256) return delay({ ok: false as const, error: "The file changed after you reviewed it. Look at the new version and try again.", code: "E_BAD_REQUEST" as const });
+        demoWorkspace.files.set(path, content);
+        addAudit("workspace.apply", `${DEMO_WS.path}/${path}`, "allowed", "Allowed in the confirmation dialog (demo)");
+        return delay({ ok: true as const, sha256: await webSha256Hex(content) }, 200);
       },
     },
     events: {

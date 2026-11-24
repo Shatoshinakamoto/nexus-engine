@@ -38,7 +38,7 @@ mkdirSync(out, { recursive: true });
 
 const URL_BASE = "http://127.0.0.1:4173/";
 const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
-const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "Activity", "Help", "Settings"];
+const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Activity", "Help", "Settings"];
 
 /** Starts `vite preview` and resolves once it answers. */
 async function startPreview() {
@@ -132,6 +132,29 @@ async function run(theme) {
   await composer.press("Enter");
   const reply = await page.getByText("Here is what NEXUS did").first().waitFor({ timeout: 8000 }).then(() => true, () => false);
   check(`[${theme}] chat streams a reply`, reply);
+
+  // Chat Workspace: attach the demo folder, add a file to the message, review and save an edit.
+  await page.getByRole("button", { name: "Workspace: files from a folder" }).click();
+  await page.getByLabel("Attach a folder").fill("/home/you/projects/demo-project");
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
+  await page.getByRole("button", { name: "src/main.py" }).click();
+  check(`[${theme}] workspace reads a file`, await page.getByText("def greet(name):").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await axe(page, `[${theme}] Chat › Workspace`);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("New text").fill("def greet(name):\n    return f\"Hi, {name}\"\n");
+  await page.getByRole("button", { name: "Show change" }).click();
+  check(`[${theme}] workspace shows the change before saving`, await page.getByText("-    # TODO: say more").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.getByRole("button", { name: "Save…" }).click();
+  check(`[${theme}] workspace saves after review`, await page.getByText("Saved src/main.py").first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  await page.keyboard.press("Escape");
+
+  // API playground: run a read-only request and see the curl command.
+  await openView(page, "API");
+  await page.getByRole("button", { name: "metricsTokens" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  check(`[${theme}] API playground runs a request`, await page.getByText(/"saved_tokens": 78100/).first().waitFor({ timeout: 4000 }).then(() => true, () => false));
+  check(`[${theme}] API playground shows a loopback curl command`, await page.getByText(/curl -s 'http:\/\/127\.0\.0\.1:11435\/nexus\/metrics\/tokens/).first().waitFor({ timeout: 2000 }).then(() => true, () => false));
+  await axe(page, `[${theme}] API`);
 
   // Runtime: start it and visit every tab.
   await openView(page, "Runtime");

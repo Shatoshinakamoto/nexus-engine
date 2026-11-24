@@ -105,6 +105,17 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   configGet: () => ({ method: "GET", path: "/nexus/config" }),
   configSet: (b) => ({ method: "POST", path: "/nexus/config", body: obj(b) }),
   configReset: (b) => ({ method: "POST", path: "/nexus/config/reset", body: obj(b) }),
+  metricsTokens: (b) => {
+    const o = obj(b);
+    return {
+      method: "GET",
+      path: o.session_id !== undefined ? `/nexus/metrics/tokens?session_id=${enc(param(o.session_id, ""))}` : "/nexus/metrics/tokens",
+    };
+  },
+  sessionRootGet: (b) => ({ method: "GET", path: `/nexus/sessions/fs-root?session_id=${enc(param(obj(b).session_id, "default-session"))}` }),
+  // SECURITY: only the two documented keys are forwarded (CWE-915); the proxy checks the folder itself.
+  sessionRootSet: (b) => ({ method: "POST", path: "/nexus/sessions/fs-root", body: pick(obj(b), ["session_id", "root"]) }),
+  p2pProfile: () => ({ method: "GET", path: "/nexus/p2p/profile" }),
 };
 
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {

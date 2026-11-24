@@ -2183,3 +2183,19 @@ button.unstyled {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Chat Workspace panel (components/WorkspacePanel.tsx): bounded file and search lists. */
+.ws-files {
+  max-height: 260px;
+}
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.plain-list code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

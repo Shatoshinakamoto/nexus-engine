@@ -25,6 +25,11 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "models.scan" => 16 * 3 * 4 * KIB + KIB,
         // One path of at most 1,024 characters (three bytes each at most once encoded) plus the envelope.
         "setup.find" | "setup.checkProgram" => 3 * KIB + KIB,
+        // A folder path of at most 1,024 characters, as for setup.find.
+        "workspace.attach" => 3 * KIB + KIB,
+        // A file path and up to 1 MiB of new text; JSON escaping can grow ordinary text a little, and a text that
+        // needs more than the margin is refused as too large rather than cut (CWE-400).
+        "workspace.diff" | "workspace.apply" => 2 * MIB + 8 * KIB,
         _ => DEFAULT_PAYLOAD_BYTES,
     }
 }
@@ -42,6 +47,11 @@ pub const METHODS_WITH_OWN_CAP: [&str; 10] = [
     "setup.find",
     "setup.checkProgram",
 ];
+
+/// Methods added after the Electron shell was frozen (2026-11-24) that have their own cap; the parity test keeps
+/// METHODS_WITH_OWN_CAP equal to the frozen TypeScript list, and this list is checked in this crate's tests.
+pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 3] =
+    ["workspace.attach", "workspace.diff", "workspace.apply"];
 
 /// Payload cap for every other method (they take ids, names, limits or nothing).
 pub const DEFAULT_PAYLOAD_BYTES: usize = 4 * KIB;

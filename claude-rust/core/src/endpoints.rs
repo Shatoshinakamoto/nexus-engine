@@ -199,6 +199,31 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "configGet" => EndpointCall::get("/nexus/config"),
         "configSet" => EndpointCall::post("/nexus/config", Value::Object(o)),
         "configReset" => EndpointCall::post("/nexus/config/reset", Value::Object(o)),
+        "metricsTokens" => {
+            if o.contains_key("session_id") {
+                EndpointCall::get(format!(
+                    "/nexus/metrics/tokens?session_id={}",
+                    enc(&param(o.get("session_id"), ""))?
+                ))
+            } else {
+                EndpointCall::get("/nexus/metrics/tokens")
+            }
+        }
+        "sessionRootGet" => EndpointCall::get(format!(
+            "/nexus/sessions/fs-root?session_id={}",
+            enc(&param(o.get("session_id"), "default-session"))?
+        )),
+        // SECURITY: only the two documented keys are forwarded (CWE-915); the proxy checks the folder itself.
+        "sessionRootSet" => {
+            let mut picked = Map::new();
+            for k in ["session_id", "root"] {
+                if let Some(v) = o.get(k) {
+                    picked.insert(k.to_string(), v.clone());
+                }
+            }
+            EndpointCall::post("/nexus/sessions/fs-root", Value::Object(picked))
+        }
+        "p2pProfile" => EndpointCall::get("/nexus/p2p/profile"),
         _ => return Err(not_allowed(action)),
     })
 }

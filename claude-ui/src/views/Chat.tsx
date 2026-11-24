@@ -2,7 +2,8 @@
  * File: claude-ui/src/views/Chat.tsx
  * Purpose: Streaming chat through nexus-proxy with a per-turn context receipt (tokens before/after packing,
  *          execution mode, prefix hash) and a turn inspector (headers + packed prompt preview), conversation list,
- *          model picker, stop/retry, rename, delete and Markdown export (plan §5.4 Chat, ideas 1, 16, 44).
+ *          model picker, stop/retry, rename, delete and Markdown export (plan §5.4 Chat, ideas 1, 16, 44), and the
+ *          Workspace drawer (components/WorkspacePanel.tsx, P22/P51) that adds files from an attached folder.
  * Inputs: the person's text (untrusted, capped in lib/chat.ts), model output (untrusted).
  * Security: model output is rendered by lib/markdown.tsx as React nodes only (CWE-79); links open through the
  *          shell allow-list; deleting a conversation asks first; nothing is sent anywhere except the local proxy.
@@ -15,6 +16,7 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { activeStream, conversationMarkdown, deleteConversation, newConversation, renameConversation, retryLast, sendMessage, setConversationModel } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
+import { WorkspacePanel } from "../components/WorkspacePanel";
 
 function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => void }) {
   const r = turn.receipt;
@@ -150,6 +152,7 @@ export function ChatView() {
   const [inspect, setInspect] = useState<ChatTurn | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -234,6 +237,7 @@ export function ChatView() {
           {models.error ? <Badge tone="warn">Models unavailable</Badge> : null}
           {proxyState !== "running" && proxyState !== "external" ? <Badge tone="danger">Proxy is not running</Badge> : null}
           <span style={{ flex: 1 }} />
+          <Button size="sm" variant="ghost" icon="folder" label="Workspace: files from a folder" onClick={() => setWorkspaceOpen(true)} />
           {conv ? (
             <>
               <Button size="sm" variant="ghost" icon="edit" label="Rename" onClick={() => setRenaming(conv.title)} />
@@ -248,6 +252,17 @@ export function ChatView() {
             </>
           ) : null}
         </div>
+
+        <Drawer open={workspaceOpen} title="Workspace" onClose={() => setWorkspaceOpen(false)}>
+          <WorkspacePanel
+            onInsert={(text) => {
+              // The file text joins the draft; the 100,000-character composer cap still applies (lib/chat.ts).
+              setDraft((d) => `${d}${d && !d.endsWith("\n") ? "\n" : ""}${text}`.slice(0, 100_000));
+              setWorkspaceOpen(false);
+              textRef.current?.focus();
+            }}
+          />
+        </Drawer>
 
         <div className="chat-scroll" ref={scrollRef}>
           <div className="chat-thread">
