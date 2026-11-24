@@ -268,12 +268,28 @@ node ../scripts/build-gateway-bundle.mjs target/release/gateway   # the MCP gate
 ./target/release/claude-rust --nexus-data-dir="$HOME/nexus-desktop-rust-test"
 ```
 
+### Making installers (plan PR 5)
+
+```bash
+cargo build --release --locked -p nexus-proxy -p nexus-runtime        # the service programs to bundle
+node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --services target/release
+cd claude-electron && npm run build:ui && npm run build
+node scripts/package.mjs --out /tmp/nexus-electron --targets deb,rpm --services ../target/release
+xvfb-run -a node test/package-check.mjs --app pkg-work/out/linux-unpacked
+```
+
+Each output folder holds the installers, a CycloneDX SBOM, `package-manifest.json` and `SHA256SUMS`. Details:
+[`claude-rust-package`](../commands/claude-rust-package.md), [`claude-electron-package`](../commands/claude-electron-package.md),
+[`desktop-sbom`](../commands/desktop-sbom.md); CI builds: [`claude-desktop-workflow`](../configuration/claude-desktop-workflow.md).
+
 ## 5. Dependencies
 
 | Package | Version | Purpose | CVE check |
 |---|---|---|---|
 | electron | 45.4.1 (Chromium 156, Node.js 24.22.3) | shell | `npm audit` and `osv-scanner` 2026-11-23: none |
 | esbuild | 0.28.2 | bundles main process and preload | same: none |
+| electron-builder | 26.18.0 (dev only; with minimatch overridden to 11.0.9) | makes the Electron installers and writes the fuses (@electron/fuses 1.8.0, @electron/asar) | `npm audit` 2026-11-24: none after the override (GHSA-g3hv-75wg-m249 fixed) |
+| @tauri-apps/cli | 2.12.4 (dev only, `claude-rust/package.json`) | makes the Tauri installers | `npm audit` 2026-11-24: none |
 | typescript | 7.0.2 | type check | same: none |
 | tsx | 4.23.15 | runs the TypeScript unit tests | same: none |
 | @types/node | 24.19.2 | Node.js typings | same: none |
@@ -341,12 +357,18 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 ## 6. Limitations and known risks
 
-- Not packaged or signed yet: fuses (no RunAsNode, no `NODE_OPTIONS`, no inspect flags, asar integrity), installers
-  and code signing land in plan PR 5. Until then an unpackaged build accepts Electron's debugging flags.
-- MCP gateway, Tauri shell: until packaging (plan PR 5) copies the bundle into the installer's resources, it must
-  be built beside the binary by hand (`node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway`),
-  and the computer needs its own Node.js 22.13 or newer; whether the installer brings a Node.js is decided in PR 5.
-  The Electron shell builds the bundle with every `npm run build` and needs no Node.js of its own to run it.
+- Installers are built but not signed (plan PR 5, 2026-11-24): code signing, notarisation and update signing need
+  the owner's certificates and keys, so the update feed of plan section 10.4 is not built yet and every
+  `package-manifest.json` says `"signed": false`. Do not offer these installers as releases. An unsigned Windows
+  installer shows a SmartScreen warning; on Linux asar integrity is not enforced by Electron (it is on Windows and
+  macOS), but the packaged-app check compares `app.asar` with the build's manifest.
+- An unpackaged Electron build (`npm start`) still accepts Electron's debugging flags; only packaged builds have the
+  fuses set (RunAsNode, `NODE_OPTIONS` and inspect flags off, asar integrity and only-load-from-asar on).
+- MCP gateway, Tauri shell: the installer carries the gateway bundle in its resources, but the computer needs its own
+  Node.js 22.13 or newer to run it (no Node.js is bundled). The Electron shell runs the bundle with its own Node.js.
+- The bundled service programs come from the root workspace: their `nexus-store` crate uses rusqlite 0.32 with
+  bundled SQLite before 3.54.0 (RUSTSEC-2026-0459, local, needs crafted database and `-wal` files); see the security
+  log entry of 2026-11-24 on packaging.
 - `re2.wasm` holds Google's RE2 (BSD-3-Clause) as compiled by the re2-wasm project, which ships only its own
   Apache-2.0 licence; `THIRD-PARTY-NOTICES.txt` does not hold RE2's own notice yet. `TODO(licence):` add it with
   packaging (plan PR 5), from RE2's source at the version re2-wasm 1.0.2 was built from.

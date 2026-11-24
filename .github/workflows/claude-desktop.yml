@@ -1,0 +1,158 @@
+# File: .github/workflows/claude-desktop.yml
+# Purpose: Builds the unsigned NEXUS Desktop installers (Electron and Tauri variants, plan PR 5, section 10.1) on
+#          Linux and Windows, checks them, and keeps them as workflow artifacts with their SBOMs and SHA256SUMS.
+#          The older release.yml and ci.yml are left as they are.
+# Triggers: a manual run (workflow_dispatch) or a pushed tag desktop-v<version>. Nothing runs on pull requests from
+#           forks, so no untrusted branch gets a runner with this workflow's permissions.
+# Security:
+#  - permissions: contents read only; the workflow publishes nothing and creates no release (NIST SP 800-53 AC-6,
+#    CIS GitHub benchmark "least privilege for GITHUB_TOKEN").
+#  - Every action is pinned to a full commit SHA, with its release tag in a comment (SLSA, NIST SP 800-161,
+#    CWE-829). No third-party actions: Rust comes from rustup on the runner, which follows rust-toolchain.toml.
+#  - persist-credentials: false, so later steps cannot push with the checkout token (CWE-522).
+#  - Dependencies install with `npm ci` from the lock files (integrity hashes) and `cargo --locked`; only the Electron
+#    folder runs install scripts (it downloads the Electron binary, checked by its own SHA-256 list); the others use
+#    --ignore-scripts (CWE-494).
+#  - No secrets are used. TODO(security): code signing (Windows Authenticode, macOS notarisation) and update signing
+#    are added only when the owner supplies certificates and keys, as protected environment secrets with required
+#    reviewers; until then every installer is unsigned and package-manifest.json says "signed": false.
+#  - The packaged-app check runs as the runner's ordinary user with Chromium's sandbox on.
+
+name: claude-desktop installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "desktop-v*"
+
+# SECURITY: read-only token for every job (least privilege).
+permissions:
+  contents: read
+
+# One build per ref at a time; a newer run for the same ref replaces an older one.
+concurrency:
+  group: claude-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Node.js 22.13+ is needed for node:sqlite in the gateway.
+  NODE_VERSION: "22"
+  CARGO_TERM_COLOR: never
+
+jobs:
+  linux:
+    name: Linux installers (deb, rpm)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # System packages Tauri (WebKitGTK) needs to build, rpm for the rpm bundles, xvfb for the window checks.
+      - name: Install system packages
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev patchelf rpm xvfb
+
+      - name: Install npm dependencies from the lock files
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npm --prefix claude-ui ci --ignore-scripts
+          npm --prefix claude-rust ci --ignore-scripts
+          # Install scripts on: the electron package downloads its binary and checks it against its SHA-256 list.
+          npm --prefix claude-electron ci
+
+      - name: Build the service programs
+        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime
+
+      - name: Tauri installers
+        run: node claude-rust/scripts/package.mjs --out "$RUNNER_TEMP/out-tauri" --bundles deb,rpm --services target/release
+
+      - name: Electron installers
+        working-directory: claude-electron
+        run: |
+          set -euo pipefail
+          npm run build:ui
+          npm run build
+          node scripts/package.mjs --out "$RUNNER_TEMP/out-electron" --targets deb,rpm --services ../target/release
+
+      - name: Check the packaged Electron app (fuses, app.asar, gateway, turned-off switches)
+        working-directory: claude-electron
+        run: xvfb-run -a node test/package-check.mjs --app pkg-work/out/linux-unpacked --out "$RUNNER_TEMP/out-electron/package-check"
+
+      - name: Check the installed Tauri app in a real window
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y "$RUNNER_TEMP"/out-tauri/nexus-desktop-tauri_*_amd64.deb
+          xvfb-run -a node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/claude-rust --resources "/usr/lib/NEXUS Desktop"
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-desktop-linux
+          path: |
+            ${{ runner.temp }}/out-tauri
+            ${{ runner.temp }}/out-electron
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows installers (NSIS)
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install npm dependencies from the lock files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm ci --ignore-scripts; if ($LASTEXITCODE) { exit 1 }
+          npm --prefix claude-ui ci --ignore-scripts; if ($LASTEXITCODE) { exit 1 }
+          npm --prefix claude-rust ci --ignore-scripts; if ($LASTEXITCODE) { exit 1 }
+          npm --prefix claude-electron ci; if ($LASTEXITCODE) { exit 1 }
+
+      - name: Build the service programs
+        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime
+
+      - name: Tauri installer
+        run: node claude-rust/scripts/package.mjs --out "${{ runner.temp }}/out-tauri" --bundles nsis --services target/release
+
+      - name: Electron installer
+        working-directory: claude-electron
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm run build:ui; if ($LASTEXITCODE) { exit 1 }
+          npm run build; if ($LASTEXITCODE) { exit 1 }
+          node scripts/package.mjs --out "${{ runner.temp }}/out-electron" --targets nsis --services ../target/release
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-desktop-windows
+          path: |
+            ${{ runner.temp }}/out-tauri
+            ${{ runner.temp }}/out-electron
+          if-no-files-found: error
+          retention-days: 14

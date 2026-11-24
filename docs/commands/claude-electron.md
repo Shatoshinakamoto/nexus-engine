@@ -35,6 +35,8 @@ needed to build; the built app brings its own Node.js inside Electron.
 | `test` | `tsx --test test/*.test.ts` | The unit tests (Node's built-in test runner). They run without Electron, a display or the services: Electron parts are injected fakes, HTTP tests use servers on 127.0.0.1. | 0 when all pass, 1 otherwise |
 | `start` | `electron .` | Starts the app from `build/` (the `main` field is `build/main.cjs`). Run `build` first. | the app's exit code |
 | `smoke` | `node test/electron-smoke.mjs` | Headless end-to-end test of the built app with Playwright, against the real `nexus-proxy` from `../target/release/` in mock-upstream mode. See [Smoke test](#smoke-test). | 0 pass, 1 a check failed, 2 could not start or took longer than 240 s |
+| `package` | `node scripts/package.mjs` | Makes the unsigned installers with the section 9.3 fuses, SBOM, manifest and checksums. Options and checks: [`claude-electron-package.md`](claude-electron-package.md). | 0, or 1 with a `package:` message |
+| `package-check` | `node test/package-check.mjs` | Checks a packaged app (fuses, `app.asar`, gateway from the asar, turned-off switches). Run under `xvfb-run -a` as a normal user. See [`claude-electron-package.md`](claude-electron-package.md). | 0 pass, 1 a check failed, 2 could not start |
 
 `build/`, `node_modules/` and `test-output/` are git-ignored. `build/` is the whole app: nothing in it loads code
 from `node_modules` at run time except `electron` itself. The gateway in `build/gateway/gateway.js` runs in an

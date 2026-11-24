@@ -124,6 +124,9 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/commands/claude-electron.md`](./commands/claude-electron.md) | npm scripts of the Electron variant (build, type check, test, start, headless smoke test), the `--nexus-data-dir` option and the environment variables it reads. |
 | [`docs/commands/claude-rust.md`](./commands/claude-rust.md) | Cargo commands of the Tauri variant (build, test, lint, start), its options and environment variables, the icon and parity-fixture checks, and the end-to-end test of the real window. |
 | [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |
+| [`docs/commands/claude-rust-package.md`](./commands/claude-rust-package.md) | `claude-rust/scripts/package.mjs`: unsigned installers of the Tauri variant (deb, rpm, AppImage, NSIS, MSI, dmg) with the gateway and service programs bundled, SBOM, manifest and checksums. |
+| [`docs/commands/claude-electron-package.md`](./commands/claude-electron-package.md) | `claude-electron/scripts/package.mjs` and `test/package-check.mjs`: unsigned Electron installers with the section 9.3 fuses, and the check of a packaged app. |
+| [`docs/commands/desktop-sbom.md`](./commands/desktop-sbom.md) | `scripts/desktop-sbom.mjs`: CycloneDX 1.6 SBOM of what a NEXUS Desktop installer ships. |
 | [`docs/commands/build-gateway-bundle.md`](./commands/build-gateway-bundle.md) | `scripts/build-gateway-bundle.mjs`: bundles the MCP gateway into one file for both desktop apps, with the locked-package check, its outputs, tests and troubleshooting. |
 
 ---
@@ -135,6 +138,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
 | [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
+| [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop, every setting and its security effect. |
 | [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
 
 ---

@@ -18,7 +18,7 @@
  *   --allow-dirty        DEV ONLY: package a working tree with uncommitted changes; the manifest then says so.
  * Inputs: claude-ui (built here with `npm run build`), packages/mcp-gateway (bundled with
  *         scripts/build-gateway-bundle.mjs; root `npm ci --ignore-scripts` first), src-tauri/, the service programs.
- * Outputs: <out>/<installer files>, <out>/SHA256SUMS, <out>/package-manifest.json; staging in target/package/.
+ * Outputs: <out>/<installer files>, <out>/SHA256SUMS, <out>/package-manifest.json, <out>/<name>.cdx.json (CycloneDX SBOM); staging in target/package/.
  *          Exit code 0 on success, 1 with a message on any failure.
  * Security:
  *  - The build configuration comes only from the files in this repository and this script: TAURI_CONFIG, which
@@ -273,6 +273,15 @@ function main() {
   }
   if (installers.length === 0) fail("no installer was produced");
 
+  // CycloneDX SBOM of the shipped third-party code (plan section 10.3; NIST SP 800-218 PS.3.2).
+  step("writing the SBOM");
+  const uiVersion = JSON.parse(readFileSync(join(repo, "claude-ui", "package.json"), "utf8")).version;
+  const sbomName = `nexus-desktop-tauri-${uiVersion}.cdx.json`;
+  const sbomArgs = [join(repo, "scripts", "desktop-sbom.mjs"), "--shell", "tauri", "--out", join(opts.out, sbomName), "--gateway", join(staging, "gateway", "gateway-packages.json")];
+  if (services.length) sbomArgs.push("--services");
+  run(process.execPath, sbomArgs, { quiet: true });
+  const sbom = { file: sbomName, sha256: sha256(join(opts.out, sbomName)) };
+
   const resourceFiles = listFiles(staging)
     .map((f) => f.split("\\").join("/"))
     .filter((f) => f.startsWith("gateway/") || f.startsWith("bin/"))
@@ -293,9 +302,11 @@ function main() {
     installers,
     resources: resourceFiles,
     services,
+    sbom,
   };
   writeFileSync(join(opts.out, "package-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   const sums = installers.filter((i) => !i.folder).map((i) => `${i.sha256}  ${i.file}`);
+  sums.push(`${sbom.sha256}  ${sbom.file}`);
   sums.push(`${sha256(join(opts.out, "package-manifest.json"))}  package-manifest.json`);
   writeFileSync(join(opts.out, "SHA256SUMS"), `${sums.join("\n")}\n`);
   for (const i of installers) step(`${i.file}${i.sha256 ? ` ${i.sha256}` : " (folder)"}`);

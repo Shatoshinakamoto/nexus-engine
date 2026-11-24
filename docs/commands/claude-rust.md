@@ -124,6 +124,12 @@ The app writes no secret into an environment variable it does not hand to a serv
 | `import -window root <file>` (ImageMagick) | end-to-end test | Screenshots of the whole screen, including native dialogs WebDriver cannot see. | [import](https://imagemagick.org/script/import.php) |
 | `python3 -I tests/e2e/x11_close.py <window id>` | end-to-end test | Sends the window-manager close request (`WM_DELETE_WINDOW`) under Xvfb, where no window manager runs. `-I` imports nothing from the current folder or the environment. | [python3 -I](https://docs.python.org/3/using/cmdline.html#cmdoption-I) |
 
+## Installers
+
+`node scripts/package.mjs --out <new folder> [--bundles …] [--services …]` (or `npm run package -- …` after
+`npm ci --ignore-scripts` in this folder) makes the unsigned installers; see
+[`claude-rust-package.md`](claude-rust-package.md).
+
 ## End-to-end test
 
 ```
@@ -137,6 +143,7 @@ xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- \
 | `--services <folder>` | path; default `<repository>/target/release` | The folder with `nexus-proxy`; it is put first on the app's `PATH`. |
 | `--out <folder>` | path; default `claude-rust/test-output/tauri-smoke` | Where the results go. Created when missing. |
 | `--driver <program>` | name or path; default `WebKitWebDriver` | The WebDriver server to start. |
+| `--resources <folder>` | path; default the folder of `--app` | Where the app's `gateway/` folder is. For an installed deb: `"/usr/lib/NEXUS Desktop"` with `--app /usr/bin/claude-rust`. |
 
 Before it runs: build the interface and the app, `cargo build --release -p nexus-proxy` in the repository root, the
 gateway bundle beside the binary you test (`node ../scripts/build-gateway-bundle.mjs target/release/gateway`), Node.js

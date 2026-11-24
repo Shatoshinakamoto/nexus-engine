@@ -918,6 +918,13 @@ what to do next.
 | **5** | Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow | Unsigned installers build in CI; signing waits for the owner's certificates |
 | **6 (optional)** | Additive backend APIs from §8 (event stream, token ledger, approval hook) | Proxy/gateway tests, reviewed separately |
 
+Status of PR 5 on 2026-11-24: icons, unsigned installers for both shells with the gateway and the service programs
+bundled (P52, SHA-256 in `package-manifest.json` and `SHA256SUMS`), the Electron fuses of section 9.3 (read back from
+the packed binary and checked by `claude-electron/test/package-check.mjs`), a CycloneDX SBOM per installer
+(`scripts/desktop-sbom.mjs`) and the workflow `.github/workflows/claude-desktop.yml` (Linux and Windows) are done.
+Signing hooks are a marked TODO in the workflow and the update feed of section 10.4 waits for them, because both need
+the owner's certificates and keys.
+
 Added to PR 4 on 2026-11-24, from a review of the first-run code: the native confirmations must show everything that
 decides what runs. Today a dialog holds at most 12 lines of 300 characters, and a settings save lists at most 8
 sensitive changes, so a very long change is shown in part (its digest and its Activity entry cover all of it). With

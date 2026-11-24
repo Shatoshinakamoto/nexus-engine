@@ -17,7 +17,7 @@
  *   --allow-dirty        DEV ONLY: package a working tree with uncommitted changes; the manifest then says so.
  * Inputs: build/ (from scripts/build.mjs, with build/manifest.json), package.json, the Electron binary installed from
  *         package-lock.json (node_modules/electron/dist), the service programs.
- * Outputs: <out>/<installer files>, <out>/SHA256SUMS, <out>/package-manifest.json; electron-builder's work folder
+ * Outputs: <out>/<installer files>, <out>/SHA256SUMS, <out>/package-manifest.json, <out>/<name>.cdx.json (CycloneDX SBOM); electron-builder's work folder
  *          pkg-work/ (git-ignored, recreated on each run). Exit code 0 on success, 1 with a message on any failure.
  * Security:
  *  - Fuses (plan section 9.3, CWE-94, CWE-15): RunAsNode off (ELECTRON_RUN_AS_NODE cannot turn the app into a
@@ -294,6 +294,15 @@ async function main() {
   }
   if (installers.length === 0) fail("no installer was produced");
 
+  // CycloneDX SBOM of the shipped third-party code (plan section 10.3; NIST SP 800-218 PS.3.2). It lists the
+  // service crates too when the installer bundles them.
+  step("writing the SBOM");
+  const sbomName = `nexus-desktop-electron-${pkg.version}.cdx.json`;
+  const sbomArgs = [join(repo, "scripts", "desktop-sbom.mjs"), "--shell", "electron", "--out", join(opts.out, sbomName), "--gateway", join(here, "build", "gateway", "gateway-packages.json")];
+  if (services.length) sbomArgs.push("--services");
+  run(process.execPath, sbomArgs);
+  const sbom = { file: sbomName, sha256: sha256(join(opts.out, sbomName)) };
+
   const manifest = {
     app: "NEXUS Desktop (Electron variant)",
     identifier: "dev.nexusengine.claude-electron",
@@ -307,9 +316,11 @@ async function main() {
     installers,
     packed,
     services,
+    sbom,
   };
   writeFileSync(join(opts.out, "package-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   const sums = installers.map((i) => `${i.sha256}  ${i.file}`);
+  sums.push(`${sbom.sha256}  ${sbom.file}`);
   sums.push(`${sha256(join(opts.out, "package-manifest.json"))}  package-manifest.json`);
   writeFileSync(join(opts.out, "SHA256SUMS"), `${sums.join("\n")}\n`);
   for (const i of installers) step(`${i.file} ${i.sha256}`);

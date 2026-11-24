@@ -13,6 +13,28 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Packaging: Electron fuses, asar check, locked build inputs, SBOM, unsigned installer workflow (`claude-electron/scripts/package.mjs`, `claude-electron/test/package-check.mjs`, `claude-rust/scripts/package.mjs`, `scripts/desktop-sbom.mjs`, `.github/workflows/claude-desktop.yml`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new, unreleased code). CWE-94 and CWE-15 (code run through `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` or `--inspect`), CWE-345 and CWE-59 (unchecked or linked service programs), CWE-494 (code downloaded without an integrity check), CWE-829 (moving CI action tags).
+- **Severity:** not scored; nothing was released before this.
+- **Affected:** the installers of both redesigned shells (plan PR 5).
+- **What changed:** (1) Electron installers have the plan section 9.3 fuses: RunAsNode, `NODE_OPTIONS` and inspect arguments off, cookie encryption on, `file:` without extra privileges, only-load-from-asar and embedded asar integrity on; the script reads the fuse wire back from the packed binary and fails on any mismatch. (2) `app.asar` holds exactly `build/` (checked file by file against `build/manifest.json`) and `package.json`, never `node_modules`; the Electron binary is the one npm installed from the lock file. (3) Both package scripts refuse configuration that could change what is built (`TAURI_CONFIG`, `ELECTRON_BUILDER_*`, `ELECTRON_MIRROR`, `ELECTRON_CUSTOM_DIR`, `ESBUILD_BINARY_PATH`) and signing variables (`CSC_LINK` and friends), refuse a dirty tree unless `--allow-dirty` (DEV ONLY), check each bundled service program is a regular file that answers `--version` with its own name, and write the SHA-256 of every installer and resource. (4) Each installer gets a CycloneDX 1.6 SBOM of the code it ships. (5) The new workflow runs with a read-only token, actions pinned to full commit SHAs, no pull-request trigger and no secrets; signing is a marked TODO until the owner supplies certificates and keys.
+- **Why it is secure now:** a packaged app cannot be turned into a general Node.js or debugged into, and runs only the reviewed build (NIST SP 800-53 SI-7, CM-5, CM-14 as a design aim); what ships is listed and hash-pinned (NIST SP 800-218 PS.3.2, SLSA provenance, NIST SP 800-161). Linux does not enforce asar integrity (Electron enforces it on Windows and macOS); the packaged-app check covers Linux instead.
+- **Verification:** `claude-electron/test/package-check.mjs` on the packaged app, 18 of 18 (fuses, asar contents, gateway running from inside `app.asar`, positive control with the stock Electron binary, `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS=--require` and `--inspect` without effect); the installed Tauri deb in a real window, 30 of 30; `osv-scanner` on both SBOMs; HistoryTest runs listed in `docs/features/claude-desktop.md` section 8.
+
+---
+
+## 2026-11-24 — Dependencies of the installers: minimatch override and url 2.5.9; SQLite in the bundled services left open for the owner
+- **Type:** CVE remediation (two) and an open finding (one)
+- **CVE / CWE / advisory:** GHSA-g3hv-75wg-m249 / CVE-2026-118764 (minimatch, ReDoS, CWE-1333); RUSTSEC-2026-0592 / GHSA-hrj5-67jp-wqp9 (url, unbounded recursion in `Url::origin()` on nested `blob:` URLs, CWE-674); RUSTSEC-2026-0459 / CVE-2026-119375 / GHSA-72w2-rjgg-q729 (SQLite before 3.54.0 bundled by libsqlite3-sys, uninitialised page-cache memory with a mismatched `-wal` file, CWE-908).
+- **Severity:** minimatch: CVSS 4.0 `AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N` (moderate), EPSS 0.00409; url: no score published; SQLite: CVSS 4.0 `AV:L/AC:L/AT:N/PR:N/UI:P/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N`, EPSS 0.00347. KEV listed: no for both CVEs (catalogue 2026.11.23). Looked up in OSV, FIRST EPSS and the CISA KEV feed on 2026-11-24.
+- **Affected:** minimatch 10.x pulled in by electron-builder 26.18.0 (`@electron/universal`, `app-builder-lib`), packaging time only, not shipped; url 2.5.8 in the root `Cargo.lock` (nexus-proxy and nexus-runtime, bundled into the installers with `--services`); libsqlite3-sys 0.30.1 through rusqlite 0.32.1 in `crates/nexus-store` (nexus-proxy).
+- **What changed:** `claude-electron/package.json` overrides minimatch to 11.0.9 for both packages (`npm audit` 0 afterwards); `cargo update -p url@2.5.8 --precise 2.5.9` in the root workspace (form_urlencoded 1.2.2 to 1.2.3 with it), services rebuilt. The SQLite finding is not changed here: the fix needs libsqlite3-sys 0.39 and a rusqlite major upgrade in the engine's own store, outside the desktop work, so it is left for the owner to schedule.
+- **Why it is secure now:** the two fixed advisories no longer match (`osv-scanner` on both SBOMs). For SQLite: the proxy opens only its own database in its own data folder; an attacker would need write access there to plant a crafted `-wal` file, which already means control of the account. TODO(security): upgrade rusqlite in `crates/nexus-store`.
+- **Verification:** `npm audit` in `claude-electron/` and `claude-rust/` (0); `osv-scanner scan -L <sbom>` on both SBOMs before and after; `cargo build --release --locked -p nexus-proxy -p nexus-runtime` after the url bump; the recorded scans of PR 5.
+
+---
+
 ## 2026-11-24 — Windows: the engine state file must be a drive-letter path with no junction or link on the way (`claude-electron/src/main/setup.ts`, `claude-rust/core/src/setup_host.rs`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (unreleased code). CWE-59 (link following), CWE-367 (check-to-use race), CWE-73 (external control of a file path).
