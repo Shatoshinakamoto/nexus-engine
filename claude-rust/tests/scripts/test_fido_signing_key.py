@@ -135,6 +135,27 @@ class FidoSigningKeyTest(unittest.TestCase):
         self.assertIn("closed or timed out", err.getvalue())
         self.assertNotIn("Traceback", err.getvalue())
 
+    def test_windows_powershell_never_gets_an_inherited_module_path(self):
+        seen = {}
+
+        def fake_run(argv, **kw):
+            seen.update(argv=argv, env=kw["env"], shell=kw["shell"], input=kw["input"])
+            return fsk.subprocess.CompletedProcess(argv, 0, b"", b"")
+
+        orig = fsk.subprocess.run
+        fsk.subprocess.run = fake_run
+        fsk.os.environ["PSModulePath"] = r"C:\Program Files\PowerShell\7\Modules"
+        try:
+            fsk.powershell(fsk.PS_REMOVE, {"NEXUS_FIDO_THUMBPRINT": "A" * 40}, b"pw\n")
+        finally:
+            fsk.subprocess.run = orig
+            del fsk.os.environ["PSModulePath"]
+        self.assertNotIn("psmodulepath", {k.lower() for k in seen["env"]})
+        self.assertEqual(seen["env"]["NEXUS_FIDO_THUMBPRINT"], "A" * 40)
+        self.assertFalse(seen["shell"])
+        self.assertEqual(seen["argv"][:4], ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command"])
+        self.assertNotIn("pw", " ".join(seen["argv"]), "the password goes on standard input, not the command line")
+
 
 if __name__ == "__main__":
     unittest.main()
