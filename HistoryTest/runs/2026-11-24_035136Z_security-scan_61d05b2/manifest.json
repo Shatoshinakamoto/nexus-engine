@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "58389c83bc412b9ca10113d62c488384a184e4b0876e91203e5b00c796d2b36c",
+   "size": 2133
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "f72fa57ee141e4c76f8fa7ac281fd889022b0b984f37698b657e5b7b89908ba7",
+   "size": 757
+  },
+  "environment.md": {
+   "sha256": "68b48c403b1618a5366fadb29991c8e22a73c18591147544e664462f64b34b29",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "40984ea68e17eeca897f2dc8e3af28f67011ee2c9dfa7dba6937690d3e1b42fc",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "60997bd49bf7f6b99e70ad3f24d13b7f6fc4aa145e8a897bba1d1743c21c398f",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31d9dff6cc49d215bf939514f70ca76e8afb151d99d7b46b77d716f9174961fd",
+  "run_id": "2026-11-24_034654Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "61d05b253ac5ab92e65c4a98053f4823a7ab6688",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:51:36Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_035136Z_security-scan_61d05b2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup: last checks before push",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters at the records commit of the first-run setup (after the review fixes), with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
