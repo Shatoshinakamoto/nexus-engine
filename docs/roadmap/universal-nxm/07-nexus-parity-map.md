@@ -1,0 +1,346 @@
+# 07. Parity map: what NEXUS needs to match the field
+
+**Status:** plan (docs only), 2026-11-23. Nothing here is implemented, and nothing here changes the desktop apps or the runtime.
+
+Back to the [plan overview](README.md). Evidence labels **[R]**, **[L]**, **[K]**, **[P]** are explained there.
+
+Page 06 records what other tools do. This page sets that against what NEXUS has today and lists, separately, what the **backend** needs and what the **desktop app** needs.
+
+**Ownership.** The desktop apps are being rebuilt in separate work that is not yet on `main`. That work owns the desktop design. The desktop column and section 5 here are requirements handed to it, written against the shared interface and its bridge layer, not against a particular shell. Nothing on this page asks for a change to that work in progress.
+
+---
+
+## 1. How to read the tables
+
+| Column | Meaning |
+|---|---|
+| **Seen in** | Tools that state the feature, from page 06 **[L]** |
+| **NEXUS today** | What exists at commit `9143454` **[R]** |
+| **Backend needs** | Runtime, proxy, format or API work |
+| **Desktop needs** | Interface work |
+| **Phase** | Phase on page 09 |
+| **Pri** | P0 needed for the plan to make sense, P1 expected by users of the reference tools, P2 valuable, P3 later |
+
+---
+
+## 2. Where NEXUS stands, by area
+
+| Area | Today **[R]** | Distance to the reference tools |
+|---|---|---|
+| A. Model library | Folder scan by extension, name-based hints, conversion to `.nexus`, an analytic device tuner | Medium. Tags, evidence, licences, fit labels and safe import are missing. |
+| B. Text serving | OpenAI and Ollama dialect chat and completion; native runtime for `.nexus` v1 | Medium. Batching, draft models, more dialects and native embeddings are missing. |
+| C. Retrieval and memory | Memories, artifacts, airlock ingest and query, context packer, SQLite store with full-text search | Small to medium. Document ingestion, real embeddings and reranking are missing. |
+| D. Tools and agents | Tool routing and execution, Model Context Protocol gateway with policy, toolkit registry, quorums, workflows route | Small. This is NEXUS's strongest area. |
+| E. Vision input | Images deduplicated and forwarded to an upstream server | Large for native. The projector is dropped at conversion. |
+| F. Speech | Nothing | Large |
+| G. Image generation | Nothing | Large |
+| H. Video and music | Nothing | Large |
+| I. Workflows | A swarm-graph editor for model topologies | Medium. No generative node graph. |
+| J. API surface | Two dialects for text | Medium |
+| K. Operations and trust | Safeguards registry, loopback defaults, hardening log; no signing, no multi-user | Medium |
+
+---
+
+## 3. Parity tables
+
+### A. Model library and management
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-A1` | Recognise models by content, not extension | All runners read headers | Extension and file-name hints only | Signature sniffing and header readers (page 04) | Show detected format and any mismatch | `UNX-P1` | P0 |
+| `PAR-A2` | Capability labels per model | Ollama **[K]**, LM Studio **[K]**, Jan | Constant strings | Tag Record in inspect and list responses | Badges with trust styling; an evidence drawer ("why does it say this") | `UNX-P1` | P0 |
+| `PAR-A3` | Import from other tools' stores | LocalAI (addresses for other stores) | Scan roots include the Ollama, Hub and LM Studio folders; Ollama manifests are read | Group files into models; read Hub cache and Ollama layers fully, including projectors | "Found on this computer" view grouped by source, no copying | `UNX-P1` | P1 |
+| `PAR-A4` | Search and download from a hub | LM Studio, Jan, LocalAI | Catalog with a host allow-list; pull is planned | Resumable, verified download into the component store | Search with task filters from the taxonomy; licence shown before download | `UNX-P2` | P1 |
+| `PAR-A5` | "Does it fit" guidance | Jan | Analytic tuner with honest refusals | Per-component and per-pipeline estimate from headers | Three plain labels and the reason | `UNX-P1` | P1 |
+| `PAR-A6` | Choose a size or quantisation in plain words | Jan | Conversion policy names | Map encodings to size classes | Small, Balanced, Large style choice with numbers on demand | `UNX-P2` | P2 |
+| `PAR-A7` | Models as separate typed parts | ComfyUI, llama.cpp | One-file models only | Components, roles, bindings (page 05) | A composition view: parts, what fits, what is missing | `UNX-P2` | P0 |
+| `PAR-A8` | One shared copy of common parts | ComfyUI (by folder convention) | None | Content-addressed store with deduplication | Show which pipelines share a part before deleting it | `UNX-P2` | P1 |
+| `PAR-A9` | Licence shown and respected | Ollama (licence layer) | Licence layer is read, not surfaced | Licence tags and flags; most-restrictive rule for composites | Licence panel; warning on restricted use | `UNX-P1` | P1 |
+| `PAR-A10` | Safe handling of unsafe formats | None of the reviewed tools does this well | Pickle files are listed as convertible "after export" | Refuse in process; sandboxed conversion (page 08) | Clear refusal text and a guided conversion | `UNX-P2` | P0 |
+| `PAR-A11` | Verify integrity and signatures | Not stated by the reviewed tools | Manifest hash for v1; root unverified for v2 | Verified digests, signatures (page 05) | Integrity and signer shown on every model | `UNX-P2` | P0 |
+| `PAR-A12` | Convert or quantise locally | Ollama (import), stable-diffusion.cpp (convert mode) | GGUF and safetensors to `.nexus` | Keep; add lineage and fidelity report to every conversion | Conversion wizard with the report shown | `UNX-P2` | P2 |
+
+### B. Text generation serving
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-B1` | OpenAI-dialect chat | LM Studio, Jan, llama.cpp, KoboldCpp, LocalAI | Yes | Keep | Keep | done | |
+| `PAR-B2` | Ollama-dialect API | KoboldCpp, LocalAI | Yes | Report derived capabilities in that dialect's vocabulary | none | `UNX-P1` | P1 |
+| `PAR-B3` | Anthropic-dialect messages | LM Studio, llama.cpp, LocalAI | No | Optional dialect adapter | none | `UNX-P3` | P2 |
+| `PAR-B4` | Responses-style API | LM Studio, llama.cpp, LocalAI | No | Optional dialect adapter | none | `UNX-P3` | P3 |
+| `PAR-B5` | Native embeddings | llama.cpp, LocalAI, AnythingLLM | Forwarded to an upstream server | Embedding backend and route | Pick an embedding model per workspace | `UNX-P3` | P0 |
+| `PAR-B6` | Reranking | llama.cpp, LocalAI, Open WebUI | No | Rerank backend and route | Toggle in retrieval settings | `UNX-P3` | P1 |
+| `PAR-B7` | Schema-constrained output | llama.cpp, LocalAI | Verifier and schema checks in the proxy | Expose as a feature in the backend handshake | Schema field in the developer view | `UNX-P3` | P2 |
+| `PAR-B8` | Parallel requests, batching | llama.cpp, LM Studio | Planned in roadmap phase N3 | As planned there | Concurrency setting | N3 | P2 |
+| `PAR-B9` | Draft-model acceleration | llama.cpp, LM Studio, Jan | Planned in roadmap phase N3 | A `draft-model` role and binding check | Choose a draft model | N3 | P3 |
+| `PAR-B10` | Adapters applied without reload | llama.cpp (summary) | Adapter ring is a container slot only | Adapter components and a hot-apply call | Adapter list per model | `UNX-P3` | P2 |
+| `PAR-B11` | Several models behind one server | llama.cpp, Jan | One model family at a time | Capability router and load policy | Loaded-models panel | `UNX-P3` | P1 |
+
+### C. Retrieval, memory and documents
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-C1` | Chat with documents and citations | LM Studio, AnythingLLM, Open WebUI | Airlock ingest and query, artifacts | Document extraction pipeline; chunking; citations in responses | Drop files into a chat; show sources | `UNX-P3` | P1 |
+| `PAR-C2` | Hybrid search with reranking | Open WebUI | Full-text search in the store | Vector index beside full-text; rerank step | Retrieval settings | `UNX-P3` | P2 |
+| `PAR-C3` | Text recognition for scanned pages | Open WebUI (several engines) | No | An `nx:ocr` capability through a backend | Automatic on image-only documents | `UNX-P3` or later | P3 |
+| `PAR-C4` | Memory across chats | AnythingLLM, Open WebUI | Memories with session scoping | Keep; add embedding-based recall when `PAR-B5` exists | Memory page already planned in the redesign | `UNX-P3` | P2 |
+| `PAR-C5` | Workspaces | AnythingLLM | Sessions | Workspace as a named scope for documents, models and tools | Workspace switcher | later | P3 |
+
+### D. Tools, agents and automation
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-D1` | Model Context Protocol servers | LM Studio, Jan, KoboldCpp, LocalAI, AnythingLLM, Open WebUI | Gateway with policy, schema pins, a curated registry | Keep | Keep | done | |
+| `PAR-D2` | Tool calling | llama.cpp, KoboldCpp, LocalAI, LM Studio | Tool routing and execution with verification | Derive the `tools` feature per model | Show which models can call tools | `UNX-P1` | P1 |
+| `PAR-D3` | Media tools for agents | Open WebUI (image generation in chat), LM Studio (images returned by tools) | No media | Expose image, speech and transcription capabilities as tools once they exist | Media results inline in chat | `UNX-P5` | P1 |
+| `PAR-D4` | Agent builder, scheduled tasks | AnythingLLM | Workflows route, quorums | Out of scope for this plan; noted for the desktop roadmap | | later | P3 |
+| `PAR-D5` | Web search | Jan, KoboldCpp, AnythingLLM | Through toolkits in the public registry (a web search entry and a web fetch entry) | none | | done | |
+
+### E. Vision input
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-E1` | Images in chat, run locally | llama.cpp, KoboldCpp, LocalAI | Forwarded upstream only | Keep the projector at import; bind it; run through a backend | Attach, paste and drag images; show that the model can see | `UNX-P3` | P0 |
+| `PAR-E2` | Image description, visual questions | Same | No | Same pipeline | Same | `UNX-P3` | P1 |
+| `PAR-E3` | Audio and video as input to a language model | llama.cpp, KoboldCpp | No | Audio encoder and video frame sampling through the same binding model | Attach audio or video | `UNX-P4`, `UNX-P6` | P2 |
+| `PAR-E4` | Image embeddings, zero-shot labels | Libraries | No | Vision-encoder backend | Search images by text | `UNX-P3` | P3 |
+
+### F. Speech
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-F1` | Speech to text | KoboldCpp, LocalAI, AnythingLLM, Open WebUI | No | Speech-recognition backend, transcription route, voice-activity detection | Microphone button, file transcription, language choice | `UNX-P4` | P1 |
+| `PAR-F2` | Text to speech | KoboldCpp, LocalAI, AnythingLLM, Open WebUI | No | Speech-synthesis backend, speech route, voice packs | Read-aloud, voice picker | `UNX-P4` | P1 |
+| `PAR-F3` | Voice conversation | LocalAI, Open WebUI | No | Cascade pipeline first; streaming and interruption | Hands-free mode with clear microphone state | `UNX-P4`, realtime in `UNX-P6` | P2 |
+| `PAR-F4` | Voice cloning | KoboldCpp engines, others **[K]** | No | Off by default; consent record; provenance mark on output (page 08) | Consent step that cannot be skipped | `UNX-P6` | P3 |
+
+### G. Image generation
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-G1` | Text to image | ComfyUI, AUTOMATIC1111, Forge, InvokeAI, stable-diffusion.cpp, KoboldCpp, LocalAI | No | Image backend; job queue with progress and previews; image route | A create view: prompt, size, steps, seed, sampler | `UNX-P5` | P0 |
+| `PAR-G2` | Image to image, inpainting, outpainting | ComfyUI, AUTOMATIC1111 | No | Same backend; mask input | Canvas with mask brush | `UNX-P5` | P1 |
+| `PAR-G3` | Instruction editing | ComfyUI, stable-diffusion.cpp, KoboldCpp, InvokeAI | No | Edit-model pipelines | "Edit this image" with a text field | `UNX-P5` | P2 |
+| `PAR-G4` | Adapters, control models, upscalers | ComfyUI, AUTOMATIC1111, stable-diffusion.cpp | No | Roles, compatibility checks, pipeline assembly | Only offer parts that fit the chosen base | `UNX-P5` | P1 |
+| `PAR-G5` | Memory sharing with a loaded language model | ComfyUI, LocalAI | Resource governor for text | Load, evict and budget across component kinds | Show what is loaded and what will be unloaded | `UNX-P5` | P0 |
+| `PAR-G6` | Gallery with settings stored in the result | ComfyUI, AUTOMATIC1111, InvokeAI | Artifacts store | Embed the generation record in the output; index outputs | Gallery, "reuse these settings", compare | `UNX-P5` | P1 |
+| `PAR-G7` | Batches, grids, parameter sweeps | AUTOMATIC1111 | No | Job arrays | Sweep builder | `UNX-P5` | P3 |
+| `PAR-G8` | Prompt help from a language model | InvokeAI | Has the language model | A composite that holds both makes this a pipeline | "Improve my prompt", "describe this image" | `UNX-P5` | P2 |
+
+### H. Video and music
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-H1` | Text or image to video | ComfyUI, Forge Neo, stable-diffusion.cpp, KoboldCpp, LocalAI | No | Video backend; long jobs; large-model handling | Timeline preview, frame count and rate | `UNX-P6` | P2 |
+| `PAR-H2` | Music and sound generation | ComfyUI, KoboldCpp | No | Audio generation backend | Audio player with settings | `UNX-P6` | P3 |
+| `PAR-H3` | Frame interpolation, video upscaling | ComfyUI | No | Roles and backends | Post-processing steps | `UNX-P6` | P3 |
+
+### I. Workflows
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-I1` | Pipelines as saved, shareable data | ComfyUI | Swarm graph for topologies | Pipelines are already data in a composite (page 05); add export and import | Show a pipeline as a simple graph | `UNX-P2` | P1 |
+| `PAR-I2` | Free-form node editor for generative media | ComfyUI, InvokeAI | No | A graph executor over capabilities, without custom code nodes | Node editor in the Workflows section | `UNX-P8` | P3 |
+| `PAR-I3` | Reading another tool's workflow files | KoboldCpp (API dialect only) | No | Optional importer for a documented subset | Import dialog with a compatibility report | `UNX-P8` | P3 |
+
+### J. API surface
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-J1` | One port, several dialects | KoboldCpp, LocalAI, llama.cpp, LM Studio | OpenAI and Ollama text dialects | Dialect adapters over one internal capability interface | The current desktop has an API playground in its advanced mode; keep it in step | ongoing | P1 |
+| `PAR-J2` | Asynchronous jobs with progress | ComfyUI (queue) | No | Job submit, status, events, cancel, result | Activity view shows jobs | `UNX-P5` | P0 |
+| `PAR-J3` | Keys and host rules for the local API | LM Studio, Jan | Loopback defaults; no keys on the native runtime | Optional keys; trusted hosts when not on loopback; refuse wildcard origins | Settings for keys and exposure, off by default | `UNX-P3` | P0 |
+| `PAR-J4` | Capability discovery by clients | Ollama **[K]** | No | Taxonomy and capability endpoints | none | `UNX-P1` | P1 |
+
+### K. Operations and trust
+
+| Id | Feature | Seen in | NEXUS today | Backend needs | Desktop needs | Phase | Pri |
+|---|---|---|---|---|---|---|---|
+| `PAR-K1` | Daemon separate from window | LM Studio, llama.cpp, LocalAI | Runtime and proxy are separate processes | Keep; supervise helper backends | Runtime section shows every process | ongoing | P1 |
+| `PAR-K2` | Pluggable engines | LocalAI, LM Studio, Jan | One native engine | Backend protocol and registry (section 6) | Backends page: installed, version, health, what each unlocks | `UNX-P3` | P0 |
+| `PAR-K3` | Offline switch | ComfyUI, Jan | Mostly local by design | One switch that blocks every outbound request | Visible offline indicator | `UNX-P1` | P1 |
+| `PAR-K4` | No telemetry by default | (AnythingLLM is the counter-example) | Crash reporting planned off by default | Keep | State it plainly in settings | ongoing | P1 |
+| `PAR-K5` | Multi-user with roles | AnythingLLM, Open WebUI | Session scoping, no authentication of tenants | Out of scope here; needs its own design | | later | P3 |
+| `PAR-K6` | Content safeguards for generated media | Not stated by most | Safeguards registry for text domains | Extend presets to image, voice and video (page 08) | Safeguard toggles with plain explanations | `UNX-P4`, `UNX-P5` | P1 |
+| `PAR-K7` | Signed installers and signed models | Not stated by most | Planned (roadmap N6, next priorities) | Signature verification for `.nxm` | Signer shown; warnings for unsigned | `UNX-P2`, `UNX-P8` | P1 |
+
+---
+
+## 4. Backend requirements
+
+Consolidated from section 3, with the tasks on page 09 that deliver each requirement. Ids are stable: a requirement added later goes at the end, so the table is not in phase order.
+
+| Id | Requirement | From rows | Phase | Tasks on page 09 |
+|---|---|---|---|---|
+| `BR-01` | Signature-based format detection and bounded header readers for every wave-1 format | A1 | `UNX-P1` | `UNX-DET-02`, `UNX-FMT-03` to `UNX-FMT-05`, `UNX-FMT-09`, `UNX-FMT-11` |
+| `BR-02` | Tag Record generation, storage and re-derivation | A2, D2, J4 | `UNX-P1` | `UNX-DET-05`, `UNX-DET-07`, `UNX-DET-08` |
+| `BR-03` | File grouping: shards, sidecars, repositories, Ollama layers, Hub cache | A3 | `UNX-P1` | `UNX-FMT-06` to `UNX-FMT-08` |
+| `BR-04` | Additive fields on inspect and list routes; taxonomy and explain routes | A2, J4 | `UNX-P1` | `UNX-API-01`, `UNX-DET-09` |
+| `BR-05` | Derived capability strings in existing responses | A2, B2 | `UNX-P1` | `UNX-TAX-06`, `UNX-API-02` |
+| `BR-06` | Resource estimate per component and pipeline | A5 | `UNX-P1` | `UNX-DET-13` |
+| `BR-07` | Licence tags, flags and the most-restrictive rule | A9 | `UNX-P1` | `UNX-SEC-09`, `UNX-CMP-06` |
+| `BR-08` | One loader that sniffs the magic and opens `.nexus` or `.nxm` | prerequisite | `UNX-P1` | `UNX-FMT-02` |
+| `BR-09` | Composite reader and writer for the chosen container option, streaming, with verified digests | A7, A11 | `UNX-P2` | `UNX-CON-01` to `UNX-CON-05` |
+| `BR-10` | Content-addressed component store with deduplication and garbage collection | A8 | `UNX-P2` | `UNX-CMP-01` |
+| `BR-11` | Compose, add, remove, replace, verify, roll back, compact, unpack operations | A7, I1 | `UNX-P2` | `UNX-CMP-02`, `UNX-CMP-08`, `UNX-CON-07` |
+| `BR-12` | Signature creation and verification | A11, K7 | `UNX-P2` | `UNX-SEC-04`, `UNX-SEC-05` |
+| `BR-13` | Sandboxed converter for unsafe formats | A10 | `UNX-P2` | `UNX-SEC-03` |
+| `BR-14` | Verified, resumable downloads | A4 | `UNX-P2` | `UNX-CMP-07` |
+| `BR-15` | Backend protocol, supervisor, registry and isolation profiles | K1, K2 | `UNX-P3` | `UNX-RUN-01` to `UNX-RUN-03` |
+| `BR-16` | Capability router and load policy across component kinds | B11, G5 | `UNX-P3` | `UNX-RUN-04` |
+| `BR-17` | Embedding and rerank backends and routes | B5, B6 | `UNX-P3` | `UNX-RUN-05`, `UNX-API-05` |
+| `BR-18` | Native vision input through projector binding | E1, E2 | `UNX-P3` | `UNX-FMT-06`, `UNX-RUN-05`, `UNX-API-05` |
+| `BR-19` | API keys, trusted hosts, origin rules for non-loopback use | J3 | `UNX-P3` | `UNX-API-06` |
+| `BR-20` | Document extraction and vector index beside full-text search | C1, C2 | `UNX-P3` | `UNX-RUN-14` |
+| `BR-21` | Speech recognition, speech synthesis and voice-activity backends and routes | F1, F2 | `UNX-P4` | `UNX-RUN-06`, `UNX-API-07` |
+| `BR-22` | Cascade voice pipeline with streaming | F3 | `UNX-P4` | `UNX-RUN-07` |
+| `BR-23` | Job queue: submit, progress events, previews, cancel, result, persistence across restarts | J2, G1 | `UNX-P5` | `UNX-RUN-08`, `UNX-API-08` |
+| `BR-24` | Image backend with adapters, control models, upscalers and masks | G1 to G4 | `UNX-P5` | `UNX-RUN-09`, `UNX-API-08` |
+| `BR-25` | Output validation and generation records embedded in outputs | G6 | `UNX-P5` | `UNX-SEC-08`, `UNX-RUN-09` |
+| `BR-26` | Media safeguards and consent records | K6, F4 | `UNX-P4`, `UNX-P5` | `UNX-SEC-07` |
+| `BR-27` | Media capabilities exposed as tools | D3 | `UNX-P5` | `UNX-API-11` |
+| `BR-28` | Video and audio-generation backends | H1 to H3 | `UNX-P6` | `UNX-RUN-10`, `UNX-API-09` |
+| `BR-29` | Realtime voice transport | F3 | `UNX-P6` | `UNX-RUN-11`, `UNX-API-09` |
+| `BR-30` | Fidelity harness for native encodings of non-text components | page 05, section 11 | `UNX-P7` | `UNX-RSH-01` |
+| `BR-31` | Capability-graph executor and optional workflow importers | I2, I3 | `UNX-P8` | `UNX-RUN-18` |
+| `BR-32` | Optional dialect adapters: Anthropic messages, responses, image-UI dialects | B3, B4, J1 | `UNX-P3`, `UNX-P8` | `UNX-API-10` |
+| `BR-33` | One offline switch, enforced in the runtime, the proxy and the backend supervisor, that blocks every outbound request | K3 | `UNX-P1`, extended in `UNX-P3` | `UNX-SEC-13` |
+| `BR-34` | Encodings mapped to plain size classes, with the numbers kept available | A6 | `UNX-P2` | `UNX-FMT-12` |
+| `BR-35` | A lineage entry and a fidelity report from every conversion | A12 | `UNX-P2` | `UNX-CMP-11` |
+| `BR-36` | Schema-constrained output declared as a feature in the backend handshake | B7 | `UNX-P3` | `UNX-RUN-01`, `UNX-RUN-05` |
+| `BR-37` | Adapter components with a hot-apply call; a `draft-model` role with a vocabulary check | B9, B10 | `UNX-P3`; draft models with N3 | `UNX-RUN-15` |
+| `BR-38` | Parallel requests and batching as roadmap phase N3 plans them; each helper backend states its concurrency limit in the handshake | B8 | N3, `UNX-P3` | roadmap phase N3, `UNX-RUN-01` |
+| `BR-39` | Vision-encoder backend for image embeddings and zero-shot labels | E4 | `UNX-P3` | `UNX-RUN-16` |
+| `BR-40` | Text recognition (`nx:ocr`) through a backend, used by document extraction for image-only pages | C3 | `UNX-P3` or later | `UNX-RUN-14` |
+| `BR-41` | Embedding-based recall for memories once `BR-17` exists | C4 | `UNX-P3` | `UNX-RUN-14` |
+| `BR-42` | Audio encoders and video frame sampling as inputs to a language model, through the same binding model as image projectors | E3 | `UNX-P4`, `UNX-P6` | `UNX-RUN-17` |
+| `BR-43` | Job arrays for batches, grids and parameter sweeps | G7 | `UNX-P5` | `UNX-RUN-08` |
+| `BR-44` | Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite that holds both models | G8 | `UNX-P5` | `UNX-CMP-10` |
+
+**Rows of section 3 with no requirement here.** `PAR-B1`, `PAR-D1` and `PAR-D5` are done and only need keeping. `PAR-K4` needs nothing new from the backend. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan, and each needs its own design. Every other row is cited above.
+
+---
+
+## 5. Desktop requirements
+
+Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-07` on page 09 hand these over.
+
+| Id | Requirement | Section | From rows | Phase |
+|---|---|---|---|---|
+| `DR-01` | Model cards show modality, tasks, features (tool calling among them) and roles as badges styled by trust level | Models | A2, D2 | `UNX-P1` |
+| `DR-02` | An evidence drawer explains every badge in one or two sentences | Models | A2 | `UNX-P1` |
+| `DR-03` | Unknown models are listed as unknown with a "help classify" action; user labels are visibly user labels | Models | A2 | `UNX-P1` |
+| `DR-04` | The detected format is shown, and so is any disagreement between what a file claims and what it contains | Models | A1, A2 | `UNX-P1` |
+| `DR-05` | "Found on this computer" groups models by where they came from, without copying | Models | A3 | `UNX-P1` |
+| `DR-06` | Fit label per model and per pipeline with the reason | Models | A5 | `UNX-P1` |
+| `DR-07` | Licence, integrity state and signer on every card, with unsigned files marked as unsigned; refusal messages for unsafe formats with a guided conversion | Models | A9, A10, A11, K7 | `UNX-P1`, `UNX-P2` |
+| `DR-08` | Filters by task and modality using the taxonomy served by the backend, never a hard-coded list | Models | J4 | `UNX-P1` |
+| `DR-09` | A composition view: parts of a composite, their roles, what is bound, what is missing to unlock a capability | Models | A7 | `UNX-P2` |
+| `DR-10` | "Add to this model" flow that shows the capability diff before the change is made, and a history with roll back | Models | A7 | `UNX-P2` |
+| `DR-11` | Linked versus packed is shown in plain words with the disk cost | Models | A7, A8 | `UNX-P2` |
+| `DR-12` | Deleting a shared part warns which pipelines lose a capability | Models | A8 | `UNX-P2` |
+| `DR-13` | Backends page: installed engines, versions, health, isolation state, what each unlocks, and every process that is running | Runtime | K1, K2 | `UNX-P3` |
+| `DR-14` | Loaded-components panel: what is in GPU memory and main memory, what will be evicted next, pin and unload | Runtime | B11, G5 | `UNX-P3` |
+| `DR-15` | Image attach, paste and drag in chat, with a clear indicator when the chosen model cannot see | Chat | E1, E2 | `UNX-P3` |
+| `DR-16` | Embedding and rerank model choice in retrieval settings; sources shown under answers | Chat, Memory | B5, B6, C1, C2 | `UNX-P3` |
+| `DR-17` | Exposure settings for the local API: keys, hosts, off by default, with a warning when leaving loopback | Settings | J3 | `UNX-P3` |
+| `DR-18` | Microphone input with an always-visible recording state; file transcription | Chat | F1 | `UNX-P4` |
+| `DR-19` | Read-aloud and a voice picker; hands-free conversation mode | Chat | F2, F3 | `UNX-P4` |
+| `DR-20` | A create surface for images: prompt, negative prompt, size, steps, seed, sampler, with only compatible adapters and control models offered | New: Create | G1, G4 | `UNX-P5` |
+| `DR-21` | Canvas with mask brush for inpainting and outpainting | New: Create | G2 | `UNX-P5` |
+| `DR-22` | Job list with progress, previews, cancel and retry | Activity | J2 | `UNX-P5` |
+| `DR-23` | Gallery: outputs with their full settings, "reuse settings", compare, export with or without embedded record | New: Gallery | G6 | `UNX-P5` |
+| `DR-24` | Media results inline in chat when a tool produces them | Chat | D3 | `UNX-P5` |
+| `DR-25` | Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped | Settings | K6, F4 | `UNX-P4` to `UNX-P6` |
+| `DR-26` | Video and audio generation views with duration, frame rate and preview, and post-processing steps such as frame interpolation and upscaling | New: Create | H1, H2, H3 | `UNX-P6` |
+| `DR-27` | Pipeline shown as a simple read-only graph; later a node editor | Workflows | I1, I2 | `UNX-P2`, `UNX-P8` |
+| `DR-28` | One offline switch and a visible indicator; no telemetry, stated plainly | Settings, Home | K3, K4 | `UNX-P1` |
+| `DR-29` | Help pages for every new term: component, role, linked, packed, trust level | Help | all | each phase |
+| `DR-30` | Every requirement in this table reachable by keyboard and screen reader, matching the accessibility goal of the redesign | all | all | each phase |
+| `DR-31` | Hub search with the same task filters; licence, size and safety class shown before a download starts; downloads show progress and can resume | Models | A4 | `UNX-P2` |
+| `DR-32` | A size choice in plain words (small, balanced, large) with the numbers on demand | Models | A6 | `UNX-P2` |
+| `DR-33` | A conversion wizard that shows the lineage and the fidelity report before the result is used | Models | A12 | `UNX-P2` |
+| `DR-34` | Per model: the adapters that fit it, a draft-model choice and a concurrency setting | Models, Runtime | B8, B9, B10 | `UNX-P3`; draft models and concurrency with N3 |
+| `DR-35` | Documents dropped into a chat, with extraction progress and a plain note for pages that could not be read; scanned pages are recognised automatically when a text-recognition capability is available | Chat | C1, C3 | `UNX-P3` |
+| `DR-36` | Search images by text | Memory; later New: Gallery | E4 | `UNX-P3` |
+| `DR-37` | A schema field for constrained output, and the API playground kept in step with new routes and dialects | Help (API reference); the API playground is a later phase of the redesign | B7, J1 | `UNX-P3` |
+| `DR-38` | Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch | Chat | E3 | `UNX-P4`, `UNX-P6` |
+| `DR-39` | "Edit this image" with a text field; a sweep builder for batches and grids; "improve my prompt" and "describe this image" | New: Create | G3, G7, G8 | `UNX-P5` |
+| `DR-40` | Workflow import dialog with a compatibility report that names every step that cannot be mapped | Workflows | I3 | `UNX-P8` |
+
+**Rows of section 3 with no requirement here.** `PAR-B1` to `PAR-B4`, `PAR-D1` and `PAR-D5` need no new interface. `PAR-C4` relies on the Memory section that the redesign already plans. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan. Every other row is cited above.
+
+---
+
+## 6. The backend protocol in outline
+
+**[P]** The specification is task `UNX-RUN-01`. The outline is here so the requirements above can be judged.
+
+| Aspect | Rule |
+|---|---|
+| Process | Each backend is a separate executable started by the runtime's supervisor. A crash, hang or compromise of a backend does not take the runtime with it. |
+| Identity | The supervisor checks the backend binary against a pinned digest before starting it. The registry of allowed backends is a documented file. |
+| Privilege | No network by default. Read-only access to the model bytes it was given. One scratch folder. Memory, time and GPU-memory limits. Operating-system isolation features on each platform. |
+| Transport | Pipes or local sockets, not a listening network port. If a platform forces a port, it is loopback-only with a per-session secret. |
+| Handshake | The backend states its name, version, the (role, format, encoding) combinations it can load, the tasks and features it offers, and its limits. The runtime uses this to compute `available` and `no-runtime`. |
+| Calls | Load components, run a task with inputs and parameters, stream progress and previews, cancel, unload, report health. |
+| Data | Inputs and outputs pass through size-capped channels. Outputs are checked (type, dimensions, duration) before they leave the runtime. |
+| Proof | A conformance suite per task. A backend that fails a task's suite is not offered for it. |
+| Supply chain | Version pin, bill of materials and an advisory check for each backend at build time and on a schedule (page 08). |
+
+**Candidate first backends [P]**, chosen from page 06 for licence, language and reach. None is decided; each needs its own review.
+
+| Need | Candidate | Why |
+|---|---|---|
+| GGUF language models with projectors, embeddings, reranking | llama.cpp | Reads the formats users already have; multimodal library; several dialects **[L]** |
+| Image and video | stable-diffusion.cpp | No Python; many model families; GGUF and safetensors; a Rust binding exists **[L]** |
+| Speech recognition | whisper.cpp or an ONNX runtime | Small and CPU-friendly **[K]** |
+| Speech synthesis | An ONNX runtime with small voice models | Small, permissive voices exist **[K]** |
+| ONNX models in general | ONNX Runtime | One engine for many small vision and audio models **[K]** |
+
+---
+
+## 7. API additions in one table
+
+**[P]** All additive. Route names follow the dialect clients already use where one exists.
+
+| Route or family | Dialect | Purpose | Phase |
+|---|---|---|---|
+| `tag_record` on `/nexus/models/inspect`, tag summary on `/nexus/models/list` | native | Tags with evidence | `UNX-P1` |
+| Taxonomy and explain routes | native | Vocabulary and "why this tag" | `UNX-P1` |
+| Capability list on the show route | Ollama | Derived capabilities in that vocabulary | `UNX-P1` |
+| Composite operations | native | Create, add, remove, verify, roll back, compact, unpack | `UNX-P2` |
+| Backend listing and health | native | Which engines are present and what they unlock | `UNX-P3` |
+| Embeddings route | OpenAI | Vectors | `UNX-P3` |
+| Rerank route | The rerank dialect llama.cpp and LocalAI already serve **[L]** | Scores | `UNX-P3` |
+| Image parts in chat | OpenAI | Vision input, natively | `UNX-P3` |
+| Transcription and speech routes | OpenAI | Speech in and out | `UNX-P4` |
+| Job routes | native | Long work with progress | `UNX-P5` |
+| Image generation and edit routes | OpenAI | Images | `UNX-P5` |
+| Video route, realtime voice channel | Whichever dialect clients use at that time | Video, live voice | `UNX-P6` |
+| Messages and responses dialects | Anthropic, OpenAI | Client compatibility | optional |
+| Image-UI dialects | AUTOMATIC1111-style, ComfyUI-style | Reuse of existing front ends, as KoboldCpp does **[L]** | optional, `UNX-P8` |
+
+---
+
+## 8. What NEXUS already has that the reference tools do not
+
+Parity is not the whole goal. These exist today **[R]** and none of the reviewed tools states an equivalent.
+
+| Strength | Why it matters more once media arrives |
+|---|---|
+| Context packing, airlock and artifact handling | Images, audio and video are far heavier than text; keeping them out of the context unless needed is the same problem at a larger scale. |
+| Tool gateway with policy, schema pins and verification | Media capabilities exposed as tools inherit those controls. |
+| Quorums and verification of outputs | Can be applied to generated media, for example a check pass before an image is returned. |
+| Safeguards registry with presets | The natural home for media content rules. |
+| An honest device tuner that refuses impossible requests | The same honesty for "this video model will not fit". |
+| A native low-bit format with growth, lineage and repair | The reason for a NEXUS container at all, and the subject of the research phase. |
+| Evidence discipline in the documentation | Lets this plan say what is proven and what is not. |
+
+---
+
+## 9. Sources
+
+- Page 06 for every "Seen in" entry.
+- Repository, commit `9143454`: `crates/nexus-runtime/src/server.rs`, `crates/nexus-proxy/src/server.rs`, `desktop/electron/src/lib/{model-registry.js,catalog.js}`, [`../NXLLM-ROADMAP.md`](../NXLLM-ROADMAP.md), [`../../ROADMAP_STATUS.md`](../../ROADMAP_STATUS.md), [`../../CHANGELOG.md`](../../CHANGELOG.md), [`../../features/nexus-proxy.md`](../../features/nexus-proxy.md).
+- The desktop redesign plan, read from the project's shared files on 2026-11-23. It is not on `main`, so it is not linked.

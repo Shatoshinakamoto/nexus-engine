@@ -17,6 +17,10 @@ This page is the concise project-status landing page. The feature-by-feature led
 
 Code in the repository, a passing synthetic fixture, an analytic hardware roofline bound, and a measured real-model result are distinct levels of evidence. Release notes must state exact test counts, hardware used, and separate theoretical roofline bounds (`analytic_optimistic_tps_bound`) from measured benchmarks. In particular, do not claim that a 600B–5.00T model can reach 100 tokens/second on ordinary hardware without committed per-device hardware measurements: record the model, device, workload, quality budget and actual repeated measurements. “Not feasible on this profile today” (`NOT_FEASIBLE_ON_THIS_PROFILE`) is a current result, not a permanent conclusion about future algorithms or hardware.
 
+## Planned: unified multi-modal `.nxm` (plan only, nothing built)
+
+A docs-only plan dated 2026-11-23 covers more model file formats, a tag taxonomy that carries the Hugging Face task ids, automatic tagging, and one combined `.nxm` for text, image, voice and video models that works out its own tags as it grows. It adds goals `UNX-G1`–`UNX-G10` and phases `UNX-P0`–`UNX-P8`. No phase has started. Ten owner decisions (`UNX-D1`–`UNX-D10`) are open, and `UNX-D1`, `UNX-D3` and `UNX-D5` are needed first. It changes no row in the state table above and makes no performance or quality claim. Start at [`roadmap/universal-nxm/README.md`](roadmap/universal-nxm/README.md); the phases and tasks are in [`roadmap/universal-nxm/09-roadmap-goals-and-tasks.md`](roadmap/universal-nxm/09-roadmap-goals-and-tasks.md).
+
 ## Next priorities
 
 1. Run CI container smoke (`docker build` + mock `/health`) and target-hardware real-checkpoint validation (`llama3.2:1b` / Qwen / DeepSeek) via `scripts/validate-all.py` on Windows 11 and Linux GPU hosts.
