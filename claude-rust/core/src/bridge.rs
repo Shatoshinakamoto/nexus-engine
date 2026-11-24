@@ -1999,11 +1999,9 @@ mod tests {
     /// An executable file with the program's name in `folder` (created).
     #[cfg(unix)]
     fn program_file(folder: &std::path::Path, name: &str) -> String {
-        use std::os::unix::fs::PermissionsExt;
         std::fs::create_dir_all(folder).unwrap();
         let path = folder.join(name);
-        std::fs::write(&path, "#!/bin/sh\n").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::fsutil::test_script(&path, "#!/bin/sh\n");
         path.to_string_lossy().into_owned()
     }
 

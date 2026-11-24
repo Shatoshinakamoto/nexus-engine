@@ -895,8 +895,7 @@ mod tests {
         let good = dir.join("bin");
         std::fs::create_dir_all(&good).unwrap();
         let exe = good.join("nexus-proxy");
-        std::fs::write(&exe, "#!/bin/sh\n").unwrap();
-        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        crate::fsutil::test_script(&exe, "#!/bin/sh\n");
         let path = format!("rel:.::{}", good.display());
         assert_eq!(
             resolve_program("nexus-proxy", &[], Some(OsStr::new(&path))),
@@ -1031,13 +1030,15 @@ mod tests {
 
     #[tokio::test]
     async fn checks_ports_and_versions() {
-        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-            .await
-            .unwrap();
-        let port = listener.local_addr().unwrap().port();
-        assert!(port_in_use(port).await);
-        drop(listener);
+        // The port is held by this test the whole time: first only bound (nothing accepts, so it is not in use),
+        // then listening. Closing a listener and asking again would let another test, running at the same time,
+        // be given the freed port in between.
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind((Ipv4Addr::LOCALHOST, 0).into()).unwrap();
+        let port = socket.local_addr().unwrap().port();
         assert!(!port_in_use(port).await);
+        let _listener = socket.listen(8).unwrap();
+        assert!(port_in_use(port).await);
         assert_eq!(
             program_version(Path::new("/nonexistent/program")).await,
             None
@@ -1046,22 +1047,18 @@ mod tests {
         {
             let dir = test_dir("spawn-version");
             let script = dir.join("tool");
-            std::fs::write(
+            crate::fsutil::test_script(
                 &script,
                 "#!/bin/sh\necho \"tool version 2.9.0-rc.1 (build x)\"\n",
-            )
-            .unwrap();
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+            );
             assert_eq!(
                 program_version(&script).await.as_deref(),
                 Some("2.9.0-rc.1")
             );
-            std::fs::write(
+            crate::fsutil::test_script(
                 &script,
                 "#!/bin/sh\nhead -c 5000 /dev/zero | tr '\\0' 'x'; echo 1.2.3\n",
-            )
-            .unwrap();
+            );
             assert_eq!(
                 program_version(&script).await,
                 None,
@@ -1074,12 +1071,10 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn the_wizards_version_check_passes_no_secrets_and_is_bounded() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = test_dir("spawn-version-output");
         let script = |name: &str, body: &str| {
             let path = dir.join(name);
-            std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            crate::fsutil::test_script(&path, &format!("#!/bin/sh\n{body}\n"));
             path
         };
         // SECURITY: the app's environment (keys, tokens) never reaches a program that is not known yet (CWE-526):

@@ -224,6 +224,31 @@ pub(crate) fn test_dir(tag: &str) -> PathBuf {
     std::fs::canonicalize(&dir).expect("test folder path")
 }
 
+/// Writes an executable shell script for a test that runs it (tests only, Unix).
+/// @param path where the script goes (its folder exists); @param content the whole script, with its `#!` line.
+/// Why not `std::fs::write`: tests run on several threads and start programs. A program started by another test
+/// at the wrong moment inherits this test's open, writable handle on the script for an instant, and running the
+/// script then fails with "Text file busy" (ETXTBSY). So the content is written to a side file and a separate `cp`
+/// process creates the script: this process never holds a writable handle on the file that is run.
+/// Security: `cp` gets two paths as arguments, no shell (CWE-78); the folder is the test's own owner-only folder.
+#[cfg(all(test, unix))]
+pub(crate) fn test_script(path: &Path, content: &str) {
+    let mut side = path.as_os_str().to_owned();
+    side.push(".content");
+    let side = PathBuf::from(side);
+    fs::write(&side, content).expect("script content");
+    // `--` ends the options, so a file name that starts with a dash is still a file name.
+    let copied = std::process::Command::new("cp")
+        .arg("--")
+        .arg(&side)
+        .arg(path)
+        .status()
+        .expect("cp runs");
+    assert!(copied.success(), "cp wrote the script");
+    fs::remove_file(&side).expect("side file removed");
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("script mode");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
