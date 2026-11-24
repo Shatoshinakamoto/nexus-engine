@@ -1,0 +1,1 @@
+cargo fmt --all --check; cargo test --workspace --no-fail-fast; (claude-ui: npm ci; npm run build); cargo test --workspace --no-fail-fast; cargo clippy --workspace --all-targets -- -D warnings; python scripts\history_test.py verify
