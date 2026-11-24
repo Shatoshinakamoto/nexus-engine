@@ -1,0 +1,11 @@
+id: 2026-11-24_085738Z_mcp-gateway_1164bd8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 100
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 11.4
+commit: 1164bd86796f36bc53d9c036b5b4a330b89e9808
+machine: cloud

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "08d9cdf2dd9c90a6e76c6b891ee202787bd9e5b5c6e5b878fc0dfad6f7d3877c",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "5e9d49982865a218fd52953ccd2d2f6f945fe3e0222785f4634a387524404c20",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "fb961dab93c837a383280631414896d80055de7cb489e9f95d6122313cf039ae",
+   "size": 264
+  },
+  "logs/output.log": {
+   "sha256": "c00236c92db5195ff5735cb95ba461a48d7becf88f7121f89074c7f34008df35",
+   "size": 13177
+  },
+  "results/summary.txt": {
+   "sha256": "f1833cfec0a84bf55160509286835c7ffe66a516102a81c1257cba8d14466396",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31ca7411e7f21affeea6d835034a7d2024492f3de4b15def94f0a02c95efdb28",
+  "run_id": "2026-11-24_084744Z_history-test_674a453"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1164bd86796f36bc53d9c036b5b4a330b89e9808",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T08:57:34Z",
+  "dirty": false,
+  "duration_s": 3.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_085734Z_proxy_1164bd8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 132,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: PR 6 backend ideas 12, 14, 59, 60",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy and nexus-runtime tests with version on /health and graceful shutdown",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
