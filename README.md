@@ -29,6 +29,7 @@ Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 
+./scripts/gen-container-token.sh   # once: creates secrets/nexus_p2p_token (required by p2p-ai container guard)
 docker compose up --build          # mock upstream, no model needed
 curl -s localhost:11435/health
 ```
@@ -36,6 +37,7 @@ curl -s localhost:11435/health
 With a real local model:
 
 ```bash
+./scripts/gen-container-token.sh
 NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
 docker compose exec ollama ollama pull llama3.2
 ```

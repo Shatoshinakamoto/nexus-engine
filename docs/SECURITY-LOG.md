@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-24 — `cargo audit` and container image validation (Gate 5 / Gate 6)
+- **Type:** verification and hardening
+- **CVE / CWE / advisory:** RUSTSEC-2024-0436 (informational, unmaintained); CWE-798, CWE-306 (container authentication)
+- **Severity:** Low (no vulnerability reported; CVSS N/A, EPSS N/A, KEV listed: no)
+- **Affected:** `Cargo.lock`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, `scripts/gen-container-token.sh`, `docs/commands/gen-container-token.md`
+- **What changed:**
+  1. `cargo audit` 0.23.0 (1566 advisories) scanned 279 crates: **0 vulnerabilities**, 1 allowed warning: `paste 1.0.15` is unmaintained (RUSTSEC-2024-0436), no fixed version exists. Accepted and tracked; remove when upstream dependents drop it.
+  2. Docker build fixes: the `js` stage now copies `scripts/make-executable.cjs`; the Rust stage uses `rust:1.90` (workspace `rust-version = 1.89`, edition-2024 dependency) and copies `scripts/build/` (included by `build.rs`).
+  3. The container bound `0.0.0.0`, which the proxy correctly refuses without the `p2p-ai` profile and a token (C5, NIST SC-7), so it crash-looped. The guard was **not** weakened; the image now enables `p2p-ai` and reads the token from the Docker secret `/run/secrets/nexus_p2p_token` (created by `scripts/gen-container-token.sh`, git- and image-ignored, never overwritten). The port stays published on `127.0.0.1` only.
+- **Why it is secure now:** Non-loopback bind stays gated on authentication; the container fails closed with no token; the token is a file secret, not an environment value or command-line argument (CWE-798, NIST SP 800-53 IA-5, SC-7).
+- **Verification:** `docker build` succeeds; `nexus-runtime/-ollama/-ir/-ternary --help` run in the image; `numpy`/`scipy`/`safetensors` import; `docker compose up --build` reaches `healthy`, `/health` returns 200, `/api/tags` without a token returns 401.
+
 ## 2026-11-24 — Old desktop apps moved to `deprecated/`, NEXUS Desktop tested on every push (`.github/workflows/ci.yml`, `.dockerignore`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Related weaknesses: CWE-829 (untrusted install scripts), CWE-1104 (unmaintained components).
@@ -683,17 +695,3 @@ This log records every security control, hardening change, vulnerability check, 
   3. Bound proxy health check requests strictly to loopback (`127.0.0.1`) with a 2-second timeout abort signal.
 - **Why it is secure now:** Prevents SSRF attacks (`CWE-918`), catastrophic regex backtracking (`CWE-1333`), and arbitrary path disclosure (`CWE-22`).
 - **Verification:** `npm test --workspace @nexus-engine/nexus-cli` (6/6 tests pass).
-
----
-
-## 2026-11-24 — `cargo audit` and container image validation (Gate 5 / Gate 6)
-- **Type:** verification and hardening
-- **CVE / CWE / advisory:** RUSTSEC-2024-0436 (informational, unmaintained); CWE-798, CWE-306 (container authentication)
-- **Severity:** Low (no vulnerability reported; CVSS N/A, EPSS N/A, KEV listed: no)
-- **Affected:** `Cargo.lock`, `Dockerfile`, `docker-compose.yml`, `scripts/gen-container-token.sh`
-- **What changed:**
-  1. `cargo audit` 0.23.0 (1566 advisories) scanned 279 crates: **0 vulnerabilities**, 1 allowed warning: `paste 1.0.15` is unmaintained (RUSTSEC-2024-0436), no fixed version exists. Accepted and tracked; remove when upstream dependents drop it.
-  2. Docker build fixes: the `js` stage now copies `scripts/make-executable.cjs`; the Rust stage uses `rust:1.90` (workspace `rust-version = 1.89`, edition-2024 dependency) and copies `scripts/build/` (included by `build.rs`).
-  3. The container bound `0.0.0.0`, which the proxy correctly refuses without the `p2p-ai` profile and a token (C5, NIST SC-7), so it crash-looped. The guard was **not** weakened; the image now enables `p2p-ai` and reads the token from the Docker secret `/run/secrets/nexus_p2p_token` (created by `scripts/gen-container-token.sh`, git- and image-ignored, never overwritten). The port stays published on `127.0.0.1` only.
-- **Why it is secure now:** Non-loopback bind stays gated on authentication; the container fails closed with no token; the token is a file secret, not an environment value or command-line argument (CWE-798, NIST SP 800-53 IA-5, SC-7).
-- **Verification:** `docker build` succeeds; `nexus-runtime/-ollama/-ir/-ternary --help` run in the image; `numpy`/`scipy`/`safetensors` import; `docker compose up --build` reaches `healthy`, `/health` returns 200, `/api/tags` without a token returns 401.

@@ -373,12 +373,15 @@ jobs:
 
       - name: Start mock-mode container
         run: |
+          ./scripts/gen-container-token.sh
+          # SECURITY: container binds 0.0.0.0 under p2p-ai profile and requires a mounted bearer token file (NIST SC-7, IA-5).
           docker run -d --rm --name nexus-engine-ci \
             -p 127.0.0.1:11435:11435 \
             -e NEXUS_MOCK_OLLAMA=1 \
+            -v "$PWD/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro" \
             nexus-engine:ci
 
-      - name: Verify health and Ollama-compatible route
+      - name: Verify health, bearer enforcement, and Ollama-compatible route
         shell: bash
         run: |
           set -euo pipefail
@@ -392,7 +395,12 @@ jobs:
             fi
             sleep 2
           done
-          curl --fail --silent http://127.0.0.1:11435/api/tags
+          # Unauthenticated requests to non-health routes must be rejected with 401.
+          status_unauth="$(curl --silent -o /dev/null -w '%{http_code}' http://127.0.0.1:11435/api/tags)"
+          [[ "$status_unauth" == "401" ]]
+          curl --fail --silent \
+            -H "Authorization: Bearer $(cat secrets/nexus_p2p_token)" \
+            http://127.0.0.1:11435/api/tags
           docker exec nexus-engine-ci nexus-runtime --help
           docker exec nexus-engine-ci nexus-ollama --help
           docker exec nexus-engine-ci nexus-ir --help
