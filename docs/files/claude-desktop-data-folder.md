@@ -1,5 +1,9 @@
 # NEXUS Desktop (redesign): the data folder
 
+> **2026-11-24:** the Electron shell (`claude-electron/`) was removed in plan section 11.2 step N5. Its rows below
+> are kept because its data folder may still exist on test machines and NEXUS Desktop imports its settings file;
+> the app in use is the Tauri one.
+
 **What this is.** The one folder where the redesigned NEXUS Desktop keeps everything it stores: settings, the activity
 log, encrypted keys and app data, service databases and logs, support bundles and the web view's own profile. Written
 by the Electron main process (`claude-electron/src/main/paths.ts` and the stores next to it), by the Tauri variant's

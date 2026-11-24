@@ -1,8 +1,0 @@
-# Build output and installed packages (rebuilt from package-lock.json).
-node_modules/
-build/
-dist/
-# electron-builder's work folder (scripts/package.mjs recreates it on each run).
-pkg-work/
-# Local test output.
-test-output/

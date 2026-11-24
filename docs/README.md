@@ -105,7 +105,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
 | [`docs/features/desktop-app.md`](./features/desktop-app.md) | Desktop surfaces: parallel Studio/Tauri scaffold (`F-27`) plus Electron Command Center (`F-29`), local catalog (`F-30`) and swarm graph editor (`F-31`). |
-| [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: shared interface (`claude-ui/`), the hardened Electron shell (`claude-electron/`) and the Tauri 2 shell (`claude-rust/`): how they work, security controls, use, dependencies, limits, troubleshooting and test evidence. |
+| [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). |
 
 ---
 
@@ -121,11 +121,9 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
-| [`docs/commands/claude-electron.md`](./commands/claude-electron.md) | npm scripts of the Electron variant (build, type check, test, start, headless smoke test), the `--nexus-data-dir` option and the environment variables it reads. |
 | [`docs/commands/claude-rust.md`](./commands/claude-rust.md) | Cargo commands of the Tauri variant (build, test, lint, start), its options and environment variables, the icon and parity-fixture checks, and the end-to-end test of the real window. |
 | [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |
 | [`docs/commands/claude-rust-package.md`](./commands/claude-rust-package.md) | `claude-rust/scripts/package.mjs`: unsigned installers of the Tauri variant (deb, rpm, AppImage, NSIS, MSI, dmg) with the gateway and service programs bundled, SBOM, manifest and checksums. |
-| [`docs/commands/claude-electron-package.md`](./commands/claude-electron-package.md) | `claude-electron/scripts/package.mjs` and `test/package-check.mjs`: unsigned Electron installers with the section 9.3 fuses, and the check of a packaged app. |
 | [`docs/commands/desktop-sbom.md`](./commands/desktop-sbom.md) | `scripts/desktop-sbom.mjs`: CycloneDX 1.6 SBOM of what a NEXUS Desktop installer ships. |
 | [`docs/commands/build-gateway-bundle.md`](./commands/build-gateway-bundle.md) | `scripts/build-gateway-bundle.mjs`: bundles the MCP gateway into one file for both desktop apps, with the locked-package check, its outputs, tests and troubleshooting. |
 

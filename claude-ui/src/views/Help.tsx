@@ -327,7 +327,7 @@ function About() {
           <KeyValues
             items={[
               ["Version", info.data.version],
-              ["App shell", `${info.data.shell === "electron" ? "Electron" : info.data.shell === "tauri" ? "Tauri" : "Browser preview"} ${info.data.shellVersion}`],
+              ["App shell", `${info.data.shell === "tauri" ? "Tauri" : "Browser preview"} ${info.data.shellVersion}`],
               ["System", `${info.data.platform} · ${info.data.arch}`],
               ["Settings file", <span className="mono small">{info.data.configPath}</span>],
               ["Data folder", <span className="mono small">{info.data.dataDir}</span>],

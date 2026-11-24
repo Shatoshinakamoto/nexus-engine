@@ -320,7 +320,7 @@ export interface PendingApproval {
 export interface AppInfo {
   name: string;
   version: string;
-  shell: "electron" | "tauri" | "mock";
+  shell: "tauri" | "mock";
   shellVersion: string;
   platform: string;
   arch: string;
@@ -400,7 +400,7 @@ export interface OllamaInfo {
 
 /** Everything the UI may ask of the shell. */
 export interface Bridge {
-  readonly kind: "electron" | "tauri" | "mock";
+  readonly kind: "tauri" | "mock";
   app: {
     info(): Promise<AppInfo>;
     /** Opens an https link on an allow-listed host in the system browser. */

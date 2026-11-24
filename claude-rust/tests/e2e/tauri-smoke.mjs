@@ -1,7 +1,7 @@
 /**
  * File: claude-rust/tests/e2e/tauri-smoke.mjs
- * Purpose: End-to-end smoke test of the real claude-rust window on Linux (plan PR 3 "Done when"; the Tauri
- *          counterpart of claude-electron/test/electron-smoke.mjs). Starts the built app through WebKitWebDriver,
+ * Purpose: End-to-end smoke test of the real claude-rust window on Linux (plan PR 3 "Done when"; it replaced
+ *          the removed Electron shell's electron-smoke.mjs). Starts the built app through WebKitWebDriver,
  *          against the real nexus-proxy from target/release in mock-upstream mode, and checks the window, the
  *          bridge, a streamed chat reply, every view, the settings export, native approvals answered with real
  *          key presses, the page's isolation, the CSP, navigation and permission rules, WebKit's page sandbox,

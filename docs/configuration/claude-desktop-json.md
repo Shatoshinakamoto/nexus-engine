@@ -1,5 +1,9 @@
 # `claude-desktop.json`: NEXUS Desktop (redesign) settings
 
+> **2026-11-24:** the Electron shell (`claude-electron/`) was removed in plan section 11.2 step N5. Its rows below
+> are kept because its data folder may still exist on test machines and NEXUS Desktop imports its settings file;
+> the app in use is the Tauri one.
+
 ## Location, format and loading
 
 | Shell | Default location |

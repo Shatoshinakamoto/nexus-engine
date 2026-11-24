@@ -2,7 +2,7 @@
 
 **Purpose.** The Cargo commands and scripts in `claude-rust/` build the Rust variant of the redesigned NEXUS Desktop
 app, check and test it, keep its generated files up to date, and run its end-to-end test. The app shows the same
-shared interface as the Electron variant (`claude-ui/`) in the system web view (WebKitGTK on Linux, WKWebView on
+shared interface (`claude-ui/`) in the system web view (WebKitGTK on Linux, WKWebView on
 macOS, WebView2 on Windows) and starts the local NEXUS services (`nexus-proxy`, `nexus-runtime`, the MCP gateway)
 on 127.0.0.1. Feature page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md). Settings file:
 [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md). Tauri configuration:
@@ -59,7 +59,7 @@ the gateway and refuses an older or unreadable one with a message. The gateway b
 | `cargo test -p claude-rust-core --lib` / `--test parity` / `cargo test -p claude-rust` | The same groups one by one. | as above |
 | `cargo fmt --all --check` | Checks the formatting of both crates; writes nothing. `cargo fmt --all` applies it. | 0 clean, 1 when a file needs formatting |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Lints both crates and their tests; every warning fails the run. | 0 clean, 101 on a warning |
-| `../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts` (from `claude-rust/`) | Runs the TypeScript rules of `claude-ui/src/shared/` and `claude-electron/src/main/` over fixed and generated inputs (fixed seed, so the output is the same every time) and writes `parity/fixtures.json`, which the parity test reads. Run it after changing any of those TypeScript files. Needs `npm ci` in `claude-ui/` (it uses that lockfile's `tsx`). | 0 when written |
+| `../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts` (from `claude-rust/`) | Runs the TypeScript rules of `claude-ui/src/shared/` (and replays the removed Electron shell's answers from `parity/frozen-electron.json`, checking each input) over fixed and generated inputs (fixed seed, so the output is the same every time) and writes `parity/fixtures.json`, which the parity test reads. Run it after changing any of those TypeScript files. Needs `npm ci` in `claude-ui/` (it uses that lockfile's `tsx`). | 0 when written |
 | `... generate-fixtures.ts --check` | Writes nothing; exits 1 when the committed `fixtures.json` differs from what the TypeScript code gives now. For CI. | 0 up to date, 1 out of date |
 | `node scripts/render-icons.mjs` | Renders `src-tauri/icons/icon.svg` into the PNG sizes, `icon.ico` and `icon.icns` with headless Chromium (Playwright's, JavaScript off, every request except the drawing refused). The rendered files are committed, because Tauri embeds them at compile time. | 0 when written |
 | `node scripts/render-icons.mjs --check` | Renders in memory and exits 1 when a committed icon differs. A different Chromium build can anti-alias edges differently, so a difference after a Playwright update is not necessarily a changed drawing. | 0 same, 1 differs |

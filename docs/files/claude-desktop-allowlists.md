@@ -1,5 +1,9 @@
 # NEXUS Desktop (redesign): allow-lists and deny-lists
 
+> **2026-11-24:** the Electron shell (`claude-electron/`) was removed in plan section 11.2 step N5. Its rows below
+> are kept because its data folder may still exist on test machines and NEXUS Desktop imports its settings file;
+> the app in use is the Tauri one.
+
 **What this is.** Every fixed list the redesigned desktop app uses to decide what is allowed: web hosts, request
 schemes, the Content-Security-Policy, window permissions, bridge methods, actions that need the person's
 confirmation, service flags and environment variables. The lists live in code (TypeScript constants), not in files

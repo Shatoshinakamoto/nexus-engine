@@ -4,7 +4,7 @@
 (section 10.1) on 2026-11-24. The older `release.yml` and `ci.yml` are unchanged. Changes take effect on the next run.
 
 **What it does.** On a manual run or a pushed tag `desktop-v*`, two jobs build the installers of the Tauri app (the
-universal app; the Electron variant is frozen since 2026-11-24 and no longer built here) with
+universal app; the Electron variant was removed on 2026-11-24) with
 [`claude-rust-package`](../commands/claude-rust-package.md), with the service programs bundled:
 
 | Job | Runner | Builds | Checks |

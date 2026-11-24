@@ -1,11 +1,14 @@
 /**
  * File: claude-rust/parity/generate-fixtures.ts
  * Purpose: Writes `fixtures.json`: inputs and the answers the TypeScript code gives for them (claude-ui
- *          `src/shared/*` including the first-run wizard's `setup.ts` and `studio-import.ts`, claude-electron
- *          `src/main/{describe,approvals,errors,spawn,limits}.ts`). The Rust test
+ *          `src/shared/*` including the first-run wizard's `setup.ts` and `studio-import.ts`). The Rust test
  *          `claude-rust/core/tests/parity.rs` feeds the same inputs to claude-rust-core and must get the same
- *          answers, so the two desktop variants accept, refuse, describe and hash every request identically.
- * Inputs: the TypeScript modules above; a fixed PRNG seed (the output is deterministic).
+ *          answers, so the Rust core and the window's TypeScript previews accept, refuse, describe and hash every
+ *          request identically. The answers of the removed Electron shell's main-process modules (approval
+ *          quoting, approval wording, error cleaning, limits, the service environment) are replayed from
+ *          `frozen-electron.json` (plan section 11.2 step N5): each replayed input is checked against the input
+ *          generated here, so a change on the TypeScript side cannot silently pair an old answer with a new input.
+ * Inputs: the TypeScript modules above, frozen-electron.json; a fixed PRNG seed (the output is deterministic).
  * Outputs: claude-rust/parity/fixtures.json, or with `--check` exit code 1 when the committed file is out of date.
  * Usage: claude-ui/node_modules/.bin/tsx claude-rust/parity/generate-fixtures.ts [--check]
  * Security: the parity test is the control that keeps the Rust variant's allow-lists, validators, approval texts
@@ -30,8 +33,6 @@ import {
   SENSITIVE_RUNTIME_ACTIONS,
   VAULT_NAMES,
   type DesktopConfig,
-  type ProxyAction,
-  type RuntimeAction,
 } from "../../claude-ui/src/bridge/types.ts";
 import { layoutDialogDetail } from "../../claude-ui/src/shared/approval-pages.ts";
 import { chainEntry, cleanField, requestDigest, verifyChain } from "../../claude-ui/src/shared/audit.ts";
@@ -76,20 +77,37 @@ import {
   STUDIO_KEYS,
   studioPaths,
 } from "../../claude-ui/src/shared/studio-import.ts";
-import { quote } from "../../claude-electron/src/main/approvals.ts";
-import {
-  describeCheckProgram,
-  describeConfigSave,
-  describeImport,
-  describeProxy,
-  describePull,
-  describeReset,
-  describeRuntime,
-  describeSecretRemove,
-} from "../../claude-electron/src/main/describe.ts";
-import { cleanText } from "../../claude-electron/src/main/errors.ts";
-import * as limits from "../../claude-electron/src/main/limits.ts";
-import { childEnv, noProxyWithLoopback } from "../../claude-electron/src/main/spawn.ts";
+import { isDeepStrictEqual } from "node:util";
+
+/** Frozen answers of the removed Electron main-process modules (see the file header). */
+const frozen = JSON.parse(readFileSync(new URL("./frozen-electron.json", import.meta.url), "utf8"));
+
+/**
+ * Replays one frozen list in order.
+ * @param name the list in frozen-electron.json. @param outKey the field that holds the answer.
+ * @returns a function that takes the input generated here and returns the frozen answer for it.
+ * Security: stops with an error when the input differs from the frozen one or the list runs out, so a stale answer
+ * is never written next to a new input (CWE-436; fail closed).
+ */
+const replayed: [string, () => number, number][] = [];
+function replay(name: string, outKey: string) {
+  const list: Record<string, unknown>[] = frozen[name];
+  let i = 0;
+  replayed.push([name, () => i, list.length]);
+  return (input: Record<string, unknown>) => {
+    const entry = list[i];
+    if (!entry) throw new Error(`frozen-electron.json: ${name} has no case ${i}; the generated cases changed, so the Rust core must answer the new ones (see parity.rs)`);
+    i += 1;
+    const { [outKey]: answer, ...rest } = entry;
+    if (!isDeepStrictEqual(JSON.parse(JSON.stringify(rest)), JSON.parse(JSON.stringify(input)))) throw new Error(`frozen-electron.json: ${name} case ${i - 1} has another input than the one generated now`);
+    return answer;
+  };
+}
+const frozenCleanText = replay("cleanText", "output");
+const frozenQuote = replay("quote", "output");
+const frozenDescribe = replay("describe", "request");
+const frozenNoProxy = replay("noProxy", "output");
+const frozenChildEnv = replay("childEnv", "env");
 
 const sha256 = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
@@ -236,10 +254,8 @@ const out: Record<string, unknown> = {
 // Lists and constants.
 const regexLimits: Record<string, string> = {};
 const numberLimits: Record<string, number> = {};
-for (const [k, v] of Object.entries(limits)) {
-  if (typeof v === "number") numberLimits[k] = v;
-  else if (v instanceof RegExp) regexLimits[k] = v.source;
-}
+Object.assign(numberLimits, frozen.limits.numberLimits);
+Object.assign(regexLimits, frozen.limits.regexLimits);
 out.lists = {
   bridgeMethods: BRIDGE_METHODS,
   proxyActions: PROXY_ACTIONS,
@@ -256,7 +272,7 @@ out.lists = {
   runtimeEndpointNames: Object.keys(RUNTIME_ENDPOINTS),
   tuningFields: TUNING_FIELDS.map((f) => ({ key: f.key, kind: f.kind, ...("min" in f ? { min: f.min, max: f.max } : {}), ...("options" in f ? { options: f.options } : {}), ...(f.kind === "text" ? { max: f.max } : {}) })),
   numberLimits,
-  methodPayloadBytes: limits.METHOD_PAYLOAD_BYTES,
+  methodPayloadBytes: frozen.limits.methodPayloadBytes,
   regexLimits,
   defaultConfig: defaultConfig(),
 };
@@ -303,12 +319,12 @@ const SECRETY = [
 out.redact = [...SECRETY, ...Array.from({ length: 150 }, () => rstr(8) + pick(SECRETY) + rstr(4))].map((s) => ({ s, output: redact(s) }));
 out.cleanText = [...SECRETY, ...Array.from({ length: 120 }, () => rstr(14))].map((s) => {
   const max = pick([300, 10, 5, 1, 40]);
-  return { s, max, output: cleanText(s, max) };
+  return { s, max, output: frozenCleanText({ s, max }) };
 });
 out.cleanField = Array.from({ length: 60 }, () => rstr(20)).concat(["x".repeat(499) + "😀", "\u0001\u0002a\u007f"]).map((s) => ({ s, output: cleanField(s) }));
 out.quote = Array.from({ length: 150 }, () => (chance(0.6) ? rstr(14) : anyValue())).map((v) => {
   const max = pick([120, 80, 12, 5, 2, 1]);
-  return { value: v, max, output: quote(v, max) };
+  return { value: v, max, output: frozenQuote({ value: v, max }) };
 });
 
 // Dialog pages (PR 4c): wrapping at 300 UTF-16 units, pages of 12 lines, at most 8 pages, surrogate pairs kept
@@ -430,7 +446,9 @@ for (const action of SENSITIVE_PROXY_ACTIONS) {
     if (!chance(0.5)) continue;
     const call = resolveEndpoint(PROXY_ENDPOINTS, action, body);
     const config = chance(0.5) ? policyConfig : defaultConfig();
-    describeCases.push({ kind: "proxy", action, body, configIsPolicy: config === policyConfig, request: describeProxy(action as ProxyAction, call, config) });
+    const input = { kind: "proxy", action, body, configIsPolicy: config === policyConfig };
+    describeCases.push({ ...input, request: frozenDescribe(input) });
+    void call;
   }
 }
 for (const action of SENSITIVE_RUNTIME_ACTIONS) {
@@ -442,18 +460,20 @@ for (const action of SENSITIVE_RUNTIME_ACTIONS) {
     } catch {
       continue;
     }
-    describeCases.push({ kind: "runtime", action, body, request: describeRuntime(action as RuntimeAction, call) });
+    void call;
+    describeCases.push({ kind: "runtime", action, body, request: frozenDescribe({ kind: "runtime", action, body }) });
   }
 }
 for (const [prev, next] of pairs.slice(0, 40)) {
   const changes = configChanges(prev, next);
   const action = chance(0.5) ? "config.set" : "config.importJson";
-  describeCases.push({ kind: "configSave", action, prev, next, request: describeConfigSave(prev, next, changes, action) });
-  describeCases.push({ kind: "import", prev, next, request: describeImport(changes, next) });
+  void changes;
+  describeCases.push({ kind: "configSave", action, prev, next, request: frozenDescribe({ kind: "configSave", action, prev, next }) });
+  describeCases.push({ kind: "import", prev, next, request: frozenDescribe({ kind: "import", prev, next }) });
 }
-describeCases.push({ kind: "reset", request: describeReset() });
-for (const name of ["gh", "API_KEY", "a.b-c_d", "x".repeat(64)]) describeCases.push({ kind: "secretRemove", name, request: describeSecretRemove(name) });
-for (const model of ["llama3.2", "qwen2.5:7b", "x".repeat(130), "llama3.2:1b", "llama3.2:latest"]) describeCases.push({ kind: "pull", model, request: describePull(model) });
+describeCases.push({ kind: "reset", request: frozenDescribe({ kind: "reset" }) });
+for (const name of ["gh", "API_KEY", "a.b-c_d", "x".repeat(64)]) describeCases.push({ kind: "secretRemove", name, request: frozenDescribe({ kind: "secretRemove", name }) });
+for (const model of ["llama3.2", "qwen2.5:7b", "x".repeat(130), "llama3.2:1b", "llama3.2:latest"]) describeCases.push({ kind: "pull", model, request: frozenDescribe({ kind: "pull", model }) });
 const CHECK_PROGRAMS = [
   ["proxy", "/usr/local/bin/nexus-proxy"],
   ["runtime", "C:\\Program Files\\NEXUS\\nexus-runtime.exe"],
@@ -462,7 +482,7 @@ const CHECK_PROGRAMS = [
   // The longest path the shells let through (200 characters): shown whole.
   ["proxy", `/${"p".repeat(187)}/nexus-proxy`],
 ] as const;
-for (const [service, path] of CHECK_PROGRAMS) describeCases.push({ kind: "checkProgram", service, path, request: describeCheckProgram(service, path) });
+for (const [service, path] of CHECK_PROGRAMS) describeCases.push({ kind: "checkProgram", service, path, request: frozenDescribe({ kind: "checkProgram", service, path }) });
 out.describe = describeCases;
 out.policyConfig = policyConfig;
 
@@ -565,7 +585,7 @@ out.installedNames = [{ models: [{ name: "llama3.2:latest" }, { name: "qwen:7b" 
 out.pullRefs = ["llama3.2", "llama3.2:latest", "ns/model:Q4_K_M", "Llama", "a/b/c", ":x", "a:" + "t".repeat(65), "x".repeat(64), "x".repeat(65)].map((ref) => ({ ref, ok: OLLAMA_PULL_REF.test(ref) }));
 
 // Service environment.
-out.noProxy = [[" corp.example, LOCALHOST", undefined], ["", "a,,b , A"], [undefined, undefined], ["127.0.0.1,::1", "LocalHost"], ["\ufeffx\ufeff,\u0085y", "İ"]].map((lists) => ({ lists: lists.map((l) => l ?? null), output: noProxyWithLoopback(lists) }));
+out.noProxy = [[" corp.example, LOCALHOST", undefined], ["", "a,,b , A"], [undefined, undefined], ["127.0.0.1,::1", "LocalHost"], ["\ufeffx\ufeff,\u0085y", "İ"]].map((lists) => ({ lists: lists.map((l) => l ?? null), output: frozenNoProxy({ lists: lists.map((l) => l ?? null) }) }));
 // Every case runs under both POSIX and Windows rules, named explicitly, so the file is the same whichever system
 // generates it (childEnv's default follows process.platform; found by the Windows run, 2026-11-23).
 const CHILD_ENV_CASES = [
@@ -578,7 +598,7 @@ const CHILD_ENV_CASES = [
   { base: { no_proxy: "b" }, plan: [{ name: "NO_PROXY", value: "c", secret: false }] },
 ];
 out.childEnv = [false, true].flatMap((windows) =>
-  CHILD_ENV_CASES.map(({ base, plan }) => ({ windows, base, plan, env: childEnv(base, { service: "proxy", program: "x", args: [], env: plan, cwd: "/", port: 1, healthUrl: "" }, windows) })),
+  CHILD_ENV_CASES.map(({ base, plan }) => ({ windows, base, plan, env: frozenChildEnv({ windows, base, plan }) })),
 );
 
 // Activity-log chain.
@@ -882,6 +902,10 @@ const wellFormed = (_key: string, v: unknown) => (typeof v === "string" ? v.toWe
 const HIDDEN = /[\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g;
 const visible = (s: string) => s.replace(HIDDEN, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 const text = visible(`{\n${Object.entries(out).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v, wellFormed)}`).join(",\n")}\n}\n`);
+// SECURITY: every frozen answer must have been matched to a generated input; a leftover means the cases changed.
+for (const [name, used, total] of replayed) {
+  if (used() !== total) throw new Error(`frozen-electron.json: only ${used()} of ${total} ${name} cases were replayed`);
+}
 if (process.argv.includes("--check")) {
   let current = "";
   try {

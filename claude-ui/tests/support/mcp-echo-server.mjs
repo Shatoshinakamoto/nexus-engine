@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * File: claude-ui/tests/support/mcp-echo-server.mjs
- * Purpose: A minimal MCP server over stdio for the desktop smoke tests (claude-electron `test/electron-smoke.mjs`,
- *          claude-rust `tests/e2e/tauri-smoke.mjs`) and the gateway bundle test. It offers one read-only tool,
+ * Purpose: A minimal MCP server over stdio for the desktop smoke test (claude-rust
+ *          `tests/e2e/tauri-smoke.mjs`) and the gateway bundle test. It offers one read-only tool,
  *          `echo`, so the bundled MCP gateway has a server to connect to and a tool to allow. Test code only: it is
  *          never bundled into an app.
  * Protocol: newline-delimited JSON-RPC 2.0 on stdin and stdout, the MCP stdio transport. It answers `initialize`

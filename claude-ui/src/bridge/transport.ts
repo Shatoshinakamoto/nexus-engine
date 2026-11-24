@@ -1,12 +1,14 @@
 /**
  * File: claude-ui/src/bridge/transport.ts
  * Purpose: Builds the typed `Bridge` from a minimal transport (`call(method, payload)` + `subscribe(handler)`)
- *          that each shell provides: claude-electron's preload exposes it via contextBridge, claude-rust via one
- *          Tauri command (`bridge_call`) and one event (`nexus://event`). Also selects the right transport at start.
+ *          that the shell provides: claude-rust (the NEXUS Desktop app) via one Tauri command (`bridge_call`) and
+ *          one event (`nexus://event`). Also selects the right transport at start. The Electron shell's preload
+ *          transport (`window.nexusTransport`) was removed with that shell on 2026-11-24 (plan section 11.2 step N5),
+ *          so a page script that sets that global gets nothing (NIST SP 800-53 CM-7, least functionality).
  * Inputs: method names from this file only; payloads from views.
  * Outputs: Promise results from the shell; BridgeEvent callbacks.
  * Security:
- *  - BRIDGE_METHODS (methods.ts) is the complete allow-list. Both shells reject any other name (deny by default,
+ *  - BRIDGE_METHODS (methods.ts) is the complete allow-list. The shell rejects any other name (deny by default,
  *    CWE-749).
  *  - Events from the shell are shape-checked before reaching views (CWE-20).
  *  - In the browser preview (no shell), the mock bridge is used and the UI shows a permanent "Demo data" banner.
@@ -101,8 +103,6 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
 
 declare global {
   interface Window {
-    /** Set by claude-electron's preload script. */
-    nexusTransport?: Transport;
     /** Set by Tauri in its webview. */
     __TAURI_INTERNALS__?: unknown;
   }
@@ -110,9 +110,6 @@ declare global {
 
 /** Picks the shell transport, or the mock bridge in a plain browser (preview, screenshots, UI tests). */
 export async function detectBridge(): Promise<Bridge> {
-  if (typeof window !== "undefined" && window.nexusTransport) {
-    return createBridge(window.nexusTransport, "electron");
-  }
   if (typeof window !== "undefined" && window.__TAURI_INTERNALS__) {
     const { invoke } = await import("@tauri-apps/api/core");
     const { listen } = await import("@tauri-apps/api/event");

@@ -2,7 +2,7 @@
 
 **Purpose.** `scripts/build-gateway-bundle.mjs` turns the MCP gateway service (`packages/mcp-gateway`, entry
 `src/host/service.ts`) into one self-contained JavaScript file that the redesigned desktop apps ship and start
-(plan section 4.9). claude-electron runs it in an Electron utility process (Electron's own Node.js 24); claude-rust
+(plan section 4.9). Until its removal on 2026-11-24 (step N5) claude-electron ran it in an Electron utility process; claude-rust
 runs it with a system Node.js 22.13 or newer. The bundle needs nothing from `node_modules` at run time. Feature
 page: [`docs/features/claude-desktop.md`](../features/claude-desktop.md); the gateway itself:
 [`docs/features/mcp-gateway.md`](../features/mcp-gateway.md).
@@ -14,7 +14,7 @@ npm ci --ignore-scripts                                    # once, in the reposi
 node scripts/build-gateway-bundle.mjs <out-folder>
 ```
 
-`claude-electron/scripts/build.mjs` runs it with `build/gateway` (every `npm run build` there). For claude-rust, run
+`claude-rust/scripts/package.mjs` runs it for every installer. For a development build of claude-rust, run
 it yourself into `gateway/` beside the binary until packaging (plan PR 5) copies it into the installer's resources:
 `claude-rust/target/debug/gateway` or `claude-rust/target/release/gateway`.
 
@@ -116,14 +116,14 @@ node scripts/build-gateway-bundle.mjs /tmp/gateway-bundle
 cargo build -p claude-rust --release --manifest-path claude-rust/Cargo.toml
 node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway
 
-# Common: the Electron app builds it into build/gateway on every build (or leave it out).
-cd claude-electron && npm run build
+# Common: the package script builds it into the installer (with the single-executable gateway).
+node claude-rust/scripts/package.mjs --out /tmp/nexus-out
 node scripts/build.mjs --no-gateway
 
 # Advanced: check that a shipped bundle is the one this checkout makes (the script prints each file's SHA-256),
 # then archive a build in HistoryTest.
 node scripts/build-gateway-bundle.mjs "$(mktemp -d)/gw" | grep ' gateway.js '
-sha256sum claude-electron/build/gateway/gateway.js
+sha256sum claude-rust/target/package/gateway/gateway.js
 python3 scripts/history_test.py run --area claude-rust --kind build --title "MCP gateway bundle" \
   --what "..." --how "..." -- node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway
 ```

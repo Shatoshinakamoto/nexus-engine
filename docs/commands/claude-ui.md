@@ -1,7 +1,7 @@
 # `claude-ui` - build and test the shared NEXUS Desktop interface
 
 **Purpose.** The npm scripts in `claude-ui/package.json` build the React interface that both redesigned desktop apps
-show (`claude-electron/` and `claude-rust/`), type check and test it, and run it in a browser for
+show (`claude-rust/`; the Electron shell was removed on 2026-11-24), type check and test it, and run it in a browser for
 development with a demo bridge (made-up data, a "Demo data" banner, nothing reaches a real service). Feature page:
 [`docs/features/claude-desktop.md`](../features/claude-desktop.md).
 
@@ -28,7 +28,7 @@ from other machines and never move to a surprise port. Node.js 22.5 or newer.
 | Script | Runs | What it does | Exit code |
 |---|---|---|---|
 | `dev` | `vite` | Development server on `127.0.0.1:5173` with hot reload and the demo bridge. It may read files outside `claude-ui/` only from `docs/` (help pages) and `registry/` (toolkit registry). SECURITY-WARNING: INSECURE — DEV ONLY: this server alone uses a relaxed Content-Security-Policy that allows inline scripts and styles, because hot reload needs them. That policy is never written into `dist/`. | 0 on Ctrl+C, non-zero when the port is taken |
-| `build` | `npm run typecheck && vite build` | Builds `dist/` with relative asset paths (so the same files load from Electron's `app://`, Tauri's protocol and the preview server), no source maps, and the strict CSP written into `index.html`. The build fails when `index.html` lost its CSP placeholder. | 0 when built |
+| `build` | `npm run typecheck && vite build` | Builds `dist/` with relative asset paths (so the same files load from Tauri's protocol and the preview server), no source maps, and the strict CSP written into `index.html`. The build fails when `index.html` lost its CSP placeholder. | 0 when built |
 | `typecheck` | `tsc -p tsconfig.json --noEmit` | Strict TypeScript check. Writes nothing. | 0 clean |
 | `test` | `tsx --import ./tests/support/register.mjs --test tests/*.test.ts` | The unit tests (Node's test runner): settings validation, the endpoint table, the stream parser, redaction, catalog normalising, audit hashing, the settings diff, links, Markdown rendering, launch plans, views and the bridge contract. `register.mjs` adds the `?raw` import that bundled help pages use. | 0 when all pass, 1 otherwise |
 | `preview` | `vite preview --host 127.0.0.1 --port 4173 --strictPort` | Serves the built `dist/` with its real strict CSP. Run `build` first. | 0 on Ctrl+C |

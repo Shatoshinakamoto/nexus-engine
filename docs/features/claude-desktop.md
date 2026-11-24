@@ -1,16 +1,18 @@
-# NEXUS Desktop (redesign): shared interface, Electron and Tauri shells
+# NEXUS Desktop (redesign): the Tauri app and its interface
 
-Status: in development on branch `claude/project-thread-4nhwej`. The shared interface (`claude-ui/`), the Electron
-shell (`claude-electron/`) and the Tauri shell (`claude-rust/`) are built and tested, with the MCP gateway (PR 4a) and
-the first-run setup wizard with the NEXUS Studio import (PR 4b). The approvals inbox (PR 4c), installers and signed
-packages (PR 5) come next; after that the two shells are planned to become one universal app (plan section 11.2).
-The current desktop apps in `desktop/electron`, `desktop/rust` and `packages/nexus-desktop` are unchanged and keep
-working side by side.
+Status: in development on branch `claude/project-thread-4nhwej`. NEXUS Desktop is one app: the Tauri shell and
+Rust core in `claude-rust/` with the React interface in `claude-ui/`. It has the MCP gateway (PR 4a, since step N1
+as a single executable with its own Node.js), the first-run wizard with the NEXUS Studio import (PR 4b), the approvals
+inbox (PR 4c), unsigned installers (PR 5) with signing support waiting for the owner's certificate (step N4), and its
+final name and bundle id `dev.nexusengine.nexus-desktop` (step N2). The Electron shell (`claude-electron/`) that was
+built beside it until PR 5 was removed on 2026-11-24 (plan section 11.2 step N5); every feature it had is in the Tauri
+app, and its source stays in git history (last at commit `4f9662b`). The older desktop apps in `desktop/electron`,
+`desktop/rust` and `packages/nexus-desktop` are unchanged and keep working side by side.
 
 Plan: [`docs/architecture/claude-desktop-redesign-plan.md`](../architecture/claude-desktop-redesign-plan.md).
 Settings file: [`docs/configuration/claude-desktop-json.md`](../configuration/claude-desktop-json.md); the Tauri
 shell's build-time configuration: [`docs/configuration/claude-rust-tauri-conf.md`](../configuration/claude-rust-tauri-conf.md).
-Commands: [`docs/commands/claude-electron.md`](../commands/claude-electron.md), [`docs/commands/claude-rust.md`](../commands/claude-rust.md),
+Commands: [`docs/commands/claude-rust.md`](../commands/claude-rust.md), [`docs/commands/claude-rust-package.md`](../commands/claude-rust-package.md),
 [`docs/commands/claude-ui.md`](../commands/claude-ui.md).
 Allow-lists and stored files: [`docs/files/claude-desktop-allowlists.md`](../files/claude-desktop-allowlists.md),
 [`docs/files/claude-desktop-data-folder.md`](../files/claude-desktop-data-folder.md),
@@ -18,71 +20,27 @@ Allow-lists and stored files: [`docs/files/claude-desktop-allowlists.md`](../fil
 
 ## 1. Overview
 
-> **2026-11-24:** the Tauri shell (`claude-rust/`) is the universal app; the Electron shell is frozen at plan PR 5
-> and kept only as a reference until it is removed (plan section 11.2).
+> **2026-11-24:** the Tauri shell (`claude-rust/`) is the universal app; the Electron shell was removed in step N5
+> (plan section 11.2). Mentions of "both shells" or of Electron files below describe how a control was built and
+> tested before that date; the Rust file named beside them is the one in use.
 
 NEXUS Desktop is a desktop app for running and using the NEXUS engine on your own computer: it starts the local
 services (nexus-proxy, nexus-runtime, the MCP gateway), lets you chat through the proxy with a receipt of what the
 engine did to each prompt, find and download models, manage tools and workflows, look at memory and logs, and
-change settings with a review step. One React interface (`claude-ui/`) is shared by two shells:
+change settings with a review step. It is made of two folders:
 
 | Folder | What it is | State |
 |---|---|---|
 | `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules) | Built, 122 unit tests, a 167-check browser smoke test (every view and the setup wizard in both themes, with axe) |
-| `claude-electron/` | Electron 45 shell: serves the interface from `app://nexus/`, runs the services (the MCP gateway from its own bundle, in a utility process), asks for confirmations, keeps the stores | Built, 126 unit tests, a 23-check headless smoke test with the MCP gateway and a fresh install |
 | `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; the same 34 bridge methods, supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: 134 core, 12 parity and 11 app unit tests and a 30-check end-to-end test of the real window on Linux with the MCP gateway and a fresh install; on Windows (owner's PC, PR 4 at 6daaa21 and 2678caa) the release build, 141 unit and parity tests including real junctions, clippy and the fixtures check pass |
 
 ## 2. How it works
 
-### Electron shell (`claude-electron/`)
+### Electron shell (removed)
 
-```mermaid
-flowchart LR
-  subgraph Renderer["App window (sandboxed renderer, app://nexus/)"]
-    UI["claude-ui views"] --> T["bridge/transport.ts"]
-  end
-  T -- "window.nexusTransport.call(method, payload)" --> P["preload.cjs (isolated world)"]
-  P -- "ipcRenderer.invoke('nexus:call')" --> D["ipc.ts IpcDispatcher\nsender check, allow-list, caps"]
-  D --> H["bridge.ts handlers"]
-  H --> A["approvals.ts\nnative dialog, digest"]
-  A --> L["audit-log.ts\nhash chain"]
-  H --> S["supervisor.ts"]
-  S -- "spawn, no shell, 127.0.0.1" --> PX["nexus-proxy"]
-  S --> RT["nexus-runtime"]
-  S -- "utilityProcess" --> GW["MCP gateway"]
-  H -- "http.ts, loopback only" --> PX
-  H --> C["chat.ts streams"] --> PX
-  H --> K["keychain.ts (OS key store)"]
-  H --> V["vault.ts (AES-256-GCM)"]
-  H --> CF["config-store.ts"]
-  H -- "net.fetch, https only" --> HF["huggingface.co (catalog search, opt-in)"]
-  H -. "events: nexus:event" .-> P
-```
-
-1. The window loads `app://nexus/index.html`. The `app` scheme is handled by the shell itself from the bundled
-   `build/ui/` folder; there is no `file://` and no web server.
-2. The interface calls `window.nexusTransport.call(method, payload)`. The preload checks the method name against
-   the 31 names in `claude-ui/src/bridge/methods.ts`, re-encodes the payload as JSON and sends it on the one IPC
-   channel `nexus:call`.
-3. The main process (`ipc.ts`) checks that the call came from the top frame of the app's own window showing
-   `app://nexus/`, checks the method again, caps the payload per method, turns it into plain JSON and runs the
-   handler. Every result comes back as `{ ok, value }` or `{ ok: false, code, error }` with a plain-English message.
-4. Handlers that change or delete something (pruning the store, deleting memories, running a tool or workflow,
-   changing live tuning, safeguards, the governor, sweep peers, downloading a model, saving sensitive settings,
-   importing or resetting settings, removing a key) first show a native confirmation. The decision is bound to the
-   SHA-256 digest of the exact request that will run and written to the audit chain, with "failed" when the action
-   failed after it was allowed.
-5. The supervisor starts each enabled service with its launch plan (`claude-ui/src/shared/launch.ts`): bound to
-   127.0.0.1, its own port, its own database in the data folder. It watches health, restarts with back-off (1, 2,
-   4, 8, 16 s), stops after 6 crashes in a row, and stops everything it started when the app quits. The MCP gateway
-   is the bundle `build/gateway/gateway.js` that `npm run build` makes with
-   [`scripts/build-gateway-bundle.mjs`](../commands/build-gateway-bundle.md) (one file plus `re2.wasm`, nothing from
-   `node_modules` at run time); it runs in an Electron utility process with Electron's own Node.js 24, with a random
-   token, new each session, that the app gives only to the proxy and the gateway. The supervisor waits for the utility process's
-   `spawn` event (at most 5 s) before it records the PID, so the orphan check covers the gateway too.
-6. Chat streams go through the proxy's `/api/chat`; the shell decodes the stream and sends `meta` (only
-   `x-nexus-*` receipt headers), `delta`, `done` or `error` events to the window.
-7. Events (service status, log lines, audit entries, chat, download progress) reach the window on `nexus:event`.
+Until 2026-11-24 an Electron 45 shell in `claude-electron/` ran the same interface with the same 34 bridge methods,
+and the parity fixtures kept its rules and the Rust core's identical. It was removed in step N5; its answers to the
+parity cases are kept in `claude-rust/parity/frozen-electron.json`, so the Rust core is still checked against them.
 
 ### Tauri shell (`claude-rust/`)
 
@@ -238,26 +196,18 @@ packages, from the root `package-lock.json`); the Tauri shell runs the gateway w
 # 1. Build the shared interface.
 cd claude-ui && npm ci && npm run build
 
-# 2. Build and start the Electron app (the build includes the MCP gateway bundle in build/gateway).
-(cd .. && npm ci --ignore-scripts)
-cd ../claude-electron && npm ci && npm run build
-npm start                                  # uses <app data>/dev.nexusengine.claude-electron
-
-# Portable or throw-away data folder:
-npx electron . --nexus-data-dir="$HOME/nexus-desktop-test"
 ```
 
 On first start the setup wizard opens and nothing starts until it is finished or skipped. It offers NEXUS Studio's
-settings when `~/.nexus-studio/studio-settings.json` exists, finds `nexus-proxy` and `nexus-runtime`, connects
-Ollama (or demo replies, `mockUpstream`), picks a default model and sets the privacy switches; Finish saves it all
-and starts the proxy. Skipping keeps the defaults: the proxy starts in mock-upstream mode (no model needed), the
-runtime and gateway are off, nothing is sent off the computer. "Run setup again" on Home or in Settings › Advanced
-opens the wizard later. To use MCP tools, add a server and allow its tools in Tools › Toolkits, then turn the gateway
-on in Settings › Services › MCP Gateway. Unpackaged builds look for `nexus-proxy` and `nexus-runtime` in
-`target/release/` first, then `PATH`.
+settings when `~/.nexus-studio/studio-settings.json` exists (and the settings of an earlier NEXUS Desktop preview),
+finds `nexus-proxy` and `nexus-runtime`, connects Ollama (or demo replies, `mockUpstream`), picks a default model and
+sets the privacy switches; Finish saves it all and starts the proxy. Skipping keeps the defaults: the proxy starts in
+mock-upstream mode (no model needed), the runtime and gateway are off, nothing is sent off the computer. "Run setup
+again" on Home or in Settings › Advanced opens the wizard later. To use MCP tools, add a server and allow its tools in
+Tools › Toolkits, then turn the gateway on in Settings › Services › MCP Gateway.
 
 Development: `cd claude-ui && npm run dev` runs the interface in a browser with the demo bridge (a "Demo data"
-banner shows). `NEXUS_DESKTOP_DEV=1 npm start` enables reload and DevTools in an unpackaged build only.
+banner shows).
 
 Tauri shell: Rust 1.92 or newer; on Linux the WebKitGTK 4.1, GTK 3, libsoup 3 and D-Bus development packages, a
 Secret Service keyring (GNOME Keyring or KWallet) and bubblewrap for the page sandbox. Every command, option and
@@ -276,22 +226,18 @@ node ../scripts/build-gateway-bundle.mjs target/release/gateway   # the MCP gate
 ```bash
 cargo build --release --locked -p nexus-proxy -p nexus-runtime        # the service programs to bundle
 node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --services target/release
-cd claude-electron && npm run build:ui && npm run build
-node scripts/package.mjs --out /tmp/nexus-electron --targets deb,rpm --services ../target/release
-xvfb-run -a node test/package-check.mjs --app pkg-work/out/linux-unpacked
+sudo apt-get install /tmp/nexus-tauri/nexus-desktop_*_amd64.deb
+xvfb-run -a dbus-run-session -- node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources "/usr/lib/NEXUS Desktop" --bundled-gateway
 ```
 
 Each output folder holds the installers, a CycloneDX SBOM, `package-manifest.json` and `SHA256SUMS`. Details:
-[`claude-rust-package`](../commands/claude-rust-package.md), [`claude-electron-package`](../commands/claude-electron-package.md),
+[`claude-rust-package`](../commands/claude-rust-package.md) (with `--sign` for signed builds),
 [`desktop-sbom`](../commands/desktop-sbom.md); CI builds: [`claude-desktop-workflow`](../configuration/claude-desktop-workflow.md).
 
 ## 5. Dependencies
 
 | Package | Version | Purpose | CVE check |
 |---|---|---|---|
-| electron | 45.4.1 (Chromium 156, Node.js 24.22.3) | shell | `npm audit` and `osv-scanner` 2026-11-23: none |
-| esbuild | 0.28.2 | bundles main process and preload | same: none |
-| electron-builder | 26.18.0 (dev only; with minimatch overridden to 11.0.9) | makes the Electron installers and writes the fuses (@electron/fuses 1.8.0, @electron/asar) | `npm audit` 2026-11-24: none after the override (GHSA-g3hv-75wg-m249 fixed) |
 | @tauri-apps/cli | 2.12.4 (dev only, `claude-rust/package.json`) | makes the Tauri installers | `npm audit` 2026-11-24: none |
 | postject | 1.0.0-alpha.6 (dev only, `claude-rust/package.json`) | injects the gateway into a Node.js binary (single executable) | `npm audit` 2026-11-24: none; last release 2023 (accepted, build time only) |
 | Node.js (inside `nexus-gateway`) | the release that runs the package script (22.23.5 here) | the gateway's runtime in the Tauri installer | listed in the SBOM; scanned with it |
@@ -302,11 +248,7 @@ Each output folder holds the installers, a CycloneDX SBOM, `package-manifest.jso
 | vite | 8.3.8 | interface build (claude-ui) | same: none |
 | playwright | 1.63.0 (preinstalled on the test machine, not a dependency) | smoke tests | not shipped |
 
-All npm versions are exact and locked with integrity hashes in each `package-lock.json`. In the build environment
-GitHub downloads are blocked, so the Electron binary zip was fetched from the npmmirror.com mirror; it was accepted
-because its SHA-256 (`e1d077c7…60b875` for `electron-v45.4.1-linux-x64.zip`) matches `checksums.json` inside the
-`electron` npm package, which comes from registry.npmjs.org and is pinned by the lockfile's integrity hash. The
-mirror therefore cannot substitute a different binary; see the security log.
+All npm versions are exact and locked with integrity hashes in each `package-lock.json`.
 
 Tauri shell (`claude-rust/Cargo.toml`, every direct dependency pinned with `=`, `Cargo.lock` committed with
 checksums). `osv-scanner` 2.7.1 over `Cargo.lock` (566 packages: 564 from crates.io and the two workspace crates) on
@@ -365,10 +307,8 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 - Installers are built but not signed (plan PR 5, 2026-11-24): code signing, notarisation and update signing need
   the owner's certificates and keys, so the update feed of plan section 10.4 is not built yet and every
   `package-manifest.json` says `"signed": false`. Do not offer these installers as releases. An unsigned Windows
-  installer shows a SmartScreen warning; on Linux asar integrity is not enforced by Electron (it is on Windows and
-  macOS), but the packaged-app check compares `app.asar` with the build's manifest.
-- An unpackaged Electron build (`npm start`) still accepts Electron's debugging flags; only packaged builds have the
-  fuses set (RunAsNode, `NODE_OPTIONS` and inspect flags off, asar integrity and only-load-from-asar on).
+  installer shows a SmartScreen warning. `package.mjs --sign` (step N4) signs and verifies once the owner's
+  certificate exists; signing has not been run for real yet.
 - MCP gateway, Tauri shell: since 2026-11-24 the installer carries `gateway/nexus-gateway`, the gateway with its own
   Node.js inside, so the computer needs no Node.js (debug builds still use a system Node.js 22.13+). That Node.js must
   be kept current by rebuilding the installer after each Node.js security release, and it adds about 120 MB.
@@ -420,11 +360,9 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
   The first-run version check is not affected: its program path is limited to 200 characters and shown whole.
   The wizard has been driven end to end in both shells on Linux only (skip path); its other steps are covered by the
   browser smoke test with the demo bridge and by unit tests.
-- First-run checks, two accepted differences between the shells (security log): the Tauri shell's `--version` check
-  discards standard error, while the Electron shell also counts it toward the 4 KiB limit, so a program that writes
-  more than 4 KiB there is refused only by Electron; and on Windows the Tauri shell confirms that the opened engine
-  state file is the checked one by its creation time and size, because stable Rust does not expose the file index
-  that Node.js compares.
+- First-run checks (security log): the `--version` check discards standard error (the removed Electron shell also
+  counted it toward the 4 KiB limit), and on Windows the app confirms that the opened engine state file is the
+  checked one by its creation time and size, because stable Rust does not expose the file index.
 
 ## 7. Troubleshooting
 
@@ -440,7 +378,7 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 | Tauri shell on Linux: the log says the page sandbox is off | `/usr/bin/bwrap` is missing or user namespaces are turned off | Install bubblewrap and allow unprivileged user namespaces, or accept the unsandboxed page |
 | Tauri shell: a blank window right after a build | `claude-ui/dist` was missing or old when the program was built | `npm run build` in `claude-ui/`, then build the app again |
 | "Secure key storage is not available: …" | No OS key store answers (Linux without a running Secret Service) | Start GNOME Keyring or KWallet, then try again |
-| MCP Gateway: "This build does not include the MCP gateway." | `gateway/gateway.js` is missing: the Electron app was built with `--no-gateway`, or the bundle was not built beside the Tauri binary | `npm run build` in `claude-electron/`, or `node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway` |
+| MCP Gateway: "This build does not include the MCP gateway." | `gateway/gateway.js` is missing: the bundle was not built beside the Tauri binary | `node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway` |
 | Tauri shell: "The MCP gateway needs Node.js 22.13 or newer (found …)" or "… and node was not found" | The `node` the app found is too old, or its version could not be read, or there is none | Install Node.js 22.13 or newer, or enter the full path of a newer `node` in Settings › Services › MCP Gateway › Node.js program |
 | MCP Gateway: "Add at least one MCP server …" | The gateway was turned on without a server or an allowed tool | Add a server and allow at least one of its tools in Tools › Toolkits |
 | A service log says "Not started automatically: the first-run setup is not finished yet." | The setup wizard was neither finished nor skipped (`setupDone` is `false`) | Finish or skip the setup; or start the service by hand on Home |

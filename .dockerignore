@@ -23,5 +23,4 @@ chatlogs.md
 # Development records and desktop app sources never go into the engine image (HistoryTest/README.md).
 HistoryTest
 claude-ui
-claude-electron
 claude-rust

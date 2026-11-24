@@ -13,6 +13,15 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Electron shell removed; one app, smaller attack surface (`claude-electron/`, `claude-ui/src/bridge/transport.ts`, `claude-rust/parity/`, `scripts/desktop-sbom.mjs`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1104 (use of unmaintained third-party components), CWE-749 (exposed dangerous method).
+- **Severity:** not applicable.
+- **Affected:** the redesigned NEXUS Desktop; nothing released.
+- **What changed:** the Electron 45 shell with its Chromium, Node.js runtime, electron-builder tool chain and their 400-odd npm packages is gone, so their advisories no longer apply. The interface only talks to the Tauri bridge: a page script that sets `window.nexusTransport` gets nothing. The parity test keeps the removed shell's answers (`frozen-electron.json`), and the generator refuses any frozen answer whose input no longer matches, so no rule can drift silently.
+- **Why it is secure now:** least functionality (NIST SP 800-53 CM-7) and fewer components to patch (NIST SP 800-161, SA-22 unsupported components); the consent and validation rules stay pinned by tests (NIST SA-11).
+- **Verification:** claude-ui type check and 122 unit tests, the fixtures check with the frozen replay, claude-rust core, parity and app tests, and the scans; see the HistoryTest runs of 2026-11-24 for step N5.
+
 ## 2026-11-24 — Code signing of the NEXUS Desktop installers, fail closed (`claude-rust/scripts/{signing,package}.mjs`, `claude-rust/src-tauri/gateway.entitlements.plist`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-347 (improper verification of a signature), CWE-494 (download of code without an integrity check), CWE-59, CWE-78, CWE-214, CWE-426.

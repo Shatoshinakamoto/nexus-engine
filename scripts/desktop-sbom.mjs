@@ -3,17 +3,16 @@
  * File: scripts/desktop-sbom.mjs
  * Purpose: Writes a CycloneDX 1.6 JSON software bill of materials (SBOM) for one NEXUS Desktop installer (plan PR 5,
  *          section 10.3): the third-party code that the installer ships, read from the lock files of this checkout.
- *          Both package scripts (claude-electron/scripts/package.mjs, claude-rust/scripts/package.mjs) call it, and it
- *          can be run alone.
- * Usage: node scripts/desktop-sbom.mjs --shell electron|tauri --out <file.cdx.json> [--services] [--gateway <file>]
- *          --shell      which installer: "electron" (Electron runtime + UI + gateway packages) or "tauri" (the Rust
- *                       crates of claude-rust/ + UI + gateway packages).
+ *          claude-rust/scripts/package.mjs calls it, and it can be run alone. The Electron shell was removed on
+ *          2026-11-24 (plan section 11.2 step N5), so "tauri" is the only installer left.
+ * Usage: node scripts/desktop-sbom.mjs --shell tauri --out <file.cdx.json> --gateway <file> [--services] [--node <v>]
+ *          --shell      which installer: "tauri" (the Rust crates of claude-rust/ + UI + gateway packages).
  *          --out        the SBOM file to write; it must not exist yet.
  *          --services   also list the crates of nexus-proxy and nexus-runtime from the root workspace, for an
  *                       installer that bundles them.
- *          --gateway    the gateway-packages.json of the bundled gateway (default: claude-electron/build/gateway/).
+ *          --gateway    the gateway-packages.json of the bundled gateway (required).
  *          --node       the Node.js version inside the single-executable gateway (tauri), listed as the runtime.
- * Inputs (all local, no network): claude-ui/package-lock.json, claude-electron/node_modules/electron/package.json,
+ * Inputs (all local, no network): claude-ui/package-lock.json,
  *         `cargo metadata --locked --offline` and Cargo.lock of claude-rust/ (and of the root workspace with
  *         --services), gateway-packages.json, `git` for the commit and its time.
  * Outputs: the SBOM file (mode 0644; it holds no secrets) and one line on stdout with its SHA-256.
@@ -190,17 +189,16 @@ function gatewayShipped(path) {
 // --- main ---------------------------------------------------------------------------------------------------------
 const shell = option("--shell");
 const outPath = option("--out");
-// SECURITY: allow-list of the two shells (CWE-20).
-if (shell !== "electron" && shell !== "tauri") fail("--shell must be electron or tauri");
+// SECURITY: allow-list of the shells (CWE-20); the Electron shell was removed in step N5.
+if (shell !== "tauri") fail(shell === "electron" ? "--shell electron is gone: the Electron shell was removed on 2026-11-24 (plan section 11.2 step N5)" : "--shell must be tauri");
 if (!outPath) fail("--out <file> is required");
-const gatewayList = resolve(option("--gateway", join(repo, "claude-electron", "build", "gateway", "gateway-packages.json")));
+const gatewayOption = option("--gateway");
+if (!gatewayOption) fail("--gateway <gateway-packages.json> is required");
+const gatewayList = resolve(gatewayOption);
 const withServices = process.argv.includes("--services");
 
-// The installer's own version: [workspace.package] of claude-rust/Cargo.toml (Tauri takes it from there), or the
-// Electron app's package.json.
-const version = shell === "tauri"
-  ? (/^version = "(\d+\.\d+\.\d+)"$/m.exec(readFileSync(join(repo, "claude-rust", "Cargo.toml"), "utf8").split("[workspace.package]")[1] ?? "")?.[1] ?? fail("no [workspace.package] version in claude-rust/Cargo.toml"))
-  : JSON.parse(readFileSync(join(repo, "claude-electron", "package.json"), "utf8")).version;
+// The installer's own version: [workspace.package] of claude-rust/Cargo.toml (Tauri takes it from there).
+const version = /^version = "(\d+\.\d+\.\d+)"$/m.exec(readFileSync(join(repo, "claude-rust", "Cargo.toml"), "utf8").split("[workspace.package]")[1] ?? "")?.[1] ?? fail("no [workspace.package] version in claude-rust/Cargo.toml");
 const nodeInside = option("--node");
 // SECURITY: allow-list the version form before it goes into the SBOM (CWE-20).
 if (nodeInside !== undefined && !/^\d+\.\d+\.\d+$/.test(nodeInside)) fail("--node must be a version like 22.23.5");
@@ -208,33 +206,18 @@ const commit = run("git", ["rev-parse", "HEAD"]).trim();
 const when = new Date(Number(run("git", ["show", "-s", "--format=%ct", "HEAD"]).trim()) * 1000).toISOString();
 
 let components = [...npmShipped(join(repo, "claude-ui", "package-lock.json"), "ui"), ...gatewayShipped(gatewayList)];
-if (shell === "electron") {
-  const e = JSON.parse(readFileSync(join(repo, "claude-electron", "node_modules", "electron", "package.json"), "utf8"));
+components.push(...cargoShipped(join(repo, "claude-rust", "Cargo.toml"), ["claude-rust", "claude-rust-core"], "app"));
+if (nodeInside) {
+  // The official Node.js release inside gateway/nexus-gateway (plan section 11.2 step N1).
   components.push({
     type: "framework",
-    "bom-ref": `${npmPurl("electron", e.version)}#runtime`,
-    name: "electron",
-    version: e.version,
-    purl: npmPurl("electron", e.version),
-    licenses: licences(e.license),
-    hashes: [],
-    // Electron ships its own Chromium and Node.js; their versions come with Electron's release notes.
+    "bom-ref": `pkg:generic/nodejs@${nodeInside}#runtime`,
+    name: "nodejs",
+    version: nodeInside,
+    purl: `pkg:generic/nodejs@${nodeInside}?download_url=https://nodejs.org/dist/v${nodeInside}/`,
+    licenses: [{ expression: "MIT" }],
     properties: [{ name: "nexus:part", value: "runtime" }],
   });
-} else {
-  components.push(...cargoShipped(join(repo, "claude-rust", "Cargo.toml"), ["claude-rust", "claude-rust-core"], "app"));
-  if (nodeInside) {
-    // The official Node.js release inside gateway/nexus-gateway (plan section 11.2 step N1).
-    components.push({
-      type: "framework",
-      "bom-ref": `pkg:generic/nodejs@${nodeInside}#runtime`,
-      name: "nodejs",
-      version: nodeInside,
-      purl: `pkg:generic/nodejs@${nodeInside}?download_url=https://nodejs.org/dist/v${nodeInside}/`,
-      licenses: [{ expression: "MIT" }],
-      properties: [{ name: "nexus:part", value: "runtime" }],
-    });
-  }
 }
 if (withServices) components.push(...cargoShipped(join(repo, "Cargo.toml"), ["nexus-proxy", "nexus-runtime"], "services"));
 // Drop empty fields and sort, so the file is stable and easy to diff.
@@ -242,8 +225,8 @@ components = components
   .map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0))))
   .sort((a, b) => a["bom-ref"].localeCompare(b["bom-ref"]));
 
-// The Tauri app is the universal NEXUS Desktop (plan section 11.2, step N2); Electron keeps its frozen name.
-const appName = shell === "electron" ? "nexus-desktop-electron" : "nexus-desktop";
+// The Tauri app is the universal NEXUS Desktop (plan section 11.2, step N2).
+const appName = "nexus-desktop";
 const bom = {
   bomFormat: "CycloneDX",
   specVersion: "1.6",

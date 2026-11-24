@@ -1006,6 +1006,13 @@ installer that verifies on a clean Windows machine. Signing in the GitHub workfl
 environment with required reviewers, tag builds only) and update signing (the Tauri updater, minisign key, update
 checks off by default) follow once the owner has chosen the signing service.
 
+N5 was done on 2026-11-24 at the owner's request ("Continue with N3 and then N4 and then N5"), ahead of the gate's
+signing check: `claude-electron/` is removed (the source stays in git history, last at `4f9662b`), the workflow
+builds only the Tauri app, the window's interface no longer accepts the Electron preload transport, `desktop-sbom.mjs`
+takes only `--shell tauri`, and the parity cases that came from the Electron main-process modules are replayed from
+`claude-rust/parity/frozen-electron.json` (each input checked), so the Rust core is still held to the same answers.
+The roadmap continues with every former Electron feature living in the Tauri app only.
+
 Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.
 
 **Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):
