@@ -17,7 +17,7 @@
 | [`03-capability-and-tag-taxonomy.md`](03-capability-and-tag-taxonomy.md) | The tag vocabulary: the 57 Hugging Face task ids, plus modality, feature, component-role, architecture, format and governance tags, and how trust in a tag is recorded. |
 | [`04-automatic-detection-and-tagging.md`](04-automatic-detection-and-tagging.md) | How a file gets its tags without running it: the detection pipeline, the signature tables, the Tag Record, and when tags are worked out again. |
 | [`05-composite-nxm-container.md`](05-composite-nxm-container.md) | How many models of different kinds live in one `.nxm`, how the file grows, the three container options, and the backward-compatibility rules. |
-| [`06-ecosystem-software-catalog.md`](06-ecosystem-software-catalog.md) | Plain-text fact sheets for ComfyUI, the Stable Diffusion web UIs, AnythingLLM, LM Studio, Ollama and more than twenty other tools. |
+| [`06-ecosystem-software-catalog.md`](06-ecosystem-software-catalog.md) | Plain-text fact sheets for ComfyUI, the Stable Diffusion web UIs, AnythingLLM, LM Studio, Ollama and seven other tools, one-line rows for about sixteen more, and a list of tools not reviewed yet (the review's part F names 53 more to research, task `UNX-DOC-08`). |
 | [`07-nexus-parity-map.md`](07-nexus-parity-map.md) | Feature by feature: what those tools do, what NEXUS has, and what the backend and the desktop app each need. |
 | [`08-security-and-supply-chain.md`](08-security-and-supply-chain.md) | Threat model, the real advisories that shaped the rules, and the security rules every later task must follow. |
 | [`09-roadmap-goals-and-tasks.md`](09-roadmap-goals-and-tasks.md) | Goals, non-goals, phases with exit gates, the task backlog, risks and the decisions the owner needs to make. |

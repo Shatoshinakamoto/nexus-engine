@@ -294,7 +294,7 @@ Requirements, not designs. Sections named in the second column are those of the 
 |---|---|---|
 | GGUF language models with projectors, embeddings, reranking | llama.cpp | Reads the formats users already have; multimodal library; several dialects **[L]** |
 | Image and video | stable-diffusion.cpp | No Python; many model families; GGUF and safetensors; a Rust binding exists **[L]** |
-| Speech recognition | whisper.cpp or an ONNX runtime | Small and CPU-friendly **[K]** |
+| Speech recognition | whisper.cpp or an ONNX runtime | Small and CPU-friendly **[K]**. The llama.cpp server now also has speech output and realtime transcription routes **[L]** (page 06), so one text backend may cover part of speech; the comparison against a dedicated speech runtime is task `UNX-RUN-19`. |
 | Speech synthesis | An ONNX runtime with small voice models | Small, permissive voices exist **[K]** |
 | ONNX models in general | ONNX Runtime | One engine for many small vision and audio models **[K]** |
 

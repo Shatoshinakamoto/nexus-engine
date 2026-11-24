@@ -93,10 +93,11 @@ Blank cells mean "not stated in what was read". The format column mixes what the
   - Vision models listed: Gemma 3 (4b, 12b, 27b), the SmolVLM family, Pixtral 12B, Qwen2-VL, Qwen2.5-VL, Mistral Small 3.1 24B, InternVL 2.5 and 3, Llama 4 Scout, Moondream2, Gemma 4 (E2B, E4B, 26B-A4B, 31B).
   - Audio models listed: Ultravox 0.5, Voxtral Mini 3B, Qwen3-ASR.
   - Mixed: Qwen2.5-Omni, Qwen3-Omni 30B-A3B, Gemma 4 E2B and E4B.
-  - No audio output and no speech synthesis is mentioned.
+  - Speech output is documented in the server README, not on the multimodal page (see below).
 - **Server features [L]**, the list at the top of its README: inference of F16 and quantised models on GPU and CPU; OpenAI-compatible chat completions, responses and embeddings routes; an Anthropic Messages compatible route; a reranking endpoint; parallel decoding with multi-user support; continuous batching; multimodal; monitoring endpoints; schema-constrained JSON output; assistant prefill; function calling and tool use; speculative decoding; a web interface.
 - **Server features, summary only:** a router mode that serves several models with a folder, presets and a maximum number loaded; API keys; TLS; Model Context Protocol servers over standard input and output; applying adapters without reload; health, properties, model and tool listing routes.
-- **Not present [L]:** speech synthesis and image generation in the server.
+- **Speech in the server **[L]**** (server README, main branch, re-read 2026-11-24, review F-G22): `POST /tts` generates speech from text for models that can generate audio; `POST /v1/audio/speech` is an OpenAI-compatible wrapper over it (WAV or raw PCM only, the model's own sample rate, OpenAI voice names not mapped); a WebSocket `/v1/realtime` route transcribes streamed audio for models with a streaming audio encoder and can also hold a realtime conversation.
+- **Not present **[L]**:** image generation in the server.
 - **Security notes [L]:** a buffer overflow from a malicious GGUF (CVE-2025-49847), a heap overflow in the tokenizer through a signed and unsigned mix-up (CVE-2025-52566), and a write-what-where in the remote procedure server (CVE-2024-42479). The Python binding had a template injection through chat templates stored in model metadata (CVE-2024-34359).
 - **Worth noting for NEXUS:** the model-plus-projector pair is the pattern the composite must describe; the server already speaks three API dialects; the parser and template advisories are the textbook cases behind the rules on page 08.
 

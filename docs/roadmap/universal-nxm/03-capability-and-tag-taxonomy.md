@@ -389,6 +389,24 @@ The old strings are still returned in `unified_capabilities`, now only when true
 | Ollama | Capabilities `completion`, `tools`, `insert`, `vision`, `embedding`, `thinking`, `image` (image generation), `audio`, `decision`, `speech` **[L]** (types/model/capability.go and server/images.go, main branch, 2026-11-24) | `completion` to task `text-generation`; `tools`, `insert`, `thinking`, `vision` to the features of the same name; `embedding` to `feature-extraction`; `audio` (set from GGUF `audio.block_count` or an audio projector) to feature `audio-in`; `image` to task `text-to-image`; `decision` (set from GGUF key `decision.type`) and `speech`: kept as declared raw strings until their meaning is examined |
 | GGUF **[L]** (GGUF specification, 2026-11-24) | `general.tags` (free strings), `general.languages` (two-letter ISO 639 codes), `general.license` (an SPDX expression), `general.base_model.count` and `general.base_model.{id}.*` | Declared tags of layers 5 and 7; `general.tags` values become task tags only when they equal a Hub task id |
 
+### 10.4 Hub tag categories
+
+**[L]** The Hub's tag listing by type (`/api/models-tags-by-type`, read 2026-11-24) returns nine types. The counts are of that day and change. Review finding F-G13.
+
+| Hub type | Count | Examples | NEXUS layer |
+|---|---|---|---|
+| `pipeline_tag` | 52 | `text-generation`, `text-to-image` | Layer 2, task (section 4.1 lists 57 ids from the package source, which includes ids the listing does not show) |
+| `library` | 55 | `transformers`, `diffusers`, `gguf` | Layer 6 as `lib:<id>` **[P]**: the library a repository is written for, kept apart from `format:` because one library reads several formats and one format is read by several libraries |
+| `license` | 83 | `apache-2.0`, `other` | Layer 7, `license:<id>` (section 8) |
+| `language` | 5651 | `en`, `fr` | Layer 7 as `lang:<code>` **[P]**, declared only |
+| `dataset` | 3124 | dataset ids | Lineage note in layer 5, `trained-on:<id>` **[P]**, declared only; never fetched automatically (`UNX-SR-12`) |
+| `other` | 8 | `moe`, `decision-model`, `merge`, `4-bit`, `8-bit`, `custom_code`, `eval-results`, `co2_eq_emissions` | Split **[P]**: `custom_code` sets safety class S2 (page 02); `merge` is the `merge` relation (section 7); `moe` is a structural tag in layer 5; `4-bit` and `8-bit` are checked against the stored encoding in layer 6 and a disagreement is a finding; the rest are kept as source tags only |
+| `deploy` | 3 | `endpoints_compatible`, `deploy:azure`, `deploy:sagemaker` | Kept as source tags only; they describe hosted services, not the file |
+| `region` | 2 | `region:us`, `region:eu` | Kept as source tags only |
+| `bucket` | 8 | storage bucket names | Ignored: they name other users' storage and say nothing about the model |
+
+A source tag that maps to no layer is still stored with its source and shown under "declared by the source", so nothing the Hub says is lost (`UNX-TAX-08`).
+
 ---
 
 ## 11. Keeping the taxonomy stable

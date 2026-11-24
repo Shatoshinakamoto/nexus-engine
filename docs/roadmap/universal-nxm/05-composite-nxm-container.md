@@ -153,7 +153,7 @@ then          more blobs, extension directory generation 2, and so on
 |---|---|
 | `profile` | Profile version, minimum reader version, feature list, and the generation number (it must equal the locator's) |
 | `legacy` | For each of the eight legacy segments its offset, length and SHA-256, and the mask byte |
-| `blobs` | Digest, storage mode, offset and length or path hints, chunk size, chunk-tree root |
+| `blobs` | Digest, storage mode, offset and length or path hints, chunk size, chunk-tree root. A blob may be a **file set** **[P]** (review F-G01): an ordered list of members, each with a relative name, length and SHA-256, and a set digest over the canonical member list. Sharded safetensors, ONNX with external data, a Diffusers component folder and a tokenizer folder are each one file-set blob. A backend receives a file set as a read-only folder view of verified handles in linked mode, or as a list of offsets in packed mode. |
 | `components` | Id, display name, roles, encoding, format, safety class, blob or view, lineage, licence id, generation added |
 | `bindings` | From component and port, to component and port, checks passed |
 | `pipelines` | Capability id and ordered steps |
@@ -167,6 +167,7 @@ then          more blobs, extension directory generation 2, and so on
 - The eight slots keep their meaning. A native text component keeps using them exactly as today.
 - SEG0 gains additive keys, for example the profile version and a one-line summary, so a tool that only prints SEG0 shows something sensible. Existing keys such as `family` keep their meaning **[R]**.
 - A composite with no native component still writes eight valid segments. Empty ones cost one page each **[R]**.
+- **One native component per file in v2.1 [P]** (review F-G02). The eight segments describe one model. A composite therefore holds at most one native component, the one the segments belong to; every other component is linked or packed passthrough. A per-component segment table in the extension directory is a later option, recorded in section 12, not part of v2.1.
 - SEG6, the multimodal codec slot, stays reserved. Codecs such as image autoencoders and audio codecs are ordinary components in the new tables. Giving SEG6 a second meaning now would create two places for the same thing.
 
 ### 6.3 Growing
@@ -373,6 +374,9 @@ Reading the table:
 6. Whether the ledger stores full capability diffs or only the generation's root and recomputes diffs on demand.
 7. Limits. The specification fixes at least these, and a reader refuses a file that breaks any **[P]**: directory size (proposal: 16 MiB); counts of blobs, components, bindings, pipelines, steps per pipeline, roles per component, prefixes per view, ledger entries, licences and signatures; the length of every string; nesting depth. For every in-file extent, including the directory's own: offset and length parsed as unsigned 64-bit with checked addition; offset a multiple of 4096 and at least the end of the last legacy segment; end not beyond the file length read from the open handle; no overlap with page 0, any legacy segment, the directory, the signature block or any other extent; no two blob rows with the same digest. The locator's directory offset and length obey the same rules before the directory is read, and the length is checked against the cap before allocation.
 8. How a native text component in the legacy segments and the same model as a row in the component table refer to each other.
+9. **Identity and location [P]** (review F-G05). Path hints and offsets change when a linked file moves or the file is compacted, although no model byte changed. Proposal: the directory has an identity part (digests, sizes, roles, bindings, tags, defaults) and a location part (path hints, storage mode, offsets). The signature covers a separate identity root over the identity part only; the directory digest still covers both. Relinking and compaction then keep the identity root and every signature. The specification must decide whether this replaces or adds to the single root of section 6.5.
+10. **Run defaults [P]** (review F-G29). A `defaults` record per component and per composite: system prompt, sampling or generation parameters, template choice and recommended settings, each with its source (GGUF `general.sampling.*` keys, an Ollama `params` layer, a model card, the user). Precedence: the user's choice, then the composite, then the component, then the backend. A system prompt from a file is untrusted text and is shown to the user on import (`UNX-SR-10`).
+11. A per-component segment table, so that a later profile can hold more than one native component (see section 6.2).
 
 ---
 
