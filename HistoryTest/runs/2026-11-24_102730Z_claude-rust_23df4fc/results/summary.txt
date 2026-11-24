@@ -1,0 +1,11 @@
+id: 2026-11-24_102730Z_claude-rust_23df4fc
+verdict: pass
+verdict_reason: Exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34
+machine: pc

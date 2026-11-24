@@ -1,0 +1,4 @@
+cd claude-rust && npm ci --ignore-scripts
+node claude-rust\scripts\package.mjs --out %TEMP%\nexus-pkg-23df4fc --bundles nsis,msi --services target\release
+7z l <installer>
+Get-AuthenticodeSignature <installer>

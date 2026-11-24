@@ -1,0 +1,2 @@
+cargo test --locked -p nexus-proxy -p nexus-runtime -p nexus-p2p-profile
+cargo build --release --locked -p nexus-proxy -p nexus-runtime

@@ -205,12 +205,23 @@ impl Drop for SubscriberSlot {
 fn take_slot() -> Option<SubscriberSlot> {
     let h = hub();
     // SECURITY: compare-and-swap so two clients racing for the last slot cannot both get it (CWE-362).
-    h.subscribers
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
-            (n < MAX_SUBSCRIBERS).then_some(n + 1)
-        })
-        .ok()
-        .map(|_| SubscriberSlot)
+    take_below(&h.subscribers, MAX_SUBSCRIBERS).then_some(SubscriberSlot)
+}
+
+/// Adds one to `counter` when it is below `max`; returns whether a slot was taken.
+///
+/// A compare-and-swap loop, so two callers racing for the last slot cannot both get it (CWE-362, CWE-770). Written
+/// out instead of `AtomicUsize::fetch_update`, which Rust 1.99 deprecates in favour of `try_update`, a name the
+/// workspace's minimum Rust version (1.89) does not have yet.
+fn take_below(counter: &AtomicUsize, max: usize) -> bool {
+    let mut n = counter.load(Ordering::Acquire);
+    while n < max {
+        match counter.compare_exchange_weak(n, n + 1, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(_) => return true,
+            Err(now) => n = now,
+        }
+    }
+    false
 }
 
 /// Turns one event into an SSE frame, named after its kind.
@@ -291,6 +302,25 @@ pub async fn events_handler(Query(q): Query<EventsQuery>) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn take_below_stops_at_the_cap_even_when_raced() {
+        let c = AtomicUsize::new(0);
+        assert!(take_below(&c, 2) && take_below(&c, 2));
+        assert!(!take_below(&c, 2), "a third slot is refused");
+        assert_eq!(c.load(Ordering::Acquire), 2);
+        let c = std::sync::Arc::new(AtomicUsize::new(0));
+        let taken: usize = (0..8)
+            .map(|_| {
+                let c = c.clone();
+                std::thread::spawn(move || (0..1000).filter(|_| take_below(&c, 5)).count())
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|h| h.join().unwrap())
+            .sum();
+        assert_eq!(taken, 5, "eight racing threads get five slots in all");
+    }
 
     #[test]
     fn labels_lose_control_characters_and_are_capped() {

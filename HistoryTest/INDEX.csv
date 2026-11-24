@@ -384,3 +384,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_102223Z_security-scan_3264ee8-2,2026-11-24T10:22:23Z,security-scan,3264ee8,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits desktop phases 7-10, records commit"
 2026-11-24_102233Z_security-scan_3264ee8,2026-11-24T10:22:33Z,security-scan,3264ee8,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, desktop phases 7-10, records commit"
 2026-11-24_102255Z_history-test_3264ee8,2026-11-24T10:22:55Z,history-test,3264ee8,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive integrity and append-only check desktop phases 7-10, records commit"
+2026-11-24_102730Z_claude-rust_23df4fc,2026-11-24T10:27:30Z,claude-rust,23df4fc,main (PR #19 merged),user PC (Windows),pass,,,,Parity fixtures check on Windows
+2026-11-24_102730Z_claude-rust_23df4fc-2,2026-11-24T10:27:30Z,claude-rust,23df4fc,main (PR #19 merged),user PC (Windows),pass,166,0,0,"claude-rust rustfmt, clippy -D warnings and tests on Windows (166 of 166)"
+2026-11-24_102730Z_claude-rust_23df4fc-3,2026-11-24T10:27:30Z,claude-rust,23df4fc,main (PR #19 merged),user PC (Windows),fail,,,,NSIS and MSI from a clean tree on Windows: first attempt without the claude-rust tools
+2026-11-24_102730Z_claude-rust_23df4fc-4,2026-11-24T10:27:30Z,claude-rust,23df4fc,main (PR #19 merged),user PC (Windows),pass,4,0,,NSIS and MSI from a clean tree on Windows with the bundled services and gateway
+2026-11-24_102730Z_claude-ui_23df4fc,2026-11-24T10:27:30Z,claude-ui,23df4fc,main (PR #19 merged),user PC (Windows),fail,129,2,0,"claude-ui install, type check, unit tests and build on Windows (129 of 131)"
+2026-11-24_102730Z_proxy_23df4fc,2026-11-24T10:27:30Z,proxy,23df4fc,main (PR #19 merged),user PC (Windows),pass,145,0,3,"nexus-proxy, nexus-runtime and nexus-p2p-profile tests and release build on Windows"
+2026-11-24_102730Z_proxy_23df4fc-2,2026-11-24T10:27:30Z,proxy,23df4fc,main (PR #19 merged),user PC (Windows),pass,2,0,,nexus-proxy on Windows: health answer and clean stop on Ctrl-C

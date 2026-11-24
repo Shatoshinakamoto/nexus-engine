@@ -5,14 +5,32 @@
  * Security: checks that only allow-listed actions are listed (CWE-749), sensitive ones are marked, bodies are
  *           capped and must be objects (CWE-20, CWE-400), curl commands stay on loopback (NIST SC-7) and a body
  *           with shell syntax stays quoted text (CWE-78).
- * Dependencies: node:test, node:assert; node:child_process to check the quoting with a real POSIX shell.
+ * Dependencies: node:test, node:assert; node:child_process to check the quoting with a real POSIX shell where one
+ *               exists (Linux, macOS). Windows has no /bin/sh, so there the exact single-quote form is checked
+ *               instead; the Linux runs still prove it with a real shell.
  */
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { MAX_PLAYGROUND_BODY, curlCommand, parseBody, playgroundActions, sampleBody, shellQuote } from "../src/shared/playground.ts";
 import { PROXY_ACTIONS, RUNTIME_ACTIONS, SENSITIVE_PROXY_ACTIONS } from "../src/bridge/types.ts";
+
+/** The POSIX shell used to prove the quoting, or null where there is none (Windows). */
+const SH = process.platform !== "win32" && existsSync("/bin/sh") ? "/bin/sh" : null;
+
+/**
+ * Reads `quoted` back the way a POSIX shell would and returns the single word it makes.
+ * With a real shell: `printf %s <quoted>` (argument list, no shell of ours around it; CWE-78). Without one: checks
+ * that `quoted` is exactly the single-quote form (each ' written as '\'') and undoes it, so a broken quoting rule
+ * still fails on Windows.
+ */
+function readBack(quoted: string): string {
+  if (SH) return execFileSync(SH, ["-c", `printf %s ${quoted}`]).toString();
+  assert.match(quoted, /^'(?:[^']|'\\'')*'$/, "single-quoted, with each quote written as '\\''");
+  return quoted.slice(1, -1).replaceAll("'\\''", "'");
+}
 
 test("the playground lists exactly the allow-listed actions and marks sensitive ones", () => {
   const rows = playgroundActions();
@@ -44,7 +62,7 @@ test("curl commands stay on loopback and keep shell syntax as text", () => {
   assert.ok(post.ok);
   assert.ok(!post.command.includes("extra"), "keys the route does not use are dropped");
   // A real shell must read the quoted text back unchanged, without running anything.
-  const echoed = execFileSync("/bin/sh", ["-c", `printf %s ${shellQuote(hostile)}`]).toString();
+  const echoed = readBack(shellQuote(hostile));
   assert.equal(echoed, hostile);
 });
 
@@ -74,6 +92,6 @@ test("connection ids and node helper commands are safe to use", async () => {
   assert.ok(c.check.includes("http://127.0.0.1:11435/nexus/p2p/profile"));
   const hostile = nodeHelperCommands(11435, "/tmp/x'; rm -rf ~; echo '");
   // A real shell reads the quoted path back as one word, without running anything.
-  const word = execFileSync("/bin/sh", ["-c", `printf %s ${hostile.serve.split("--p2p-token-file ")[1].split(" --port")[0]}`]).toString();
+  const word = readBack(hostile.serve.split("--p2p-token-file ")[1].split(" --port")[0]);
   assert.equal(word, "/tmp/x'; rm -rf ~; echo '");
 });

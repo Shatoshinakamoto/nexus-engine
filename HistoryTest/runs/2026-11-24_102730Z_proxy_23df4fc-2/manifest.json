@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd003e6d1a767251183a0097606aba886284a2a721c18c60d888067dfbe7d080",
+   "size": 2599
+  },
+  "artifacts/pc-report-23df4fc.md": {
+   "sha256": "47efa256b8673c17975e2a7e41c20095e2e75ef5d5433351c6cabb981af486a4",
+   "size": 5111
+  },
+  "command.txt": {
+   "sha256": "24f8736fd7376a123069c6565b561d3a72f54330638b0580792c14ac02de9e88",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "bddf23a19f2e5af881a5a2fb294297c09ae90ff3eaffc6348405b361161764eb",
+   "size": 310
+  },
+  "results/summary.txt": {
+   "sha256": "c37922f24562c6dcf73b73ae05c9fc2cc81c75acc29f9d76cbd5613a37c4d2b4",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2554b9cb0d5223024cf186997bdf5cfe1efc54210056761dea42e0332779f112",
+  "run_id": "2026-11-24_102730Z_proxy_23df4fc"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "main (PR #19 merged)",
+  "collected_utc": "2026-11-24T10:44:15Z",
+  "commit": "23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:27:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_102730Z_proxy_23df4fc-2",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows run of desktop phases 7-10 on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "written report from the Claude Code session on the owner's Windows PC (Remote Control); raw logs stayed there",
+  "title": "nexus-proxy on Windows: health answer and clean stop on Ctrl-C",
+  "verdict": "pass",
+  "verdict_reason": "Health answered and the stop was clean with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02fcb29d4128c093ffd42a41733b32eee5e6d89568bf7e073843500d3b531145",
+   "size": 2449
+  },
+  "artifacts/pc-report-23df4fc.md": {
+   "sha256": "47efa256b8673c17975e2a7e41c20095e2e75ef5d5433351c6cabb981af486a4",
+   "size": 5111
+  },
+  "command.txt": {
+   "sha256": "9810d73d6a20e164b49ae2321dea630a5f4b58ce9ed98aea2497957ae0ac1558",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "dcf4b5ec4b7f02c3574ac03e18e6d5db6ca68e65ea11757be144da1cb5f4c716",
+   "size": 316
+  },
+  "results/summary.txt": {
+   "sha256": "f6ede2e86a3e67bc4630fb334128e773b5fbd10223533440d95b70d40da84762",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83eb726560393276f4c9236be3f7a3452858a2f613c68d508def413d31df439c",
+  "run_id": "2026-11-24_102730Z_claude-ui_23df4fc"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "main (PR #19 merged)",
+  "collected_utc": "2026-11-24T10:44:15Z",
+  "commit": "23df4fc9f0fa9b3a423a7eeacd4e2ac46dbc1a34",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:27:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_102730Z_claude-rust_23df4fc-2",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 166,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows run of desktop phases 7-10 on the owner's PC",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "written report from the Claude Code session on the owner's Windows PC (Remote Control); raw logs stayed there",
+  "title": "claude-rust rustfmt, clippy -D warnings and tests on Windows (166 of 166)",
+  "verdict": "pass",
+  "verdict_reason": "All four commands ended with exit code 0."
+ },
+ "schema": 1
+}

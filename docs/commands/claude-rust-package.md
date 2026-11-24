@@ -145,6 +145,7 @@ Check an installed deb in a real window:
 | `either NEXUS_SIGN_CERT_SHA1 … or NEXUS_SIGN_DLIB and NEXUS_SIGN_DMDF` | Choose one Windows method. |
 | `the signature is NotSigned/HashMismatch/UnknownError, not Valid` | Check that the certificate chains to a trusted root on this computer and that the token is plugged in and unlocked; do not publish that folder. |
 | `Gatekeeper refuses it` | Notarisation failed or the ticket is missing; read the notarytool log the Tauri CLI printed. |
+| `the Tauri CLI is missing; run npm ci in claude-rust first` | Run `npm --prefix claude-rust ci --ignore-scripts` (the pinned Tauri CLI lives in `claude-rust/package-lock.json`, not in the root one). Seen in the Windows run of 2026-11-24. |
 | `the working tree has uncommitted changes` | Commit first, or use `--allow-dirty` for a local test build only. |
 | `… is set, but --update-pubkey and --update-endpoint were not given` | Unset `TAURI_SIGNING_PRIVATE_KEY*` for a build without an updater, or give both options. |
 | `--update-pubkey does not hold a minisign Ed25519 public key` | Pass the `.pub` file, not the private key or a minisign key made another way. |
