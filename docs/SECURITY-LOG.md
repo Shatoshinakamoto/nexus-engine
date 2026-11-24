@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Test recorder working folder kept out of commits (`.gitignore`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Control: CWE-532 (raw, not yet redacted test output must not be committed), NIST AU-9.
+- **Severity:** low; nothing sensitive was exposed. Commit b181ead included `HistoryTest/runs/.packing-mar4pbnh/.output.raw`, the recorder's working copy of a packaging run that was still in progress when the docs were committed. It held 57 lines of build output (interface build, gateway bundle, cargo lines with the repository path) and no keys, tokens or personal data; it was removed in bde91b5. It stays in the branch history.
+- **Affected:** `.gitignore`, `HistoryTest/runs/`.
+- **What changed:** `.gitignore` ignores `HistoryTest/runs/.packing-*/`, so a working folder can no longer be staged while a run is in progress.
+- **Why it is secure now:** only the recorder's finished, redacted run folders can be committed; the archive check found the removal (append-only rule, NIST AU-10) and its notes explain it.
+- **Verification:** `git check-ignore` matches a test working folder; archive check run [`2026-11-24_102058Z_history-test_bde91b5`](../HistoryTest/runs/2026-11-24_102058Z_history-test_bde91b5/RUN.md) (fail, with analysis) and the records-stage archive check after the push. Code scans: [`2026-11-24_102015Z_security-scan_bde91b5`](../HistoryTest/runs/2026-11-24_102015Z_security-scan_bde91b5/RUN.md), [`2026-11-24_102017Z_security-scan_bde91b5`](../HistoryTest/runs/2026-11-24_102017Z_security-scan_bde91b5/RUN.md), [`2026-11-24_102021Z_security-scan_bde91b5`](../HistoryTest/runs/2026-11-24_102021Z_security-scan_bde91b5/RUN.md), [`2026-11-24_102035Z_security-scan_bde91b5`](../HistoryTest/runs/2026-11-24_102035Z_security-scan_bde91b5/RUN.md), [`2026-11-24_102058Z_history-test_bde91b5`](../HistoryTest/runs/2026-11-24_102058Z_history-test_bde91b5/RUN.md).
+
+---
+
 ## 2026-11-24 — Missions decide with plain text checks and fail closed; sandbox and tool sharing stay off (`claude-ui/src/shared/missions.ts`, `views/Workflows.tsx`, `views/Tools.tsx`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-1333 (checks compare plain text, case-insensitive, never a pattern from the person or a tool), CWE-20 and CWE-400/CWE-770 (stored missions re-checked on load; 50 missions, 12 checks, 500-character goals, 200-character check texts, control characters dropped), CWE-862 (a mission only names a saved workflow; running it still goes through `workflowsExecute`, which the shell confirms and the proxy checks), fail closed (a missing step fails its check; a mission with no checks never passes), CWE-79 (all run text shown as plain text).
