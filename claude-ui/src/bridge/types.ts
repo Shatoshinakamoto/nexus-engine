@@ -36,6 +36,11 @@ export interface ServiceStatus {
   startedAt: number | null;
   lastError: string | null;
   version: string | null;
+  /**
+   * True for a service the app took over from its previous session (the orphan check matched its PID, start time
+   * and program, plan section 4.8) until the person chose Keep or Stop on Home ("Left running from last session").
+   */
+  adopted: boolean;
 }
 
 export interface LogEntry {
@@ -296,6 +301,22 @@ export interface AuditEntry {
   prev: string;
 }
 
+/** A native confirmation that is waiting or on screen, as the approvals inbox in Activity shows it (PR 4c). */
+export interface PendingApproval {
+  /** Random id, used only to decline it from the inbox. */
+  id: string;
+  /** Bridge action, for example "config.set". */
+  action: string;
+  /** What it applies to (cleaned and shortened by the shell). */
+  target: string;
+  /** The dialog's question (cleaned and shortened by the shell). */
+  title: string;
+  /** When it was asked (ms since 1970). */
+  since: number;
+  /** True while its dialog is on screen; false while it waits for the one before it. */
+  shown: boolean;
+}
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -312,6 +333,7 @@ export type BridgeEvent =
   | { type: "log"; entry: LogEntry }
   | { type: "chat"; event: ChatEvent }
   | { type: "audit"; entry: AuditEntry }
+  | { type: "approvals"; pending: PendingApproval[] }
   | { type: "navigate"; view: string }
   | { type: "pull"; progress: PullProgress };
 
@@ -392,6 +414,8 @@ export interface Bridge {
     stop(id: ServiceId): Promise<ServiceStatus>;
     restart(id: ServiceId): Promise<ServiceStatus>;
     logs(id: ServiceId, limit?: number): Promise<LogEntry[]>;
+    /** Keeps a service taken over from the last session ("Left running from last session: Keep"); it is recorded. */
+    keep(id: ServiceId): Promise<ServiceStatus>;
   };
   proxy: { call<T = unknown>(action: ProxyAction, body?: unknown): Promise<CallResult<T>> };
   runtime: { call<T = unknown>(action: RuntimeAction, body?: unknown): Promise<CallResult<T>> };
@@ -425,6 +449,15 @@ export interface Bridge {
     /** Write-only: values are stored in the OS keychain and never sent back to the renderer. */
     set(name: string, value: string): Promise<{ ok: boolean; error?: string }>;
     remove(name: string): Promise<{ ok: boolean; error?: string }>;
+  };
+  /**
+   * The approvals inbox (PR 4c). The window can list and decline waiting confirmations, never allow one: allowing
+   * happens only in the native dialog.
+   */
+  approvals: {
+    pending(): Promise<PendingApproval[]>;
+    /** Declines a waiting confirmation; `ok` is false when it was no longer waiting. */
+    decline(id: string): Promise<{ ok: boolean }>;
   };
   audit: {
     list(limit?: number): Promise<AuditEntry[]>;

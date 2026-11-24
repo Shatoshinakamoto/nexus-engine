@@ -46,6 +46,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       stop: (id) => c("services.stop", { id }),
       restart: (id) => c("services.restart", { id }),
       logs: (id, limit) => c("services.logs", { id, limit: limit ?? 500 }),
+      keep: (id) => c("services.keep", { id }),
     },
     proxy: { call: (action, body) => c("proxy.call", { action, body: body ?? null }) },
     runtime: { call: (action, body) => c("runtime.call", { action, body: body ?? null }) },
@@ -69,6 +70,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       list: () => c("secrets.list"),
       set: (name, value) => c("secrets.set", { name, value }),
       remove: (name) => c("secrets.remove", { name }),
+    },
+    approvals: {
+      pending: () => c("approvals.pending"),
+      decline: (id) => c("approvals.decline", { id }),
     },
     audit: {
       list: (limit) => c("audit.list", { limit: limit ?? 200 }),

@@ -26,6 +26,7 @@ import type {
   ProxyAction,
   RuntimeAction,
   ServiceId,
+  PendingApproval,
   ServiceStatus,
 } from "./types";
 
@@ -45,6 +46,7 @@ function svc(id: ServiceId, state: ServiceStatus["state"], port: number, extra: 
     startedAt: state === "running" ? NOW - 42 * 60_000 : null,
     lastError: null,
     version: state === "running" || state === "external" ? "0.1.0" : null,
+    adopted: false,
     ...extra,
   };
 }
@@ -104,15 +106,23 @@ export function createMockBridge(): Bridge {
   /** Models "downloaded" in this demo session; Ollama's list includes them afterwards. */
   const pulledModels: (typeof OLLAMA_TAGS.models)[number][] = [];
   // `?first-run` in the address shows the first-run wizard, as a fresh install would (UI tests and screenshots).
-  const firstRun = typeof location !== "undefined" && new URLSearchParams(location.search).has("first-run");
+  const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+  const firstRun = query.has("first-run");
+  // `?left-running` shows the runtime as taken over from the last session, and `?pending-approval` a confirmation
+  // waiting in the approvals inbox, as the shells would (UI tests and screenshots of PR 4c).
+  const leftRunning = query.has("left-running");
   let config: DesktopConfig = { ...defaultConfig(), setupDone: !firstRun, chat: { ...defaultConfig().chat, defaultModel: firstRun ? "" : "llama3.2:latest" } };
   const services: Record<ServiceId, ServiceStatus> = {
     // Before the first-run setup nothing starts by itself (plan section 5.5), so a fresh install shows it stopped.
     proxy: svc("proxy", firstRun ? "stopped" : "running", 11435),
-    runtime: svc("runtime", "stopped", 11436),
+    runtime: leftRunning ? svc("runtime", "running", 11436, { adopted: true }) : svc("runtime", "stopped", 11436),
     gateway: svc("gateway", "stopped", 11437),
     ollama: svc("ollama", "external", 11434, { managed: false }),
   };
+  // The approvals inbox: in the demo nothing asks unless `?pending-approval` is set (there are no native dialogs).
+  let pendingApprovals: PendingApproval[] = query.has("pending-approval")
+    ? [{ id: "demo-approval-1", action: "proxy.toolsExecute", target: "filesystem:write_file", title: "Run the tool filesystem:write_file?", since: NOW - 20_000, shown: true }]
+    : [];
   const secrets = new Map<string, number>([["HF_TOKEN", NOW - 3 * 86400_000]]);
   const vault = new Map<string, unknown>();
   let memories = [
@@ -401,6 +411,13 @@ export function createMockBridge(): Bridge {
         return bridge.services.start(id);
       },
       logs: (id) => delay(logs(id)),
+      async keep(id) {
+        if (!services[id].adopted) return services[id];
+        services[id] = { ...services[id], adopted: false };
+        emit({ type: "service", status: services[id] });
+        addAudit("services.keep", id, "allowed", "Kept running from the last session");
+        return services[id];
+      },
     },
     proxy: { call: (action, body) => delay(null, 90).then(() => proxyCall(action, body)) as never },
     runtime: { call: (action, body) => delay(null, 90).then(() => runtimeCall(action, body)) as never },
@@ -496,6 +513,17 @@ export function createMockBridge(): Bridge {
       async remove(name) {
         secrets.delete(name);
         addAudit("secrets.remove", name, "allowed", "Removed from keychain (demo)");
+        return { ok: true };
+      },
+    },
+    approvals: {
+      pending: () => delay(pendingApprovals.map((p) => ({ ...p }))),
+      async decline(id) {
+        const item = pendingApprovals.find((p) => p.id === id);
+        if (!item) return { ok: false };
+        pendingApprovals = pendingApprovals.filter((p) => p.id !== id);
+        addAudit(item.action, item.target, "declined", "Declined in Activity");
+        emit({ type: "approvals", pending: pendingApprovals.map((p) => ({ ...p })) });
         return { ok: true };
       },
     },

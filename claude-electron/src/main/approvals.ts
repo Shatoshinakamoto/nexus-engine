@@ -5,21 +5,32 @@
  *          digest of the exact request, and writes the decision to the audit log.
  * Inputs: an action name, a short title and details built by the shell from the validated request (the details
  *         quote renderer-supplied values such as tool names and arguments, so they are cleaned here).
- * Outputs: "allowed" | "declined" | "expired", plus an audit entry for every decision.
+ * Outputs: "allowed" | "declined" | "expired", plus an audit entry for every decision, and the list of waiting
+ *          confirmations for the approvals inbox in Activity (PR 4c).
  * Security:
  *  - There is no bridge method that approves anything; a compromised renderer can only ask, and the person
  *    answers in a dialog the renderer cannot draw over or click (CWE-862 missing authorization, NIST AC-3, AC-6).
  *  - The dialog defaults to Cancel, closes as "expired" after 120 s, and only one dialog is shown at a time, with
  *    at most 5 waiting, so a flood of requests cannot trick or wear down the person (CWE-451 UI misrepresentation,
  *    CWE-400).
- *  - Quoted values lose control characters and are shortened, so they cannot push the real question off screen
- *    or fake extra lines (CWE-451, CWE-117).
+ *  - Detail lines lose control, separator and bidi characters, so they cannot fake extra lines or display
+ *    reversed (CWE-451, CWE-117). They are never cut: long lines are wrapped and long requests are shown on pages
+ *    of 12 lines, with "Next page" on every page but the last and the allow button only on the last page
+ *    (shared/approval-pages.ts). A request that needs more than 8 pages is refused and recorded, so nobody is
+ *    asked to approve something they cannot read in full (CWE-451, fail closed CWE-636).
+ *  - Every page has the full answer time, Cancel on any page declines, and a closed or failed page never counts
+ *    as consent (CWE-636).
+ *  - The approvals inbox can only list and decline waiting confirmations: declining never grants anything, so
+ *    the window may do it, while allowing stays in the native dialog (NIST AC-3, CWE-862).
  *  - Each decision is audited with the request digest (NIST AU-2, AU-3, AU-10): the log shows exactly which
  *    request was allowed.
- * Dependencies: claude-ui shared/audit.ts (requestDigest), ./audit-log, ./limits, ./errors.
+ * Dependencies: claude-ui shared/audit.ts (requestDigest), shared/approval-pages.ts (page layout), node:crypto
+ *               (randomUUID for inbox ids), ./audit-log, ./limits, ./errors.
  */
 
-import type { AuditEntry } from "../../../claude-ui/src/bridge/types.ts";
+import { randomUUID } from "node:crypto";
+import type { AuditEntry, PendingApproval } from "../../../claude-ui/src/bridge/types.ts";
+import { cleanDialogText, dialogPageLine, layoutDialogDetail, tooLongToShow } from "../../../claude-ui/src/shared/approval-pages.ts";
 import { requestDigest } from "../../../claude-ui/src/shared/audit.ts";
 import type { AuditLog } from "./audit-log.ts";
 import { nodeSha256Hex } from "./audit-log.ts";
@@ -35,7 +46,7 @@ export interface ApprovalRequest {
   target: string;
   /** The question, verb first ("Run the tool filesystem:write_file?"). */
   title: string;
-  /** Plain-English detail lines: what will happen, quoted values. */
+  /** Plain-English detail lines: what will happen, quoted values in full. */
   detail: string[];
   /** The validated request the decision applies to; its canonical SHA-256 is recorded. */
   body: unknown;
@@ -47,59 +58,108 @@ export interface ApprovalRequest {
 export interface DialogPort {
   /**
    * Shows a modal question; resolves true only when the person chose the allow button.
-   * @param signal aborts the dialog (treated as "expired").
+   * @param signal aborts the dialog (treated as "expired", or as declined when the person declined in Activity).
    */
   confirm(q: { title: string; message: string; detail: string; allowLabel: string; signal: AbortSignal }): Promise<boolean>;
 }
 
-// Dialog limits: at most 12 detail lines of at most 300 characters each, so a request cannot fill the screen.
-// TODO(security): longer lines are cut with an ellipsis and further lines are left out; wrap or page them instead
-// so nothing that decides what runs is hidden (planned for PR 4c; docs/features/claude-desktop.md section 6).
-const MAX_DETAIL_LINE = 300;
-const MAX_DETAIL_LINES = 12;
+/** Label of the button that moves to the next page of a long confirmation. */
+export const NEXT_PAGE_LABEL = "Next page";
 
-/** Cleans one value quoted in a dialog: no control characters, at most `max` characters. */
+/** Cleans one value quoted in a dialog title or an audit field: no control characters, at most `max` characters. */
 export function quote(value: unknown, max = 120): string {
   const text = typeof value === "string" ? value : JSON.stringify(value) ?? String(value);
-  const flat = text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, " ").trim();
-  // SECURITY: line and paragraph separators (U+2028, U+2029) and bidirectional-override characters (U+202A–202E,
-  // U+2066–2069) are removed too, so a quoted name cannot add lines, display reversed or hide part of itself
-  // (CWE-451, "Trojan Source" style spoofing). They are written as escapes so this file itself contains none.
+  // SECURITY: control, line-separator and bidi characters go (CWE-451, CWE-117); see shared/approval-pages.ts.
+  const flat = cleanDialogText(text);
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-export class Approvals {
-  private pending = 0;
-  private chain: Promise<unknown> = Promise.resolve();
+/** A confirmation that is waiting or on screen, as the approvals inbox needs it. */
+interface Waiting {
+  item: PendingApproval;
+  controller: AbortController;
+  /** Set when the person declined it in Activity. */
+  declinedInInbox: boolean;
+}
 
+export class Approvals {
+  private chain: Promise<unknown> = Promise.resolve();
+  private readonly waiting = new Map<string, Waiting>();
+
+  /**
+   * @param dialog the native dialog layer.
+   * @param audit the activity log every decision is written to.
+   * @param timeoutMs time to answer one page (120 s).
+   * @param onChange called with the inbox list whenever a confirmation starts waiting, shows or ends (the shell
+   *        sends it to the window as the `approvals` event).
+   */
   constructor(
     private readonly dialog: DialogPort,
     private readonly audit: AuditLog,
     private readonly timeoutMs = APPROVAL_TIMEOUT_MS,
+    private readonly onChange: (items: PendingApproval[]) => void = () => {},
   ) {}
+
+  /** The waiting confirmations, oldest first (bridge `approvals.pending`). */
+  pending(): PendingApproval[] {
+    return [...this.waiting.values()].map((w) => ({ ...w.item }));
+  }
+
+  /**
+   * Declines a waiting confirmation from the approvals inbox (bridge `approvals.decline`). A dialog on screen is
+   * closed; a queued one is never shown.
+   * @returns true when the id named a waiting confirmation.
+   * Security: declining never grants anything, so the window may ask for it (CWE-862 does not apply to a deny).
+   */
+  decline(id: string): boolean {
+    const w = this.waiting.get(id);
+    if (!w || w.declinedInInbox) return false;
+    w.declinedInInbox = true;
+    w.controller.abort();
+    return true;
+  }
 
   /**
    * Asks the person and records the answer.
    * @returns the decision; the caller must run the action only for "allowed".
-   * @throws BridgeError E_BUSY when too many confirmations are already waiting.
+   * @throws BridgeError E_BUSY when too many confirmations are already waiting; E_TOO_LARGE when the request is
+   *         too long to show in full (the refusal is recorded, and nothing is shown).
    */
   async request(req: ApprovalRequest): Promise<{ decision: Decision; entry: AuditEntry; digest: string }> {
     // SECURITY: bounded queue so a renderer cannot stack up dialogs without end (CWE-400).
-    if (this.pending >= MAX_PENDING_APPROVALS) fail("E_BUSY", "Too many confirmations are waiting. Answer the open one first.");
-    this.pending++;
+    if (this.waiting.size >= MAX_PENDING_APPROVALS) fail("E_BUSY", "Too many confirmations are waiting. Answer the open one first.");
+    const layout = layoutDialogDetail(req.detail);
+    const id = randomUUID();
+    const w: Waiting = {
+      item: { id, action: req.action, target: quote(req.target, 200), title: quote(req.title, 160), since: Date.now(), shown: false },
+      controller: new AbortController(),
+      declinedInInbox: false,
+    };
+    this.waiting.set(id, w);
+    this.changed();
     try {
       const digest = await requestDigest(req.action, req.body, nodeSha256Hex);
-      const decision = await this.serial(() => this.ask(req, digest));
-      const entry = await this.audit.append({
-        action: req.action,
-        target: quote(req.target, 200),
-        decision,
-        detail: decision === "allowed" ? "Allowed in the confirmation dialog" : decision === "declined" ? "Declined in the confirmation dialog" : "No answer within 120 seconds",
-        digest,
-      });
+      if (!layout.ok) {
+        // SECURITY: a request that cannot be shown in full is refused, never shown in part (CWE-451, CWE-636).
+        await this.audit.append({ action: req.action, target: quote(req.target, 200), decision: "declined", detail: `Refused: too long to show in full (${layout.lines} lines)`, digest });
+        fail("E_TOO_LARGE", tooLongToShow(layout.lines));
+      }
+      const decision = await this.serial(() => this.ask(req, layout.pages, digest, w));
+      const detail =
+        decision === "allowed" ? "Allowed in the confirmation dialog" : decision === "expired" ? "No answer within 120 seconds" : w.declinedInInbox ? "Declined in Activity" : "Declined in the confirmation dialog";
+      const entry = await this.audit.append({ action: req.action, target: quote(req.target, 200), decision, detail, digest });
       return { decision, entry, digest };
     } finally {
-      this.pending--;
+      this.waiting.delete(id);
+      this.changed();
+    }
+  }
+
+  private changed(): void {
+    try {
+      this.onChange(this.pending());
+    } catch {
+      // The inbox is a view; failing to update it never changes a decision.
     }
   }
 
@@ -109,31 +169,56 @@ export class Approvals {
     return run;
   }
 
-  private async ask(req: ApprovalRequest, digest: string): Promise<Decision> {
-    const controller = new AbortController();
+  private async ask(req: ApprovalRequest, pages: string[][], digest: string, w: Waiting): Promise<Decision> {
+    // A confirmation declined in Activity while it waited is never shown.
+    if (w.declinedInInbox) return "declined";
+    w.item.shown = true;
+    this.changed();
+    const footer = `Request ${digest.slice(0, 12)} · recorded in Activity`;
+    for (let page = 0; page < pages.length; page++) {
+      const last = page === pages.length - 1;
+      const lines = [...pages[page], ""];
+      const pageLine = dialogPageLine(page + 1, pages.length);
+      if (pageLine) lines.push(pageLine);
+      lines.push(footer);
+      const answer = await this.askPage(
+        {
+          title: "NEXUS Desktop",
+          message: quote(req.title, 160),
+          detail: lines.join("\n"),
+          // SECURITY: the allow button is only on the last page, after every line was shown (CWE-451).
+          allowLabel: last ? req.allowLabel ?? "Allow once" : NEXT_PAGE_LABEL,
+        },
+        w,
+      );
+      if (answer !== "allowed") return answer;
+    }
+    return "allowed";
+  }
+
+  /** Shows one page; the timer starts when the page is shown, so every page gets the full time. */
+  private async askPage(q: { title: string; message: string; detail: string; allowLabel: string }, w: Waiting): Promise<Decision> {
     let expired = false;
-    // The timer starts when the dialog is shown, so a queued request gets the full time.
+    const pageController = new AbortController();
+    // A decline in Activity closes the page on screen.
+    const onInboxDecline = () => pageController.abort();
+    w.controller.signal.addEventListener("abort", onInboxDecline, { once: true });
     const timer = setTimeout(() => {
       expired = true;
-      controller.abort();
+      pageController.abort();
     }, this.timeoutMs);
     try {
-      const lines = req.detail.slice(0, MAX_DETAIL_LINES).map((l) => quote(l, MAX_DETAIL_LINE));
-      lines.push("", `Request ${digest.slice(0, 12)} · recorded in Activity`);
-      const allowed = await this.dialog.confirm({
-        title: "NEXUS Desktop",
-        message: quote(req.title, 160),
-        detail: lines.join("\n"),
-        allowLabel: req.allowLabel ?? "Allow once",
-        signal: controller.signal,
-      });
+      if (w.declinedInInbox) return "declined";
+      const allowed = await this.dialog.confirm({ ...q, signal: pageController.signal });
+      if (w.declinedInInbox) return "declined";
       if (expired) return "expired";
       return allowed ? "allowed" : "declined";
     } catch {
       // SECURITY: fail closed; a dialog error never counts as consent (CWE-636).
-      return expired ? "expired" : "declined";
+      return w.declinedInInbox ? "declined" : expired ? "expired" : "declined";
     } finally {
       clearTimeout(timer);
+      w.controller.signal.removeEventListener("abort", onInboxDecline);
     }
   }
 }

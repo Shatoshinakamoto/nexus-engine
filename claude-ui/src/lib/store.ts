@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PullProgress, ServiceStatus } from "../bridge/types";
+import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
 import type { Receipt } from "../shared/stream";
 
 export type ViewId =
@@ -66,6 +66,8 @@ export interface AppState {
   config: DesktopConfig | null;
   toasts: Toast[];
   audit: AuditEntry[];
+  /** Confirmations waiting in the approvals inbox (PR 4c), oldest first; replaced whole by each `approvals` event. */
+  approvals: PendingApproval[];
   logs: LogEntry[];
   pulls: Record<string, PullProgress>;
   conversations: Conversation[];
@@ -98,6 +100,7 @@ let state: AppState = {
   config: null,
   toasts: [],
   audit: [],
+  approvals: [],
   logs: [],
   pulls: {},
   conversations: [],
@@ -180,6 +183,14 @@ export function upsertService(status: ServiceStatus): void {
 
 export function pushLog(entry: LogEntry): void {
   setState((s) => ({ logs: s.logs.length >= MAX_LOGS ? [...s.logs.slice(-MAX_LOGS + 1), entry] : [...s.logs, entry] }));
+}
+
+/** Most waiting confirmations kept for the inbox (the shells allow 5; a larger list is cut, CWE-400). */
+const MAX_APPROVALS = 20;
+
+/** Replaces the approvals inbox with the shell's list. */
+export function setApprovals(items: PendingApproval[]): void {
+  setState(() => ({ approvals: items.slice(0, MAX_APPROVALS) }));
 }
 
 export function pushAudit(entry: AuditEntry): void {

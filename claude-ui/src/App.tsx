@@ -11,7 +11,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type ComponentType } from "react";
 import { useBridge } from "./lib/bridge-context";
 import { handleChatEvent, newConversation } from "./lib/chat";
-import { getState, navigate, pushAudit, pushLog, setState, toast, upsertService, useApp, type Conversation, type LedgerDay, type ViewId } from "./lib/store";
+import { getState, navigate, pushAudit, pushLog, setApprovals, setState, toast, upsertService, useApp, type Conversation, type LedgerDay, type ViewId } from "./lib/store";
 import { CommandPalette } from "./layout/CommandPalette";
 import { NAV } from "./layout/nav";
 import { Shell } from "./layout/Shell";
@@ -89,6 +89,9 @@ export function App() {
         case "audit":
           pushAudit(e.entry);
           break;
+        case "approvals":
+          setApprovals(e.pending);
+          break;
         case "pull":
           setState((s) => ({ pulls: { ...s.pulls, [e.progress.pullId]: e.progress } }));
           if (e.progress.done) {
@@ -103,13 +106,16 @@ export function App() {
       }
     });
     void (async () => {
-      const [config, services, audit, conversations, ledger] = await Promise.all([
+      const [config, services, audit, conversations, ledger, approvals] = await Promise.all([
         bridge.config.get(),
         bridge.services.list(),
         bridge.audit.list(200),
         bridge.vault.read<Conversation[]>("conversations"),
         bridge.vault.read<LedgerDay[]>("ledger"),
+        bridge.approvals.pending(),
       ]);
+      // A confirmation that started before the window loaded is still listed; later changes arrive as events.
+      setApprovals(approvals);
       const convs = conversations.ok && Array.isArray(conversations.value) ? conversations.value : [];
       setState({
         config,
