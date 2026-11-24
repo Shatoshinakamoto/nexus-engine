@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11b3c562146ea4e049551ba287e6357c4f912e10b4cc16385ece7c836219eb85",
+   "size": 1709
+  },
+  "command.txt": {
+   "sha256": "f19c1f54669fe05bac95f4ba4a75825bfd1faf3f718e810cfd5ef4fa61e225f7",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "4e944461a247ffc8e11b6c7daab5f90ebfb97d85fa984464294da7af5b72589c",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "d04727aa9b99fa69ac6a0db4ac5187c04b7d331f6337b04d64fe2c7bd94b9e67",
+   "size": 16964
+  },
+  "results/summary.txt": {
+   "sha256": "8ae09ae3404bd4a86e04ad9b752d6cf8adf38e0d1893f4d640d694d698dc2605",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bbb40ea9856e2f6c8aa4bd1cae52b629615fa3694e3f4fe12e73f7f311c096e0",
+  "run_id": "2026-11-24_091332Z_history-test_324ec3e"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "822a5ce5ed9f1718a45a4ae849995c53c00b8db0",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T09:30:08Z",
+  "dirty": false,
+  "duration_s": 18.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_093008Z_proxy_822a5ce",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 168,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "desktop plan PR 6 step 3",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "proxy, runtime, P2P-AI profile and store tests after approvals, per-session folders and the profile",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

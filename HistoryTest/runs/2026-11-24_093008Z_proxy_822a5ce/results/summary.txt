@@ -1,0 +1,11 @@
+id: 2026-11-24_093008Z_proxy_822a5ce
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 168
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 18.6
+commit: 822a5ce5ed9f1718a45a4ae849995c53c00b8db0
+machine: cloud

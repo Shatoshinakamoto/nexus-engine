@@ -103,4 +103,8 @@ No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum`
 
 ## 8. Test evidence
 
-See the HistoryTest runs linked from the CHANGELOG entry of 2026-11-24 for PR 6 step 3.
+| Check | Runs |
+|---|---|
+| Proxy, runtime, profile and store tests (168 passed, 3 ignored), including both conformance tests | [`2026-11-24_093008Z_proxy_822a5ce`](../../HistoryTest/runs/2026-11-24_093008Z_proxy_822a5ce/RUN.md) |
+| MCP gateway suite with the approval tests (106 passed) | [`2026-11-24_093027Z_mcp-gateway_822a5ce`](../../HistoryTest/runs/2026-11-24_093027Z_mcp-gateway_822a5ce/RUN.md) |
+| Scans: hidden characters, OSV, gitleaks, ignore list, archive (all pass) | [`2026-11-24_093044Z_security-scan_822a5ce`](../../HistoryTest/runs/2026-11-24_093044Z_security-scan_822a5ce/RUN.md), [`2026-11-24_093046Z_security-scan_822a5ce`](../../HistoryTest/runs/2026-11-24_093046Z_security-scan_822a5ce/RUN.md), [`2026-11-24_093056Z_security-scan_822a5ce`](../../HistoryTest/runs/2026-11-24_093056Z_security-scan_822a5ce/RUN.md), [`2026-11-24_093119Z_history-test_822a5ce`](../../HistoryTest/runs/2026-11-24_093119Z_history-test_822a5ce/RUN.md) |

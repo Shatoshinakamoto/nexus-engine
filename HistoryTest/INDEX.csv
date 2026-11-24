@@ -348,3 +348,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_091259Z_security-scan_324ec3e-2,2026-11-24T09:12:59Z,security-scan,324ec3e,claude/project-thread-4nhwej,cloud container,pass,,,,"gitleaks over the branch's commits PR 6 backend APIs, records commit"
 2026-11-24_091309Z_security-scan_324ec3e,2026-11-24T09:13:09Z,security-scan,324ec3e,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs, records commit"
 2026-11-24_091332Z_history-test_324ec3e,2026-11-24T09:13:32Z,history-test,324ec3e,claude/project-thread-4nhwej,cloud container,pass,,,,"Test archive integrity and append-only check PR 6 backend APIs, records commit"
+2026-11-24_093008Z_proxy_822a5ce,2026-11-24T09:30:08Z,proxy,822a5ce,PR #19,cloud container,pass,168,0,3,"proxy, runtime, P2P-AI profile and store tests after approvals, per-session folders and the profile"
+2026-11-24_093027Z_mcp-gateway_822a5ce,2026-11-24T09:30:27Z,mcp-gateway,822a5ce,PR #19,cloud container,pass,106,0,0,MCP gateway tests with the owner-approval hook
+2026-11-24_093044Z_security-scan_822a5ce,2026-11-24T09:30:44Z,security-scan,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters PR 6 backend APIs, with controls"
+2026-11-24_093044Z_security-scan_822a5ce-2,2026-11-24T09:30:44Z,security-scan,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools
+2026-11-24_093046Z_security-scan_822a5ce,2026-11-24T09:30:46Z,security-scan,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits PR 6 backend APIs
+2026-11-24_093056Z_security-scan_822a5ce,2026-11-24T09:30:56Z,security-scan,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs"
+2026-11-24_093119Z_history-test_822a5ce,2026-11-24T09:31:19Z,history-test,822a5ce,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check PR 6 backend APIs
