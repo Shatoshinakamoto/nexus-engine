@@ -1,0 +1,11 @@
+id: 2026-11-24_051600Z_claude-rust_0974e6a
+verdict: fail
+verdict_reason: 2 unit tests and clippy failed (test faults, fixed in 6daaa21).
+passed: 137
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0974e6a860abc001a25d7b40fb5cf12fb7547ccd
+machine: pc

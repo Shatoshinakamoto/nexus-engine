@@ -1,0 +1,11 @@
+id: 2026-11-24_051600Z_claude-ui_0974e6a
+verdict: pass
+verdict_reason: Every step exit 0; the one skip is the expected order effect.
+passed: 121
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0974e6a860abc001a25d7b40fb5cf12fb7547ccd
+machine: pc

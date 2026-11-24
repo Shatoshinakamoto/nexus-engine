@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c769b0c69f968ade29250d6a3dd6022ab7e8a27a454aa102f74b9b7f654de47",
+   "size": 1915
+  },
+  "command.txt": {
+   "sha256": "c9b58efd4e9400d9b211ca39cecd9c9867eed04d894b82100202792c36996262",
+   "size": 62
+  },
+  "environment.md": {
+   "sha256": "843b1a846524efb08d5133422757dfa03367a850b4d3824d598b34d85ab67f38",
+   "size": 206
+  },
+  "logs/pc-report-0974e6a.md": {
+   "sha256": "54afaff328411ef6cd7e07fa2a65479ce8f11b45d44db7b515f714be7535175d",
+   "size": 4925
+  },
+  "results/summary.txt": {
+   "sha256": "8452584cf2c399a67fef404bae4c1fe437076189397086b53ca3a1eb82b8c807",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5428edbf57ee5821f8a722a321497031839466d178e932da13685d40f11ae20c",
+  "run_id": "2026-11-24_042218Z_history-test_26d85e6"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T05:33:37Z",
+  "commit": "0974e6a860abc001a25d7b40fb5cf12fb7547ccd",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:16:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_051600Z_claude-ui_0974e6a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 121,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks of PR 4",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows: shared UI npm ci, unit tests, build and contrast at 0974e6a",
+  "verdict": "pass",
+  "verdict_reason": "Every step exit 0; the one skip is the expected order effect."
+ },
+ "schema": 1
+}

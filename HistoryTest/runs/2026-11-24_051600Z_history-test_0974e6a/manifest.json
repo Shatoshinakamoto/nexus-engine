@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "662cf737bfd718fed441b0c6d18b7ed0c5f1b2894eff6e1be7d6afeaaf06bb4f",
+   "size": 1957
+  },
+  "command.txt": {
+   "sha256": "ff3d4fd88a5287777431a994a513fa18002ee8d79bf5c67a51e6dddf3cc65c93",
+   "size": 172
+  },
+  "environment.md": {
+   "sha256": "3b63a93de37f2986e7782ebc1e7955d6a1f2f04229c3d11d536adff02058a2b4",
+   "size": 231
+  },
+  "logs/pc-report-0974e6a.md": {
+   "sha256": "54afaff328411ef6cd7e07fa2a65479ce8f11b45d44db7b515f714be7535175d",
+   "size": 4925
+  },
+  "results/summary.txt": {
+   "sha256": "69473b4d1215acbbdbc60f0d93b4d4a14bc7424ff9d7615cf62047e225201f59",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c14da1976658b8b40eea0b3011d6cdf8800759390db734d4845851457c0a672",
+  "run_id": "2026-11-24_051600Z_claude-ui_0974e6a"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T05:33:41Z",
+  "commit": "0974e6a860abc001a25d7b40fb5cf12fb7547ccd",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:16:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_051600Z_history-test_0974e6a",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks of PR 4",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows: fixtures line endings, fixtures check and archive verify at 0974e6a",
+  "verdict": "pass",
+  "verdict_reason": "All three exit 0."
+ },
+ "schema": 1
+}

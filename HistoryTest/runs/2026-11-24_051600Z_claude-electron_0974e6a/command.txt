@@ -1,0 +1,1 @@
+npm ci --ignore-scripts (root); npm ci; npm run typecheck; npm test; node scripts/build.mjs (claude-electron)

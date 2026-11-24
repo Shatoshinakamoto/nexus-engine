@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6df1549e56f771e9fa3a4d7eaf3fd34cb566c740d87ad878cefd2aa61f9d79fe",
+   "size": 1573
+  },
+  "command.txt": {
+   "sha256": "348adc2a5ca863cf36c63e42aca9a29f7455b8fe50e712aef9d2639dcddd786b",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "96a0071bd15d89d648e8f2730f3bad19bd56803d911383c79a4cd2b660e64135",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "0945ce1892bf2b97d53ffbca4ff466529844319f5e17043fdf73b0170f813b85",
+   "size": 29786
+  },
+  "results/summary.txt": {
+   "sha256": "00628eb84897e0ec80981d3d0d4a4c9c4ceae7a2209dc8f4733666c30d45e1b4",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "33ecd0e4a6189d5ed97e8ecdbe08f75005b675410efa7f5e5971eb4d42bd323a",
+  "run_id": "2026-11-24_051600Z_history-test_0974e6a"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "6daaa21338944bfbb3a1e140e0c3a6efe8d1bf97",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T05:33:52Z",
+  "dirty": false,
+  "duration_s": 5.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_053352Z_claude-electron_6daaa21",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 132,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows fixes of PR 4",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron unit tests (133) with the Windows engine state rule",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1c0c84410bd971f531ff5a89d52c7577c0c0f5dfd8d34380e479c847a16ee17f",
+   "size": 1726
+  },
+  "command.txt": {
+   "sha256": "ec9484ec75d0f6252db1bacfa111c9c73dcb587499d7950b70c06a8765a41458",
+   "size": 44
+  },
+  "environment.md": {
+   "sha256": "171709b1620ba91c5032db3cb4cd1e19a2b8d11e3ee94b49165a29281a408d42",
+   "size": 206
+  },
+  "logs/pc-report-6daaa21.md": {
+   "sha256": "301a59fc962075fdea9e23555ed4d1b407b04c6f4b95ac6dd85f2b21bff3b9f8",
+   "size": 3757
+  },
+  "results/summary.txt": {
+   "sha256": "a22b48a7890d3a088e4d57c39b5e29bce217d63cbdd839c4eef321af37de01d5",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4a30a03191ad025b6027480d2c98f3c14d12d5994b0f3e992cff6100aa0524d8",
+  "run_id": "2026-11-24_053402Z_claude-rust_6daaa21"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T05:43:40Z",
+  "commit": "6daaa21338944bfbb3a1e140e0c3a6efe8d1bf97",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:36:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_053600Z_claude-ui_6daaa21",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 122,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks of PR 4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows: shared UI npm ci, build and unit tests at 6daaa21 (122 of 122)",
+  "verdict": "pass",
+  "verdict_reason": "Every step exit 0."
+ },
+ "schema": 1
+}

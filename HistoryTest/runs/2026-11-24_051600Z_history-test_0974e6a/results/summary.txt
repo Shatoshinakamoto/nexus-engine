@@ -1,0 +1,11 @@
+id: 2026-11-24_051600Z_history-test_0974e6a
+verdict: pass
+verdict_reason: All three exit 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0974e6a860abc001a25d7b40fb5cf12fb7547ccd
+machine: pc
