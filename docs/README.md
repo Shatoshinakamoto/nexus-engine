@@ -131,6 +131,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/unx-plan-check.md`](./commands/unx-plan-check.md) | `scripts/unx-plan-check.py`: consistency check for the unified `.nxm` plan (traceability, table shape, hidden characters). |
 | [`docs/commands/docs-tests.md`](./commands/docs-tests.md) | `scripts/docs-tests.py`: run the five documentation tests directly after a docs-only change. |
+| [`docs/commands/gen-container-token.md`](./commands/gen-container-token.md) | `scripts/gen-container-token.sh`: generate the local 256-bit bearer token secret required by the `nexus-engine` container image (`--profile p2p-ai`). |
 | [`docs/commands/claude-rust.md`](./commands/claude-rust.md) | Cargo commands of the Tauri variant (build, test, lint, start), its options and environment variables, the icon and parity-fixture checks, and the end-to-end test of the real window. |
 | [`docs/commands/desktop-scripts.md`](./commands/desktop-scripts.md) | The root desktop commands: `npm run desktop:test`, `npm run desktop:deprecated:test`, `make desktop`, `make desktop-test` and `make desktop-deprecated-test`. |
 | [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |

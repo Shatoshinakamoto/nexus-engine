@@ -1,11 +1,14 @@
 # =============================================================================
 # NEXUS Engine — local container stack
 #
+#   scripts/gen-container-token.sh                 # once: creates secrets/nexus_p2p_token
 #   docker compose up --build                      # proxy in mock mode (no model)
 #   NEXUS_MOCK_OLLAMA=0 docker compose \
 #       --profile ollama up --build                # proxy + local Ollama
 #   docker compose exec ollama ollama pull llama3.2
 #
+# The container binds 0.0.0.0, which the proxy only allows with the p2p-ai profile and a bearer token (>= 32 bytes),
+# supplied as the Docker secret below. /health needs no token; every other route does.
 # The proxy is published on 127.0.0.1:11435 only, matching the native default.
 # =============================================================================
 
@@ -23,11 +26,15 @@ services:
       NEXUS_PROXY_PORT: "11435"
       NEXUS_OLLAMA_URL: "${NEXUS_OLLAMA_URL:-http://ollama:11434}"
       NEXUS_DB_PATH: "/data/nexus_state.db"
+      NEXUS_PROFILE: "p2p-ai"
+      NEXUS_P2P_TOKEN_FILE: "/run/secrets/nexus_p2p_token"
       NEXUS_MOCK_OLLAMA: "${NEXUS_MOCK_OLLAMA:-1}"
       NEXUS_TOKEN_BUDGET: "${NEXUS_TOKEN_BUDGET:-2048}"
       NEXUS_AIRLOCK_THRESHOLD: "${NEXUS_AIRLOCK_THRESHOLD:-250}"
       NEXUS_TOP_K_TOOLS: "${NEXUS_TOP_K_TOOLS:-5}"
       RUST_LOG: "${RUST_LOG:-info}"
+    secrets:
+      - nexus_p2p_token
     volumes:
       - nexus-data:/data
     restart: unless-stopped
@@ -51,6 +58,10 @@ services:
     volumes:
       - ollama-models:/root/.ollama
     restart: unless-stopped
+
+secrets:
+  nexus_p2p_token:
+    file: ./secrets/nexus_p2p_token
 
 volumes:
   nexus-data:

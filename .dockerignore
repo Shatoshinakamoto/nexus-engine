@@ -27,3 +27,5 @@ claude-rust
 # SECURITY: the deprecated desktop apps (deprecated/README.md) are not part of the engine image either; keeping
 # them out keeps the image's contents and attack surface to what it runs (NIST SP 800-53 CM-7).
 deprecated
+
+secrets

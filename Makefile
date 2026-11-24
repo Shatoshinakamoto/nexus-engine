@@ -147,6 +147,7 @@ docker-build:
 	docker build -t nexus-engine:local .
 
 docker-run:
+	./scripts/gen-container-token.sh
 	docker compose up --build
 
 clean:
