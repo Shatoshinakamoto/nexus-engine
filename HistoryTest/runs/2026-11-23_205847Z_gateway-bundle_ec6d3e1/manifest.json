@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21756fbb1187d96ed426bf706ae1ec6990b63b41cbff57f35c3271217066fb8e",
+   "size": 2280
+  },
+  "command.txt": {
+   "sha256": "63076ba71bffb860d0d7869cc6add3f7a9e81b7421a0ad8cedc4db23ea817bb6",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "696520bdde77ba2f555ed2b8e5ba07b011ec45dc8c125fff3b121e815287a56f",
+   "size": 264
+  },
+  "logs/output.log": {
+   "sha256": "4114235c1e768b95aaaf5bd9733f7bf95d17d23365c4416a17fd69e39cd87a4a",
+   "size": 2121
+  },
+  "results/summary.txt": {
+   "sha256": "60b65b3bdcc0f17f4c8ef0d607681b685a465fe3b5b0ec282536fd45c153d1ed",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95ea978c28b4d135616ccbd5f2e54443eef991882db6dce04b21d741ebce2dbf",
+  "run_id": "2026-11-23_205302Z_security-scan_1a29e77"
+ },
+ "run": {
+  "area": "gateway-bundle",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "ec6d3e1fd6d4817c80d48acfa82da27dd1f0531a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T20:58:47Z",
+  "dirty": false,
+  "duration_s": 11.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_205847Z_gateway-bundle_ec6d3e1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway bundle script tests (9 tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

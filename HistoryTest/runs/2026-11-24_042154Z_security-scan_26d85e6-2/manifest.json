@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e2ed8dad4248398724ac607486436d5471af294781418ea66762c6e3cbc0326b",
+   "size": 2423
+  },
+  "artifacts/check_osv_gateway.py": {
+   "sha256": "4484571db54d7588ea43e849462195f8017d802aeb94d35b099712b4f90a8d11",
+   "size": 3786
+  },
+  "command.txt": {
+   "sha256": "70aba958ab68ab8dff78489b1e316a7c5065b9680e6400f1b6032a5a35654c85",
+   "size": 405
+  },
+  "environment.md": {
+   "sha256": "c00ad94607fd6421a978114520176ccf3898aac073d92bcea5cae94d268dc764",
+   "size": 251
+  },
+  "logs/output.log": {
+   "sha256": "4f98b7ad2d375d5ad21036e7e08d42e249b0437cfcdb70e445374951b3af8d9c",
+   "size": 1851
+  },
+  "results/osv-desktop.json": {
+   "sha256": "37accb4fbf021ec036529b7b9d672290a565d0fab2ec0df2e8716ffbc5899e8d",
+   "size": 22703
+  },
+  "results/summary.txt": {
+   "sha256": "b8f876694d831efbc42670f1af3c36d134a12dad6449fc3c72273d9fcb5982c5",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6e615e99c6a453bd8741c577dd052005860fa775dda2bb393c2b2f7065add1ec",
+  "run_id": "2026-11-24_042154Z_security-scan_26d85e6"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "26d85e66a486f63265686b89e8737987771cce40",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:21:54Z",
+  "dirty": false,
+  "duration_s": 4.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_042154Z_security-scan_26d85e6-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4c, last checks before push",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories at the PR 4c records commit 26d85e6: desktop lockfiles and the gateway's packages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

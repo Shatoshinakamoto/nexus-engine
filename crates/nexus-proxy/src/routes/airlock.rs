@@ -97,6 +97,10 @@ pub async fn airlock_ingest_handler(
             "compressed_tokens": compressed_tokens,
         }),
     };
+    // Live event: the artifact id only; this route has no session, so the event's session is empty.
+    if let Some(id) = resp.get("artifact_id").and_then(Value::as_str) {
+        crate::events::airlock_captured("", "ingest", id);
+    }
 
     Ok(Json(resp))
 }

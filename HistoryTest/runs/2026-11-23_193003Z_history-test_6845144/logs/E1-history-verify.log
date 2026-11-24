@@ -1,0 +1,39 @@
+> python scripts\history_test.py verify
+ok   2026-11-23_135407Z_claude-ui_5900045
+ok   2026-11-23_135407Z_history-test_5900045
+ok   2026-11-23_135408Z_claude-ui_5900045
+ok   2026-11-23_135410Z_claude-ui_5900045
+ok   2026-11-23_135410Z_claude-ui_5900045-2
+ok   2026-11-23_135801Z_security-scan_5900045
+ok   2026-11-23_135802Z_security-scan_5900045
+ok   2026-11-23_135803Z_security-scan_5900045
+ok   2026-11-23_135803Z_security-scan_5900045-2
+ok   2026-11-23_144000Z_claude-electron_f244495
+ok   2026-11-23_150638Z_claude-electron_7071daf
+ok   2026-11-23_150659Z_claude-ui_7071daf
+ok   2026-11-23_150701Z_claude-ui_7071daf
+ok   2026-11-23_150702Z_claude-electron_7071daf
+ok   2026-11-23_151345Z_claude-electron_e5cadeb
+ok   2026-11-23_151346Z_claude-electron_e5cadeb
+ok   2026-11-23_151502Z_security-scan_e5cadeb
+ok   2026-11-23_151502Z_security-scan_e5cadeb-2
+ok   2026-11-23_151516Z_security-scan_e5cadeb
+ok   2026-11-23_151517Z_security-scan_e5cadeb
+ok   2026-11-23_153450Z_claude-electron_d0a5f67
+ok   2026-11-23_153503Z_claude-ui_d0a5f67
+ok   2026-11-23_153520Z_security-scan_d0a5f67
+ok   2026-11-23_153529Z_security-scan_d0a5f67
+ok   2026-11-23_153552Z_claude-electron_7071daf
+ok   2026-11-23_153639Z_security-scan_d0a5f67
+ok   2026-11-23_172401Z_claude-electron_3e7f10c
+ok   2026-11-23_172408Z_claude-electron_3e7f10c
+ok   2026-11-23_172906Z_claude-rust_e5b8dde
+ok   2026-11-23_172906Z_history-test_e5b8dde
+ok   2026-11-23_172916Z_claude-rust_e5b8dde
+ok   2026-11-23_172924Z_claude-rust_e5b8dde
+ok   2026-11-23_172929Z_claude-rust_e5b8dde
+ok   2026-11-23_172929Z_claude-rust_e5b8dde-2
+gitleaks: not installed, built-in scan only
+34 run(s) checked, 0 problem group(s)
+
+(Reported afterwards: `git status --short` in the worktree printed nothing, so verify left it clean.)

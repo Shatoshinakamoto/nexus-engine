@@ -1,0 +1,18 @@
+2026-11-24T10:17:19.716Z system Starting /usr/lib/NEXUS Desktop/bin/nexus-proxy --host 127.0.0.1 --port 27795 --db-path /tmp/nexus-tauri-e2e-9QYYc5/data/services/nexus_state.db --ollama-url http://127.0.0.1:28957 --mock-ollama
+2026-11-24T10:17:19.723Z stdout Starting nexus-proxy on 127.0.0.1:27795 -> upstream http://127.0.0.1:28957 (mock_ollama: true)
+2026-11-24T10:17:19.743Z stderr Error: reqwest::Error { kind: Request, url: "http://127.0.0.1:29170/v1/tools", source: hyper_util::client::legacy::Error(Connect, ConnectError("tcp connect error", 127.0.0.1:29170, Os { code: 111, kind: ConnectionRefused, message: "Connection refused" })) }
+2026-11-24T10:17:19.743Z system Stopped unexpectedly (exited with code 1).
+2026-11-24T10:17:19.743Z system Restarting in 1 s (attempt 1 of 5).
+2026-11-24T10:17:20.747Z system Starting /usr/lib/NEXUS Desktop/bin/nexus-proxy --host 127.0.0.1 --port 27795 --db-path /tmp/nexus-tauri-e2e-9QYYc5/data/services/nexus_state.db --ollama-url http://127.0.0.1:28957 --mock-ollama
+2026-11-24T10:17:20.747Z stdout Starting nexus-proxy on 127.0.0.1:27795 -> upstream http://127.0.0.1:28957 (mock_ollama: true)
+2026-11-24T10:17:20.775Z system Running on 127.0.0.1:27795
+2026-11-24T10:17:35.618Z system Stopped (exited with code 0).
+2026-11-24T10:17:36.024Z system Starting /usr/lib/NEXUS Desktop/bin/nexus-proxy --host 127.0.0.1 --port 27795 --db-path /tmp/nexus-tauri-e2e-9QYYc5/data/services/nexus_state.db --ollama-url http://127.0.0.1:28957 --mock-ollama
+2026-11-24T10:17:36.029Z stdout Starting nexus-proxy on 127.0.0.1:27795 -> upstream http://127.0.0.1:28957 (mock_ollama: true)
+2026-11-24T10:17:36.031Z stderr Error: reqwest::Error { kind: Request, url: "http://127.0.0.1:29170/v1/tools", source: hyper_util::client::legacy::Error(Connect, ConnectError("tcp connect error", 127.0.0.1:29170, Os { code: 111, kind: ConnectionRefused, message: "Connection refused" })) }
+2026-11-24T10:17:36.032Z system Stopped unexpectedly (exited with code 1).
+2026-11-24T10:17:36.032Z system Restarting in 1 s (attempt 1 of 5).
+2026-11-24T10:17:37.034Z system Starting /usr/lib/NEXUS Desktop/bin/nexus-proxy --host 127.0.0.1 --port 27795 --db-path /tmp/nexus-tauri-e2e-9QYYc5/data/services/nexus_state.db --ollama-url http://127.0.0.1:28957 --mock-ollama
+2026-11-24T10:17:37.036Z stdout Starting nexus-proxy on 127.0.0.1:27795 -> upstream http://127.0.0.1:28957 (mock_ollama: true)
+2026-11-24T10:17:37.293Z system Running on 127.0.0.1:27795
+2026-11-24T10:17:38.237Z system Stopped (exited with code 0).

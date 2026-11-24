@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e5fb13bcf44f34ae9f29953e09410afc99031c6314c3e0bd69e68055d14c8004",
+   "size": 1762
+  },
+  "command.txt": {
+   "sha256": "dcd4c73e1e6656b5e07563bfa9c67a6efd2b038688f4b861ab93b430daafcf59",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "8fb8aac69d9b7790aa57d6144d9edacc4e909a57e3d385de1fbcd6e160d0494d",
+   "size": 317
+  },
+  "logs/output.log": {
+   "sha256": "213581fe5194d722ca057511673ca7233bbc4f30a056c629b3372ff15a612c15",
+   "size": 8767
+  },
+  "results/smoke/report.json": {
+   "sha256": "14d890c384508b98508afbf795843d001557bd723c0c677bdab753ec5c6d290e",
+   "size": 20687
+  },
+  "results/summary.txt": {
+   "sha256": "34128a98f64abe179cfebe0d96376f775e69c587c0b6804e409a951f79d5323b",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7e101c1918bd13727b3938a255d263f26823db3016f9644323eeff2f3b05302",
+  "run_id": "2026-11-24_100133Z_claude-ui_d2c04e2"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "d2c04e2dd661f383f42326cc492f46b707541d51",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:01:38Z",
+  "dirty": false,
+  "duration_s": 66.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_100138Z_claude-ui_d2c04e2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: desktop phase 8: Connections and P2P-AI node helper",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser smoke test of every view in light and dark, desktop phase 8: Connections and P2P-AI node helper",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

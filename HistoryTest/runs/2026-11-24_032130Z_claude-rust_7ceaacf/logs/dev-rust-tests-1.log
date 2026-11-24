@@ -1,0 +1,24 @@
+test supervisor::tests::stop_sends_term_then_kill_after_five_seconds ... ok
+test supervisor::tests::the_gateway_needs_a_server_and_a_tool_and_secrets_never_reach_the_log ... ok
+test supervisor::tests::the_gateway_needs_node_22_13_or_newer_and_nothing_starts_without_it ... ok
+test supervisor::tests::without_a_chosen_file_nothing_is_checked ... ok
+test window_rules::tests::blob_urls_count_only_when_the_app_made_them ... ok
+test window_rules::tests::download_names_match_the_electron_rules ... ok
+test window_rules::tests::downloads_never_replace_a_file ... ok
+test window_rules::tests::navigation_and_downloads_follow_the_same_origins ... ok
+test window_rules::tests::only_the_app_origin_is_an_app_page ... ok
+test supervisor::tests::crashes_back_off_and_the_crash_loop_guard_stops ... ok
+test vault::tests::slots_round_trip_and_refuse_swaps ... ok
+test spawn::tests::the_wizards_version_check_passes_no_secrets_and_is_bounded ... ok
+
+test result: ok. 130 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.22s
+
+test launch_plans ... ok
+test settings_validation_and_changes ... ok
+test text_cleaning ... ok
+test studio_and_other_variant_imports ... ok
+test approval_wording_and_digests ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+exit 0

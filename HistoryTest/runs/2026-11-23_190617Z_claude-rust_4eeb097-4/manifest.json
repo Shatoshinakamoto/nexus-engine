@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c18310d254b08f73e4108071ac3743634b6552afc696cac1836ca4060d4abca",
+   "size": 2814
+  },
+  "artifacts/pc-report-4eeb097.md": {
+   "sha256": "88ac4928cefd088fccc5b48e5081e3fb05a6187199f421a413cb594e924fee7e",
+   "size": 4770
+  },
+  "command.txt": {
+   "sha256": "60520f7e0311f409361e1019eb0a1d4cdf135db60b8598cba88420807aaad575",
+   "size": 69
+  },
+  "environment.md": {
+   "sha256": "0fb025dc12436e1e676e58f7aa65aa6103735d9fde09c712cd51503d7ecd747b",
+   "size": 399
+  },
+  "logs/R3-cargo-clippy.log": {
+   "sha256": "59c2bd9a71e2ad121b3e713ec313bc534a8f2332ece18a4f9f18522352823897",
+   "size": 581
+  },
+  "results/summary.txt": {
+   "sha256": "3f2b93cefa2ede150609d78e2d3c67622ea224531519978ab57ace19a05a1730",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "4eeb097aade8bd919c5779a147a3adcd9aa31360",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:06:17Z",
+  "dirty": false,
+  "duration_s": 51.1,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_190617Z_claude-rust_4eeb097-4",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "artifacts/pc-report-4eeb097.md": {
+    "username": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "clippy with warnings as errors on the claude-rust workspace on Windows",
+  "verdict": "fail",
+  "verdict_reason": "Exit code 101: one clippy error."
+ },
+ "schema": 1
+}

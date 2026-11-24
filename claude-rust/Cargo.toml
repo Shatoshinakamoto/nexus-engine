@@ -1,0 +1,110 @@
+# =============================================================================
+# File: claude-rust/Cargo.toml
+# Purpose: Cargo workspace of the Rust (Tauri 2) variant of the redesigned NEXUS Desktop app
+#          (plan: docs/architecture/claude-desktop-redesign-plan.md, section 4).
+#            core/       claude-rust-core: everything the app checks, decides and stores, without Tauri, so its
+#                        unit and parity tests run without a display or WebKitGTK.
+#            src-tauri/  claude-rust: the Tauri 2 window, the one `bridge_call` command, events and native
+#                        dialogs, built on core.
+#          The `[workspace]` table keeps this folder out of the repository's root workspace (`crates/*`), the
+#          same way desktop/rust does, so `cargo build --workspace` at the root is unaffected.
+# Inputs/outputs: read by cargo; Cargo.lock next to this file records every resolved version and checksum.
+# Security:
+#   - Every direct dependency is pinned with `=` and Cargo.lock is committed, so a build cannot silently pick up
+#     a new release (NIST SSDF PS.3, SP 800-161, SLSA build integrity, CLAUDE.md section 2). Versions were
+#     looked up on crates.io and checked with osv-scanner on 2026-11-23 (docs/SECURITY-LOG.md).
+#   - Release builds keep integer overflow checks on (CWE-190) and use one codegen unit with LTO.
+#   - Tauri 3 alphas exist on crates.io; they are not used (pre-release, CISA Secure by Design).
+# Dependencies: see [workspace.dependencies]; each line says why it is needed.
+# =============================================================================
+
+[workspace]
+resolver = "2"
+members = ["core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# Tauri 2.12 needs Rust 1.90 or newer; rfd 0.18 (the macOS and Windows dialogs) needs 1.92.
+rust-version = "1.92"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+# Serialisation of bridge payloads, settings and log files. `preserve_order` keeps object keys in the order they
+# were read, which matches JavaScript objects (parity with claude-electron, see core/src/js.rs).
+serde = { version = "=1.0.229", features = ["derive"] }
+# `float_roundtrip` parses every number to the nearest double, as JSON.parse does; without it serde_json may be
+# one bit off, which changed approval digests and forwarded values (found by the parity test, 2026-11-23).
+# Cargo unifies features, so Tauri's own IPC parsing gets the same behaviour.
+serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundtrip"] }
+# Allow-list patterns ported from the TypeScript validators. The regex crate runs in linear time, so no pattern
+# can cause catastrophic backtracking (CWE-1333).
+regex = "=1.13.2"
+# SHA-256 for the activity-log hash chain and approval digests (FIPS 180-4).
+sha2 = "=0.11.1"
+# AES-256-GCM for the local vault (NIST SP 800-38D); RustCrypto, constant-time AES where the CPU allows.
+aes-gcm = "=0.11.1"
+# Base64 for vault files (`{v, alg, iv, ct}`) and random tokens.
+base64 = "=0.23.1"
+# CSPRNG access (OS randomness) for vault keys, IVs, gateway tokens and stream ids. 0.4.3 is the version aes-gcm
+# already uses, so only one copy is built.
+getrandom = "=0.4.3"
+# WHATWG URL parsing for link and catalog allow-lists (the same parser rules as the TypeScript `URL` class).
+url = "=2.5.9"
+# Async runtime shared with Tauri; process, timer and I/O support for the service supervisor.
+# `signal`: the Tauri app quits through its normal stop sequence on SIGTERM and SIGINT.
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "process", "io-util", "fs", "net", "signal"] }
+# HTTP client for the loopback services and the model catalog. Default TLS is rustls on aws-lc-rs (which has a
+# FIPS 140-3 validated build) with the platform certificate verifier; `stream` reads chat streams incrementally.
+reqwest = { version = "=0.13.5", features = ["stream"] }
+# HTTP/1.1 client for the loopback services. Used directly (not through reqwest) because the request line must
+# be sent exactly as the endpoint table built it: a URL parser would resolve "." and ".." segments and could turn
+# an allow-listed path into another route (CWE-22). These are the versions reqwest already brings in, so no new
+# crate enters the build; `tokio` in hyper-util is the TokioIo adapter.
+hyper = { version = "=1.12.0", features = ["client", "http1"] }
+hyper-util = { version = "=0.1.21", features = ["tokio"] }
+http-body-util = "=0.1.5"
+# Operating-system key stores (macOS Keychain, Windows Credential Manager, Linux Secret Service).
+keyring = "=4.2.0"
+# POSIX calls the standard library does not expose: umask, process groups, signals, statvfs.
+libc = "=0.2.191"
+# Tauri 2 and the two official plugins the app uses. Tauri's default features minus `dynamic-acl`: the app's
+# permissions are fixed at build time (capabilities/main.json) and can never be widened at run time
+# (NIST CM-7 least functionality). No `devtools` feature, so release builds have no web inspector.
+# `x11` and `dbus` keep X11 sessions and the desktop bus working on Linux, as in the defaults.
+tauri = { version = "=2.12.7", default-features = false, features = ["wry", "compression", "common-controls-v6", "x11", "dbus"] }
+tauri-build = { version = "=2.7.6", features = [] }
+# Native message dialogs on macOS (NSAlert) and Windows (TaskDialog) only. Used directly rather than through
+# tauri-plugin-dialog, because that plugin puts the allow button first, which makes it the Enter-key default on
+# macOS and Windows, and maps closing the dialog to the second button on Windows; the app needs Cancel as the
+# default (CWE-1188 insecure default, plan section 4.3; see src-tauri/src/dialog.rs). Dropping the plugin also keeps
+# tauri-plugin-fs out of the build (NIST CM-7). Not used on Linux: rfd's GTK backend gives the dialog no default
+# button and focuses the first one (Enter then allowed the action; found by tests/e2e/tauri-smoke.mjs), runs
+# its own GTK thread, and (in 0.17) passed the description to GTK as a printf format (CWE-134). With
+# default features off no Linux backend is built, so rfd's gtk-sys 0.19 never meets Tauri's gtk-sys 0.18; the
+# macOS and Windows code is the same as in 0.17.2 (checked by diff, 2026-11-23).
+rfd = { version = "=0.18.0", default-features = false, features = ["common-controls-v6"] }
+# GTK 3 bindings for the Linux and BSD dialogs (src-tauri/src/dialog.rs). The same crate and version Tauri,
+# tao and wry already link (feature v3_24 as in Tauri), so no new code enters the build; a direct dependency
+# because Tauri's `gtk_window()` hands out these types. gtk 0.19 (on glib 0.22) exists, but Tauri 2.12.7, the
+# newest stable Tauri, needs gtk 0.18 and so glib 0.18.5, which has advisory RUSTSEC-2024-0429 in a function
+# nothing in this build calls (accepted risk, docs/SECURITY-LOG.md).
+gtk = { version = "=0.18.2", features = ["v3_24"] }
+# Quick Ask: one global shortcut that shows the window on the Chat view (plan idea 12), used from Rust only.
+tauri-plugin-global-shortcut = "=2.4.1"
+# One running copy per user, so two copies never append to the same activity log (plan section 4.8).
+tauri-plugin-single-instance = "=2.5.5"
+# In-app updates (plan section 10.4), used from Rust only (no updater permission for the window): fetches the feed
+# over https, checks each package's minisign signature with the public key built into the app, then installs it.
+# Default features off: rustls only (the same reqwest 0.13 and aws-lc-rs provider as the catalog client), no system
+# proxy and no zip support (NIST CM-7). Registered only in builds whose configuration carries a key and a feed.
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["rustls-tls"] }
+
+[profile.release]
+# SECURITY: keep arithmetic overflow checks in release builds (CWE-190).
+overflow-checks = true
+lto = true
+codegen-units = 1
+# Debug information is not shipped; symbols stay for readable crash reports.
+strip = "debuginfo"

@@ -1,0 +1,18 @@
+Starting filesystem walk for root: /
+Scanned /home/user/nexus-engine/claude-rust/Cargo.lock file and found 566 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 16.522665ms elapsed, 16.522981ms wall time
+
+Total 6 packages affected by 6 known vulnerabilities (0 Critical, 0 High, 1 Medium, 0 Low, 5 Unknown) from 1 ecosystem.
+1 vulnerability can be fixed.
+
++-------------------------------------+------+-----------+------------------+---------+---------------+------------------------+
+| OSV URL                             | CVSS | ECOSYSTEM | PACKAGE          | VERSION | FIXED VERSION | SOURCE                 |
++-------------------------------------+------+-----------+------------------+---------+---------------+------------------------+
+| https://osv.dev/RUSTSEC-2026-0543   |      | crates.io | chrono           | 0.4.45  | --            | claude-rust/Cargo.lock |
+| https://osv.dev/RUSTSEC-2024-0429   | 6.9  | crates.io | glib             | 0.18.5  | 0.20.0        | claude-rust/Cargo.lock |
+| https://osv.dev/GHSA-wrw7-89jp-8q8g |      |           |                  |         |               |                        |
+| https://osv.dev/RUSTSEC-2024-0370   |      | crates.io | proc-macro-error | 1.0.4   | --            | claude-rust/Cargo.lock |
+| https://osv.dev/RUSTSEC-2026-0371   |      | crates.io | zbus_names       | 4.3.5   | --            | claude-rust/Cargo.lock |
+| https://osv.dev/RUSTSEC-2026-0370   |      | crates.io | zvariant         | 5.15.1  | --            | claude-rust/Cargo.lock |
+| https://osv.dev/RUSTSEC-2026-0372   |      | crates.io | zvariant_derive  | 5.15.1  | --            | claude-rust/Cargo.lock |
++-------------------------------------+------+-----------+------------------+---------+---------------+------------------------+

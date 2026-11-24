@@ -1,0 +1,75 @@
+//! File: claude-rust/core/src/lib.rs
+//!
+//! Purpose: claude-rust-core, the library behind the Rust (Tauri 2) variant of the redesigned NEXUS Desktop app
+//! (plan: docs/architecture/claude-desktop-redesign-plan.md; feature page: docs/features/claude-desktop.md).
+//! The Tauri crate in ../src-tauri only draws the window, forwards the one `bridge_call` command to
+//! [`bridge::Bridge`] and shows native dialogs; every decision is made here, where it can be tested without a
+//! display.
+//!
+//! Modules, in two groups:
+//!  - Shared rules, ported one-to-one from the TypeScript the Electron variant uses (claude-ui `src/shared/*` and
+//!    claude-electron `src/main/*`), with a parity test against Node.js output: `js`, `canonical`, `audit`,
+//!    `redact`, `errors`, `limits`, `methods`, `links`, `csp`, `config`, `config_diff`, `endpoints`, `stream`,
+//!    `catalog`, `launch`, `describe`, `netenv`, `setup` and `studio_import` (the first-run wizard's rules).
+//!  - The running app: files and folders (`fsutil`, `paths`), stores (`audit_log`, `config_store`, `secrets`,
+//!    `vault`, `service_logs`), consent (`approvals`), loopback HTTP (`http`), chat streaming (`chat`), models
+//!    and catalog (`models`, `catalog_search`), processes (`spawn`, `supervisor`), `diagnostics`, the method
+//!    dispatcher (`bridge`), the first-run wizard's file, program and Ollama checks (`setup_host`), the app
+//!    wiring (`app`) and the window's navigation and download rules (`window_rules`).
+//!
+//! Inputs: bridge calls from the window (untrusted), settings and data files (owner-only), service replies.
+//! Outputs: bridge replies and events, files in the data folder, service processes.
+//! Security: the controls of each module are listed in its own header; the overall model (deny-by-default
+//! method list, native consent for sensitive actions, loopback-only services, owner-only data folder, OS
+//! key store for secrets) is described in docs/features/claude-desktop.md.
+//! Dependencies: see ../Cargo.toml.
+
+#![forbid(unsafe_op_in_unsafe_fn)]
+
+// Shared rules (parity-tested against the TypeScript code).
+pub mod audit;
+pub mod canonical;
+pub mod catalog;
+pub mod config;
+pub mod config_diff;
+pub mod csp;
+pub mod describe;
+pub mod endpoints;
+pub mod errors;
+pub mod js;
+pub mod launch;
+pub mod limits;
+pub mod links;
+pub mod methods;
+pub mod netenv;
+pub mod redact;
+pub mod setup;
+pub mod stream;
+pub mod studio_import;
+
+// The running app.
+pub mod app;
+pub mod approvals;
+pub mod audit_log;
+pub mod bridge;
+pub mod catalog_search;
+pub mod chat;
+pub mod config_store;
+pub mod connections;
+pub mod crypto;
+pub mod diagnostics;
+pub mod fsutil;
+pub mod http;
+pub mod keystore;
+pub mod models;
+pub mod paths;
+pub mod rng;
+pub mod secrets;
+pub mod service_logs;
+pub mod setup_host;
+pub mod spawn;
+pub mod supervisor;
+pub mod updates;
+pub mod vault;
+pub mod window_rules;
+pub mod workspace;

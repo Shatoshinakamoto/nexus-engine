@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50048723560c0922196bb7dd79ce43c8a25b405a04ec7c381f141ab9e023255f",
+   "size": 1762
+  },
+  "command.txt": {
+   "sha256": "da7671d9584a200298d1b70878e875d92eff3e6a9fa45ca07691543e3e4a60ee",
+   "size": 321
+  },
+  "environment.md": {
+   "sha256": "02bad5c4419dcc6514a5baed6cfc637dca78512f9b194ab5ff4c51480093873c",
+   "size": 343
+  },
+  "logs/output.log": {
+   "sha256": "c8fa9a1e4a3a9342596860adcba58d34d6013e223414ac119b069fa395a7dddd",
+   "size": 4545
+  },
+  "results/out-r/SHA256SUMS": {
+   "sha256": "cbdfe00d15ad2e477e899a7c2f8247741eee54e298f9f06a5c359fb19817da6e",
+   "size": 279
+  },
+  "results/out-r/package-manifest.json": {
+   "sha256": "7eec8ded3b0842a3add4c8d1d3f64049bb5c9512392b9d50fa5ead4f83cba6a5",
+   "size": 2246
+  },
+  "results/summary.txt": {
+   "sha256": "347a5ffa4704c53071a63398adfe9c082207f7263b3ad8f39f03c0574c4c9cd6",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "98940ba1e6e02c6c2eac7ceeee6ea0ff0a15c5fcdbfd9e87a182e929177e16db",
+  "run_id": "2026-11-24_101230Z_claude-rust_520397d"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "520397db5dd49680b7915197e0a593522a29087c",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:13:24Z",
+  "dirty": false,
+  "duration_s": 224.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_101324Z_claude-rust_520397d",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phases 7-10, installed app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "deb from a clean tree with the phase 7-10 interface and bundled services",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

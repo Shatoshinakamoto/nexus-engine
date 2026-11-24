@@ -42,6 +42,10 @@ pub struct ToolExecuteRequest {
     pub ttl: Option<i64>,
     pub mock_output: Option<String>,
     pub simulate_failure: Option<bool>,
+    /// Owner approval id from the MCP gateway (32 hex characters), sent again with a call that the gateway held
+    /// for approval (backend idea 11). Ignored by local tools.
+    #[serde(default)]
+    pub approval_id: Option<String>,
 }
 
 /// Response payload from `POST /nexus/tools/execute`.
@@ -305,7 +309,7 @@ pub fn execute_tool_pipeline_tuned(
             raw_output_text = mock.clone();
         } else {
             // Deterministic local adapters are available only in explicit mock mode.
-            match execute_builtin_or_mcp_tool(&tool_name, &req.args) {
+            match execute_builtin_or_mcp_tool(&tool_name, &req.args, &session_id) {
                 Ok(out) => raw_output_text = out,
                 Err(err_msg) => {
                     failure_memory.record_failure(
@@ -409,6 +413,12 @@ pub fn execute_tool_pipeline_tuned(
         );
     }
 
+    // Live events: ids only, never the output (CWE-200).
+    if let Some(id) = raw_artifact_id.as_deref() {
+        crate::events::airlock_captured(&session_id, "tool", id);
+    }
+    crate::events::tool_executed(&session_id, &tool_name, false, raw_artifact_id.as_deref());
+
     ToolExecuteResponse {
         tool_call_id,
         success: true,
@@ -421,6 +431,9 @@ pub fn execute_tool_pipeline_tuned(
         deduplicated: None,
     }
 }
+
+/// Largest file the built-in `filesystem:read_file` reads (1 MiB).
+const MAX_BUILTIN_READ_BYTES: u64 = 1024 * 1024;
 
 /// Local deterministic adapters are test-only unless an operator explicitly
 /// enables `NEXUS_MOCK_TOOLS=1|true`. They are never an implicit MCP fallback.
@@ -485,15 +498,21 @@ fn configured_filesystem_root() -> Option<PathBuf> {
 ///
 /// SECURITY: Host filesystem reads/listing are disabled unless `NEXUS_FS_ROOT`
 /// explicitly configures a canonical sandbox. Write/delete adapters remain simulations.
-fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> Result<String, String> {
+fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value, session_id: &str) -> Result<String, String> {
+    // Backend idea 58: the session's own folder wins over the process-wide NEXUS_FS_ROOT.
+    let root = crate::session_roots::root_for(session_id).or_else(configured_filesystem_root);
     match tool_name {
         "filesystem:read_file" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or("");
-            if let Some(root) = configured_filesystem_root() {
-                let safe_path = resolve_sandbox_path(&root, path_str)
+            if let Some(root) = root.as_deref() {
+                let safe_path = resolve_sandbox_path(root, path_str)
                     .ok_or_else(|| format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found"))?;
                 if !safe_path.is_file() {
                     return Err(format!("Path '{path_str}' is not a readable file"));
+                }
+                // SECURITY: size cap before reading, so one call cannot pull a huge file into memory (CWE-400).
+                if fs::metadata(&safe_path).map(|m| m.len()).unwrap_or(u64::MAX) > MAX_BUILTIN_READ_BYTES {
+                    return Err(format!("File '{path_str}' is larger than the 1 MiB read limit"));
                 }
                 fs::read_to_string(&safe_path)
                     .map_err(|e| format!("Failed reading file '{path_str}': {e}"))
@@ -506,8 +525,8 @@ fn execute_builtin_or_mcp_tool(tool_name: &str, args: &Value) -> Result<String, 
         }
         "filesystem:list_dir" => {
             let path_str = args.get("path").and_then(Value::as_str).unwrap_or(".");
-            if let Some(root) = configured_filesystem_root() {
-                let safe_path = resolve_sandbox_path(&root, path_str)
+            if let Some(root) = root.as_deref() {
+                let safe_path = resolve_sandbox_path(root, path_str)
                     .ok_or_else(|| format!("Path '{path_str}' is outside configured NEXUS_FS_ROOT or not found"))?;
                 let entries = fs::read_dir(&safe_path)
                     .map_err(|e| format!("Failed reading directory '{path_str}': {e}"))?;
@@ -918,6 +937,7 @@ mod tuning_honored_tests {
                 ttl: None,
                 mock_output: None,
                 simulate_failure: None,
+                approval_id: None,
             },
             &store,
             &airlock,
@@ -944,6 +964,7 @@ mod tuning_honored_tests {
                 ttl: None,
                 mock_output: None,
                 simulate_failure: None,
+                approval_id: None,
             },
             &store,
             &airlock,
@@ -971,6 +992,7 @@ mod tuning_honored_tests {
                 ttl: None,
                 mock_output: None,
                 simulate_failure: None,
+                approval_id: None,
             },
             &store,
             &airlock,
@@ -996,6 +1018,7 @@ mod tuning_honored_tests {
             ttl: None,
             mock_output: None,
             simulate_failure: Some(true),
+            approval_id: None,
         };
         let _ = execute_tool_pipeline_tuned(
             fail_req.clone(),
@@ -1055,6 +1078,7 @@ mod tuning_honored_tests {
                 ttl: None,
                 mock_output: Some(medium_out),
                 simulate_failure: None,
+                approval_id: None,
             },
             &store,
             &airlock,

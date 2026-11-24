@@ -6,6 +6,7 @@
 // Security references: CWE-306 (authentication), CWE-400 (resource limits).
 // =============================================================================
 
+import { GATEWAY_API_VERSION, GATEWAY_SERVICE, GATEWAY_VERSION } from '../version.js';
 import { timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -13,6 +14,7 @@ import { decodeEmbeddingBlob } from '../compiler/tool-card-compiler.js';
 import { ToolArgumentValidationError } from '../security/tool-argument-validator.js';
 import { candidateSchemaPins } from '../security/schema-fingerprint.js';
 import { McpHostPool, McpServerUnavailableError, ServerConnectionOptions } from './mcp-host-pool.js';
+import { ApprovalQueue, isApprovalId } from './approvals.js';
 
 const MAX_REQUEST_BYTES = 256 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
@@ -33,9 +35,16 @@ export interface GatewayHttpConfig {
   toolPolicies: Record<string, 'readonly' | 'write' | 'destructive'>;
   /** Optional operator-approved v1 SHA-256 input-schema pins for all allowed tools. */
   schemaPins?: Record<string, string>;
+  /** Write or destructive tools that wait for the owner's approval (backend idea 11); empty when off. */
+  approvalTools: string[];
+  /** Secret of the owner's app for listing and deciding approvals; set exactly when approvalTools is not empty. */
+  approverToken?: string;
   host: string;
   port: number;
 }
+
+/** Default TCP port of the gateway (11436 is nexus-runtime's, 11435 nexus-proxy's, 11434 Ollama's). */
+export const DEFAULT_GATEWAY_PORT = 11437;
 
 export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): GatewayHttpConfig {
   const token = env.NEXUS_MCP_GATEWAY_TOKEN ?? '';
@@ -147,14 +156,32 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
     schemaPins = Object.fromEntries(entries) as Record<string, string>;
   }
 
+  // Backend idea 11: tools that wait for the owner's approval instead of running at once.
+  const approvalTools = (env.NEXUS_MCP_APPROVAL_TOOLS ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+  let approverToken: string | undefined;
+  if (approvalTools.length > 0) {
+    if (new Set(approvalTools).size !== approvalTools.length ||
+        approvalTools.some((t) => !allowedTools.includes(t) || toolPolicies[t] === 'readonly')) {
+      throw new Error('NEXUS_MCP_APPROVAL_TOOLS must list allowed write or destructive tools, each once');
+    }
+    approverToken = env.NEXUS_MCP_APPROVER_TOKEN ?? '';
+    // SECURITY: a separate secret, so the caller holding the gateway token cannot approve its own calls (NIST AC-5).
+    if (Buffer.byteLength(approverToken, 'utf8') < 32 || approverToken === token) {
+      throw new Error('NEXUS_MCP_APPROVER_TOKEN must contain at least 32 bytes and differ from the gateway token');
+    }
+  } else if (env.NEXUS_MCP_APPROVER_TOKEN) {
+    throw new Error('NEXUS_MCP_APPROVER_TOKEN is set but NEXUS_MCP_APPROVAL_TOOLS lists no tool');
+  }
+
   const host = env.NEXUS_MCP_GATEWAY_HOST ?? '127.0.0.1';
   const cleanHost = host.toLowerCase().replace(/^\[|\]$/g, '');
   if (cleanHost !== 'localhost' && !(isIP(cleanHost) === 4 && cleanHost.startsWith('127.')) && cleanHost !== '::1') {
     throw new Error('MCP Gateway must bind to loopback; remote access is not supported');
   }
-  const port = Number(env.NEXUS_MCP_GATEWAY_PORT ?? '11436');
+  // Default 11437 (backend idea 14): 11436 belongs to nexus-runtime, so the two never clash on one machine.
+  const port = Number(env.NEXUS_MCP_GATEWAY_PORT ?? String(DEFAULT_GATEWAY_PORT));
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('NEXUS_MCP_GATEWAY_PORT is invalid');
-  return { token, servers, allowedTools, toolPolicies, schemaPins, host, port };
+  return { token, servers, allowedTools, toolPolicies, schemaPins, approvalTools, approverToken, host, port };
 }
 
 /** Production startup must not advertise readiness with a partial or ambiguous registry. */
@@ -266,7 +293,13 @@ export function createGatewayHttpHandler(
   token: string,
   toolPolicies: Record<string, 'readonly' | 'write' | 'destructive'>,
   limits: { maxConcurrentCalls?: number; bodyReadTimeoutMs?: number } = {},
+  approvals?: { queue: ApprovalQueue; approverToken: string; tools: string[] },
 ) {
+  if (approvals && (Buffer.byteLength(approvals.approverToken, 'utf8') < 32 || approvals.approverToken === token)) {
+    throw new Error('Invalid approver token');
+  }
+  const needsApproval = (server: string, tool: string) =>
+    approvals?.tools.some((id) => id.toLowerCase() === `${server}:${tool}`.toLowerCase()) ?? false;
   // Optional lower bounds permit embedded hosts and tests to tighten limits;
   // callers cannot relax the standalone service's ceilings.
   const maxConcurrentCalls = limits.maxConcurrentCalls ?? MAX_IN_FLIGHT_CALLS;
@@ -287,7 +320,8 @@ export function createGatewayHttpHandler(
         sendJson(res, 405, { error: 'Method not allowed' });
         return;
       }
-      sendJson(res, 200, { status: 'ok', service: 'nexus-mcp-gateway' });
+      // Version and API level only (backend idea 12): no paths, servers or tool names before authentication (CWE-200).
+      sendJson(res, 200, { status: 'ok', service: GATEWAY_SERVICE, version: GATEWAY_VERSION, api_version: GATEWAY_API_VERSION });
       return;
     }
     if (pathname === '/ready') {
@@ -341,6 +375,44 @@ export function createGatewayHttpHandler(
       sendJson(res, 200, { tools: cards }, MAX_TOOL_REGISTRY_BYTES);
       return;
     }
+    if (pathname === '/v1/approvals' || pathname === '/v1/approvals/decide') {
+      // Backend idea 11: only the owner's app, with the approver token, lists and decides approvals.
+      if (!approvals) {
+        sendJson(res, 404, { error: 'Not found' });
+        return;
+      }
+      const wanted = pathname === '/v1/approvals' ? 'GET' : 'POST';
+      if (req.method !== wanted) {
+        res.setHeader('allow', wanted);
+        res.setHeader('connection', 'close');
+        sendJson(res, 405, { error: 'Method not allowed' });
+        return;
+      }
+      // SECURITY: the gateway token is refused here on purpose (separation of duties, NIST AC-5).
+      if (!authorized(req, approvals.approverToken)) {
+        res.setHeader('connection', 'close');
+        sendJson(res, 401, { error: 'Unauthorized' });
+        return;
+      }
+      if (wanted === 'GET') {
+        sendJson(res, 200, { approvals: approvals.queue.pending() });
+        return;
+      }
+      try {
+        const body = await readJson(req, bodyReadTimeoutMs);
+        const { id, decision } = body;
+        if (!isApprovalId(id) || (decision !== 'approve' && decision !== 'decline')) {
+          sendJson(res, 400, { error: 'Expected id and decision (approve or decline)' });
+          return;
+        }
+        const ok = approvals.queue.decide(id, decision);
+        sendJson(res, ok ? 200 : 404, ok ? { id, decision } : { error: 'No pending approval with this id' });
+      } catch {
+        res.setHeader('connection', 'close');
+        sendJson(res, 400, { error: 'Invalid request body' });
+      }
+      return;
+    }
     if (pathname !== TOOL_CALL_PATH) {
       sendJson(res, 404, { error: 'Not found' });
       return;
@@ -377,6 +449,25 @@ export function createGatewayHttpHandler(
           !toolArgs || typeof toolArgs !== 'object' || Array.isArray(toolArgs)) {
         sendJson(res, 400, { error: 'Expected server, tool, and object arguments' });
         return;
+      }
+      if (needsApproval(server, tool)) {
+        const approvalId = (body as Record<string, unknown>).approval_id;
+        if (approvalId === undefined) {
+          const held = approvals!.queue.request(server, tool, toolArgs as Record<string, unknown>);
+          if (!held) {
+            sendJson(res, 503, { error: 'Too many approvals are waiting' });
+            return;
+          }
+          // Not run: the owner decides first. The caller sends the same call again with approval_id.
+          sendJson(res, 202, { approval: { id: held.id, status: 'pending', expires_at: held.expires_at } });
+          return;
+        }
+        // SECURITY: runs only an approved, unexpired, unused grant for exactly these arguments (CWE-345, CWE-294).
+        if (!isApprovalId(approvalId) ||
+            !approvals!.queue.consume(approvalId, server, tool, toolArgs as Record<string, unknown>)) {
+          sendJson(res, 403, { error: 'The call is not approved, or the approval does not match this call' });
+          return;
+        }
       }
       const controller = new AbortController();
       res.once('close', () => {

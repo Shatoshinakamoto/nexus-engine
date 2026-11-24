@@ -1,0 +1,6 @@
+8:01PM INF scanned ~985137 bytes (985.14 KB) in 1.03s
+8:01PM WRN leaks found: 2
+gitleaks exit code: 1
+finding: claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+finding: claude-rust/parity/fixtures.json:generic-api-key:10 -> reviewed entry
+2 finding(s) without the ignore list; every one is a reviewed entry

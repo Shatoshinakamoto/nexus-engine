@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03d7e52ae589fc62ec25ab883b7dd4b500faedb09eaa00aace31a54d29932514",
+   "size": 3394
+  },
+  "artifacts/wizard-screens/dark-setup-done.png": {
+   "sha256": "b0363d2d5b4293a7d7ad15429e18e8cb58fbbd1789a30dc310d39164b1674161",
+   "size": 162274
+  },
+  "artifacts/wizard-screens/light-setup-done.png": {
+   "sha256": "a3a2c68f0f2d5cde1f979885ada8621ee95d9d781aff4d60635097c6ccaf50c1",
+   "size": 159592
+  },
+  "artifacts/wizard-screens/light-setup-find-nexus.png": {
+   "sha256": "7e909531f5d720104d2b466032becde7a04d24603e79ca867126562d3d21ac07",
+   "size": 143712
+  },
+  "artifacts/wizard-screens/light-setup-import.png": {
+   "sha256": "d113c9d026c4fd9de10bd1ad35951c5fe11a74661fe6c4099999ce9dd14d1e82",
+   "size": 85453
+  },
+  "artifacts/wizard-screens/light-setup-models.png": {
+   "sha256": "2fd1ea41a5fa9e3ab7a4a7cb479a45dda3bf58338c61d3c9f8b0328382e5ec50",
+   "size": 100212
+  },
+  "artifacts/wizard-screens/light-setup-narrow.png": {
+   "sha256": "849e08840ec3654486afdfb596367b803376629a08eb9d523bc7428a96034a93",
+   "size": 162544
+  },
+  "artifacts/wizard-screens/light-setup-ollama.png": {
+   "sha256": "d0f518116f3bbaf3e98e9f2b07e005a93c89a154f831c2d570e59eeb469c58af",
+   "size": 101384
+  },
+  "artifacts/wizard-screens/light-setup-privacy.png": {
+   "sha256": "ffb438095216cdf9a65ad5d9b4effbb23e21964318e14cc979719610cc96fd4b",
+   "size": 118579
+  },
+  "artifacts/wizard-screens/light-setup-welcome.png": {
+   "sha256": "5d592792a7f2d468eed3187c0252c8891466eba7a2c88c4addea69ce1699cf6d",
+   "size": 96008
+  },
+  "command.txt": {
+   "sha256": "253d21fd6f1f42bb263077c4f1b3dc1e675de98c66ba8ccff4bf4b44ade6f73f",
+   "size": 495
+  },
+  "environment.md": {
+   "sha256": "98cb5fce2b33917f433c31a34b990fa760b1b1d609a8556de7654897bbecd1a5",
+   "size": 356
+  },
+  "logs/output.log": {
+   "sha256": "54aedce4302f89ce5bafd96b6c828c2389db5e65a5c2a9997a08062c76363ff1",
+   "size": 7012
+  },
+  "results/report.json": {
+   "sha256": "8c9c7a35610e4449e49ba66d58e31f3f0eb22a6ddd2b6a4d77e2b6d4c0a4ff81",
+   "size": 16189
+  },
+  "results/summary.txt": {
+   "sha256": "5798bad345d6adf2ddda2ececd7e943a4c79c34b7698b83a0ddf72073cfd2e91",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cacdc0519eb08a7f924a8a06c7b0fe87eac5537bb9d867581ac298a59c1dcc9f",
+  "run_id": "2026-11-23_231057Z_claude-ui_7ceaacf"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "",
+  "date_utc": "2026-11-23T23:10:58Z",
+  "dirty": false,
+  "duration_s": 54.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_231058Z_claude-ui_7ceaacf",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared UI smoke test in Chromium with the setup wizard, light and dark (149 checks, axe-core)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

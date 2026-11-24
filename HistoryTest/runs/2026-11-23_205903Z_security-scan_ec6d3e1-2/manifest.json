@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1de1beb49a8ea77fb291b31e78e10502b89fbdca31dfae4ab433c314ebc6884f",
+   "size": 1809
+  },
+  "command.txt": {
+   "sha256": "63de94f2edba4495756d5f5d03f3b963c68fe1176cefac83223675fb8570c0d6",
+   "size": 359
+  },
+  "environment.md": {
+   "sha256": "08ea33cff6005a2b55096f89504dac4322722881f5cb6a9489824b31880ae4ad",
+   "size": 227
+  },
+  "logs/output.log": {
+   "sha256": "7c9c1658baff68d524ca148bf05096ecacf79fbf7ec668059c3ed6c2f5ff801e",
+   "size": 110
+  },
+  "results/gitleaks-branch.json": {
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "size": 3
+  },
+  "results/summary.txt": {
+   "sha256": "853fcad96e84b140d06539e0f1b6f8b4f55c285dcd86ddadf00bd8094708bee2",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "307e5641a563f98fdf705f804b072132c79eeea9d89ba87532c1c25464584635",
+  "run_id": "2026-11-23_205903Z_security-scan_ec6d3e1"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "ec6d3e1fd6d4817c80d48acfa82da27dd1f0531a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:59:03Z",
+  "dirty": false,
+  "duration_s": 4.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_205903Z_security-scan_ec6d3e1-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gitleaks over the branch's commits, with the two gateway commits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

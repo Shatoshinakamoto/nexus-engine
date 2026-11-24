@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ad530d463538fc52239d039205b0c24b372326a2c141933ba7237065479e59b",
+   "size": 1780
+  },
+  "command.txt": {
+   "sha256": "348adc2a5ca863cf36c63e42aca9a29f7455b8fe50e712aef9d2639dcddd786b",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "c2eb486e27cdd20dc4efda76ef736f82f5fb2369f380bc3bad3a4cf1cdf54b59",
+   "size": 244
+  },
+  "logs/output.log": {
+   "sha256": "63ff40e99cceac94885074ad15646c44913f2b397ee770b0eaba6e9223b370a6",
+   "size": 20582
+  },
+  "results/summary.txt": {
+   "sha256": "85bae0e0e76f4096d905f5bda0540a9eeb55714f92e06baddb9708d05ca10a0f",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0268c8fc27b249621b94d973a06590257ed8edf34571cdc0b8f1557a4a415efa",
+  "run_id": "2026-11-23_151517Z_security-scan_e5cadeb"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "d0a5f6710aefe270882a9bd03452767264dc292b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T15:34:50Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_153450Z_claude-electron_d0a5f67",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 96,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron docs step)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron unit tests after the docs change (escaped bidi test)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

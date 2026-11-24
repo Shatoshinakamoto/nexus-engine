@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07942359697683d8b689c288f62123da07f68acef35f892d3477e68f95ea563f",
+   "size": 2270
+  },
+  "command.txt": {
+   "sha256": "a2715fd1f1756c5a5200f42c35cf72f190ccd54de6211f4a942a56f7478a229b",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "5b5a930f715eda3fb09917c5b1d6799dbc2c574fbf740ca9ef00933c89811c03",
+   "size": 388
+  },
+  "logs/output.log": {
+   "sha256": "17887a20df748839be7c41b6d3e46aca4f050879229becce6f0774d2f802a9bd",
+   "size": 788
+  },
+  "results/gateway-packages.json": {
+   "sha256": "a1d3b93d764c46a4f53fa17442d4626196949237a44e116e63c13f74e2676cc1",
+   "size": 5432
+  },
+  "results/summary.txt": {
+   "sha256": "de4f4a95994a6cb7d17bfff1321cb60a739bba5bdee26d9bcb338aea87213dfb",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f98526dea206cf7197737594558395e3eeb694ef346386dbdb607338cd186e5",
+  "run_id": "2026-11-23_204054Z_claude-electron_a3e23c3"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1a29e7721d971c573e2ec4f8696b9fdc560d53d6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:43:57Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_204357Z_claude-rust_1a29e77",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP gateway bundle build (18 locked packages) beside the claude-rust release binary",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

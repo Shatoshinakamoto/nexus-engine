@@ -1,0 +1,12 @@
+## stray key, no options
+package: TAURI_SIGNING_PRIVATE_KEY is set, but --update-pubkey and --update-endpoint were not given; unset it or give both options
+exit 1
+## options with --allow-dirty
+package: --update-pubkey and --allow-dirty cannot be used together
+exit 1
+## http feed
+package: --update-endpoint must be an https URL without a user name or password
+exit 1
+## private key as pubkey
+package: --update-pubkey does not hold a minisign Ed25519 public key; use the .pub file from `tauri signer generate`
+exit 1

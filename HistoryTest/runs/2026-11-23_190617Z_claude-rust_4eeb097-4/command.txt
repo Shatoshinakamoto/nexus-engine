@@ -1,0 +1,2 @@
+cd claude-rust
+cargo clippy --workspace --all-targets -- -D warnings

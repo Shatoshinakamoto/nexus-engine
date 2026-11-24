@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b0dec49e4bd449efb70aaba3d26d5df7e98a3913d19fb5833e0ab69f5357d42",
+   "size": 1848
+  },
+  "command.txt": {
+   "sha256": "78c16f813881348060fdb0fbcc3a5a154215f5719b3933c50290efb06a83ac90",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "040e77745fcea506335b50afcd9166f007f459c89ff25d7a5d3dde3585e72d73",
+   "size": 224
+  },
+  "logs/output.log": {
+   "sha256": "28bc463731e40f8ec9ed273130ae95bcfc600ec4cb4df827a83b1e8214196064",
+   "size": 55
+  },
+  "results/summary.txt": {
+   "sha256": "66569936cb987cffd742664d28b9e994cdcaec3fe3c23c6154a5009e8292fe4a",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1fb2e5b9349f3a39c197896c2512e491d0b41b67c78770b2bddc55da7187576c",
+  "run_id": "2026-11-24_035143Z_security-scan_61d05b2"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "61d05b253ac5ab92e65c4a98053f4823a7ab6688",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:51:56Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_035156Z_history-test_61d05b2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup: last checks before push",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Test archive integrity and append-only check at the records commit of the first-run setup (after the review fixes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

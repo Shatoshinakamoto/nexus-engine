@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/loop40.sh

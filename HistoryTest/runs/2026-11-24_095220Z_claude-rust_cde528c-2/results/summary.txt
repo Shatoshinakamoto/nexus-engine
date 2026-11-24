@@ -1,0 +1,11 @@
+id: 2026-11-24_095220Z_claude-rust_cde528c-2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 177
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 17.1
+commit: cde528c33b28b563070c31760e1088c1853f6b79
+machine: cloud

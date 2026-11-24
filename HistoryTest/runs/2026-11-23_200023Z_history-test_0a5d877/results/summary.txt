@@ -1,0 +1,11 @@
+id: 2026-11-23_200023Z_history-test_0a5d877
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 77
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.0
+commit: 0a5d877fe2f5f0aac52e9590999cf4063d9fc5e7
+machine: cloud

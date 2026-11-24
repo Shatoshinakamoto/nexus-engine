@@ -46,6 +46,11 @@ scratch/
 e2e-reports/
 coverage/
 *.log
+# ...except the redacted logs archived with each recorded test run (HistoryTest/README.md, scripts/history_test.py).
+!HistoryTest/runs/**/*.log
+# SECURITY: the recorder's working folder holds raw, not yet redacted output while a run is in progress
+# (scripts/history_test.py, mkdtemp prefix .packing-); it must never be committed (CWE-532).
+HistoryTest/runs/.packing-*/
 
 # Local Docker build output
 .docker/

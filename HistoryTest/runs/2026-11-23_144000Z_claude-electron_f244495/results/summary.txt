@@ -1,0 +1,11 @@
+id: 2026-11-23_144000Z_claude-electron_f244495
+verdict: invalid
+verdict_reason: Ran on uncommitted working-tree code (HEAD was f244495, the shell was not committed yet), so the result cannot be tied to a commit. Kept as the evidence of the finding. The committed fix is verified by run 2026-11-23_151346Z_claude-electron_e5cadeb (check 19: the net log holds only the refused file: URL and a canary HTTP proxy received nothing).
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f244495
+machine: cloud

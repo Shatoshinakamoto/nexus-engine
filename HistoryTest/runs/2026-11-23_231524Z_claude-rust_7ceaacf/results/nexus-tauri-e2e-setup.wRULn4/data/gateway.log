@@ -1,0 +1,12 @@
+2026-11-23T23:15:25.047Z system Starting /usr/local/bin/node /home/[USER]/nexus-engine/claude-rust/target/release/gateway/gateway.js
+2026-11-23T23:15:25.178Z stderr (node:17552) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-11-23T23:15:25.178Z stderr (Use `node --trace-warnings ...` to show where the warning was created)
+2026-11-23T23:15:25.299Z stdout NEXUS MCP Gateway listening on 127.0.0.1:37521; 1 configured server(s)
+2026-11-23T23:15:25.311Z system Running on 127.0.0.1:37521
+2026-11-23T23:15:40.357Z system Stopped (exited with code 0).
+2026-11-23T23:15:40.729Z system Starting /usr/local/bin/node /home/[USER]/nexus-engine/claude-rust/target/release/gateway/gateway.js
+2026-11-23T23:15:40.891Z stderr (node:17784) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-11-23T23:15:40.891Z stderr (Use `node --trace-warnings ...` to show where the warning was created)
+2026-11-23T23:15:41.000Z stdout NEXUS MCP Gateway listening on 127.0.0.1:37521; 1 configured server(s)
+2026-11-23T23:15:41.238Z system Running on 127.0.0.1:37521
+2026-11-23T23:15:42.774Z system Stopped (exited with code 0).

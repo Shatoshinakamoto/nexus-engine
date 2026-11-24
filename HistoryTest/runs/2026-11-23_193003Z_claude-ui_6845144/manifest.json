@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cafe8d60805cd2d55ccc074ba0578f6e741ebaf12d351e9350c02a7fcd3e5b3e",
+   "size": 2410
+  },
+  "artifacts/pc-report-6845144.md": {
+   "sha256": "2adf12d002c7bf8ee85a3eabea1b7a9f0c2e8a98cdc4d25da86559fc2b58f226",
+   "size": 3077
+  },
+  "command.txt": {
+   "sha256": "c971d03e461acf89dc2e95b4e3684ffb906e0c957ccc4780b6dd029a86fad3a6",
+   "size": 34
+  },
+  "environment.md": {
+   "sha256": "3b4d6013000bb5c7b58ff5eb224f98b16b2a4db2aff3e577d462f10c5fbc8215",
+   "size": 339
+  },
+  "results/summary.txt": {
+   "sha256": "31eaf5206cbae7c3e199d17c9c67aaf9f72aebdb89364804223decf4cc68d717",
+   "size": 337
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:30:03Z",
+  "dirty": false,
+  "duration_s": 8.5,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_193003Z_claude-ui_6845144",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs-6845144 on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "claude-ui install and build on Windows (needed by the claude-rust build)",
+  "verdict": "pass",
+  "verdict_reason": "Both commands ended with exit code 0, as reported by the session on the PC."
+ },
+ "schema": 1
+}

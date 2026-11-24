@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95fad98886503157501bd4064c6811eda3fec32166cd0aba5b68515e6e86eae6",
+   "size": 2176
+  },
+  "command.txt": {
+   "sha256": "ca40c2dde50680761f5102b1ed3deff827d25575bffcf3c500f6b6e0c16c9f38",
+   "size": 47
+  },
+  "environment.md": {
+   "sha256": "d777893f66ffb6d284ff8fc97414e810357dd5bd203bf35e91c1f9f3403beb81",
+   "size": 128
+  },
+  "results/report.json": {
+   "sha256": "7d343cb9b9e962f00f1a407cc5a8ed0753760212d5bbf403169c2c8d04e2d6b1",
+   "size": 18084
+  },
+  "results/summary.txt": {
+   "sha256": "adb5b0ecc43f1f326899fc9c3f80371ce6fcbb5c472b0fa9dd0f763cfb13b3a7",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ec7bc2be9c19ee2700b12f2b5c4297d26f06afaaaa5d4acea1dbb9fa1e16568",
+  "run_id": "2026-11-24_041950Z_claude-rust_2257ac1"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T04:20:47Z",
+  "commit": "7e0b559",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:09:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_040900Z_claude-ui_7e0b559",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 165,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4c, development runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI smoke test with the new inbox flow, first development run on uncommitted code (165 of 167)",
+  "verdict": "fail",
+  "verdict_reason": "2 checks failed (a test fault, fixed in the test)."
+ },
+ "schema": 1
+}

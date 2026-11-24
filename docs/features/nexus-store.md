@@ -30,7 +30,16 @@ flowchart TD
     C --> E["episodic_memories + episodic_memories_fts (BM25 + Float32 Vector)"]
     C --> F["task_nodes + task_edges (Task State Graph)"]
     C --> G["tool_cards + tool_cards_fts (Hybrid Tool Router)"]
+    C --> H["settings (small key/value settings, e.g. proxy.tuning)"]
 ```
+
+### Settings (since 2026-11-24)
+
+`put_setting(key, value, now_ms)`, `get_setting(key)` and `delete_setting(key)` keep small settings that must
+survive a restart, such as the proxy's live tuning (`proxy.tuning`, backend idea 57). Keys are 1 to 64 characters of
+`a-z`, `0-9`, `.`, `_` and `-`; values are at most 64 KiB. A bad key or an oversized value is refused before SQL
+runs. The store does not interpret the value: the caller validates it again when reading it back, because anyone
+with write access to the database file can change it.
 
 ### Task graph consistency
 
@@ -69,6 +78,7 @@ The Rust changes and their integration tests require a Cargo build to validate.
 | **Improper Input Validation** on node types, statuses, or confidence scores | Enforces strict allow-list validation in Rust (`ALLOWED_ENTRY_TYPES`, `ALLOWED_NODE_TYPES`, `ALLOWED_TASK_STATUSES`, `ALLOWED_EDGE_RELATIONS`, `ALLOWED_SIDE_EFFECT_LEVELS`) and SQLite `CHECK(...)` constraints. | `CWE-20`, `NIST SP 800-53 SI-10`, `DISA STIG APSC-DV-002540` |
 | **Corrupted / Unaligned Vector BLOBs** or `NaN` poisoning | `decode_embedding_blob` validates `bytes.len().is_multiple_of(4)` and rejects non-finite (`NaN`/`Inf`) floats; `cosine_similarity` guards against zero-norm division. | `CWE-125`, `CWE-369` |
 | **Prompt Context Exhaustion** from unbounded memory recall | `recall_memories` strictly enforces `budget_tokens` and `route_tools` enforces `top_k`. | `CWE-400` |
+| **Oversized or crafted settings** | `put_setting` allow-lists the key characters and caps key (64) and value (64 KiB) sizes; the proxy re-validates the tuning it reads back. | `CWE-20`, `CWE-400` |
 | **Relational Corruption / Crash State Loss** | Enables `PRAGMA foreign_keys = ON;`, `PRAGMA journal_mode = WAL;`, and `PRAGMA busy_timeout = 5000;` on every connection. | `NIST SP 800-53 SC-28` |
 
 ---

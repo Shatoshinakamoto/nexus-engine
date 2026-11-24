@@ -1,0 +1,1 @@
+git ls-files --eol claude-rust/parity/fixtures.json; tsx claude-rust\parity\generate-fixtures.ts --check; python scripts\history_test.py verify

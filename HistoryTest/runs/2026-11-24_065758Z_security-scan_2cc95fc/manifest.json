@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90bddde976c792996e227ade875e583848a907ea52d8f80aed4640dda85633dd",
+   "size": 1964
+  },
+  "artifacts/check_gitleaks_ignore.py": {
+   "sha256": "d2032e94e1ac68dcb9bb15b079e9616768fea1f59f0bc6279d2e5d4cb92ab770",
+   "size": 5474
+  },
+  "command.txt": {
+   "sha256": "26166020aa86ca635fd9db439d4308cac38b4ac10b89dee637f78e0a906025ff",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "8a3a3ad256623394fea8c5160afc0d7acd51664c603da7b15ecfcc3e6f8e26bb",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "a385c6de390cb112918e58c8212302de0d846875113d3b818a9da40fb7663b6e",
+   "size": 1395
+  },
+  "results/summary.txt": {
+   "sha256": "5373f19d97b85195558f54edf8af3938f9adf5c4be7ace39142e30a339a5cc6b",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "099e6d2bdd0a6022304f78af01ca49007e420ffd358e7c7ca1c661c56ef2b2a5",
+  "run_id": "2026-11-24_065751Z_security-scan_2cc95fc"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "2cc95fc1d1e4c924bdd666e5d50a47e0d0d4401b",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:57:58Z",
+  "dirty": false,
+  "duration_s": 18.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065758Z_security-scan_2cc95fc",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N1 and the SQLite fix",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The secret-scan ignore list hides only the reviewed finding, after the SQLite fix and step N1, records commit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

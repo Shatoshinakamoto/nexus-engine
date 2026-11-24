@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node claude-rust/scripts/render-icons.mjs --check

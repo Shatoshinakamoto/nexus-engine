@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7b142a72238664e32c5fc5f48d28867d0c4a7774d87a8356aded7a74214530b3",
+   "size": 3175
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1af2411e0f2db587d320d92496f31ab27489fe1b018c18f78ee59188f3d932be",
+   "size": 134
+  },
+  "results/summary.txt": {
+   "sha256": "8e047c064e3ef3d672a5c9fcd38cf5dc5a5b30492753c824b722648e740c466e",
+   "size": 435
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e6589092d730742e8819f9d0fe1a18216937e333f3f0774bd9017b8fcd98d72",
+  "run_id": "2026-11-23_153529Z_security-scan_d0a5f67"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T15:35:52Z",
+  "commit": "7071daf",
+  "count_unit": "",
+  "date_utc": "2026-11-23T15:35:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_153552Z_claude-electron_7071daf",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron shell step)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Development checks of the Electron shell that were not archived when they ran",
+  "verdict": "invalid",
+  "verdict_reason": "Ran on uncommitted code and no logs were kept, so the results cannot be tied to a commit or checked. Kept as the record of the findings; see the runs named above for the verified state."
+ },
+ "schema": 1
+}

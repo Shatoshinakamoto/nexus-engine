@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "052be4b41e9463781a800ab44832136a33c99a33665d472360978454f7eb8526",
+   "size": 1632
+  },
+  "command.txt": {
+   "sha256": "cac7c87f158556a0a4fbeb400cd050250cbfd9aef4ff3711d035d3638190c3ce",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "f581cc6849302693ad8e368ada69f77740040e8af3edd5d01065ff929b12b45d",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b8766f23563e6065d0f4180734ab6fc5f0b5ce5c03e3d009ce972ea4fc07dc49",
+   "size": 119
+  },
+  "results/summary.txt": {
+   "sha256": "1476e7438d482479dcf9c47251a33243eab7cd2bd38d3e2f79cd6d092284f373",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61a8baea4b4ab0c7f04394f822a299c7bf46cc98242b7f71088c96457de8cf54",
+  "run_id": "2026-11-23_172408Z_claude-electron_3e7f10c"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e5b8dde2092761a8630b4e75b04255a1704e3c77",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T17:29:06Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_172906Z_history-test_e5b8dde",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Rust port step: core crate)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Recorder self-tests with cargo test counting (20 tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

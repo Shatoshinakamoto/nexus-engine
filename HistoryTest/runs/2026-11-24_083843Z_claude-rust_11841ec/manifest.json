@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2496530c1f406ba27c7c98f2606fb38b7f636b8375639db038b3827578e5e7ce",
+   "size": 2334
+  },
+  "command.txt": {
+   "sha256": "5ab0558022ac382af31c1716ad7eb81e6d99a08b318c83ae0ff5878a2819e366",
+   "size": 726
+  },
+  "environment.md": {
+   "sha256": "53d846e1268a47e73caccbe3db3a6785913e81f0110d4fc20cc6d677c6c5c154",
+   "size": 532
+  },
+  "logs/output.log": {
+   "sha256": "849eabe1f8df7b91dbfef963b0ab6e25fd33be977211c70e2c4443b3b2c85941",
+   "size": 4634
+  },
+  "results/out-r/SHA256SUMS": {
+   "sha256": "6f6e279ad1cee5737da9b6cbbcc11cf9d33780a45851c071017087c0c088b743",
+   "size": 379
+  },
+  "results/out-r/nexus-desktop_0.1.0_amd64.deb.sig": {
+   "sha256": "21567a58142243f70d8e37cb98a0d05c6e3fcb23b0cc49b65ec067beae15eaac",
+   "size": 440
+  },
+  "results/out-r/package-manifest.json": {
+   "sha256": "c0a1b3d5574ba455bd722a74c78fb2a8da1b2e53e8f10b83e5f589c8b1a59f20",
+   "size": 3271
+  },
+  "results/summary.txt": {
+   "sha256": "94e1d8eeb7030472152c0cead7e3ca1049561d06cf3ab0e3df993b9aa72cff06",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6ccd84946db3ef18c0ccf7b298ef852d156690d49a78f2b652ba5d66ec9479c",
+  "run_id": "2026-11-24_083735Z_claude-rust_7730df1"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "11841ec514adbb0c0b8976be40f64d825593d216",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:38:43Z",
+  "dirty": false,
+  "duration_s": 198.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_083843Z_claude-rust_11841ec",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "deb with the in-app updater and bundled services, signed with a throwaway update key",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

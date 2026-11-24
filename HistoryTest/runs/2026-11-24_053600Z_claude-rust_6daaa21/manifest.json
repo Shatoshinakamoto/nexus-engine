@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "973c2b6b996b24bc113e0fd706e781ca23b8ca5d1810e74a59502b14d09df7c0",
+   "size": 2242
+  },
+  "command.txt": {
+   "sha256": "294512a5e0cd87d884dd57523626386efa85bfa24daa80608f551c6e159e709b",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "0e3745d60020f2f54ac6181bee3a9214a7c705cf8fff98495abe409cc70b940d",
+   "size": 265
+  },
+  "logs/pc-report-6daaa21.md": {
+   "sha256": "301a59fc962075fdea9e23555ed4d1b407b04c6f4b95ac6dd85f2b21bff3b9f8",
+   "size": 3757
+  },
+  "results/summary.txt": {
+   "sha256": "a582240be24792e7e7df04e5723fc4d9c8c62f809a7b23384694b33fce29d73b",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31f7fb3d9aeaf3150322916ec6f346358629bb276b1031df3ea9ea112729d05f",
+  "run_id": "2026-11-24_053600Z_claude-ui_6daaa21"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T05:43:41Z",
+  "commit": "6daaa21338944bfbb3a1e140e0c3a6efe8d1bf97",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:36:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_053600Z_claude-rust_6daaa21",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 140,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks of PR 4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows: claude-rust fmt, tests (140 of 141), clippy and release build at 6daaa21",
+  "verdict": "fail",
+  "verdict_reason": "1 unit test failed (test fault)."
+ },
+ "schema": 1
+}

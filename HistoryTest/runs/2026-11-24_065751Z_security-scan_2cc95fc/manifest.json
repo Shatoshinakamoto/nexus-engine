@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b6bcc8313c2349b44137a1f6d88545118de0634141a11bd820768f40b483c361",
+   "size": 1879
+  },
+  "command.txt": {
+   "sha256": "cd26d30faed7683f875f0ad04ef3da46c72603086d57dc50ab1e3ccca189ae61",
+   "size": 369
+  },
+  "environment.md": {
+   "sha256": "f2a29536d4c57d779a1bad9f2778bbb245d3febb322ad0fe900ba13aea6ba261",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "e8461619ddaeb170d3e08162f916e08bbf60e2cfca2c7dadd8bb4139a88c2bef",
+   "size": 111
+  },
+  "results/gitleaks-branch.json": {
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "size": 3
+  },
+  "results/summary.txt": {
+   "sha256": "fd2351edb69d1309fa8fa0c140ab1aaa61f65240c878230ec0047a9ccc3975db",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c99c015ccee4df2482f551ffcb34dbf1c976c4d4cea07c6e8b9c0116fca85c61",
+  "run_id": "2026-11-24_065750Z_security-scan_2cc95fc"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "2cc95fc1d1e4c924bdd666e5d50a47e0d0d4401b",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:57:51Z",
+  "dirty": false,
+  "duration_s": 7.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065751Z_security-scan_2cc95fc",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N1 and the SQLite fix",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gitleaks over the branch's commits after the SQLite fix and step N1, records commit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

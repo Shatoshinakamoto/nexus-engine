@@ -8,6 +8,7 @@
 // =============================================================================
 
 export * from './types.js';
+export * from './version.js';
 export * from './security/redactor.js';
 export * from './security/rate-limiter.js';
 export * from './security/allow-list.js';
@@ -17,5 +18,6 @@ export * from './compiler/tool-card-compiler.js';
 export * from './store/sqlite-store.js';
 export * from './host/mcp-host-pool.js';
 export * from './host/gateway-http.js';
+export * from './host/approvals.js';
 export * from './host/sse-event-limit.js';
 export * from './host/sse-post-limit.js';

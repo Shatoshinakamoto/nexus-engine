@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+node tests/ui-smoke.mjs --out /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/smoke-rec --shots

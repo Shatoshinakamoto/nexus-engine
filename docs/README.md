@@ -37,6 +37,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/fourth-mode-safeguards-architecture.md`](./track2/fourth-mode-safeguards-architecture.md) | Fourth Mode Configurable Domain Safeguards architecture: 12 toggleable domain safeguards (incl. Authorized Pentest Lab Mode + scope allow-lists) with plain-English summaries, descriptions & ON/OFF examples, 1 locked runtime core (`configurable: false`), 4 open-source presets, and `/v1/nexus/safeguards*` endpoints. |
 | [`docs/track2/unified-nxm-format-consolidation-plan.md`](./track2/unified-nxm-format-consolidation-plan.md) | Engineering plan for merging Fourth Mode into the unified `.nxm` v2 / `.nexus` dual SafeTensors-NX + 1.58-bit ternary model format, conversion verification debugging, and Unified Models UI. |
 | [`docs/architecture/p2p-ai-porting-and-orchestration-plan.md`](./architecture/p2p-ai-porting-and-orchestration-plan.md) | File-grounded plan for porting and bundling `Shatoshinakamoto/P2P-AI` (`p2p_desktop_core`, Go/5-lang nodes, Go gateway, C++20 `P2PG` sharding, `ollama-guard`, join files) into NEXUS Desktop Studio & Multi-User P2P Audit Sweeps. |
+| [`docs/architecture/claude-desktop-redesign-plan.md`](./architecture/claude-desktop-redesign-plan.md) | Plan (four review passes) for the new, redesigned desktop apps in `claude-electron/` and `claude-rust/` with the shared UI in `claude-ui/`: architecture, bridge limits and error codes, stored data, process lifetime, views, first-run wizard, coexistence with the current apps, ported and new features, security and accessibility checklists, delivery plan. |
 | [`docs/architecture/p2p-ai-universal-sandbox-and-flows.md`](./architecture/p2p-ai-universal-sandbox-and-flows.md) | Plan (2026-11-23): goals G1-G5 and tasks NX-P1..NX-P11 so NEXUS models work with P2P-AI's universal sandbox, per-OS copies (`linux.filesystem`, `windows.build`) and `P2P-AI.md` flow files (P2P-AI ADR-033, ADR-035). |
 | [`docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md`](./track2/desktop-studio-nextgen-capabilities-brainstorm.md) | Next-Gen Desktop Studio & Electron display capabilities brainstorm: Sliced Execution / 1B-token Governor / Swarm / Growth / Heatmap / Safeguards controls, built-in Dual-Mode Wiki (`Simplified` + `In-Depth`), Interactive Tutorials, and embedded Developer API Explorer. |
 | [`Brainstormed.md`](../Brainstormed.md) | Living research notebook for model efficiency, memory, specialist agents, tools, vision and continual improvement. |
@@ -73,6 +74,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 |---|---|
 | [`docs/CHANGELOG.md`](./CHANGELOG.md) | Chronological record of all additions, changes, fixes, and security hardening across milestones ([Keep a Changelog](https://keepachangelog.com) format). |
 | [`docs/SECURITY-LOG.md`](./SECURITY-LOG.md) | Audit log of every security control, hardening measure, CWE mitigation, and dependency CVE check. |
+| [`HistoryTest/README.md`](../HistoryTest/README.md) | Test history archive: one folder per test run (unit, build, browser, end-to-end, scans; in the cloud and on the owner's Windows PC) with what was tested, how, the results, logs and SHA-256 checksums, from 2026-11-23 on. |
 
 ---
 
@@ -95,6 +97,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/features/nexus-airlock.md`](./features/nexus-airlock.md) | `> 250`-token MCP tool output interceptor, SHA-256 artifact archival, `~30-token` structural Concept Map generator, and 4-mode `artifact.query` engine (`F-05`, `F-08`). |
 | [`docs/features/nexus-packer.md`](./features/nexus-packer.md) | ~500-word active Working Memory budgeter, deterministic 6-section KV-Prefix Stabilizer (`prefix_hash`), Working Memory Scrubber (`scrub_subgoal`), and 4 built-in virtual tools (`F-06`, `F-07`, `F-08`, `F-09`, `F-10`). |
 | [`docs/features/nexus-proxy.md`](./features/nexus-proxy.md) | Rust Axum HTTP/SSE reverse proxy on `127.0.0.1:11435`, mock Ollama engine, lazy schema expansion, readonly caching, failure memory, and verifier (`F-04`, `F-13`, `F-14`, `F-15`). |
+| [`docs/features/p2p-ai-profile.md`](./features/p2p-ai-profile.md) | P2P-AI profile of nexus-proxy and nexus-runtime (`--profile p2p-ai`): bearer token, node routes only, fresh session per request, limits, version handshake (backend idea 13). |
 | [`docs/features/mcp-gateway.md`](./features/mcp-gateway.md) | TypeScript MCP host pool (`@modelcontextprotocol/sdk`), Zod schema validation, allow-lists, rate-limiting, secret scrubbing, and ToolCard compilation (`F-11`). |
 | [`docs/features/nexus-cli.md`](./features/nexus-cli.md) | Developer CLI for state inspection, MCP tool routing, task graph visualization, airlock queries, and benchmarks (`F-16`). |
 | [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Comparative benchmark evaluating 20 MCP tools (`F-02`), with the planned adaptive device-performance tuner documented separately from current functionality. |
@@ -105,6 +108,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
 | [`docs/features/desktop-app.md`](./features/desktop-app.md) | Desktop surfaces: parallel Studio/Tauri scaffold (`F-27`) plus Electron Command Center (`F-29`), local catalog (`F-30`) and swarm graph editor (`F-31`). |
+| [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). |
 
 ---
 
@@ -119,6 +123,12 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
+| [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
+| [`docs/commands/claude-rust.md`](./commands/claude-rust.md) | Cargo commands of the Tauri variant (build, test, lint, start), its options and environment variables, the icon and parity-fixture checks, and the end-to-end test of the real window. |
+| [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |
+| [`docs/commands/claude-rust-package.md`](./commands/claude-rust-package.md) | `claude-rust/scripts/package.mjs`: unsigned installers of the Tauri variant (deb, rpm, AppImage, NSIS, MSI, dmg) with the gateway and service programs bundled, SBOM, manifest and checksums. |
+| [`docs/commands/desktop-sbom.md`](./commands/desktop-sbom.md) | `scripts/desktop-sbom.mjs`: CycloneDX 1.6 SBOM of what a NEXUS Desktop installer ships. |
+| [`docs/commands/build-gateway-bundle.md`](./commands/build-gateway-bundle.md) | `scripts/build-gateway-bundle.mjs`: bundles the MCP gateway into one file for both desktop apps, with the locked-package check, its outputs, tests and troubleshooting. |
 
 ---
 
@@ -128,6 +138,9 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 |---|---|
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
+| [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
+| [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop, every setting and its security effect. |
+| [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
 
 ---
 
@@ -138,3 +151,9 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |
 | [`docs/files/nexus-ir-manifest.md`](./files/nexus-ir-manifest.md) | JSON manifest schema for zero-copy `.nexus-ir` intermediate representations. |
+| [`docs/files/claude-desktop-entitlements.md`](./files/claude-desktop-entitlements.md) | macOS entitlements of the signed NEXUS Desktop gateway (only `allow-jit`), with the reason and date. |
+| [`docs/files/claude-desktop-allowlists.md`](./files/claude-desktop-allowlists.md) | Every allow-list and deny-list of the redesigned NEXUS Desktop, for both shells (web hosts, CSP, request filters, permissions, window rules, bridge methods, confirmed actions, reserved flags) with the reason and date of each entry. |
+| [`docs/files/claude-desktop-data-folder.md`](./files/claude-desktop-data-folder.md) | The redesigned NEXUS Desktop's data folder, for both shells: location, permissions, every file and folder, backups and risks. |
+| [`docs/files/claude-rust-capabilities.md`](./files/claude-rust-capabilities.md) | The Tauri variant's window capability (`capabilities/main.json`): the three permissions it grants and why, what it does not grant, and how to change it safely. |
+| [`docs/files/gitleaks-ignore.md`](./files/gitleaks-ignore.md) | The secret-scan ignore list (`.gitleaksignore`): format, every reviewed finding with its date and reason, and how to change it safely. |
+| [`docs/files/gitattributes.md`](./files/gitattributes.md) | Line-ending rules (`.gitattributes`, `HistoryTest/.gitattributes`) for files that are compared byte for byte: every entry with its date and reason, and the Windows check. |

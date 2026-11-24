@@ -1,0 +1,2 @@
+git ls-files --eol claude-rust/parity/fixtures.json
+claude-ui\node_modules\.bin\tsx claude-rust\parity\generate-fixtures.ts --check

@@ -193,8 +193,11 @@ impl AppState {
             .build()?;
         let mcp_gateway = load_mcp_gateway_config()?;
 
-        let runtime_tuning = Arc::new(RwLock::new(crate::ProxyRuntimeTuning::from_proxy_config(
-            &config,
+        // Live tuning survives restarts (backend idea 57): a valid stored copy wins over the startup values.
+        let startup_tuning = crate::ProxyRuntimeTuning::from_proxy_config(&config);
+        let runtime_tuning = Arc::new(RwLock::new(crate::routes::state::load_stored_tuning(
+            &store,
+            &startup_tuning,
         )));
 
         Ok(Self {
@@ -360,6 +363,14 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/packer/preview", post(packer_preview_handler))
         .route("/nexus/config", get(config_get_handler).post(config_post_handler))
         .route("/nexus/config/reset", post(config_reset_handler))
+        // Live event stream and token totals (plan section 8, ideas 9 and 10); ids and counts only.
+        .route("/nexus/events", get(crate::events::events_handler))
+        .route("/nexus/metrics/tokens", get(crate::ledger::tokens_handler))
+        // Per-session folder of the built-in file tools (backend idea 58); off unless NEXUS_FS_ALLOWED_PARENTS is set.
+        .route(
+            "/nexus/sessions/fs-root",
+            get(crate::session_roots::get_root_handler).post(crate::session_roots::set_root_handler),
+        )
         // Airlock, tool catalog/routing/execution & declarative workflows
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
         .route("/nexus/airlock/query", post(airlock_query_handler))
@@ -380,8 +391,14 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/tags", get(tags_handler))
         .route("/api/show", post(api_show_handler))
         .route("/api/ps", get(api_ps_handler))
+        // P2P-AI profile (backend idea 13): handshake, Ollama version and pull; 404 while the profile is off.
+        .route("/nexus/p2p/profile", get(crate::p2p_profile::profile_handler))
+        .route("/api/version", get(crate::p2p_profile::api_version_handler))
+        .route("/api/pull", post(crate::p2p_profile::api_pull_handler))
         .fallback(not_found_handler)
         .with_state(state)
+        // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
+        .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
 }
 
@@ -393,10 +410,45 @@ pub async fn run_server(
     state.sync_mcp_gateway_tools().await?;
     let app = build_router(state);
 
+    // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
+    crate::p2p_profile::check_bind(&config.host, crate::p2p_profile::active().is_some())?;
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
 
-    axum::serve(listener, app).await?;
+    // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
     Ok(())
+}
+
+/// Resolves when the process is asked to stop: Ctrl-C (SIGINT) everywhere, and SIGTERM on Unix (backend idea 59).
+/// `axum::serve(..).with_graceful_shutdown(..)` then stops accepting connections and lets in-flight requests finish
+/// before the process exits, so a supervisor's stop never cuts a streamed answer or a database write in half.
+/// SECURITY: an orderly stop avoids half-written state (CWE-404 improper shutdown; NIST SC-24 fail in known state).
+/// If no signal handler can be installed the future never resolves, so the server keeps running as before.
+pub async fn shutdown_signal() {
+    let ctrl_c = async {
+        if tokio::signal::ctrl_c().await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut s) => {
+                s.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
+    // Event-stream viewers never close by themselves; end them so the graceful shutdown can finish (idea 9).
+    crate::events::end_streams();
 }
 
 #[cfg(test)]

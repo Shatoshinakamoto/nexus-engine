@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "779d235f013a82c3bbe06ef5a16338e6c933c7c842353a218c8fa376b01cb8b1",
+   "size": 1808
+  },
+  "command.txt": {
+   "sha256": "bab2f3f1a7bd045be1f3a60931f8b8de9eb5555ed3a918206509081a3d31f8a5",
+   "size": 203
+  },
+  "environment.md": {
+   "sha256": "0898059d6a3b17bcdce9b5a1c8c923df546c1a9bb8a5fe630dbaf38a06da7d1e",
+   "size": 266
+  },
+  "logs/output.log": {
+   "sha256": "89c63bafb54ba73a659ba2c949b0afab7ac7ff6521a605fb922c8368bc75ead8",
+   "size": 246
+  },
+  "results/osv-claude-ui.json": {
+   "sha256": "54345d5194d238b6017d0f3181f392109ce35023cc6b4bdfa8c134943dcb578e",
+   "size": 124
+  },
+  "results/summary.txt": {
+   "sha256": "51b72ecd098f18fe66a03d6387599f263c7cf4ded1cffaa91794bf6ea4dabfdf",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d0faaa66dccfdd8d4259d106af2f48d73e37d051cd5852d5547dbb2124c14544",
+  "run_id": "2026-11-23_135801Z_security-scan_5900045"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "59000456f70e353c755fbc12c87a2b37fa5f9792",
+  "count_unit": "",
+  "date_utc": "2026-11-23T13:58:02Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_135802Z_security-scan_5900045",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (shared UI step)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "osv-scanner of claude-ui/package-lock.json against OSV.dev",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

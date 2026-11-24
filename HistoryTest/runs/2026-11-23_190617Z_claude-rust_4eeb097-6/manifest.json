@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0635b6ff9cec3c27871277026f050d0c54a89abadac5fd460447067e0234804d",
+   "size": 3648
+  },
+  "artifacts/pc-report-4eeb097.md": {
+   "sha256": "88ac4928cefd088fccc5b48e5081e3fb05a6187199f421a413cb594e924fee7e",
+   "size": 4770
+  },
+  "command.txt": {
+   "sha256": "5b54e3fda76e7b0e995c2d1e02e962582f75d7fdeb081792f85627130d29bda0",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "d62328d0a141b08b4ca1f8d7aebaa68a6c16f0cc758aee69d68ef01257063e24",
+   "size": 399
+  },
+  "logs/R4-fixtures-check.log": {
+   "sha256": "5f9093797bb49cf0ea7846cb1ef72e795dd50d5e29145d533da00ddd315425d1",
+   "size": 273
+  },
+  "results/summary.txt": {
+   "sha256": "bcea194abd6c74053901601f1f25b9645c482edbfbffcd1f533daff132e9cef2",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:47:00Z",
+  "commit": "4eeb097aade8bd919c5779a147a3adcd9aa31360",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:06:17Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_190617Z_claude-rust_4eeb097-6",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "artifacts/pc-report-4eeb097.md": {
+    "username": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "%TEMP%\\nexus-wt-logs on the owner's Windows PC, sent as text by the Claude Code session there",
+  "title": "Parity fixtures are up to date with the TypeScript generator, on a Windows checkout",
+  "verdict": "fail",
+  "verdict_reason": "Exit code 1: the check failed."
+ },
+ "schema": 1
+}

@@ -1,0 +1,7 @@
+# Gitleaks ignore list for nexus-engine: fingerprints (file:rule:line) of findings that were reviewed and are not
+# secrets. Every entry is explained, with its date, in docs/files/gitleaks-ignore.md; add nothing without that.
+claude-rust/parity/fixtures.json:generic-api-key:10
+claude-rust/core/src/updates.rs:generic-api-key:338
+140657373d6a28bdfa5ef2c796675bea6fe3ee05:docs/files/gitleaks-ignore.md:generic-api-key:51
+1164bd86796f36bc53d9c036b5b4a330b89e9808:packages/mcp-gateway/tests/version.test.ts:generic-api-key:22
+b92147916b6ea12fc7b8d7fdd214f181496aea7d:packages/mcp-gateway/tests/version.test.ts:generic-api-key:23

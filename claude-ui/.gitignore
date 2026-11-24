@@ -1,0 +1,4 @@
+# Build output and dependencies are never committed (CLAUDE.md §9 size rule).
+node_modules/
+dist/
+*.log

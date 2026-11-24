@@ -1,0 +1,11 @@
+id: 2026-11-24_040500Z_claude-rust_7e0b559
+verdict: invalid
+verdict_reason: No output was kept, so these runs cannot be checked; they are listed only so the archive is complete. The recorded runs at 2257ac1 are the evidence.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7e0b559
+machine: cloud

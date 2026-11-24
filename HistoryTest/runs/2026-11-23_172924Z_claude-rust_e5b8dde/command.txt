@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+cargo clippy -p claude-rust-core --all-targets -- -D warnings

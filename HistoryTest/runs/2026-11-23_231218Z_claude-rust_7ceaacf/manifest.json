@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7453cc07fabf275bd91bc4728ceb1bcd0f14d38927b53a82949236cb6f60e770",
+   "size": 1741
+  },
+  "command.txt": {
+   "sha256": "74c269db3885c89fb3a875bfaaa4875d4aa856deefe576f381a74e5f2ca51c56",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "ac34303fde1d0b6b2613687771379288dcb57472e7bae5a9cefa961a43fd7276",
+   "size": 389
+  },
+  "logs/output.log": {
+   "sha256": "4ebb956d5e47588f0bf28e179ef0106cde853b76f01b1d371f6db0b729c95e67",
+   "size": 223
+  },
+  "results/summary.txt": {
+   "sha256": "56dacc326552ad2e27af3106dddf4223825301c937f37ea42513aab21d802f42",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "27b824cb1d1b47be22dbfd8ab4221cc176784d8770f65c2cc04ec3ceff6e6be3",
+  "run_id": "2026-11-23_231215Z_claude-rust_7ceaacf-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "",
+  "date_utc": "2026-11-23T23:12:18Z",
+  "dirty": false,
+  "duration_s": 185.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_231218Z_claude-rust_7ceaacf",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust release build (Linux) with the setup wizard",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

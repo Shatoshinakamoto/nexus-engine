@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35f0874435ee411b479b968cdcd6d88e093ce70420346c2815ede7a3b46cb6d2",
+   "size": 2078
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "52a25f1abb6bdb6f317b005b7a6a3cce77725734da920cf3387df50691d6c50b",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "4c7270e2d04f9cf70197fe4aae4b4b6aadd62c183fbe353c937587bbac185026",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "2f9588db934ac921db6f959afb77e6be1864434a4db8566eb2de57ea9ec21d27",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "63f7cdce9cf215f789cae0fdeff146067dcd874a501e554fd8c257f05ae0df81",
+  "run_id": "2026-11-24_081545Z_security-scan_75f9146"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "c22b18608436bf665a33797372f7c0144e0f53fb",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:16:10Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_081610Z_security-scan_c22b186",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app steps N3 to N5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters after steps N3 to N5, records commit, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

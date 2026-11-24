@@ -1,0 +1,4 @@
+cd claude-electron
+npm ci
+npm run build
+npm test

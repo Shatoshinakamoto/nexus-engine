@@ -1,0 +1,874 @@
+//! File: claude-rust/core/src/describe.rs
+//!
+//! Purpose: the wording of every native confirmation the app shows (plan sections 4.3 and 4.6): one question and a
+//! few plain-English detail lines per sensitive action, built by the shell from the validated request, so the
+//! person sees what will really happen and not what the window claims. Port of claude-electron
+//! `src/main/describe.ts` and `quote` from `src/main/approvals.ts`; `tests/parity.rs` compares the texts and the
+//! request each decision is bound to.
+//! Inputs: the resolved request (action, the call that will be sent), the saved settings (tool risk levels), and
+//! config changes from `crate::config_diff`.
+//! Outputs: ApprovalRequest values for `crate::approvals`.
+//! Security:
+//!  - The digest is taken over the exact HTTP call the shell will send (method, path, body), so an allowed
+//!    decision cannot be reused for a different request (NIST AU-10, CWE-345).
+//!  - Values from the window are only quoted: control characters, line and paragraph separators and
+//!    bidirectional controls are removed and the text is shortened, so a crafted tool name cannot add lines,
+//!    display reversed or hide part of itself ("Trojan Source" style spoofing; CWE-451, CWE-117).
+//!  - Unknown tools are described as destructive, the same fail-closed rule the Tools view uses (CWE-636).
+//!  - Settings changes that alter what runs show the old and the new command line (CWE-78, NIST CM-5).
+//!  - Running a program found by the first-run wizard names the exact path and the one argument (`--version`),
+//!    and warns to allow it only for a program the person knows (plan section 5.5, CWE-427, CWE-829).
+//!
+//! Dependencies: regex, serde_json, crate::config, crate::config_diff, crate::endpoints, crate::js, crate::setup
+//! (program names, model sizes).
+
+use regex::Regex;
+use serde_json::{json, Map, Value};
+use std::sync::LazyLock;
+
+use crate::config::{DesktopConfig, ServiceKind, ToolRisk};
+use crate::config_diff::ConfigChange;
+use crate::endpoints::EndpointCall;
+use crate::js::{js_entries, js_to_string, js_trim, nullish_or, shorten, to_js_json, truthy};
+use crate::setup::{approx_size, download_bytes, SetupService, MAX_PROGRAM_PATH_CHARS};
+
+/// A request for the person's consent.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ApprovalRequest {
+    /// Bridge action, for example "proxy.toolsExecute" or "config.set".
+    pub action: String,
+    /// What the action applies to, shown in the dialog and stored in the activity log.
+    pub target: String,
+    /// The question, verb first.
+    pub title: String,
+    /// Plain-English detail lines.
+    pub detail: Vec<String>,
+    /// The validated request the decision applies to; its canonical SHA-256 is recorded.
+    pub body: Value,
+    /// Label of the button that allows the action (default "Allow once").
+    pub allow_label: Option<String>,
+}
+
+impl ApprovalRequest {
+    /// For the parity test: the same shape as the TypeScript object.
+    pub fn to_value(&self) -> Value {
+        let mut m = Map::new();
+        m.insert("action".into(), json!(self.action));
+        m.insert("target".into(), json!(self.target));
+        m.insert("title".into(), json!(self.title));
+        m.insert("detail".into(), json!(self.detail));
+        m.insert("body".into(), self.body.clone());
+        if let Some(l) = &self.allow_label {
+            m.insert("allowLabel".into(), json!(l));
+        }
+        Value::Object(m)
+    }
+}
+
+static QUOTE_STRIP: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[\x00-\x1f\x7f-\x{9f}\x{2028}\x{2029}\x{202a}-\x{202e}\x{2066}-\x{2069}]+")
+        .expect("static pattern")
+});
+
+/// Cleans one value quoted in a dialog: no control, separator or bidi characters, at most `max` UTF-16 units.
+/// `None` stands for JavaScript's `undefined`.
+pub fn quote_value(value: Option<&Value>, max: usize) -> String {
+    let text = match value {
+        Some(Value::String(s)) => s.clone(),
+        None => "undefined".to_string(),
+        Some(other) => to_js_json(other),
+    };
+    // SECURITY: U+2028/U+2029 and the bidi overrides U+202A-202E, U+2066-2069 go too (CWE-451).
+    let flat = QUOTE_STRIP.replace_all(&text, " ");
+    shorten(js_trim(&flat), max)
+}
+
+/// Cleans one dialog line without shortening it: every run of control, separator and bidi characters becomes one
+/// space, then the text is trimmed as JavaScript trims (port of claude-ui shared/approval-pages.ts `cleanDialogText`).
+pub fn clean_dialog_text(text: &str) -> String {
+    js_trim(&QUOTE_STRIP.replace_all(text, " ")).to_string()
+}
+
+/// [`quote_value`] for text.
+pub fn quote(text: &str, max: usize) -> String {
+    quote_value(Some(&Value::String(text.to_string())), max)
+}
+
+/// JSON of a value for a dialog line (in full when `max` is FULL); `None` (undefined) is written as null.
+fn brief(value: Option<&Value>, max: usize) -> String {
+    let text = match value {
+        None => "null".to_string(),
+        Some(v) => to_js_json(v),
+    };
+    quote(&text, max)
+}
+
+// SECURITY: every value in a question and its detail lines is shown in full (cleaned, never cut), and every change
+// is listed: crate::approvals wraps long lines and shows long requests on pages, or refuses one that would need
+// more than 8 pages (layout_dialog_detail), so nothing that decides what runs is hidden (CWE-451). Only the audit
+// target stays short (it is a label; the digest covers the whole request). Port of claude-electron describe.ts.
+const FULL: usize = usize::MAX;
+
+fn risk_words(r: ToolRisk) -> &'static str {
+    match r {
+        ToolRisk::Readonly => "read-only",
+        ToolRisk::Write => "writes data",
+        ToolRisk::Destructive => "can delete or overwrite data",
+    }
+}
+
+/// Risk level of a tool from the saved policies; unknown tools count as destructive (fail closed).
+pub fn tool_risk(config: &DesktopConfig, tool: &str) -> ToolRisk {
+    config.mcp.policy(tool).unwrap_or(ToolRisk::Destructive)
+}
+
+fn o(body: Option<&Value>) -> Map<String, Value> {
+    match body {
+        Some(Value::Object(m)) => m.clone(),
+        _ => Map::new(),
+    }
+}
+
+fn s(text: &str) -> Value {
+    Value::String(text.to_string())
+}
+
+fn req(
+    action: String,
+    body: Value,
+    target: String,
+    title: String,
+    detail: Vec<String>,
+    allow: &str,
+) -> ApprovalRequest {
+    ApprovalRequest {
+        action,
+        target,
+        title,
+        detail,
+        body,
+        allow_label: Some(allow.to_string()),
+    }
+}
+
+/// The confirmation for a sensitive proxy action.
+/// @param call the resolved call that will be sent if the person allows it.
+pub fn describe_proxy(
+    action: &str,
+    call: &EndpointCall,
+    config: &DesktopConfig,
+) -> ApprovalRequest {
+    let b = o(call.body.as_ref());
+    let act = format!("proxy.{action}");
+    let body = call.to_value();
+    let empty = s("");
+    match action {
+        "statePrune" => req(
+            act,
+            body,
+            "engine store".into(),
+            "Remove expired artifacts from the engine's store?".into(),
+            vec![
+                "Artifacts whose time to live has passed are deleted from the proxy's database."
+                    .into(),
+                "This cannot be undone.".into(),
+            ],
+            "Remove",
+        ),
+        "memoriesDelete" => {
+            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), FULL);
+            let session = quote_value(
+                nullish_or(b.get("session_id"), Some(&s("default-session"))),
+                FULL,
+            );
+            req(
+                act,
+                body,
+                if id.is_empty() {
+                    "memory".into()
+                } else {
+                    id.clone()
+                },
+                "Delete this memory?".into(),
+                vec![
+                    format!("Memory: {id}"),
+                    format!("Session: {session}"),
+                    "The engine stops recalling it. This cannot be undone.".into(),
+                ],
+                "Delete",
+            )
+        }
+        "failuresClear" => {
+            let has = truthy(b.get("session_id"));
+            let session = if has {
+                quote_value(b.get("session_id"), FULL)
+            } else {
+                String::new()
+            };
+            req(
+                act,
+                body,
+                if has {
+                    session.clone()
+                } else {
+                    "all sessions".into()
+                },
+                "Clear the failure memory?".into(),
+                vec![
+                    "The engine forgets which tool calls failed before, so it may try them again."
+                        .into(),
+                    if has {
+                        format!("Session: {session}")
+                    } else {
+                        "Applies to every session.".into()
+                    },
+                ],
+                "Clear",
+            )
+        }
+        "toolsExecute" => {
+            let tool = quote_value(nullish_or(b.get("tool_name"), Some(&empty)), FULL);
+            let tool_name = js_to_string(nullish_or(b.get("tool_name"), Some(&empty)));
+            let risk = tool_risk(config, &tool_name);
+            let note = if config.mcp.policy(&tool_name).is_some() {
+                ""
+            } else {
+                " (no policy set, so it is treated as destructive)"
+            };
+            let empty_obj = Value::Object(Map::new());
+            req(
+                act,
+                body,
+                if tool.is_empty() {
+                    "tool".into()
+                } else {
+                    tool.clone()
+                },
+                format!("Run the tool {tool}?"),
+                vec![
+                    format!("Risk: {}{note}", risk_words(risk)),
+                    format!(
+                        "Arguments: {}",
+                        brief(nullish_or(b.get("args"), Some(&empty_obj)), FULL)
+                    ),
+                    "The proxy runs it through the MCP gateway with your tool policies.".into(),
+                ],
+                "Run once",
+            )
+        }
+        "workflowsExecute" => {
+            let steps: Vec<Value> = match b.get("steps") {
+                Some(Value::Array(a)) => a.clone(),
+                _ => vec![],
+            };
+            let mut lines: Vec<String> = steps
+                .iter()
+                .enumerate()
+                .map(|(i, st)| {
+                    let step = o(Some(st));
+                    let name = js_to_string(nullish_or(step.get("tool_name"), Some(&empty)));
+                    format!(
+                        "{}. {} ({})",
+                        i + 1,
+                        quote(&name, FULL),
+                        risk_words(tool_risk(config, &name))
+                    )
+                })
+                .collect();
+            lines.push(
+                "Steps that write or delete still pause unless the proxy was allowed to run them."
+                    .into(),
+            );
+            let n = steps.len();
+            req(
+                act,
+                body,
+                format!("{n} steps"),
+                format!(
+                    "Run a workflow with {n} {}?",
+                    if n == 1 { "step" } else { "steps" }
+                ),
+                lines,
+                "Run once",
+            )
+        }
+        "configSet" => {
+            let mut lines: Vec<String> = Vec::new();
+            for (k, v) in js_entries(&b).into_iter() {
+                if k == "system_instructions_override" {
+                    lines.push(match v {
+                        Value::String(text) => {
+                            format!("New system instructions: {}", quote(text, FULL))
+                        }
+                        _ => "System instructions: back to the default".into(),
+                    });
+                } else if *v == Value::Bool(false)
+                    && crate::config_diff::GUARD_KEYS.contains(&k.as_str())
+                {
+                    lines.push(format!("Turns off the guard {k}"));
+                } else {
+                    lines.push(format!("{}: {}", quote(k, FULL), brief(Some(v), FULL)));
+                }
+            }
+            lines.push("The running proxy uses these values until it stops.".into());
+            req(
+                act,
+                body,
+                "proxy tuning".into(),
+                "Change the engine's live tuning?".into(),
+                lines,
+                "Apply",
+            )
+        }
+        "configReset" => req(
+            act,
+            body,
+            "proxy tuning".into(),
+            "Reset the engine's live tuning to its defaults?".into(),
+            vec![
+                "The running proxy goes back to its built-in budgets, caches and guards.".into(),
+                "Tuning saved in Settings is not changed.".into(),
+            ],
+            "Reset",
+        ),
+        "sessionRootSet" => {
+            // SECURITY: both values come from the window, so they are quoted (spoofing characters removed, CWE-451)
+            // before the person sees them; the folder is shown whole so the person approves the exact path.
+            let session = quote(
+                b.get("session_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("default-session"),
+                80,
+            );
+            let root = b
+                .get("root")
+                .and_then(Value::as_str)
+                .filter(|r| !r.trim().is_empty())
+                .map(|r| quote(r, FULL));
+            match root {
+                Some(ref folder) => req(
+                    act,
+                    body.clone(),
+                    format!("session {session}"),
+                    "Let this chat session's built-in file tools read a folder?".into(),
+                    vec![
+                        format!("Folder: {folder}"),
+                        format!("Session: {session}"),
+                        "The proxy's built-in read and list tools of this session may read files inside it (1 MiB each); \
+                         the proxy refuses a folder outside the parents its operator allows."
+                            .into(),
+                    ],
+                    "Allow",
+                ),
+                None => req(
+                    act,
+                    body.clone(),
+                    format!("session {session}"),
+                    "Remove this chat session's folder?".into(),
+                    vec![format!("Session: {session}"), "Its built-in file tools fall back to the proxy's own folder setting.".into()],
+                    "Remove",
+                ),
+            }
+        }
+        // Only SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
+        _ => req(
+            act,
+            body,
+            action.to_string(),
+            format!("Allow the proxy action {action}?"),
+            vec![format!(
+                "Request: {} {}",
+                call.method,
+                quote(&call.path, FULL)
+            )],
+            "Allow once",
+        ),
+    }
+}
+
+/// The confirmation for a sensitive runtime action.
+pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
+    let b = o(call.body.as_ref());
+    let act = format!("runtime.{action}");
+    let body = call.to_value();
+    let empty = s("");
+    match action {
+        "safeguardsToggle" => {
+            let on = b.get("enabled") == Some(&Value::Bool(true));
+            let id = quote_value(nullish_or(b.get("id"), Some(&empty)), FULL);
+            req(
+                act,
+                body,
+                if id.is_empty() {
+                    "safeguard".into()
+                } else {
+                    id.clone()
+                },
+                format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" }),
+                vec![if on {
+                    "The runtime adds this check to its answers again."
+                } else {
+                    "The runtime stops making this check on its answers."
+                }
+                .into()],
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
+        "safeguardsProfile" => {
+            let id = quote_value(nullish_or(b.get("profile_id"), Some(&empty)), FULL);
+            req(
+                act,
+                body,
+                if id.is_empty() {
+                    "profile".into()
+                } else {
+                    id.clone()
+                },
+                format!("Apply the safeguard profile {id}?"),
+                vec!["A profile switches several safeguards on or off at once.".into()],
+                "Apply",
+            )
+        }
+        "governorSet" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model_id"), Some(&s("governor"))), 80),
+            "Save the governor settings?".into(),
+            vec![
+                format!(
+                    "Model: {} · {}",
+                    quote_value(nullish_or(b.get("model_id"), Some(&empty)), FULL),
+                    if b.get("enabled") == Some(&Value::Bool(false)) {
+                        "governor off"
+                    } else {
+                        "governor on"
+                    }
+                ),
+                format!(
+                    "Targets: CPU {} %, GPU {} %, memory {} MB",
+                    brief(b.get("target_cpu_pct"), FULL),
+                    brief(b.get("target_gpu_pct"), FULL),
+                    brief(b.get("target_ram_mb"), FULL)
+                ),
+                if b.get("allow_p2p_sweep_offload") == Some(&Value::Bool(true)) {
+                    "Work may be offloaded to sweep peers.".into()
+                } else {
+                    "No work is offloaded to peers.".into()
+                },
+            ],
+            "Save",
+        ),
+        "sweepPeersAdd" => {
+            let url = quote_value(nullish_or(b.get("endpoint_url"), Some(&empty)), FULL);
+            let raw_url = js_to_string(nullish_or(b.get("endpoint_url"), Some(&empty)));
+            let plain =
+                raw_url.len() >= 5 && raw_url.as_bytes()[..5].eq_ignore_ascii_case(b"http:");
+            let shown = nullish_or(
+                b.get("display_name"),
+                nullish_or(b.get("peer_id"), Some(&empty)),
+            );
+            let mut detail = vec![
+                format!("Address: {url}"),
+                format!(
+                    "Trust: {}",
+                    quote_value(nullish_or(b.get("trust_tier"), Some(&empty)), FULL)
+                ),
+                "The runtime may send model work to this address.".into(),
+            ];
+            if plain {
+                detail.push("The address uses http, so that traffic is not encrypted.".into());
+            }
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("peer_id"), Some(&s("peer"))), 80),
+                format!("Add the peer {}?", quote_value(shown, FULL)),
+                detail,
+                "Add peer",
+            )
+        }
+        "sweepPeersRemove" => {
+            // The id was checked against [A-Za-z0-9._-]{1,64} when the path was built.
+            let id = call.path.rsplit('/').next().unwrap_or("").to_string();
+            req(
+                act,
+                body,
+                quote(&id, 80),
+                format!("Remove the peer {}?", quote(&id, FULL)),
+                vec!["The runtime stops sending work to it.".into()],
+                "Remove",
+            )
+        }
+        "tuneForDeviceApply" => req(
+            act,
+            body,
+            "runtime settings".into(),
+            "Apply the recommended settings for this device?".into(),
+            vec![
+                "The runtime changes its own settings to the recommendation you saw.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Apply",
+        ),
+        _ => req(
+            act,
+            body,
+            action.to_string(),
+            format!("Allow the runtime action {action}?"),
+            vec![format!(
+                "Request: {} {}",
+                call.method,
+                quote(&call.path, FULL)
+            )],
+            "Allow once",
+        ),
+    }
+}
+
+/// The command line a service will run with, for the settings approval (never includes environment values).
+pub fn command_line(config: &DesktopConfig, kind: ServiceKind) -> String {
+    let s = config.services.get(kind);
+    std::iter::once(s.binary.as_str())
+        .chain(s.args.iter().map(String::as_str))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn changes_body(changes: &[ConfigChange], next: &DesktopConfig) -> Value {
+    json!({ "changes": changes.iter().map(|c| c.path.clone()).collect::<Vec<_>>(), "next": next.to_value() })
+}
+
+/// The confirmation for saving settings with sensitive changes (plan §4.6).
+pub fn describe_config_save(
+    prev: &DesktopConfig,
+    next: &DesktopConfig,
+    changes: &[ConfigChange],
+    action: &str,
+) -> ApprovalRequest {
+    let sensitive: Vec<&ConfigChange> = changes.iter().filter(|c| c.sensitive).collect();
+    let mut lines: Vec<String> = sensitive.iter().map(|c| c.label.clone()).collect();
+    for kind in ServiceKind::ALL {
+        let (before, after) = (command_line(prev, kind), command_line(next, kind));
+        if before != after {
+            let name = match kind {
+                ServiceKind::Gateway => "MCP Gateway",
+                ServiceKind::Proxy => "Proxy",
+                ServiceKind::Runtime => "Runtime",
+            };
+            lines.push(format!("{name} now runs: {after}"));
+            lines.push(format!("  (before: {before})"));
+        }
+    }
+    if next.engine_state_path.is_some() && prev.engine_state_path != next.engine_state_path {
+        lines.push(
+            "The proxy will read and write its memories, tool cards and artifacts in that file."
+                .into(),
+        );
+    }
+    let others = changes.len() - sensitive.len();
+    if others > 0 {
+        lines.push(format!(
+            "{others} other {} (appearance, chat and similar).",
+            if others == 1 { "change" } else { "changes" }
+        ));
+    }
+    lines.push("Programs, arguments and MCP servers run as you, with your files.".into());
+    let importing = action == "config.importJson";
+    ApprovalRequest {
+        action: action.to_string(),
+        target: if importing {
+            "settings file"
+        } else {
+            "settings"
+        }
+        .into(),
+        title: if importing {
+            "Import settings that change what NEXUS Desktop runs?"
+        } else {
+            "Save settings that change what NEXUS Desktop runs?"
+        }
+        .into(),
+        detail: lines,
+        body: changes_body(changes, next),
+        allow_label: Some(if importing { "Import" } else { "Save" }.into()),
+    }
+}
+
+/// The confirmation for an import without sensitive changes (an import is always confirmed, plan §4.6).
+pub fn describe_import(changes: &[ConfigChange], next: &DesktopConfig) -> ApprovalRequest {
+    let lines: Vec<String> = changes.iter().map(|c| c.label.clone()).collect();
+    ApprovalRequest {
+        action: "config.importJson".into(),
+        target: "settings file".into(),
+        title: "Import these settings?".into(),
+        detail: if lines.is_empty() {
+            vec!["The file matches your current settings.".into()]
+        } else {
+            lines
+        },
+        body: changes_body(changes, next),
+        allow_label: Some("Import".into()),
+    }
+}
+
+/// The confirmation for resetting every setting.
+pub fn describe_reset() -> ApprovalRequest {
+    ApprovalRequest {
+        action: "config.reset".into(),
+        target: "settings".into(),
+        title: "Reset every setting to its default?".into(),
+        detail: vec![
+            "Services, model folders, MCP servers, tool policies and saved tuning go back to their defaults.".into(),
+            "Keys in the keychain and your conversations are kept.".into(),
+            "The current settings stay in the settings history.".into(),
+        ],
+        body: json!({ "reset": true }),
+        allow_label: Some("Reset".into()),
+    }
+}
+
+/// The confirmation for removing a key from the keychain.
+pub fn describe_secret_remove(name: &str) -> ApprovalRequest {
+    ApprovalRequest {
+        action: "secrets.remove".into(),
+        target: name.to_string(),
+        title: format!("Remove the key {} from the keychain?", quote(name, FULL)),
+        detail: vec![format!(
+            "MCP servers that use ${{secret:{}}} will not start until you add it again.",
+            quote(name, FULL)
+        )],
+        body: json!({ "name": name }),
+        allow_label: Some("Remove".into()),
+    }
+}
+
+/// The confirmation for downloading a model with Ollama. The size is shown when the app knows it (the model the
+/// wizard suggests, plan section 5.5).
+pub fn describe_pull(model: &str) -> ApprovalRequest {
+    let size = match download_bytes(model) {
+        Some(bytes) => format!("About {} to download.", approx_size(bytes as f64)),
+        None => "Large models can be many gigabytes.".into(),
+    };
+    ApprovalRequest {
+        action: "models.pull".into(),
+        target: model.to_string(),
+        title: format!("Download {} with Ollama?", quote(model, FULL)),
+        detail: vec![
+            "Ollama downloads the model from its registry into its own models folder.".into(),
+            size,
+        ],
+        body: json!({ "model": model }),
+        allow_label: Some("Download".into()),
+    }
+}
+
+/// The confirmation before the first-run wizard runs a program it found (plan section 5.5). `path` was already
+/// checked by crate::setup::check_program_path: named exactly like the program, at most
+/// [`MAX_PROGRAM_PATH_CHARS`] characters, and a regular file.
+/// SECURITY: names the exact path and the one argument, so the person decides about what really runs (CWE-829).
+/// Longer paths are refused before this point, so [`quote`] never cuts the path here and the "Program: " line
+/// stays under the dialog's 300-character line limit (CWE-451).
+pub fn describe_check_program(service: SetupService, path: &str) -> ApprovalRequest {
+    ApprovalRequest {
+        action: "setup.checkProgram".into(),
+        target: path.to_string(),
+        title: format!("Run {} once to check its version?", service.program_name()),
+        detail: vec![
+            format!("Program: {}", quote(path, MAX_PROGRAM_PATH_CHARS)),
+            "It runs with only --version, without a shell, and is stopped after 3 seconds.".into(),
+            "Allow this only if you know where this program came from.".into(),
+        ],
+        body: json!({ "service": service.as_str(), "path": path }),
+        allow_label: Some("Run --version".into()),
+    }
+}
+
+/// The confirmation for attaching a folder to the chat Workspace (desktop plan P22/P51).
+/// @param path the canonical folder (checked by crate::workspace::check_root).
+/// Security: the folder is shown whole, spoofing characters removed (CWE-451), and the body names it, so the
+/// recorded decision is bound to this exact folder (CWE-347).
+pub fn describe_workspace_attach(path: &str) -> ApprovalRequest {
+    ApprovalRequest {
+        action: "workspace.attach".into(),
+        target: path.to_string(),
+        title: "Let the chat read files in this folder?".into(),
+        detail: vec![
+            format!("Folder: {}", quote(path, FULL)),
+            "The Chat page may list, read and search text files inside it (1 MiB each) until you remove it or close the app.".into(),
+            "Files that usually hold keys (.env, .git, .ssh, *.pem, *.key and similar) are never opened.".into(),
+            "Saving a change to a file asks you again, each time, with the change shown.".into(),
+        ],
+        body: json!({ "path": path }),
+        allow_label: Some("Attach".into()),
+    }
+}
+
+/// The confirmation for saving an edit in an attached folder.
+/// @param folder the workspace folder. @param rel the file inside it. @param new_sha256 SHA-256 of the new text.
+/// @param current_sha256 the file's SHA-256 now (None for a new file). @param added / removed line counts.
+/// @param preview the first changed lines.
+/// Security: the body binds the decision to the exact file and the exact new text by its digest (CWE-347); the
+/// changed lines are quoted (CWE-451).
+#[allow(clippy::too_many_arguments)]
+pub fn describe_workspace_save(
+    folder: &str,
+    rel: &str,
+    new_sha256: &str,
+    current_sha256: Option<&str>,
+    added: usize,
+    removed: usize,
+    preview: &[String],
+) -> ApprovalRequest {
+    let mut detail = vec![
+        format!("File: {}", quote(rel, FULL)),
+        format!("Folder: {}", quote(folder, FULL)),
+        if current_sha256.is_some() {
+            format!("Change: {added} lines added, {removed} lines removed")
+        } else {
+            format!("New file with {added} lines")
+        },
+    ];
+    detail.extend(preview.iter().map(|l| quote(l, 130)));
+    if added + removed > preview.len() {
+        detail.push("The whole change is shown on the Chat page.".into());
+    }
+    ApprovalRequest {
+        action: "workspace.apply".into(),
+        target: format!("{folder}/{rel}"),
+        title: if current_sha256.is_some() {
+            format!("Save changes to {}?", quote(rel, 120))
+        } else {
+            format!("Create {}?", quote(rel, 120))
+        },
+        detail,
+        body: json!({ "folder": folder, "path": rel, "sha256": new_sha256, "previous_sha256": current_sha256 }),
+        allow_label: Some("Save".into()),
+    }
+}
+
+/// The confirmation for saving a connection whose address or key is new (desktop phase 8, P26).
+/// Security: names the host and the key the app will send there, so a key never follows a new address silently
+/// (CWE-522, CWE-862); the body binds the decision to the exact connection (CWE-347).
+pub fn describe_connection_save(
+    c: &crate::connections::Connection,
+    is_new: bool,
+) -> ApprovalRequest {
+    let key = match &c.secret {
+        Some(k) => format!(
+            "Key sent with each test or request: {} (from Settings › Keys)",
+            quote(k, 80)
+        ),
+        None => "No key is sent.".into(),
+    };
+    ApprovalRequest {
+        action: "connections.save".into(),
+        target: c.host(),
+        title: if is_new {
+            format!("Add the connection {}?", quote(&c.name, 80))
+        } else {
+            format!("Change the address or key of {}?", quote(&c.name, 80))
+        },
+        detail: vec![
+            format!("Address: {}", quote(&c.base_url, FULL)),
+            format!(
+                "Kind: {}",
+                if c.kind == crate::connections::Kind::P2pAi {
+                    "P2P-AI gateway"
+                } else {
+                    "OpenAI-compatible provider"
+                }
+            ),
+            key,
+            "Nothing is sent until Connections are switched on and you test or use this one."
+                .into(),
+        ],
+        body: c.to_value(),
+        allow_label: Some("Save".into()),
+    }
+}
+
+/// The confirmation for switching Connections on.
+pub fn describe_connections_enable(hosts: &[String]) -> ApprovalRequest {
+    let mut detail = vec!["The app may then contact the services listed under Connections when you test or use them, sending each one only its own key.".to_string()];
+    if hosts.is_empty() {
+        detail.push("No connection is saved yet.".into());
+    } else {
+        detail.push(format!("Saved hosts: {}", quote(&hosts.join(", "), FULL)));
+    }
+    ApprovalRequest {
+        action: "connections.setEnabled".into(),
+        target: "connections".into(),
+        title: "Let the app contact the services in Connections?".into(),
+        detail,
+        body: json!({ "enabled": true, "hosts": hosts }),
+        allow_label: Some("Switch on".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::default_config;
+    use crate::endpoints::{resolve_endpoint, Table};
+
+    #[test]
+    fn quotes_strip_spoofing_characters() {
+        assert_eq!(
+            quote("abc\u{202e}dcba\u{2066}x\u{2069}\u{2028}y", 120),
+            "abc dcba x y"
+        );
+        assert_eq!(quote_value(Some(&json!({"a": 1})), 120), "{\"a\":1}");
+        assert_eq!(quote(&"x".repeat(10), 5), "xxxx…");
+    }
+
+    #[test]
+    fn unknown_tool_is_destructive() {
+        let call = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("toolsExecute")),
+            Some(&json!({"tool_name": "fs:rm", "args": {"p": "/"}})),
+        )
+        .unwrap();
+        let r = describe_proxy("toolsExecute", &call, &default_config());
+        assert_eq!(r.title, "Run the tool fs:rm?");
+        assert_eq!(
+            r.detail[0],
+            "Risk: can delete or overwrite data (no policy set, so it is treated as destructive)"
+        );
+        assert_eq!(r.detail[1], "Arguments: {\"p\":\"/\"}");
+    }
+
+    #[test]
+    fn session_folder_names_the_exact_folder() {
+        let call = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("sessionRootSet")),
+            Some(&json!({"session_id": "chat-1", "root": "/home/x/pro\u{202e}ject", "extra": 1})),
+        )
+        .unwrap();
+        let r = describe_proxy("sessionRootSet", &call, &default_config());
+        assert_eq!(
+            r.title,
+            "Let this chat session's built-in file tools read a folder?"
+        );
+        assert_eq!(
+            r.detail[0], "Folder: /home/x/pro ject",
+            "spoofing characters removed"
+        );
+        assert_eq!(
+            r.body["body"],
+            json!({"session_id": "chat-1", "root": "/home/x/pro\u{202e}ject"}),
+            "extra keys dropped"
+        );
+        let call = resolve_endpoint(
+            Table::Proxy,
+            Some(&json!("sessionRootSet")),
+            Some(&json!({"session_id": "chat-1"})),
+        )
+        .unwrap();
+        assert_eq!(
+            describe_proxy("sessionRootSet", &call, &default_config()).title,
+            "Remove this chat session's folder?"
+        );
+    }
+}

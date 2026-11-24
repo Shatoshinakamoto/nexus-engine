@@ -1,0 +1,576 @@
+/**
+ * File: claude-ui/src/bridge/types.ts
+ * Purpose: The typed contract between the shared React interface and the two desktop shells
+ *          (claude-electron's main process and claude-rust's Tauri core). Every OS-level capability the UI
+ *          uses is listed here; nothing else is reachable from the renderer.
+ * Inputs/outputs: type declarations only (no runtime code apart from the allow-list constants).
+ * Trust boundary: the renderer is treated as untrusted by both shells. These names are the allow-list the
+ *          shells enforce (CWE-749 exposed dangerous method, ASVS V14.5); payloads are re-validated on the
+ *          privileged side, so this file is documentation of the contract, not a security control by itself.
+ * Dependencies: none.
+ */
+
+/** Services the desktop app can supervise or detect. */
+export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
+
+/** Lifecycle of one supervised service. `external` means something else already listens on the port. */
+export type ServiceState =
+  | "stopped"
+  | "starting"
+  | "running"
+  | "unhealthy"
+  | "crashed"
+  | "external"
+  | "unavailable";
+
+export interface ServiceStatus {
+  id: ServiceId;
+  label: string;
+  state: ServiceState;
+  /** True when the app starts and stops this service itself. */
+  managed: boolean;
+  port: number;
+  url: string;
+  pid: number | null;
+  restarts: number;
+  startedAt: number | null;
+  lastError: string | null;
+  version: string | null;
+  /**
+   * True for a service the app took over from its previous session (the orphan check matched its PID, start time
+   * and program, plan section 4.8) until the person chose Keep or Stop on Home ("Left running from last session").
+   */
+  adopted: boolean;
+}
+
+export interface LogEntry {
+  ts: number;
+  service: ServiceId;
+  stream: "stdout" | "stderr" | "system";
+  line: string;
+}
+
+/** Proxy routes the renderer may ask the shell to call (mirrors nexus-proxy's router). */
+export const PROXY_ACTIONS = [
+  "health",
+  "stateSummary",
+  "stateDetails",
+  "statePrune",
+  "memoriesList",
+  "memoriesUpsert",
+  "memoriesDelete",
+  "failuresList",
+  "failuresClear",
+  "toolsList",
+  "toolsRoute",
+  "toolsExecute",
+  "workflowsExecute",
+  "artifactsList",
+  "airlockQuery",
+  "airlockIngest",
+  "graphGet",
+  "packerPreview",
+  "tags",
+  "ps",
+  "show",
+  "openaiModels",
+  "embed",
+  "configGet",
+  "configSet",
+  "configReset",
+  // Desktop plan PR 6 (2026-11-24): token totals, per-session folder, P2P-AI handshake.
+  "metricsTokens",
+  "sessionRootGet",
+  "sessionRootSet",
+  "p2pProfile",
+] as const;
+export type ProxyAction = (typeof PROXY_ACTIONS)[number];
+
+/** Runtime (`nexus-runtime`) routes the renderer may ask the shell to call. */
+export const RUNTIME_ACTIONS = [
+  "health",
+  "models",
+  "safeguardsGet",
+  "safeguardsToggle",
+  "safeguardsProfile",
+  "governorGet",
+  "governorSet",
+  "governorEvaluate",
+  "quorumsList",
+  "quorumsEvaluate",
+  "sweepPeersList",
+  "sweepPeersAdd",
+  "sweepPeersRemove",
+  "sweepPlan",
+  "formatVerify",
+  "tuneForDevice",
+  "tuneForDeviceApply",
+  "stateCommits",
+  "runtimeConfigGet",
+] as const;
+export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
+
+/**
+ * Actions that change state or run code. The shells ask the person in a native dialog before running them
+ * and write the decision to the audit log (NIST AU-2/AU-3), so a compromised renderer cannot skip consent.
+ */
+export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
+  "statePrune",
+  "memoriesDelete",
+  "failuresClear",
+  "toolsExecute",
+  "workflowsExecute",
+  // Live tuning can replace the engine's system instructions or turn off the schema and failure-loop guards, so a
+  // renderer request to change it is confirmed too. The shell's own re-apply of saved tuning at proxy start is not
+  // a renderer request and needs no dialog (the saved values were confirmed when they were saved).
+  "configSet",
+  "configReset",
+  // Gives a session's built-in file tools a folder on disk (backend idea 58), so the person names it first.
+  "sessionRootSet",
+];
+export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
+  "safeguardsToggle",
+  "safeguardsProfile",
+  "governorSet",
+  "sweepPeersAdd",
+  "sweepPeersRemove",
+  "tuneForDeviceApply",
+];
+
+/**
+ * Stable error codes the shells return next to the plain-English message (plan section 4.6), so every view can
+ * offer one next step. The message is already redacted by the shell; it never contains internals or secrets.
+ */
+/** Answer of `updates.check`: feed text (notes, date) is cleaned by the app before it arrives here. */
+export type UpdateCheck =
+  | { ok: true; available: false; current: string }
+  | { ok: true; available: true; version: string; current: string; notes: string; date: string | null }
+  | { ok: false; error: string; code?: ErrorCode };
+
+export type ErrorCode =
+  | "E_BAD_REQUEST"
+  | "E_NOT_ALLOWED"
+  | "E_DECLINED"
+  | "E_UNAVAILABLE"
+  | "E_BUSY"
+  | "E_TIMEOUT"
+  | "E_TOO_LARGE"
+  | "E_UPSTREAM"
+  | "E_KEYCHAIN"
+  | "E_VAULT"
+  | "E_PRIVACY_LOCK"
+  | "E_INTERNAL";
+
+/** Result envelope for every proxy/runtime call. `headers` holds only `x-nexus-*` response headers. */
+export type CallResult<T = unknown> =
+  | { ok: true; data: T; headers: Record<string, string> }
+  | { ok: false; error: string; code?: ErrorCode; status?: number; declined?: boolean };
+
+export interface ChatMessage {
+  role: "system" | "user" | "assistant" | "tool";
+  content: string;
+}
+
+export interface ChatRequest {
+  model: string;
+  messages: ChatMessage[];
+  /** Optional sampling options passed through to the proxy (`options` in the Ollama API). */
+  options?: { temperature?: number; num_ctx?: number; top_p?: number };
+}
+
+/** Streamed chat events, delivered through `events.on("chat", ...)`. */
+export type ChatEvent =
+  | { streamId: string; type: "meta"; headers: Record<string, string> }
+  | { streamId: string; type: "delta"; content: string }
+  | { streamId: string; type: "done"; stats: ChatStats }
+  | { streamId: string; type: "error"; error: string };
+
+export interface ChatStats {
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalMs: number | null;
+}
+
+export type ModelFormat =
+  | "gguf"
+  | "safetensors"
+  | "nexus-ternary"
+  | "nxm"
+  | "onnx"
+  | "pytorch"
+  | "numpy"
+  | "raw";
+
+export interface LocalModel {
+  name: string;
+  path: string;
+  root: string;
+  format: ModelFormat;
+  sizeBytes: number;
+  modifiedAt: number | null;
+}
+
+export interface ScanResult {
+  roots: { path: string; exists: boolean; error: string | null }[];
+  models: LocalModel[];
+  truncated: boolean;
+}
+
+export type CatalogSource = "ollama" | "huggingface";
+
+export interface CatalogItem {
+  source: CatalogSource;
+  id: string;
+  title: string;
+  description: string;
+  downloads: number | null;
+  updatedAt: string | null;
+  url: string;
+}
+
+export type ThemePref = "system" | "light" | "dark";
+
+/** The desktop configuration file. Secrets never appear here (see SecretMeta). */
+export interface DesktopConfig {
+  version: 1;
+  services: Record<
+    Exclude<ServiceId, "ollama">,
+    { enabled: boolean; autoStart: boolean; binary: string; port: number; args: string[] }
+  > & { ollama: { port: number } };
+  /** NEXUS_MOCK_OLLAMA for the proxy: true keeps everything offline. */
+  mockUpstream: boolean;
+  /**
+   * The proxy's engine state file (`--db-path`) when the person keeps the one NEXUS Studio used (plan section 5.6);
+   * null for the app's own `<data folder>/services/nexus_state.db`. The shell checks it before every proxy start.
+   */
+  engineStatePath: string | null;
+  /** True once the first-run wizard was finished or skipped (plan section 5.5); false shows it at the next start. */
+  setupDone: boolean;
+  modelRoots: string[];
+  appearance: { theme: ThemePref; density: "comfortable" | "compact"; reduceMotion: boolean };
+  chat: { defaultModel: string; temperature: number; showReceipts: boolean; keepHistory: boolean };
+  privacy: { allowCatalogSearch: boolean; allowUpdateChecks: boolean };
+  shortcuts: { quickAsk: string | null };
+  /** MCP Gateway servers and tool policies (passed to the gateway as NEXUS_MCP_* environment variables). */
+  mcp: { servers: McpServerConfig[]; allowedTools: string[]; toolPolicies: Record<string, ToolRisk> };
+  /**
+   * Live proxy tuning the person chose. The proxy keeps tuning in memory only, so the shell re-sends these keys
+   * with `POST /nexus/config` every time the proxy reaches Running (plan idea 45). Keys left out keep the
+   * proxy's own defaults.
+   */
+  tuning: Partial<ProxyTuning>;
+}
+
+/** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */
+export interface ProxyTuning {
+  token_budget: number;
+  airlock_threshold: number;
+  top_k_tools: number;
+  working_memory_max_words: number;
+  episodic_recall_budget_tokens: number;
+  system_instructions_override: string | null;
+  semantic_cache_enabled: boolean;
+  semantic_cache_threshold: number;
+  readonly_cache_ttl_ms: number;
+  failure_loop_guard: boolean;
+  strict_schema_validation: boolean;
+  require_fact_provenance: boolean;
+  vision_dedup_enabled: boolean;
+  active_model_mode: "standard_proxy" | "native_nexus" | "mamba_hybrid" | "fourth_mode";
+  quality_tier: "low" | "medium" | "high" | "ultra" | "custom";
+}
+
+export type ToolRisk = "readonly" | "write" | "destructive";
+
+/**
+ * One MCP server the gateway connects to. Environment values that look like credentials must be keychain
+ * references of the form `${secret:NAME}`, resolved by the shell at launch and never written to disk.
+ */
+export type McpServerConfig =
+  | { name: string; type: "stdio"; command: string; args: string[]; env: Record<string, string> }
+  | { name: string; type: "sse"; url: string };
+
+/** Names the vault accepts (allow-list, CWE-22: no paths). */
+export const VAULT_NAMES = ["conversations", "ledger", "workflows", "prompts"] as const;
+export type VaultName = (typeof VAULT_NAMES)[number];
+/** Largest value the vault stores per name (bytes of JSON). */
+export const MAX_VAULT_BYTES = 8 * 1024 * 1024;
+
+export interface SecretMeta {
+  name: string;
+  setAt: number;
+}
+
+export interface AuditEntry {
+  seq: number;
+  ts: number;
+  action: string;
+  target: string;
+  decision: "allowed" | "declined" | "expired" | "auto" | "failed";
+  detail: string;
+  /** SHA-256 (hex) of the canonical request the decision applies to. */
+  digest: string;
+  /** SHA-256 (hex) of the previous entry's canonical form; "0"*64 for the first entry. */
+  prev: string;
+}
+
+/** A native confirmation that is waiting or on screen, as the approvals inbox in Activity shows it (PR 4c). */
+export interface PendingApproval {
+  /** Random id, used only to decline it from the inbox. */
+  id: string;
+  /** Bridge action, for example "config.set". */
+  action: string;
+  /** What it applies to (cleaned and shortened by the shell). */
+  target: string;
+  /** The dialog's question (cleaned and shortened by the shell). */
+  title: string;
+  /** When it was asked (ms since 1970). */
+  since: number;
+  /** True while its dialog is on screen; false while it waits for the one before it. */
+  shown: boolean;
+}
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  shell: "tauri" | "mock";
+  shellVersion: string;
+  platform: string;
+  arch: string;
+  configPath: string;
+  dataDir: string;
+}
+
+export type BridgeEvent =
+  | { type: "service"; status: ServiceStatus }
+  | { type: "log"; entry: LogEntry }
+  | { type: "chat"; event: ChatEvent }
+  | { type: "audit"; entry: AuditEntry }
+  | { type: "approvals"; pending: PendingApproval[] }
+  | { type: "navigate"; view: string }
+  | { type: "pull"; progress: PullProgress };
+
+/** Progress of an Ollama model download started with `models.pull`. */
+export interface PullProgress {
+  pullId: string;
+  model: string;
+  status: string;
+  completed: number | null;
+  total: number | null;
+  done: boolean;
+  error: string | null;
+}
+
+export type Unsubscribe = () => void;
+
+/** A NEXUS program the first-run wizard found (plan section 5.5), in its search order. */
+export interface ProgramCandidate {
+  service: "proxy" | "runtime";
+  /** Absolute path of the file, as the person will see it in the confirmation dialog. */
+  path: string;
+  /** The copy bundled with the app, `target/release` of the checkout the person named, or a PATH folder. */
+  source: "bundled" | "checkout" | "path";
+}
+
+/** What `setup.find` reports. */
+export interface SetupFindResult {
+  ok: true;
+  programs: ProgramCandidate[];
+  /** PATH entries that were not searched: relative, ".", empty, network folders, duplicates or over the limit. */
+  skippedPathEntries: number;
+  /** The checkout folder that was searched (null when none was named); `exists` is false when it is not a folder. */
+  checkout: { path: string; exists: boolean } | null;
+  /** Settings the wizard can import, when their files exist: NEXUS Studio's and the other NEXUS Desktop variant's. */
+  imports: { studio: string | null; other: { path: string; app: string } | null };
+}
+
+/** One line of an import preview: what happens to one key of the source file. */
+export type ImportStatus = "imported" | "offer" | "skipped" | "not-imported";
+export interface ImportItem {
+  /** The key in the source file (Studio's name), or a short id for a group of things left out. */
+  key: string;
+  status: ImportStatus;
+  /** What it becomes in this app, or why it was skipped or left out (plain English). */
+  detail: string;
+}
+
+export type ImportSource = "studio" | "other";
+
+/** The settings an import would produce; nothing is saved until the wizard's last step. */
+export type ImportPreview =
+  | { ok: true; source: ImportSource; path: string; config: DesktopConfig; items: ImportItem[]; engineState: string | null }
+  | { ok: false; error: string; code?: ErrorCode };
+
+/** Ollama as the wizard sees it: a loopback check of `/api/version` and `/api/tags` (plan section 5.5). */
+export interface OllamaInfo {
+  running: boolean;
+  version: string | null;
+  port: number;
+  models: { name: string; sizeBytes: number | null }[];
+  /** Plain-English reason when Ollama could not be reached or answered something unexpected. */
+  error: string | null;
+}
+
+/** Everything the UI may ask of the shell. */
+/** A folder attached to the chat Workspace (desktop plan P22/P51); kept by the shell for this run only. */
+export interface WorkspaceInfo {
+  /** `ws_` and 16 hex characters, made by the shell. */
+  id: string;
+  name: string;
+  path: string;
+}
+export type WorkspaceFail = { ok: false; error: string; code?: ErrorCode; declined?: boolean };
+export interface WorkspaceFile {
+  path: string;
+  bytes: number;
+}
+export interface WorkspaceHit {
+  path: string;
+  line: number;
+  text: string;
+}
+export interface WorkspaceDiff {
+  path: string;
+  isNew: boolean;
+  /** SHA-256 of the file now, or null for a new file; pass it to `apply` as `expectedSha256`. */
+  sha256: string | null;
+  added: number;
+  removed: number;
+  diff: string;
+}
+
+/** One connection to another service (desktop plan P26). `secret` names a key in Settings › Keys, never the key. */
+export interface ConnectionInfo {
+  id: string;
+  name: string;
+  kind: "openai" | "p2p-ai";
+  baseUrl: string;
+  secret: string | null;
+}
+
+export interface Bridge {
+  readonly kind: "tauri" | "mock";
+  app: {
+    info(): Promise<AppInfo>;
+    /** Opens an https link on an allow-listed host in the system browser. */
+    openExternal(url: string): Promise<{ ok: boolean; error?: string }>;
+    /** Writes a redacted diagnostics bundle and returns its path. */
+    diagnostics(): Promise<{ ok: boolean; path?: string; error?: string }>;
+  };
+  services: {
+    list(): Promise<ServiceStatus[]>;
+    start(id: ServiceId): Promise<ServiceStatus>;
+    stop(id: ServiceId): Promise<ServiceStatus>;
+    restart(id: ServiceId): Promise<ServiceStatus>;
+    logs(id: ServiceId, limit?: number): Promise<LogEntry[]>;
+    /** Keeps a service taken over from the last session ("Left running from last session: Keep"); it is recorded. */
+    keep(id: ServiceId): Promise<ServiceStatus>;
+  };
+  proxy: { call<T = unknown>(action: ProxyAction, body?: unknown): Promise<CallResult<T>> };
+  runtime: { call<T = unknown>(action: RuntimeAction, body?: unknown): Promise<CallResult<T>> };
+  chat: {
+    start(request: ChatRequest): Promise<{ ok: true; streamId: string } | { ok: false; error: string }>;
+    cancel(streamId: string): Promise<void>;
+  };
+  models: {
+    scan(roots?: string[]): Promise<ScanResult>;
+    /** Downloads a model through the local Ollama daemon after a native confirmation; progress arrives as events. */
+    pull(model: string): Promise<{ ok: true; pullId: string } | { ok: false; error: string; declined?: boolean }>;
+  };
+  catalog: {
+    search(source: CatalogSource, query: string): Promise<{ ok: boolean; items: CatalogItem[]; error?: string }>;
+  };
+  /**
+   * In-app updates (plan §10.4). Both refuse with E_PRIVACY_LOCK while Settings › Privacy › Check for updates is off,
+   * and with E_UNAVAILABLE in a build without an update feed. `install` takes only the version the last `check`
+   * offered, asks in a native dialog first, and the app checks the package's signature before installing it.
+   */
+  updates: {
+    check(): Promise<UpdateCheck>;
+    install(version: string): Promise<{ ok: true; installed: string } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
+  };
+  config: {
+    get(): Promise<DesktopConfig>;
+    /**
+     * Saves a new config. Changes to a service's program or arguments, or to an MCP server's command, arguments,
+     * environment or URL, are confirmed in a native dialog first (plan §4.6); `declined` is true when the person said no.
+     */
+    set(next: DesktopConfig): Promise<{ ok: true; config: DesktopConfig } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
+    /** Resets every setting to its default after a native confirmation; `declined` is true when the person said no. */
+    reset(): Promise<{ ok: true; config: DesktopConfig } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
+    /** Serialised config without secrets, for the export button. */
+    exportJson(): Promise<string>;
+    importJson(json: string): Promise<{ ok: true; config: DesktopConfig } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
+  };
+  secrets: {
+    list(): Promise<SecretMeta[]>;
+    /** Write-only: values are stored in the OS keychain and never sent back to the renderer. */
+    set(name: string, value: string): Promise<{ ok: boolean; error?: string }>;
+    remove(name: string): Promise<{ ok: boolean; error?: string }>;
+  };
+  /**
+   * The approvals inbox (PR 4c). The window can list and decline waiting confirmations, never allow one: allowing
+   * happens only in the native dialog.
+   */
+  approvals: {
+    pending(): Promise<PendingApproval[]>;
+    /** Declines a waiting confirmation; `ok` is false when it was no longer waiting. */
+    decline(id: string): Promise<{ ok: boolean }>;
+  };
+  audit: {
+    list(limit?: number): Promise<AuditEntry[]>;
+    /** Re-computes the hash chain of the audit log; `brokenAt` is the first entry whose link does not match. */
+    verify(): Promise<{ ok: boolean; entries: number; brokenAt: number | null }>;
+  };
+  /**
+   * Small encrypted local store for app data (conversations, savings ledger, saved workflows, prompts).
+   * The shell encrypts with AES-256-GCM using a key kept in the OS keychain; when no keychain is available,
+   * writes fail and the UI keeps data in memory only (never plain text on disk).
+   */
+  vault: {
+    read<T = unknown>(name: VaultName): Promise<{ ok: true; value: T | null } | { ok: false; error: string }>;
+    write(name: VaultName, value: unknown): Promise<{ ok: boolean; error?: string }>;
+  };
+  /**
+   * The first-run wizard's helpers (plan section 5.5). Nothing here saves settings: the wizard's last step does,
+   * through `config.set` and its confirmation.
+   */
+  setup: {
+    /** Looks for the NEXUS programs (bundled copy, `target/release` of `checkout`, PATH) and for settings to import. */
+    find(checkout?: string | null): Promise<SetupFindResult | { ok: false; error: string; code?: ErrorCode }>;
+    /** Runs `<path> --version` after a native confirmation that names the exact path; `declined` when the person said no. */
+    checkProgram(service: "proxy" | "runtime", path: string): Promise<{ ok: true; version: string } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
+    /** Reads Studio's or the other variant's settings once and shows what they would change. */
+    importPreview(source: ImportSource): Promise<ImportPreview>;
+    /** Whether Ollama answers on its loopback port, and which models it has. */
+    ollama(): Promise<OllamaInfo>;
+  };
+  /**
+   * The chat Workspace (desktop plan P22/P51). `attach` asks in a native dialog that names the folder; `apply`
+   * asks again with the change shown, and saves only when the file still has the reviewed `expectedSha256`.
+   * Files that usually hold keys are never opened.
+   */
+  workspace: {
+    list(): Promise<{ ok: true; workspaces: WorkspaceInfo[] } | WorkspaceFail>;
+    attach(path: string): Promise<{ ok: true; workspace: WorkspaceInfo } | WorkspaceFail>;
+    detach(id: string): Promise<{ ok: boolean }>;
+    files(id: string): Promise<{ ok: true; files: WorkspaceFile[]; truncated: boolean } | WorkspaceFail>;
+    read(id: string, path: string): Promise<{ ok: true; path: string; text: string; sha256: string; bytes: number } | WorkspaceFail>;
+    search(id: string, query: string): Promise<{ ok: true; hits: WorkspaceHit[]; truncated: boolean } | WorkspaceFail>;
+    diff(id: string, path: string, content: string): Promise<({ ok: true } & WorkspaceDiff) | WorkspaceFail>;
+    apply(id: string, path: string, content: string, expectedSha256: string | null): Promise<{ ok: true; sha256: string; unchanged?: boolean } | WorkspaceFail>;
+  };
+  /**
+   * Connections to other services (desktop plan P26). Adding one, or changing its address or key, asks in a native
+   * dialog that names the host and the key; `test` is refused with E_PRIVACY_LOCK until `setEnabled(true)` was
+   * allowed in a native dialog. Keys stay in the key store and are never returned.
+   */
+  connections: {
+    list(): Promise<{ ok: true; enabled: boolean; items: ConnectionInfo[] } | WorkspaceFail>;
+    save(connection: ConnectionInfo): Promise<{ ok: true; connection: ConnectionInfo } | WorkspaceFail>;
+    remove(id: string): Promise<{ ok: true } | WorkspaceFail>;
+    setEnabled(enabled: boolean): Promise<{ ok: true; enabled: boolean } | WorkspaceFail>;
+    test(id: string): Promise<{ ok: true; status: number; models: string[] } | (WorkspaceFail & { status?: number })>;
+  };
+  events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
+}

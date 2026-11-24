@@ -1,0 +1,11 @@
+id: 2026-11-24_035137Z_security-scan_61d05b2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.7
+commit: 61d05b253ac5ab92e65c4a98053f4823a7ab6688
+machine: cloud

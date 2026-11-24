@@ -1,0 +1,730 @@
+
+> @nexus-engine/mcp-gateway@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: MCP Gateway HTTP service security boundaries
+    # Subtest: requires static server, tool allow-list, explicit risk policy, and loopback binding
+    ok 1 - requires static server, tool allow-list, explicit risk policy, and loopback binding
+      ---
+      duration_ms: 2.20001
+      type: 'test'
+      ...
+    # Subtest: rejects unauthenticated calls and forwards only authenticated registered call fields
+    ok 2 - rejects unauthenticated calls and forwards only authenticated registered call fields
+      ---
+      duration_ms: 45.843684
+      type: 'test'
+      ...
+    # Subtest: bounds request bodies before invoking an MCP server
+    ok 3 - bounds request bodies before invoking an MCP server
+      ---
+      duration_ms: 7.203212
+      type: 'test'
+      ...
+    # Subtest: sanitizes upstream failures and releases the in-flight slot for retries
+    ok 4 - sanitizes upstream failures and releases the in-flight slot for retries
+      ---
+      duration_ms: 7.018573
+      type: 'test'
+      ...
+    # Subtest: propagates HTTP disconnects as cancellation to the MCP call
+    ok 5 - propagates HTTP disconnects as cancellation to the MCP call
+      ---
+      duration_ms: 4007.995635
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local stdio MCP server through the HTTP bridge
+    ok 6 - discovers and executes a real local stdio MCP server through the HTTP bridge
+      ---
+      duration_ms: 374.485437
+      type: 'test'
+      ...
+    # Subtest: executes the counting large-output stdio fixture used by proxy archival tests
+    ok 7 - executes the counting large-output stdio fixture used by proxy archival tests
+      ---
+      duration_ms: 296.092122
+      type: 'test'
+      ...
+    # Subtest: fails discovery and publishes no tools for an unsupported MCP input schema
+    ok 8 - fails discovery and publishes no tools for an unsupported MCP input schema
+      ---
+      duration_ms: 187.50402
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local SSE MCP server through the HTTP bridge
+    ok 9 - discovers and executes a real local SSE MCP server through the HTTP bridge
+      ---
+      duration_ms: 221.689797
+      type: 'test'
+      ...
+    1..9
+ok 1 - MCP Gateway HTTP service security boundaries
+  ---
+  duration_ms: 5151.823929
+  type: 'suite'
+  ...
+# (node:3284) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SecretRedactor (CWE-532, OWASP ASVS V8.3)
+    # Subtest: should redact sk- API keys and bearer tokens
+    ok 1 - should redact sk- API keys and bearer tokens
+      ---
+      duration_ms: 1.811994
+      type: 'test'
+      ...
+    # Subtest: should redact AWS access keys and password fields
+    ok 2 - should redact AWS access keys and password fields
+      ---
+      duration_ms: 0.391842
+      type: 'test'
+      ...
+    # Subtest: should recursively redact objects and arrays
+    ok 3 - should recursively redact objects and arrays
+      ---
+      duration_ms: 0.387792
+      type: 'test'
+      ...
+    1..3
+ok 2 - SecretRedactor (CWE-532, OWASP ASVS V8.3)
+  ---
+  duration_ms: 3.489491
+  type: 'suite'
+  ...
+# Subtest: RateLimiter (CWE-400)
+    # Subtest: should enforce request limits within sliding window
+    ok 1 - should enforce request limits within sliding window
+      ---
+      duration_ms: 0.250335
+      type: 'test'
+      ...
+    1..1
+ok 3 - RateLimiter (CWE-400)
+  ---
+  duration_ms: 0.348541
+  type: 'suite'
+  ...
+# Subtest: Stdio MCP environment isolation (CWE-200)
+    # Subtest: should not inherit parent credentials or runtime injection variables
+    ok 1 - should not inherit parent credentials or runtime injection variables
+      ---
+      duration_ms: 0.209027
+      type: 'test'
+      ...
+    # Subtest: should reject malformed environment override names
+    ok 2 - should reject malformed environment override names
+      ---
+      duration_ms: 0.527045
+      type: 'test'
+      ...
+    1..2
+ok 4 - Stdio MCP environment isolation (CWE-200)
+  ---
+  duration_ms: 1.012281
+  type: 'suite'
+  ...
+# Subtest: AllowListEnforcer (CWE-284, CWE-863)
+    # Subtest: should deny every server when no server allow-list is configured
+    ok 1 - should deny every server when no server allow-list is configured
+      ---
+      duration_ms: 0.278402
+      type: 'test'
+      ...
+    # Subtest: should keep the MCP host pool closed until a server is explicitly approved
+    ok 2 - should keep the MCP host pool closed until a server is explicitly approved
+      ---
+      duration_ms: 0.230032
+      type: 'test'
+      ...
+    # Subtest: should allow tools only inside explicitly approved servers
+    ok 3 - should allow tools only inside explicitly approved servers
+      ---
+      duration_ms: 0.149752
+      type: 'test'
+      ...
+    # Subtest: should deny unlisted servers and tools
+    ok 4 - should deny unlisted servers and tools
+      ---
+      duration_ms: 4.248618
+      type: 'test'
+      ...
+    1..4
+ok 5 - AllowListEnforcer (CWE-284, CWE-863)
+  ---
+  duration_ms: 5.097407
+  type: 'suite'
+  ...
+# Subtest: ToolCard Compiler (F-11, CWE-20)
+    # Subtest: should compile an MCP tool definition into a valid ToolCard
+    ok 1 - should compile an MCP tool definition into a valid ToolCard
+      ---
+      duration_ms: 4.603684
+      type: 'test'
+      ...
+    # Subtest: should infer destructive side-effect level accurately
+    ok 2 - should infer destructive side-effect level accurately
+      ---
+      duration_ms: 1.061583
+      type: 'test'
+      ...
+    # Subtest: should compute deterministic normalized L2 embeddings
+    ok 3 - should compute deterministic normalized L2 embeddings
+      ---
+      duration_ms: 0.931378
+      type: 'test'
+      ...
+    1..3
+ok 6 - ToolCard Compiler (F-11, CWE-20)
+  ---
+  duration_ms: 6.778348
+  type: 'suite'
+  ...
+# Subtest: SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+    # Subtest: scopes graph edges as well as nodes, including legacy cross-session edges
+    ok 1 - scopes graph edges as well as nodes, including legacy cross-session edges
+      ---
+      duration_ms: 30.633299
+      type: 'test'
+      ...
+    # Subtest: should store and retrieve ToolCards and compute state summary
+    ok 2 - should store and retrieve ToolCards and compute state summary
+      ---
+      duration_ms: 3.619101
+      type: 'test'
+      ...
+    # Subtest: preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+    ok 3 - preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+      ---
+      duration_ms: 20.853469
+      type: 'test'
+      ...
+    1..3
+ok 7 - SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+  ---
+  duration_ms: 55.318926
+  type: 'suite'
+  ...
+# Subtest: Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+    # Subtest: redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+    ok 1 - redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+      ---
+      duration_ms: 0.245983
+      type: 'test'
+      ...
+    # Subtest: bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+    ok 2 - bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+      ---
+      duration_ms: 0.738408
+      type: 'test'
+      ...
+    1..2
+ok 8 - Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+  ---
+  duration_ms: 1.082447
+  type: 'suite'
+  ...
+# Subtest: bounded paginated MCP discovery
+    # Subtest: publishes all pages only after discovery, validates arguments and dispatches both tools
+    ok 1 - publishes all pages only after discovery, validates arguments and dispatches both tools
+      ---
+      duration_ms: 410.893779
+      type: 'test'
+      ...
+    # Subtest: limits the actual child environment despite the SDK default inheritance
+    ok 2 - limits the actual child environment despite the SDK default inheritance
+      ---
+      duration_ms: 477.521662
+      type: 'test'
+      ...
+    # Subtest: does not forward child stderr to Gateway logs
+    ok 3 - does not forward child stderr to Gateway logs
+      ---
+      duration_ms: 454.947218
+      type: 'test'
+      ...
+    # Subtest: closes the stdio connection when a tool emits an oversized response
+    ok 4 - closes the stdio connection when a tool emits an oversized response
+      ---
+      duration_ms: 271.721745
+      type: 'test'
+      ...
+    # Subtest: retains SDK output-schema checks for a single-page registry
+    ok 5 - retains SDK output-schema checks for a single-page registry
+      ---
+      duration_ms: 193.764249
+      type: 'test'
+      ...
+    # Subtest: fails closed for loop without publishing or dispatching
+    ok 6 - fails closed for loop without publishing or dispatching
+      ---
+      duration_ms: 214.341042
+      type: 'test'
+      ...
+    # Subtest: fails closed for duplicate without publishing or dispatching
+    ok 7 - fails closed for duplicate without publishing or dispatching
+      ---
+      duration_ms: 206.227059
+      type: 'test'
+      ...
+    # Subtest: fails closed for large-cursor without publishing or dispatching
+    ok 8 - fails closed for large-cursor without publishing or dispatching
+      ---
+      duration_ms: 176.088772
+      type: 'test'
+      ...
+    # Subtest: fails closed for limit without publishing or dispatching
+    ok 9 - fails closed for limit without publishing or dispatching
+      ---
+      duration_ms: 171.118126
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-many without publishing or dispatching
+    ok 10 - fails closed for too-many without publishing or dispatching
+      ---
+      duration_ms: 168.32611
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-large without publishing or dispatching
+    ok 11 - fails closed for too-large without publishing or dispatching
+      ---
+      duration_ms: 298.83606
+      type: 'test'
+      ...
+    # Subtest: fails closed for drift without publishing or dispatching
+    ok 12 - fails closed for drift without publishing or dispatching
+      ---
+      duration_ms: 185.616371
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-first without publishing or dispatching
+    ok 13 - fails closed for output-first without publishing or dispatching
+      ---
+      duration_ms: 201.299569
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-last without publishing or dispatching
+    ok 14 - fails closed for output-last without publishing or dispatching
+      ---
+      duration_ms: 185.848734
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-first without publishing or dispatching
+    ok 15 - fails closed for task-first without publishing or dispatching
+      ---
+      duration_ms: 268.069624
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-last without publishing or dispatching
+    ok 16 - fails closed for task-last without publishing or dispatching
+      ---
+      duration_ms: 265.081591
+      type: 'test'
+      ...
+    # Subtest: production service refuses an incomplete configured allow-list before listening
+    ok 17 - production service refuses an incomplete configured allow-list before listening
+      ---
+      duration_ms: 654.120806
+      type: 'test'
+      ...
+    1..17
+ok 9 - bounded paginated MCP discovery
+  ---
+  duration_ms: 4806.534096
+  type: 'suite'
+  ...
+# Subtest: bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+ok 10 - bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+  ---
+  duration_ms: 935.238698
+  type: 'test'
+  ...
+# Subtest: releases upload capacity after disconnect and rejects invalid limit overrides
+ok 11 - releases upload capacity after disconnect and rejects invalid limit overrides
+  ---
+  duration_ms: 5.917244
+  type: 'test'
+  ...
+# Subtest: retains admission through execution and releases it after errors and oversized bodies
+ok 12 - retains admission through execution and releases it after errors and oversized bodies
+  ---
+  duration_ms: 14.591384
+  type: 'test'
+  ...
+# Subtest: operator input-schema pins
+    # Subtest: uses stable sorted-object JSON while preserving arrays and meaningful changes
+    ok 1 - uses stable sorted-object JSON while preserving arrays and meaningful changes
+      ---
+      duration_ms: 1.458881
+      type: 'test'
+      ...
+    # Subtest: requires a complete, exact, lowercase SHA-256 pin map if enabled
+    ok 2 - requires a complete, exact, lowercase SHA-256 pin map if enabled
+      ---
+      duration_ms: 1.728247
+      type: 'test'
+      ...
+    # Subtest: generates candidates without executing tools and blocks a changed valid schema until reapproved
+    ok 3 - generates candidates without executing tools and blocks a changed valid schema until reapproved
+      ---
+      duration_ms: 547.274087
+      type: 'test'
+      ...
+    # Subtest: enforces pins in the actual service before accepting requests
+    ok 4 - enforces pins in the actual service before accepting requests
+      ---
+      duration_ms: 1233.929917
+      type: 'test'
+      ...
+    1..4
+ok 13 - operator input-schema pins
+  ---
+  duration_ms: 1785.509168
+  type: 'suite'
+  ...
+# Subtest: pre-dispatch live registry checks
+    # Subtest: withdraws registry before dispatch on input schema
+    ok 1 - withdraws registry before dispatch on input schema
+      ---
+      duration_ms: 462.795425
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on output schema
+    ok 2 - withdraws registry before dispatch on output schema
+      ---
+      duration_ms: 249.953198
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on task support
+    ok 3 - withdraws registry before dispatch on task support
+      ---
+      duration_ms: 291.692059
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on removed tool
+    ok 4 - withdraws registry before dispatch on removed tool
+      ---
+      duration_ms: 264.420984
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on case-changed tool
+    ok 5 - withdraws registry before dispatch on case-changed tool
+      ---
+      duration_ms: 320.294554
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on duplicate tool
+    ok 6 - withdraws registry before dispatch on duplicate tool
+      ---
+      duration_ms: 259.710838
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list failure
+    ok 7 - withdraws registry before dispatch on list failure
+      ---
+      duration_ms: 235.175612
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list notification
+    ok 8 - withdraws registry before dispatch on list notification
+      ---
+      duration_ms: 225.0014
+      type: 'test'
+      ...
+    # Subtest: does not replace the SDK output validator during preflight
+    ok 9 - does not replace the SDK output validator during preflight
+      ---
+      duration_ms: 258.585801
+      type: 'test'
+      ...
+    # Subtest: checks every page without mutating the SDK metadata cache
+    ok 10 - checks every page without mutating the SDK metadata cache
+      ---
+      duration_ms: 236.164497
+      type: 'test'
+      ...
+    # Subtest: fails closed on a repeated pagination cursor during a runtime check
+    ok 11 - fails closed on a repeated pagination cursor during a runtime check
+      ---
+      duration_ms: 202.129898
+      type: 'test'
+      ...
+    # Subtest: shares an overlapping preflight and still validates and executes each accepted call
+    ok 12 - shares an overlapping preflight and still validates and executes each accepted call
+      ---
+      duration_ms: 455.676838
+      type: 'test'
+      ...
+    # Subtest: honors a caller timeout during a shared check without cancelling other callers
+    ok 13 - honors a caller timeout during a shared check without cancelling other callers
+      ---
+      duration_ms: 502.166034
+      type: 'test'
+      ...
+    # Subtest: does not dispatch a cancelled caller while a shared check is in flight
+    ok 14 - does not dispatch a cancelled caller while a shared check is in flight
+      ---
+      duration_ms: 460.059048
+      type: 'test'
+      ...
+    1..14
+ok 14 - pre-dispatch live registry checks
+  ---
+  duration_ms: 4426.146042
+  type: 'suite'
+  ...
+# Subtest: SSE event byte limit
+    # Subtest: bounds opening time and recognizes transport closure during opening
+    ok 1 - bounds opening time and recognizes transport closure during opening
+      ---
+      duration_ms: 21.850955
+      type: 'test'
+      ...
+    # Subtest: counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+    ok 2 - counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+      ---
+      duration_ms: 5.508999
+      type: 'test'
+      ...
+    # Subtest: preserves response metadata and passes multiple events through
+    ok 3 - preserves response metadata and passes multiple events through
+      ---
+      duration_ms: 5.351614
+      type: 'test'
+      ...
+    # Subtest: signals read errors but not intentional consumer cancellation
+    ok 4 - signals read errors but not intentional consumer cancellation
+      ---
+      duration_ms: 1.161918
+      type: 'test'
+      ...
+    # Subtest: allows many small events, then closes and invalidates after an oversized tool result
+    ok 5 - allows many small events, then closes and invalidates after an oversized tool result
+      ---
+      duration_ms: 408.696308
+      type: 'test'
+      ...
+    # Subtest: blocks an SSE tool when its schema changes silently before dispatch
+    ok 6 - blocks an SSE tool when its schema changes silently before dispatch
+      ---
+      duration_ms: 49.460177
+      type: 'test'
+      ...
+    # Subtest: cancels non-2xx POST error bodies without copying them
+    ok 7 - cancels non-2xx POST error bodies without copying them
+      ---
+      duration_ms: 51.052626
+      type: 'test'
+      ...
+    # Subtest: withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+    ok 8 - withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+      ---
+      duration_ms: 29.417088
+      type: 'test'
+      ...
+    # Subtest: fails discovery on an oversized tool-list event before publishing
+    ok 9 - fails discovery on an oversized tool-list event before publishing
+      ---
+      duration_ms: 43.024252
+      type: 'test'
+      ...
+    # Subtest: fails the opening handshake when a stream overflows before the endpoint event
+    ok 10 - fails the opening handshake when a stream overflows before the endpoint event
+      ---
+      duration_ms: 37.12028
+      type: 'test'
+      ...
+    1..10
+ok 15 - SSE event byte limit
+  ---
+  duration_ms: 654.160009
+  type: 'suite'
+  ...
+# Subtest: bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+ok 16 - bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+  ---
+  duration_ms: 1694.531997
+  type: 'test'
+  ...
+# Subtest: bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+ok 17 - bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+  ---
+  duration_ms: 99.429661
+  type: 'test'
+  ...
+# Subtest: retains SDK same-origin redirects while rejecting cross-origin POST redirects
+ok 18 - retains SDK same-origin redirects while rejecting cross-origin POST redirects
+  ---
+  duration_ms: 71.684998
+  type: 'test'
+  ...
+# Subtest: bounded MCP argument schema validation
+    # Subtest: enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+    ok 1 - enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+      ---
+      duration_ms: 69.692469
+      type: 'test'
+      ...
+    # Subtest: rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+    ok 2 - rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+      ---
+      duration_ms: 31.627625
+      type: 'test'
+      ...
+    # Subtest: accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+    ok 3 - accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+      ---
+      duration_ms: 18.738132
+      type: 'test'
+      ...
+    # Subtest: does not satisfy required properties via the object prototype
+    ok 4 - does not satisfy required properties via the object prototype
+      ---
+      duration_ms: 36.973972
+      type: 'test'
+      ...
+    # Subtest: uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+    ok 5 - uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+      ---
+      duration_ms: 43.411537
+      type: 'test'
+      ...
+    1..5
+ok 19 - bounded MCP argument schema validation
+  ---
+  duration_ms: 201.818685
+  type: 'suite'
+  ...
+# Subtest: MCP tool registry drift
+    # Subtest: invalidates live schema and stops later writes until a fresh operator restart
+    ok 1 - invalidates live schema and stops later writes until a fresh operator restart
+      ---
+      duration_ms: 687.679017
+      type: 'test'
+      ...
+    # Subtest: binds discovered tool identity to its connection and returns defensive registry copies
+    ok 2 - binds discovered tool identity to its connection and returns defensive registry copies
+      ---
+      duration_ms: 289.717113
+      type: 'test'
+      ...
+    # Subtest: does not publish a tool list that changed during initial discovery
+    ok 3 - does not publish a tool list that changed during initial discovery
+      ---
+      duration_ms: 224.444342
+      type: 'test'
+      ...
+    # Subtest: keeps an unaffected server callable while global readiness and discovery are degraded
+    ok 4 - keeps an unaffected server callable while global readiness and discovery are degraded
+      ---
+      duration_ms: 524.651266
+      type: 'test'
+      ...
+    # Subtest: withdraws tools and readiness if the stdio transport closes
+    ok 5 - withdraws tools and readiness if the stdio transport closes
+      ---
+      duration_ms: 291.186073
+      type: 'test'
+      ...
+    1..5
+ok 20 - MCP tool registry drift
+  ---
+  duration_ms: 2019.146663
+  type: 'suite'
+  ...
+# (node:3727) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: atomic tool card persistence
+    # Subtest: keeps one consistent FTS row on insert and update without Rust-style triggers
+    ok 1 - keeps one consistent FTS row on insert and update without Rust-style triggers
+      ---
+      duration_ms: 49.310028
+      type: 'test'
+      ...
+    # Subtest: keeps one consistent FTS row on insert and update with Rust-style triggers
+    ok 2 - keeps one consistent FTS row on insert and update with Rust-style triggers
+      ---
+      duration_ms: 28.400888
+      type: 'test'
+      ...
+    # Subtest: opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+    ok 3 - opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+      ---
+      duration_ms: 19.439758
+      type: 'test'
+      ...
+    # Subtest: rolls back the table and FTS deletion when a later FTS insertion fails
+    ok 4 - rolls back the table and FTS deletion when a later FTS insertion fails
+      ---
+      duration_ms: 19.552518
+      type: 'test'
+      ...
+    # Subtest: preserves the original error and remains usable after an automatic SQLite rollback
+    ok 5 - preserves the original error and remains usable after an automatic SQLite rollback
+      ---
+      duration_ms: 35.42841
+      type: 'test'
+      ...
+    # Subtest: does not publish a new direct server if its first batch fails validation
+    ok 6 - does not publish a new direct server if its first batch fails validation
+      ---
+      duration_ms: 118.280788
+      type: 'test'
+      ...
+    # Subtest: does not mutate direct registries if validation or persistence fails mid-batch
+    ok 7 - does not mutate direct registries if validation or persistence fails mid-batch
+      ---
+      duration_ms: 123.1261
+      type: 'test'
+      ...
+    # Subtest: rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+    ok 8 - rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+      ---
+      duration_ms: 530.2111
+      type: 'test'
+      ...
+    1..8
+ok 21 - atomic tool card persistence
+  ---
+  duration_ms: 925.80076
+  type: 'suite'
+  ...
+# Subtest: gateway version and default port
+    # Subtest: keeps the version constant equal to package.json
+    ok 1 - keeps the version constant equal to package.json
+      ---
+      duration_ms: 0.846486
+      type: 'test'
+      ...
+    # Subtest: defaults to port 11437, not the runtime port 11436
+    ok 2 - defaults to port 11437, not the runtime port 11436
+      ---
+      duration_ms: 1.301378
+      type: 'test'
+      ...
+    # Subtest: answers --version with one line, without a token or any MCP server
+    ok 3 - answers --version with one line, without a token or any MCP server
+      ---
+      duration_ms: 453.12912
+      type: 'test'
+      ...
+    # Subtest: reports version and API level on /health and nothing about the setup
+    ok 4 - reports version and API level on /health and nothing about the setup
+      ---
+      duration_ms: 38.674523
+      type: 'test'
+      ...
+    1..4
+ok 22 - gateway version and default port
+  ---
+  duration_ms: 495.401484
+  type: 'suite'
+  ...
+1..22
+# tests 100
+# suites 16
+# pass 100
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10280.719803

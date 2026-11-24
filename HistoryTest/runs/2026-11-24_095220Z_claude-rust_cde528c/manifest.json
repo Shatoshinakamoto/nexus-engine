@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4aae06bae666b081c91f43b2c82490499e92624a2040f17389d74b5aafbc33b",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "c50f7c68f310fdb9b169daae94bcf6483aac4bd5472084fa89bc865c4aa891d9",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "015b13427374595c96746391517db6a3c1367d2e6c8c9597155ea972d364fc2c",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "0201820bd8837bf21c119bd672c011f78fc6fd3990152d59672f2194ec9e2249",
+   "size": 36
+  },
+  "results/summary.txt": {
+   "sha256": "61b1d98e936c7ae976172bdc702ee473d794b03a18bd3b4aa0d1d8f33577c082",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d9dc91271c0acb388d0c70585579ab8a0bb9488b9cb4102f58c735f81c9da31d",
+  "run_id": "2026-11-24_095117Z_claude-ui_cde528c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "cde528c33b28b563070c31760e1088c1853f6b79",
+  "count_unit": "",
+  "date_utc": "2026-11-24T09:52:20Z",
+  "dirty": true,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_095220Z_claude-rust_cde528c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phase 7: API playground and chat Workspace",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Parity fixtures check, desktop phase 7: API playground and chat Workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

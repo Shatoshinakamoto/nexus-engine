@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "411e971e34b74b9e17b1c122d9c45842457f83d96f458ff8cf009bae62b3de0d",
+   "size": 2568
+  },
+  "artifacts/dev-pass-9b.sh": {
+   "sha256": "d8cf2f5ee662dc17f2e8bd33287d7a560371a8ed3cd91ebe9c1a8d58d429ea8f",
+   "size": 1592
+  },
+  "command.txt": {
+   "sha256": "ed2c4b035b2d3361d064716b15b3c543cb0a4e5c0fe550899ee7bb346be31224",
+   "size": 325
+  },
+  "environment.md": {
+   "sha256": "3fa9095770b46d1e77674a5e7f03920881e3f3c083496059d15b06a7fcfeb51c",
+   "size": 137
+  },
+  "logs/el-build.log": {
+   "sha256": "f035a8e37229a97a55bb0875ab4e81594a9c55e47b68d3b01d57f88424b51980",
+   "size": 853
+  },
+  "logs/el-smoke.log": {
+   "sha256": "57874a12277110fa63b3f3d9019d00ea32eee8d272759969aed830055ca8c837",
+   "size": 1877
+  },
+  "logs/rust-release.log": {
+   "sha256": "d3dc90c94c1a791376d6fb28ee6eff2df6e69b6d81163752889230a23ff6a10e",
+   "size": 223
+  },
+  "logs/status.txt": {
+   "sha256": "d1d227cf5dcf8b79c174b02df62225d446a5e39ee0b046ada21b802d558061db",
+   "size": 710
+  },
+  "logs/tauri-e2e-1.log": {
+   "sha256": "729a82241ade68fb06e3669b3a0bec762f0023a5288b674578209bc3f566eb19",
+   "size": 2431
+  },
+  "logs/tauri-e2e-2.log": {
+   "sha256": "678ad7080c2c726920c6cde4e88ddb1181b46ae6511703211d92bc26a246a226",
+   "size": 2431
+  },
+  "logs/ui-contrast.log": {
+   "sha256": "8e10dced7e115049bd2aeafe61da8f2c557032bc0b3a70a6aca549ff8bd02ee0",
+   "size": 4120
+  },
+  "logs/ui-smoke.log": {
+   "sha256": "de56db2184ccba8b84d5933f7d09213f794d943b775e537490016d78e1842e4a",
+   "size": 7019
+  },
+  "results/summary.txt": {
+   "sha256": "b1d2186fc19b58b8bb07c6419e5588110010e4c78670ab8c247e4c08f91a2264",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31d9dff6cc49d215bf939514f70ca76e8afb151d99d7b46b77d716f9174961fd",
+  "run_id": "2026-11-24_034654Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T03:50:11Z",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:28:46Z",
+  "dirty": false,
+  "duration_s": 356.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_032846Z_claude-rust_7ceaacf",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, development runs of the review fixes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Builds and the three end-to-end tests on the review fixes: development run on uncommitted code",
+  "verdict": "pass",
+  "verdict_reason": "Every step exit 0 (see status.txt)."
+ },
+ "schema": 1
+}

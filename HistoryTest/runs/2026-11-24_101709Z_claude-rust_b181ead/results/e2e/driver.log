@@ -1,0 +1,22 @@
+
+(nexus-desktop:14484): dbind-WARNING **: 10:17:18.311: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+** (process:2): WARNING **: 10:17:19.769: Can't connect to a11y bus: Could not connect: No such file or directory
+2026-11-24T10:17:32.286Z [ipc] Refused unknown method evil.method
+2026-11-24T10:17:32.303Z [ipc] Refused unknown method __proto__
+2026-11-24T10:17:32.307Z [ipc] Refused unknown method constructor
+2026-11-24T10:17:32.315Z [ipc] Refused unknown method toString
+2026-11-24T10:17:32.329Z [ipc] Refused unknown method hasOwnProperty
+2026-11-24T10:17:32.349Z [ipc] Refused unknown method
+Video capture was requested but no device was found amongst 0 devices
+IntConstraint 1, min -1, max -1, exact -1, ideal 640
+IntConstraint 2, min -1, max -1, exact -1, ideal 480
+DoubleConstraint 4, min -1.000000, max -1.000000, exact -1.000000, ideal 30.000000
+
+(nexus-desktop:14853): dbind-WARNING **: 10:17:38.532: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+** (process:2): WARNING **: 10:17:38.681: Can't connect to a11y bus: Could not connect: No such file or directory

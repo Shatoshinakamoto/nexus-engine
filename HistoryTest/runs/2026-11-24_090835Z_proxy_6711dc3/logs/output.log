@@ -1,0 +1,105 @@
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.64s
+     Running unittests src/lib.rs (target/debug/deps/nexus_proxy-57acb4b302ae8ea9)
+
+running 40 tests
+test events::tests::labels_lose_control_characters_and_are_capped ... ok
+test events::tests::slots_are_capped ... ok
+test executor::filesystem_sandbox_tests::math_calculator_enforces_precedence_parentheses_and_rejects_invalid_inputs ... ok
+test events::tests::events_reach_a_subscriber_in_order_and_carry_no_content ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_rejects_absolute_paths_outside_root ... ok
+test ledger::tests::counts_saturate ... ok
+test ledger::tests::full_map_drops_the_oldest_entry ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_stays_inside_configured_root ... ok
+test ledger::tests::totals_add_up_per_session_and_model ... ok
+test executor::tuning_honored_tests::execute_tool_pipeline_honors_cache_failure_guard_and_airlock_tuning ... ok
+test routes::chat::tests::ollama_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::openai_live_fails_closed_for_json_and_streaming ... ok
+test routes::chat::tests::openai_live_forwards_and_emits_telemetry_headers ... ok
+test routes::chat::tests::live_api_chat_fails_closed_and_defers_vision_cache_until_success ... ok
+test routes::chat::tests::openai_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::synthetic_signals_are_not_sent_as_system_instructions ... ok
+test routes::chat::tests::packer_preview_is_read_only_and_returns_six_sections ... ok
+test routes::chat::tests::upstream_preserves_budgeted_chat_roles_and_separates_context ... ok
+test routes::chat::tests::vision_airlock_deduplicates_repeated_images_and_emits_headers ... ok
+test routes::health::tests::health_reports_version_and_nothing_else ... ok
+test routes::embed::tests::mock_embeddings_are_explicitly_labeled ... ok
+test routes::embed::tests::empty_embedding_batch_is_rejected_in_both_modes ... ok
+test server::gateway_registry_tests::rejects_ambiguous_and_invalid_policy_ids ... ok
+test server::gateway_registry_tests::requires_exact_complete_unique_registry_and_policy ... ok
+test routes::tags::tests::mock_catalog_is_labeled ... ok
+test tests::test_canonical_json_args_hash_is_order_independent ... ok
+test tests::test_declarative_workflow_execution ... ok
+test tests::test_default_proxy_config_is_loopback_bound ... ok
+test tests::test_failure_memory_blocks_exact_and_allows_changed_args ... ok
+test server::router_inspector_tests::inspector_maintenance_cors_and_compat_routes_work_end_to_end ... ok
+test tests::test_readonly_cache_ttl_and_version_invalidation ... ok
+test tests::test_verifier_provenance_check_on_completed_subgoal ... ok
+test tests::test_readonly_cache_default_ttl_and_capacity ... ok
+test tests::test_verifier_side_effect_permissions ... ok
+test tests::test_verifier_schema_validation ... ok
+test routes::tags::tests::live_catalog_passthrough_and_fail_closed ... ok
+test verifier::schema_upgrade_tests::enforces_pattern_boolean_schema_combinators_and_collection_bounds ... ok
+test verifier::provenance_tests::test_verify_task_update_enforces_session_provenance_and_allows_memory ... ok
+test tests::tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution ... ok
+test routes::embed::tests::live_embedding_passthrough_and_failures_are_never_mock_vectors ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running unittests src/main.rs (target/debug/deps/nexus_proxy-19471807a6a59c6d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/events_tokens_tuning.rs (target/debug/deps/events_tokens_tuning-1251efcc1d8bf99b)
+
+running 1 test
+test events_tokens_and_persisted_tuning ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/graceful_shutdown.rs (target/debug/deps/graceful_shutdown-b791e57cf89903a9)
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_store-c5743a4c64ddc42b)
+
+running 18 tests
+test tests::task_ids_and_edges_cannot_cross_sessions_or_change_type ... ok
+test tests::subgoal_completion_rolls_back_collisions_and_database_failures ... ok
+test tests::settings_round_trip_and_reject_bad_keys_and_sizes ... ok
+test tests::memory_id_cannot_be_reassigned_to_another_session ... ok
+test tests::test_deterministic_embedding_properties ... ok
+test tests::test_allowlist_constraint_validation ... ok
+test tests::test_artifact_crud_and_ttl_expiration ... ok
+test tests::test_artifact_metadata_sessions_stats_and_prune ... ok
+test tests::test_episodic_memory_hybrid_recall_and_token_budget ... ok
+test tests::test_memory_crud_and_session_scoping ... ok
+test tests::test_open_and_schema_initialization ... ok
+test tests::test_hybrid_tool_routing_top_k_and_low_confidence ... ok
+test tests::test_reconcile_gateway_tool_cards_removes_stale_rows_and_fts ... ok
+test tests::test_sql_injection_and_malicious_fts5_inputs ... ok
+test tests::test_task_graph_nodes_edges_and_upsert ... ok
+test tests::tool_card_batch_rejects_invalid_or_duplicate_before_writes ... ok
+test tests::unrelated_fact_in_same_session_is_not_overwritten ... ok
+test tests::tool_card_batch_is_atomic_and_preserves_fts_on_failure ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests nexus_proxy
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

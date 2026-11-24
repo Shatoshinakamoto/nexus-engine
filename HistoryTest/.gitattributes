@@ -1,0 +1,3 @@
+# Recorded test runs are stored byte for byte: no line-end conversion on any OS, or the SHA-256 checksums in
+# manifest.json would stop matching on Windows checkouts (see HistoryTest/README.md).
+runs/** -text

@@ -1,0 +1,3 @@
+    Checking claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Checking claude-rust v0.1.0 (/home/user/nexus-engine/claude-rust/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 55.78s

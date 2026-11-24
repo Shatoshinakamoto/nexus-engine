@@ -149,6 +149,8 @@ impl FailureMemory {
             entry.last_error = error_message.to_string();
             entry.failed_at_ms = now_ms;
         }
+        // SECURITY: the live event names the session and tool only; the error text stays out (CWE-209, CWE-532).
+        crate::events::failure_recorded(session_id, tool_name);
 
         // Persist an Error node in the session's Task State Graph (F-13 / F-14)
         let seq = self.next_seq.fetch_add(1, Ordering::Relaxed);

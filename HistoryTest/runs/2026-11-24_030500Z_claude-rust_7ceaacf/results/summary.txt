@@ -1,0 +1,11 @@
+id: 2026-11-24_030500Z_claude-rust_7ceaacf
+verdict: invalid
+verdict_reason: No output was kept, so these runs cannot be checked; listed for completeness only.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 2400.0
+commit: 7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c
+machine: cloud

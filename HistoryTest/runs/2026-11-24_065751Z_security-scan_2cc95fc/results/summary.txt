@@ -1,0 +1,11 @@
+id: 2026-11-24_065751Z_security-scan_2cc95fc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 7.4
+commit: 2cc95fc1d1e4c924bdd666e5d50a47e0d0d4401b
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-24_063501Z_claude-electron_36c8a98
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 2.5
+commit: 36c8a98221f2e034ff618922a14139100e183adc
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-23_190617Z_claude-rust_4eeb097-4
+verdict: fail
+verdict_reason: Exit code 101: one clippy error.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 51.1
+commit: 4eeb097aade8bd919c5779a147a3adcd9aa31360
+machine: pc

@@ -1,0 +1,59 @@
+PASS  [light] app loads with demo banner
+PASS  axe [light] Home
+PASS  axe [light] Chat
+PASS  axe [light] Models
+PASS  axe [light] Tools
+PASS  axe [light] Workflows
+PASS  axe [light] Memory
+PASS  axe [light] Runtime
+PASS  axe [light] Activity
+PASS  axe [light] Help
+PASS  axe [light] Settings
+PASS  [light] chat streams a reply
+PASS  axe [light] Runtime › Overview
+PASS  [light] tuner shows the runtime's disclaimer verbatim
+PASS  axe [light] Runtime › Device tuner
+PASS  axe [light] Runtime › Governor
+PASS  axe [light] Runtime › Safeguards
+PASS  [light] quorum simulation returns a result
+PASS  axe [light] Runtime › Quorums
+PASS  axe [light] Runtime › P2P peers
+PASS  axe [light] Runtime › State commits
+PASS  [light] audit chain verifies
+PASS  [light] help topic renders
+PASS  [light] connection test reaches the proxy
+PASS  axe [light] Help › Connect a client
+PASS  [light] settings flags argument changes as needing confirmation
+PASS  axe [light] Settings with draft
+PASS  [dark] app loads with demo banner
+PASS  axe [dark] Home
+PASS  axe [dark] Chat
+PASS  axe [dark] Models
+PASS  axe [dark] Tools
+PASS  axe [dark] Workflows
+PASS  axe [dark] Memory
+PASS  axe [dark] Runtime
+PASS  axe [dark] Activity
+PASS  axe [dark] Help
+PASS  axe [dark] Settings
+PASS  [dark] chat streams a reply
+PASS  axe [dark] Runtime › Overview
+PASS  [dark] tuner shows the runtime's disclaimer verbatim
+PASS  axe [dark] Runtime › Device tuner
+PASS  axe [dark] Runtime › Governor
+PASS  axe [dark] Runtime › Safeguards
+PASS  [dark] quorum simulation returns a result
+PASS  axe [dark] Runtime › Quorums
+PASS  axe [dark] Runtime › P2P peers
+PASS  axe [dark] Runtime › State commits
+PASS  [dark] audit chain verifies
+PASS  [dark] help topic renders
+PASS  [dark] connection test reaches the proxy
+PASS  axe [dark] Help › Connect a client
+PASS  [dark] settings flags argument changes as needing confirmation
+PASS  axe [dark] Settings with draft
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+57 passed, 0 failed · report: /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/smoke-rec/report.json

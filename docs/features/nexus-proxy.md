@@ -31,7 +31,7 @@ It serves as the active execution gateway for Track 1, embedding:
 
 | Endpoint | Method | Purpose |
 |---|---|---|
-| `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy"}`) |
+| `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<NEXUS_BUILD_COMMIT or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
 | `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup (1-hour default TTL, deferred on live streams until stream completion), and `x-nexus-*` telemetry headers |
 | `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and `x-nexus-*` telemetry headers |
 | `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
@@ -56,8 +56,12 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/nexus/state/prune` | `POST` | Atomically prunes expired Airlock artifacts (bounded `now_ms <= now + 60s`, clearing dependent foreign keys safely) and runs a passive WAL checkpoint |
 | `/nexus/graph` | `GET` | Returns the Task State Graph nodes and edges for a session (`?session_id=...`) |
 | `/nexus/packer/preview` | `POST` | Read-only Context Packer X-Ray dry-run returning all 6 prompt sections, SHA-256 `prefix_hash`, and token savings |
-| `/nexus/config` | `GET` / `POST` | Inspects startup settings and inspects/updates live-mutable Track 1 middleware tuning parameters (`token_budget`, `airlock_threshold`, `top_k_tools`, `working_memory_max_words`, `episodic_recall_budget_tokens`, `system_instructions_override`, caching, loop guard, verification, active mode & Low–Ultra tier) |
-| `/nexus/config/reset` | `POST` | Resets live-mutable Track 1 middleware tuning parameters back to startup/default values |
+| `/nexus/config` | `GET` / `POST` | Inspects startup settings and inspects/updates live-mutable Track 1 middleware tuning parameters (`token_budget`, `airlock_threshold`, `top_k_tools`, `working_memory_max_words`, `episodic_recall_budget_tokens`, `system_instructions_override`, caching, loop guard, verification, active mode & Low–Ultra tier). Since 2026-11-24 a `POST` is all or nothing (one invalid field and nothing changes, HTTP 400) and the result is stored in the state database's `settings` table under `proxy.tuning`, so it survives a restart; the reply has `"persisted": true`. At start the stored copy is checked against the same ranges; a copy that fails is ignored with a log line and the startup values are used |
+| `/nexus/config/reset` | `POST` | Resets live-mutable Track 1 middleware tuning parameters back to startup/default values and removes the stored copy |
+| `/nexus/events` | `GET` | Live events as Server-Sent Events (`text/event-stream`, keep-alive every 15 s). Event names: `tool.executed` (`session_id`, `tool`, `cache_hit`, `artifact_id`), `airlock.captured` (`session_id`, `source` = `tool`/`chat`/`ingest`, `artifact_id`), `failure.recorded` (`session_id`, `tool`), `tokens.recorded` (`session_id`, `model`, `original_tokens`, `packed_tokens`, `tokens_saved`), and `lagged` (`skipped`) when a slow viewer missed events. Each frame's data is `{seq, at_ms, kind, data}`. `?session_id=` sends only that session's events. At most 8 viewers at once (the 9th gets HTTP 503); streams end when the proxy shuts down |
+| `/nexus/sessions/fs-root` | `GET` / `POST` | Per-session folder of the built-in file tools (backend idea 58): `POST {"session_id","root"}` sets it (no restart), `root: null` removes it, `GET ?session_id=` shows it and whether the feature is on. Off unless the operator sets `NEXUS_FS_ALLOWED_PARENTS` (OS path list); the folder must be an existing directory inside one of those parents after links are resolved. The session's folder wins over `NEXUS_FS_ROOT`. At most 256 sessions; in memory only. `filesystem:read_file` now also refuses files over 1 MiB |
+| `/nexus/p2p/profile`, `/api/version`, `/api/pull` | `GET`, `GET`, `POST` | P2P-AI profile handshake, Ollama version and model pull; see [`p2p-ai-profile.md`](./p2p-ai-profile.md). With the profile off, `/nexus/p2p/profile` and `/api/pull` answer 404 |
+| `/nexus/metrics/tokens` | `GET` | Token totals since the proxy started: `totals` and `by_model` (each `{turns, original_tokens, packed_tokens, tokens_saved, last_at_ms}`), `sessions_tracked`, and with `?session_id=` that session's totals (`null` when unknown). Packer previews are not counted. Session ids are never listed |
 
 ---
 
@@ -66,6 +70,10 @@ It serves as the active execution gateway for Track 1, embedding:
 - **Loopback Binding & Local CORS**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`), and `localhost_cors_middleware` allows only local UI origins while exposing `x-nexus-*` telemetry headers.
 - **Side-Effect Gating**: Trusted operator policy controls write/destructive tool grants. Side-effecting calls carrying an idempotency key are rejected before execution in both local and Gateway paths: no durable idempotency is implemented. Calls without a key can still execute and retries can repeat side effects. Readonly keys do not provide idempotency. Unsafe active-subgoal deduplication has been removed.
 - **Provenance Verification**: Some fact-update paths check provenance; this is not an ownership or authenticity guarantee.
+- **Events and token totals carry no content** (`CWE-200`, `CWE-532`): ids, names and counts only, never prompt text, tool arguments, tool output or error text; names lose control characters and are cut to 128 characters (`CWE-117`). The hub keeps 256 events per viewer and 8 viewers at most (`CWE-400`, `CWE-770`); the ledger tracks 1,024 sessions and 256 models and drops the one updated longest ago. Like every other route, they are readable by any local process that can reach the port.
+- **Stored tuning is re-checked** (`CWE-20`, NIST SI-10): the copy in the database is validated with the same ranges as a request, so a hand-edited database cannot bring in an out-of-range value; a bad copy is ignored (the log line leaves the content out, since it may hold system instructions) and the guards keep their safe startup values.
+- **Owner approvals through the MCP gateway** (backend idea 11): when the gateway holds a call for approval (HTTP 202), `/nexus/tools/execute` answers `success: false`, `error: "approval_required"` and a summary with the approval id, without a failure-memory entry; the caller sends the same call again with `"approval_id"` (32 lowercase hex characters, checked before anything is sent; such a call is never served from or written to the cache). A gateway refusal (403) is HTTP 403. An `approval.requested` event goes to `/nexus/events`.
+- **Bind rule (changed 2026-11-24)**: a non-loopback `--host` is refused unless the P2P-AI profile with its token is on (`CWE-668`, NIST SC-7).
 - **Security status**: The presence of policy and schema checks does not establish NIST or OWASP compliance. See the [tool-path audit](../reports/20261120-tool-path-evidence-addendum.md) for cache, persistence and error-handling limitations.
 
 ---
@@ -97,6 +105,7 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 - Multimodal Vision Airlock deduplication computes SHA-256 over image payloads per session (`256` sessions x `64` hashes bounded FIFO) and replaces duplicate inline images in follow-up turns with compact token-saving markers; header metrics (`x-nexus-original-tokens`, `x-nexus-packed-tokens`, `x-nexus-tokens-saved`) use deterministic whitespace/char estimation rather than model-specific BPE counts.
 - Live `/api/tags`, `/api/ps`, `/api/show`, and `/v1/models` return HTTP 502 for upstream errors or invalid JSON/shapes. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
 - Mock embedding vectors are 64-dimensional feature hashes, not model embeddings. Mock responses include `nexus_execution_mode: "mock"` and `nexus_embedding_kind: "deterministic-feature-hash-64"`; never mix them with live indexes. Live upstream errors, invalid JSON and invalid embedding shapes return HTTP 502; shape validation does not prove model identity or vector quality. An empty input array returns 400.
+- Events and token totals live in memory and start empty with each proxy start; events sent while no viewer is connected are not kept. The `airlock.captured` events of `/nexus/airlock/ingest` have an empty `session_id`, because that route has no session.
 - Loopback is not authentication. Session IDs are not tenant isolation; use separate trusted stores until authenticated workspace scoping exists.
 - Prompt packing and `memory.recall` no longer fall back to other sessions when the selected session has no matching memory. This changes prior implicit cross-session behavior; use the same session for continuity. Authorized shared-memory policy is not yet implemented.
 - Virtual recall and artifact queries bypass the cache, but artifact IDs do not enforce ownership. Local readonly outputs can be stale for up to 60 seconds (or a shorter TTL); omitted session IDs share `default-session`, and any caller can impersonate a session. Gateway side effects have no built-in idempotency. An archival failure after dispatch does not roll back an effect, create a durable unknown-outcome record, or prevent the client from retrying.
@@ -110,3 +119,14 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
   - Another process is bound to port 11435. Use `--port <free_port>` to specify an alternative port.
 - **Error: `Upstream Ollama unreachable`**:
   - Verify that upstream Ollama is running on the target URL or run with `--mock-ollama`.
+
+---
+
+## 8. Test Evidence
+
+| Check | Runs |
+|---|---|
+| Version on `/health`, graceful shutdown on SIGTERM (proxy and runtime) | [`2026-11-24_085734Z_proxy_1164bd8`](../../HistoryTest/runs/2026-11-24_085734Z_proxy_1164bd8/RUN.md) |
+| Event stream, token totals, stored tuning across restarts, half-invalid update refused, tampered stored copy ignored, shutdown with an open viewer (60 tests in nexus-proxy and nexus-store) | [`2026-11-24_090835Z_proxy_6711dc3`](../../HistoryTest/runs/2026-11-24_090835Z_proxy_6711dc3/RUN.md) |
+| Scans of that work (hidden characters, OSV, gitleaks, ignore list, archive); the first two gitleaks runs failed on a made-up gateway test token, kept with notes | [`2026-11-24_090853Z_security-scan_6711dc3`](../../HistoryTest/runs/2026-11-24_090853Z_security-scan_6711dc3/RUN.md), [`2026-11-24_091031Z_security-scan_b921479`](../../HistoryTest/runs/2026-11-24_091031Z_security-scan_b921479/RUN.md), [`2026-11-24_091155Z_security-scan_dfa975f`](../../HistoryTest/runs/2026-11-24_091155Z_security-scan_dfa975f/RUN.md), [`2026-11-24_091204Z_security-scan_dfa975f`](../../HistoryTest/runs/2026-11-24_091204Z_security-scan_dfa975f/RUN.md) |
+| Approval pass-through, per-session folders, P2P-AI profile (PR 6 step 3) | [`2026-11-24_093008Z_proxy_822a5ce`](../../HistoryTest/runs/2026-11-24_093008Z_proxy_822a5ce/RUN.md) |

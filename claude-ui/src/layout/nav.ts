@@ -1,0 +1,49 @@
+/**
+ * File: claude-ui/src/layout/nav.ts
+ * Purpose: The sidebar's navigation model (order, groups, icons, shortcut numbers) shared by the sidebar, the
+ *          command palette and keyboard shortcuts. Capability badges mark views whose backing service is
+ *          experimental, following the plan's honest-status rule (plan section 5.3).
+ */
+
+import type { IconName } from "../components/Icon";
+import type { ViewId } from "../lib/store";
+
+export interface NavItem {
+  id: ViewId;
+  label: string;
+  icon: IconName;
+  group: "Work" | "Engine" | "App";
+  description: string;
+  badge?: "Experimental";
+}
+
+export const NAV: NavItem[] = [
+  { id: "home", label: "Home", icon: "home", group: "Work", description: "Services, savings and getting started" },
+  { id: "chat", label: "Chat", icon: "chat", group: "Work", description: "Talk to models through the NEXUS proxy" },
+  { id: "models", label: "Models", icon: "cube", group: "Work", description: "Installed, local files, downloads and conversion" },
+  { id: "tools", label: "Tools", icon: "wrench", group: "Engine", description: "ToolCards, routing, toolkits and the MCP gateway" },
+  { id: "workflows", label: "Workflows", icon: "flow", group: "Engine", description: "Multi-step tool runs" },
+  { id: "memory", label: "Memory", icon: "memory", group: "Engine", description: "Memories, failures, Airlock artifacts and storage" },
+  { id: "runtime", label: "Runtime", icon: "cpu", group: "Engine", description: "Native .nexus/.nxm runtime controls", badge: "Experimental" },
+  { id: "api", label: "API", icon: "terminal", group: "Engine", description: "Try allowed proxy and runtime requests and copy them as curl" },
+  { id: "connections", label: "Connections", icon: "link", group: "Engine", description: "P2P-AI gateways, OpenAI-compatible providers and the node helper" },
+  { id: "activity", label: "Activity", icon: "activity", group: "App", description: "Audit log and service events" },
+  { id: "help", label: "Help", icon: "book", group: "App", description: "Guides, shortcuts and client setup" },
+  { id: "settings", label: "Settings", icon: "settings", group: "App", description: "Services, privacy, keys and appearance" },
+];
+
+export function navItem(id: ViewId): NavItem {
+  return NAV.find((n) => n.id === id) ?? NAV[0];
+}
+
+/** Keyboard shortcuts shown in the shortcuts dialog and on the Help page (plan section 5.2). */
+export const SHORTCUTS: [string, string][] = [
+  ["Ctrl/⌘ K", "Search and commands"],
+  ["Ctrl/⌘ N", "New chat"],
+  ["Ctrl/⌘ 1 … 9", "Go to a sidebar item"],
+  ["Ctrl/⌘ ,", "Settings"],
+  ["Ctrl/⌘ B", "Collapse the sidebar"],
+  ["Enter / Shift+Enter", "Send / new line"],
+  ["Esc", "Stop a reply, close a dialog"],
+  ["?", "This list"],
+];

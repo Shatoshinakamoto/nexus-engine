@@ -1,0 +1,2 @@
+# run in repository folder `claude-electron`, as an argument list (no shell)
+bash -c npm run typecheck && npm test

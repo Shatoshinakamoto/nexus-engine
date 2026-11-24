@@ -1,0 +1,69 @@
+/**
+ * File: claude-ui/src/bridge/methods.ts
+ * Purpose: The complete list of bridge method names, kept in its own dependency-free module so that the renderer
+ *          (transport.ts) and claude-rust's parity test read the same list without pulling in renderer-only code.
+ * Inputs/outputs: constants only.
+ * Security: this is the allow-list both shells enforce; any other name is refused before a payload is read
+ *           (deny by default, CWE-749 exposed dangerous method, ASVS V14.5). Adding a name here exposes a new
+ *           privileged capability to the renderer, so changes need review.
+ * Dependencies: none.
+ */
+
+export const BRIDGE_METHODS = [
+  "app.info",
+  "app.openExternal",
+  "app.diagnostics",
+  "services.list",
+  "services.start",
+  "services.stop",
+  "services.restart",
+  "services.logs",
+  "services.keep",
+  "proxy.call",
+  "runtime.call",
+  "chat.start",
+  "chat.cancel",
+  "models.scan",
+  "models.pull",
+  "catalog.search",
+  "config.get",
+  "config.set",
+  "config.reset",
+  "config.exportJson",
+  "config.importJson",
+  "secrets.list",
+  "secrets.set",
+  "secrets.remove",
+  "approvals.pending",
+  "approvals.decline",
+  "audit.list",
+  "audit.verify",
+  "vault.read",
+  "vault.write",
+  "setup.find",
+  "setup.checkProgram",
+  "setup.importPreview",
+  "setup.ollama",
+  "updates.check",
+  "updates.install",
+  // The chat Workspace (desktop plan P22/P51, 2026-11-24): a folder the person attached in a native dialog.
+  "workspace.list",
+  "workspace.attach",
+  "workspace.detach",
+  "workspace.files",
+  "workspace.read",
+  "workspace.search",
+  "workspace.diff",
+  "workspace.apply",
+  // Connections (desktop plan P26, 2026-11-24): other services, behind their own switch.
+  "connections.list",
+  "connections.save",
+  "connections.remove",
+  "connections.setEnabled",
+  "connections.test",
+] as const;
+export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
+
+/** Channel names used by claude-electron between preload and main (not used by the Tauri shell). */
+export const IPC_CALL_CHANNEL = "nexus:call";
+export const IPC_EVENT_CHANNEL = "nexus:event";

@@ -1,0 +1,288 @@
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.37s
+     Running unittests src/lib.rs (target/debug/deps/nexus_p2p_profile-d07d435136352472)
+
+running 4 tests
+test tests::bind_rule ... ok
+test tests::bodies_get_a_fresh_session_and_limits ... ok
+test tests::tokens_compare_exactly ... ok
+test tests::token_files_are_checked ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_proxy-87309ad015bb5d92)
+
+running 45 tests
+test events::tests::labels_lose_control_characters_and_are_capped ... ok
+test events::tests::slots_are_capped ... ok
+test events::tests::events_reach_a_subscriber_in_order_and_carry_no_content ... ok
+test executor::filesystem_sandbox_tests::math_calculator_enforces_precedence_parentheses_and_rejects_invalid_inputs ... ok
+test ledger::tests::counts_saturate ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_rejects_absolute_paths_outside_root ... ok
+test ledger::tests::full_map_drops_the_oldest_entry ... ok
+test ledger::tests::totals_add_up_per_session_and_model ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_stays_inside_configured_root ... ok
+test executor::tuning_honored_tests::execute_tool_pipeline_honors_cache_failure_guard_and_airlock_tuning ... ok
+test routes::chat::tests::openai_live_fails_closed_for_json_and_streaming ... ok
+test routes::chat::tests::live_api_chat_fails_closed_and_defers_vision_cache_until_success ... ok
+test routes::chat::tests::ollama_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::openai_live_forwards_and_emits_telemetry_headers ... ok
+test routes::chat::tests::packer_preview_is_read_only_and_returns_six_sections ... ok
+test routes::chat::tests::synthetic_signals_are_not_sent_as_system_instructions ... ok
+test routes::chat::tests::upstream_preserves_budgeted_chat_roles_and_separates_context ... ok
+test routes::chat::tests::openai_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::vision_airlock_deduplicates_repeated_images_and_emits_headers ... ok
+test routes::health::tests::health_reports_version_and_nothing_else ... ok
+test routes::embed::tests::mock_embeddings_are_explicitly_labeled ... ok
+test routes::embed::tests::empty_embedding_batch_is_rejected_in_both_modes ... ok
+test routes::tools::approval_tests::approval_ids_are_exact ... ok
+test routes::tags::tests::mock_catalog_is_labeled ... ok
+test server::gateway_registry_tests::rejects_ambiguous_and_invalid_policy_ids ... ok
+test server::gateway_registry_tests::requires_exact_complete_unique_registry_and_policy ... ok
+test routes::tools::approval_tests::held_calls_wait_for_approval_and_run_with_the_id ... ok
+test session_roots::tests::roots_must_be_existing_folders_inside_an_allowed_parent ... ok
+test session_roots::tests::session_ids_are_checked ... ok
+test session_roots::tests::the_file_tools_read_inside_the_session_folder_only ... ok
+test server::router_inspector_tests::inspector_maintenance_cors_and_compat_routes_work_end_to_end ... ok
+test tests::test_canonical_json_args_hash_is_order_independent ... ok
+test tests::test_default_proxy_config_is_loopback_bound ... ok
+test tests::test_failure_memory_blocks_exact_and_allows_changed_args ... ok
+test tests::test_declarative_workflow_execution ... ok
+test tests::test_readonly_cache_ttl_and_version_invalidation ... ok
+test routes::tags::tests::live_catalog_passthrough_and_fail_closed ... ok
+test tests::test_verifier_schema_validation ... ok
+test tests::test_verifier_side_effect_permissions ... ok
+test tests::test_verifier_provenance_check_on_completed_subgoal ... ok
+test tests::tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution ... ok
+test verifier::provenance_tests::test_verify_task_update_enforces_session_provenance_and_allows_memory ... ok
+test routes::embed::tests::live_embedding_passthrough_and_failures_are_never_mock_vectors ... ok
+test verifier::schema_upgrade_tests::enforces_pattern_boolean_schema_combinators_and_collection_bounds ... ok
+test tests::test_readonly_cache_default_ttl_and_capacity ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running unittests src/main.rs (target/debug/deps/nexus_proxy-8d148258d02ef538)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/events_tokens_tuning.rs (target/debug/deps/events_tokens_tuning-9db771433947aec8)
+
+running 1 test
+test events_tokens_and_persisted_tuning ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/graceful_shutdown.rs (target/debug/deps/graceful_shutdown-2a0981bbd46c569d)
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/p2p_profile.rs (target/debug/deps/p2p_profile-f1dee3d9e83829e4)
+
+running 1 test
+test p2p_profile_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-83d21b3eb012738b)
+
+running 82 tests
+test fourth_mode::tests::test_600b_to_m_x_b_shared_trunk_zero_duplication_allocation ... ok
+test engine::attention_head_norm_tests::norms_are_applied_separately_to_each_head ... ok
+test engine::attention_head_norm_tests::model_and_request_stops_are_additive_and_bounded ... ok
+test fourth_mode::tests::test_autonomous_governor_1b_tokens_reslicing_and_allowed_policy_pool ... ok
+test fourth_mode::tests::test_cycler_slice_limit_nan_guards_and_pem_scrubbing ... ok
+test fourth_mode::tests::test_cognitive_git_fork_revert_diff_merge_and_nxdataset_verifier_gate ... ok
+test fourth_mode::tests::test_custom_and_community_quorum_crud_veto_and_deliberation ... ok
+test fourth_mode::tests::test_self_growing_model_beyond_600b_to_trillion_scale_and_live_determined_size ... ok
+test fourth_mode::tests::test_p2p_sweep_peer_validation_and_parallel_speedup ... ok
+test fourth_mode::tests::test_titans_miras_yaad_outlier_resistance_and_memora_simplex ... ok
+test fourth_mode::tests::test_typed_output_ports_compute_trap_copy_span_and_abstain ... ok
+test fourth_mode_domains::tests::test_domains_2_through_13_algorithms ... ok
+test fourth_mode_safeguards::tests::test_default_safeguards_have_rich_metadata_and_toggle_controls ... ok
+test fourth_mode_safeguards::tests::test_locked_core_invariant_and_profiles_work_fail_closed ... ok
+test gpu_diagnostic::tests::parity_comparison_rejects_invalid_results ... ok
+test gpu_inference::tests::validates_gpu_budget_accounting_and_overflow ... ok
+test gpu_model_check::tests::validates_adapter_count_indices_and_rows ... ok
+test fourth_mode::tests::test_progressive_model_cycler_across_multiple_model_sizes_3b_7b_70b_405b_600b ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test hardware::tests::test_hardware_probe_returns_valid_host_telemetry ... ok
+test hardware::tests::test_auto_configure_low_ultra_all_modes_scales_with_storage_gpu_cpu_ram ... ok
+test hardware::tests::tune_for_device_finds_feasible_candidate_for_1b_model ... ok
+test hardware::tests::tune_for_device_rejects_impossible_600b_at_100_tps_honestly ... ok
+test sampler::tests::repetition_penalty_is_applied_once_per_distinct_history_token ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test sampler::tests::test_sampler_greedy_and_repetition_penalty ... ok
+test sampler::tests::test_sampler_rejects_all_non_finite_and_handles_tiny_temperature ... ok
+test sampler::tests::test_sampler_rejects_excessive_max_tokens ... ok
+test sampler::tests::test_sampler_stochastic_is_deterministic_per_seed_and_respects_topk ... ok
+test hardware::tests::test_tier_planner_computes_sparse_moe_active_ratio ... ok
+test sampler::tests::top_p_threshold_is_relative_to_top_k_probability_mass ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test hardware::tests::test_tier_planner_demotes_layers_under_constrained_ram_budget ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test server::tests::test_custom_quorum_crud_evaluate_and_persistence_http ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test server::tests::test_fourth_mode_developer_api_endpoints_end_to_end ... ok
+test server::tests::test_auto_configure_and_runtime_config_endpoints ... ok
+test server::tests::test_localhost_cors_allow_list ... ok
+test fourth_mode_domains::tests::test_all_16860_capabilities_verify_and_execute ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test server::tests::test_validate_model_name_rejects_path_traversal_and_nul ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test server::tests::test_fourth_mode_snapshot_persistence_roundtrip ... ok
+test shard_buffer::tests::clear_writes_every_initialized_byte ... ok
+test shard_buffer::tests::exact_budget_and_separate_parts ... ok
+test sharding::tests::balanced_exact_rows_and_batches ... ok
+test server::tests::test_tune_for_device_and_runtime_config_reset_http ... ok
+test sharding::tests::q_formats_and_rejection ... ok
+test sharding::tests::select_scores_deterministically_and_reject_invalid_input ... ok
+test sharding::tests::ternary_ceil_handles_large_dimensions_without_overflow ... ok
+test sharding::tests::ternary_scale_and_code_ranges_are_row_aligned ... ok
+test stream::tests::cancellation_never_reports_unsent_buffered_text_or_tokens ... ok
+test stream::tests::incomplete_prefix_and_utf8_flush_at_end ... ok
+test stream::tests::source_special_stop_does_not_leak_across_streamed_tokens ... ok
+test stream::tests::stop_can_match_the_replacement_character_on_final_flush ... ok
+test stream::tests::stops_across_tokens_and_inside_a_piece_without_leaking ... ok
+test structured_ffn::tests::invalid_inputs_leave_output_unchanged ... ok
+test structured_ffn::tests::invalid_router_rejects_without_modifying_output ... ok
+test structured_ffn::tests::learned_weight_interface_selects_different_shards_per_input ... ok
+test structured_ffn::tests::selected_channels_pair_gate_up_and_down ... ok
+test structured_ffn::tests::unselected_nan_weights_do_not_enter_computation ... ok
+test tensor_shards::tests::f32_fallback_decodes_little_endian_rows_at_nonzero_offset ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test server::tests::test_governor_p2p_sweep_and_format_verify_endpoints ... ok
+test shard_buffer::tests::buffers_drop_on_normal_error_and_unwind_paths ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test sharding::tests::exhaustive_small_partitions_cover_rows_and_bytes_once ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running unittests src/main.rs (target/debug/deps/nexus_runtime-f74ac716c4a90da8)
+
+running 1 test
+test tests::gpu_offload_cli_requires_all_three_flags ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/graceful_shutdown.rs (target/debug/deps/graceful_shutdown-1899839f4e18133d)
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/p2p_profile.rs (target/debug/deps/p2p_profile-b0dbc2899082b60d)
+
+running 1 test
+test p2p_profile_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/runtime_integration.rs (target/debug/deps/runtime_integration-383e9af9306dd6ec)
+
+running 16 tests
+test experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens ... ignored, requires a real WGPU hardware adapter
+test f16_embedding_rows_match_decoded_tensor ... ok
+test gpu_diagnostic_real_adapter_when_explicitly_requested ... ignored, requires a real WGPU hardware adapter
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test gpu_offload_rejects_invalid_configuration_before_enumerating_adapters ... ok
+test benchmark_reports_actual_cpu_backend_and_termination ... ok
+test experimental_sharded_matvec_matches_existing_kernels_and_plan_cli ... ok
+test q8_model_tensor_runs_on_two_selected_adapters ... ignored, requires two distinct real WGPU devices; verify names before running
+test embedded_model_stop_is_applied_to_generation_and_stream ... ok
+test selected_ffn_all_shards_match_existing_synthetic_model_block ... ok
+test packed_gguf_moe_runs_sparse_experts_after_q8_conversion ... ok
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion ... ok
+test test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_lengths ... ok
+test test_sparse_moe_skips_inactive_experts_and_reduces_active_param_ratio ... ok
+test prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation ... ok
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... ok
+test test_all_four_architectures_genuine_forward_pass_and_generation ... ok
+
+test result: ok. 13 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_store-e5787cb387173264)
+
+running 18 tests
+test tests::memory_id_cannot_be_reassigned_to_another_session ... ok
+test tests::task_ids_and_edges_cannot_cross_sessions_or_change_type ... ok
+test tests::settings_round_trip_and_reject_bad_keys_and_sizes ... ok
+test tests::subgoal_completion_rolls_back_collisions_and_database_failures ... ok
+test tests::test_deterministic_embedding_properties ... ok
+test tests::test_allowlist_constraint_validation ... ok
+test tests::test_artifact_crud_and_ttl_expiration ... ok
+test tests::test_artifact_metadata_sessions_stats_and_prune ... ok
+test tests::test_episodic_memory_hybrid_recall_and_token_budget ... ok
+test tests::test_memory_crud_and_session_scoping ... ok
+test tests::test_open_and_schema_initialization ... ok
+test tests::test_hybrid_tool_routing_top_k_and_low_confidence ... ok
+test tests::test_reconcile_gateway_tool_cards_removes_stale_rows_and_fts ... ok
+test tests::test_sql_injection_and_malicious_fts5_inputs ... ok
+test tests::test_task_graph_nodes_edges_and_upsert ... ok
+test tests::tool_card_batch_rejects_invalid_or_duplicate_before_writes ... ok
+test tests::tool_card_batch_is_atomic_and_preserves_fts_on_failure ... ok
+test tests::unrelated_fact_in_same_session_is_not_overwritten ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests nexus_p2p_profile
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_proxy
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

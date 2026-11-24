@@ -42,21 +42,42 @@ stderr is discarded rather than copied into Gateway logs; troubleshoot the serve
 separately without exposing secrets. The tool risk policy is operator-owned; upstream MCP descriptions or request
 fields do not grant write/destructive permission.
 
+### Owner approvals ("ask the owner", backend idea 11, since 2026-11-24)
+
+Write and destructive tools can wait for the owner instead of running at once:
+
+```bash
+export NEXUS_MCP_APPROVAL_TOOLS='filesystem:write_file'     # allowed write/destructive tools only
+export NEXUS_MCP_APPROVER_TOKEN='<another-at-least-32-byte-secret>'  # must differ from NEXUS_MCP_GATEWAY_TOKEN
+```
+
+A call to a listed tool is not run: the Gateway answers **202** `{"approval":{"id":"<32 hex>","status":"pending","expires_at":<ms>}}`.
+The owner's app lists pending approvals with `GET /v1/approvals` and decides with
+`POST /v1/approvals/decide {"id","decision":"approve"|"decline"}`, both with `Authorization: Bearer <approver token>`
+(the Gateway token is refused there, so the caller cannot approve its own calls). The caller then sends the same
+call again with `"approval_id"`; it runs once, only if server, tool and arguments match the approved ones exactly
+(SHA-256 over canonical JSON). A mismatched, declined, expired (5 minutes) or used id gets **403**. At most 16
+approvals wait at once (503 beyond). Pending approvals are in memory and are lost when the Gateway restarts.
+Setting `NEXUS_MCP_APPROVER_TOKEN` without `NEXUS_MCP_APPROVAL_TOOLS`, listing a readonly or unknown tool, or a
+short or reused approver token stops the Gateway at start.
+
 Start the Gateway first, then start the proxy with the same token and policy:
 
 ```bash
 npm run start --workspace @nexus-engine/mcp-gateway
 # in the proxy service environment:
-export NEXUS_MCP_GATEWAY_URL='http://127.0.0.1:11436'
+export NEXUS_MCP_GATEWAY_URL='http://127.0.0.1:11437'
 # NEXUS_MCP_GATEWAY_TOKEN and NEXUS_MCP_TOOL_POLICIES are shared above
 cargo run --release -p nexus-proxy
 ```
 
-The Gateway defaults to `127.0.0.1:11436`, exposes an unauthenticated minimal
-`GET /health`, and requires Bearer authentication for tool discovery and calls.
-The separate native runtime also defaults to port 11436; if running both on the
-same host, configure a different port for one service and update the Gateway URL
-in the proxy configuration. The Gateway token authenticates the proxy-to-Gateway
+The Gateway defaults to `127.0.0.1:11437` (it was 11436 until 2026-11-24, which
+clashed with the native runtime's default; set `NEXUS_MCP_GATEWAY_PORT=11436` to
+keep the old port), exposes an unauthenticated minimal `GET /health`
+(`{"status":"ok","service":"nexus-mcp-gateway","version":"0.1.0","api_version":1}`:
+no servers, tools or paths), and requires Bearer authentication for tool
+discovery and calls. `node dist/host/service.js --version` prints
+`nexus-mcp-gateway <version>` and exits without reading any configuration. The Gateway token authenticates the proxy-to-Gateway
 connection, not clients connecting to the proxy or native runtime.
 The proxy fails startup if the configured Gateway is unreachable, its tool list
 is incomplete, or a discovered ToolCard disagrees with the trusted policy. The

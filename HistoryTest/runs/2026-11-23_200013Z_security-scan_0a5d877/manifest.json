@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61b8ed2e19f775eca689879d389fce070314591421fdc4350041941d75576a2e",
+   "size": 2122
+  },
+  "artifacts/check_osv.py": {
+   "sha256": "b2d19a86368454f4c769f594ef6a9c7e3ec94324cf72ecfb5ae28e144d49e846",
+   "size": 2443
+  },
+  "command.txt": {
+   "sha256": "aef5326cc4ae8c20b50088b30f908f5a7350c1a94d5f3bfd477f319d50dae0d1",
+   "size": 359
+  },
+  "environment.md": {
+   "sha256": "de39e81f7a429a5776712c3267c303857570836adc0ee48f95b8e8a665c67a65",
+   "size": 247
+  },
+  "logs/output.log": {
+   "sha256": "6081d85c7006d7350f362ccae11999f3cf1a68fefe80f8135c962d1dc57eff2a",
+   "size": 1146
+  },
+  "results/osv-report.json": {
+   "sha256": "37accb4fbf021ec036529b7b9d672290a565d0fab2ec0df2e8716ffbc5899e8d",
+   "size": 22703
+  },
+  "results/summary.txt": {
+   "sha256": "7b198708722de52d79e5df07a73c860b822b672bb7db7fd63251ad4fcbf23329",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0a5d877fe2f5f0aac52e9590999cf4063d9fc5e7",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:00:13Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_200013Z_security-scan_0a5d877",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: final scans before push",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "osv-scanner over the three desktop lockfiles: only the accepted Rust advisories?",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

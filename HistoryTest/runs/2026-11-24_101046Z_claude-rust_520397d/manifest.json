@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4049fc359ca6a665c3993d7d37c005459d8c217bc7fd137383f841efd371228e",
+   "size": 1738
+  },
+  "command.txt": {
+   "sha256": "c50f7c68f310fdb9b169daae94bcf6483aac4bd5472084fa89bc865c4aa891d9",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "af4c1301eb7ebad09270dde4a0bf6fcfed9f50ddcd52ebc9afe5894a52cb1fef",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "0201820bd8837bf21c119bd672c011f78fc6fd3990152d59672f2194ec9e2249",
+   "size": 36
+  },
+  "results/summary.txt": {
+   "sha256": "322184e66a8ca549e1d1978bc93723381bad437585b821ac30e5f541991718dc",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92f12e4ebb8a965345fbeb0ddbbd72d91c30c8709052347f5e69a7f9b47f6d69",
+  "run_id": "2026-11-24_100931Z_claude-ui_520397d"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "520397db5dd49680b7915197e0a593522a29087c",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:10:46Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_101046Z_claude-rust_520397d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Parity fixtures check, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

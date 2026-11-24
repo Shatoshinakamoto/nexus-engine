@@ -1,0 +1,11 @@
+id: 2026-11-23_200000Z_gateway-bundle_1a29e77
+verdict: invalid
+verdict_reason: Output not kept, so the results cannot be checked. Every one of these checks was repeated and archived at commit 1a29e77 (2026-11-23_204357Z ... 2026-11-23_204801Z-2) or as a development run (2026-11-23_205120Z_gateway-bundle_1a29e77, 2026-11-23_205138Z_claude-electron_1a29e77).
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1a29e7721d971c573e2ec4f8696b9fdc560d53d6
+machine: cloud

@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27ad73eb1bb20ff6b6a96d4c5090b5ac67e1fe0d563d1fa662321de5d87a2c6a",
+   "size": 2432
+  },
+  "command.txt": {
+   "sha256": "5f5eab69906be5632ee34a44416adc4893ab8e593287f61d2735cd6b06e6cbf1",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "2951b904e24c491e70ee9c67a3c16fc00c8a32ef828d7530830c7ed1659a2b62",
+   "size": 440
+  },
+  "logs/output.log": {
+   "sha256": "57874a12277110fa63b3f3d9019d00ea32eee8d272759969aed830055ca8c837",
+   "size": 1877
+  },
+  "results/nexus-smoke-out.KlFdbQ/claude-desktop.json": {
+   "sha256": "0eadb8eeff1a6aa5245c7037e0df435d9d4db95440da39778f77295059db273e",
+   "size": 1311
+  },
+  "results/nexus-smoke-out.KlFdbQ/main-process.log": {
+   "sha256": "eae2622835f29014f5ed8605d86362c0d77241f9b6ccfb271bb8e13c2f04625f",
+   "size": 456
+  },
+  "results/nexus-smoke-out.KlFdbQ/netlog-first-run.json": {
+   "sha256": "2da572e2f83511bb0078556ae171230f8a325718d6bff3c06f471989cd0b9c08",
+   "size": 61800
+  },
+  "results/nexus-smoke-out.KlFdbQ/netlog.json": {
+   "sha256": "600c51bf78d799f803c9f6c29324a6f477d764ec4b9ee4c3f4ab96d2df91cc26",
+   "size": 61800
+  },
+  "results/nexus-smoke-out.KlFdbQ/results.json": {
+   "sha256": "30350902eae9cd3b041d09d69735ed0f273bcc26ea3774bd2bdfa4f7b79bcf74",
+   "size": 7505
+  },
+  "results/nexus-smoke-out.KlFdbQ/summary.txt": {
+   "sha256": "9a9a7044bd66b2b5c3227a38e7acd340718bb6574986853ea93c59015946783e",
+   "size": 1811
+  },
+  "results/summary.txt": {
+   "sha256": "a2ff27f27a0241d0edfec60a293484e01fb41b1bce5e319bebf5a872be04722c",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "48ce4c99825c4e2e12a461b65cdc7a8f200a0b099707cefb514c7f1878ce4161",
+  "run_id": "2026-11-24_041625Z_claude-electron_2257ac1"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "2257ac13401b8856dd941ed02b75983a3c261d2b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T04:16:25Z",
+  "dirty": false,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_041625Z_claude-electron_2257ac1-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4c, confirmations and approvals inbox",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron smoke test at the PR 4c commit (23 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

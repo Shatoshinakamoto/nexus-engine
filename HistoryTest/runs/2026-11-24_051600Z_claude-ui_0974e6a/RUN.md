@@ -1,0 +1,48 @@
+# 2026-11-24_051600Z_claude-ui_0974e6a — Windows: shared UI npm ci, unit tests, build and contrast at 0974e6a
+
+- **Date (UTC) / duration:** 2026-11-24T05:16:00Z / not recorded
+- **Requested by / task or thread:** NEXUS Desktop redesign thread: Windows checks of PR 4
+- **Commit / branch / PR:** 0974e6a860abc001a25d7b40fb5cf12fb7547ccd / claude/project-thread-4nhwej
+- **Area / components under test:** claude-ui (unit test)
+- **Machine:** user PC (Windows)
+
+## What was tested and why
+
+The shared interface on Windows at the PR 4c scan commit: npm ci, npm test, npm run build, npm run contrast.
+
+## How it was run
+
+Run by the Claude Code session on the owner's PC in a temporary detached worktree (%TEMP%\nexus-wt-0974e6a), removed afterwards; the owner's checkout was only fetched. The report was sent as text and is in logs/; the full logs stay on the PC.
+
+The run was made elsewhere; its raw logs were copied in afterwards.
+
+Commands: see `command.txt`. Environment: see `environment.md`.
+
+## Results
+
+All four steps exit 0. Unit tests 121 passed, 1 skipped (the production-build CSP test, because npm test ran before the build); contrast passes.
+
+passed 121, failed 0, skipped 1.
+
+## Failures and analysis
+
+None recorded.
+
+## Verdict: pass
+
+Every step exit 0; the one skip is the expected order effect.
+
+## How to reproduce
+
+Check out commit `0974e6a860ab` and run the commands in `command.txt` in an environment like the one in `environment.md`.
+
+## Files in this snapshot
+
+- `RUN.md`: this description
+- `command.txt`: the exact commands that were run
+- `environment.md`: machine, OS, tools, models and settings of the run
+- `logs/pc-report-0974e6a.md`: log of the run
+- `manifest.json`: run facts and the SHA-256 of every file in this folder
+- `results/summary.txt`: verdict, counts, exit code and duration
+
+Check this folder: `python3 scripts/history_test.py verify 2026-11-24_051600Z_claude-ui_0974e6a`

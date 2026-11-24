@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  File: claude-rust/src-tauri/icons/icon.svg
+  Purpose: Source of the NEXUS Desktop (Rust variant) app icon: the sidebar brand mark of the shared UI
+           (claude-ui/src/styles/app.css .brand-mark, with the "zap" glyph of claude-ui/src/components/Icon.tsx)
+           drawn on a 1024 px canvas. The PNG and ICO files next to it are rendered from this file by
+           claude-rust/scripts/render-icons.mjs; edit this file, never the rendered ones.
+  Security: plain shapes only; no scripts, links, external images or fonts.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7b6dff"/>
+      <stop offset="0.45" stop-color="#5b4bf5"/>
+      <stop offset="1" stop-color="#2a9df4"/>
+    </linearGradient>
+  </defs>
+  <rect x="80" y="80" width="864" height="864" rx="200" fill="url(#mark)"/>
+  <g transform="translate(512 512) scale(25) translate(-11.5 -12)" fill="#ffffff" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 2 4 14h7l-1 8 9-12h-7z"/>
+  </g>
+</svg>

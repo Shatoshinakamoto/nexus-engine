@@ -22,13 +22,15 @@ members = [
     "crates/nexus-ternary-kernels",
     "crates/nexus-ollama",
     "crates/nexus-runtime",
+    "crates/nexus-p2p-profile",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
-rust-version = "1.75"
+# 1.89: rusqlite 0.43 (bundled SQLite 3.54.1, RUSTSEC-2026-0459 fixed) needs it; raised 2026-11-24.
+rust-version = "1.89"
 authors = ["NEXUS Engine Contributors"]
 
 [workspace.dependencies]
@@ -40,9 +42,12 @@ nexus-proxy = { path = "crates/nexus-proxy" }
 nexus-ir = { path = "crates/nexus-ir" }
 nexus-ternary-kernels = { path = "crates/nexus-ternary-kernels" }
 nexus-ollama = { path = "crates/nexus-ollama" }
+nexus-p2p-profile = { path = "crates/nexus-p2p-profile" }
 
-# SECURITY: rusqlite bundled compiles SQLite C amalgamation with FTS5 enabled and memory-safe parameterized bindings (CWE-89)
-rusqlite = { version = "0.32.1", features = ["bundled"] }
+# SECURITY: rusqlite bundled compiles SQLite C amalgamation with FTS5 enabled and memory-safe parameterized bindings (CWE-89).
+# 0.43.0 bundles SQLite 3.54.1, which fixes CVE-2026-119375 / RUSTSEC-2026-0459 (stale page-cache memory with a
+# mismatched -wal file; plain 0.32.1 bundled an older SQLite).
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 # SECURITY: FIPS 180-4 / NIST SP 800-131A approved SHA-256 cryptographic hashing (no MD5/SHA-1)

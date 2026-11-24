@@ -1,0 +1,31 @@
+(Abridged on the PC before it was sent: the warning and the core-lib test lines are the same as in
+R1-cargo-test.log, so only the differences were sent.)
+
+> cargo test --workspace --no-fail-fast  (in %USERPROFILE%\AppData\Local\Temp\nexus-wt-4eeb097\claude-rust)
+warning: unused import: `crate::fsutil::test_dir`   [same warning as above]
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.77s
+running 8 tests ... test result: ok. 8 passed; 0 failed; ... finished in 0.10s
+running 93 tests ... test models::tests::formats_and_roots ... FAILED (others ok)
+thread 'models::tests::formats_and_roots' (32312) panicked at core\src\models.rs:540:59:
+called `Result::unwrap()` on an `Err` value: "Folders must be absolute paths."
+test result: FAILED. 92 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+error: test failed, to rerun pass `-p claude-rust-core --lib`
+     Running tests\parity.rs (target\debug\deps\parity-d34f9aa19ae07b85.exe)
+running 10 tests
+test service_environment ... ok
+test lists_and_limits ... ok
+test javascript_numbers_and_json ... ok
+test endpoints_resolve_the_same ... ok
+test activity_log_chain ... ok
+test streams_receipts_and_catalog ... ok
+test text_cleaning ... ok
+test launch_plans ... ok
+test settings_validation_and_changes ... ok
+test approval_wording_and_digests ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+   Doc-tests claude_rust_core
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 1 target failed:
+    `-p claude-rust-core --lib`
+EXIT=101 DURATION=9.2s

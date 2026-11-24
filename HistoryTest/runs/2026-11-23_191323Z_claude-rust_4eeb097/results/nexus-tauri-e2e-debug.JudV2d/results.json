@@ -1,0 +1,22 @@
+{
+  "startedAt": "2026-11-23T19:13:23.477Z",
+  "durationMs": 120037,
+  "app": "/home/user/nexus-engine/claude-rust/target/debug/claude-rust",
+  "tools": {
+    "WebKitWebDriver": "present (its WebKitGTK version is the app's, see versions.webview)",
+    "xdotool": "xdotool version 3.20160805.1",
+    "xprop": "xprop 1.2.6",
+    "import": "Version: ImageMagick 6.9.12-98 Q16 x86_64 18038 https://legacy.imagemagick.org",
+    "python3": "Python 3.13.18"
+  },
+  "ports": {
+    "proxy": 40215,
+    "runtime": 40361,
+    "gateway": 42433,
+    "ollama": 36079
+  },
+  "passed": 0,
+  "failed": 0,
+  "checks": [],
+  "canaryHits": []
+}

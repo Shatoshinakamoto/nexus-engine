@@ -1,0 +1,31 @@
+dbus-daemon[7651]: Cannot setup inotify for '/root/.nix-profile/share/dbus-1/services'; error 'Permission denied'
+ok 1 - the window shows the shared UI from tauri://localhost
+ok 2 - the page has no Tauri API, no Node.js and frozen prototypes
+ok 3 - tauri:// responses carry the strict CSP and the security headers
+ok 4 - the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges)
+ok 5 - the app starts nexus-proxy on its own port and reports it running
+ok 6 - a proxy call goes through the bridge to the running proxy
+ok 7 - a chat reply streams from the real proxy (mock upstream) as meta, deltas and done
+ok 8 - every view opens from the sidebar
+ok 9 - the settings export is saved in Downloads under its name, owner-only, without replacing a file
+ok 10 - a sensitive action asks over the window; Return and Escape both decline it
+ok 11 - moving to the allow button and pressing Return runs the action once; all decisions are audited
+ok 12 - no errors, rejections or CSP violations during normal use
+ok 13 - unknown and prototype method names are refused
+ok 14 - payloads are capped per method and malformed calls are refused
+ok 15 - commands outside the app's capability are refused
+ok 16 - catalog search is refused while the privacy switch is off
+ok 17 - eval and injected inline scripts are blocked
+ok 18 - the page cannot reach the internet, the local services, Tauri's Windows IPC origin or files outside the app
+ok 19 - navigation, new windows and frames to other sites are blocked
+ok 20 - web permissions are denied (notifications, location, clipboard read, camera)
+ok 21 - a second launch hands over to the running app and exits
+ok 22 - the data folder and everything in it is owner-only
+ok 23 - closing the window quits the app and stops the services it started
+ok 24 - started without automation, the page also runs without network access (own network namespace)
+ok 25 - SIGTERM quits through the same stop sequence
+ok 26 - nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback
+1..26
+# tests 26
+# pass 26
+# fail 0

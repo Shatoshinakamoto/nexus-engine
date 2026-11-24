@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2fe19ae5ab8ec67a9c3ceffa6c6d5ae8011b4f678de227b49237741e82573597",
+   "size": 1868
+  },
+  "command.txt": {
+   "sha256": "e4a8e101b8de867886984d412a57241d5cf7f6fed53f0bbf4f47aa13d4e328f9",
+   "size": 684
+  },
+  "environment.md": {
+   "sha256": "32798a8e43c6b16f3a84a2f69744d901ab744c4298ca6be8138f87a05b34f143",
+   "size": 221
+  },
+  "logs/output.log": {
+   "sha256": "52c4b0bbda40d447a3c7d7f19a84b764ec4d7aabdbdbb143a587bc5999987f54",
+   "size": 1650
+  },
+  "results/summary.txt": {
+   "sha256": "8a9a69f5af0e32b25cd9941b3ef9d50943c62671c3743ae50d700d607d863ebb",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9392fe06e5abd3463bee3d17d18f1ccfe10308911c3aea971f30aada317f33c",
+  "run_id": "2026-11-24_071853Z_history-test_0de11a8"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "4f9662b5f026d998cb886bb0b96e370797988016",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T07:58:28Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_075828Z_claude-rust_4f9662b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: step N4, code signing",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Signing settings rules of signing.mjs and the refusal paths of package.mjs --sign",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

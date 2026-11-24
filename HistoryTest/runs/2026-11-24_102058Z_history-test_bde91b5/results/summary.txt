@@ -1,0 +1,11 @@
+id: 2026-11-24_102058Z_history-test_bde91b5
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 4.7
+commit: bde91b519cc16c526be7c89220efae4a8f3b41fc
+machine: cloud

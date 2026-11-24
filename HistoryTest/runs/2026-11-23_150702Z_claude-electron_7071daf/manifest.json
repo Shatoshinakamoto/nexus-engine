@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c1fa98d66f153f07e0ad62fcb1bb22645be34a6a4b0ef4a86f0e27be83ebe48",
+   "size": 1709
+  },
+  "command.txt": {
+   "sha256": "5166789f1d7ba597373f52d81d4f53c7ea29ab1a45bb4b425d0cf56f06a14683",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "6cf85fe154e5c3c2582c5dc132a63258dbe4adfb6b9c14a462ca3f749d1d1e2e",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "e698b0b93354e236f6df99326e679098ee6aa81f514b663168ad8c2ffd5e09f3",
+   "size": 229
+  },
+  "results/summary.txt": {
+   "sha256": "91f232b1daa1cf5995d3653d6f9bd653d4e6a4c07f804cf201297a3468c25201",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d450d8abbfa834b59629f5f36a361f3e9d805b68b2ad610e670951831f5c85ab",
+  "run_id": "2026-11-23_150701Z_claude-ui_7071daf"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7071daf49b06d88e96e2c8fffd8b6557b33504e3",
+  "count_unit": "",
+  "date_utc": "2026-11-23T15:07:02Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_150702Z_claude-electron_7071daf",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Electron shell step)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron shell type check and bundle",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

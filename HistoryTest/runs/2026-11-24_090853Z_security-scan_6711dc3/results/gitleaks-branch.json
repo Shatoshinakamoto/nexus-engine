@@ -1,0 +1,23 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 22,
+  "EndLine": 22,
+  "StartColumn": 4,
+  "EndColumn": 62,
+  "Match": "NEXUS_MCP_GATEWAY_TOKEN: '[REDACTED:secret]'",
+  "Secret": "[REDACTED:secret]",
+  "File": "packages/mcp-gateway/tests/version.test.ts",
+  "SymlinkFile": "",
+  "Commit": "1164bd86796f36bc53d9c036b5b4a330b89e9808",
+  "Link": "https://github.com/Shatoshinakamoto/nexus-engine/blob/1164bd86796f36bc53d9c036b5b4a330b89e9808/packages/mcp-gateway/tests/version.test.ts#L22",
+  "Entropy": 4,
+  "Author": "Claude",
+  "Email": "[REDACTED:email]",
+  "Date": "2026-11-24T08:57:20Z",
+  "Message": "PR 6: service versions on /health, graceful shutdown, gateway --version and port 11437\n\nBackend ideas 12, 14, 59 and 60 of the desktop redesign plan.\n\nCo-Authored-By: Claude Opus 5.5 \[REDACTED:email]\u003e\nClaude-Session: https://claude.ai/code/session_01NgztdqxdGKHvXcy2rth7i9",
+  "Tags": [],
+  "Fingerprint": "1164bd86796f36bc53d9c036b5b4a330b89e9808:packages/mcp-gateway/tests/version.test.ts:generic-api-key:22"
+ }
+]

@@ -1,0 +1,3 @@
+FAIL append-only: an existing run was changed since origin/claude/project-thread-4nhwej: D HistoryTest/runs/.packing-mar4pbnh/.output.raw
+gitleaks: clean
+380 run(s) checked, 1 problem group(s)

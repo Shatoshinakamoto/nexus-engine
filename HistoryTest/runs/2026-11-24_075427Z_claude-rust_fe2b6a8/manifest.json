@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fdead0bf8284cf735d52b068552bd0793e2da57d3c1253742e26904dded74e91",
+   "size": 2143
+  },
+  "command.txt": {
+   "sha256": "169bc99a3e79b8ea51ae47c1f856dcf9d325f076c6f2e40df8a4ce4fd87cbc54",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "187989a86617d68c275b00f5d801b38ed786fb8ff84a0af1a87adc0fcc29a34d",
+   "size": 132
+  },
+  "logs/n3-pc-report.txt": {
+   "sha256": "0d13289345ac83bd4e0945ac9eb706911d5948a895e25985ba26d51fa20e40e7",
+   "size": 4138
+  },
+  "results/summary.txt": {
+   "sha256": "fb17cf060e7dab5e9513fbd3d958fa078819f5524cbd827a86a8e978af5f8810",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8944f3f5367741ec13c557ad8d998e996c1dd5d58604f725ca5fca0272783f7",
+  "run_id": "2026-11-24_080700Z_claude-rust_d5ef7d4"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T08:07:38Z",
+  "commit": "fe2b6a86a7f22593ee708f9b4e02f1cc98a8d01f",
+  "count_unit": "",
+  "date_utc": "2026-11-24T07:54:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_075427Z_claude-rust_fe2b6a8",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 143,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: step N3, Windows installers",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows NSIS and MSI installers of NEXUS Desktop from a clean tree, checked without installing",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

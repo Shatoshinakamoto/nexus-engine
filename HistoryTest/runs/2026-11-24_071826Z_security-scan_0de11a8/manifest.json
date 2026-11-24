@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2bc0f7c7fc590d3dd17e61c01caad401c38c49efdae6ea4e76159c7fa250cf9f",
+   "size": 2108
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "5fc42857e2103a5398385bf1e89cd2e35242ca9954cc8e26051a87844007be19",
+   "size": 765
+  },
+  "environment.md": {
+   "sha256": "1e8bfb97c103a43802b55c7ef837659c9c432cf57d06592eaddbc911425b1bd7",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "76579ea8ff1fc61d416b769b924723ae836556e8cd34873c304e17f1a97c882e",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "4305d3df5b7147c47dd7893cac00ea9b288c836d3e50c004546ed3b4e3ec5556",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "749b130b0111f2eaa18ca68d6faf0432b91c3b22e5c7e4a2648fc7fd437b4638",
+  "run_id": "2026-11-24_071810Z_security-scan_0ab305a"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0de11a8c4d178c534f6d29949f271287ed3dffd1",
+  "count_unit": "",
+  "date_utc": "2026-11-24T07:18:26Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_071826Z_security-scan_0de11a8",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N2, final name and bundle id",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters after step N2 (final bundle id), records commit, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

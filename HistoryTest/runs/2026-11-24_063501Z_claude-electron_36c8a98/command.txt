@@ -1,0 +1,2 @@
+# run in repository folder `claude-electron`, as an argument list (no shell)
+bash -c npm run build:ui && npm run build && node scripts/package.mjs --out "$1" --targets deb --services ../target/release 2>&1 | tee "$1.log"; rc=${PIPESTATUS[0]}; mkdir -p "$1-r" && cp "$1"/SHA256SUMS "$1"/package-manifest.json "$1"/*.cdx.json "$1-r"/ 2>/dev/null; if grep -q "without an integrity checksum" "$1.log"; then echo "UNVERIFIED DOWNLOAD"; exit 1; fi; exit $rc _ /tmp/pkg-rec-12b.o4cYdF/electron

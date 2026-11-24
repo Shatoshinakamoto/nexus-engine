@@ -1,0 +1,13 @@
+
+(claude-rust:29170): dbind-WARNING **: 19:13:23.633: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(process:29165): dconf-WARNING **: 19:13:23.633: Unable to open /root/.nix-profile/share/dconf/profile/user: Permission denied
+2026-11-23T19:13:23.699Z [catalog] builder error
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+
+(claude-rust:29170): dconf-WARNING **: 19:13:23.860: Unable to open /root/.nix-profile/share/dconf/profile/user: Permission denied
+bwrap: Can't find source path /root/.nix-profile/share/fonts: Permission denied
+
+** (claude-rust:29170): ERROR **: 19:13:23.898: Connection: failed to receive credentials: [REDACTED:secret] to read a single byte for receiving credentials but read zero bytes
+Trace/breakpoint trap

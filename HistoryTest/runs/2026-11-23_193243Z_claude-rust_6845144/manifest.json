@@ -1,0 +1,146 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8eb0a66ce4cd2e399e406e2df3436509d718303f84ee9143c104b3689a6fc76f",
+   "size": 5066
+  },
+  "command.txt": {
+   "sha256": "0375cefee0f81aceaa7b8741604f48abd1b3baeb306f38851645c4b8580b49cf",
+   "size": 298
+  },
+  "environment.md": {
+   "sha256": "94d8d08894b1f63b80d54fdbe7dda8814e21471861f4efa2bf219c9cecc0cade",
+   "size": 825
+  },
+  "logs/driver.log": {
+   "sha256": "29e8c23650cf65d4a47265ec5d91798a78affadb8e1b4443ad9962d9dba43988",
+   "size": 1099
+  },
+  "logs/output.log": {
+   "sha256": "b31814979db0950c36eb7e3df93aa6d6768781943a4283c31a63d8831e55d3c4",
+   "size": 2091
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/data/audit.jsonl": {
+   "sha256": "9178d21adc3c1fd5787af16e2b791802a3c3cfd731585ab0236106e339673a00",
+   "size": 2286
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/data/claude-desktop.json": {
+   "sha256": "284b9a69c8d27aecde18a132f30c08b8a54c55fe40a1e48c3b1365f8e04aec81",
+   "size": 985
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/data/proxy.log": {
+   "sha256": "8cb04f112bdb3eb194c286dc1214770f59d83ee203bcd410745376da4f843ab1",
+   "size": 988
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/driver.log": {
+   "sha256": "29e8c23650cf65d4a47265ec5d91798a78affadb8e1b4443ad9962d9dba43988",
+   "size": 1099
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/results.json": {
+   "sha256": "f54d4f19e0edb37f3ae051be09f3be5ba906be8937e0e267b4b3a9836b7e7e97",
+   "size": 10573
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/01-start.png": {
+   "sha256": "ee7df153aaf1cb7256ba7408d3697cc378ed6b6894787ff1bf825db153e362b3",
+   "size": 124654
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/02-home.png": {
+   "sha256": "c6c10ff55823f3861f33adda4d874a2fdd219246c3134a25d346a082fd508dfa",
+   "size": 129265
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/03-chat.png": {
+   "sha256": "f87113809f8d113b712182bbf8537dcb533ff69279eff2d46b623b613ef9ee1a",
+   "size": 71741
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/04-models.png": {
+   "sha256": "df7a3d8be396d037cd958f6fe1ef57bdc6130a386148adc6a2ef414e05d0357b",
+   "size": 70790
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/05-tools.png": {
+   "sha256": "154a6b1df1b7e32c20d8e3ff80098c16ebc1546dde47631dc96eb6c7e4b593c7",
+   "size": 78672
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/06-workflows.png": {
+   "sha256": "ab20f605ec3e49320aa56828bf577957d857eceb7d89628dd470ae9414f9b8b4",
+   "size": 103334
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/07-memory.png": {
+   "sha256": "87ec4b985aeef4d5135ead6a67607257c4c3bb88d2fd445507bd5e3d0d5cea0d",
+   "size": 75312
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/08-runtime.png": {
+   "sha256": "ea01117ebafaadba03a6344d64180f416b5951b22d9045db358d773101af1f08",
+   "size": 76027
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/09-activity.png": {
+   "sha256": "e48bde17f395c6a0abba2f2396d78b0a9ac4548a9a627ddcb13bbbdf7fcb3316",
+   "size": 105442
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/10-help.png": {
+   "sha256": "b04f9fdb814e9e0a0aa0d5e38a201988066e0dace4e052e4ae387dcad74c32c8",
+   "size": 183351
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/11-settings.png": {
+   "sha256": "beba6677b24eccb06bf0d7d9a3db504681b347475ef5d4c558486b8a1446cb5c",
+   "size": 102826
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/approval-allow-focused.png": {
+   "sha256": "57d0cda77d1979ba8acba44157e0f865c66850abe548fe56de9b444153b065bf",
+   "size": 104758
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/approval-question.png": {
+   "sha256": "a91df061dd87ed6b85ec0b9b76bf130827cf11d49aa0474c898e44e2d161b5e3",
+   "size": 103749
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/screens/export-notice.png": {
+   "sha256": "3a9ddbf64be8b826a544fe23783060c56266fe7c46e2e96467b7788b87b61bca",
+   "size": 106217
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/sockets.json": {
+   "sha256": "adc01bba5e858dac2231e84fc1d2dfe9d9170eb13e5ec2b1e3ad039371989c5e",
+   "size": 2613
+  },
+  "results/nexus-tauri-e2e-release.Ukcjkf/summary.txt": {
+   "sha256": "8ca12847d764a6f5271e8b0cb88a0fb923b961f550059937d85edf220bd77ee2",
+   "size": 2172
+  },
+  "results/summary.txt": {
+   "sha256": "14a8300d4765e33e102f3fd808c1c1fa218e91b973696a99c1059b391d57e8ce",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1fda61b8b557d358fd5ac5ea2507c850c419ac09f709cd5ebf5f65b91ab6aa70",
+  "run_id": "2026-11-23_192941Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "6845144e0aff5b47d0ec6918891058ef6f2e8ae7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T19:32:43Z",
+  "dirty": false,
+  "duration_s": 17.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_193243Z_claude-rust_6845144",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread (Rust port step: Windows fixes)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri end-to-end test of the real window, release build (26 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

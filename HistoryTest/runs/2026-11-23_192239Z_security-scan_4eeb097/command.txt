@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/hidden-unicode-scan.py claude-rust/core claude-rust/src-tauri/src claude-rust/src-tauri/build.rs claude-rust/src-tauri/capabilities claude-rust/src-tauri/tauri.conf.json claude-rust/src-tauri/tauri.windows.conf.json claude-rust/src-tauri/Cargo.toml claude-rust/Cargo.toml claude-rust/tests claude-rust/scripts claude-rust/parity docs/commands/claude-rust.md

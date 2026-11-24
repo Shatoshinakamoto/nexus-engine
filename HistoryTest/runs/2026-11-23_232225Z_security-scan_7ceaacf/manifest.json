@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "37a5fedf9a2696f4d588d4675ba60ab090c94f1f66af2164b7d675ded920eccd",
+   "size": 2411
+  },
+  "artifacts/check_osv_gateway.py": {
+   "sha256": "4484571db54d7588ea43e849462195f8017d802aeb94d35b099712b4f90a8d11",
+   "size": 3786
+  },
+  "command.txt": {
+   "sha256": "d7f45a2d8e23c158655abc0d2c358bff9fc54a681c57de9a0cd1668104913c29",
+   "size": 404
+  },
+  "environment.md": {
+   "sha256": "23635f29ec81d8df295b88c9f32294918bb7522d268c706a8882bcaa304adcdf",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "5ebc8e5ee28a03a07b1769e91d98279cabd2e3ba629820e67cdadcdb4d949990",
+   "size": 1851
+  },
+  "results/osv-desktop.json": {
+   "sha256": "37accb4fbf021ec036529b7b9d672290a565d0fab2ec0df2e8716ffbc5899e8d",
+   "size": 22703
+  },
+  "results/summary.txt": {
+   "sha256": "bcbf07134ab9ccf5ad97bd5d96237f1842bfd807578e5fea2c11461b304253fb",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61df34ce86e24e6a45147b3e06445b46df864078d289f4b21d2c50de0e783859",
+  "run_id": "2026-11-23_232224Z_security-scan_7ceaacf"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "",
+  "date_utc": "2026-11-23T23:22:25Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_232225Z_security-scan_7ceaacf",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories at the first-run setup commit: desktop lockfiles and the gateway's packages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

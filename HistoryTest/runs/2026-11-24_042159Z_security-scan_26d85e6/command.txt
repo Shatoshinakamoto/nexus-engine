@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/bin/gitleaks git --log-opts=origin/main..HEAD --no-banner --no-color --redact --report-format json --report-path /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/scans-10-code.4pps_hzt/gitleaks-branch.json

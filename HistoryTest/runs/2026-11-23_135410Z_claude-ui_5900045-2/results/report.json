@@ -1,0 +1,297 @@
+{
+  "startedAt": "2026-11-23T13:54:10.541Z",
+  "checks": [
+    {
+      "name": "[light] app loads with demo banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Chat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Models",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Tools",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Workflows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Memory",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Help",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] chat streams a reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] tuner shows the runtime's disclaimer verbatim",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Device tuner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Governor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Safeguards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] quorum simulation returns a result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › Quorums",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › P2P peers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Runtime › State commits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] audit chain verifies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] help topic renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] connection test reaches the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Help › Connect a client",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[light] settings flags argument changes as needing confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [light] Settings with draft",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] app loads with demo banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Chat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Models",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Tools",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Workflows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Memory",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Help",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] chat streams a reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] tuner shows the runtime's disclaimer verbatim",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Device tuner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Governor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Safeguards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] quorum simulation returns a result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › Quorums",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › P2P peers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Runtime › State commits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] audit chain verifies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] help topic renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] connection test reaches the proxy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Help › Connect a client",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[dark] settings flags argument changes as needing confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe [dark] Settings with draft",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no CSP violations",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "cspViolations": [],
+  "axe": [],
+  "finishedAt": "2026-11-23T13:54:32.692Z",
+  "passed": 57,
+  "failed": 0
+}

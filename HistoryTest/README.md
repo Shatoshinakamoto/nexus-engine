@@ -1,0 +1,545 @@
+# HistoryTest: the record of every test run
+
+This folder is the test history of the NEXUS Engine repository (the recorder `scripts/history_test.py` and these rules
+are ported from the P2P-AI repository, same author). Every test run made while working on the project is kept
+here with its description, commands, environment, results, full logs, the test project it started from and the
+finished project it ended with, so that anyone can later go back, read it, check it and run it again.
+
+It covers **all** testing: unit, integration, end-to-end, evals and scorecards, smoke tests, security scans (SAST,
+SCA, secret, container), performance, PC/Windows batch runs, cloud runs and manual checks, whether they passed,
+failed, were aborted, were flaky or turned out invalid.
+
+**This is a development record, not a product feature.** Nothing in the NEXUS crates, npm packages, desktop apps
+(`desktop/`, `claude-electron/`, `claude-rust/`, `claude-ui/`) or the engine container image reads this folder, and it is
+kept out of shipped code, packages, images and installers (the root `.dockerignore` excludes it; the desktop apps
+bundle only their own build output). The project instructions make archiving part of every task; this page is the
+full rule set they point to.
+
+## How to read it
+
+- The table at the end of this page lists every run, newest first. `INDEX.csv` holds the same list for spreadsheets
+  and scripts.
+- Each run has one folder: `runs/<date>_<time>Z_<area>_<commit>/`. Open its `RUN.md` first.
+- The commit in a run is the one the test ran on. Pull requests are squash-merged, so a run made on a work branch
+  names a branch commit: find it through the branch or pull request named in `RUN.md`, not in the history of `main`.
+
+| In a run folder | What it is |
+|---|---|
+| `RUN.md` | Plain-language description: what was tested and why, how it was run, results, failures and analysis, verdict, how to reproduce, and one line per file |
+| `manifest.json` | The run facts in machine-readable form, the SHA-256 and size of every file in the folder, and the link to the run recorded before it |
+| `command.txt` | The exact commands that were run (names of environment variables only, never their values) |
+| `environment.md` | Machine type, OS, hardware, tool versions, model names, settings |
+| `results/` | Machine-readable results; `summary.txt` always has the verdict, counts, exit code and duration |
+| `logs/` | Full output and logs of the run (secrets and personal details blanked) |
+| `projects/input/` | The test project exactly as it was given to the test |
+| `projects/output/` | The finished project after the run |
+| `projects/diff.patch` | Unified diff from input to output |
+| `artifacts/` | Other evidence: screenshots, scan reports, SBOMs, timings |
+| `NOTES.md` | Optional dated notes, follow-ups and corrections, added to and never rewritten |
+| `INVALID.md` | Present only when the run was later found unreliable; says why. The run itself stays as recorded |
+
+`<area>` in the folder name is a short tag such as `claude-ui`, `claude-electron`, `claude-rust`, `proxy`, `runtime`,
+`gateway`, `packer`, `airlock`, `store`, `release`, `security-scan`.
+
+`INDEX.csv` columns: `run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary`.
+
+Verdicts: `pass`, `fail`, `partial` (some checks failed or part of the run is missing) and `invalid` (the result is
+kept but must not be relied on, for example a run against a stale image).
+
+Record types in `RUN.md`: **captured** (the recorder ran the command and saved its output), **imported** (raw logs of
+a run made on another machine were copied in), **reported** (only a written report is available; the raw logs are
+not in the folder, and `RUN.md` says so).
+
+## How to check it
+
+```
+python3 scripts/history_test.py verify                    # every run, the index files and the chain
+python3 scripts/history_test.py verify <run id>           # one run
+python3 scripts/history_test.py verify --base origin/main # also: no earlier run was changed (append-only)
+```
+
+`verify` recomputes the SHA-256 of every file and compares it with `manifest.json`, reports missing and added files,
+checks that `INDEX.csv` and the table below match the run folders, scans every stored file again for things that
+look like secrets, and runs `gitleaks` when it is installed. Each manifest also names the run recorded before it
+together with the checksum of that run's manifest, so rewriting an old run breaks the link kept by the next one. Two
+branches may continue from the same earlier run, as Git commits do.
+
+What this does and does not prove: the checksums and links show accidental or partial changes, and the Git history
+of the repository shows who changed what and when. The records are not signed, so someone with write access to the
+repository could rewrite a run together with every later manifest; compare against an older clone or a release tag
+when that matters. To reproduce a result, follow "How to reproduce" in the run's `RUN.md`.
+
+## How to add a run
+
+Use the recorder; do not build folders by hand. Full reference: `docs/commands/history-test.md`.
+
+```
+# run a test and record it (output, exit code, counts, duration are captured)
+python3 scripts/history_test.py run --area claude-ui --kind unit --title "Shared UI unit tests" \
+    --what "..." --by "<task or thread>" --cwd claude-ui -- npm test
+
+# record a run made on another machine from its logs
+python3 scripts/history_test.py add --area runtime --kind e2e --machine pc --verdict pass --commit <sha> \
+    --when 2026-11-11T08:45:00Z --title "..." --log <log file or folder> --source-path "<where the logs were>" \
+    --input <test project> --output <finished project> --env model=<name>
+
+# later: a note, or mark a run as unreliable (the run is kept)
+python3 scripts/history_test.py note <run id> --text "..."
+python3 scripts/history_test.py invalidate <run id> --reason "..."
+```
+
+## `RUN.md` template (required in every run folder)
+
+The recorder writes it from the options you pass (`--title`, `--by`, `--what`, `--how`, `--results-text`,
+`--failures`, `--reason`, `--reproduce`); fill them in so the description stands on its own.
+
+```
+# <run id> — <short title>
+
+- **Date (UTC) / duration:**
+- **Requested by / task or thread:**
+- **Commit / branch / PR:**  (and the commit of the test harness if different)
+- **Area / components under test:**
+- **Machine:** cloud container | user PC (Windows) | CI runner | ...
+
+## What was tested and why
+## How it was run          (steps, commands, configuration, models, data)
+## Results                 (passed / failed / skipped counts, scores, timings, resource use)
+## Failures and analysis   (root cause; product fault vs. test-setup fault)
+## Verdict: pass | fail | partial | invalid   — and the reason
+## How to reproduce
+## Files in this snapshot  (one line per file: what it is)
+```
+
+## Rules
+
+- **Capture everything possible**, then redact. Full logs, inputs, outputs, configs, versions and timings are kept;
+  nothing is summarized away.
+- **Redact before committing** (CWE-532, CWE-200, NIST AU-9, SI-11): no secrets, tokens, API keys, private keys,
+  passwords, enrollment tokens, cookies, personal data, private IPs/hostnames, or usernames in paths. They are
+  replaced with `[REDACTED:<type>]`. The recorder does this for private keys, tokens, `NAME=value` secrets, cookies,
+  passwords in URLs, e-mail addresses, user names in home folder paths and private IP addresses; pass
+  `--redact <machine name>` for host names. Redaction is best effort: read what you commit and run
+  `gitleaks detect --no-git --source HistoryTest/runs/<run>` before every commit. A run that cannot be safely
+  redacted is stored as `RUN.md` + results only, with a note saying why.
+- **Append-only:** never delete or rewrite past runs. Corrections go in `NOTES.md` (dated, `history_test.py note`)
+  or a new run that links the old one.
+- **Honesty:** results that are copied, stale, from a mismatched build, or otherwise unreliable are kept but marked
+  `invalid`, with the reason: record them with `--verdict invalid --reason ...`, or mark an existing run with
+  `history_test.py invalidate <run> --reason ...`, which adds `INVALID.md` and leaves every recorded file untouched.
+  A run known only from a written report is recorded as **reported** and says that its raw logs are missing.
+- **Integrity** (NIST AU-10): `manifest.json` lists the SHA-256 of every file recorded with the run; `NOTES.md` and
+  `INVALID.md` are the two dated additions allowed afterwards. Each new manifest records the id and manifest SHA-256
+  of the newest run present when it was packed, so the history forms a tamper-evident chain. Because many branches
+  add runs at the same time, two runs may name the same earlier run, as Git commits do.
+- **Index:** every run appears in `INDEX.csv` and in the table below. Both are generated by the recorder and never
+  edited by hand. When two branches both add runs Git reports a conflict in them: take either side and run
+  `python3 scripts/history_test.py index`. `verify` fails when they do not match the run folders.
+- **Size:** never commit model weights, container images, `node_modules`, virtualenvs or build caches; record their
+  name, version and digest instead (the recorder leaves such files out and lists their size and SHA-256 in
+  `manifest.json`). Files over 50 MB go through Git LFS or external storage with their SHA-256 recorded; the
+  recorder keeps the first and last part of a longer log and notes the checksum of the original. A run over 200 MB
+  stops taking files.
+- **Results from other machines** (for example PC batch runs) are copied in by whoever ran or collected them,
+  noting the source path (`--source-path`) and the time they were collected.
+- **Every report of test results** (PR description, chat reply, docs page) links its `HistoryTest/runs/...` folder.
+- The archive uses the shared recorder `scripts/history_test.py`; do not build run folders by hand.
+
+## What is not here yet
+
+This archive starts on 2026-11-23. Earlier results of this repository are written reports, not archived runs:
+`TEST_INFRA.md`, `TEST_READY.md` and the validation reports in `docs/reports/` (for example the 2026-11-21 runtime
+validation, 79 of 156 checks passed). They stay where they are; a later task may import them here as **reported**
+runs.
+
+## Runs
+
+<!-- index:start (generated by scripts/history_test.py index) -->
+| Date (UTC) | Area | Commit | Verdict | Run |
+|---|---|---|---|---|
+| 2026-11-24 10:22:55 | history-test | `3264ee8` | pass | [Test archive integrity and append-only check desktop phases 7-10, records commit](runs/2026-11-24_102255Z_history-test_3264ee8/RUN.md) |
+| 2026-11-24 10:22:33 | security-scan | `3264ee8` | pass | [The secret-scan ignore list hides only the reviewed finding, desktop phases 7-10, records commit](runs/2026-11-24_102233Z_security-scan_3264ee8/RUN.md) |
+| 2026-11-24 10:22:23 | security-scan | `3264ee8` | pass | [gitleaks over the branch's commits desktop phases 7-10, records commit](runs/2026-11-24_102223Z_security-scan_3264ee8-2/RUN.md) |
+| 2026-11-24 10:22:23 | security-scan | `3264ee8` | pass | [Hidden and bidirectional characters desktop phases 7-10, records commit, with controls](runs/2026-11-24_102223Z_security-scan_3264ee8/RUN.md) |
+| 2026-11-24 10:20:58 | history-test | `bde91b5` | fail | [Test archive integrity and append-only check desktop phases 7-10](runs/2026-11-24_102058Z_history-test_bde91b5/RUN.md) |
+| 2026-11-24 10:20:35 | security-scan | `bde91b5` | pass | [The secret-scan ignore list hides only the reviewed finding, desktop phases 7-10](runs/2026-11-24_102035Z_security-scan_bde91b5/RUN.md) |
+| 2026-11-24 10:20:21 | security-scan | `bde91b5` | pass | [gitleaks over the branch's commits desktop phases 7-10](runs/2026-11-24_102021Z_security-scan_bde91b5/RUN.md) |
+| 2026-11-24 10:20:17 | security-scan | `bde91b5` | pass | [Dependency advisories desktop phases 7-10: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_102017Z_security-scan_bde91b5/RUN.md) |
+| 2026-11-24 10:20:15 | security-scan | `bde91b5` | pass | [Hidden and bidirectional characters desktop phases 7-10, with controls](runs/2026-11-24_102015Z_security-scan_bde91b5/RUN.md) |
+| 2026-11-24 10:19:12 | claude-rust | `b181ead` | pass | [Installed deb in a real window after desktop phases 7-10, rerun with the stop count that accepts a clean exit](runs/2026-11-24_101912Z_claude-rust_b181ead/RUN.md) |
+| 2026-11-24 10:17:09 | claude-rust | `b181ead` | fail | [Installed deb in a real window after desktop phases 7-10](runs/2026-11-24_101709Z_claude-rust_b181ead/RUN.md) |
+| 2026-11-24 10:13:24 | claude-rust | `520397d` | pass | [deb from a clean tree with the phase 7-10 interface and bundled services](runs/2026-11-24_101324Z_claude-rust_520397d/RUN.md) |
+| 2026-11-24 10:12:30 | claude-rust | `520397d` | pass | [Release build of nexus-proxy and nexus-runtime with PR 6 for the installer](runs/2026-11-24_101230Z_claude-rust_520397d/RUN.md) |
+| 2026-11-24 10:10:46 | claude-rust | `520397d` | pass | [claude-rust rustfmt, clippy and tests, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing](runs/2026-11-24_101046Z_claude-rust_520397d-2/RUN.md) |
+| 2026-11-24 10:10:46 | claude-rust | `520397d` | pass | [Parity fixtures check, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing](runs/2026-11-24_101046Z_claude-rust_520397d/RUN.md) |
+| 2026-11-24 10:09:31 | claude-ui | `520397d` | pass | [Browser smoke test of every view in light and dark, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool](runs/2026-11-24_100931Z_claude-ui_520397d/RUN.md) |
+| 2026-11-24 10:09:26 | claude-ui | `520397d` | pass | [claude-ui type check, unit tests and build, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing](runs/2026-11-24_100926Z_claude-ui_520397d/RUN.md) |
+| 2026-11-24 10:02:45 | claude-rust | `d2c04e2` | pass | [claude-rust rustfmt, clippy and tests, desktop phase 8: Connections and P2P-AI node helper](runs/2026-11-24_100245Z_claude-rust_d2c04e2-2/RUN.md) |
+| 2026-11-24 10:02:45 | claude-rust | `d2c04e2` | pass | [Parity fixtures check, desktop phase 8: Connections and P2P-AI node helper](runs/2026-11-24_100245Z_claude-rust_d2c04e2/RUN.md) |
+| 2026-11-24 10:01:38 | claude-ui | `d2c04e2` | pass | [Browser smoke test of every view in light and dark, desktop phase 8: Connections and P2P-AI node helper](runs/2026-11-24_100138Z_claude-ui_d2c04e2/RUN.md) |
+| 2026-11-24 10:01:33 | claude-ui | `d2c04e2` | pass | [claude-ui type check, unit tests and build, desktop phase 8: Connections and P2P-AI node helper](runs/2026-11-24_100133Z_claude-ui_d2c04e2/RUN.md) |
+| 2026-11-24 09:52:20 | claude-rust | `cde528c` | pass | [claude-rust rustfmt, clippy and tests, desktop phase 7: API playground and chat Workspace](runs/2026-11-24_095220Z_claude-rust_cde528c-2/RUN.md) |
+| 2026-11-24 09:52:20 | claude-rust | `cde528c` | pass | [Parity fixtures check, desktop phase 7: API playground and chat Workspace](runs/2026-11-24_095220Z_claude-rust_cde528c/RUN.md) |
+| 2026-11-24 09:51:17 | claude-ui | `cde528c` | pass | [Browser smoke test of every view in light and dark, desktop phase 7: API playground and chat Workspace](runs/2026-11-24_095117Z_claude-ui_cde528c/RUN.md) |
+| 2026-11-24 09:51:12 | claude-ui | `cde528c` | pass | [claude-ui type check, unit tests and build, desktop phase 7: API playground and chat Workspace](runs/2026-11-24_095112Z_claude-ui_cde528c/RUN.md) |
+| 2026-11-24 09:32:11 | history-test | `f2b693a` | pass | [Test archive integrity and append-only check PR 6 backend APIs, records commit](runs/2026-11-24_093211Z_history-test_f2b693a/RUN.md) |
+| 2026-11-24 09:31:47 | security-scan | `f2b693a` | pass | [The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs, records commit](runs/2026-11-24_093147Z_security-scan_f2b693a/RUN.md) |
+| 2026-11-24 09:31:37 | security-scan | `f2b693a` | pass | [gitleaks over the branch's commits PR 6 backend APIs, records commit](runs/2026-11-24_093137Z_security-scan_f2b693a-2/RUN.md) |
+| 2026-11-24 09:31:37 | security-scan | `f2b693a` | pass | [Hidden and bidirectional characters PR 6 backend APIs, records commit, with controls](runs/2026-11-24_093137Z_security-scan_f2b693a/RUN.md) |
+| 2026-11-24 09:31:19 | history-test | `822a5ce` | pass | [Test archive integrity and append-only check PR 6 backend APIs](runs/2026-11-24_093119Z_history-test_822a5ce/RUN.md) |
+| 2026-11-24 09:30:56 | security-scan | `822a5ce` | pass | [The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs](runs/2026-11-24_093056Z_security-scan_822a5ce/RUN.md) |
+| 2026-11-24 09:30:46 | security-scan | `822a5ce` | pass | [gitleaks over the branch's commits PR 6 backend APIs](runs/2026-11-24_093046Z_security-scan_822a5ce/RUN.md) |
+| 2026-11-24 09:30:44 | security-scan | `822a5ce` | pass | [Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_093044Z_security-scan_822a5ce-2/RUN.md) |
+| 2026-11-24 09:30:44 | security-scan | `822a5ce` | pass | [Hidden and bidirectional characters PR 6 backend APIs, with controls](runs/2026-11-24_093044Z_security-scan_822a5ce/RUN.md) |
+| 2026-11-24 09:30:27 | mcp-gateway | `822a5ce` | pass | [MCP gateway tests with the owner-approval hook](runs/2026-11-24_093027Z_mcp-gateway_822a5ce/RUN.md) |
+| 2026-11-24 09:30:08 | proxy | `822a5ce` | pass | [proxy, runtime, P2P-AI profile and store tests after approvals, per-session folders and the profile](runs/2026-11-24_093008Z_proxy_822a5ce/RUN.md) |
+| 2026-11-24 09:13:32 | history-test | `324ec3e` | pass | [Test archive integrity and append-only check PR 6 backend APIs, records commit](runs/2026-11-24_091332Z_history-test_324ec3e/RUN.md) |
+| 2026-11-24 09:13:09 | security-scan | `324ec3e` | pass | [The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs, records commit](runs/2026-11-24_091309Z_security-scan_324ec3e/RUN.md) |
+| 2026-11-24 09:12:59 | security-scan | `324ec3e` | pass | [gitleaks over the branch's commits PR 6 backend APIs, records commit](runs/2026-11-24_091259Z_security-scan_324ec3e-2/RUN.md) |
+| 2026-11-24 09:12:59 | security-scan | `324ec3e` | pass | [Hidden and bidirectional characters PR 6 backend APIs, records commit, with controls](runs/2026-11-24_091259Z_security-scan_324ec3e/RUN.md) |
+| 2026-11-24 09:12:26 | history-test | `dfa975f` | pass | [Test archive integrity and append-only check PR 6 backend APIs](runs/2026-11-24_091226Z_history-test_dfa975f/RUN.md) |
+| 2026-11-24 09:12:04 | security-scan | `dfa975f` | pass | [The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs](runs/2026-11-24_091204Z_security-scan_dfa975f/RUN.md) |
+| 2026-11-24 09:11:55 | security-scan | `dfa975f` | pass | [gitleaks over the branch's commits PR 6 backend APIs](runs/2026-11-24_091155Z_security-scan_dfa975f/RUN.md) |
+| 2026-11-24 09:11:53 | security-scan | `dfa975f` | pass | [Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_091153Z_security-scan_dfa975f-2/RUN.md) |
+| 2026-11-24 09:11:53 | security-scan | `dfa975f` | pass | [Hidden and bidirectional characters PR 6 backend APIs, with controls](runs/2026-11-24_091153Z_security-scan_dfa975f/RUN.md) |
+| 2026-11-24 09:11:42 | mcp-gateway | `dfa975f` | pass | [MCP gateway tests with a random test token in the version test](runs/2026-11-24_091142Z_mcp-gateway_dfa975f/RUN.md) |
+| 2026-11-24 09:11:03 | history-test | `b921479` | pass | [Test archive integrity and append-only check PR 6 backend APIs](runs/2026-11-24_091103Z_history-test_b921479/RUN.md) |
+| 2026-11-24 09:10:40 | security-scan | `b921479` | fail | [The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs](runs/2026-11-24_091040Z_security-scan_b921479/RUN.md) |
+| 2026-11-24 09:10:31 | security-scan | `b921479` | fail | [gitleaks over the branch's commits PR 6 backend APIs](runs/2026-11-24_091031Z_security-scan_b921479/RUN.md) |
+| 2026-11-24 09:10:29 | security-scan | `b921479` | pass | [Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_091029Z_security-scan_b921479-2/RUN.md) |
+| 2026-11-24 09:10:29 | security-scan | `b921479` | pass | [Hidden and bidirectional characters PR 6 backend APIs, with controls](runs/2026-11-24_091029Z_security-scan_b921479/RUN.md) |
+| 2026-11-24 09:10:18 | mcp-gateway | `b921479` | pass | [MCP gateway tests after the version test's token is built at run time](runs/2026-11-24_091018Z_mcp-gateway_b921479/RUN.md) |
+| 2026-11-24 09:09:23 | history-test | `6711dc3` | pass | [Test archive integrity and append-only check PR 6 backend APIs](runs/2026-11-24_090923Z_history-test_6711dc3/RUN.md) |
+| 2026-11-24 09:09:02 | security-scan | `6711dc3` | fail | [The secret-scan ignore list hides only the reviewed finding, PR 6 backend APIs](runs/2026-11-24_090902Z_security-scan_6711dc3/RUN.md) |
+| 2026-11-24 09:08:53 | security-scan | `6711dc3` | fail | [gitleaks over the branch's commits PR 6 backend APIs](runs/2026-11-24_090853Z_security-scan_6711dc3/RUN.md) |
+| 2026-11-24 09:08:51 | security-scan | `6711dc3` | pass | [Dependency advisories PR 6 backend APIs: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_090851Z_security-scan_6711dc3/RUN.md) |
+| 2026-11-24 09:08:50 | security-scan | `6711dc3` | pass | [Hidden and bidirectional characters PR 6 backend APIs, with controls](runs/2026-11-24_090850Z_security-scan_6711dc3/RUN.md) |
+| 2026-11-24 09:08:35 | proxy | `6711dc3` | pass | [nexus-proxy and nexus-store tests after the event stream, token ledger and stored tuning](runs/2026-11-24_090835Z_proxy_6711dc3/RUN.md) |
+| 2026-11-24 08:57:38 | mcp-gateway | `1164bd8` | pass | [MCP gateway build and full test suite with --version, /health version and port 11437](runs/2026-11-24_085738Z_mcp-gateway_1164bd8/RUN.md) |
+| 2026-11-24 08:57:34 | proxy | `1164bd8` | pass | [nexus-proxy and nexus-runtime tests with version on /health and graceful shutdown](runs/2026-11-24_085734Z_proxy_1164bd8/RUN.md) |
+| 2026-11-24 08:47:44 | history-test | `674a453` | pass | [Test archive integrity and append-only check after the in-app update feed, records commit](runs/2026-11-24_084744Z_history-test_674a453/RUN.md) |
+| 2026-11-24 08:47:22 | security-scan | `674a453` | pass | [The secret-scan ignore list hides only the reviewed finding, after the in-app update feed, records commit](runs/2026-11-24_084722Z_security-scan_674a453/RUN.md) |
+| 2026-11-24 08:47:12 | security-scan | `674a453` | pass | [gitleaks over the branch's commits after the in-app update feed, records commit](runs/2026-11-24_084712Z_security-scan_674a453-2/RUN.md) |
+| 2026-11-24 08:47:12 | security-scan | `674a453` | pass | [Hidden and bidirectional characters after the in-app update feed, records commit, with controls](runs/2026-11-24_084712Z_security-scan_674a453/RUN.md) |
+| 2026-11-24 08:46:47 | history-test | `dc1dcc7` | pass | [Test archive integrity and append-only check after the in-app update feed](runs/2026-11-24_084647Z_history-test_dc1dcc7/RUN.md) |
+| 2026-11-24 08:46:26 | security-scan | `dc1dcc7` | pass | [The secret-scan ignore list hides only the reviewed finding, after the in-app update feed](runs/2026-11-24_084626Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:46:17 | security-scan | `dc1dcc7` | pass | [gitleaks over the branch's commits after the in-app update feed](runs/2026-11-24_084617Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:46:16 | security-scan | `dc1dcc7` | pass | [Dependency advisories after the in-app update feed: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_084616Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:46:15 | security-scan | `dc1dcc7` | pass | [Hidden and bidirectional characters after the in-app update feed, with controls](runs/2026-11-24_084615Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:45:49 | history-test | `dc1dcc7` | pass | [Test archive integrity and append-only check after the in-app update feed](runs/2026-11-24_084549Z_history-test_dc1dcc7/RUN.md) |
+| 2026-11-24 08:45:29 | security-scan | `dc1dcc7` | fail | [The secret-scan ignore list hides only the reviewed finding, after the in-app update feed](runs/2026-11-24_084529Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:45:20 | security-scan | `dc1dcc7` | pass | [gitleaks over the branch's commits after the in-app update feed](runs/2026-11-24_084520Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:45:19 | security-scan | `dc1dcc7` | pass | [Dependency advisories after the in-app update feed: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_084519Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:45:18 | security-scan | `dc1dcc7` | pass | [Hidden and bidirectional characters after the in-app update feed, with controls](runs/2026-11-24_084518Z_security-scan_dc1dcc7/RUN.md) |
+| 2026-11-24 08:44:54 | history-test | `1406573` | pass | [Test archive integrity and append-only check after the in-app update feed](runs/2026-11-24_084454Z_history-test_1406573/RUN.md) |
+| 2026-11-24 08:44:34 | security-scan | `1406573` | fail | [The secret-scan ignore list hides only the reviewed finding, after the in-app update feed](runs/2026-11-24_084434Z_security-scan_1406573/RUN.md) |
+| 2026-11-24 08:44:25 | security-scan | `1406573` | fail | [gitleaks over the branch's commits after the in-app update feed](runs/2026-11-24_084425Z_security-scan_1406573/RUN.md) |
+| 2026-11-24 08:44:23 | security-scan | `1406573` | pass | [Dependency advisories after the in-app update feed: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_084423Z_security-scan_1406573-2/RUN.md) |
+| 2026-11-24 08:44:23 | security-scan | `1406573` | pass | [Hidden and bidirectional characters after the in-app update feed, with controls](runs/2026-11-24_084423Z_security-scan_1406573/RUN.md) |
+| 2026-11-24 08:43:30 | security-scan | `11841ec` | pass | [Dependency advisories after the in-app update feed, rerun: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_084330Z_security-scan_11841ec/RUN.md) |
+| 2026-11-24 08:43:26 | history-test | `11841ec` | pass | [Test archive integrity and append-only check after the in-app update feed](runs/2026-11-24_084326Z_history-test_11841ec/RUN.md) |
+| 2026-11-24 08:43:06 | security-scan | `11841ec` | fail | [The secret-scan ignore list hides only the reviewed finding, after the in-app update feed](runs/2026-11-24_084306Z_security-scan_11841ec/RUN.md) |
+| 2026-11-24 08:42:57 | security-scan | `11841ec` | fail | [gitleaks over the branch's commits after the in-app update feed](runs/2026-11-24_084257Z_security-scan_11841ec/RUN.md) |
+| 2026-11-24 08:42:56 | security-scan | `11841ec` | pass | [Dependency advisories after the in-app update feed: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_084256Z_security-scan_11841ec/RUN.md) |
+| 2026-11-24 08:42:55 | security-scan | `11841ec` | pass | [Hidden and bidirectional characters after the in-app update feed, with controls](runs/2026-11-24_084255Z_security-scan_11841ec/RUN.md) |
+| 2026-11-24 08:42:02 | claude-rust | `11841ec` | pass | [Installed deb with the updater plugin registered, in a real window](runs/2026-11-24_084202Z_claude-rust_11841ec/RUN.md) |
+| 2026-11-24 08:38:43 | claude-rust | `11841ec` | pass | [deb with the in-app updater and bundled services, signed with a throwaway update key](runs/2026-11-24_083843Z_claude-rust_11841ec/RUN.md) |
+| 2026-11-24 08:37:35 | claude-rust | `7730df1` | invalid | [INVALID (Mismatched build: the packaging step before it never ran (the recorder refused its --results folder, which did not exist yet), so no new deb was installed and apt got an empty path. The smoke](runs/2026-11-24_083735Z_claude-rust_7730df1/RUN.md) |
+| 2026-11-24 08:37:12 | claude-rust | `7730df1` | pass | [claude-rust rustfmt, clippy and tests with the update feed](runs/2026-11-24_083712Z_claude-rust_7730df1/RUN.md) |
+| 2026-11-24 08:37:11 | claude-rust | `7730df1` | pass | [Parity fixtures check with the two update methods](runs/2026-11-24_083711Z_claude-rust_7730df1-2/RUN.md) |
+| 2026-11-24 08:37:11 | claude-rust | `7730df1` | pass | [Packaging script tests: code signing and update signing rules](runs/2026-11-24_083711Z_claude-rust_7730df1/RUN.md) |
+| 2026-11-24 08:37:07 | claude-ui | `7730df1` | pass | [claude-ui type check, unit tests and build with Check now and Install](runs/2026-11-24_083707Z_claude-ui_7730df1/RUN.md) |
+| 2026-11-24 08:29:38 | claude-rust | `3489f58` | pass | [deb and AppImage with the in-app updater, signed with a throwaway update key](runs/2026-11-24_082938Z_claude-rust_3489f58/RUN.md) |
+| 2026-11-24 08:16:41 | history-test | `c22b186` | pass | [Test archive integrity and append-only check after steps N3 to N5, records commit](runs/2026-11-24_081641Z_history-test_c22b186/RUN.md) |
+| 2026-11-24 08:16:20 | security-scan | `c22b186` | pass | [The secret-scan ignore list hides only the reviewed finding, after steps N3 to N5, records commit](runs/2026-11-24_081620Z_security-scan_c22b186/RUN.md) |
+| 2026-11-24 08:16:11 | security-scan | `c22b186` | pass | [gitleaks over the branch's commits after steps N3 to N5, records commit](runs/2026-11-24_081611Z_security-scan_c22b186/RUN.md) |
+| 2026-11-24 08:16:10 | security-scan | `c22b186` | pass | [Hidden and bidirectional characters after steps N3 to N5, records commit, with controls](runs/2026-11-24_081610Z_security-scan_c22b186/RUN.md) |
+| 2026-11-24 08:15:45 | security-scan | `75f9146` | pass | [Dependency advisories after steps N3 to N5, rerun: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_081545Z_security-scan_75f9146/RUN.md) |
+| 2026-11-24 08:15:30 | history-test | `75f9146` | pass | [Test archive integrity and append-only check after steps N3 to N5 (Electron shell removed)](runs/2026-11-24_081530Z_history-test_75f9146/RUN.md) |
+| 2026-11-24 08:15:10 | security-scan | `75f9146` | pass | [The secret-scan ignore list hides only the reviewed finding, after steps N3 to N5 (Electron shell removed)](runs/2026-11-24_081510Z_security-scan_75f9146/RUN.md) |
+| 2026-11-24 08:15:01 | security-scan | `75f9146` | pass | [gitleaks over the branch's commits after steps N3 to N5 (Electron shell removed)](runs/2026-11-24_081501Z_security-scan_75f9146/RUN.md) |
+| 2026-11-24 08:15:00 | security-scan | `75f9146` | fail | [Hidden and bidirectional characters after steps N3 to N5 (Electron shell removed), with controls](runs/2026-11-24_081500Z_security-scan_75f9146/RUN.md) |
+| 2026-11-24 08:11:44 | claude-rust | `75f9146` | pass | [Tauri deb from a clean tree with npm run as npm-cli.js (no shell)](runs/2026-11-24_081144Z_claude-rust_75f9146/RUN.md) |
+| 2026-11-24 08:07:00 | claude-rust | `d5ef7d4` | pass | [Installed deb in a real window with the bundled gateway and no Node.js on the app's PATH](runs/2026-11-24_080700Z_claude-rust_d5ef7d4/RUN.md) |
+| 2026-11-24 08:03:46 | claude-rust | `d5ef7d4` | pass | [Tauri deb and rpm from a clean tree after the Electron shell was removed (SBOM with --shell tauri only)](runs/2026-11-24_080346Z_claude-rust_d5ef7d4/RUN.md) |
+| 2026-11-24 08:03:25 | claude-rust | `d5ef7d4` | pass | [claude-rust rustfmt, clippy and core and parity tests after the Electron shell was removed](runs/2026-11-24_080325Z_claude-rust_d5ef7d4-2/RUN.md) |
+| 2026-11-24 08:03:25 | claude-rust | `d5ef7d4` | pass | [Parity fixtures check with the frozen Electron answers replayed](runs/2026-11-24_080325Z_claude-rust_d5ef7d4/RUN.md) |
+| 2026-11-24 08:03:20 | claude-ui | `d5ef7d4` | pass | [claude-ui type check, unit tests and build without the Electron transport](runs/2026-11-24_080320Z_claude-ui_d5ef7d4/RUN.md) |
+| 2026-11-24 07:58:28 | claude-rust | `4f9662b` | pass | [Signing settings rules of signing.mjs and the refusal paths of package.mjs --sign](runs/2026-11-24_075828Z_claude-rust_4f9662b/RUN.md) |
+| 2026-11-24 07:54:27 | claude-rust | `fe2b6a8` | pass | [Windows NSIS and MSI installers of NEXUS Desktop from a clean tree, checked without installing](runs/2026-11-24_075427Z_claude-rust_fe2b6a8/RUN.md) |
+| 2026-11-24 07:18:53 | history-test | `0de11a8` | pass | [Test archive integrity and append-only check after step N2 (final bundle id), records commit](runs/2026-11-24_071853Z_history-test_0de11a8/RUN.md) |
+| 2026-11-24 07:18:35 | security-scan | `0de11a8` | pass | [The secret-scan ignore list hides only the reviewed finding, after step N2 (final bundle id), records commit](runs/2026-11-24_071835Z_security-scan_0de11a8/RUN.md) |
+| 2026-11-24 07:18:26 | security-scan | `0de11a8` | pass | [gitleaks over the branch's commits after step N2 (final bundle id), records commit](runs/2026-11-24_071826Z_security-scan_0de11a8-2/RUN.md) |
+| 2026-11-24 07:18:26 | security-scan | `0de11a8` | pass | [Hidden and bidirectional characters after step N2 (final bundle id), records commit, with controls](runs/2026-11-24_071826Z_security-scan_0de11a8/RUN.md) |
+| 2026-11-24 07:18:10 | security-scan | `0ab305a` | pass | [Dependency advisories after step N2 (final bundle id), rerun with the SBOM: what the Tauri installer ships (SBOM) and th](runs/2026-11-24_071810Z_security-scan_0ab305a/RUN.md) |
+| 2026-11-24 07:17:36 | history-test | `0ab305a` | pass | [Test archive integrity and append-only check after step N2 (final bundle id)](runs/2026-11-24_071736Z_history-test_0ab305a/RUN.md) |
+| 2026-11-24 07:17:18 | security-scan | `0ab305a` | pass | [The secret-scan ignore list hides only the reviewed finding, after step N2 (final bundle id)](runs/2026-11-24_071718Z_security-scan_0ab305a/RUN.md) |
+| 2026-11-24 07:17:09 | security-scan | `0ab305a` | pass | [gitleaks over the branch's commits after step N2 (final bundle id)](runs/2026-11-24_071709Z_security-scan_0ab305a/RUN.md) |
+| 2026-11-24 07:17:07 | security-scan | `0ab305a` | invalid | [INVALID (The SBOM folder given to the scan was empty (a copy step pointed at the wrong results path), so only the two lock files were scanned, not what the installer ships. Rerun with the SBOM of run](runs/2026-11-24_071707Z_security-scan_0ab305a/RUN.md) |
+| 2026-11-24 07:17:06 | security-scan | `0ab305a` | pass | [Hidden and bidirectional characters after step N2 (final bundle id), with controls](runs/2026-11-24_071706Z_security-scan_0ab305a/RUN.md) |
+| 2026-11-24 07:16:21 | claude-rust | `0ab305a` | pass | [Installed deb in a real window with the bundled gateway and no Node.js on the app's PATH](runs/2026-11-24_071621Z_claude-rust_0ab305a/RUN.md) |
+| 2026-11-24 07:13:11 | claude-rust | `0ab305a` | pass | [Tauri deb and rpm named nexus-desktop with id dev.nexusengine.nexus-desktop, clean tree](runs/2026-11-24_071311Z_claude-rust_0ab305a/RUN.md) |
+| 2026-11-24 07:12:56 | claude-rust | `0ab305a` | pass | [claude-rust rustfmt, clippy and core and parity tests with the new bundle id and preview import](runs/2026-11-24_071256Z_claude-rust_0ab305a/RUN.md) |
+| 2026-11-24 06:58:16 | history-test | `2cc95fc` | pass | [Test archive integrity and append-only check after the SQLite fix and step N1, records commit](runs/2026-11-24_065816Z_history-test_2cc95fc/RUN.md) |
+| 2026-11-24 06:57:58 | security-scan | `2cc95fc` | pass | [The secret-scan ignore list hides only the reviewed finding, after the SQLite fix and step N1, records commit](runs/2026-11-24_065758Z_security-scan_2cc95fc/RUN.md) |
+| 2026-11-24 06:57:51 | security-scan | `2cc95fc` | pass | [gitleaks over the branch's commits after the SQLite fix and step N1, records commit](runs/2026-11-24_065751Z_security-scan_2cc95fc/RUN.md) |
+| 2026-11-24 06:57:50 | security-scan | `2cc95fc` | pass | [Hidden and bidirectional characters after the SQLite fix and step N1, records commit, with controls](runs/2026-11-24_065750Z_security-scan_2cc95fc/RUN.md) |
+| 2026-11-24 06:57:32 | history-test | `b8a7b95` | pass | [Test archive integrity and append-only check after the SQLite fix and step N1](runs/2026-11-24_065732Z_history-test_b8a7b95/RUN.md) |
+| 2026-11-24 06:57:14 | security-scan | `b8a7b95` | pass | [The secret-scan ignore list hides only the reviewed finding, after the SQLite fix and step N1](runs/2026-11-24_065714Z_security-scan_b8a7b95/RUN.md) |
+| 2026-11-24 06:57:07 | security-scan | `b8a7b95` | pass | [gitleaks over the branch's commits after the SQLite fix and step N1](runs/2026-11-24_065707Z_security-scan_b8a7b95/RUN.md) |
+| 2026-11-24 06:57:05 | security-scan | `b8a7b95` | pass | [Dependency advisories after the SQLite fix and step N1: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_065705Z_security-scan_b8a7b95/RUN.md) |
+| 2026-11-24 06:57:04 | security-scan | `b8a7b95` | pass | [Hidden and bidirectional characters after the SQLite fix and step N1, with controls](runs/2026-11-24_065704Z_security-scan_b8a7b95/RUN.md) |
+| 2026-11-24 06:55:22 | proxy | `b8a7b95` | pass | [Release build of the bundled service programs with SQLite 3.54.1](runs/2026-11-24_065522Z_proxy_b8a7b95/RUN.md) |
+| 2026-11-24 06:55:21 | store | `b8a7b95` | pass | [Tests of nexus-store and the crates built on it with SQLite 3.54.1](runs/2026-11-24_065521Z_store_b8a7b95/RUN.md) |
+| 2026-11-24 06:55:20 | store | `b8a7b95` | pass | [Whole root workspace type check after rusqlite 0.43.0](runs/2026-11-24_065520Z_store_b8a7b95/RUN.md) |
+| 2026-11-24 06:52:02 | claude-rust | `fddca9a` | pass | [Installed deb in a real window with the bundled gateway and no Node.js on the app's PATH](runs/2026-11-24_065202Z_claude-rust_fddca9a/RUN.md) |
+| 2026-11-24 06:48:57 | claude-rust | `fddca9a` | pass | [Tauri deb and rpm from a clean tree with the single-executable gateway](runs/2026-11-24_064857Z_claude-rust_fddca9a/RUN.md) |
+| 2026-11-24 06:48:52 | claude-rust | `fddca9a` | pass | [claude-rust rustfmt, clippy and core and parity tests with the bundled-gateway rule](runs/2026-11-24_064852Z_claude-rust_fddca9a/RUN.md) |
+| 2026-11-24 06:38:04 | history-test | `301b69a` | pass | [Test archive integrity and append-only check at the PR 5 records commit](runs/2026-11-24_063804Z_history-test_301b69a/RUN.md) |
+| 2026-11-24 06:37:47 | security-scan | `301b69a` | pass | [The secret-scan ignore list hides only the reviewed finding, at the PR 5 records commit](runs/2026-11-24_063747Z_security-scan_301b69a/RUN.md) |
+| 2026-11-24 06:37:39 | security-scan | `301b69a` | pass | [gitleaks over the branch's commits at the PR 5 records commit](runs/2026-11-24_063739Z_security-scan_301b69a-2/RUN.md) |
+| 2026-11-24 06:37:39 | security-scan | `301b69a` | pass | [Hidden and bidirectional characters at the PR 5 records commit, with controls](runs/2026-11-24_063739Z_security-scan_301b69a/RUN.md) |
+| 2026-11-24 06:37:15 | history-test | `a617a69` | pass | [Test archive integrity and append-only check at the PR 5 packaging commit](runs/2026-11-24_063715Z_history-test_a617a69/RUN.md) |
+| 2026-11-24 06:36:58 | security-scan | `a617a69` | pass | [The secret-scan ignore list hides only the reviewed finding, at the PR 5 packaging commit](runs/2026-11-24_063658Z_security-scan_a617a69/RUN.md) |
+| 2026-11-24 06:36:50 | security-scan | `a617a69` | pass | [gitleaks over the branch's commits at the PR 5 packaging commit](runs/2026-11-24_063650Z_security-scan_a617a69/RUN.md) |
+| 2026-11-24 06:36:48 | security-scan | `a617a69` | pass | [Dependency advisories at the PR 5 packaging commit: what the Tauri installer ships (SBOM) and the packaging tools](runs/2026-11-24_063648Z_security-scan_a617a69/RUN.md) |
+| 2026-11-24 06:36:47 | security-scan | `a617a69` | fail | [Hidden and bidirectional characters at the PR 5 packaging commit, with controls](runs/2026-11-24_063647Z_security-scan_a617a69/RUN.md) |
+| 2026-11-24 06:35:01 | claude-electron | `36c8a98` | fail | [Electron installer (deb) with fuses, from a clean tree with the service programs](runs/2026-11-24_063501Z_claude-electron_36c8a98/RUN.md) |
+| 2026-11-24 06:34:34 | claude-rust | `36c8a98` | pass | [Installed Tauri deb: real-window end-to-end test (installed paths), rerun with a readable output folder](runs/2026-11-24_063434Z_claude-rust_36c8a98/RUN.md) |
+| 2026-11-24 06:34:00 | claude-electron | `36c8a98` | fail | [Packaged Electron app check (fuses, app.asar, gateway from the asar, turned-off switches)](runs/2026-11-24_063400Z_claude-electron_36c8a98/RUN.md) |
+| 2026-11-24 06:32:30 | claude-electron | `36c8a98` | fail | [Electron installers (deb, rpm) with fuses, from a clean tree with the service programs](runs/2026-11-24_063230Z_claude-electron_36c8a98/RUN.md) |
+| 2026-11-24 06:32:27 | claude-rust | `36c8a98` | fail | [Installed Tauri deb: real-window end-to-end test (installed paths)](runs/2026-11-24_063227Z_claude-rust_36c8a98/RUN.md) |
+| 2026-11-24 06:29:26 | claude-rust | `36c8a98` | pass | [Tauri installers (deb, rpm) from a clean tree with the gateway and service programs](runs/2026-11-24_062926Z_claude-rust_36c8a98/RUN.md) |
+| 2026-11-24 06:29:20 | claude-electron | `36c8a98` | pass | [Electron unit tests and type check with electron-builder in the lock file](runs/2026-11-24_062920Z_claude-electron_36c8a98/RUN.md) |
+| 2026-11-24 06:28:41 | proxy | `36c8a98` | pass | [nexus-proxy tests after the url 2.5.9 lock file change](runs/2026-11-24_062841Z_proxy_36c8a98-2/RUN.md) |
+| 2026-11-24 06:28:41 | proxy | `36c8a98` | pass | [Release build of nexus-proxy and nexus-runtime after url 2.5.9 (RUSTSEC-2026-0592)](runs/2026-11-24_062841Z_proxy_36c8a98/RUN.md) |
+| 2026-11-24 05:49:41 | history-test | `ffaf8db` | pass | [Test archive integrity and append-only check at the Windows-fix records commit ffaf8db](runs/2026-11-24_054941Z_history-test_ffaf8db/RUN.md) |
+| 2026-11-24 05:49:23 | security-scan | `ffaf8db` | pass | [The secret-scan ignore list hides only the reviewed finding, at the Windows-fix records commit ffaf8db](runs/2026-11-24_054923Z_security-scan_ffaf8db/RUN.md) |
+| 2026-11-24 05:49:14 | security-scan | `ffaf8db` | pass | [gitleaks over the branch's commits at the Windows-fix records commit ffaf8db](runs/2026-11-24_054914Z_security-scan_ffaf8db/RUN.md) |
+| 2026-11-24 05:49:12 | security-scan | `ffaf8db` | pass | [Hidden and bidirectional characters at the Windows-fix records commit ffaf8db, with controls](runs/2026-11-24_054912Z_security-scan_ffaf8db/RUN.md) |
+| 2026-11-24 05:44:20 | claude-rust | `2678caa` | pass | [claude-rust fmt, clippy and core unit tests (134) at 2678caa (Linux)](runs/2026-11-24_054420Z_claude-rust_2678caa/RUN.md) |
+| 2026-11-24 05:44:00 | claude-rust | `2678caa` | pass | [Windows: claude-rust fmt, tests (141 of 141) and clippy at 2678caa](runs/2026-11-24_054400Z_claude-rust_2678caa/RUN.md) |
+| 2026-11-24 05:36:00 | history-test | `6daaa21` | pass | [Windows: fixtures line endings, fixtures check and archive verify at 6daaa21](runs/2026-11-24_053600Z_history-test_6daaa21/RUN.md) |
+| 2026-11-24 05:36:00 | claude-ui | `6daaa21` | pass | [Windows: shared UI npm ci, build and unit tests at 6daaa21 (122 of 122)](runs/2026-11-24_053600Z_claude-ui_6daaa21/RUN.md) |
+| 2026-11-24 05:36:00 | claude-rust | `6daaa21` | fail | [Windows: claude-rust fmt, tests (140 of 141), clippy and release build at 6daaa21](runs/2026-11-24_053600Z_claude-rust_6daaa21/RUN.md) |
+| 2026-11-24 05:36:00 | claude-electron | `6daaa21` | pass | [Windows: Electron type check, unit tests (129 of 133, 4 skipped) and build at 6daaa21, with real junctions](runs/2026-11-24_053600Z_claude-electron_6daaa21/RUN.md) |
+| 2026-11-24 05:34:02 | claude-rust | `6daaa21` | pass | [claude-rust parity (12) and app (11) tests at 6daaa21](runs/2026-11-24_053402Z_claude-rust_6daaa21/RUN.md) |
+| 2026-11-24 05:33:59 | claude-rust | `6daaa21` | pass | [claude-rust core unit tests (134) with the Windows engine state rule (Linux)](runs/2026-11-24_053359Z_claude-rust_6daaa21/RUN.md) |
+| 2026-11-24 05:33:58 | claude-rust | `6daaa21` | pass | [rustfmt and clippy at 6daaa21 (Linux)](runs/2026-11-24_053358Z_claude-rust_6daaa21/RUN.md) |
+| 2026-11-24 05:33:57 | claude-electron | `6daaa21` | pass | [Electron type check at 6daaa21](runs/2026-11-24_053357Z_claude-electron_6daaa21/RUN.md) |
+| 2026-11-24 05:33:52 | claude-electron | `6daaa21` | pass | [Electron unit tests (133) with the Windows engine state rule](runs/2026-11-24_053352Z_claude-electron_6daaa21/RUN.md) |
+| 2026-11-24 05:16:00 | history-test | `0974e6a` | pass | [Windows: fixtures line endings, fixtures check and archive verify at 0974e6a](runs/2026-11-24_051600Z_history-test_0974e6a/RUN.md) |
+| 2026-11-24 05:16:00 | claude-ui | `0974e6a` | pass | [Windows: shared UI npm ci, unit tests, build and contrast at 0974e6a](runs/2026-11-24_051600Z_claude-ui_0974e6a/RUN.md) |
+| 2026-11-24 05:16:00 | claude-rust | `0974e6a` | fail | [Windows: claude-rust fmt, tests, clippy and release build at 0974e6a (2 tests and clippy failed)](runs/2026-11-24_051600Z_claude-rust_0974e6a/RUN.md) |
+| 2026-11-24 05:16:00 | claude-electron | `0974e6a` | fail | [Windows: Electron type check, unit tests and build at 0974e6a (127 of 132, 1 failed)](runs/2026-11-24_051600Z_claude-electron_0974e6a/RUN.md) |
+| 2026-11-24 04:22:18 | history-test | `26d85e6` | pass | [Test archive integrity and append-only check at the PR 4c records commit 26d85e6](runs/2026-11-24_042218Z_history-test_26d85e6/RUN.md) |
+| 2026-11-24 04:22:05 | security-scan | `26d85e6` | pass | [The secret-scan ignore list hides only the reviewed finding, at the PR 4c records commit 26d85e6](runs/2026-11-24_042205Z_security-scan_26d85e6/RUN.md) |
+| 2026-11-24 04:21:59 | security-scan | `26d85e6` | pass | [gitleaks over the branch's commits at the PR 4c records commit 26d85e6](runs/2026-11-24_042159Z_security-scan_26d85e6/RUN.md) |
+| 2026-11-24 04:21:54 | security-scan | `26d85e6` | pass | [Dependency advisories at the PR 4c records commit 26d85e6: desktop lockfiles and the gateway's packages](runs/2026-11-24_042154Z_security-scan_26d85e6-2/RUN.md) |
+| 2026-11-24 04:21:54 | security-scan | `26d85e6` | pass | [Hidden and bidirectional characters at the PR 4c records commit 26d85e6, with controls](runs/2026-11-24_042154Z_security-scan_26d85e6/RUN.md) |
+| 2026-11-24 04:19:50 | claude-rust | `2257ac1` | pass | [Tauri end-to-end test at the PR 4c commit, release build, run 2 of 2 (30 checks)](runs/2026-11-24_041950Z_claude-rust_2257ac1/RUN.md) |
+| 2026-11-24 04:19:27 | claude-rust | `2257ac1` | pass | [Tauri end-to-end test at the PR 4c commit, release build, run 1 of 2 (30 checks)](runs/2026-11-24_041927Z_claude-rust_2257ac1/RUN.md) |
+| 2026-11-24 04:16:42 | claude-rust | `2257ac1` | pass | [claude-rust release build (Linux) at the PR 4c commit](runs/2026-11-24_041642Z_claude-rust_2257ac1/RUN.md) |
+| 2026-11-24 04:16:40 | claude-rust | `2257ac1` | pass | [claude-rust Tauri app unit tests (11 tests)](runs/2026-11-24_041640Z_claude-rust_2257ac1/RUN.md) |
+| 2026-11-24 04:16:39 | claude-rust | `2257ac1` | pass | [Parity fixtures are up to date with the TypeScript rules](runs/2026-11-24_041639Z_claude-rust_2257ac1-2/RUN.md) |
+| 2026-11-24 04:16:39 | claude-rust | `2257ac1` | pass | [claude-rust parity tests against the TypeScript rules (12 tests) with the dialog layout](runs/2026-11-24_041639Z_claude-rust_2257ac1/RUN.md) |
+| 2026-11-24 04:16:35 | claude-rust | `2257ac1` | pass | [claude-rust core crate unit tests (134 tests) with paged confirmations and the approvals inbox](runs/2026-11-24_041635Z_claude-rust_2257ac1/RUN.md) |
+| 2026-11-24 04:16:34 | claude-rust | `2257ac1` | pass | [clippy with warnings as errors on the claude-rust workspace](runs/2026-11-24_041634Z_claude-rust_2257ac1-2/RUN.md) |
+| 2026-11-24 04:16:34 | claude-rust | `2257ac1` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-24_041634Z_claude-rust_2257ac1/RUN.md) |
+| 2026-11-24 04:16:25 | claude-electron | `2257ac1` | pass | [Electron smoke test at the PR 4c commit (23 checks)](runs/2026-11-24_041625Z_claude-electron_2257ac1-2/RUN.md) |
+| 2026-11-24 04:16:25 | claude-electron | `2257ac1` | pass | [Electron shell build at the PR 4c commit](runs/2026-11-24_041625Z_claude-electron_2257ac1/RUN.md) |
+| 2026-11-24 04:16:20 | claude-electron | `2257ac1` | pass | [Electron main-process unit tests (132 tests) with paged confirmations and the approvals inbox](runs/2026-11-24_041620Z_claude-electron_2257ac1/RUN.md) |
+| 2026-11-24 04:16:19 | claude-electron | `2257ac1` | pass | [Electron shell type check at the PR 4c commit](runs/2026-11-24_041619Z_claude-electron_2257ac1/RUN.md) |
+| 2026-11-24 04:15:24 | claude-ui | `2257ac1` | pass | [Shared UI smoke test in Chromium with the approvals inbox and left-running offer, light and dark (167 checks, axe-core)](runs/2026-11-24_041524Z_claude-ui_2257ac1-2/RUN.md) |
+| 2026-11-24 04:15:24 | claude-ui | `2257ac1` | pass | [Colour contrast of the light and dark theme tokens (WCAG 2.2 AA)](runs/2026-11-24_041524Z_claude-ui_2257ac1/RUN.md) |
+| 2026-11-24 04:15:23 | claude-ui | `2257ac1` | pass | [Shared UI type check and production build at the PR 4c commit](runs/2026-11-24_041523Z_claude-ui_2257ac1/RUN.md) |
+| 2026-11-24 04:15:21 | claude-ui | `2257ac1` | pass | [Shared UI unit tests (122) with the confirmation page layout](runs/2026-11-24_041521Z_claude-ui_2257ac1/RUN.md) |
+| 2026-11-24 04:10:30 | claude-ui | `7e0b559` | pass | [UI smoke test after the allow-button check fix, development run on uncommitted code (167 of 167)](runs/2026-11-24_041030Z_claude-ui_7e0b559/RUN.md) |
+| 2026-11-24 04:09:00 | claude-ui | `7e0b559` | fail | [UI smoke test with the new inbox flow, first development run on uncommitted code (165 of 167)](runs/2026-11-24_040900Z_claude-ui_7e0b559/RUN.md) |
+| 2026-11-24 04:05:00 | claude-rust | `7e0b559` | invalid | [Other PR 4c development runs whose output was not kept](runs/2026-11-24_040500Z_claude-rust_7e0b559/RUN.md) |
+| 2026-11-24 03:51:56 | history-test | `61d05b2` | pass | [Test archive integrity and append-only check at the records commit of the first-run setup (after the review fixes)](runs/2026-11-24_035156Z_history-test_61d05b2/RUN.md) |
+| 2026-11-24 03:51:43 | security-scan | `61d05b2` | pass | [The secret-scan ignore list hides only the reviewed finding, at the records commit of the first-run setup (after the rev](runs/2026-11-24_035143Z_security-scan_61d05b2/RUN.md) |
+| 2026-11-24 03:51:37 | security-scan | `61d05b2` | pass | [gitleaks over the branch's commits at the records commit of the first-run setup (after the review fixes)](runs/2026-11-24_035137Z_security-scan_61d05b2/RUN.md) |
+| 2026-11-24 03:51:36 | security-scan | `61d05b2` | pass | [Hidden and bidirectional characters at the records commit of the first-run setup (after the review fixes), with controls](runs/2026-11-24_035136Z_security-scan_61d05b2/RUN.md) |
+| 2026-11-24 03:46:54 | claude-rust | `582c3d0` | pass | [claude-rust core unit tests 40 times in a row, to show the two racing tests are fixed](runs/2026-11-24_034654Z_claude-rust_582c3d0/RUN.md) |
+| 2026-11-24 03:46:33 | claude-rust | `582c3d0` | pass | [claude-rust Tauri app unit tests (11 tests)](runs/2026-11-24_034633Z_claude-rust_582c3d0/RUN.md) |
+| 2026-11-24 03:46:31 | claude-rust | `582c3d0` | pass | [claude-rust parity tests against the TypeScript rules (12 tests)](runs/2026-11-24_034631Z_claude-rust_582c3d0/RUN.md) |
+| 2026-11-24 03:46:27 | claude-rust | `582c3d0` | pass | [claude-rust core crate unit tests (130 tests) after the fix of two racing tests, run 3 of 3](runs/2026-11-24_034627Z_claude-rust_582c3d0/RUN.md) |
+| 2026-11-24 03:46:24 | claude-rust | `582c3d0` | pass | [claude-rust core crate unit tests (130 tests) after the fix of two racing tests, run 2 of 3](runs/2026-11-24_034624Z_claude-rust_582c3d0/RUN.md) |
+| 2026-11-24 03:46:20 | claude-rust | `582c3d0` | pass | [claude-rust core crate unit tests (130 tests) after the fix of two racing tests, run 1 of 3](runs/2026-11-24_034620Z_claude-rust_582c3d0-2/RUN.md) |
+| 2026-11-24 03:46:20 | claude-rust | `582c3d0` | pass | [clippy with warnings as errors on the claude-rust workspace](runs/2026-11-24_034620Z_claude-rust_582c3d0/RUN.md) |
+| 2026-11-24 03:46:19 | claude-rust | `582c3d0` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-24_034619Z_claude-rust_582c3d0/RUN.md) |
+| 2026-11-24 03:42:35 | claude-rust | `14fc234` | pass | [Rust core unit tests 40 times with both race fixes: development run on uncommitted code](runs/2026-11-24_034235Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:41:32 | claude-rust | `14fc234` | fail | [Rust suites with the first fix of the racing test, 10 core runs: development run, 1 failed](runs/2026-11-24_034132Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:39:58 | claude-rust | `14fc234` | pass | [Tauri end-to-end test with the new port choice, release build, run 2 of 2 (30 checks)](runs/2026-11-24_033958Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:39:35 | claude-rust | `14fc234` | pass | [Tauri end-to-end test with the new port choice, release build, run 1 of 2 (30 checks)](runs/2026-11-24_033935Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:37:04 | claude-rust | `14fc234` | pass | [claude-rust release build (Linux) at the review-fix commit](runs/2026-11-24_033704Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:37:02 | claude-rust | `14fc234` | pass | [claude-rust Tauri app unit tests (11 tests)](runs/2026-11-24_033702Z_claude-rust_14fc234-2/RUN.md) |
+| 2026-11-24 03:37:02 | claude-rust | `14fc234` | pass | [Parity fixtures are up to date with the TypeScript rules](runs/2026-11-24_033702Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:37:01 | claude-rust | `14fc234` | pass | [claude-rust parity tests against the TypeScript rules (12 tests) with the program path limit](runs/2026-11-24_033701Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:37:00 | claude-rust | `14fc234` | fail | [claude-rust core crate unit tests (130 tests) with the folder walk for the engine state file](runs/2026-11-24_033700Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:36:59 | claude-rust | `14fc234` | pass | [clippy with warnings as errors on the claude-rust workspace](runs/2026-11-24_033659Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:36:58 | claude-rust | `14fc234` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-24_033658Z_claude-rust_14fc234/RUN.md) |
+| 2026-11-24 03:36:50 | claude-electron | `14fc234` | pass | [Electron smoke test with the new port choice (23 checks)](runs/2026-11-24_033650Z_claude-electron_14fc234-2/RUN.md) |
+| 2026-11-24 03:36:50 | claude-electron | `14fc234` | pass | [Electron shell build at the review-fix commit](runs/2026-11-24_033650Z_claude-electron_14fc234/RUN.md) |
+| 2026-11-24 03:36:44 | claude-electron | `14fc234` | pass | [Electron main-process unit tests (126 tests) with the folder walk for the engine state file](runs/2026-11-24_033644Z_claude-electron_14fc234-2/RUN.md) |
+| 2026-11-24 03:36:44 | claude-electron | `14fc234` | pass | [Electron shell type check at the review-fix commit](runs/2026-11-24_033644Z_claude-electron_14fc234/RUN.md) |
+| 2026-11-24 03:35:52 | claude-ui | `14fc234` | pass | [Shared UI smoke test in Chromium with the setup wizard, light and dark (149 checks, axe-core)](runs/2026-11-24_033552Z_claude-ui_14fc234-2/RUN.md) |
+| 2026-11-24 03:35:52 | claude-ui | `14fc234` | pass | [Colour contrast of the light and dark theme tokens (WCAG 2.2 AA)](runs/2026-11-24_033552Z_claude-ui_14fc234/RUN.md) |
+| 2026-11-24 03:35:51 | claude-ui | `14fc234` | pass | [Shared UI type check and production build at the review-fix commit](runs/2026-11-24_033551Z_claude-ui_14fc234/RUN.md) |
+| 2026-11-24 03:35:48 | claude-ui | `14fc234` | pass | [Shared UI unit tests (118) with the 200-character program path limit](runs/2026-11-24_033548Z_claude-ui_14fc234/RUN.md) |
+| 2026-11-24 03:28:46 | claude-rust | `7ceaacf` | pass | [Builds and the three end-to-end tests on the review fixes: development run on uncommitted code](runs/2026-11-24_032846Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-24 03:26:03 | claude-rust | `7ceaacf` | pass | [Quick suites of all three folders on the review fixes: development run on uncommitted code](runs/2026-11-24_032603Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-24 03:21:30 | claude-rust | `7ceaacf` | pass | [Rust core and parity tests after the folder walk: early development run on uncommitted code](runs/2026-11-24_032130Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-24 03:05:00 | claude-rust | `7ceaacf` | invalid | [Development runs of the review fixes whose output was not kept (invalid as evidence)](runs/2026-11-24_030500Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-23 23:22:44 | history-test | `7ceaacf` | pass | [Test archive integrity and append-only check at the first-run setup commit](runs/2026-11-23_232244Z_history-test_7ceaacf/RUN.md) |
+| 2026-11-23 23:22:31 | security-scan | `7ceaacf` | pass | [The secret-scan ignore list hides only the reviewed finding, at the first-run setup commit](runs/2026-11-23_232231Z_security-scan_7ceaacf/RUN.md) |
+| 2026-11-23 23:22:26 | security-scan | `7ceaacf` | pass | [gitleaks over the branch's commits at the first-run setup commit](runs/2026-11-23_232226Z_security-scan_7ceaacf/RUN.md) |
+| 2026-11-23 23:22:25 | security-scan | `7ceaacf` | pass | [Dependency advisories at the first-run setup commit: desktop lockfiles and the gateway's packages](runs/2026-11-23_232225Z_security-scan_7ceaacf/RUN.md) |
+| 2026-11-23 23:22:24 | security-scan | `7ceaacf` | pass | [Hidden and bidirectional characters at the first-run setup commit, with controls](runs/2026-11-23_232224Z_security-scan_7ceaacf/RUN.md) |
+| 2026-11-23 23:15:24 | claude-rust | `7ceaacf` | fail | [Tauri end-to-end test of the real window with a fresh install, release build (30 checks)](runs/2026-11-23_231524Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-23 23:12:18 | claude-rust | `7ceaacf` | pass | [claude-rust release build (Linux) with the setup wizard](runs/2026-11-23_231218Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-23 23:12:15 | claude-rust | `7ceaacf` | pass | [claude-rust Tauri app unit tests (11 tests)](runs/2026-11-23_231215Z_claude-rust_7ceaacf-2/RUN.md) |
+| 2026-11-23 23:12:15 | claude-rust | `7ceaacf` | pass | [Parity fixtures are up to date with the TypeScript rules](runs/2026-11-23_231215Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-23 23:12:14 | claude-rust | `7ceaacf` | pass | [claude-rust parity tests against the TypeScript rules (12 tests)](runs/2026-11-23_231214Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-23 23:12:11 | claude-rust | `7ceaacf` | pass | [claude-rust core crate unit tests (129 tests) with the setup host](runs/2026-11-23_231211Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-23 23:12:07 | claude-rust | `7ceaacf` | pass | [clippy with warnings as errors on the claude-rust workspace](runs/2026-11-23_231207Z_claude-rust_7ceaacf-2/RUN.md) |
+| 2026-11-23 23:12:07 | claude-rust | `7ceaacf` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-23_231207Z_claude-rust_7ceaacf/RUN.md) |
+| 2026-11-23 23:11:58 | claude-electron | `7ceaacf` | pass | [Electron smoke test with a fresh install and the bundled MCP gateway (23 checks)](runs/2026-11-23_231158Z_claude-electron_7ceaacf-2/RUN.md) |
+| 2026-11-23 23:11:58 | claude-electron | `7ceaacf` | pass | [Electron shell build with the setup wizard](runs/2026-11-23_231158Z_claude-electron_7ceaacf/RUN.md) |
+| 2026-11-23 23:11:53 | claude-electron | `7ceaacf` | pass | [Electron main-process unit tests (125 tests) with the setup host](runs/2026-11-23_231153Z_claude-electron_7ceaacf/RUN.md) |
+| 2026-11-23 23:11:52 | claude-electron | `7ceaacf` | pass | [Electron shell type check with the setup host](runs/2026-11-23_231152Z_claude-electron_7ceaacf/RUN.md) |
+| 2026-11-23 23:10:58 | claude-ui | `7ceaacf` | pass | [Shared UI smoke test in Chromium with the setup wizard, light and dark (149 checks, axe-core)](runs/2026-11-23_231058Z_claude-ui_7ceaacf/RUN.md) |
+| 2026-11-23 23:10:57 | claude-ui | `7ceaacf` | pass | [Colour contrast of the light and dark theme tokens (WCAG 2.2 AA)](runs/2026-11-23_231057Z_claude-ui_7ceaacf/RUN.md) |
+| 2026-11-23 23:10:56 | claude-ui | `7ceaacf` | pass | [Shared UI type check and production build with the setup wizard](runs/2026-11-23_231056Z_claude-ui_7ceaacf/RUN.md) |
+| 2026-11-23 23:10:53 | claude-ui | `7ceaacf` | pass | [Shared UI unit tests (117) with the setup wizard and import rules](runs/2026-11-23_231053Z_claude-ui_7ceaacf/RUN.md) |
+| 2026-11-23 22:56:54 | claude-rust | `9e3fbe2` | pass | [Tauri end-to-end test with a fresh install: development rerun on uncommitted code (30 of 30)](runs/2026-11-23_225654Z_claude-rust_9e3fbe2/RUN.md) |
+| 2026-11-23 22:55:20 | claude-rust | `9e3fbe2` | fail | [Tauri end-to-end test with a fresh install: development run on uncommitted code (29 of 30)](runs/2026-11-23_225520Z_claude-rust_9e3fbe2/RUN.md) |
+| 2026-11-23 22:50:03 | claude-electron | `9e3fbe2` | pass | [Electron smoke test with a fresh install: development run on uncommitted code (23 of 23)](runs/2026-11-23_225003Z_claude-electron_9e3fbe2/RUN.md) |
+| 2026-11-23 22:46:08 | claude-ui | `9e3fbe2` | pass | [Shared UI smoke test with the setup wizard: development rerun on uncommitted code (149 of 149)](runs/2026-11-23_224608Z_claude-ui_9e3fbe2/RUN.md) |
+| 2026-11-23 22:44:06 | claude-ui | `9e3fbe2` | fail | [Shared UI smoke test with the setup wizard: development run on uncommitted code (10 axe failures)](runs/2026-11-23_224406Z_claude-ui_9e3fbe2/RUN.md) |
+| 2026-11-23 22:21:25 | claude-electron | `9e3fbe2` | pass | [Electron unit tests repeated 5 times after the pids.json fix: development runs on uncommitted code](runs/2026-11-23_222125Z_claude-electron_9e3fbe2/RUN.md) |
+| 2026-11-23 22:14:16 | claude-electron | `9e3fbe2` | fail | [Electron unit tests repeated 7 times: development runs on uncommitted code (1 run failed)](runs/2026-11-23_221416Z_claude-electron_9e3fbe2/RUN.md) |
+| 2026-11-23 21:04:05 | claude-desktop | `9e3fbe2` | invalid | [Other PR 4b development runs on uncommitted code whose output was not kept (not evidence)](runs/2026-11-23_210405Z_claude-desktop_9e3fbe2/RUN.md) |
+| 2026-11-23 21:03:21 | history-test | `c03ea9b` | pass | [Test archive integrity and append-only check before the push](runs/2026-11-23_210321Z_history-test_c03ea9b/RUN.md) |
+| 2026-11-23 21:03:11 | security-scan | `c03ea9b` | pass | [The secret-scan ignore list hides only the reviewed finding, in the branch's commits](runs/2026-11-23_210311Z_security-scan_c03ea9b/RUN.md) |
+| 2026-11-23 21:03:07 | security-scan | `c03ea9b` | pass | [gitleaks over the branch's commits, with the three gateway commits](runs/2026-11-23_210307Z_security-scan_c03ea9b/RUN.md) |
+| 2026-11-23 21:03:06 | security-scan | `c03ea9b` | pass | [Hidden and bidirectional characters at the records commit, with controls](runs/2026-11-23_210306Z_security-scan_c03ea9b/RUN.md) |
+| 2026-11-23 20:59:20 | history-test | `ec6d3e1` | pass | [Test archive integrity and append-only check before the push](runs/2026-11-23_205920Z_history-test_ec6d3e1/RUN.md) |
+| 2026-11-23 20:59:08 | security-scan | `ec6d3e1` | pass | [The secret-scan ignore list hides only the reviewed finding, in the branch's commits](runs/2026-11-23_205908Z_security-scan_ec6d3e1/RUN.md) |
+| 2026-11-23 20:59:03 | security-scan | `ec6d3e1` | pass | [gitleaks over the branch's commits, with the two gateway commits](runs/2026-11-23_205903Z_security-scan_ec6d3e1-2/RUN.md) |
+| 2026-11-23 20:59:03 | security-scan | `ec6d3e1` | pass | [Hidden and bidirectional characters at the hardening commit, with controls](runs/2026-11-23_205903Z_security-scan_ec6d3e1/RUN.md) |
+| 2026-11-23 20:59:02 | claude-electron | `ec6d3e1` | pass | [Electron shell build at the hardening commit (same bytes as the build the smoke test ran)](runs/2026-11-23_205902Z_claude-electron_ec6d3e1/RUN.md) |
+| 2026-11-23 20:59:00 | claude-electron | `ec6d3e1` | pass | [Electron main-process unit tests (104 tests)](runs/2026-11-23_205900Z_claude-electron_ec6d3e1/RUN.md) |
+| 2026-11-23 20:58:59 | claude-electron | `ec6d3e1` | pass | [Electron shell type check at the hardening commit](runs/2026-11-23_205859Z_claude-electron_ec6d3e1/RUN.md) |
+| 2026-11-23 20:58:47 | gateway-bundle | `ec6d3e1` | pass | [Gateway bundle script tests (9 tests)](runs/2026-11-23_205847Z_gateway-bundle_ec6d3e1/RUN.md) |
+| 2026-11-23 20:53:02 | security-scan | `1a29e77` | pass | [Newest releases and deprecation notices of the 18 packages bundled into the MCP gateway](runs/2026-11-23_205302Z_security-scan_1a29e77/RUN.md) |
+| 2026-11-23 20:52:20 | security-scan | `1a29e77` | invalid | [First attempt at the registry lookup of the bundled packages: the check script crashed (kept as invalid)](runs/2026-11-23_205220Z_security-scan_1a29e77/RUN.md) |
+| 2026-11-23 20:51:38 | claude-electron | `1a29e77` | pass | [Electron build script refusal tests (development run before the commit)](runs/2026-11-23_205138Z_claude-electron_1a29e77/RUN.md) |
+| 2026-11-23 20:51:20 | gateway-bundle | `1a29e77` | pass | [Gateway bundle script tests (development run before the commit)](runs/2026-11-23_205120Z_gateway-bundle_1a29e77/RUN.md) |
+| 2026-11-23 20:48:01 | claude-electron | `1a29e77` | pass | [Electron smoke test with the bundled MCP gateway (20 checks)](runs/2026-11-23_204801Z_claude-electron_1a29e77-2/RUN.md) |
+| 2026-11-23 20:48:01 | claude-electron | `1a29e77` | pass | [Electron shell build with the MCP gateway bundle in build/gateway](runs/2026-11-23_204801Z_claude-electron_1a29e77/RUN.md) |
+| 2026-11-23 20:47:59 | claude-electron | `1a29e77` | pass | [Electron main-process unit tests (102 tests)](runs/2026-11-23_204759Z_claude-electron_1a29e77/RUN.md) |
+| 2026-11-23 20:47:58 | claude-electron | `1a29e77` | pass | [Electron shell type check with the gateway changes](runs/2026-11-23_204758Z_claude-electron_1a29e77/RUN.md) |
+| 2026-11-23 20:47:38 | claude-rust | `1a29e77` | pass | [Tauri end-to-end test of the real window with the bundled MCP gateway, release build (27 checks)](runs/2026-11-23_204738Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:44:17 | claude-rust | `1a29e77` | pass | [claude-rust release build (Linux)](runs/2026-11-23_204417Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:44:09 | claude-rust | `1a29e77` | pass | [claude-rust Tauri app unit tests (11 tests)](runs/2026-11-23_204409Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:44:04 | claude-rust | `1a29e77` | pass | [claude-rust parity tests against the TypeScript rules (10 tests)](runs/2026-11-23_204404Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:44:03 | claude-rust | `1a29e77` | pass | [claude-rust core crate unit tests (101 tests)](runs/2026-11-23_204403Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:44:00 | claude-rust | `1a29e77` | pass | [clippy with warnings as errors on the claude-rust workspace](runs/2026-11-23_204400Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:43:59 | claude-rust | `1a29e77` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-23_204359Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:43:58 | security-scan | `1a29e77` | pass | [Dependency advisories: the 18 packages bundled into the MCP gateway and the desktop lockfiles](runs/2026-11-23_204358Z_security-scan_1a29e77/RUN.md) |
+| 2026-11-23 20:43:57 | claude-rust | `1a29e77` | pass | [MCP gateway bundle build (18 locked packages) beside the claude-rust release binary](runs/2026-11-23_204357Z_claude-rust_1a29e77/RUN.md) |
+| 2026-11-23 20:40:54 | claude-electron | `a3e23c3` | pass | [Electron supervisor tests after the utility-process exit fix (development run before the commit)](runs/2026-11-23_204054Z_claude-electron_a3e23c3/RUN.md) |
+| 2026-11-23 20:32:56 | claude-electron | `a3e23c3` | pass | [Electron smoke test with the bundled MCP gateway, after the PID fix (development run before the commit)](runs/2026-11-23_203256Z_claude-electron_a3e23c3/RUN.md) |
+| 2026-11-23 20:31:00 | claude-electron | `a3e23c3` | fail | [Electron smoke test with the bundled MCP gateway (development run before the commit)](runs/2026-11-23_203100Z_claude-electron_a3e23c3/RUN.md) |
+| 2026-11-23 20:18:07 | history-test | `f28c843` | pass | [Test archive check after the last note, before the push](runs/2026-11-23_201807Z_history-test_f28c843/RUN.md) |
+| 2026-11-23 20:17:40 | history-test | `f28c843` | pass | [Test archive integrity and append-only check before the push](runs/2026-11-23_201740Z_history-test_f28c843/RUN.md) |
+| 2026-11-23 20:17:35 | security-scan | `f28c843` | pass | [gitleaks over the branch's commits after the doc fixes](runs/2026-11-23_201735Z_security-scan_f28c843-2/RUN.md) |
+| 2026-11-23 20:17:35 | security-scan | `f28c843` | pass | [Hidden and bidirectional characters after the doc fixes, with controls](runs/2026-11-23_201735Z_security-scan_f28c843/RUN.md) |
+| 2026-11-23 20:16:36 | history-test | `0a5d877` | pass | [Test archive integrity and append-only check before the commit](runs/2026-11-23_201636Z_history-test_0a5d877/RUN.md) |
+| 2026-11-23 20:12:31 | security-scan | `0a5d877` | pass | [gitleaks over the branch's commits with and without the ignore list: only the reviewed finding?](runs/2026-11-23_201231Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:08:18 | security-scan | `0a5d877` | pass | [Hidden and bidirectional characters, fixed scanner with controls, four archived scanner copies known](runs/2026-11-23_200818Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:01:52 | security-scan | `0a5d877` | pass | [gitleaks over the parity folder without the ignore list: only the reviewed finding?](runs/2026-11-23_200152Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:01:51 | security-scan | `0a5d877` | pass | [gitleaks over the parity folder with the ignore list](runs/2026-11-23_200151Z_security-scan_0a5d877-2/RUN.md) |
+| 2026-11-23 20:01:51 | security-scan | `0a5d877` | fail | [Hidden and bidirectional characters, with the two archived scanner copies as known files](runs/2026-11-23_200151Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:00:23 | history-test | `0a5d877` | pass | [Test archive integrity check with gitleaks](runs/2026-11-23_200023Z_history-test_0a5d877/RUN.md) |
+| 2026-11-23 20:00:22 | security-scan | `0a5d877` | fail | [Hidden and bidirectional characters in the desktop apps, docs, scripts and archive](runs/2026-11-23_200022Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:00:18 | security-scan | `0a5d877` | fail | [gitleaks without the ignore list: only the reviewed finding?](runs/2026-11-23_200018Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:00:14 | security-scan | `0a5d877` | pass | [gitleaks over the branch's commits](runs/2026-11-23_200014Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:00:13 | security-scan | `0a5d877` | pass | [osv-scanner over the three desktop lockfiles: only the accepted Rust advisories?](runs/2026-11-23_200013Z_security-scan_0a5d877/RUN.md) |
+| 2026-11-23 20:00:00 | gateway-bundle | `1a29e77` | invalid | [Development checks of the MCP gateway bundle work that were not archived when they ran](runs/2026-11-23_200000Z_gateway-bundle_1a29e77/RUN.md) |
+| 2026-11-23 19:32:43 | claude-rust | `6845144` | pass | [Tauri end-to-end test of the real window, release build (26 checks)](runs/2026-11-23_193243Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:30:03 | history-test | `6845144` | pass | [Test archive integrity check on a Windows checkout (34 runs)](runs/2026-11-23_193003Z_history-test_6845144/RUN.md) |
+| 2026-11-23 19:30:03 | claude-ui | `6845144` | pass | [claude-ui install and build on Windows (needed by the claude-rust build)](runs/2026-11-23_193003Z_claude-ui_6845144/RUN.md) |
+| 2026-11-23 19:30:03 | claude-rust | `6845144` | pass | [Parity fixtures keep LF and are up to date on a Windows checkout](runs/2026-11-23_193003Z_claude-rust_6845144-5/RUN.md) |
+| 2026-11-23 19:30:03 | claude-rust | `6845144` | pass | [claude-rust release build (Windows)](runs/2026-11-23_193003Z_claude-rust_6845144-4/RUN.md) |
+| 2026-11-23 19:30:03 | claude-rust | `6845144` | pass | [clippy with warnings as errors on the claude-rust workspace on Windows](runs/2026-11-23_193003Z_claude-rust_6845144-3/RUN.md) |
+| 2026-11-23 19:30:03 | claude-rust | `6845144` | pass | [claude-rust workspace tests on Windows (112 tests)](runs/2026-11-23_193003Z_claude-rust_6845144-2/RUN.md) |
+| 2026-11-23 19:30:03 | claude-rust | `6845144` | pass | [rustfmt check of the claude-rust workspace on Windows](runs/2026-11-23_193003Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:41 | claude-rust | `6845144` | pass | [claude-rust release build (Linux)](runs/2026-11-23_192941Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:23 | claude-rust | `6845144` | pass | [Tauri end-to-end test of the real window, debug build (26 checks)](runs/2026-11-23_192923Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:15 | claude-rust | `6845144` | pass | [claude-rust debug build (Linux)](runs/2026-11-23_192915Z_claude-rust_6845144-2/RUN.md) |
+| 2026-11-23 19:29:15 | claude-rust | `6845144` | pass | [Parity fixtures are up to date with the TypeScript generator](runs/2026-11-23_192915Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:14 | claude-rust | `6845144` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-23_192914Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:13 | claude-rust | `6845144` | pass | [clippy with warnings as errors on the claude-rust workspace](runs/2026-11-23_192913Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:11 | claude-rust | `6845144` | pass | [claude-rust Tauri app unit tests (11 tests)](runs/2026-11-23_192911Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:10 | claude-rust | `6845144` | pass | [claude-rust parity tests against the TypeScript rules (10 tests)](runs/2026-11-23_192910Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:29:09 | claude-rust | `6845144` | pass | [claude-rust core crate unit tests (99 tests)](runs/2026-11-23_192909Z_claude-rust_6845144/RUN.md) |
+| 2026-11-23 19:22:39 | security-scan | `4eeb097` | pass | [No hidden or reordering characters in claude-rust](runs/2026-11-23_192239Z_security-scan_4eeb097/RUN.md) |
+| 2026-11-23 19:22:35 | security-scan | `4eeb097` | pass | [gitleaks over the branch's commits](runs/2026-11-23_192235Z_security-scan_4eeb097/RUN.md) |
+| 2026-11-23 19:22:34 | security-scan | `4eeb097` | partial | [osv-scanner on claude-rust/Cargo.lock](runs/2026-11-23_192234Z_security-scan_4eeb097/RUN.md) |
+| 2026-11-23 19:20:33 | claude-rust | `4eeb097` | fail | [Tauri end-to-end test of the real window, release build (26 checks)](runs/2026-11-23_192033Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:15:23 | claude-rust | `4eeb097` | pass | [claude-rust release build (Linux)](runs/2026-11-23_191523Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:13:23 | claude-rust | `4eeb097` | fail | [Tauri end-to-end test of the real window, debug build (26 checks)](runs/2026-11-23_191323Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:13:13 | claude-rust | `4eeb097` | pass | [claude-rust debug build (Linux)](runs/2026-11-23_191313Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:13:11 | claude-rust | `4eeb097` | pass | [App icons match their SVG source](runs/2026-11-23_191311Z_claude-rust_4eeb097-2/RUN.md) |
+| 2026-11-23 19:13:11 | claude-rust | `4eeb097` | pass | [Parity fixtures are up to date with the TypeScript generator](runs/2026-11-23_191311Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:13:10 | claude-rust | `4eeb097` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-23_191310Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:13:07 | claude-rust | `4eeb097` | pass | [clippy with warnings as errors on the claude-rust workspace](runs/2026-11-23_191307Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:12:57 | claude-rust | `4eeb097` | pass | [claude-rust Tauri app unit tests (11 tests)](runs/2026-11-23_191257Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:12:56 | claude-rust | `4eeb097` | pass | [claude-rust parity tests against the TypeScript rules (10 tests)](runs/2026-11-23_191256Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:12:55 | claude-rust | `4eeb097` | pass | [claude-rust core crate unit tests (98 tests)](runs/2026-11-23_191255Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:06:17 | claude-ui | `4eeb097` | pass | [claude-ui install, build and unit tests on Windows (88 tests)](runs/2026-11-23_190617Z_claude-ui_4eeb097/RUN.md) |
+| 2026-11-23 19:06:17 | claude-rust | `4eeb097` | fail | [Parity fixtures are up to date with the TypeScript generator, on a Windows checkout](runs/2026-11-23_190617Z_claude-rust_4eeb097-6/RUN.md) |
+| 2026-11-23 19:06:17 | claude-rust | `4eeb097` | pass | [claude-rust release build (Windows)](runs/2026-11-23_190617Z_claude-rust_4eeb097-5/RUN.md) |
+| 2026-11-23 19:06:17 | claude-rust | `4eeb097` | fail | [clippy with warnings as errors on the claude-rust workspace on Windows](runs/2026-11-23_190617Z_claude-rust_4eeb097-4/RUN.md) |
+| 2026-11-23 19:06:17 | claude-rust | `4eeb097` | fail | [claude-rust workspace tests on Windows, all test binaries (110 of 111)](runs/2026-11-23_190617Z_claude-rust_4eeb097-3/RUN.md) |
+| 2026-11-23 19:06:17 | claude-rust | `4eeb097` | fail | [claude-rust workspace tests on Windows (stopped at the first failing test binary)](runs/2026-11-23_190617Z_claude-rust_4eeb097-2/RUN.md) |
+| 2026-11-23 19:06:17 | claude-rust | `4eeb097` | pass | [rustfmt check of the claude-rust workspace on Windows](runs/2026-11-23_190617Z_claude-rust_4eeb097/RUN.md) |
+| 2026-11-23 19:06:17 | claude-electron | `4eeb097` | pass | [claude-electron install, build and unit tests on Windows (96 passed, 4 skipped)](runs/2026-11-23_190617Z_claude-electron_4eeb097/RUN.md) |
+| 2026-11-23 17:29:29 | claude-rust | `e5b8dde` | pass | [Parity fixtures are up to date with the TypeScript generator](runs/2026-11-23_172929Z_claude-rust_e5b8dde-2/RUN.md) |
+| 2026-11-23 17:29:29 | claude-rust | `e5b8dde` | pass | [rustfmt check of the claude-rust workspace](runs/2026-11-23_172929Z_claude-rust_e5b8dde/RUN.md) |
+| 2026-11-23 17:29:24 | claude-rust | `e5b8dde` | pass | [clippy with warnings as errors on the claude-rust core crate](runs/2026-11-23_172924Z_claude-rust_e5b8dde/RUN.md) |
+| 2026-11-23 17:29:16 | claude-rust | `e5b8dde` | pass | [claude-rust parity tests against the TypeScript rules (10 tests, 2,000+ cases)](runs/2026-11-23_172916Z_claude-rust_e5b8dde/RUN.md) |
+| 2026-11-23 17:29:06 | history-test | `e5b8dde` | pass | [Recorder self-tests with cargo test counting (20 tests)](runs/2026-11-23_172906Z_history-test_e5b8dde/RUN.md) |
+| 2026-11-23 17:29:06 | claude-rust | `e5b8dde` | pass | [claude-rust core crate unit tests (91 tests)](runs/2026-11-23_172906Z_claude-rust_e5b8dde/RUN.md) |
+| 2026-11-23 17:24:08 | claude-electron | `3e7f10c` | pass | [Electron shell type check after the Rust-port fixes](runs/2026-11-23_172408Z_claude-electron_3e7f10c/RUN.md) |
+| 2026-11-23 17:24:01 | claude-electron | `3e7f10c` | pass | [Electron main-process unit tests after the fixes found by the Rust port (100 tests)](runs/2026-11-23_172401Z_claude-electron_3e7f10c/RUN.md) |
+| 2026-11-23 15:36:39 | security-scan | `d0a5f67` | pass | [gitleaks over HistoryTest/ before committing the docs-step runs](runs/2026-11-23_153639Z_security-scan_d0a5f67/RUN.md) |
+| 2026-11-23 15:35:52 | claude-electron | `7071daf` | invalid | [Development checks of the Electron shell that were not archived when they ran](runs/2026-11-23_153552Z_claude-electron_7071daf/RUN.md) |
+| 2026-11-23 15:35:29 | security-scan | `d0a5f67` | pass | [gitleaks over the branch commits (origin/main..HEAD) after the docs commit](runs/2026-11-23_153529Z_security-scan_d0a5f67/RUN.md) |
+| 2026-11-23 15:35:20 | security-scan | `d0a5f67` | pass | [Hidden Unicode scan (bidi controls, separators, zero-width, BOM)](runs/2026-11-23_153520Z_security-scan_d0a5f67/RUN.md) |
+| 2026-11-23 15:35:03 | claude-ui | `d0a5f67` | pass | [Shared UI unit tests after the proxy guide corrections](runs/2026-11-23_153503Z_claude-ui_d0a5f67/RUN.md) |
+| 2026-11-23 15:34:50 | claude-electron | `d0a5f67` | pass | [Electron unit tests after the docs change (escaped bidi test)](runs/2026-11-23_153450Z_claude-electron_d0a5f67/RUN.md) |
+| 2026-11-23 15:15:17 | security-scan | `e5cadeb` | pass | [gitleaks over HistoryTest/ before committing the Electron runs](runs/2026-11-23_151517Z_security-scan_e5cadeb/RUN.md) |
+| 2026-11-23 15:15:16 | security-scan | `e5cadeb` | pass | [gitleaks over the branch commits (origin/main..HEAD)](runs/2026-11-23_151516Z_security-scan_e5cadeb/RUN.md) |
+| 2026-11-23 15:15:02 | security-scan | `e5cadeb` | pass | [osv-scanner of claude-electron/package-lock.json against OSV.dev](runs/2026-11-23_151502Z_security-scan_e5cadeb-2/RUN.md) |
+| 2026-11-23 15:15:02 | security-scan | `e5cadeb` | pass | [npm audit of claude-electron/package-lock.json (all severities)](runs/2026-11-23_151502Z_security-scan_e5cadeb/RUN.md) |
+| 2026-11-23 15:13:46 | claude-electron | `e5cadeb` | pass | [Headless Electron smoke test of the built app (19 checks)](runs/2026-11-23_151346Z_claude-electron_e5cadeb/RUN.md) |
+| 2026-11-23 15:13:45 | claude-electron | `e5cadeb` | pass | [Electron shell type check and bundle (with umask 077)](runs/2026-11-23_151345Z_claude-electron_e5cadeb/RUN.md) |
+| 2026-11-23 15:07:02 | claude-electron | `7071daf` | pass | [Electron shell type check and bundle](runs/2026-11-23_150702Z_claude-electron_7071daf/RUN.md) |
+| 2026-11-23 15:07:01 | claude-ui | `7071daf` | pass | [Shared UI type check and production build (for the Electron shell)](runs/2026-11-23_150701Z_claude-ui_7071daf/RUN.md) |
+| 2026-11-23 15:06:59 | claude-ui | `7071daf` | pass | [Shared UI unit tests after the bridge follow-ups](runs/2026-11-23_150659Z_claude-ui_7071daf/RUN.md) |
+| 2026-11-23 15:06:38 | claude-electron | `7071daf` | pass | [Electron main-process unit tests (96 tests)](runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md) |
+| 2026-11-23 14:40:00 | claude-electron | `f244495` | invalid | [Manual check: Chromium spell-check dictionary download at start-up (net log)](runs/2026-11-23_144000Z_claude-electron_f244495/RUN.md) |
+| 2026-11-23 13:58:03 | security-scan | `5900045` | pass | [gitleaks over HistoryTest/ before committing the shared UI runs](runs/2026-11-23_135803Z_security-scan_5900045-2/RUN.md) |
+| 2026-11-23 13:58:03 | security-scan | `5900045` | pass | [gitleaks over the branch commits (origin/main..HEAD)](runs/2026-11-23_135803Z_security-scan_5900045/RUN.md) |
+| 2026-11-23 13:58:02 | security-scan | `5900045` | pass | [osv-scanner of claude-ui/package-lock.json against OSV.dev](runs/2026-11-23_135802Z_security-scan_5900045/RUN.md) |
+| 2026-11-23 13:58:01 | security-scan | `5900045` | pass | [npm audit of claude-ui/package-lock.json (all severities)](runs/2026-11-23_135801Z_security-scan_5900045/RUN.md) |
+| 2026-11-23 13:54:10 | claude-ui | `5900045` | pass | [Shared UI smoke test in Chromium, light and dark (57 checks, axe-core WCAG 2.x A/AA)](runs/2026-11-23_135410Z_claude-ui_5900045-2/RUN.md) |
+| 2026-11-23 13:54:10 | claude-ui | `5900045` | pass | [Colour contrast of the light and dark theme tokens (WCAG 2.2 AA)](runs/2026-11-23_135410Z_claude-ui_5900045/RUN.md) |
+| 2026-11-23 13:54:08 | claude-ui | `5900045` | pass | [Shared UI type check and production build](runs/2026-11-23_135408Z_claude-ui_5900045/RUN.md) |
+| 2026-11-23 13:54:07 | history-test | `5900045` | pass | [Recorder self-test after porting it to nexus-engine (19 tests)](runs/2026-11-23_135407Z_history-test_5900045/RUN.md) |
+| 2026-11-23 13:54:07 | claude-ui | `5900045` | pass | [Shared UI unit tests (86): validator, routes, approvals, audit chain, links, Markdown, launch plans, bridges](runs/2026-11-23_135407Z_claude-ui_5900045/RUN.md) |
+<!-- index:end -->

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a11773ce5564da2795587ec6c0a9187bd74b22193ccd117d111bf8cc5fbdce6",
+   "size": 1923
+  },
+  "artifacts/check_gitleaks_ignore.py": {
+   "sha256": "d2032e94e1ac68dcb9bb15b079e9616768fea1f59f0bc6279d2e5d4cb92ab770",
+   "size": 5474
+  },
+  "command.txt": {
+   "sha256": "26166020aa86ca635fd9db439d4308cac38b4ac10b89dee637f78e0a906025ff",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "8c156bfdf868a2d67f296cef822eedce7a323283650e761a6be5092e091f657c",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "ff81f1ce3296b0e4c8b2e348df8eae33660ba5895c82b723fd5d3fe8e424d6f3",
+   "size": 1391
+  },
+  "results/summary.txt": {
+   "sha256": "1536ff43771f07543d7825e4d944331557866139d813f24b4a5c419220927a01",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "74cc92337bde0b30c9a3a26b34e9cbac58d0ed93e70328fa94b4bbc8feaa0d43",
+  "run_id": "2026-11-23_205903Z_security-scan_ec6d3e1-2"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "ec6d3e1fd6d4817c80d48acfa82da27dd1f0531a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T20:59:08Z",
+  "dirty": false,
+  "duration_s": 12.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_205908Z_security-scan_ec6d3e1",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4, MCP gateway",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The secret-scan ignore list hides only the reviewed finding, in the branch's commits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

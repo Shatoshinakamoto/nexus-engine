@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17ac8ef51d4223b3392f942c65421707bccdad92be41cd59426f207f1c2e35b3",
+   "size": 1726
+  },
+  "command.txt": {
+   "sha256": "913957b9187d823c3738afd2de098e62b1a1c81ba970c0e9d3dba0baa4a042f9",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "1df4d4afdfaa89b03121c982f84692fbbf522a8ec5bb68615a86234ed4ae55d5",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "1ccef3762712a2c5ea02429557ba1b5090751c5677495a331e9ba9c62b966995",
+   "size": 6042
+  },
+  "results/summary.txt": {
+   "sha256": "f943f476f634a31f0bdf5bc56146c4fdfc3b76dd3e59f8b63bff8e06baf7a5d4",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e6e38ab5d4d5baa374a3cbbcdb7adf314fedfa98153d0a5232f8592ffca13f8a",
+  "run_id": "2026-11-24_085738Z_mcp-gateway_1164bd8"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "6711dc3058c44e6b4c972a24f321cae9be880187",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T09:08:35Z",
+  "dirty": false,
+  "duration_s": 3.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_090835Z_proxy_6711dc3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 60,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop plan PR 6 step 2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy and nexus-store tests after the event stream, token ledger and stored tuning",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

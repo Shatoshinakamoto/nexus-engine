@@ -1,0 +1,19 @@
+@modelcontextprotocol/sdk    1.32.2     newest                   released 2026-10-23T18:11:38.362Z not deprecated
+ajv                          8.20.0     newest                   released 2026-04-24T15:22:16.529Z not deprecated
+ajv-formats                  3.0.1      newest                   released 2024-03-30T11:30:26.728Z not deprecated
+cross-spawn                  7.0.6      newest                   released 2024-11-18T13:59:52.129Z not deprecated
+eventsource                  3.0.7      newer exists: 5.1.5      released 2025-05-09T10:32:51.243Z not deprecated
+eventsource-parser           3.1.1      newer exists: 4.1.3      released 2026-08-10T15:55:29.938Z not deprecated
+fast-deep-equal              3.1.3      newest                   released 2020-06-08T07:27:28.474Z not deprecated
+fast-uri                     3.1.9      newer exists: 4.2.3      released 2026-10-19T23:05:26.357Z not deprecated
+isexe                        2.0.0      newer exists: 4.0.0      released 2017-03-23T00:53:16.356Z not deprecated
+json-schema-traverse         1.0.0      newest                   released 2020-12-13T10:56:54.719Z not deprecated
+path-key                     3.1.1      newer exists: 4.0.0      released 2019-11-22T16:47:18.153Z not deprecated
+pkce-challenge               5.0.1      newer exists: 6.0.1      released 2025-11-23T03:54:38.460Z not deprecated
+re2-wasm                     1.0.2      newest                   released 2021-09-14T17:05:27.604Z not deprecated
+shebang-command              2.0.0      newest                   released 2019-09-06T14:53:25.901Z not deprecated
+shebang-regex                3.0.0      newer exists: 4.0.0      released 2019-04-27T10:46:19.256Z not deprecated
+which                        2.0.2      newer exists: 7.0.0      released 2019-11-18T22:26:15.325Z not deprecated
+zod                          4.6.7      newest                   released 2026-10-12T16:29:37.778Z not deprecated
+zod-to-json-schema           3.25.2     newest                   released 2026-03-27T07:09:39.645Z not deprecated
+18 packages looked up, 0 lookups failed

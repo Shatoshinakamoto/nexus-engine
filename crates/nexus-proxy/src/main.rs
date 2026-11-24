@@ -66,6 +66,31 @@ pub struct CliArgs {
         value_parser = clap::builder::BoolishValueParser::new()
     )]
     pub mock_ollama: bool,
+
+    /// Optional profile. `p2p-ai` makes the proxy a P2P-AI node backend: token required, only the node's routes,
+    /// a fresh session per request, limits; it also allows a non-loopback --host (backend idea 13).
+    #[arg(long, env = "NEXUS_PROFILE", value_parser = ["p2p-ai"])]
+    pub profile: Option<String>,
+
+    /// File holding the P2P-AI bearer token (at least 32 bytes). Required with --profile p2p-ai; a file, never
+    /// a command-line value, so the token is not visible in the process list.
+    #[arg(long, env = "NEXUS_P2P_TOKEN_FILE")]
+    pub p2p_token_file: Option<std::path::PathBuf>,
+
+    /// P2P-AI profile: largest request body in bytes (1 KiB to 64 MiB).
+    #[arg(long, env = "NEXUS_P2P_MAX_BODY_BYTES", default_value_t = 4 * 1024 * 1024,
+          value_parser = clap::value_parser!(u64).range(1024..=64 * 1024 * 1024))]
+    pub p2p_max_body_bytes: u64,
+
+    /// P2P-AI profile: largest max_tokens / num_predict a request may ask for (1 to 131072).
+    #[arg(long, env = "NEXUS_P2P_MAX_TOKENS", default_value_t = 4096,
+          value_parser = clap::value_parser!(u64).range(1..=131_072))]
+    pub p2p_max_tokens: u64,
+
+    /// P2P-AI profile: requests served at once (1 to 256); one more gets HTTP 503.
+    #[arg(long, env = "NEXUS_P2P_MAX_CONCURRENT", default_value_t = 8,
+          value_parser = clap::value_parser!(u64).range(1..=256))]
+    pub p2p_max_concurrent: u64,
 }
 
 impl From<CliArgs> for ProxyConfig {
@@ -86,7 +111,33 @@ impl From<CliArgs> for ProxyConfig {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let args = CliArgs::parse();
+    // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
+    let profile = match args.profile.as_deref() {
+        Some(nexus_proxy::p2p_profile::PROFILE_NAME) => {
+            let path = args
+                .p2p_token_file
+                .as_deref()
+                .ok_or("--profile p2p-ai needs --p2p-token-file (or NEXUS_P2P_TOKEN_FILE)")?;
+            Some(nexus_proxy::p2p_profile::P2pProfile {
+                service: "nexus-proxy",
+                engine_version: env!("CARGO_PKG_VERSION"),
+                allowed_routes: nexus_proxy::p2p_profile::PROXY_ROUTES,
+                session_routes: nexus_proxy::p2p_profile::PROXY_SESSION_ROUTES,
+                features: nexus_proxy::p2p_profile::PROXY_FEATURES,
+                token: nexus_proxy::p2p_profile::read_token_file(path)?,
+                max_body_bytes: args.p2p_max_body_bytes as usize,
+                max_tokens: args.p2p_max_tokens,
+                max_concurrent: args.p2p_max_concurrent as usize,
+            })
+        }
+        _ => None,
+    };
+    let profile_on = profile.is_some();
+    nexus_proxy::p2p_profile::install(profile);
     let config: ProxyConfig = args.into();
+    if profile_on {
+        println!("nexus-proxy: P2P-AI profile on (token required, node routes only, fresh session per request)");
+    }
 
     println!(
         "Starting nexus-proxy on {}:{} -> upstream {} (mock_ollama: {})",

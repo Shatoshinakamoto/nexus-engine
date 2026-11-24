@@ -1,0 +1,11 @@
+id: 2026-11-23_153552Z_claude-electron_7071daf
+verdict: invalid
+verdict_reason: Ran on uncommitted code and no logs were kept, so the results cannot be tied to a commit or checked. Kept as the record of the findings; see the runs named above for the verified state.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7071daf
+machine: cloud

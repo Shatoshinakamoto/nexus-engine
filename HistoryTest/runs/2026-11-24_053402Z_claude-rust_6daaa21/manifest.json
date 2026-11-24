@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79efc12e72da29afa78b245cf7ca1f481de1c7d7e5ca58fc15fc20ca61b93fd6",
+   "size": 1584
+  },
+  "command.txt": {
+   "sha256": "7885e5afaec5914b33faeec8b9399a2605119064ef41ac0c640aed5bdf50f68e",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "3a4746ef9e8f06e561f2eabb6640c9472429cd85838ce44e41cdc17f33fb7981",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e4e70a5617703514a2b108b9bf8bf1849f4060a08074bc137bcc00ed84dbb73b",
+   "size": 1968
+  },
+  "results/summary.txt": {
+   "sha256": "3aad43aace31936e8716b6db1a6824534164e83dd0bf72c73fb950e8d31bcdb2",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50e5aab90b122e01dc56e7f69c2ef6b6284fe853021ddeb6471e80fc036a6c02",
+  "run_id": "2026-11-24_053359Z_claude-rust_6daaa21"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "6daaa21338944bfbb3a1e140e0c3a6efe8d1bf97",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T05:34:02Z",
+  "dirty": false,
+  "duration_s": 80.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_053402Z_claude-rust_6daaa21",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: Windows fixes of PR 4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust parity (12) and app (11) tests at 6daaa21",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

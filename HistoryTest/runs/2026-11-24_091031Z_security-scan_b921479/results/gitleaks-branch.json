@@ -1,0 +1,23 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 23,
+  "EndLine": 23,
+  "StartColumn": 4,
+  "EndColumn": 46,
+  "Match": "NEXUS_MCP_GATEWAY_TOKEN: '[REDACTED:secret]'",
+  "Secret": "[REDACTED:secret]",
+  "File": "packages/mcp-gateway/tests/version.test.ts",
+  "SymlinkFile": "",
+  "Commit": "b92147916b6ea12fc7b8d7fdd214f181496aea7d",
+  "Link": "https://github.com/Shatoshinakamoto/nexus-engine/blob/b92147916b6ea12fc7b8d7fdd214f181496aea7d/packages/mcp-gateway/tests/version.test.ts#L23",
+  "Entropy": 4,
+  "Author": "Claude",
+  "Email": "[REDACTED:email]",
+  "Date": "2026-11-24T09:10:16Z",
+  "Message": "Secret scan: reviewed the gateway test token; HistoryTest runs of PR 6 step 2\n\nThe version test now builds its made-up token at run time; the one finding in\ncommit 1164bd8 gets a commit-specific ignore entry, explained in\ndocs/files/gitleaks-ignore.md.\n\nCo-Authored-By: Claude Opus 5.5 \[REDACTED:email]\u003e\nClaude-Session: https://claude.ai/code/session_01NgztdqxdGKHvXcy2rth7i9",
+  "Tags": [],
+  "Fingerprint": "b92147916b6ea12fc7b8d7fdd214f181496aea7d:packages/mcp-gateway/tests/version.test.ts:generic-api-key:23"
+ }
+]

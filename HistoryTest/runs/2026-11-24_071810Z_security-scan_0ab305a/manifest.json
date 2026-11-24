@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b66701d8bc7bf965a8daa6407c27b7e4e020c2e36668c97bf9563f66cfd72cf6",
+   "size": 2226
+  },
+  "artifacts/check_osv_sbom.py": {
+   "sha256": "fb8227906c5de04c49d8060bc35e41ef0159b00ace1d0b22390a22ad86f38b64",
+   "size": 2360
+  },
+  "command.txt": {
+   "sha256": "2b5df67bdd8fdd3faa4775329648e9ccb67f8f24eac84b07051cb4563b90571a",
+   "size": 557
+  },
+  "environment.md": {
+   "sha256": "9087cf6777bbee73fdb8ae1f1843036c45eb2cd414fbfd88afc173daca7f0337",
+   "size": 249
+  },
+  "logs/output.log": {
+   "sha256": "0f5a4620ae613e72b55899c05140911c76737d98c00c6817077dfc5893d692bb",
+   "size": 742
+  },
+  "results/osv-installers.json": {
+   "sha256": "ac94c8bd64fca51808677ab557171fce18e7bcba78698ebdcc92f3591645b810",
+   "size": 22711
+  },
+  "results/summary.txt": {
+   "sha256": "8289dca7883be41ccff4a6d894348dc3b35415ef23ec99b2481c11f890a72050",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c4b5ecbb8b74310bf54601ed833064d2f947aeeaf2904d52be5d591046db73a9",
+  "run_id": "2026-11-24_071736Z_history-test_0ab305a"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0ab305a4b7a5c83b3c45bda5c1ef2e39174f7bc9",
+  "count_unit": "",
+  "date_utc": "2026-11-24T07:18:10Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_071810Z_security-scan_0ab305a",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N2, final name and bundle id",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency advisories after step N2 (final bundle id), rerun with the SBOM: what the Tauri installer ships (SBOM) and th",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

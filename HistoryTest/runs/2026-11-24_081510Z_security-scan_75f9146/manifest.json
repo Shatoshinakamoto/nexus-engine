@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2404e6b4290e779bcdf635b3f7746c5a37bd4ec1c996ad37c0f777227a33427d",
+   "size": 1949
+  },
+  "artifacts/check_gitleaks_ignore.py": {
+   "sha256": "d2032e94e1ac68dcb9bb15b079e9616768fea1f59f0bc6279d2e5d4cb92ab770",
+   "size": 5474
+  },
+  "command.txt": {
+   "sha256": "26166020aa86ca635fd9db439d4308cac38b4ac10b89dee637f78e0a906025ff",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "ded8d377fb89b896485fdda31de79fb546766b25e1e9deabbf2a71c725682a1c",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "ed3384922f83b0d05b55e1a4949ff97d20ad0b79fc565c1b75174e9d3821526c",
+   "size": 1395
+  },
+  "results/summary.txt": {
+   "sha256": "91405bb957a412ece3f45cb1aa027e8bee6cd69b0e766811b59b83bd85cee5c7",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fee3a819cb518824300bfa4e514c07c9d4fea51d5f177c223a54a59317a0d142",
+  "run_id": "2026-11-24_081501Z_security-scan_75f9146"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "75f91467294ee9de80326ad5b93c7de1d151727a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:15:10Z",
+  "dirty": false,
+  "duration_s": 19.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_081510Z_security-scan_75f9146",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app steps N3 to N5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The secret-scan ignore list hides only the reviewed finding, after steps N3 to N5 (Electron shell removed)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

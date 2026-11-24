@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af9ef7e342398b8224215bb0a7dba2a26020f1eaf406321bab4b07ed4750fa8a",
+   "size": 2092
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "5fc42857e2103a5398385bf1e89cd2e35242ca9954cc8e26051a87844007be19",
+   "size": 765
+  },
+  "environment.md": {
+   "sha256": "aee51fa3ae754312e3d76f913699103840e8bd858141d7419904aead3b36239a",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "4a77a30804f547669adb3cd0095c3730e78691f920257b6ada8e025d3526ef55",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "c424e72e1839e570a88958f0c53359e9910f47a207fbd1ed2e3c782e382d61d5",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fb9dcaaf47f0904721cf28cb76e361d0ff020de0d01b30e9dbb9107f498223c1",
+  "run_id": "2026-11-24_071621Z_claude-rust_0ab305a"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "0ab305a4b7a5c83b3c45bda5c1ef2e39174f7bc9",
+  "count_unit": "",
+  "date_utc": "2026-11-24T07:17:06Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_071706Z_security-scan_0ab305a",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N2, final name and bundle id",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters after step N2 (final bundle id), with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

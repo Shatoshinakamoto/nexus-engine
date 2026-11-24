@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a8b38561ea5112b80207841532ed8ebb9e8d4fc24ac304bd92c9d079796afa98",
+   "size": 2287
+  },
+  "command.txt": {
+   "sha256": "4bf2d46e69a595b87a608768138ffc7a8f4124466eebe05e940dd55dd9cdb010",
+   "size": 241
+  },
+  "environment.md": {
+   "sha256": "f339f824feb2f4a38ec61931115e09598d2f66f6fcd8bf5da9d077b4382c1a06",
+   "size": 130
+  },
+  "results/summary.txt": {
+   "sha256": "c8f56d750582563be8bdc623c68b56250056c11e4e2a9fda24507e70bf13e451",
+   "size": 394
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ec7bc2be9c19ee2700b12f2b5c4297d26f06afaaaa5d4acea1dbb9fa1e16568",
+  "run_id": "2026-11-24_041950Z_claude-rust_2257ac1"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T04:20:47Z",
+  "commit": "7e0b559",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_040500Z_claude-rust_7e0b559",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4c, development runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Other PR 4c development runs whose output was not kept",
+  "verdict": "invalid",
+  "verdict_reason": "No output was kept, so these runs cannot be checked; they are listed only so the archive is complete. The recorded runs at 2257ac1 are the evidence."
+ },
+ "schema": 1
+}

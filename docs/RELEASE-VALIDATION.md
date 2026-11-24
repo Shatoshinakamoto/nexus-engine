@@ -14,7 +14,7 @@ to "public release ready". Every step is designed to be copy-pasteable.
 
 | Tool | Minimum | Notes |
 |---|---|---|
-| Rust | 1.75 (stable) | `cargo`, `rustfmt`, `clippy` |
+| Rust | 1.89 (stable; raised from 1.75 on 2026-11-24 for rusqlite 0.43) | `cargo`, `rustfmt`, `clippy` |
 | Node.js | **22.5** | native `node:sqlite` is used by the gateway and CLI |
 | Python | 3.10 | E2E runner + Track 2 compiler |
 | Disk | ~4 GB | Rust debug/release target dir plus fixtures |

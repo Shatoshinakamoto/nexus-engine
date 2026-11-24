@@ -1,0 +1,11 @@
+id: 2026-11-23_190617Z_claude-rust_4eeb097
+verdict: pass
+verdict_reason: The command ended with exit code 0, as reported by the session on the PC.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1.1
+commit: 4eeb097aade8bd919c5779a147a3adcd9aa31360
+machine: pc

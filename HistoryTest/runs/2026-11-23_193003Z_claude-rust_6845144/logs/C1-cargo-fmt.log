@@ -1,0 +1,2 @@
+> cargo fmt --all --check
+(no output; exit 0, 1.0s)

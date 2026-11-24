@@ -1,0 +1,11 @@
+id: 2026-11-24_053600Z_history-test_6daaa21
+verdict: pass
+verdict_reason: All three exit 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6daaa21338944bfbb3a1e140e0c3a6efe8d1bf97
+machine: pc

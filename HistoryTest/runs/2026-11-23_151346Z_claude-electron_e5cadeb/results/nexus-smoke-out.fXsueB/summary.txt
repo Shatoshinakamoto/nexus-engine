@@ -1,0 +1,22 @@
+NEXUS Desktop (Electron) smoke test
+electron 45.4.1
+passed 19, failed 0
+PASS 1. the window shows the shared UI from app://nexus/
+PASS 2. the page has no Node.js and sees only the two transport functions
+PASS 3. the window runs sandboxed with context isolation, no Node integration and no DevTools
+PASS 4. every app:// response carries the strict CSP and eval is blocked
+PASS 5. the app starts nexus-proxy on its own port and reports it running
+PASS 6. a proxy call goes through the bridge to the running proxy
+PASS 7. a chat reply streams from the real proxy (mock upstream) as meta, deltas and done
+PASS 8. a sensitive proxy action asks first; Cancel is the default and a decline does nothing
+PASS 9. an allowed sensitive action runs once and both decisions are in the verified audit chain
+PASS 10. unknown and prototype method names are refused
+PASS 11. the main process caps payloads per method and refuses non-JSON data
+PASS 12. catalog search is refused while the privacy switch is off
+PASS 13. the page cannot reach the internet, the local services or files outside the app
+PASS 14. navigation, new windows and frames to other sites are blocked
+PASS 15. permissions are denied (location, notifications, clipboard read, camera)
+PASS 16. no console errors or page errors during normal use
+PASS 17. the data folder and its files are owner-only
+PASS 18. quitting stops the services the app started
+PASS 19. nothing was sent to an outside host or to the environment's HTTP proxy

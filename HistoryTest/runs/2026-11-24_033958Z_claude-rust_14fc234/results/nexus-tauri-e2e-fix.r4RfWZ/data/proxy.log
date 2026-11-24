@@ -1,0 +1,18 @@
+2026-11-24T03:39:58.861Z system Starting /home/[USER]/nexus-engine/target/release/nexus-proxy --host 127.0.0.1 --port 24684 --db-path /tmp/nexus-tauri-e2e-la44tb/data/services/nexus_state.db --ollama-url http://127.0.0.1:23556 --mock-ollama
+2026-11-24T03:39:58.865Z stdout Starting nexus-proxy on 127.0.0.1:24684 -> upstream http://127.0.0.1:23556 (mock_ollama: true)
+2026-11-24T03:39:58.872Z stderr Error: reqwest::Error { kind: Request, url: "http://127.0.0.1:24579/v1/tools", source: hyper_util::client::legacy::Error(Connect, ConnectError("tcp connect error", 127.0.0.1:24579, Os { code: 111, kind: ConnectionRefused, message: "Connection refused" })) }
+2026-11-24T03:39:58.872Z system Stopped unexpectedly (exited with code 1).
+2026-11-24T03:39:58.872Z system Restarting in 1 s (attempt 1 of 5).
+2026-11-24T03:39:59.875Z system Starting /home/[USER]/nexus-engine/target/release/nexus-proxy --host 127.0.0.1 --port 24684 --db-path /tmp/nexus-tauri-e2e-la44tb/data/services/nexus_state.db --ollama-url http://127.0.0.1:23556 --mock-ollama
+2026-11-24T03:39:59.879Z stdout Starting nexus-proxy on 127.0.0.1:24684 -> upstream http://127.0.0.1:23556 (mock_ollama: true)
+2026-11-24T03:40:00.138Z system Running on 127.0.0.1:24684
+2026-11-24T03:40:13.557Z system Stopped (ended by signal SIGTERM).
+2026-11-24T03:40:13.909Z system Starting /home/[USER]/nexus-engine/target/release/nexus-proxy --host 127.0.0.1 --port 24684 --db-path /tmp/nexus-tauri-e2e-la44tb/data/services/nexus_state.db --ollama-url http://127.0.0.1:23556 --mock-ollama
+2026-11-24T03:40:13.915Z stdout Starting nexus-proxy on 127.0.0.1:24684 -> upstream http://127.0.0.1:23556 (mock_ollama: true)
+2026-11-24T03:40:13.915Z stderr Error: reqwest::Error { kind: Request, url: "http://127.0.0.1:24579/v1/tools", source: hyper_util::client::legacy::Error(Connect, ConnectError("tcp connect error", 127.0.0.1:24579, Os { code: 111, kind: ConnectionRefused, message: "Connection refused" })) }
+2026-11-24T03:40:13.915Z system Stopped unexpectedly (exited with code 1).
+2026-11-24T03:40:13.915Z system Restarting in 1 s (attempt 1 of 5).
+2026-11-24T03:40:14.917Z system Starting /home/[USER]/nexus-engine/target/release/nexus-proxy --host 127.0.0.1 --port 24684 --db-path /tmp/nexus-tauri-e2e-la44tb/data/services/nexus_state.db --ollama-url http://127.0.0.1:23556 --mock-ollama
+2026-11-24T03:40:14.919Z stdout Starting nexus-proxy on 127.0.0.1:24684 -> upstream http://127.0.0.1:23556 (mock_ollama: true)
+2026-11-24T03:40:15.177Z system Running on 127.0.0.1:24684
+2026-11-24T03:40:15.967Z system Stopped (ended by signal SIGTERM).

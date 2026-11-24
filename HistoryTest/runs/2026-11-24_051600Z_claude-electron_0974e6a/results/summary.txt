@@ -1,0 +1,11 @@
+id: 2026-11-24_051600Z_claude-electron_0974e6a
+verdict: fail
+verdict_reason: 1 unit test failed (test fault, fixed in 6daaa21).
+passed: 127
+failed: 1
+skipped: 4
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0974e6a860abc001a25d7b40fb5cf12fb7547ccd
+machine: pc

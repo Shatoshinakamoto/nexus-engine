@@ -1,0 +1,722 @@
+
+> @nexus-engine/claude-ui@1.0.0 test
+> tsx --import ./tests/support/register.mjs --test tests/*.test.ts
+
+TAP version 13
+# Subtest: canonical JSON sorts keys, drops undefined and refuses what JSON cannot carry
+ok 1 - canonical JSON sorts keys, drops undefined and refuses what JSON cannot carry
+  ---
+  duration_ms: 1.277011
+  type: 'test'
+  ...
+# Subtest: request digests ignore key order but not content
+ok 2 - request digests ignore key order but not content
+  ---
+  duration_ms: 0.563182
+  type: 'test'
+  ...
+# Subtest: Web Crypto and Node crypto give the same SHA-256 (the demo and Electron agree)
+ok 3 - Web Crypto and Node crypto give the same SHA-256 (the demo and Electron agree)
+  ---
+  duration_ms: 9.839851
+  type: 'test'
+  ...
+# Subtest: a fresh chain starts at the genesis hash and verifies in any order
+ok 4 - a fresh chain starts at the genesis hash and verifies in any order
+  ---
+  duration_ms: 2.23028
+  type: 'test'
+  ...
+# Subtest: editing, deleting, inserting or re-linking an entry is detected
+ok 5 - editing, deleting, inserting or re-linking an entry is detected
+  ---
+  duration_ms: 1.426865
+  type: 'test'
+  ...
+# Subtest: a rotated log may start later, but must stay linked from there
+ok 6 - a rotated log may start later, but must stay linked from there
+  ---
+  duration_ms: 0.319244
+  type: 'test'
+  ...
+# Subtest: entries are cleaned, capped and never go back in time
+ok 7 - entries are cleaned, capped and never go back in time
+  ---
+  duration_ms: 0.131838
+  type: 'test'
+  ...
+# Subtest: no change, no entries
+ok 8 - no change, no entries
+  ---
+  duration_ms: 6.018928
+  type: 'test'
+  ...
+# Subtest: program, arguments and tool servers need confirmation
+ok 9 - program, arguments and tool servers need confirmation
+  ---
+  duration_ms: 1.056821
+  type: 'test'
+  ...
+# Subtest: allowing a tool or lowering its risk needs confirmation; removing or raising does not
+ok 10 - allowing a tool or lowering its risk needs confirmation; removing or raising does not
+  ---
+  duration_ms: 0.69288
+  type: 'test'
+  ...
+# Subtest: new system instructions and switched-off guards need confirmation; other tuning does not
+ok 11 - new system instructions and switched-off guards need confirmation; other tuning does not
+  ---
+  duration_ms: 0.480246
+  type: 'test'
+  ...
+# Subtest: everyday settings are listed but do not ask
+ok 12 - everyday settings are listed but do not ask
+  ---
+  duration_ms: 0.297819
+  type: 'test'
+  ...
+# Subtest: sensitive changes are listed first
+ok 13 - sensitive changes are listed first
+  ---
+  duration_ms: 0.260322
+  type: 'test'
+  ...
+# Subtest: the external-link allow-list accepts only plain https links to its hosts
+ok 14 - the external-link allow-list accepts only plain https links to its hosts
+  ---
+  duration_ms: 0.411935
+  type: 'test'
+  ...
+# Subtest: every link the app shows passes its own allow-list
+ok 15 - every link the app shows passes its own allow-list
+  ---
+  duration_ms: 0.107086
+  type: 'test'
+  ...
+# Subtest: the window CSP has no inline script, eval or remote origins
+ok 16 - the window CSP has no inline script, eval or remote origins
+  ---
+  duration_ms: 0.212095
+  type: 'test'
+  ...
+# Subtest: a production build carries the strict CSP, not the dev one
+ok 17 - a production build carries the strict CSP, not the dev one
+  ---
+  duration_ms: 0.187931
+  type: 'test'
+  ...
+# Subtest: help links resolve inside the repository and never climb out of it
+ok 18 - help links resolve inside the repository and never climb out of it
+  ---
+  duration_ms: 0.336827
+  type: 'test'
+  ...
+# Subtest: the default config is valid and round-trips unchanged
+ok 19 - the default config is valid and round-trips unchanged
+  ---
+  duration_ms: 2.192869
+  type: 'test'
+  ...
+# Subtest: defaults keep risky features off and the gateway on the app's own Node
+ok 20 - defaults keep risky features off and the gateway on the app's own Node
+  ---
+  duration_ms: 0.25904
+  type: 'test'
+  ...
+# Subtest: unknown keys are dropped, at the top level and inside sections
+ok 21 - unknown keys are dropped, at the top level and inside sections
+  ---
+  duration_ms: 0.171302
+  type: 'test'
+  ...
+# Subtest: non-object input and a wrong version are refused
+ok 22 - non-object input and a wrong version are refused
+  ---
+  duration_ms: 1.220806
+  type: 'test'
+  ...
+# Subtest: program names: bare names and absolute paths only, no shell metacharacters or ..
+ok 23 - program names: bare names and absolute paths only, no shell metacharacters or ..
+  ---
+  duration_ms: 0.501337
+  type: 'test'
+  ...
+# Subtest: reserved launch flags cannot be added as arguments, including --flag=value
+ok 24 - reserved launch flags cannot be added as arguments, including --flag=value
+  ---
+  duration_ms: 0.400918
+  type: 'test'
+  ...
+# Subtest: arguments are bounded and free of control characters
+ok 25 - arguments are bounded and free of control characters
+  ---
+  duration_ms: 0.186878
+  type: 'test'
+  ...
+# Subtest: ports must be unprivileged and unique
+ok 26 - ports must be unprivileged and unique
+  ---
+  duration_ms: 0.173045
+  type: 'test'
+  ...
+# Subtest: credentials in MCP server env must be keychain references
+ok 27 - credentials in MCP server env must be keychain references
+  ---
+  duration_ms: 0.909523
+  type: 'test'
+  ...
+# Subtest: SSE servers need http(s) without credentials
+ok 28 - SSE servers need http(s) without credentials
+  ---
+  duration_ms: 0.48817
+  type: 'test'
+  ...
+# Subtest: server names are unique and allowed tools must name a configured server
+ok 29 - server names are unique and allowed tools must name a configured server
+  ---
+  duration_ms: 0.292872
+  type: 'test'
+  ...
+# Subtest: allowed tools without a risk level fail closed to destructive
+ok 30 - allowed tools without a risk level fail closed to destructive
+  ---
+  duration_ms: 0.16902
+  type: 'test'
+  ...
+# Subtest: model folders are absolute, de-duplicated and capped
+ok 31 - model folders are absolute, de-duplicated and capped
+  ---
+  duration_ms: 0.218124
+  type: 'test'
+  ...
+# Subtest: text settings refuse control characters and bad formats
+ok 32 - text settings refuse control characters and bad formats
+  ---
+  duration_ms: 0.240693
+  type: 'test'
+  ...
+# Subtest: the global shortcut accepts accelerators only
+ok 33 - the global shortcut accepts accelerators only
+  ---
+  duration_ms: 1.071853
+  type: 'test'
+  ...
+# Subtest: live tuning keeps known keys within the proxy's own ranges
+ok 34 - live tuning keeps known keys within the proxy's own ranges
+  ---
+  duration_ms: 0.616983
+  type: 'test'
+  ...
+# Subtest: parseConfigJson caps size before parsing and reports bad JSON plainly
+ok 35 - parseConfigJson caps size before parsing and reports bad JSON plainly
+  ---
+  duration_ms: 0.364282
+  type: 'test'
+  ...
+# Subtest: every allow-listed action has exactly one route, and nothing else does
+ok 36 - every allow-listed action has exactly one route, and nothing else does
+  ---
+  duration_ms: 1.186495
+  type: 'test'
+  ...
+# Subtest: routes are absolute loopback paths without traversal, whatever the body
+ok 37 - routes are absolute loopback paths without traversal, whatever the body
+  ---
+  duration_ms: 1.006598
+  type: 'test'
+  ...
+# Subtest: unknown actions and prototype keys are refused
+ok 38 - unknown actions and prototype keys are refused
+  ---
+  duration_ms: 0.422557
+  type: 'test'
+  ...
+# Subtest: query values are encoded and bounded; limits are clamped
+ok 39 - query values are encoded and bounded; limits are clamped
+  ---
+  duration_ms: 0.181928
+  type: 'test'
+  ...
+# Subtest: bodies are plain objects; arrays and scalars become {}
+ok 40 - bodies are plain objects; arrays and scalars become {}
+  ---
+  duration_ms: 0.178336
+  type: 'test'
+  ...
+# Subtest: governor 'what if' forwards only sample fields, never settings or growth
+ok 41 - governor 'what if' forwards only sample fields, never settings or growth
+  ---
+  duration_ms: 0.170237
+  type: 'test'
+  ...
+# Subtest: the tuner's estimate can never apply, and apply is a separate action
+ok 42 - the tuner's estimate can never apply, and apply is a separate action
+  ---
+  duration_ms: 0.109961
+  type: 'test'
+  ...
+# Subtest: peer removal takes one safe path segment
+ok 43 - peer removal takes one safe path segment
+  ---
+  duration_ms: 0.209399
+  type: 'test'
+  ...
+# Subtest: actions that change state or run code are marked sensitive
+ok 44 - actions that change state or run code are marked sensitive
+  ---
+  duration_ms: 0.194285
+  type: 'test'
+  ...
+# Subtest: block parsing: headings, lists, code, quotes, rules and tables
+ok 45 - block parsing: headings, lists, code, quotes, rules and tables
+  ---
+  duration_ms: 1.974697
+  type: 'test'
+  ...
+# Subtest: parsing is bounded for huge or pathological input
+ok 46 - parsing is bounded for huge or pathological input
+  ---
+  duration_ms: 135.448561
+  type: 'test'
+  ...
+# Subtest: markup in model output is shown as text, never as HTML
+ok 47 - markup in model output is shown as text, never as HTML
+  ---
+  duration_ms: 0.839516
+  type: 'test'
+  ...
+# Subtest: only http(s) links become anchors; other schemes stay plain text
+ok 48 - only http(s) links become anchors; other schemes stay plain text
+  ---
+  duration_ms: 0.658886
+  type: 'test'
+  ...
+# Subtest: relative links are anchors only when the Help view can handle them
+ok 49 - relative links are anchors only when the Help view can handle them
+  ---
+  duration_ms: 0.734054
+  type: 'test'
+  ...
+# Subtest: help headings get GitHub-style, unique anchors
+ok 50 - help headings get GitHub-style, unique anchors
+  ---
+  duration_ms: 0.801818
+  type: 'test'
+  ...
+# Subtest: fuzzy matching prefers direct and early matches and keeps order on ties
+ok 51 - fuzzy matching prefers direct and early matches and keeps order on ties
+  ---
+  duration_ms: 0.488049
+  type: 'test'
+  ...
+# Subtest: the proxy always binds 127.0.0.1 with the app's own port, database and upstream
+ok 52 - the proxy always binds 127.0.0.1 with the app's own port, database and upstream
+  ---
+  duration_ms: 0.405292
+  type: 'test'
+  ...
+# Subtest: reserved flags are refused even if a config skipped validation
+ok 53 - reserved flags are refused even if a config skipped validation
+  ---
+  duration_ms: 0.233339
+  type: 'test'
+  ...
+# Subtest: the runtime serves the first model folder, or the app's own
+ok 54 - the runtime serves the first model folder, or the app's own
+  ---
+  duration_ms: 0.328173
+  type: 'test'
+  ...
+# Subtest: the gateway needs a server, an allowed tool, a long token and every key it uses
+ok 55 - the gateway needs a server, an allowed tool, a long token and every key it uses
+  ---
+  duration_ms: 1.384669
+  type: 'test'
+  ...
+# Subtest: a real gateway launch runs the bundled script with resolved keys
+ok 56 - a real gateway launch runs the bundled script with resolved keys
+  ---
+  duration_ms: 0.62195
+  type: 'test'
+  ...
+# Subtest: the proxy learns the gateway address and token only when the gateway is on
+ok 57 - the proxy learns the gateway address and token only when the gateway is on
+  ---
+  duration_ms: 0.23804
+  type: 'test'
+  ...
+# Subtest: previews never contain or ask for a secret
+ok 58 - previews never contain or ask for a secret
+  ---
+  duration_ms: 0.306346
+  type: 'test'
+  ...
+# Subtest: program file names follow the platform
+ok 59 - program file names follow the platform
+  ---
+  duration_ms: 0.81396
+  type: 'test'
+  ...
+# Subtest: hidden and control characters are recognised by code point
+ok 60 - hidden and control characters are recognised by code point
+  ---
+  duration_ms: 0.168673
+  type: 'test'
+  ...
+# Subtest: a typed folder must be absolute, plain and without ..
+ok 61 - a typed folder must be absolute, plain and without ..
+  ---
+  duration_ms: 2.765763
+  type: 'test'
+  ...
+# Subtest: only absolute PATH folders are searched, once each (CWE-427)
+ok 62 - only absolute PATH folders are searched, once each (CWE-427)
+  ---
+  duration_ms: 0.40838
+  type: 'test'
+  ...
+# Subtest: candidates come in the wizard's order: bundled, checkout, PATH; proxy first
+ok 63 - candidates come in the wizard's order: bundled, checkout, PATH; proxy first
+  ---
+  duration_ms: 0.452862
+  type: 'test'
+  ...
+# Subtest: Ollama's version must be a plain version string
+ok 64 - Ollama's version must be a plain version string
+  ---
+  duration_ms: 0.150036
+  type: 'test'
+  ...
+# Subtest: only files named exactly like the program may be checked
+ok 65 - only files named exactly like the program may be checked
+  ---
+  duration_ms: 0.114708
+  type: 'test'
+  ...
+# Subtest: a typed program path must be absolute, plain and name the program (CWE-73, CWE-427)
+ok 66 - a typed program path must be absolute, plain and name the program (CWE-73, CWE-427)
+  ---
+  duration_ms: 0.303433
+  type: 'test'
+  ...
+# Subtest: a program path is at most 200 characters, so the confirmation shows all of it (CWE-451)
+ok 67 - a program path is at most 200 characters, so the confirmation shows all of it (CWE-451)
+  ---
+  duration_ms: 0.391479
+  type: 'test'
+  ...
+# Subtest: a --version answer must name the expected program (CWE-345)
+ok 68 - a --version answer must name the expected program (CWE-345)
+  ---
+  duration_ms: 0.584769
+  type: 'test'
+  ...
+# Subtest: Ollama's model list is read with bounds
+ok 69 - Ollama's model list is read with bounds
+  ---
+  duration_ms: 0.371297
+  type: 'test'
+  ...
+# Subtest: the suggested model has a known download size
+ok 70 - the suggested model has a known download size
+  ---
+  duration_ms: 0.103887
+  type: 'test'
+  ...
+# Subtest: engine state paths: absolute SQLite file names only
+ok 71 - engine state paths: absolute SQLite file names only
+  ---
+  duration_ms: 0.645462
+  type: 'test'
+  ...
+# Subtest: new settings: setup is not done and both internet switches are off by default
+ok 72 - new settings: setup is not done and both internet switches are off by default
+  ---
+  duration_ms: 0.579674
+  type: 'test'
+  ...
+# Subtest: choosing an engine state file is a sensitive change; clearing it and setup are not (CWE-73)
+ok 73 - choosing an engine state file is a sensitive change; clearing it and setup are not (CWE-73)
+  ---
+  duration_ms: 0.459348
+  type: 'test'
+  ...
+# Subtest: the proxy runs with the chosen engine state file, or the app's own
+ok 74 - the proxy runs with the chosen engine state file, or the app's own
+  ---
+  duration_ms: 0.246914
+  type: 'test'
+  ...
+# Subtest: a Studio file is mapped key by key, with the safe subset imported
+ok 75 - a Studio file is mapped key by key, with the safe subset imported
+  ---
+  duration_ms: 1.439198
+  type: 'test'
+  ...
+# Subtest: Studio values out of range, off loopback or clashing are reported, not guessed (CWE-918, CWE-20)
+ok 76 - Studio values out of range, off loopback or clashing are reported, not guessed (CWE-918, CWE-20)
+  ---
+  duration_ms: 0.521472
+  type: 'test'
+  ...
+# Subtest: Studio ports: no port, out of range and odd spellings
+ok 77 - Studio ports: no port, out of range and odd spellings
+  ---
+  duration_ms: 0.868188
+  type: 'test'
+  ...
+# Subtest: Studio paths: the shell's checks decide
+ok 78 - Studio paths: the shell's checks decide
+  ---
+  duration_ms: 0.41283
+  type: 'test'
+  ...
+# Subtest: unknown and prototype keys are counted, never copied (CWE-915, CWE-1321)
+ok 79 - unknown and prototype keys are counted, never copied (CWE-915, CWE-1321)
+  ---
+  duration_ms: 0.187325
+  type: 'test'
+  ...
+# Subtest: the Studio file is size-capped and must be a JSON object
+ok 80 - the Studio file is size-capped and must be a JSON object
+  ---
+  duration_ms: 1.766483
+  type: 'test'
+  ...
+# Subtest: the other variant's settings are imported whole, minus what each app keeps for itself
+ok 81 - the other variant's settings are imported whole, minus what each app keeps for itself
+  ---
+  duration_ms: 0.4945
+  type: 'test'
+  ...
+# Subtest: the wizard's steps: Import comes second, and only when there is something to import
+ok 82 - the wizard's steps: Import comes second, and only when there is something to import
+  ---
+  duration_ms: 1.494241
+  type: 'test'
+  ...
+# Subtest: Finish saves the draft with setup marked done, through the validator, and lists what asks
+ok 83 - Finish saves the draft with setup marked done, through the validator, and lists what asks
+  ---
+  duration_ms: 1.59632
+  type: 'test'
+  ...
+# Subtest: a service restarts only when a setting its launch reads changed
+ok 84 - a service restarts only when a setting its launch reads changed
+  ---
+  duration_ms: 0.518665
+  type: 'test'
+  ...
+# Subtest: after a save, services that start with the app start, and running ones restart only for their own changes
+ok 85 - after a save, services that start with the app start, and running ones restart only for their own changes
+  ---
+  duration_ms: 0.537972
+  type: 'test'
+  ...
+# Subtest: the preselected model: the current one, else the suggested one, else the first that is not for embeddings
+ok 86 - the preselected model: the current one, else the suggested one, else the first that is not for embeddings
+  ---
+  duration_ms: 0.249281
+  type: 'test'
+  ...
+# Subtest: an import preview is grouped by outcome, and Studio's engine state is used only when kept
+ok 87 - an import preview is grouped by outcome, and Studio's engine state is used only when kept
+  ---
+  duration_ms: 0.260079
+  type: 'test'
+  ...
+# Subtest: the demo bridge's setup methods behave like the shells
+ok 88 - the demo bridge's setup methods behave like the shells
+  ---
+  duration_ms: 1157.542167
+  type: 'test'
+  ...
+# Subtest: NDJSON decoder joins lines split across chunks
+ok 89 - NDJSON decoder joins lines split across chunks
+  ---
+  duration_ms: 1.492026
+  type: 'test'
+  ...
+# Subtest: NDJSON decoder accepts SSE framing and skips anything that is not a JSON object
+ok 90 - NDJSON decoder accepts SSE framing and skips anything that is not a JSON object
+  ---
+  duration_ms: 0.277506
+  type: 'test'
+  ...
+# Subtest: NDJSON decoder refuses an unbounded line and recovers
+ok 91 - NDJSON decoder refuses an unbounded line and recovers
+  ---
+  duration_ms: 1.140798
+  type: 'test'
+  ...
+# Subtest: only x-nexus-* headers pass, lower-cased, capped in size and number
+ok 92 - only x-nexus-* headers pass, lower-cased, capped in size and number
+  ---
+  duration_ms: 0.308247
+  type: 'test'
+  ...
+# Subtest: receipts compute savings only from real numbers
+ok 93 - receipts compute savings only from real numbers
+  ---
+  duration_ms: 0.425975
+  type: 'test'
+  ...
+# Subtest: chunk text and stats read Ollama and OpenAI shapes
+ok 94 - chunk text and stats read Ollama and OpenAI shapes
+  ---
+  duration_ms: 0.265933
+  type: 'test'
+  ...
+# Subtest: redaction masks tokens, credentials, emails, home folders and private addresses
+ok 95 - redaction masks tokens, credentials, emails, home folders and private addresses
+  ---
+  duration_ms: 1.133547
+  type: 'test'
+  ...
+# Subtest: redaction leaves ordinary text, loopback addresses and public IPs alone
+ok 96 - redaction leaves ordinary text, loopback addresses and public IPs alone
+  ---
+  duration_ms: 0.178988
+  type: 'test'
+  ...
+# Subtest: catalog search goes to the fixed Hugging Face host with an encoded, bounded query
+ok 97 - catalog search goes to the fixed Hugging Face host with an encoded, bounded query
+  ---
+  duration_ms: 0.454733
+  type: 'test'
+  ...
+# Subtest: catalog URLs must be plain https on the source's own host
+ok 98 - catalog URLs must be plain https on the source's own host
+  ---
+  duration_ms: 0.392617
+  type: 'test'
+  ...
+# Subtest: catalog rows are validated and links rebuilt from the id
+ok 99 - catalog rows are validated and links rebuilt from the id
+  ---
+  duration_ms: 0.736341
+  type: 'test'
+  ...
+# Subtest: pull names and installed model names
+ok 100 - pull names and installed model names
+  ---
+  duration_ms: 0.321241
+  type: 'test'
+  ...
+# Subtest: peer URLs follow the runtime's own SSRF guard
+ok 101 - peer URLs follow the runtime's own SSRF guard
+  ---
+  duration_ms: 1.10508
+  type: 'test'
+  ...
+# Subtest: peer and governor drafts use the runtime's ranges
+ok 102 - peer and governor drafts use the runtime's ranges
+  ---
+  duration_ms: 0.441429
+  type: 'test'
+  ...
+# Subtest: log merging is ordered, de-duplicated and bounded
+ok 103 - log merging is ordered, de-duplicated and bounded
+  ---
+  duration_ms: 0.822967
+  type: 'test'
+  ...
+# Subtest: client snippets only ever point at this computer
+ok 104 - client snippets only ever point at this computer
+  ---
+  duration_ms: 0.654984
+  type: 'test'
+  ...
+# Subtest: help search finds topics by every word, best title matches first
+ok 105 - help search finds topics by every word, best title matches first
+  ---
+  duration_ms: 0.93983
+  type: 'test'
+  ...
+# Subtest: bundled help topics are complete and uniquely addressed
+ok 106 - bundled help topics are complete and uniquely addressed
+  ---
+  duration_ms: 0.210659
+  type: 'test'
+  ...
+# Subtest: every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+ok 107 - every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+  ---
+  duration_ms: 0.97076
+  type: 'test'
+  ...
+# Subtest: argument boxes and key names
+ok 108 - argument boxes and key names
+  ---
+  duration_ms: 0.311248
+  type: 'test'
+  ...
+# Subtest: tool risk levels fail closed and workflow drafts are checked step by step
+ok 109 - tool risk levels fail closed and workflow drafts are checked step by step
+  ---
+  duration_ms: 0.803142
+  type: 'test'
+  ...
+# Subtest: run records are Markdown with every summary and error redacted
+ok 110 - run records are Markdown with every summary and error redacted
+  ---
+  duration_ms: 1.556328
+  type: 'test'
+  ...
+# Subtest: artifact structure maps are read defensively
+ok 111 - artifact structure maps are read defensively
+  ---
+  duration_ms: 11.961971
+  type: 'test'
+  ...
+# Subtest: toolkit credentials become keychain references and other settings are asked for
+ok 112 - toolkit credentials become keychain references and other settings are asked for
+  ---
+  duration_ms: 0.45244
+  type: 'test'
+  ...
+# Subtest: every toolkit in the public registry becomes a valid gateway config
+ok 113 - every toolkit in the public registry becomes a valid gateway config
+  ---
+  duration_ms: 1.740115
+  type: 'test'
+  ...
+# Subtest: the typed bridge only sends allow-listed method names and drops malformed events
+ok 114 - the typed bridge only sends allow-listed method names and drops malformed events
+  ---
+  duration_ms: 0.781875
+  type: 'test'
+  ...
+# Subtest: the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+ok 115 - the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+  ---
+  duration_ms: 321.502504
+  type: 'test'
+  ...
+# Subtest: validated defaults survive the demo bridge's export and import
+ok 116 - validated defaults survive the demo bridge's export and import
+  ---
+  duration_ms: 1.162351
+  type: 'test'
+  ...
+# Subtest: chat events that arrive before chat.start returns are replayed in order
+ok 117 - chat events that arrive before chat.start returns are replayed in order
+  ---
+  duration_ms: 6.685496
+  type: 'test'
+  ...
+# Subtest: the demo bridge answers config.reset with an envelope
+ok 118 - the demo bridge answers config.reset with an envelope
+  ---
+  duration_ms: 0.574567
+  type: 'test'
+  ...
+1..118
+# tests 118
+# suites 0
+# pass 118
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1801.326061

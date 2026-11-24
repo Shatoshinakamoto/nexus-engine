@@ -1,0 +1,4 @@
+known (reviewed): HistoryTest/runs/2026-11-23_153520Z_security-scan_d0a5f67/artifacts/hidden-unicode-scan.py: U+200B U+200F U+2028 U+2029 U+202A U+202E U+2066 U+2069 U+FEFF
+known (reviewed): HistoryTest/runs/2026-11-23_192239Z_security-scan_4eeb097/artifacts/hidden-unicode-scan.py: U+200B U+200F U+2028 U+2029 U+202A U+202E U+2066 U+2069 U+FEFF
+HistoryTest/runs/2026-11-23_200022Z_security-scan_0a5d877/artifacts/hidden_unicode_scan.py: U+200B U+200F U+2028 U+2029 U+202A U+202E U+2066 U+2069 U+FEFF
+scanned 805 text files (68 binary or unreadable files skipped), 1 with hidden characters, 2 known

@@ -1,0 +1,85 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dad0995d1bed9c7ed65083428b86d0ffd74629dfbb891cc3f7b736a4c6bb4e19",
+   "size": 3653
+  },
+  "command.txt": {
+   "sha256": "b3500d89fe285470e65ce27f7b400deb57b3485fbed6d598077d7900c6055de8",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "8cffae3e066d4738f4f52e0d465f57f145dd424b79d10c16fcfaf9b7c9e8389a",
+   "size": 825
+  },
+  "logs/driver.log": {
+   "sha256": "4d648c156f8c5c752734b89b830c45dc5567fef99c05193b82d6fa59e9df5c99",
+   "size": 933
+  },
+  "logs/output.log": {
+   "sha256": "903e81ebbea792afd743772b93e328ee22cd2e9a828996a71edeab6b57c25257",
+   "size": 304
+  },
+  "results/nexus-tauri-e2e-debug.JudV2d/driver.log": {
+   "sha256": "4d648c156f8c5c752734b89b830c45dc5567fef99c05193b82d6fa59e9df5c99",
+   "size": 933
+  },
+  "results/nexus-tauri-e2e-debug.JudV2d/results.json": {
+   "sha256": "7f457ca633d74d7c3b03b7721a9bdf99a613c807b15c9bdc30479c6353664074",
+   "size": 625
+  },
+  "results/nexus-tauri-e2e-debug.JudV2d/sockets.json": {
+   "sha256": "66a219412ca28577c6243a5f6d64be32f54a23842d19da3608079d8fdeabd898",
+   "size": 1258
+  },
+  "results/nexus-tauri-e2e-debug.JudV2d/summary.txt": {
+   "sha256": "0a65200359083141c8ead6101c817955aea3e7cd2c322fe4050afae06db293fa",
+   "size": 202
+  },
+  "results/summary.txt": {
+   "sha256": "1f1b9021d19b2d362af4b683be545654a921a7e2e3d34858ba41846d9defafdf",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49eaa495b747e76c3d5cae0398a38ac915e33e9e0a0e7a711eefc1343b09b527",
+  "run_id": "2026-11-23_191313Z_claude-rust_4eeb097"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "4eeb097aade8bd919c5779a147a3adcd9aa31360",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T19:13:23Z",
+  "dirty": false,
+  "duration_s": 120.4,
+  "exit_code": 2,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_191323Z_claude-rust_4eeb097",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "logs/driver.log": {
+    "secret": 1
+   },
+   "results/nexus-tauri-e2e-debug.JudV2d/driver.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread (Rust port step: Tauri app)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri end-to-end test of the real window, debug build (26 checks)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 2."
+ },
+ "schema": 1
+}

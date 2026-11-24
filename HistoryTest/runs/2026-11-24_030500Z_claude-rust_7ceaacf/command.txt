@@ -1,0 +1,1 @@
+npm test (claude-ui, twice); npm test (claude-electron); node --test --experimental-strip-types test/setup.test.ts (claude-electron); cargo clippy and cargo test -p claude-rust-core --lib eight times (claude-rust)

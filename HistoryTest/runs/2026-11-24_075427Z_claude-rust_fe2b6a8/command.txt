@@ -1,0 +1,1 @@
+node claude-rust\scripts\package.mjs --out %TEMP%\nexus-n3-out --bundles nsis,msi --services target\release

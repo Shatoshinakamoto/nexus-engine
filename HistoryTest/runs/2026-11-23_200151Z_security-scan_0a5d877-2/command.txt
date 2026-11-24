@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/bin/gitleaks dir claude-rust/parity --no-banner --no-color --redact --report-format json --report-path /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/final-scans-2.56d_w86o/gitleaks-parity-dir.json

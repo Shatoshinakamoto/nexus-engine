@@ -1,0 +1,1 @@
+python3 -I check_npm_latest.py claude-rust/target/release/gateway <scratch>/npm-latest.json (first version of the script)

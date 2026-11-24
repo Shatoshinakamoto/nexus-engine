@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+  File: claude-ui/index.html
+  Purpose: Page shell for the shared NEXUS Desktop UI (loaded from disk by Electron, by Tauri's custom protocol,
+           or by the Vite dev/preview server for the browser preview).
+  Security: strict Content-Security-Policy (OWASP ASVS V14.4, CWE-79): no remote scripts, styles, fonts or
+            frames; no eval; no inline script or style; connect-src limited to the Tauri IPC origins. The policy
+            text lives in src/shared/csp.ts and vite.config.ts writes it over the placeholder at build time. The Electron
+            shell additionally sends it as a response header, and claude-rust sets it in tauri.conf.json.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="__NEXUS_CSP__"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>NEXUS Desktop</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

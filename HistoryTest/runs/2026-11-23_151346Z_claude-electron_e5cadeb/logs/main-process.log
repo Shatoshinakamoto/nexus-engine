@@ -1,0 +1,4 @@
+(node:386) electron: Failed to load URL: https://example.com/ with error: ERR_BLOCKED_BY_CSP
+(Use `electron --trace-warnings ...` to show where the warning was created)
+Debugger ending on ws://127.0.0.1:38005/a1f65c4b-3085-4dad-837f-85d8394905d9
+For help, see: https://nodejs.org/learn/getting-started/debugging

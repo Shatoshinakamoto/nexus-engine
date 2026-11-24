@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b15bb42ac6db4801d007ae52e63a8d815fe2e694f948932136ed8d49a133df38",
+   "size": 1794
+  },
+  "command.txt": {
+   "sha256": "6d1176333447b0114fa1049984aa57a09eef9cdc54b1a2572ef5d0bd1dff82a9",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "938e4ae5754c852b7eda4b126078c1068ac4482a9cc357cd538a49d3289dd938",
+   "size": 270
+  },
+  "logs/output.log": {
+   "sha256": "b404f67a5123603296ff9710a791235a3090ac02258ec7372f4c421088e83b29",
+   "size": 26018
+  },
+  "results/summary.txt": {
+   "sha256": "db27d0350f08d59b2ba12226ec0df21a8b7ee295db1a1092aa58fbfa4aa2958b",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "acbacea97a706b480a2af8c29d02148cf290cd3d84cd401cae9ee018b410a54b",
+  "run_id": "2026-11-24_085734Z_proxy_1164bd8"
+ },
+ "run": {
+  "area": "mcp-gateway",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "1164bd86796f36bc53d9c036b5b4a330b89e9808",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T08:57:38Z",
+  "dirty": false,
+  "duration_s": 11.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_085738Z_mcp-gateway_1164bd8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 100,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 6 backend ideas 12, 14, 59, 60",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP gateway build and full test suite with --version, /health version and port 11437",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

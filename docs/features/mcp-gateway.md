@@ -126,6 +126,12 @@ it synchronizes the allow-listed ToolCards and refuses mismatched policy. Use
 [`docs/MCP-GATEWAY.md`](../MCP-GATEWAY.md) for deployment variables and startup
 order.
 
+Since 2026-11-24 (backend ideas 12, 14 and 60 of the desktop redesign plan) the
+service listens on port 11437 by default, `--version` prints
+`nexus-mcp-gateway <version>` without reading any configuration, and
+`GET /health` adds `version` and `api_version` (`src/version.ts`; tested in
+`tests/version.test.ts`, which also checks the constant against `package.json`).
+
 This is **not yet release-verified**: Cargo is unavailable in the current
 workspace. A later Windows bundle reports a passing six-case Rust↔Node smoke,
 including a sequential workflow, on a heavily modified checkout; it does not
@@ -158,3 +164,10 @@ when configured.
   - Add the server name to `allowedServers` in `GatewaySecurityOptions`.
 - **Error: `Rate limit exceeded`**:
   - Increase `rateLimitPerMinute` or throttle tool invocation frequency.
+
+## Owner approvals (since 2026-11-24)
+
+Tools listed in `NEXUS_MCP_APPROVAL_TOOLS` wait for the owner's app (approver token `NEXUS_MCP_APPROVER_TOKEN`,
+separate from the Gateway token, NIST AC-5) before they run; an approval covers one exact call and is used once
+(CWE-345, CWE-294). See [`../MCP-GATEWAY.md`](../MCP-GATEWAY.md#owner-approvals-ask-the-owner-backend-idea-11-since-2026-11-24)
+for the routes, and `packages/mcp-gateway/src/host/approvals.ts` and `tests/approvals.test.ts` for the code and tests.

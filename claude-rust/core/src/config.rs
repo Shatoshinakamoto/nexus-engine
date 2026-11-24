@@ -1,0 +1,1098 @@
+//! File: claude-rust/core/src/config.rs
+//!
+//! Purpose: the default desktop settings and the strict validator for `claude-desktop.json`. Port of claude-ui
+//! `src/shared/config.ts`: the same keys, defaults, ranges, error messages and the same order of checks, so a file
+//! (or an import, or a request from the window) is accepted or refused with the same message by both shells.
+//! `tests/parity.rs` runs the TypeScript validator's fixtures through this one.
+//! Inputs: untrusted JSON (the settings file, an imported file, or a `config.set` request).
+//! Outputs: a fully populated, normalised DesktopConfig, or an error naming the first bad key ("key: why").
+//! Security:
+//!  - Allow-list validation of every key: type, range, length and format (CWE-20, ASVS V5.1). Unknown keys are
+//!    dropped, so an imported file cannot smuggle settings the app does not understand.
+//!  - Programs must be a bare name or an absolute path without shell metacharacters or `..`; they are later run
+//!    without a shell (CWE-78, CWE-22). Arguments are a bounded list, never split or joined.
+//!  - Flags the app sets itself (bind address, port, database, models folder) cannot be repeated in arguments,
+//!    so a setting cannot expose a service on the network (NIST SC-7, CWE-15). Ports are unprivileged.
+//!  - MCP environment values whose name says credential must be `${secret:NAME}` keychain references, never
+//!    plain text in the file (CWE-798, CWE-312). Secrets are not part of the schema.
+//!  - Every allowed tool gets an explicit risk level; a missing one becomes "destructive" (fail closed, CWE-636).
+//!  - The engine state file (`engineStatePath`) must be an absolute path to a `.db`, `.sqlite` or `.sqlite3` file,
+//!    without `..` and without control, bidirectional or zero-width characters (CWE-22, CWE-73, CWE-451); its
+//!    ending is compared after ASCII-only lower-casing, so no other script's letter can stand in for one
+//!    (CWE-178). The shells also check the file itself before every proxy start (plan section 5.6).
+//!
+//! Dependencies: regex, serde_json, url (WHATWG parser for SSE URLs), crate::js, crate::setup (hidden characters).
+
+use regex::Regex;
+use serde_json::{json, Map, Value};
+use std::collections::HashSet;
+use std::sync::LazyLock;
+use url::Url;
+
+use crate::js::{
+    js_entries, js_trim, json_f64, number_to_string, number_value, utf16_len, utf16_prefix,
+};
+use crate::setup::has_hidden_or_control;
+
+/// The only settings format version.
+pub const CONFIG_VERSION: u64 = 1;
+
+/// Largest accepted settings document (bytes of UTF-8 JSON).
+pub const MAX_CONFIG_BYTES: usize = 64 * 1024;
+
+/// The three services the app starts and supervises.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ServiceKind {
+    Proxy,
+    Runtime,
+    Gateway,
+}
+
+impl ServiceKind {
+    pub const ALL: [ServiceKind; 3] = [
+        ServiceKind::Proxy,
+        ServiceKind::Runtime,
+        ServiceKind::Gateway,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ServiceKind::Proxy => "proxy",
+            ServiceKind::Runtime => "runtime",
+            ServiceKind::Gateway => "gateway",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<ServiceKind> {
+        ServiceKind::ALL.into_iter().find(|k| k.as_str() == s)
+    }
+
+    /// Flags the app sets itself when it starts this service; user arguments may not repeat them.
+    /// SECURITY: keeps every service on 127.0.0.1 with the app's own port, database and models folder (SC-7).
+    pub fn reserved_flags(self) -> &'static [&'static str] {
+        match self {
+            ServiceKind::Proxy => &[
+                "--host",
+                "--port",
+                "--db-path",
+                "--ollama-url",
+                "--mock-ollama",
+            ],
+            ServiceKind::Runtime => &["--host", "--port", "--models-dir"],
+            ServiceKind::Gateway => &[],
+        }
+    }
+}
+
+/// One supervised service's settings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ServiceConfig {
+    pub enabled: bool,
+    pub auto_start: bool,
+    pub binary: String,
+    pub port: u16,
+    pub args: Vec<String>,
+}
+
+impl ServiceConfig {
+    fn to_value(&self) -> Value {
+        json!({ "enabled": self.enabled, "autoStart": self.auto_start, "binary": self.binary, "port": self.port, "args": self.args })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Services {
+    pub proxy: ServiceConfig,
+    pub runtime: ServiceConfig,
+    pub gateway: ServiceConfig,
+    /// Port of the person's own Ollama daemon (not started by the app).
+    pub ollama_port: u16,
+}
+
+impl Services {
+    pub fn get(&self, kind: ServiceKind) -> &ServiceConfig {
+        match kind {
+            ServiceKind::Proxy => &self.proxy,
+            ServiceKind::Runtime => &self.runtime,
+            ServiceKind::Gateway => &self.gateway,
+        }
+    }
+}
+
+/// How much an allowed MCP tool may change.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ToolRisk {
+    Readonly = 0,
+    Write = 1,
+    Destructive = 2,
+}
+
+impl ToolRisk {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ToolRisk::Readonly => "readonly",
+            ToolRisk::Write => "write",
+            ToolRisk::Destructive => "destructive",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<ToolRisk> {
+        match s {
+            "readonly" => Some(ToolRisk::Readonly),
+            "write" => Some(ToolRisk::Write),
+            "destructive" => Some(ToolRisk::Destructive),
+            _ => None,
+        }
+    }
+}
+
+/// One MCP server the gateway connects to.
+#[derive(Clone, Debug, PartialEq)]
+pub enum McpServer {
+    Stdio {
+        name: String,
+        command: String,
+        args: Vec<String>,
+        env: Vec<(String, String)>,
+    },
+    Sse {
+        name: String,
+        url: String,
+    },
+}
+
+impl McpServer {
+    pub fn name(&self) -> &str {
+        match self {
+            McpServer::Stdio { name, .. } | McpServer::Sse { name, .. } => name,
+        }
+    }
+
+    pub fn to_value(&self) -> Value {
+        match self {
+            McpServer::Stdio {
+                name,
+                command,
+                args,
+                env,
+            } => {
+                let mut env_map = Map::new();
+                for (k, v) in env {
+                    env_map.insert(k.clone(), Value::String(v.clone()));
+                }
+                json!({ "name": name, "type": "stdio", "command": command, "args": args, "env": env_map })
+            }
+            McpServer::Sse { name, url } => json!({ "name": name, "type": "sse", "url": url }),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct McpConfig {
+    pub servers: Vec<McpServer>,
+    pub allowed_tools: Vec<String>,
+    /// Risk level of every allowed tool, in `allowed_tools` order.
+    pub tool_policies: Vec<(String, ToolRisk)>,
+}
+
+impl McpConfig {
+    /// The saved risk level of `tool` (exact name), if it has one.
+    pub fn policy(&self, tool: &str) -> Option<ToolRisk> {
+        self.tool_policies
+            .iter()
+            .find(|(t, _)| t == tool)
+            .map(|(_, r)| *r)
+    }
+
+    pub fn policies_value(&self) -> Value {
+        let mut m = Map::new();
+        for (t, r) in &self.tool_policies {
+            m.insert(t.clone(), Value::String(r.as_str().to_string()));
+        }
+        Value::Object(m)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Appearance {
+    pub theme: String,
+    pub density: String,
+    pub reduce_motion: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChatSettings {
+    pub default_model: String,
+    pub temperature: f64,
+    pub show_receipts: bool,
+    pub keep_history: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Privacy {
+    pub allow_catalog_search: bool,
+    pub allow_update_checks: bool,
+}
+
+/// The whole validated settings document.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DesktopConfig {
+    pub services: Services,
+    pub mock_upstream: bool,
+    /// The proxy's engine state file (`--db-path`) when the person keeps the one NEXUS Studio used (plan section
+    /// 5.6); None for the app's own `<data folder>/services/nexus_state.db`.
+    pub engine_state_path: Option<String>,
+    /// True once the first-run wizard was finished or skipped (plan section 5.5); false shows it at the next start.
+    pub setup_done: bool,
+    pub model_roots: Vec<String>,
+    pub appearance: Appearance,
+    pub chat: ChatSettings,
+    pub privacy: Privacy,
+    pub quick_ask: Option<String>,
+    pub mcp: McpConfig,
+    /// Live proxy tuning keys that are set, in TUNING_FIELDS order.
+    pub tuning: Map<String, Value>,
+}
+
+impl DesktopConfig {
+    /// The settings as JSON, keys in the same order as the TypeScript object.
+    pub fn to_value(&self) -> Value {
+        json!({
+            "version": CONFIG_VERSION,
+            "services": {
+                "proxy": self.services.proxy.to_value(),
+                "runtime": self.services.runtime.to_value(),
+                "gateway": self.services.gateway.to_value(),
+                "ollama": { "port": self.services.ollama_port },
+            },
+            "mockUpstream": self.mock_upstream,
+            "engineStatePath": self.engine_state_path,
+            "setupDone": self.setup_done,
+            "modelRoots": self.model_roots,
+            "appearance": { "theme": self.appearance.theme, "density": self.appearance.density, "reduceMotion": self.appearance.reduce_motion },
+            "chat": {
+                "defaultModel": self.chat.default_model,
+                "temperature": number_value(self.chat.temperature),
+                "showReceipts": self.chat.show_receipts,
+                "keepHistory": self.chat.keep_history,
+            },
+            "privacy": { "allowCatalogSearch": self.privacy.allow_catalog_search, "allowUpdateChecks": self.privacy.allow_update_checks },
+            "shortcuts": { "quickAsk": self.quick_ask },
+            "mcp": {
+                "servers": self.mcp.servers.iter().map(McpServer::to_value).collect::<Vec<_>>(),
+                "allowedTools": self.mcp.allowed_tools,
+                "toolPolicies": self.mcp.policies_value(),
+            },
+            "tuning": Value::Object(self.tuning.clone()),
+        })
+    }
+}
+
+/// The defaults a new data folder starts with.
+pub fn default_config() -> DesktopConfig {
+    let svc = |enabled, auto_start, binary: &str, port| ServiceConfig {
+        enabled,
+        auto_start,
+        binary: binary.to_string(),
+        port,
+        args: vec![],
+    };
+    DesktopConfig {
+        services: Services {
+            proxy: svc(true, true, "nexus-proxy", 11435),
+            runtime: svc(true, false, "nexus-runtime", 11436),
+            // The gateway is a Node.js program bundled with the app; `binary` is the Node.js 22.13+ that runs it.
+            gateway: svc(false, false, "node", 11437),
+            ollama_port: 11434,
+        },
+        mock_upstream: true,
+        engine_state_path: None,
+        setup_done: false,
+        model_roots: vec![],
+        appearance: Appearance {
+            theme: "system".into(),
+            density: "comfortable".into(),
+            reduce_motion: false,
+        },
+        chat: ChatSettings {
+            default_model: String::new(),
+            temperature: 0.7,
+            show_receipts: true,
+            keep_history: true,
+        },
+        // Both internet switches start off: the private choice is the default (plan section 5.5, CISA Secure by
+        // Design).
+        privacy: Privacy {
+            allow_catalog_search: false,
+            allow_update_checks: false,
+        },
+        quick_ask: None,
+        mcp: McpConfig::default(),
+        tuning: Map::new(),
+    }
+}
+
+type R<T> = Result<T, String>;
+
+fn fail<T>(key: &str, why: &str) -> R<T> {
+    Err(format!("{key}: {why}"))
+}
+
+fn as_obj(v: &Value) -> Option<&Map<String, Value>> {
+    v.as_object()
+}
+
+static CONTROL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[\x00-\x1f\x7f]").expect("static pattern"));
+
+/// A program to launch: a bare name looked up on PATH or an absolute path, without shell metacharacters.
+pub static BINARY_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"^(?:[A-Za-z0-9._-]{1,64}|(?:/|[A-Za-z]:[\\/])[^\x00"'`$;&|<>*?\r\n]{1,1024})$"#)
+        .expect("static pattern")
+});
+static DOT_DOT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(^|[\\/])\.\.([\\/]|$)").expect("static pattern"));
+static ROOT_PATTERN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:/|~/|~$|[A-Za-z]:[\\/])").expect("static pattern"));
+static SHORTCUT_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
+    let m = "(?:CommandOrControl|CmdOrCtrl|Control|Ctrl|Alt|Option|Shift|Super|Meta)";
+    Regex::new(&format!(
+        r"^(?:{m}\+){{1,3}}[A-Za-z0-9]$|^(?:{m}\+){{1,3}}(?:Space|F[1-9]|F1[0-2])$"
+    ))
+    .expect("static pattern")
+});
+/// Environment variable names that hold credentials; their values must be keychain references.
+pub static SECRET_ENV_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(token|secret|password|passwd|api[_-]?key|auth|credential|private[_-]?key)")
+        .expect("static pattern")
+});
+/// `${secret:NAME}` reference to a keychain entry.
+pub static SECRET_REF: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\$\{secret:([A-Za-z0-9_.-]{1,64})\}$").expect("static pattern"));
+static SERVER_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9_-]{1,64}$").expect("static pattern"));
+static TOOL_ID: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[a-zA-Z0-9_-]{1,64}:[a-zA-Z0-9_.:-]{1,128}$").expect("static pattern")
+});
+static ENV_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$").expect("static pattern"));
+static DEFAULT_MODEL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._:/@-]+$").expect("static pattern"));
+static TUNING_CONTROL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]").expect("static pattern"));
+
+fn bool_(v: Option<&Value>, key: &str, fallback: bool) -> R<bool> {
+    match v {
+        None => Ok(fallback),
+        Some(Value::Bool(b)) => Ok(*b),
+        Some(_) => fail(key, "must be true or false"),
+    }
+}
+
+fn int_(v: Option<&Value>, key: &str, fallback: i64, min: i64, max: i64) -> R<i64> {
+    match v {
+        None => Ok(fallback),
+        Some(Value::Number(n)) => {
+            let f = json_f64(n);
+            if f.is_finite() && f.fract() == 0.0 && f >= min as f64 && f <= max as f64 {
+                Ok(f as i64)
+            } else {
+                fail(key, &format!("must be a whole number {min}-{max}"))
+            }
+        }
+        Some(_) => fail(key, &format!("must be a whole number {min}-{max}")),
+    }
+}
+
+fn num_(v: Option<&Value>, key: &str, fallback: f64, min: f64, max: f64) -> R<f64> {
+    let why = || {
+        format!(
+            "must be a number {}-{}",
+            number_to_string(min),
+            number_to_string(max)
+        )
+    };
+    match v {
+        None => Ok(fallback),
+        Some(Value::Number(n)) => {
+            let f = json_f64(n);
+            if f.is_finite() && f >= min && f <= max {
+                Ok(f)
+            } else {
+                fail(key, &why())
+            }
+        }
+        Some(_) => fail(key, &why()),
+    }
+}
+
+fn one_of(v: Option<&Value>, key: &str, fallback: &str, allowed: &[&str]) -> R<String> {
+    match v {
+        None => Ok(fallback.to_string()),
+        Some(Value::String(s)) if allowed.contains(&s.as_str()) => Ok(s.clone()),
+        Some(_) => fail(key, &format!("must be one of {}", allowed.join(", "))),
+    }
+}
+
+fn str_(
+    v: Option<&Value>,
+    key: &str,
+    fallback: &str,
+    max: usize,
+    pattern: Option<&Regex>,
+) -> R<String> {
+    match v {
+        None => Ok(fallback.to_string()),
+        Some(Value::String(s)) => {
+            if utf16_len(s) > max {
+                return fail(key, &format!("must be text up to {max} characters"));
+            }
+            // SECURITY: control characters are rejected so values cannot forge log lines or terminal output (CWE-117).
+            if CONTROL.is_match(s) {
+                return fail(key, "must not contain control characters");
+            }
+            if let Some(p) = pattern {
+                if !s.is_empty() && !p.is_match(s) {
+                    return fail(key, "has an invalid format");
+                }
+            }
+            Ok(s.clone())
+        }
+        Some(_) => fail(key, &format!("must be text up to {max} characters")),
+    }
+}
+
+fn binary_(v: Option<&Value>, key: &str, fallback: &str) -> R<String> {
+    let value = str_(v, key, fallback, 1024, None)?;
+    // SECURITY: no shell metacharacters, no `..` segments (CWE-78, CWE-22).
+    if !BINARY_PATTERN.is_match(&value) || DOT_DOT.is_match(&value) {
+        return fail(key, "must be a program name or an absolute path");
+    }
+    Ok(value)
+}
+
+fn args_(v: Option<&Value>, key: &str) -> R<Vec<String>> {
+    match v {
+        None => Ok(vec![]),
+        Some(Value::Array(items)) if items.len() <= 32 => items
+            .iter()
+            .enumerate()
+            .map(|(i, a)| str_(Some(a), &format!("{key}[{i}]"), "", 512, None))
+            .collect(),
+        Some(_) => fail(key, "must be a list of at most 32 arguments"),
+    }
+}
+
+fn model_roots_(v: Option<&Value>) -> R<Vec<String>> {
+    let items = match v {
+        None => return Ok(vec![]),
+        Some(Value::Array(items)) if items.len() <= 16 => items,
+        Some(_) => return fail("modelRoots", "must be a list of at most 16 folders"),
+    };
+    let mut seen: Vec<String> = Vec::new();
+    for (i, raw) in items.iter().enumerate() {
+        let key = format!("modelRoots[{i}]");
+        let p = js_trim(&str_(Some(raw), &key, "", 1024, None)?).to_string();
+        if p.is_empty() {
+            continue;
+        }
+        // SECURITY: absolute paths only (or ~/ for home), never relative to an unexpected folder (CWE-22).
+        if !ROOT_PATTERN.is_match(&p) {
+            return fail(&key, "must be an absolute folder path");
+        }
+        if !seen.contains(&p) {
+            seen.push(p);
+        }
+    }
+    Ok(seen)
+}
+
+/// File name endings accepted for an engine state file (SQLite databases).
+pub const ENGINE_STATE_EXTENSIONS: [&str; 3] = [".db", ".sqlite", ".sqlite3"];
+
+static ABSOLUTE_FILE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(?:/|[A-Za-z]:[\\/])").expect("static pattern"));
+
+/// Checks the optional engine state file: None (or an empty value) means the app's own file.
+/// Mirrors `engineStatePath()` in config.ts, with the same messages in the same order.
+/// SECURITY: an absolute path to a SQLite file name, without `..` and without control, bidirectional or
+/// zero-width characters (CWE-22, CWE-73 external control of file name, CWE-451); the ending is compared after
+/// ASCII-only lower-casing (CWE-178).
+fn engine_state_path_(v: Option<&Value>) -> R<Option<String>> {
+    let s = match v {
+        None | Some(Value::Null) => return Ok(None),
+        Some(Value::String(s)) if s.is_empty() => return Ok(None),
+        Some(Value::String(s)) if utf16_len(s) <= 1024 => s,
+        Some(_) => return fail("engineStatePath", "must be text up to 1024 characters"),
+    };
+    if has_hidden_or_control(s) {
+        return fail(
+            "engineStatePath",
+            "must not contain control or invisible characters",
+        );
+    }
+    if !ABSOLUTE_FILE.is_match(s) || DOT_DOT.is_match(s) {
+        return fail("engineStatePath", "must be an absolute file path");
+    }
+    let lower = s.to_ascii_lowercase();
+    if !ENGINE_STATE_EXTENSIONS
+        .iter()
+        .any(|ext| lower.ends_with(ext))
+    {
+        return fail("engineStatePath", "must end in .db, .sqlite or .sqlite3");
+    }
+    Ok(Some(s.clone()))
+}
+
+/// Checks an engine state path without the rest of the settings: for Studio's `dbPath` and the Settings field.
+/// Returns the cleaned value (None for empty) or the reason it is refused ("engineStatePath: ...").
+pub fn check_engine_state_path(v: Option<&Value>) -> Result<Option<String>, String> {
+    engine_state_path_(v)
+}
+
+/// The first argument (or `--flag=value`) that repeats one of `kind`'s reserved flags.
+pub fn reserved_flag_in(kind: ServiceKind, args: &[String]) -> Option<String> {
+    args.iter()
+        .map(|a| a.split('=').next().unwrap_or("").to_string())
+        .find(|flag| kind.reserved_flags().contains(&flag.as_str()))
+}
+
+fn service_(
+    v: Option<&Value>,
+    key: &str,
+    d: &ServiceConfig,
+    kind: ServiceKind,
+) -> R<ServiceConfig> {
+    let Some(v) = v else {
+        return Ok(d.clone());
+    };
+    let Some(o) = as_obj(v) else {
+        return fail(key, "must be an object");
+    };
+    let list = args_(o.get("args"), &format!("{key}.args"))?;
+    if let Some(flag) = reserved_flag_in(kind, &list) {
+        return fail(
+            &format!("{key}.args"),
+            &format!("{flag} is set by NEXUS Desktop itself"),
+        );
+    }
+    Ok(ServiceConfig {
+        enabled: bool_(o.get("enabled"), &format!("{key}.enabled"), d.enabled)?,
+        auto_start: bool_(
+            o.get("autoStart"),
+            &format!("{key}.autoStart"),
+            d.auto_start,
+        )?,
+        binary: binary_(o.get("binary"), &format!("{key}.binary"), &d.binary)?,
+        // SECURITY: unprivileged ports only, so the app never needs root to start a service (least privilege).
+        port: int_(
+            o.get("port"),
+            &format!("{key}.port"),
+            i64::from(d.port),
+            1024,
+            65535,
+        )? as u16,
+        args: list,
+    })
+}
+
+fn mcp_server(v: &Value, key: &str) -> R<McpServer> {
+    let Some(o) = as_obj(v) else {
+        return fail(key, "must be an object");
+    };
+    let name = str_(o.get("name"), &format!("{key}.name"), "", 64, None)?;
+    if !SERVER_NAME.is_match(&name) {
+        return fail(
+            &format!("{key}.name"),
+            "must use letters, digits, underscore or hyphen",
+        );
+    }
+    match o.get("type").and_then(Value::as_str) {
+        Some("stdio") => {
+            let command = str_(o.get("command"), &format!("{key}.command"), "", 2048, None)?;
+            if js_trim(&command).is_empty() {
+                return fail(&format!("{key}.command"), "is required");
+            }
+            let mut env: Vec<(String, String)> = Vec::new();
+            if let Some(raw_env) = o.get("env") {
+                let Some(env_obj) = as_obj(raw_env).filter(|m| m.len() <= 64) else {
+                    return fail(&format!("{key}.env"), "must map at most 64 names to text");
+                };
+                for (env_name, env_value) in js_entries(env_obj) {
+                    if !ENV_NAME.is_match(env_name) {
+                        return fail(
+                            &format!("{key}.env"),
+                            &format!("invalid variable name {}", utf16_prefix(env_name, 32)),
+                        );
+                    }
+                    let ekey = format!("{key}.env.{env_name}");
+                    let value = str_(Some(env_value), &ekey, "", 4096, None)?;
+                    // SECURITY: credentials must be keychain references, never plain text in the file (CWE-798).
+                    if SECRET_ENV_NAME.is_match(env_name) && !SECRET_REF.is_match(&value) {
+                        return fail(&ekey, "looks like a credential; store it in Settings > Keys and use ${secret:NAME}");
+                    }
+                    env.push((env_name.clone(), value));
+                }
+            }
+            let args = args_(o.get("args"), &format!("{key}.args"))?;
+            Ok(McpServer::Stdio {
+                name,
+                command,
+                args,
+                env,
+            })
+        }
+        Some("sse") => {
+            let url = str_(o.get("url"), &format!("{key}.url"), "", 4096, None)?;
+            let Ok(parsed) = Url::parse(&url) else {
+                return fail(&format!("{key}.url"), "must be a valid URL");
+            };
+            // SECURITY: HTTP(S) only, no embedded credentials (CWE-522); the gateway re-checks loopback (CWE-918).
+            if !matches!(parsed.scheme(), "http" | "https")
+                || !parsed.username().is_empty()
+                || parsed.password().is_some_and(|p| !p.is_empty())
+            {
+                return fail(
+                    &format!("{key}.url"),
+                    "must be http(s) without user name or password",
+                );
+            }
+            Ok(McpServer::Sse { name, url })
+        }
+        _ => fail(&format!("{key}.type"), "must be stdio or sse"),
+    }
+}
+
+fn mcp_(v: Option<&Value>) -> R<McpConfig> {
+    let Some(v) = v else {
+        return Ok(McpConfig::default());
+    };
+    let Some(o) = as_obj(v) else {
+        return fail("mcp", "must be an object");
+    };
+    let empty: Vec<Value> = vec![];
+    let raw_servers = match o.get("servers") {
+        None => &empty,
+        Some(Value::Array(a)) if a.len() <= 32 => a,
+        Some(_) => return fail("mcp.servers", "must be a list of at most 32 servers"),
+    };
+    let servers = raw_servers
+        .iter()
+        .enumerate()
+        .map(|(i, s)| mcp_server(s, &format!("mcp.servers[{i}]")))
+        .collect::<R<Vec<_>>>()?;
+    let names: HashSet<String> = servers.iter().map(|s| s.name().to_lowercase()).collect();
+    if names.len() != servers.len() {
+        return fail("mcp.servers", "server names must be unique");
+    }
+    let raw_tools = match o.get("allowedTools") {
+        None => &empty,
+        Some(Value::Array(a)) if a.len() <= 512 => a,
+        Some(_) => return fail("mcp.allowedTools", "must be a list of at most 512 tools"),
+    };
+    let mut allowed_tools = Vec::with_capacity(raw_tools.len());
+    for (i, t) in raw_tools.iter().enumerate() {
+        let key = format!("mcp.allowedTools[{i}]");
+        let id = str_(Some(t), &key, "", 193, None)?;
+        if !TOOL_ID.is_match(&id) {
+            return fail(&key, "must be server:tool");
+        }
+        let server = &id[..id.find(':').unwrap_or(0)];
+        if !names.contains(&server.to_lowercase()) {
+            return fail(&key, "names a server that is not configured");
+        }
+        allowed_tools.push(id);
+    }
+    let unique: HashSet<String> = allowed_tools.iter().map(|t| t.to_lowercase()).collect();
+    if unique.len() != allowed_tools.len() {
+        return fail("mcp.allowedTools", "must be unique");
+    }
+    let empty_map = Map::new();
+    let raw_policies = match o.get("toolPolicies") {
+        None => &empty_map,
+        Some(Value::Object(m)) => m,
+        Some(_) => return fail("mcp.toolPolicies", "must be an object"),
+    };
+    let mut tool_policies = Vec::with_capacity(allowed_tools.len());
+    for tool in &allowed_tools {
+        // SECURITY: every allowed tool needs an explicit risk level; missing ones default to the strictest.
+        let r = one_of(
+            raw_policies.get(tool),
+            &format!("mcp.toolPolicies.{tool}"),
+            "destructive",
+            &["readonly", "write", "destructive"],
+        )?;
+        tool_policies.push((
+            tool.clone(),
+            ToolRisk::parse(&r).unwrap_or(ToolRisk::Destructive),
+        ));
+    }
+    Ok(McpConfig {
+        servers,
+        allowed_tools,
+        tool_policies,
+    })
+}
+
+/// How one live proxy tuning key is checked (ranges copied from nexus-proxy `config_post_handler`).
+#[derive(Clone, Copy, Debug)]
+pub enum TuningKind {
+    Int(i64, i64),
+    Number(f64, f64),
+    Bool,
+    Enum(&'static [&'static str]),
+    Text(usize),
+}
+
+/// The live tuning keys, in the TypeScript TUNING_FIELDS order.
+pub const TUNING_FIELDS: [(&str, TuningKind); 15] = [
+    ("token_budget", TuningKind::Int(64, 32768)),
+    ("airlock_threshold", TuningKind::Int(50, 8192)),
+    ("top_k_tools", TuningKind::Int(1, 50)),
+    ("working_memory_max_words", TuningKind::Int(100, 4096)),
+    ("episodic_recall_budget_tokens", TuningKind::Int(32, 8192)),
+    ("semantic_cache_enabled", TuningKind::Bool),
+    ("semantic_cache_threshold", TuningKind::Number(0.5, 1.0)),
+    ("readonly_cache_ttl_ms", TuningKind::Int(0, 86_400_000)),
+    ("failure_loop_guard", TuningKind::Bool),
+    ("strict_schema_validation", TuningKind::Bool),
+    ("require_fact_provenance", TuningKind::Bool),
+    ("vision_dedup_enabled", TuningKind::Bool),
+    (
+        "active_model_mode",
+        TuningKind::Enum(&[
+            "standard_proxy",
+            "native_nexus",
+            "mamba_hybrid",
+            "fourth_mode",
+        ]),
+    ),
+    (
+        "quality_tier",
+        TuningKind::Enum(&["low", "medium", "high", "ultra", "custom"]),
+    ),
+    ("system_instructions_override", TuningKind::Text(16384)),
+];
+
+/// The label each tuning key has in the window (the `label` of TypeScript's TUNING_FIELDS), used by import previews.
+pub fn tuning_label(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "token_budget" => "Prompt token budget",
+        "airlock_threshold" => "Airlock threshold (tokens)",
+        "top_k_tools" => "Tools offered per prompt",
+        "working_memory_max_words" => "Working memory (words)",
+        "episodic_recall_budget_tokens" => "Memory recall budget (tokens)",
+        "semantic_cache_enabled" => "Semantic cache",
+        "semantic_cache_threshold" => "Semantic cache similarity",
+        "readonly_cache_ttl_ms" => "Read-only cache lifetime (ms)",
+        "failure_loop_guard" => "Failure loop guard",
+        "strict_schema_validation" => "Strict schema validation",
+        "require_fact_provenance" => "Require fact provenance",
+        "vision_dedup_enabled" => "Image de-duplication",
+        "active_model_mode" => "Model mode",
+        "quality_tier" => "Quality tier",
+        "system_instructions_override" => "System instructions override",
+        _ => return None,
+    })
+}
+
+/// Validates the optional `tuning` section. SECURITY: unknown keys are dropped and every value is range-checked,
+/// so nothing unexpected is ever sent to `POST /nexus/config` (CWE-20).
+fn tuning_(v: Option<&Value>) -> R<Map<String, Value>> {
+    let Some(v) = v else {
+        return Ok(Map::new());
+    };
+    let Some(o) = as_obj(v) else {
+        return fail("tuning", "must be an object");
+    };
+    let mut out = Map::new();
+    for (name, kind) in TUNING_FIELDS {
+        let Some(raw) = o.get(name) else {
+            continue;
+        };
+        let key = format!("tuning.{name}");
+        let value = match kind {
+            TuningKind::Int(min, max) => Value::from(int_(Some(raw), &key, 0, min, max)?),
+            TuningKind::Number(min, max) => number_value(num_(Some(raw), &key, 0.0, min, max)?),
+            TuningKind::Bool => Value::Bool(bool_(Some(raw), &key, false)?),
+            TuningKind::Enum(options) => {
+                Value::String(one_of(Some(raw), &key, options[0], options)?)
+            }
+            TuningKind::Text(max) => match raw {
+                Value::Null => Value::Null,
+                Value::String(s) if utf16_len(s) <= max => {
+                    // SECURITY: NUL and other C0 controls except tab/newline are refused (CWE-117).
+                    if TUNING_CONTROL.is_match(s) {
+                        return fail(&key, "must not contain control characters");
+                    }
+                    if js_trim(s).is_empty() {
+                        Value::Null
+                    } else {
+                        Value::String(s.clone())
+                    }
+                }
+                _ => return fail(&key, &format!("must be text up to {max} characters")),
+            },
+        };
+        out.insert(name.to_string(), value);
+    }
+    Ok(out)
+}
+
+fn sub_obj<'a>(
+    o: &'a Map<String, Value>,
+    k: &str,
+    key: &str,
+    empty: &'a Map<String, Value>,
+) -> R<&'a Map<String, Value>> {
+    match o.get(k) {
+        None => Ok(empty),
+        Some(Value::Object(m)) => Ok(m),
+        Some(_) => fail(key, "must be an object"),
+    }
+}
+
+/// Validates and normalises an untrusted settings value (the checks run in the TypeScript order, so the first
+/// error reported is the same).
+pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
+    let d = default_config();
+    let Some(input) = as_obj(input) else {
+        return fail("config", "must be a JSON object");
+    };
+    if let Some(v) = input.get("version") {
+        let is_one = matches!(v, Value::Number(n) if json_f64(n) == CONFIG_VERSION as f64);
+        if !is_one {
+            return fail("version", &format!("must be {CONFIG_VERSION}"));
+        }
+    }
+    let empty = Map::new();
+    let s = sub_obj(input, "services", "services", &empty)?;
+    let ollama = sub_obj(s, "ollama", "services.ollama", &empty)?;
+    let services = Services {
+        proxy: service_(
+            s.get("proxy"),
+            "services.proxy",
+            &d.services.proxy,
+            ServiceKind::Proxy,
+        )?,
+        runtime: service_(
+            s.get("runtime"),
+            "services.runtime",
+            &d.services.runtime,
+            ServiceKind::Runtime,
+        )?,
+        gateway: service_(
+            s.get("gateway"),
+            "services.gateway",
+            &d.services.gateway,
+            ServiceKind::Gateway,
+        )?,
+        ollama_port: int_(
+            ollama.get("port"),
+            "services.ollama.port",
+            i64::from(d.services.ollama_port),
+            1024,
+            65535,
+        )? as u16,
+    };
+    let ports = [
+        services.proxy.port,
+        services.runtime.port,
+        services.gateway.port,
+        services.ollama_port,
+    ];
+    if ports.iter().collect::<HashSet<_>>().len() != ports.len() {
+        return fail("services", "each service needs its own port");
+    }
+    let a = sub_obj(input, "appearance", "appearance", &empty)?;
+    let c = sub_obj(input, "chat", "chat", &empty)?;
+    let p = sub_obj(input, "privacy", "privacy", &empty)?;
+    let k = sub_obj(input, "shortcuts", "shortcuts", &empty)?;
+    let quick_ask = match k.get("quickAsk") {
+        None | Some(Value::Null) => None,
+        Some(v) => {
+            let q = str_(Some(v), "shortcuts.quickAsk", "", 64, None)?;
+            if !SHORTCUT_PATTERN.is_match(&q) {
+                return fail(
+                    "shortcuts.quickAsk",
+                    "must look like CommandOrControl+Shift+Space",
+                );
+            }
+            Some(q)
+        }
+    };
+    Ok(DesktopConfig {
+        services,
+        mock_upstream: bool_(input.get("mockUpstream"), "mockUpstream", d.mock_upstream)?,
+        engine_state_path: engine_state_path_(input.get("engineStatePath"))?,
+        setup_done: bool_(input.get("setupDone"), "setupDone", d.setup_done)?,
+        model_roots: model_roots_(input.get("modelRoots"))?,
+        appearance: Appearance {
+            theme: one_of(
+                a.get("theme"),
+                "appearance.theme",
+                &d.appearance.theme,
+                &["system", "light", "dark"],
+            )?,
+            density: one_of(
+                a.get("density"),
+                "appearance.density",
+                &d.appearance.density,
+                &["comfortable", "compact"],
+            )?,
+            reduce_motion: bool_(
+                a.get("reduceMotion"),
+                "appearance.reduceMotion",
+                d.appearance.reduce_motion,
+            )?,
+        },
+        chat: ChatSettings {
+            default_model: str_(
+                c.get("defaultModel"),
+                "chat.defaultModel",
+                &d.chat.default_model,
+                256,
+                Some(&DEFAULT_MODEL),
+            )?,
+            temperature: num_(
+                c.get("temperature"),
+                "chat.temperature",
+                d.chat.temperature,
+                0.0,
+                2.0,
+            )?,
+            show_receipts: bool_(
+                c.get("showReceipts"),
+                "chat.showReceipts",
+                d.chat.show_receipts,
+            )?,
+            keep_history: bool_(
+                c.get("keepHistory"),
+                "chat.keepHistory",
+                d.chat.keep_history,
+            )?,
+        },
+        privacy: Privacy {
+            allow_catalog_search: bool_(
+                p.get("allowCatalogSearch"),
+                "privacy.allowCatalogSearch",
+                d.privacy.allow_catalog_search,
+            )?,
+            allow_update_checks: bool_(
+                p.get("allowUpdateChecks"),
+                "privacy.allowUpdateChecks",
+                d.privacy.allow_update_checks,
+            )?,
+        },
+        quick_ask,
+        mcp: mcp_(input.get("mcp"))?,
+        tuning: tuning_(input.get("tuning"))?,
+    })
+}
+
+/// Parses and validates a JSON document with a size cap.
+/// SECURITY: the byte cap runs before parsing, so a huge import cannot exhaust memory (CWE-400).
+pub fn parse_config_json(json: &str) -> Result<DesktopConfig, String> {
+    if json.len() > MAX_CONFIG_BYTES {
+        return Err("config: file is larger than 64 KiB".to_string());
+    }
+    let parsed: Value =
+        serde_json::from_str(json).map_err(|_| "config: not valid JSON".to_string())?;
+    validate_config(&parsed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_round_trip() {
+        let d = default_config();
+        assert_eq!(validate_config(&d.to_value()).unwrap(), d);
+        assert_eq!(validate_config(&json!({})).unwrap(), d);
+    }
+
+    #[test]
+    fn reports_the_first_bad_key() {
+        let bad = |v: Value| validate_config(&v).unwrap_err();
+        assert_eq!(bad(json!([])), "config: must be a JSON object");
+        assert_eq!(
+            bad(json!({"services": {"proxy": {"port": 80}}})),
+            "services.proxy.port: must be a whole number 1024-65535"
+        );
+        assert_eq!(
+            bad(json!({"services": {"proxy": {"args": ["--port=1"]}}})),
+            "services.proxy.args: --port is set by NEXUS Desktop itself"
+        );
+        assert_eq!(
+            bad(json!({"services": {"proxy": {"binary": "../x"}}})),
+            "services.proxy.binary: must be a program name or an absolute path"
+        );
+        assert_eq!(
+            bad(json!({"services": {"runtime": {"port": 11435}}})),
+            "services: each service needs its own port"
+        );
+        assert_eq!(
+            bad(json!({"chat": {"temperature": 3}})),
+            "chat.temperature: must be a number 0-2"
+        );
+        assert_eq!(
+            bad(json!({"tuning": {"semantic_cache_threshold": 0.2}})),
+            "tuning.semantic_cache_threshold: must be a number 0.5-1"
+        );
+        assert_eq!(
+            bad(json!({"mcp": {"servers": [{"name": "g", "type": "stdio", "command": "x", "env": {"API_KEY": "plain"}}]}})),
+            "mcp.servers[0].env.API_KEY: looks like a credential; store it in Settings > Keys and use ${secret:NAME}"
+        );
+    }
+
+    #[test]
+    fn engine_state_path_rules() {
+        let check = |v: Value| check_engine_state_path(Some(&v));
+        assert_eq!(check(json!("")), Ok(None));
+        assert_eq!(check(Value::Null), Ok(None));
+        assert_eq!(
+            check(json!("/home/me/.nexus/nexus_state.DB")),
+            Ok(Some("/home/me/.nexus/nexus_state.DB".to_string()))
+        );
+        assert_eq!(
+            check(json!("C:\\Users\\me\\state.sqlite3")),
+            Ok(Some("C:\\Users\\me\\state.sqlite3".to_string()))
+        );
+        assert_eq!(
+            check(json!(5)).unwrap_err(),
+            "engineStatePath: must be text up to 1024 characters"
+        );
+        assert_eq!(
+            check(json!("relative/state.db")).unwrap_err(),
+            "engineStatePath: must be an absolute file path"
+        );
+        assert_eq!(
+            check(json!("/a/../state.db")).unwrap_err(),
+            "engineStatePath: must be an absolute file path"
+        );
+        assert_eq!(
+            check(json!("/a/state.json")).unwrap_err(),
+            "engineStatePath: must end in .db, .sqlite or .sqlite3"
+        );
+        // A right-to-left override (built from its code point, so this file holds none) is refused.
+        let rlo = char::from_u32(0x202e).unwrap();
+        assert_eq!(
+            check(json!(format!("/a/{rlo}bd.txt"))).unwrap_err(),
+            "engineStatePath: must not contain control or invisible characters"
+        );
+        // The ending is compared after ASCII-only lower-casing: a long s (U+017F) is not an "s", so it cannot
+        // complete ".sqlite" (Unicode case folding would have matched it).
+        let long_s = char::from_u32(0x017f).unwrap();
+        assert!(check(json!(format!("/a/state.{long_s}qlite"))).is_err());
+        let d = default_config();
+        assert!(!d.setup_done && d.engine_state_path.is_none());
+        assert!(!d.privacy.allow_catalog_search && !d.privacy.allow_update_checks);
+    }
+
+    #[test]
+    fn missing_tool_policy_is_destructive() {
+        let c = validate_config(&json!({"mcp": {"servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:read"]}})).unwrap();
+        assert_eq!(c.mcp.policy("fs:read"), Some(ToolRisk::Destructive));
+    }
+}

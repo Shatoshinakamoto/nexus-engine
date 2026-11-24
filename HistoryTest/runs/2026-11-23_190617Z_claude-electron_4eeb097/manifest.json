@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2fc3f0023ebfd5d2a85897061791bf64ca0f70045a957d98570375d74d04f874",
+   "size": 2890
+  },
+  "artifacts/pc-report-4eeb097.md": {
+   "sha256": "88ac4928cefd088fccc5b48e5081e3fb05a6187199f421a413cb594e924fee7e",
+   "size": 4770
+  },
+  "command.txt": {
+   "sha256": "cfc158e4828e980083d1a01e46a5c093d81763e09ce12d2c4c95ab2f7719df5c",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c4afccf3276cea87bb05171fbcb6a835c656ec2861d3938d082ab968031a033b",
+   "size": 401
+  },
+  "results/summary.txt": {
+   "sha256": "32d008327605fe9b6d5329c6cfee04643c25ccaa1bc10c8093c41c433d304c96",
+   "size": 399
+  }
+ },
+ "previous": {
+  "manifest_sha256": "155d3b55aa7dfbef8d8ab8a01babea18743a96f6453053d4e88892acd32d2fec",
+  "run_id": "2026-11-23_193243Z_claude-rust_6845144"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T19:46:59Z",
+  "commit": "4eeb097aade8bd919c5779a147a3adcd9aa31360",
+  "count_unit": "",
+  "date_utc": "2026-11-23T19:06:17Z",
+  "dirty": false,
+  "duration_s": 5.9,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_190617Z_claude-electron_4eeb097",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 96,
+  "record": "reported",
+  "redactions": {
+   "artifacts/pc-report-4eeb097.md": {
+    "username": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: Windows checks on the owner's PC",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "written report from the Claude Code session on the owner's Windows PC (its logs stayed in %TEMP%\\nexus-wt-logs there)",
+  "title": "claude-electron install, build and unit tests on Windows (96 passed, 4 skipped)",
+  "verdict": "pass",
+  "verdict_reason": "All three commands ended with exit code 0; 96 tests passed and 4 were skipped by design, as reported by the session on the PC. Its raw logs are not in this folder."
+ },
+ "schema": 1
+}

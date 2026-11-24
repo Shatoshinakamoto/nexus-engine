@@ -1,0 +1,75 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "819e815f8ce0ed78710a088a833924f8f579e8c7beb556bcc612025bb959fc56",
+   "size": 3220
+  },
+  "artifacts/tmp.GTfunN6JFA/after-fix.netlog.json": {
+   "sha256": "494590136919e2ad02c51ad03f15476abb342874bb8068f885ee2ef0b5b4f69d",
+   "size": 61808
+  },
+  "artifacts/tmp.GTfunN6JFA/before-fix-1.netlog.json": {
+   "sha256": "8932d57228fcf3ab5f2ab1805e32e6c2e684772ee8cd9ef42b6ce8bc9756ce1a",
+   "size": 92654
+  },
+  "artifacts/tmp.GTfunN6JFA/before-fix-2.netlog.json": {
+   "sha256": "98f4038431024626c20b0c8ef38e6d35f2c2ce3b7d32f1ed2e0c564469d32723",
+   "size": 132386
+  },
+  "command.txt": {
+   "sha256": "1c261c72bcb63e9211a929d20bfbf0f2eab6e72dee79ca81332bd515160794fa",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "3b3573721de1b46855da4739449c01a090e344bb3f84a728f327e12931ebe25c",
+   "size": 134
+  },
+  "results/summary.txt": {
+   "sha256": "b7e9f7e89d358452c4a2aa2da1047437b15cb9641b15a3462e69440075188ee3",
+   "size": 597
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d1174a4260bfa258eb5f66e7b2593214d546174a958f51b8707d372ec8b14179",
+  "run_id": "2026-11-23_151346Z_claude-electron_e5cadeb"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T15:14:42Z",
+  "commit": "f244495",
+  "count_unit": "",
+  "date_utc": "2026-11-23T14:40:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_144000Z_claude-electron_f244495",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {
+   "artifacts/tmp.GTfunN6JFA/before-fix-1.netlog.json": {
+    "private-ip": 9,
+    "secret": 1
+   },
+   "artifacts/tmp.GTfunN6JFA/before-fix-2.netlog.json": {
+    "private-ip": 18,
+    "secret": 2
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread (Electron shell step)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Manual check: Chromium spell-check dictionary download at start-up (net log)",
+  "verdict": "invalid",
+  "verdict_reason": "Ran on uncommitted working-tree code (HEAD was f244495, the shell was not committed yet), so the result cannot be tied to a commit. Kept as the evidence of the finding. The committed fix is verified by run 2026-11-23_151346Z_claude-electron_e5cadeb (check 19: the net log holds only the refused file: URL and a canary HTTP proxy received nothing)."
+ },
+ "schema": 1
+}

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf0390ca59802262dd41ef13fd0e35423edc641420cb19ca81a16f5488a89e1e",
+   "size": 1936
+  },
+  "command.txt": {
+   "sha256": "02be5471e884137953fce809cff3e9f713ac94468cc3e8fe35ebe6e5b764135a",
+   "size": 347
+  },
+  "environment.md": {
+   "sha256": "d951555977e28b9722374a1089e1be03977f96910075c487fe58ae62471e044a",
+   "size": 384
+  },
+  "logs/output.log": {
+   "sha256": "e8186258c3013338c82c0fffec2b9d574ac8825df904cb5a784e96e0feda25f2",
+   "size": 4391
+  },
+  "results/summary.txt": {
+   "sha256": "1361c8a98fbbfdadf1f563e03db1e6284218380e752c8a9f597a7fe5c3bce553",
+   "size": 293
+  },
+  "results/tauri-r/SHA256SUMS": {
+   "sha256": "108f8c65db0daaab7473fa44f3cf7adf6576cd5e57056449a7d682af570b4948",
+   "size": 396
+  },
+  "results/tauri-r/nexus-desktop-tauri-1.0.0.cdx.json": {
+   "sha256": "a7aca7ac55c1dabde849b44ac8f0b602cce4c46d5f2bbf93f6254618ccdffae7",
+   "size": 334767
+  },
+  "results/tauri-r/package-manifest.json": {
+   "sha256": "cab8eca43725f2202c4a6314fda9367ae9939f608667036c17f63e3020a26ba6",
+   "size": 2187
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca71c1a13aaf700a6fa1bd0acd84850c4f5a1a828f5ac383a032492220ba3d4d",
+  "run_id": "2026-11-24_062920Z_claude-electron_36c8a98"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "36c8a98221f2e034ff618922a14139100e183adc",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:29:26Z",
+  "dirty": false,
+  "duration_s": 181.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_062926Z_claude-rust_36c8a98",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 5, packaging and release",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri installers (deb, rpm) from a clean tree with the gateway and service programs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

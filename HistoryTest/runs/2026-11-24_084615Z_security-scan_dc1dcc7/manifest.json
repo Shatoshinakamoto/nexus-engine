@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c40deec5f9ae56ab3cb3baeb7473bcf6527863cbed8c58f59318cb8865c1adff",
+   "size": 2072
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "8a4990a8fcb645542bda2eb802eadc507c6b75a90f98add6222747eda8700792",
+   "size": 749
+  },
+  "environment.md": {
+   "sha256": "9497ee3230bd5238e1737e58038a4029f6e45b12ffd616d743428aedc9b4f28b",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "1e2a7b8a9354be38f01a063c810eb5021a28bf0fda9b3e03a60df43cf8d5b6d1",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "a4ff1901e3340f7726f1269880b69106c6784757119b489ac511bf0548a69de4",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "977c2be986b37bd02dd9218bd365c36ce7a14f5aa7fc6db23e7e5d888b96ec2d",
+  "run_id": "2026-11-24_084549Z_history-test_dc1dcc7"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "dc1dcc73b5f6ff4511809379d3fb8d2db8a18693",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:46:15Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_084615Z_security-scan_dc1dcc7",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: in-app update feed (plan 10.4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters after the in-app update feed, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

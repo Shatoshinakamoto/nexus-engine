@@ -1,0 +1,11 @@
+id: 2026-11-23_192234Z_security-scan_4eeb097
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 1.4
+commit: 4eeb097aade8bd919c5779a147a3adcd9aa31360
+machine: cloud

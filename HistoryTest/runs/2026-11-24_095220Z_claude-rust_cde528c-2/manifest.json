@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0578336c1688b42209714596284c89ef53959752b274fa2289c815571752eb08",
+   "size": 2096
+  },
+  "command.txt": {
+   "sha256": "723dfb0429b24bb89bedb6b2509835b3cace5d9bfca741a1e238faa38da2858b",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "65ad13475414599865f34e25abceb1ad228996aa18efdb3f3ef9fa7c766860b1",
+   "size": 321
+  },
+  "logs/output.log": {
+   "sha256": "850ee3c38e6b4e156a841012609e27f43a9cb7ef7e809c9637b320d6e3da7563",
+   "size": 12877
+  },
+  "results/summary.txt": {
+   "sha256": "6be86ab4ff813fbf58c0132615b35c6715bef4e0adfe12ee80caf42b45ecea12",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de682895826d1290f63bc55a37a27301024f35d76e732b2e34c01cdec3d18d91",
+  "run_id": "2026-11-24_095220Z_claude-rust_cde528c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "cde528c33b28b563070c31760e1088c1853f6b79",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T09:52:20Z",
+  "dirty": true,
+  "duration_s": 17.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_095220Z_claude-rust_cde528c-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 177,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: desktop phase 7: API playground and chat Workspace",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust rustfmt, clippy and tests, desktop phase 7: API playground and chat Workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

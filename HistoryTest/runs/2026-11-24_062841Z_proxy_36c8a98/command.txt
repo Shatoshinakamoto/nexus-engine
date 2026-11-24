@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo build --release --locked -p nexus-proxy -p nexus-runtime

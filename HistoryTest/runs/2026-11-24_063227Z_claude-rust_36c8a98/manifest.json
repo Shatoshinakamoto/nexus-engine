@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd3574d2639742db861d806a6d8af56940372f8a998ec8df1c32a1108a904103",
+   "size": 1894
+  },
+  "command.txt": {
+   "sha256": "2b40b4c0974da50c38a4457ffd994565af4475678274afbe3da1303320a2dda5",
+   "size": 637
+  },
+  "environment.md": {
+   "sha256": "9c66fe9714dbf6a9b5d1d46907cf8f3756a7bee6ce374624d96653e061daaed7",
+   "size": 262
+  },
+  "logs/output.log": {
+   "sha256": "54cc340b62a4822e2f659daa8871a5d2eca5a30ca5d046817933cd9145c02863",
+   "size": 873
+  },
+  "results/summary.txt": {
+   "sha256": "05cc9240ee14137d5daebbc85a18e0f303122a1f72cdcb1ef4be2243b5f9e6ea",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "337de759e3f1309e4923eb5b9a8dda6a1c959b24631d1c0138c860b1d4e4d1af",
+  "run_id": "2026-11-24_062926Z_claude-rust_36c8a98"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "36c8a98221f2e034ff618922a14139100e183adc",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:32:27Z",
+  "dirty": false,
+  "duration_s": 2.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_063227Z_claude-rust_36c8a98",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 5, packaging and release",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Installed Tauri deb: real-window end-to-end test (installed paths)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
