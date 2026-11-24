@@ -2,3 +2,4 @@
 # secrets. Every entry is explained, with its date, in docs/files/gitleaks-ignore.md; add nothing without that.
 claude-rust/parity/fixtures.json:generic-api-key:10
 claude-rust/core/src/updates.rs:generic-api-key:338
+140657373d6a28bdfa5ef2c796675bea6fe3ee05:docs/files/gitleaks-ignore.md:generic-api-key:51
