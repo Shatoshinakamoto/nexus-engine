@@ -1,0 +1,1061 @@
+{
+  "schema_version": 1,
+  "task_id": "UNX-TAX-03",
+  "intrinsic_features": [
+    {
+      "id": "tools",
+      "meaning": "Emits structured tool calls"
+    },
+    {
+      "id": "thinking",
+      "meaning": "Emits a separate reasoning channel"
+    },
+    {
+      "id": "vision",
+      "meaning": "Complete bound image-text-to-text pipeline"
+    },
+    {
+      "id": "audio-in",
+      "meaning": "Accepts audio input via bound audio encoder"
+    },
+    {
+      "id": "video-in",
+      "meaning": "Accepts video input via bound video/frame encoder"
+    },
+    {
+      "id": "audio-out",
+      "meaning": "Language model directly emits speech/codec tokens"
+    },
+    {
+      "id": "image-out",
+      "meaning": "Language model directly emits image tokens"
+    },
+    {
+      "id": "chat",
+      "meaning": "Carries a chat template"
+    },
+    {
+      "id": "insert",
+      "meaning": "Supports fill-in-the-middle completion"
+    },
+    {
+      "id": "embedding",
+      "meaning": "Alias of feature-extraction"
+    },
+    {
+      "id": "rerank",
+      "meaning": "Alias of text-ranking"
+    },
+    {
+      "id": "multilingual",
+      "meaning": "Covers multiple human languages"
+    },
+    {
+      "id": "voice-cloning",
+      "meaning": "Reference-clip voice synthesis (consent required)"
+    },
+    {
+      "id": "multi-speaker",
+      "meaning": "Selectable built-in speaker table"
+    },
+    {
+      "id": "voice-pack",
+      "meaning": "External speaker vector pack bound"
+    },
+    {
+      "id": "inpaint-native",
+      "meaning": "Denoiser built with mask/inpaint input channels"
+    },
+    {
+      "id": "control:canny",
+      "meaning": "Canny-edge ControlNet conditioning"
+    },
+    {
+      "id": "control:depth",
+      "meaning": "Depth-map ControlNet conditioning"
+    },
+    {
+      "id": "control:pose",
+      "meaning": "Pose-keypoint ControlNet conditioning"
+    },
+    {
+      "id": "control:tile",
+      "meaning": "Tile ControlNet conditioning"
+    },
+    {
+      "id": "control:scribble",
+      "meaning": "Scribble ControlNet conditioning"
+    },
+    {
+      "id": "control:inpaint",
+      "meaning": "Inpaint ControlNet conditioning"
+    },
+    {
+      "id": "few-step",
+      "meaning": "Distilled for 1-8 denoising steps"
+    },
+    {
+      "id": "prediction:epsilon",
+      "meaning": "Epsilon noise prediction"
+    },
+    {
+      "id": "prediction:v_prediction",
+      "meaning": "v-parameterization noise prediction"
+    },
+    {
+      "id": "prediction:flow_matching",
+      "meaning": "Rectified flow / velocity prediction"
+    }
+  ],
+  "environmental_features": [
+    {
+      "id": "structured-output",
+      "meaning": "Grammar or JSON-Schema constrained decoding supported by active backend"
+    },
+    {
+      "id": "streaming",
+      "meaning": "Incremental output streaming supported by active backend"
+    },
+    {
+      "id": "lora-hot-swap",
+      "meaning": "Dynamic adapter attach/detach without base reload"
+    },
+    {
+      "id": "speculative-draft",
+      "meaning": "Speculative decoding supported with matching draft vocabulary"
+    },
+    {
+      "id": "batching",
+      "meaning": "Concurrent continuous batching supported by active backend"
+    }
+  ],
+  "roles": [
+    {
+      "id": "llm",
+      "group": "text",
+      "inputs": [
+        "token_ids",
+        "embeddings"
+      ],
+      "outputs": [
+        "logits",
+        "hidden_states"
+      ],
+      "must_match": [
+        "vocab_size",
+        "hidden_width"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "text-encoder",
+      "group": "text",
+      "inputs": [
+        "token_ids"
+      ],
+      "outputs": [
+        "conditioning_embeddings"
+      ],
+      "must_match": [
+        "vocab_size",
+        "output_width",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "embedder",
+      "group": "text",
+      "inputs": [
+        "token_ids"
+      ],
+      "outputs": [
+        "pooled_vector"
+      ],
+      "must_match": [
+        "vocab_size",
+        "embedding_dim"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "reranker",
+      "group": "text",
+      "inputs": [
+        "token_ids_pair"
+      ],
+      "outputs": [
+        "relevance_score"
+      ],
+      "must_match": [
+        "vocab_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "classifier",
+      "group": "text",
+      "inputs": [
+        "token_ids"
+      ],
+      "outputs": [
+        "label_scores"
+      ],
+      "must_match": [
+        "vocab_size",
+        "label_count"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "guard",
+      "group": "text",
+      "inputs": [
+        "text_or_messages"
+      ],
+      "outputs": [
+        "verdict_labels"
+      ],
+      "must_match": [
+        "vocab_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "draft-model",
+      "group": "text",
+      "inputs": [
+        "token_ids"
+      ],
+      "outputs": [
+        "draft_logits"
+      ],
+      "must_match": [
+        "exact_vocab_match_with_llm"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "tokenizer",
+      "group": "text",
+      "inputs": [
+        "utf8_text"
+      ],
+      "outputs": [
+        "token_ids"
+      ],
+      "must_match": [
+        "vocab_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "chat-template",
+      "group": "text",
+      "inputs": [
+        "messages_and_tools"
+      ],
+      "outputs": [
+        "formatted_prompt"
+      ],
+      "must_match": [
+        "special_tokens_exist_in_tokenizer"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "vision-encoder",
+      "group": "vision-input",
+      "inputs": [
+        "normalized_image_tensor"
+      ],
+      "outputs": [
+        "vision_features"
+      ],
+      "must_match": [
+        "output_width",
+        "image_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "mm-projector",
+      "group": "vision-input",
+      "inputs": [
+        "encoder_features"
+      ],
+      "outputs": [
+        "llm_prefix_embeddings"
+      ],
+      "must_match": [
+        "input_width==encoder.output_width",
+        "output_width==llm.hidden_width",
+        "lineage_bound_to_llm"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "image-processor",
+      "group": "vision-input",
+      "inputs": [
+        "raw_image_bytes"
+      ],
+      "outputs": [
+        "normalized_image_tensor"
+      ],
+      "must_match": [
+        "image_size",
+        "channels_mean_std"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "ocr-model",
+      "group": "vision-input",
+      "inputs": [
+        "raw_image_bytes"
+      ],
+      "outputs": [
+        "recognized_utf8_text"
+      ],
+      "must_match": [
+        "image_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "detector",
+      "group": "vision-input",
+      "inputs": [
+        "normalized_image_tensor"
+      ],
+      "outputs": [
+        "bounding_boxes"
+      ],
+      "must_match": [
+        "image_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "segmenter",
+      "group": "vision-input",
+      "inputs": [
+        "normalized_image_tensor"
+      ],
+      "outputs": [
+        "segmentation_masks"
+      ],
+      "must_match": [
+        "image_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "depth-estimator",
+      "group": "vision-input",
+      "inputs": [
+        "normalized_image_tensor"
+      ],
+      "outputs": [
+        "depth_map"
+      ],
+      "must_match": [
+        "image_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "pose-estimator",
+      "group": "vision-input",
+      "inputs": [
+        "normalized_image_tensor"
+      ],
+      "outputs": [
+        "keypoints"
+      ],
+      "must_match": [
+        "image_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "denoiser-unet",
+      "group": "image-video",
+      "inputs": [
+        "noisy_latents",
+        "timestep",
+        "conditioning_embeddings"
+      ],
+      "outputs": [
+        "predicted_noise_or_v"
+      ],
+      "must_match": [
+        "latent_channels",
+        "cross_attention_width",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "denoiser-dit",
+      "group": "image-video",
+      "inputs": [
+        "noisy_latents",
+        "timestep",
+        "conditioning_embeddings"
+      ],
+      "outputs": [
+        "predicted_velocity_or_noise"
+      ],
+      "must_match": [
+        "latent_channels",
+        "joint_attention_width",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "vae",
+      "group": "image-video",
+      "inputs": [
+        "latents_or_pixels"
+      ],
+      "outputs": [
+        "pixels_or_latents"
+      ],
+      "must_match": [
+        "latent_channels",
+        "spatial_scale_factor",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "vae-tiny",
+      "group": "image-video",
+      "inputs": [
+        "latents"
+      ],
+      "outputs": [
+        "preview_pixels"
+      ],
+      "must_match": [
+        "latent_channels",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "scheduler-config",
+      "group": "image-video",
+      "inputs": [
+        "denoiser_outputs",
+        "step_count"
+      ],
+      "outputs": [
+        "latent_step_schedule"
+      ],
+      "must_match": [
+        "prediction_type",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "controlnet",
+      "group": "image-video",
+      "inputs": [
+        "control_hint_image",
+        "noisy_latents",
+        "conditioning_embeddings"
+      ],
+      "outputs": [
+        "residual_block_states"
+      ],
+      "must_match": [
+        "base_group",
+        "hint_channels"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "t2i-adapter",
+      "group": "image-video",
+      "inputs": [
+        "control_hint_image"
+      ],
+      "outputs": [
+        "adapter_feature_residuals"
+      ],
+      "must_match": [
+        "base_group",
+        "hint_channels"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "ip-adapter",
+      "group": "image-video",
+      "inputs": [
+        "vision_encoder_embeds"
+      ],
+      "outputs": [
+        "cross_attention_image_tokens"
+      ],
+      "must_match": [
+        "base_group",
+        "vision_encoder_width"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "lora",
+      "group": "image-video",
+      "inputs": [
+        "target_module_weights"
+      ],
+      "outputs": [
+        "low_rank_weight_deltas"
+      ],
+      "must_match": [
+        "base_group",
+        "target_module_shapes"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "textual-inversion",
+      "group": "image-video",
+      "inputs": [
+        "placeholder_token"
+      ],
+      "outputs": [
+        "token_embedding_rows"
+      ],
+      "must_match": [
+        "text_encoder_width",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "hypernetwork",
+      "group": "image-video",
+      "inputs": [
+        "context_activations"
+      ],
+      "outputs": [
+        "modulated_attention_weights"
+      ],
+      "must_match": [
+        "base_group"
+      ],
+      "pipeline_bindable": false
+    },
+    {
+      "id": "upscaler",
+      "group": "image-video",
+      "inputs": [
+        "low_res_pixels"
+      ],
+      "outputs": [
+        "high_res_pixels"
+      ],
+      "must_match": [
+        "input_channels",
+        "scale_factor"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "face-restorer",
+      "group": "image-video",
+      "inputs": [
+        "cropped_face_pixels"
+      ],
+      "outputs": [
+        "restored_face_pixels"
+      ],
+      "must_match": [
+        "face_crop_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "motion-module",
+      "group": "image-video",
+      "inputs": [
+        "frame_latent_sequence"
+      ],
+      "outputs": [
+        "temporal_attention_latents"
+      ],
+      "must_match": [
+        "base_group",
+        "max_frames"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "frame-interpolator",
+      "group": "image-video",
+      "inputs": [
+        "frame_pair_pixels"
+      ],
+      "outputs": [
+        "intermediate_frame_pixels"
+      ],
+      "must_match": [
+        "channels"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "safety-checker",
+      "group": "image-video",
+      "inputs": [
+        "generated_pixels"
+      ],
+      "outputs": [
+        "safety_verdict"
+      ],
+      "must_match": [
+        "image_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "prior",
+      "group": "image-video",
+      "inputs": [
+        "conditioning_embeddings"
+      ],
+      "outputs": [
+        "prior_latents"
+      ],
+      "must_match": [
+        "base_group",
+        "prior_width"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "latent-decoder",
+      "group": "image-video",
+      "inputs": [
+        "prior_latents"
+      ],
+      "outputs": [
+        "pixels"
+      ],
+      "must_match": [
+        "base_group",
+        "latent_channels"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "refiner",
+      "group": "image-video",
+      "inputs": [
+        "coarse_latents",
+        "conditioning_embeddings"
+      ],
+      "outputs": [
+        "refined_latents"
+      ],
+      "must_match": [
+        "latent_channels",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "latent-upscaler",
+      "group": "image-video",
+      "inputs": [
+        "low_res_latents"
+      ],
+      "outputs": [
+        "high_res_latents"
+      ],
+      "must_match": [
+        "latent_channels",
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "style-model",
+      "group": "image-video",
+      "inputs": [
+        "vision_encoder_embeds"
+      ],
+      "outputs": [
+        "style_conditioning_tokens"
+      ],
+      "must_match": [
+        "base_group",
+        "vision_encoder_width"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "grounding-adapter",
+      "group": "image-video",
+      "inputs": [
+        "boxes_and_phrases"
+      ],
+      "outputs": [
+        "grounded_attention_tokens"
+      ],
+      "must_match": [
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "identity-adapter",
+      "group": "image-video",
+      "inputs": [
+        "reference_face_embeds"
+      ],
+      "outputs": [
+        "identity_conditioning_tokens"
+      ],
+      "must_match": [
+        "base_group"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "watermarker",
+      "group": "image-video",
+      "inputs": [
+        "generated_media"
+      ],
+      "outputs": [
+        "watermarked_media"
+      ],
+      "must_match": [
+        "media_modality"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "asr",
+      "group": "speech-audio",
+      "inputs": [
+        "mel_features_or_pcm"
+      ],
+      "outputs": [
+        "transcript_tokens"
+      ],
+      "must_match": [
+        "sample_rate_hz",
+        "mel_bins",
+        "vocab_size"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "audio-encoder",
+      "group": "speech-audio",
+      "inputs": [
+        "mel_features_or_pcm"
+      ],
+      "outputs": [
+        "audio_conditioning_features"
+      ],
+      "must_match": [
+        "sample_rate_hz",
+        "output_width"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "tts-acoustic",
+      "group": "speech-audio",
+      "inputs": [
+        "phoneme_or_token_ids"
+      ],
+      "outputs": [
+        "mel_or_codec_latents"
+      ],
+      "must_match": [
+        "symbol_table",
+        "sample_rate_hz"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "vocoder",
+      "group": "speech-audio",
+      "inputs": [
+        "mel_spectrogram"
+      ],
+      "outputs": [
+        "pcm_waveform"
+      ],
+      "must_match": [
+        "mel_bins",
+        "sample_rate_hz",
+        "hop_length"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "audio-codec",
+      "group": "speech-audio",
+      "inputs": [
+        "pcm_or_rvq_codes"
+      ],
+      "outputs": [
+        "rvq_codes_or_pcm"
+      ],
+      "must_match": [
+        "codebook_size",
+        "num_codebooks",
+        "sample_rate_hz"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "voice-pack",
+      "group": "speech-audio",
+      "inputs": [
+        "voice_id"
+      ],
+      "outputs": [
+        "speaker_conditioning_vector"
+      ],
+      "must_match": [
+        "speaker_dim",
+        "tts_family"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "speaker-encoder",
+      "group": "speech-audio",
+      "inputs": [
+        "reference_pcm_with_consent"
+      ],
+      "outputs": [
+        "speaker_embedding"
+      ],
+      "must_match": [
+        "sample_rate_hz",
+        "speaker_dim",
+        "consent_record_required"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "voice-converter",
+      "group": "speech-audio",
+      "inputs": [
+        "source_pcm",
+        "speaker_embedding"
+      ],
+      "outputs": [
+        "converted_pcm"
+      ],
+      "must_match": [
+        "sample_rate_hz",
+        "consent_record_required"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "vad",
+      "group": "speech-audio",
+      "inputs": [
+        "pcm_frames"
+      ],
+      "outputs": [
+        "speech_segments"
+      ],
+      "must_match": [
+        "sample_rate_hz"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "diarizer",
+      "group": "speech-audio",
+      "inputs": [
+        "pcm_waveform"
+      ],
+      "outputs": [
+        "speaker_turn_spans"
+      ],
+      "must_match": [
+        "sample_rate_hz"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "audio-feature-config",
+      "group": "speech-audio",
+      "inputs": [
+        "raw_pcm"
+      ],
+      "outputs": [
+        "mel_or_fbank_features"
+      ],
+      "must_match": [
+        "sample_rate_hz",
+        "mel_bins"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "phonemizer",
+      "group": "speech-audio",
+      "inputs": [
+        "utf8_text",
+        "language"
+      ],
+      "outputs": [
+        "phoneme_symbol_ids"
+      ],
+      "must_match": [
+        "symbol_table",
+        "language"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "tts-end-to-end",
+      "group": "speech-audio",
+      "inputs": [
+        "phoneme_or_token_ids"
+      ],
+      "outputs": [
+        "pcm_waveform"
+      ],
+      "must_match": [
+        "symbol_table",
+        "sample_rate_hz"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "router",
+      "group": "glue",
+      "inputs": [
+        "request_envelope"
+      ],
+      "outputs": [
+        "selected_pipeline_id"
+      ],
+      "must_match": [
+        "orchestrated_note_required_never_any_to_any"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "checkpoint-bundle",
+      "group": "glue",
+      "inputs": [
+        "bundle_blob"
+      ],
+      "outputs": [
+        "component_views"
+      ],
+      "must_match": [
+        "view_prefixes_disjoint_or_declared"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "adapter",
+      "group": "glue",
+      "inputs": [
+        "target_module_weights"
+      ],
+      "outputs": [
+        "adapted_weights"
+      ],
+      "must_match": [
+        "base_group",
+        "target_module_shapes"
+      ],
+      "pipeline_bindable": true
+    },
+    {
+      "id": "training-set",
+      "group": "production",
+      "inputs": [
+        "dataset_rows"
+      ],
+      "outputs": [
+        "supervised_or_preference_batches"
+      ],
+      "must_match": [
+        "spdx_license_recorded",
+        "unx_sr_21_intake_passed"
+      ],
+      "pipeline_bindable": false
+    },
+    {
+      "id": "calibration-set",
+      "group": "production",
+      "inputs": [
+        "calibration_prompts_or_samples"
+      ],
+      "outputs": [
+        "activation_statistics"
+      ],
+      "must_match": [
+        "spdx_license_recorded",
+        "unx_sr_21_intake_passed"
+      ],
+      "pipeline_bindable": false
+    },
+    {
+      "id": "importance-matrix",
+      "group": "production",
+      "inputs": [
+        "gguf_imatrix_tensors"
+      ],
+      "outputs": [
+        "per_channel_importance_weights"
+      ],
+      "must_match": [
+        "base_model_tensor_shapes_match"
+      ],
+      "pipeline_bindable": false
+    },
+    {
+      "id": "production-recipe",
+      "group": "production",
+      "inputs": [
+        "allowlisted_recipe_config"
+      ],
+      "outputs": [
+        "sanitized_job_plan"
+      ],
+      "must_match": [
+        "paths_replaced_by_sha256_digests"
+      ],
+      "pipeline_bindable": false
+    },
+    {
+      "id": "optimizer-state",
+      "group": "production",
+      "inputs": [
+        "safetensors_optimizer_tensors"
+      ],
+      "outputs": [
+        "resumed_step_state"
+      ],
+      "must_match": [
+        "safetensors_only_never_pickle_unx_d18"
+      ],
+      "pipeline_bindable": false
+    }
+  ]
+}

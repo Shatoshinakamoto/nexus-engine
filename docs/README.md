@@ -90,6 +90,10 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md`](./specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md) | End-to-end data flow, monorepo directory layout, SQLite DDL schemas, built-in virtual tool JSON contracts, and Track 2 IR/Ternary specifications. |
 | [`docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md`](./specs/02_NEXUS_Roadmap_and_Task_Backlog.md) | Phased engineering backlog (`Phase 0` through `Phase 5`) with Definition-of-Done verification criteria. |
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | Binary container specification for `.nexus` v1 unified model format (64-byte aligned, multi-architecture, 1.58-bit grouped ternary + Q4_0/Q8_0/F16). |
+| [`docs/specs/unx-tag-record.md`](./specs/unx-tag-record.md) | `UNX-P0` Tag Record v1 specification, JSON Schema contract, taxonomy semantic versioning & deprecation lifecycle, and `UNX-SEC-01` threat model (`UNX-DOC-02`, `UNX-TAX-07`). |
+| [`docs/specs/unx-composite-container-v2-1.md`](./specs/unx-composite-container-v2-1.md) | `UNX-P0` additive `.nxm` v2.1 composite container specification, Page 0 sector locators, RFC 8785 JCS directory, identity-vs-location signature split, `run_defaults`, and threat model (`UNX-CON-01`, `UNX-CON-16`). |
+| [`docs/specs/unx-backend-protocol-and-isolation.md`](./specs/unx-backend-protocol-and-isolation.md) | `UNX-P0` isolated helper backend JSON-RPC + FD hand-off protocol, measured Linux `6.18` `seccomp-bpf` / namespace feasibility spike, Windows Job Object profile, and threat model (`UNX-RUN-01`, `UNX-RUN-21`). |
+| [`docs/specs/unx-model-production.md`](./specs/unx-model-production.md) | `UNX-P0` model production job, sanitised recipe, `.nxdataset` v1 canonical dataset, container `productions` record, modification record, and threat model (`UNX-DOC-11`, `UNX-CON-17`). |
 
 ---
 
@@ -170,4 +174,5 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/files/gitleaks-ignore.md`](./files/gitleaks-ignore.md) | The secret-scan ignore list (`.gitleaksignore`): format, every reviewed finding with its date and reason, and how to change it safely. |
 | [`docs/files/signpath-artifact-configuration.md`](./files/signpath-artifact-configuration.md) | `claude-rust/signpath/artifact-configuration.xml`: what SignPath signs in the MSI, every entry with its reason and date, and how to change it safely. |
 | [`docs/files/gitattributes.md`](./files/gitattributes.md) | Line-ending rules (`.gitattributes`, `HistoryTest/.gitattributes`) for files that are compared byte for byte: every entry with its date and reason, and the Windows check. |
+| [`docs/files/unx-taxonomy-and-format-registries.md`](./files/unx-taxonomy-and-format-registries.md) | `registry/unx-{formats,features-and-roles,license-flags}.json` and `registry/schemas/unx-*.schema.json`: `UNX-P0` declarative format, role contract, licence flag, and JSON Schema registries (`UNX-DOC-03`, `UNX-DOC-09`, `UNX-TAX-03`). |
 | [`docs/files/unx-registries-and-corpora.md`](./files/unx-registries-and-corpora.md) | `registry/unx-*.json` (`UNX-P0`): pinned Hugging Face task list (`@huggingface/tasks@0.22.27`), public model digest corpus (`UNX-QA-01`), and byte-level golden container expectations (`UNX-CON-15`). |

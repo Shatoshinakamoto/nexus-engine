@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-engine.dev/schemas/unx-container-directory.schema.json",
+  "title": "UNX .nxm v2.1 Extension Directory (Identity + Location Split)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "identity",
+    "location",
+    "identity_root_sha256",
+    "ledger"
+  ],
+  "properties": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "min_reader_version",
+        "file_uuid",
+        "generation",
+        "features"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "const": "2.1"
+        },
+        "min_reader_version": {
+          "type": "string",
+          "const": "2.1"
+        },
+        "file_uuid": {
+          "type": "string",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[0-9]{1,20}$"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9._-]{1,64}$"
+          }
+        }
+      }
+    },
+    "identity": {
+      "description": "Content-identity half covered by identity_root_sha256 and ECDSA P-256 signatures (invariant across relink and compaction, UNX-CON-16).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legacy_digests",
+        "blobs",
+        "components",
+        "bindings",
+        "pipelines",
+        "tag_record",
+        "defaults",
+        "licenses",
+        "productions"
+      ],
+      "properties": {
+        "legacy_digests": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "encrypted_segments_mask",
+            "segment_sha256"
+          ],
+          "properties": {
+            "encrypted_segments_mask": {
+              "type": "integer",
+              "const": 0
+            },
+            "segment_sha256": {
+              "type": "array",
+              "minItems": 8,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        "blobs": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sha256",
+              "byte_len",
+              "chunk_size_bytes",
+              "chunk_tree_root_sha256",
+              "kind"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "byte_len": {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              },
+              "chunk_size_bytes": {
+                "type": "integer",
+                "enum": [
+                  65536,
+                  262144,
+                  1048576,
+                  4194304,
+                  16777216
+                ]
+              },
+              "chunk_tree_root_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "single-file",
+                  "file-set"
+                ]
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "rel_name",
+                    "byte_len",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "rel_name": {
+                      "type": "string",
+                      "maxLength": 256
+                    },
+                    "byte_len": {
+                      "type": "string",
+                      "pattern": "^[0-9]{1,20}$"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "type": "object"
+          }
+        },
+        "bindings": {
+          "type": "array",
+          "maxItems": 2048,
+          "items": {
+            "type": "object"
+          }
+        },
+        "pipelines": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object"
+          }
+        },
+        "tag_record": {
+          "type": "object"
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "composite": {
+              "type": "object"
+            },
+            "per_component": {
+              "type": "object"
+            }
+          }
+        },
+        "licenses": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object"
+          }
+        },
+        "productions": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "location": {
+      "description": "Physical placement half covered by directory_sha256 (may change on relink or compaction without invalidating identity_root_sha256, UNX-CON-16).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legacy_extents",
+        "blob_locations"
+      ],
+      "properties": {
+        "legacy_extents": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "offset",
+              "byte_len"
+            ],
+            "properties": {
+              "offset": {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              },
+              "byte_len": {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              }
+            }
+          }
+        },
+        "blob_locations": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sha256",
+              "storage_mode"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "storage_mode": {
+                "type": "string",
+                "enum": [
+                  "linked",
+                  "packed",
+                  "native-legacy-seg2"
+                ]
+              },
+              "offset": {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              },
+              "byte_len": {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              },
+              "root_alias": {
+                "type": "string",
+                "pattern": "^[a-z0-9._-]{1,64}$"
+              },
+              "rel_path_hint": {
+                "type": "string",
+                "maxLength": 512
+              }
+            }
+          }
+        }
+      }
+    },
+    "identity_root_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "ledger": {
+      "type": "object"
+    }
+  }
+}

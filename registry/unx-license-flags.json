@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "task_id": "UNX-DOC-03",
+  "licenses": [
+    {
+      "id": "apache-2.0",
+      "spdx": "Apache-2.0",
+      "flags": [
+        "permissive",
+        "commercial-allowed",
+        "attribution"
+      ]
+    },
+    {
+      "id": "mit",
+      "spdx": "MIT",
+      "flags": [
+        "permissive",
+        "commercial-allowed",
+        "attribution"
+      ]
+    },
+    {
+      "id": "bsd-3-clause",
+      "spdx": "BSD-3-Clause",
+      "flags": [
+        "permissive",
+        "commercial-allowed",
+        "attribution"
+      ]
+    },
+    {
+      "id": "cc0-1.0",
+      "spdx": "CC0-1.0",
+      "flags": [
+        "permissive",
+        "commercial-allowed"
+      ]
+    },
+    {
+      "id": "cc-by-4.0",
+      "spdx": "CC-BY-4.0",
+      "flags": [
+        "permissive",
+        "commercial-allowed",
+        "attribution"
+      ]
+    },
+    {
+      "id": "cc-by-sa-4.0",
+      "spdx": "CC-BY-SA-4.0",
+      "flags": [
+        "commercial-allowed",
+        "attribution",
+        "share-alike"
+      ]
+    },
+    {
+      "id": "cc-by-nc-4.0",
+      "spdx": "CC-BY-NC-4.0",
+      "flags": [
+        "non-commercial",
+        "attribution"
+      ]
+    },
+    {
+      "id": "cc-by-nc-sa-4.0",
+      "spdx": "CC-BY-NC-SA-4.0",
+      "flags": [
+        "non-commercial",
+        "attribution",
+        "share-alike"
+      ]
+    },
+    {
+      "id": "creativeml-openrail-m",
+      "spdx": "LicenseRef-CreativeML-OpenRAIL-M",
+      "flags": [
+        "commercial-allowed",
+        "use-restrictions",
+        "rail"
+      ]
+    },
+    {
+      "id": "openrail++",
+      "spdx": "LicenseRef-OpenRAIL++",
+      "flags": [
+        "commercial-allowed",
+        "use-restrictions",
+        "rail"
+      ]
+    },
+    {
+      "id": "llama3.2",
+      "spdx": "LicenseRef-Llama-3.2-Community",
+      "flags": [
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "gemma",
+      "spdx": "LicenseRef-Gemma-Terms",
+      "flags": [
+        "use-restrictions",
+        "attribution"
+      ]
+    },
+    {
+      "id": "flux-1-dev-non-commercial-license",
+      "spdx": "LicenseRef-FLUX.1-dev-NC",
+      "flags": [
+        "non-commercial",
+        "use-restrictions"
+      ]
+    },
+    {
+      "id": "agpl-3.0",
+      "spdx": "AGPL-3.0-or-later",
+      "flags": [
+        "copyleft",
+        "share-alike",
+        "attribution"
+      ]
+    },
+    {
+      "id": "gpl-3.0",
+      "spdx": "GPL-3.0-or-later",
+      "flags": [
+        "copyleft",
+        "share-alike",
+        "attribution"
+      ]
+    },
+    {
+      "id": "lgpl-3.0",
+      "spdx": "LGPL-3.0-or-later",
+      "flags": [
+        "copyleft",
+        "attribution"
+      ]
+    },
+    {
+      "id": "unknown",
+      "spdx": "NOASSERTION",
+      "flags": [
+        "unknown"
+      ]
+    }
+  ],
+  "architectures": [
+    "arch:llama",
+    "arch:qwen2",
+    "arch:qwen3",
+    "arch:mistral",
+    "arch:mixtral",
+    "arch:deepseek",
+    "arch:phi3",
+    "arch:gemma2",
+    "arch:mamba",
+    "arch:mamba2",
+    "arch:jamba",
+    "arch:rwkv",
+    "arch:bert",
+    "arch:xlm-roberta",
+    "arch:modern-bert",
+    "arch:t5",
+    "arch:clip",
+    "arch:siglip",
+    "arch:whisper",
+    "arch:vits",
+    "arch:kokoro",
+    "arch:unet-ldm",
+    "arch:dit",
+    "arch:flux",
+    "arch:sd3",
+    "arch:wan",
+    "arch:unknown"
+  ],
+  "base_groups": [
+    "base:none",
+    "base:llama-3.1-8b",
+    "base:llama-3.2-1b",
+    "base:llama-3.2-3b",
+    "base:qwen2.5-0.5b",
+    "base:qwen2.5-7b",
+    "base:sd1.5",
+    "base:sd2.1",
+    "base:sdxl",
+    "base:sd3.5",
+    "base:flux.1-dev",
+    "base:flux.1-schnell",
+    "base:wan2.1",
+    "base:unknown"
+  ]
+}
