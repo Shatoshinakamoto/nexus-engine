@@ -1,0 +1,11 @@
+id: 2026-11-24_041620Z_claude-electron_2257ac1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 132
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 5.1
+commit: 2257ac13401b8856dd941ed02b75983a3c261d2b
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-24_041030Z_claude-ui_7e0b559
+verdict: pass
+verdict_reason: Every check passed.
+passed: 167
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7e0b559
+machine: cloud

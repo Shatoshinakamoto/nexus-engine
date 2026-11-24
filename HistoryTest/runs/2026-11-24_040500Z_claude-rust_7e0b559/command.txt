@@ -1,0 +1,1 @@
+npm test; npm run typecheck; cargo fmt --all --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test -p claude-rust-core --lib; --test parity; cargo test -p claude-rust; tsx claude-rust/parity/generate-fixtures.ts --check

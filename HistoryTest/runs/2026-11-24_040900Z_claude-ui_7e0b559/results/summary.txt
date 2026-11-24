@@ -1,0 +1,11 @@
+id: 2026-11-24_040900Z_claude-ui_7e0b559
+verdict: fail
+verdict_reason: 2 checks failed (a test fault, fixed in the test).
+passed: 165
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7e0b559
+machine: cloud
