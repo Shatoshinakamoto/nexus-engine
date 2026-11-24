@@ -62,10 +62,12 @@ jobs:
       - name: cargo test --workspace
         run: cargo test --workspace
 
-      - name: cargo test desktop crates (headless)
+      # The old desktop crates moved to deprecated/ on 2026-11-24 (NEXUS Desktop in claude-rust/ is the default and
+      # is built and tested by claude-desktop.yml). They are still tested here until they are removed.
+      - name: cargo test deprecated desktop crates (headless)
         run: |
-          cargo test --manifest-path desktop/rust/Cargo.toml
-          cargo test --manifest-path packages/nexus-desktop/src-tauri/Cargo.toml
+          cargo test --manifest-path deprecated/desktop-rust/Cargo.toml
+          cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml
 
       - name: Stage runtime binaries
         shell: bash
@@ -124,8 +126,8 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Electron desktop logic tests
-        run: node --test desktop/electron/test/*.test.js
+      - name: Deprecated Electron shell logic tests
+        run: node --test deprecated/desktop-electron/test/*.test.js
 
       - name: Scope coverage audit
         run: python3 scripts/coverage-audit.py --check
@@ -137,6 +139,51 @@ jobs:
         run: |
           node packages/nexus-cli/dist/index.js --help
           node benchmarks/baseline-runner/dist/index.js --help
+
+  # ---------------------------------------------------------------------------
+  # NEXUS Desktop (claude-desktop): the default desktop app since 2026-11-24 — claude-ui (React interface) and
+  # claude-rust (Tauri 2 app, own Cargo workspace). Installers are built by claude-desktop.yml; this job runs the
+  # fast checks on every push and pull request so the default app is always tested.
+  # ---------------------------------------------------------------------------
+  desktop:
+    name: NEXUS Desktop tests (claude-ui, claude-rust)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # SECURITY: actions pinned to full commit SHAs, as in claude-desktop.yml (SLSA, NIST SP 800-161 SR-3);
+      # no credentials kept in the checkout (NIST SP 800-53 AC-6).
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      # SECURITY: installs only what the lock files list, with their integrity hashes, and runs no install
+      # scripts (CWE-829, SLSA build integrity).
+      - name: Install npm dependencies from the lock files
+        run: |
+          set -euo pipefail
+          npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund
+          npm --prefix claude-rust ci --ignore-scripts --no-audit --no-fund
+
+      - name: Interface type check and tests (claude-ui)
+        run: |
+          set -euo pipefail
+          npm --prefix claude-ui run typecheck
+          npm --prefix claude-ui test
+
+      - name: Packaging and signing script tests (claude-rust)
+        run: npm --prefix claude-rust test
+
+      # The core crate has no webview dependency, so it builds without the WebKitGTK packages; the Tauri app crate
+      # itself is built and tested in claude-desktop.yml. `--locked` keeps claude-rust/Cargo.lock authoritative.
+      - name: Core crate tests and parity (claude-rust-core)
+        working-directory: claude-rust
+        run: cargo test --locked -p claude-rust-core
 
   # Exercise the Windows shell and path semantics used by the validation runner.
   windows-build:
@@ -157,10 +204,10 @@ jobs:
         run: npm run build
       - name: Test workspaces
         run: npm test
-      - name: Test Electron logic and portable builds
+      - name: Test deprecated Electron shell logic and portable builds
         shell: pwsh
         run: |
-          $tests = Get-ChildItem desktop/electron/test/*.test.js | ForEach-Object { $_.FullName }
+          $tests = Get-ChildItem deprecated/desktop-electron/test/*.test.js | ForEach-Object { $_.FullName }
           node --test $tests
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test validation runner and Windows batch invocation

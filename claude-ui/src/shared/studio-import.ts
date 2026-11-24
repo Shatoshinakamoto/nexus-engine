@@ -57,7 +57,7 @@ const SECURITY = "Not imported: security-relevant. Turn the equivalent on in thi
 const NO_EQUIVALENT = "Not imported: there is no equivalent in this app.";
 const RUNTIME = "Not imported: a runtime engine setting (Experimental). Set it in Runtime on purpose.";
 
-/** Every key of Studio's `DesktopSettings` (packages/nexus-desktop/src/types.ts), in its order, with its rule. */
+/** Every key of Studio's `DesktopSettings` (deprecated/nexus-desktop/src/types.ts), in its order, with its rule. */
 export const STUDIO_KEYS: readonly StudioRule[] = [
   { key: "proxyUrl", kind: "port", service: "proxy" },
   { key: "runtimeUrl", kind: "port", service: "runtime" },

@@ -7,7 +7,7 @@
 #            src-tauri/  claude-rust: the Tauri 2 window, the one `bridge_call` command, events and native
 #                        dialogs, built on core.
 #          The `[workspace]` table keeps this folder out of the repository's root workspace (`crates/*`), the
-#          same way desktop/rust does, so `cargo build --workspace` at the root is unaffected.
+#          same way deprecated/desktop-rust does, so `cargo build --workspace` at the root is unaffected.
 # Inputs/outputs: read by cargo; Cargo.lock next to this file records every resolved version and checksum.
 # Security:
 #   - Every direct dependency is pinned with `=` and Cargo.lock is committed, so a build cannot silently pick up

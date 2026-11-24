@@ -25,19 +25,28 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
-DOC_ROOTS = ["docs", "README.md", "RELEASE_CHECKLIST.md", "site", "desktop"]
+# The old desktop shells moved to deprecated/ on 2026-11-24; their docs and tests still count until removed.
+DOC_ROOTS = ["docs", "README.md", "RELEASE_CHECKLIST.md", "site", "deprecated"]
 TEST_ROOTS = [
     "tests/e2e",
-    "desktop/electron/test",
-    "desktop/rust",
+    "deprecated/desktop-electron/test",
+    "deprecated/desktop-rust",
     "crates/nexus-ollama/tests",
     "crates/nexus-runtime/tests",
     "packages/mcp-gateway/tests",
     "packages/nexus-cli/tests",
-    "packages/nexus-desktop/tests",
+    "deprecated/nexus-desktop/tests",
     "benchmarks/baseline-runner/tests",
 ]
-CODE_ROOTS = ["crates", "packages", "benchmarks", "research", "desktop/electron/src", "desktop/rust"]
+CODE_ROOTS = [
+    "crates",
+    "packages",
+    "benchmarks",
+    "research",
+    "deprecated/nexus-desktop",
+    "deprecated/desktop-electron/src",
+    "deprecated/desktop-rust",
+]
 
 
 def read(path: pathlib.Path) -> str:

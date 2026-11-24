@@ -137,7 +137,7 @@ const NO_EQUIVALENT: &str = "Not imported: there is no equivalent in this app.";
 const RUNTIME: &str =
     "Not imported: a runtime engine setting (Experimental). Set it in Runtime on purpose.";
 
-/// Every key of Studio's `DesktopSettings` (packages/nexus-desktop/src/types.ts), in its order, with its rule.
+/// Every key of Studio's `DesktopSettings` (deprecated/nexus-desktop/src/types.ts), in its order, with its rule.
 const STUDIO_KEYS: [(&str, Rule); 56] = [
     ("proxyUrl", Rule::Port(PortService::Proxy)),
     ("runtimeUrl", Rule::Port(PortService::Runtime)),
