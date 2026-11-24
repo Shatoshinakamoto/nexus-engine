@@ -2,7 +2,7 @@
  * File: claude-rust/tests/scripts/update-signing.test.mjs
  * Purpose: Unit tests of claude-rust/scripts/update-signing.mjs (plan section 10.4, update feed): when a build gets
  *          an in-app updater, and that every half, stray or malformed setting is refused before a build starts.
- * Run: node --test claude-rust/tests/scripts/ (Node.js built-in test runner; no dependencies).
+ * Run: npm --prefix claude-rust test (Node.js built-in test runner; no dependencies).
  * Security: negative tests for the fail-closed rules (CWE-494, CWE-757, CWE-319, CWE-59, CWE-20). The keys here are
  *           made-up bytes in the minisign layout, not real keys.
  */

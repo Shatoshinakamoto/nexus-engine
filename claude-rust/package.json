@@ -9,7 +9,7 @@
   },
   "scripts": {
     "package": "node scripts/package.mjs",
-    "test": "node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs"
+    "test": "node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs tests/scripts/external-signing.test.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.4",

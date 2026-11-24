@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: claude-rust/signpath/artifact-configuration.xml
+  Purpose: The SignPath artifact configuration for NEXUS Desktop's Windows MSI installer. SignPath keeps its own copy
+           (Project > Artifact configurations); this file is the reviewed source to paste there, so a change to what
+           gets signed goes through a pull request like any other code (SignPath Foundation: "source code includes
+           build scripts and CI configurations ... Any code review must therefore put special attention to these
+           files"). Documented in docs/files/signpath-artifact-configuration.md.
+  Input: the workflow artifact of the windows-signpath job in .github/workflows/claude-desktop.yml, a ZIP that
+         holds the one unsigned MSI built by claude-rust/scripts/package.mjs.
+  What it signs (deep signing, inside out): the app program and the two service programs inside the MSI, then the
+         MSI itself. The bundled gateway (gateway/nexus-gateway.exe, a Node.js single executable) is not listed: it
+         is an upstream binary, which SignPath's terms say must not be signed with this project's certificate.
+  Security:
+   - Every signed program must carry product name "NEXUS Desktop" and product version ${version}, the metadata
+     restrictions SignPath Foundation requires; claude-rust/scripts/external-signing.mjs checks the same again.
+   - Each path must match exactly one file (min-matches and max-matches default to 1), so an extra or renamed
+     program fails the signing request instead of being signed or skipped silently.
+   - SHA-256 is SignPath's default for authenticode-sign and is set explicitly; SignPath adds the timestamp.
+   - TODO(security): the MSI element itself has no metadata restriction yet (SignPath offers subject and author).
+     Read the values Tauri writes with "external-signing.mjs inspect --msi <file>" on a real build, then add them.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <!-- The app's version (claude-rust/Cargo.toml [workspace.package]); the CI job passes it with every request. -->
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <msi-file path="nexus-desktop_${version}_x64_en-US.msi">
+      <pe-file path="**/nexus-desktop.exe" product-name="NEXUS Desktop" product-version="${version}">
+        <authenticode-sign hash-algorithm="sha256" />
+      </pe-file>
+      <pe-file path="**/bin/nexus-proxy.exe" product-name="NEXUS Desktop" product-version="${version}">
+        <authenticode-sign hash-algorithm="sha256" />
+      </pe-file>
+      <pe-file path="**/bin/nexus-runtime.exe" product-name="NEXUS Desktop" product-version="${version}">
+        <authenticode-sign hash-algorithm="sha256" />
+      </pe-file>
+      <authenticode-sign hash-algorithm="sha256" />
+    </msi-file>
+  </zip-file>
+</artifact-configuration>

@@ -1,21 +1,25 @@
 # File: .github/workflows/claude-desktop.yml
-# Purpose: Builds the unsigned NEXUS Desktop installers (the Tauri app, plan PR 5, section 10.1) on Linux and
-#          Windows, checks them, and keeps them as workflow artifacts with their SBOMs and SHA256SUMS. The Electron
-#          variant is frozen since 2026-11-24 (owner's decision, plan section 11.2) and is no longer built here.
-#          The older release.yml and ci.yml are left as they are.
+# Purpose: Builds the NEXUS Desktop installers (the Tauri app, plan PR 5, section 10.1) on Linux and Windows
+#          (unsigned), checks them, and keeps them as workflow artifacts with their SBOMs and SHA256SUMS. An optional
+#          job has SignPath sign the Windows MSI. The Electron variant is frozen since 2026-11-24 (owner's decision,
+#          plan section 11.2) and is no longer built here. The older release.yml and ci.yml are left as they are.
 # Triggers: a manual run (workflow_dispatch) or a pushed tag desktop-v<version>. Nothing runs on pull requests from
 #           forks, so no untrusted branch gets a runner with this workflow's permissions.
 # Security:
-#  - permissions: contents read only; the workflow publishes nothing and creates no release (NIST SP 800-53 AC-6,
-#    CIS GitHub benchmark "least privilege for GITHUB_TOKEN").
+#  - permissions: contents read only (the SignPath job adds actions: read); the workflow publishes nothing and
+#    creates no release (NIST SP 800-53 AC-6, CIS GitHub benchmark "least privilege for GITHUB_TOKEN").
 #  - Every action is pinned to a full commit SHA, with its release tag in a comment (SLSA, NIST SP 800-161,
-#    CWE-829). No third-party actions: Rust comes from rustup on the runner, which follows rust-toolchain.toml.
+#    CWE-829). The only third-party action is SignPath's, in the optional signing job. Rust comes from rustup on
+#    the runner, which follows rust-toolchain.toml.
 #  - persist-credentials: false, so later steps cannot push with the checkout token (CWE-522).
 #  - Dependencies install with `npm ci --ignore-scripts` from the lock files (integrity hashes) and `cargo --locked`
 #    (CWE-494).
-#  - No secrets are used. TODO(security): code signing (Windows Authenticode, macOS notarisation) and update signing
-#    are added only when the owner supplies certificates and keys, as protected environment secrets with required
-#    reviewers; until then every installer is unsigned and package-manifest.json says "signed": false.
+#  - The linux and windows jobs use no secrets: their installers are unsigned and package-manifest.json says
+#    "signed": false. The windows-signpath job (off until the SIGNPATH_ENABLED variable is "true") signs the MSI
+#    through SignPath with one secret, SIGNPATH_API_TOKEN, held by the "signpath" environment with required
+#    reviewers; see that job's comments and docs/features/signpath-signing.md.
+#    TODO(security): macOS notarisation and update signing (minisign) in CI wait for the owner's certificates and
+#    keys; update packages are refused by the signing check until re-signing after Authenticode is added.
 #  - The installed-app check runs as the runner's ordinary user.
 
 name: claude-desktop installers
@@ -129,5 +133,143 @@ jobs:
           name: claude-desktop-windows
           path: |
             ${{ runner.temp }}/out-tauri
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # SignPath signing (desktop plan section 10.4; owner's choice of 2026-11-24 for free public releases).
+  # Builds the MSI installer unsigned, sends it to SignPath, which signs the app and service programs inside it and
+  # then the MSI (claude-rust/signpath/artifact-configuration.xml), and checks the result before keeping it.
+  # Off until the owner sets it up (docs/features/signpath-signing.md): the job runs only when the repository variable
+  # SIGNPATH_ENABLED is "true".
+  # Security:
+  #  - The API token is a secret of the "signpath" environment, which the owner gives required reviewers and a
+  #    deployment rule (tags desktop-v* and main only), so no run gets it without a person's approval (NIST SP 800-53
+  #    AC-6, IA-5; CWE-522). It is used only by the SignPath step, never in a script.
+  #  - SignPath checks that the artifact came from this workflow on a GitHub-hosted runner (origin verification) and
+  #    its release policy needs a person to approve every signing request in SignPath as well.
+  #  - Settings from vars reach scripts only through env, never pasted into script text (GitHub script injection,
+  #    CWE-78); the version is checked to be x.y.z before it is used.
+  #  - The SignPath action is pinned to the full commit of tag v3.2 (SLSA, CWE-829).
+  #  - external-signing.mjs fails closed unless every signature is Valid, timestamped and by the expected publisher,
+  #    and the MSI holds exactly the files that were built, with only the named programs changed (CWE-347, CWE-345).
+  # ---------------------------------------------------------------------------------------------------------------
+  windows-signpath:
+    name: Windows installer signed by SignPath (MSI)
+    if: vars.SIGNPATH_ENABLED == 'true'
+    runs-on: windows-2025
+    # 90 minutes for the build (like the windows job), up to 120 waiting for approval in SignPath, the rest for checks.
+    timeout-minutes: 225
+    environment: signpath
+    # SECURITY: read-only; actions: read lets SignPath read this run's job details and download the artifact with
+    # the job's token (needed while the repository is private; harmless once it is public).
+    permissions:
+      contents: read
+      actions: read
+    env:
+      # A tag run uses the release-signing policy (trusted certificate, manual approval); a manual run uses the
+      # test-signing policy, whose result is marked "not for release".
+      RELEASE_RUN: ${{ startsWith(github.ref, 'refs/tags/desktop-v') }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The app's version from claude-rust/Cargo.toml, checked to be x.y.z. A tag run must be for that version, so
+      # the tag, the programs' version resources, the MSI name and SignPath's metadata check all agree.
+      - name: Read the app version
+        id: version
+        shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          RELEASE_POLICY: ${{ vars.SIGNPATH_RELEASE_POLICY_SLUG }}
+          TEST_POLICY: ${{ vars.SIGNPATH_TEST_POLICY_SLUG }}
+          PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          # Fail before the long build when a setting the run needs is missing.
+          if ($env:RELEASE_RUN -eq "true" -and (-not $env:RELEASE_POLICY -or -not $env:PUBLISHER)) { Write-Error "set SIGNPATH_RELEASE_POLICY_SLUG and SIGNPATH_PUBLISHER"; exit 1 }
+          if ($env:RELEASE_RUN -ne "true" -and -not $env:TEST_POLICY) { Write-Error "set SIGNPATH_TEST_POLICY_SLUG"; exit 1 }
+          $v = node claude-rust/scripts/external-signing.mjs version
+          if ($LASTEXITCODE) { exit 1 }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { Write-Error "bad version"; exit 1 }
+          if ($env:RELEASE_RUN -eq "true" -and $env:REF_NAME -ne "desktop-v$v") { Write-Error "tag $env:REF_NAME is not desktop-v$v"; exit 1 }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "NEXUS_PRODUCT_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install npm dependencies from the lock files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm ci --ignore-scripts; if ($LASTEXITCODE) { exit 1 }
+          npm --prefix claude-ui ci --ignore-scripts; if ($LASTEXITCODE) { exit 1 }
+          npm --prefix claude-rust ci --ignore-scripts; if ($LASTEXITCODE) { exit 1 }
+
+      # NEXUS_PRODUCT_VERSION (set above) goes into the service programs' version resource
+      # (scripts/build/windows_version_resource.rs).
+      - name: Build the service programs
+        run: cargo build --release --locked -p nexus-proxy -p nexus-runtime
+
+      # Unsigned on purpose: SignPath signs afterwards. package.mjs refuses to run if any signing setting is present.
+      - name: Build the MSI installer (unsigned)
+        run: node claude-rust/scripts/package.mjs --out "${{ runner.temp }}/unsigned" --bundles msi --services target/release
+
+      - name: Keep the unsigned MSI for SignPath
+        id: unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: claude-desktop-windows-msi-unsigned
+          path: ${{ runner.temp }}/unsigned/nexus-desktop_${{ steps.version.outputs.version }}_x64_en-US.msi
+          if-no-files-found: error
+          retention-days: 1
+
+      # Waits for the signing request; a release request waits for an approver in SignPath (up to 2 hours).
+      - name: Sign with SignPath
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ startsWith(github.ref, 'refs/tags/desktop-v') && vars.SIGNPATH_RELEASE_POLICY_SLUG || vars.SIGNPATH_TEST_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: ${{ runner.temp }}/signed
+          parameters: |
+            version: "${{ steps.version.outputs.version }}"
+
+      # Fails closed: only a Valid, timestamped signature by the expected publisher, on exactly the files that were
+      # built, is kept. Writes the signed build's package-manifest.json and SHA256SUMS.
+      - name: Check the signed MSI
+        shell: pwsh
+        env:
+          SIGNED_PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER }}
+          SIGNED_THUMBPRINT: ${{ vars.SIGNPATH_CERT_THUMBPRINT }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $a = @("claude-rust/scripts/external-signing.mjs", "verify", "--unsigned", "$env:RUNNER_TEMP\unsigned", "--signed", "$env:RUNNER_TEMP\signed", "--out", "$env:RUNNER_TEMP\out-signed")
+          if ($env:RELEASE_RUN -eq "true") {
+            if (-not $env:SIGNED_PUBLISHER) { Write-Error "set the SIGNPATH_PUBLISHER variable"; exit 1 }
+            $a += @("--publisher", $env:SIGNED_PUBLISHER)
+            if ($env:SIGNED_THUMBPRINT) { $a += @("--thumbprint", $env:SIGNED_THUMBPRINT) }
+          } else {
+            $a += "--test-signing"
+          }
+          node @a
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Keep the signed installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ startsWith(github.ref, 'refs/tags/desktop-v') && 'claude-desktop-windows-signed' || 'claude-desktop-windows-TEST-SIGNED-not-for-release' }}
+          path: |
+            ${{ runner.temp }}/out-signed
           if-no-files-found: error
           retention-days: 14

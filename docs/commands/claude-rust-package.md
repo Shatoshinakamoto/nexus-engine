@@ -89,6 +89,13 @@ certificate instead; so can the computer's TPM (`-Provider "Microsoft Platform C
 P-256 there). For installers that other people's computers trust, use a certificate from a certificate authority
 or Azure Trusted Signing.
 
+### Signing by SignPath in CI (Windows MSI)
+
+For public releases with a trusted certificate, the `windows-signpath` job of `.github/workflows/claude-desktop.yml`
+runs this script without `--sign` (`--bundles msi`) and has SignPath sign the result afterwards;
+[`external-signing.mjs`](./external-signing.md) then checks the signed MSI and writes its manifest. Setup and limits:
+[`features/signpath-signing.md`](../features/signpath-signing.md).
+
 ## Update signing settings
 
 Used only with `--update-pubkey` and `--update-endpoint` ([`scripts/update-signing.mjs`](../../claude-rust/scripts/update-signing.mjs),

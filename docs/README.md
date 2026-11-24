@@ -42,6 +42,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md`](./track2/desktop-studio-nextgen-capabilities-brainstorm.md) | Next-Gen Desktop Studio & Electron display capabilities brainstorm: Sliced Execution / 1B-token Governor / Swarm / Growth / Heatmap / Safeguards controls, built-in Dual-Mode Wiki (`Simplified` + `In-Depth`), Interactive Tutorials, and embedded Developer API Explorer. |
 | [`Brainstormed.md`](../Brainstormed.md) | Living research notebook for model efficiency, memory, specialist agents, tools, vision and continual improvement. |
 | [`docs/RELEASE-VALIDATION.md`](./RELEASE-VALIDATION.md) | Ordered release runbook: validation → build → tiers → CI → container → close-out; includes the Windows 11 log bundle. |
+| [`docs/release/signpath-application.md`](./release/signpath-application.md) | Draft SignPath Foundation application, the owner's checklist before applying (public repository, first release, references) and questions to ask SignPath. |
 | [`docs/MCP-GATEWAY.md`](./MCP-GATEWAY.md) | Operator deployment guide for the authenticated MCP Gateway, policy configuration, and current verification boundary. |
 | [`docs/roadmap/NXLLM-ROADMAP.md`](./roadmap/NXLLM-ROADMAP.md) | Unified conversion roadmap: shipped/scaffolded/research status, N1–N10 phases, including adaptive target-rate tuning and the persistent feasibility-research loop (planned). |
 | [`desktop/README.md`](../desktop/README.md) | Desktop space: the shipping Electron shell and the Tauri port target. |
@@ -106,6 +107,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/ROADMAP_STATUS.md`](./ROADMAP_STATUS.md) | Plain-language code-vs-verified status, current release gates and next product priorities (`F-28`). |
 | [`docs/features/nexus-ternary-kernels.md`](./features/nexus-ternary-kernels.md) | 1.58-bit ternary matrix-vector execution kernels, 2-bit packing, Absmean scaling, AVX2 SIMD, and WGPU shaders (`F-19`). |
 | [`docs/features/desktop-app.md`](./features/desktop-app.md) | Desktop surfaces: parallel Studio/Tauri scaffold (`F-27`) plus Electron Command Center (`F-29`), local catalog (`F-30`) and swarm graph editor (`F-31`). |
+| [`docs/features/signpath-signing.md`](./features/signpath-signing.md) | SignPath signing of the Windows MSI in CI for free trusted public releases: how it works, controls, owner setup (public repo, SignPath, GitHub environment), limits. |
 | [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). |
 
 ---
@@ -126,6 +128,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/commands/claude-ui.md`](./commands/claude-ui.md) | npm scripts of the shared interface: dev server, build, type check, unit tests, preview, browser smoke test and contrast check. |
 | [`docs/commands/claude-rust-package.md`](./commands/claude-rust-package.md) | `claude-rust/scripts/package.mjs`: unsigned installers of the Tauri variant (deb, rpm, AppImage, NSIS, MSI, dmg) with the gateway and service programs bundled, SBOM, manifest and checksums. |
 | [`docs/commands/fido-signing-key.md`](./commands/fido-signing-key.md) | `claude-rust/scripts/fido-signing-key.py`: one fixed self-signed code-signing key, stored encrypted and unlocked only by your FIDO2 security key at signing time. |
+| [`docs/commands/external-signing.md`](./commands/external-signing.md) | `claude-rust/scripts/external-signing.mjs`: checks an MSI signed by SignPath (signatures, publisher, contents, versions) and writes its manifest and checksums. |
 | [`docs/commands/desktop-sbom.md`](./commands/desktop-sbom.md) | `scripts/desktop-sbom.mjs`: CycloneDX 1.6 SBOM of what a NEXUS Desktop installer ships. |
 | [`docs/commands/build-gateway-bundle.md`](./commands/build-gateway-bundle.md) | `scripts/build-gateway-bundle.mjs`: bundles the MCP gateway into one file for both desktop apps, with the locked-package check, its outputs, tests and troubleshooting. |
 
@@ -138,7 +141,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/configuration/environment-variables.md`](./configuration/environment-variables.md) | Complete reference of system environment variables across Track 1 and Track 2. |
 | [`docs/configuration/mcp-servers.md`](./configuration/mcp-servers.md) | Configuration guide for MCP server registration, allow-lists, rate limits, and side-effect gating. |
 | [`docs/configuration/claude-desktop-json.md`](./configuration/claude-desktop-json.md) | `claude-desktop.json`, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example. |
-| [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop, every setting and its security effect. |
+| [`docs/configuration/claude-desktop-workflow.md`](./configuration/claude-desktop-workflow.md) | `.github/workflows/claude-desktop.yml`: unsigned Linux and Windows installer builds of the redesigned NEXUS Desktop and the optional SignPath signing job, every setting and its security effect. |
 | [`docs/configuration/claude-rust-tauri-conf.md`](./configuration/claude-rust-tauri-conf.md) | `tauri.conf.json` and `tauri.windows.conf.json` of the Tauri variant: how they merge, every key with its security impact, the CSP and headers, an annotated example and the accepted risks. |
 
 ---
@@ -155,4 +158,5 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/files/claude-desktop-data-folder.md`](./files/claude-desktop-data-folder.md) | The redesigned NEXUS Desktop's data folder, for both shells: location, permissions, every file and folder, backups and risks. |
 | [`docs/files/claude-rust-capabilities.md`](./files/claude-rust-capabilities.md) | The Tauri variant's window capability (`capabilities/main.json`): the three permissions it grants and why, what it does not grant, and how to change it safely. |
 | [`docs/files/gitleaks-ignore.md`](./files/gitleaks-ignore.md) | The secret-scan ignore list (`.gitleaksignore`): format, every reviewed finding with its date and reason, and how to change it safely. |
+| [`docs/files/signpath-artifact-configuration.md`](./files/signpath-artifact-configuration.md) | `claude-rust/signpath/artifact-configuration.xml`: what SignPath signs in the MSI, every entry with its reason and date, and how to change it safely. |
 | [`docs/files/gitattributes.md`](./files/gitattributes.md) | Line-ending rules (`.gitattributes`, `HistoryTest/.gitattributes`) for files that are compared byte for byte: every entry with its date and reason, and the Windows check. |

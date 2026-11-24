@@ -3,7 +3,7 @@
  * Purpose: Unit tests of claude-rust/scripts/signing.mjs (plan section 10.4, step N4): which signing settings are
  *          accepted, and that every missing, partial, stray or malformed one is refused before a build starts.
  *          Real signatures need the owner's certificate and are checked on the signing machine (verifySignatures).
- * Run: node --test claude-rust/tests/scripts/ (Node.js built-in test runner; no dependencies).
+ * Run: npm --prefix claude-rust test (Node.js built-in test runner; no dependencies).
  * Security: these are the negative tests for the fail-closed rules (CWE-347, CWE-59, CWE-319, CWE-20, CWE-78).
  */
 import assert from "node:assert/strict";

@@ -209,7 +209,7 @@ export function signStaged(plan, staging) {
  * command text, so a file name cannot add PowerShell code (CWE-78; with -Command, extra arguments would be joined
  * into the command text).
  */
-function authenticode(file) {
+export function authenticode(file) {
   const script = "$s = Get-AuthenticodeSignature -LiteralPath $env:NEXUS_VERIFY_FILE; [pscustomobject]@{status=[string]$s.Status; subject=[string]$s.SignerCertificate.Subject; thumbprint=[string]$s.SignerCertificate.Thumbprint; selfIssued=($null -ne $s.SignerCertificate -and $s.SignerCertificate.Subject -eq $s.SignerCertificate.Issuer); timestamped=($null -ne $s.TimeStamperCertificate)} | ConvertTo-Json -Compress";
   // Windows PowerShell 5.1 with its own modules: a PSModulePath inherited from PowerShell 7 breaks its module
   // loading (CouldNotAutoloadMatchingModule, seen on the owner's PC), so the variable is left out.
