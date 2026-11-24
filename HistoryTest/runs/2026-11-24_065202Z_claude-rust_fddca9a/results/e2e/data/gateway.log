@@ -1,0 +1,12 @@
+2026-11-24T06:52:07.068Z system Starting /usr/lib/NEXUS Desktop/gateway/nexus-gateway
+2026-11-24T06:52:07.208Z stderr (node:17135) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-11-24T06:52:07.208Z stderr (Use `nexus-gateway --trace-warnings ...` to show where the warning was created)
+2026-11-24T06:52:07.353Z stdout NEXUS MCP Gateway listening on 127.0.0.1:26836; 1 configured server(s)
+2026-11-24T06:52:07.578Z system Running on 127.0.0.1:26836
+2026-11-24T06:52:22.301Z system Stopped (exited with code 0).
+2026-11-24T06:52:22.545Z system Starting /usr/lib/NEXUS Desktop/gateway/nexus-gateway
+2026-11-24T06:52:22.679Z stderr (node:17332) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+2026-11-24T06:52:22.679Z stderr (Use `nexus-gateway --trace-warnings ...` to show where the warning was created)
+2026-11-24T06:52:22.809Z stdout NEXUS MCP Gateway listening on 127.0.0.1:26836; 1 configured server(s)
+2026-11-24T06:52:23.057Z system Running on 127.0.0.1:26836
+2026-11-24T06:52:24.598Z system Stopped (exited with code 0).

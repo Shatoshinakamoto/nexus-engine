@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e39fba83c3252724113bb752742ee7e3e07a528a9bee9d38068d4b565b6627d0",
+   "size": 1553
+  },
+  "command.txt": {
+   "sha256": "ae9a89a434706deefaad5e799e1d542cb2ebfa030d61443fe2fea8e61457a3a3",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "4e5f4545b44642eb51bcdadf50c6eca7746963f7472ca368a63e1f95850df878",
+   "size": 354
+  },
+  "logs/output.log": {
+   "sha256": "f0788aa36d1c86b6ccdfb7f4042a5574102d82061c046422a2d42e008a1e4710",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "de963cfd7e9c7d551b7ce750ddcab5e3e2c21c0ad3d5212624cfdad08a7486f7",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bff7ae716f2ff5081cf8c7b5d8cee0c2c2721726e4c0f8b5bde8bfda26a6390d",
+  "run_id": "2026-11-24_065202Z_claude-rust_fddca9a"
+ },
+ "run": {
+  "area": "store",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "b8a7b9575aab3af165f6f008fd8d17ca32471621",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:55:20Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065520Z_store_b8a7b95",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: SQLite fix in nexus-store (owner-approved)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Whole root workspace type check after rusqlite 0.43.0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

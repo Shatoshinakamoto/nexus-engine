@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --locked -p nexus-store -p nexus-airlock -p nexus-packer -p nexus-proxy

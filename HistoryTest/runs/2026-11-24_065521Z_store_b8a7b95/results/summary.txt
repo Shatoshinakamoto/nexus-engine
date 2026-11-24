@@ -1,0 +1,11 @@
+id: 2026-11-24_065521Z_store_b8a7b95
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 73
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.9
+commit: b8a7b9575aab3af165f6f008fd8d17ca32471621
+machine: cloud

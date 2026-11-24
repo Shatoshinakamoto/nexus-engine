@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/check_osv_sbom.py /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/bin/osv-scanner /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/scans-14-code.g1sx4iyk/osv-installers.json /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/sbom-14/nexus-desktop-tauri-0.1.0.cdx.json --lock claude-electron/package-lock.json --lock claude-rust/package-lock.json
