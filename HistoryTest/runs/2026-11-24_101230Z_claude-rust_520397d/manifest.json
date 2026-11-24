@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a3180bc5bf056a1bc1ee6e28a5c52803e1fa97b32a406e4b79b9ff83daca8ab0",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "1386874fb094208ccd99e17c9db3d852c085a1b5a50ada3fce5db4405cdfafc9",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "b00eefa5c18d29ce911f17dc33529f53e6843485b58b4668bb02bfdf3b76c9e0",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "547fa008efd748f1fc6725930ae472bb3ed4133622887f95fcec6094d15e6f91",
+   "size": 547
+  },
+  "results/summary.txt": {
+   "sha256": "1a35c266d630aeccc2529065e48aff02cef670b73f50a2dfa04f906a42d98a2d",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "02758204ee1d8bc3fa9ac85dc06e5830dbac5b7049b77049f98ff11c5a2f2ab7",
+  "run_id": "2026-11-24_101046Z_claude-rust_520397d-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "520397db5dd49680b7915197e0a593522a29087c",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:12:30Z",
+  "dirty": false,
+  "duration_s": 54.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_101230Z_claude-rust_520397d",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phases 7-10, installed app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Release build of nexus-proxy and nexus-runtime with PR 6 for the installer",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

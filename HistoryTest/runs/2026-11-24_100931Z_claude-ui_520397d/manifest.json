@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da719c3dd5487995351ab90d3e6d3015a921bb782cf39da816b11b3d84e1c600",
+   "size": 1803
+  },
+  "command.txt": {
+   "sha256": "dcd4c73e1e6656b5e07563bfa9c67a6efd2b038688f4b861ab93b430daafcf59",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "666e17813e0028e9239e3739ae14cfb68a71ba89cb539cb26b10182cf0a18e4a",
+   "size": 317
+  },
+  "logs/output.log": {
+   "sha256": "89cb56eaa7b898de76abce0b4a3ad84f46be81b6f33e76a6ec7e7be59cbb1f7f",
+   "size": 9174
+  },
+  "results/smoke/report.json": {
+   "sha256": "d0a4005c91266da8eb0210e7c91f437778222fde2f65ec51bce64bfa4d04b698",
+   "size": 21704
+  },
+  "results/summary.txt": {
+   "sha256": "4df597b7c7e9e1f50ba62ff3cb251d46bdd4976020651bca1b0f46137969cfcb",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9de87056d33d666edfbca97b88c8c0174efc774246aa5dd7a8f262395483e45c",
+  "run_id": "2026-11-24_100926Z_claude-ui_520397d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "520397db5dd49680b7915197e0a593522a29087c",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:09:31Z",
+  "dirty": false,
+  "duration_s": 74.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_100931Z_claude-ui_520397d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: desktop phases 9 and 10: Missions, sandboxed runs off, planned tool sharing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser smoke test of every view in light and dark, desktop phases 9 and 10: Missions, sandboxed runs off, planned tool ",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

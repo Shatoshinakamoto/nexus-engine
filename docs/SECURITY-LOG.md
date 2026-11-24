@@ -13,6 +13,17 @@ This log records every security control, hardening change, vulnerability check, 
 
 ---
 
+## 2026-11-24 — Missions decide with plain text checks and fail closed; sandbox and tool sharing stay off (`claude-ui/src/shared/missions.ts`, `views/Workflows.tsx`, `views/Tools.tsx`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Controls: CWE-1333 (checks compare plain text, case-insensitive, never a pattern from the person or a tool), CWE-20 and CWE-400/CWE-770 (stored missions re-checked on load; 50 missions, 12 checks, 500-character goals, 200-character check texts, control characters dropped), CWE-862 (a mission only names a saved workflow; running it still goes through `workflowsExecute`, which the shell confirms and the proxy checks), fail closed (a missing step fails its check; a mission with no checks never passes), CWE-79 (all run text shown as plain text).
+- **Severity:** not applicable (new feature with its controls). Sandboxed runs (P23) and tool sharing (P28) add no code path that runs or shares anything: both switches are disabled and labelled Off and Planned until the sandbox adapter and the P2P-AI gateway side exist (NIST CM-7, least functionality).
+- **Affected:** `claude-ui/src/shared/missions.ts` (new), `claude-ui/src/views/Workflows.tsx` (`executeWorkflow`, Missions tab, Sandboxed runs card), `claude-ui/src/views/Tools.tsx` (Share tab). No shell change; bridge methods stay at 49.
+- **What changed:** see [`features/claude-desktop.md`](features/claude-desktop.md) ("Missions, sandboxed runs and tool sharing").
+- **Why it is secure now:** a mission adds no new authority: it can only start what the person could already start, through the same confirmation; a crafted tool summary cannot hang the window or make a failed run pass. The Share preview reads only the allowed tool names and their risk levels from the app's own settings and sends nothing (a tool with no risk level counts as destructive, so it would be held).
+- **Verification:** `claude-ui/tests/missions.test.ts` (3: cleaning, plain-text matching with pattern characters, fail closed), the browser smoke run with the Missions and Share flows (203 of 203 checks); runs [`2026-11-24_100926Z_claude-ui_520397d`](../HistoryTest/runs/2026-11-24_100926Z_claude-ui_520397d/RUN.md), [`2026-11-24_100931Z_claude-ui_520397d`](../HistoryTest/runs/2026-11-24_100931Z_claude-ui_520397d/RUN.md), [`2026-11-24_101046Z_claude-rust_520397d`](../HistoryTest/runs/2026-11-24_101046Z_claude-rust_520397d/RUN.md), [`2026-11-24_101046Z_claude-rust_520397d-2`](../HistoryTest/runs/2026-11-24_101046Z_claude-rust_520397d-2/RUN.md).
+
+---
+
 ## 2026-11-24 — Connections send a key only to the https address the person confirmed (`claude-rust/core/src/connections.rs`, `vault.rs` SHELL_SLOTS)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-522 and CWE-862 (native confirmation naming the host and the key before a key may go to a new address), CWE-319 and NIST SC-8 (https only), CWE-918 (loopback, link-local, unspecified and `localhost` refused; no redirects), CWE-295 (certificate checks on), CWE-639 (the list is in a shell-only vault slot), CWE-400 (10 s, 1 MiB, 16 entries, 200 model ids), CWE-20 and CWE-451 (names cleaned, model ids allow-listed), CWE-532 (keys never returned or logged; the log names the host and the key's name), CWE-78 (node helper paths shell-quoted).

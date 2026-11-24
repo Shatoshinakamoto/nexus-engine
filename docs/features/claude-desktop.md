@@ -166,6 +166,24 @@ app's proxy" calls `GET /nexus/p2p/profile` through the bridge and says whether 
 (by default it does not). The app never changes how its own proxy listens; see
 [`p2p-ai-profile.md`](p2p-ai-profile.md) for the profile itself.
 
+### Missions, sandboxed runs and tool sharing (desktop phases 9 and 10, 2026-11-24)
+
+**Missions** (Workflows › Missions, plan P24, `claude-ui/src/shared/missions.ts`) give a saved workflow a goal in
+plain words and acceptance checks that decide, from the run's results, whether the goal was met. A check is one of:
+the run finished without pausing; every step succeeded; step *n* succeeded; the output of step *n* (or of any step)
+contains, or does not contain, a text. Texts are compared as plain, case-insensitive text, never as a pattern. Run
+runs the workflow exactly as the Workflows tab does (`workflowsExecute`, which the shell confirms first), then
+records the result of every check and whether the mission passed. A mission passes only when it has at least one
+check and every check passes; a check on a step that does not exist fails. Up to 50 missions with 12 checks each are
+kept with the workflows in the encrypted `workflows` vault slot and re-checked when they are read back.
+
+**Sandboxed runs** (plan P23) are shown as a card with a switch that is off and cannot be turned on, with an Off
+badge, until a sandbox adapter exists; nothing in the app runs in a sandbox yet.
+
+**Tool sharing** (Tools › Share (planned), plan P28) previews what a P2P-AI peer could reach: read-only tools would
+be offered, write and destructive tools would be held for the owner's approval. The switch "Share tools with P2P-AI
+peers" is off and disabled with a Planned badge until the P2P-AI gateway side exists; nothing is shared or sent.
+
 ### First-run setup and import (both shells, plan sections 5.5 and 5.6)
 
 ```mermaid
@@ -473,6 +491,7 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 | What | Run |
 |---|---|
+| Desktop phases 9 and 10 at `520397d` (Missions, sandboxed runs off, planned tool sharing): UI type check, 131 of 131 unit tests and build; browser smoke of every view in light and dark with the Missions and Share flows, 203 of 203 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 182 of 182 | [`2026-11-24_100926Z_claude-ui_520397d`](../../HistoryTest/runs/2026-11-24_100926Z_claude-ui_520397d/RUN.md), [`2026-11-24_100931Z_claude-ui_520397d`](../../HistoryTest/runs/2026-11-24_100931Z_claude-ui_520397d/RUN.md), [`2026-11-24_101046Z_claude-rust_520397d`](../../HistoryTest/runs/2026-11-24_101046Z_claude-rust_520397d/RUN.md), [`2026-11-24_101046Z_claude-rust_520397d-2`](../../HistoryTest/runs/2026-11-24_101046Z_claude-rust_520397d-2/RUN.md) |
 | Desktop phase 8 at `d2c04e2` (Connections, node helper): UI type check, 128 of 128 unit tests and build; browser smoke of every view in light and dark with the Connections flow, 193 of 193 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 182 of 182 | [`2026-11-24_100133Z_claude-ui_d2c04e2`](../../HistoryTest/runs/2026-11-24_100133Z_claude-ui_d2c04e2/RUN.md), [`2026-11-24_100138Z_claude-ui_d2c04e2`](../../HistoryTest/runs/2026-11-24_100138Z_claude-ui_d2c04e2/RUN.md), [`2026-11-24_100245Z_claude-rust_d2c04e2`](../../HistoryTest/runs/2026-11-24_100245Z_claude-rust_d2c04e2/RUN.md), [`2026-11-24_100245Z_claude-rust_d2c04e2-2`](../../HistoryTest/runs/2026-11-24_100245Z_claude-rust_d2c04e2-2/RUN.md) |
 | Desktop phase 7 at `cde528c` (API playground, chat Workspace): UI type check, 127 of 127 unit tests and build; browser smoke of every view in light and dark with the Workspace and API flows, 183 of 183 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 177 of 177 | [`2026-11-24_095112Z_claude-ui_cde528c`](../../HistoryTest/runs/2026-11-24_095112Z_claude-ui_cde528c/RUN.md), [`2026-11-24_095117Z_claude-ui_cde528c`](../../HistoryTest/runs/2026-11-24_095117Z_claude-ui_cde528c/RUN.md), [`2026-11-24_095220Z_claude-rust_cde528c`](../../HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c/RUN.md), [`2026-11-24_095220Z_claude-rust_cde528c-2`](../../HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c-2/RUN.md) |
 | Step N1, single-executable gateway: rustfmt, clippy, core and parity tests 147 of 147; deb and rpm from a clean tree; installed deb with no Node.js on the app's PATH, 30 of 30 | [`2026-11-24_064852Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_064852Z_claude-rust_fddca9a/RUN.md), [`2026-11-24_064857Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_064857Z_claude-rust_fddca9a/RUN.md), [`2026-11-24_065202Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_065202Z_claude-rust_fddca9a/RUN.md) |
