@@ -1,0 +1,11 @@
+id: 2026-11-23_210405Z_claude-desktop_9e3fbe2
+verdict: invalid
+verdict_reason: Ran on uncommitted code and most of the output was not kept, so these results cannot be tied to a commit or checked. Kept as the record of what was run and found; the committed code is verified by the runs at 7ceaacf.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 7367.0
+commit: 9e3fbe2bb9bf585646c50cd02483d84b31a670ab
+machine: cloud

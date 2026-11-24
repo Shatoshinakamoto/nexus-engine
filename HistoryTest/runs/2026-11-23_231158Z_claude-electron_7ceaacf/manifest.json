@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d486839569f7197a91cd8b993ac8db0ea1886b96a7bb87b8bbb9840527916150",
+   "size": 1848
+  },
+  "command.txt": {
+   "sha256": "9118fafef1abdf7c3aef4d114fee7eafd765ab1d1c6bc1fc3d26fb8e69144947",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "99d6358607033abe31379ce4dc031210dcc2070130fc9d26e6d0fbb9eb5cce63",
+   "size": 367
+  },
+  "logs/output.log": {
+   "sha256": "f035a8e37229a97a55bb0875ab4e81594a9c55e47b68d3b01d57f88424b51980",
+   "size": 853
+  },
+  "results/manifest.json": {
+   "sha256": "c9ad337308bb770ad21adb33fb7b73436d2d7716fb9b32f1d492e9e2d1bdb67e",
+   "size": 2803
+  },
+  "results/summary.txt": {
+   "sha256": "c0be069a3743fef2077524d9f7599f2b928730d700ac958a05eed76c0a3f137c",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "865929afd57d87577b2fdd181c1466aa319125b4106b68dece475b481b4b1597",
+  "run_id": "2026-11-23_231153Z_claude-electron_7ceaacf"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "",
+  "date_utc": "2026-11-23T23:11:58Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_231158Z_claude-electron_7ceaacf",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron shell build with the setup wizard",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

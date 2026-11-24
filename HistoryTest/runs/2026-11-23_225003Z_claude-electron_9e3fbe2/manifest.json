@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "14084fdfcda73bcaecf090c0a44f04472cc7ca4839d6642071310ebb5e61df48",
+   "size": 2356
+  },
+  "command.txt": {
+   "sha256": "0ab51543df0a1410795f4797ba0c16b34b4129c6ecb24671e3d74bd81a6d3dbf",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "9305d4eae095dc445f2c2996883f752120e5312e2bb102aea83af1f1a6e4e4f6",
+   "size": 286
+  },
+  "results/electron-smoke-1-pass/claude-desktop.json": {
+   "sha256": "8b3f9e0a75ff6211e2d1e7a4aadfe6ace78bc7328895ac721038ab69952fe6b9",
+   "size": 1311
+  },
+  "results/electron-smoke-1-pass/main-process.log": {
+   "sha256": "acc0ade00629ef0c07e8698641681b944568aa301c5705170b9d2a5923134e4d",
+   "size": 803
+  },
+  "results/electron-smoke-1-pass/netlog-first-run.json": {
+   "sha256": "f92af479a97f174ba5c74613bcffba30a7556db2cd67f16bc246944ee518fb7f",
+   "size": 61882
+  },
+  "results/electron-smoke-1-pass/netlog.json": {
+   "sha256": "6222ff4d2be4d62b5f123caf44f03a98f2ec3eca23088e9b2f08668ddfd1743a",
+   "size": 61908
+  },
+  "results/electron-smoke-1-pass/results.json": {
+   "sha256": "609a48c9579995d2ea4d73305ae8f4e1f40dfdb59ac9fc71bcaecda448c704c3",
+   "size": 7510
+  },
+  "results/electron-smoke-1-pass/summary.txt": {
+   "sha256": "9a9a7044bd66b2b5c3227a38e7acd340718bb6574986853ea93c59015946783e",
+   "size": 1811
+  },
+  "results/summary.txt": {
+   "sha256": "f61d010f71132eca352eb10d4d9d83c02ea2d840dee4280643c3875267d72b97",
+   "size": 361
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b4e12d52eaaa32d54ad65598e5ff72a7bf0ed7f19f726fb6f19a7e53a9c5660",
+  "run_id": "2026-11-23_231524Z_claude-rust_7ceaacf"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T23:21:56Z",
+  "commit": "9e3fbe2bb9bf585646c50cd02483d84b31a670ab",
+  "count_unit": "",
+  "date_utc": "2026-11-23T22:50:03Z",
+  "dirty": false,
+  "duration_s": 10.1,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_225003Z_claude-electron_9e3fbe2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron smoke test with a fresh install: development run on uncommitted code (23 of 23)",
+  "verdict": "pass",
+  "verdict_reason": "All 23 checks passed on uncommitted code; the committed code is verified by 2026-11-23_231158Z_claude-electron_7ceaacf-2."
+ },
+ "schema": 1
+}

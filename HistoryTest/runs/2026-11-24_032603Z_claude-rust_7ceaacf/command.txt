@@ -1,0 +1,1 @@
+dev-pass-9.sh: npm test, npm run build (claude-ui); npm run typecheck, npm test (claude-electron); cargo fmt --all --check, cargo clippy --workspace --all-targets -- -D warnings, cargo test -p claude-rust-core --lib, --test parity, generate-fixtures.ts --check, cargo test -p claude-rust (claude-rust)

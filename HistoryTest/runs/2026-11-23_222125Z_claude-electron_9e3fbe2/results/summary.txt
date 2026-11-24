@@ -1,0 +1,11 @@
+id: 2026-11-23_222125Z_claude-electron_9e3fbe2
+verdict: pass
+verdict_reason: All five runs passed all 124 tests, on uncommitted code; the committed code is verified by 2026-11-23_231153Z_claude-electron_7ceaacf.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 27.0
+commit: 9e3fbe2bb9bf585646c50cd02483d84b31a670ab
+machine: cloud

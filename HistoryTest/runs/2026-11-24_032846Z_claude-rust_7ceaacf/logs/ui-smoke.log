@@ -1,0 +1,151 @@
+PASS  [light] app loads with demo banner
+PASS  axe [light] Home
+PASS  axe [light] Chat
+PASS  axe [light] Models
+PASS  axe [light] Tools
+PASS  axe [light] Workflows
+PASS  axe [light] Memory
+PASS  axe [light] Runtime
+PASS  axe [light] Activity
+PASS  axe [light] Help
+PASS  axe [light] Settings
+PASS  [light] chat streams a reply
+PASS  axe [light] Runtime › Overview
+PASS  [light] tuner shows the runtime's disclaimer verbatim
+PASS  axe [light] Runtime › Device tuner
+PASS  axe [light] Runtime › Governor
+PASS  axe [light] Runtime › Safeguards
+PASS  [light] quorum simulation returns a result
+PASS  axe [light] Runtime › Quorums
+PASS  axe [light] Runtime › P2P peers
+PASS  axe [light] Runtime › State commits
+PASS  [light] audit chain verifies
+PASS  [light] help topic renders
+PASS  [light] connection test reaches the proxy
+PASS  axe [light] Help › Connect a client
+PASS  [light] settings flags argument changes as needing confirmation
+PASS  axe [light] Settings with draft
+PASS  [dark] app loads with demo banner
+PASS  axe [dark] Home
+PASS  axe [dark] Chat
+PASS  axe [dark] Models
+PASS  axe [dark] Tools
+PASS  axe [dark] Workflows
+PASS  axe [dark] Memory
+PASS  axe [dark] Runtime
+PASS  axe [dark] Activity
+PASS  axe [dark] Help
+PASS  axe [dark] Settings
+PASS  [dark] chat streams a reply
+PASS  axe [dark] Runtime › Overview
+PASS  [dark] tuner shows the runtime's disclaimer verbatim
+PASS  axe [dark] Runtime › Device tuner
+PASS  axe [dark] Runtime › Governor
+PASS  axe [dark] Runtime › Safeguards
+PASS  [dark] quorum simulation returns a result
+PASS  axe [dark] Runtime › Quorums
+PASS  axe [dark] Runtime › P2P peers
+PASS  axe [dark] Runtime › State commits
+PASS  [dark] audit chain verifies
+PASS  [dark] help topic renders
+PASS  [dark] connection test reaches the proxy
+PASS  axe [dark] Help › Connect a client
+PASS  [dark] settings flags argument changes as needing confirmation
+PASS  axe [dark] Settings with draft
+PASS  [light] Setup › Welcome shows, with focus on its heading
+PASS  axe [light] Setup › Welcome
+PASS  [light] Setup › Import shows, with focus on its heading
+PASS  axe [light] Setup › Import
+PASS  [light] Setup › Import previews the Studio settings
+PASS  [light] Setup › Import: the engine state is not kept unless asked
+PASS  [light] Setup › Import: the engine-state switch turns on
+PASS  axe [light] Setup › Import preview
+PASS  [light] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [light] Setup › Find NEXUS
+PASS  [light] Setup › Find NEXUS: a checked program is chosen
+PASS  [light] Setup › Ollama shows, with focus on its heading
+PASS  [light] Setup › Ollama is ready
+PASS  axe [light] Setup › Ollama
+PASS  [light] Setup › Models shows, with focus on its heading
+PASS  [light] Setup › Models is ready
+PASS  axe [light] Setup › Models
+PASS  [light] Setup › Models: the download finishes
+PASS  [light] Setup › Models: the downloaded model becomes the default
+PASS  axe [light] Setup › Models after the download
+PASS  [light] Setup › Privacy shows, with focus on its heading
+PASS  axe [light] Setup › Privacy
+PASS  [light] Setup › Privacy: "Search model catalogs" starts off
+PASS  [light] Setup › Privacy: "Check for updates" starts off
+PASS  [light] Setup › Done shows, with focus on its heading
+PASS  axe [light] Setup › Done
+PASS  [light] Setup › Done marks the program and the engine state as asking first
+PASS  [light] Setup › Done says the proxy starts when setup finishes
+PASS  [light] Setup › Finish opens a chat
+PASS  [light] Setup › Finish confirms
+PASS  [light] Setup › Finish uses the downloaded model
+PASS  [light] Setup › Finish starts the proxy
+PASS  axe [light] Chat after setup
+PASS  [light] Setup at 560px shows the Studio preview
+PASS  [light] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [light] Setup at 560px
+PASS  [light] Setup › Skip asks first
+PASS  axe [light] Setup › Skip dialog
+PASS  [light] Setup › Skip lands on Home
+PASS  [light] Setup › Skip keeps the default density (nothing imported)
+PASS  [light] Setup › Skip then starts the proxy
+PASS  [light] Setup again opens from Home
+PASS  [light] Setup again › Close asks first when something changed
+PASS  axe [light] Setup again › Close dialog
+PASS  [light] Setup again › Close returns to Home
+PASS  [light] Setup again › Close saves nothing
+PASS  [dark] Setup › Welcome shows, with focus on its heading
+PASS  axe [dark] Setup › Welcome
+PASS  [dark] Setup › Import shows, with focus on its heading
+PASS  axe [dark] Setup › Import
+PASS  [dark] Setup › Import previews the Studio settings
+PASS  [dark] Setup › Import: the engine state is not kept unless asked
+PASS  [dark] Setup › Import: the engine-state switch turns on
+PASS  axe [dark] Setup › Import preview
+PASS  [dark] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [dark] Setup › Find NEXUS
+PASS  [dark] Setup › Find NEXUS: a checked program is chosen
+PASS  [dark] Setup › Ollama shows, with focus on its heading
+PASS  [dark] Setup › Ollama is ready
+PASS  axe [dark] Setup › Ollama
+PASS  [dark] Setup › Models shows, with focus on its heading
+PASS  [dark] Setup › Models is ready
+PASS  axe [dark] Setup › Models
+PASS  [dark] Setup › Models: the download finishes
+PASS  [dark] Setup › Models: the downloaded model becomes the default
+PASS  axe [dark] Setup › Models after the download
+PASS  [dark] Setup › Privacy shows, with focus on its heading
+PASS  axe [dark] Setup › Privacy
+PASS  [dark] Setup › Privacy: "Search model catalogs" starts off
+PASS  [dark] Setup › Privacy: "Check for updates" starts off
+PASS  [dark] Setup › Done shows, with focus on its heading
+PASS  axe [dark] Setup › Done
+PASS  [dark] Setup › Done marks the program and the engine state as asking first
+PASS  [dark] Setup › Done says the proxy starts when setup finishes
+PASS  [dark] Setup › Finish opens a chat
+PASS  [dark] Setup › Finish confirms
+PASS  [dark] Setup › Finish uses the downloaded model
+PASS  [dark] Setup › Finish starts the proxy
+PASS  axe [dark] Chat after setup
+PASS  [dark] Setup at 560px shows the Studio preview
+PASS  [dark] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [dark] Setup at 560px
+PASS  [dark] Setup › Skip asks first
+PASS  axe [dark] Setup › Skip dialog
+PASS  [dark] Setup › Skip lands on Home
+PASS  [dark] Setup › Skip keeps the default density (nothing imported)
+PASS  [dark] Setup › Skip then starts the proxy
+PASS  [dark] Setup again opens from Home
+PASS  [dark] Setup again › Close asks first when something changed
+PASS  axe [dark] Setup again › Close dialog
+PASS  [dark] Setup again › Close returns to Home
+PASS  [dark] Setup again › Close saves nothing
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+149 passed, 0 failed · report: /tmp/claude-0/-home-user/9bc49937-4c08-533c-a037-a59f4fa58757/scratchpad/ui-smoke-9b.J6leHd/report.json

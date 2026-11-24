@@ -1,0 +1,1 @@
+cd claude-ui && npm run build && node tests/ui-smoke.mjs --out <scratch folder> --shots (on the uncommitted working tree described in RUN.md)

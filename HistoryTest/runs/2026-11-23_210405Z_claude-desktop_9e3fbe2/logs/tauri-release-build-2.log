@@ -1,0 +1,8 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+   Compiling claude-rust v0.1.0 (/home/user/nexus-engine/claude-rust/src-tauri)
+    Finished `release` profile [optimized] target(s) in 3m 12s
+
+real	3m12.631s
+user	3m6.525s
+sys	0m3.602s
+exit 0

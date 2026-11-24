@@ -1,0 +1,6 @@
+9d127de12fa2d0d354e99de6b48fa338bcded623bef523ee2e99e879c474730d  gateway.js (1554444 bytes)
+79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72  re2.wasm (858542 bytes)
+a1d3b93d764c46a4f53fa17442d4626196949237a44e116e63c13f74e2676cc1  gateway-packages.json (5432 bytes)
+23ff05950a4b430ceb525a9001cea1c79f6d0fa7640bba99afe45c6f72d3fb3c  THIRD-PARTY-NOTICES.txt (33024 bytes)
+build-gateway-bundle: 18 packages bundled: @modelcontextprotocol/sdk@1.32.2, ajv@8.20.0, ajv-formats@3.0.1, cross-spawn@7.0.6, eventsource@3.0.7, eventsource-parser@3.1.1, fast-deep-equal@3.1.3, fast-uri@3.1.9, isexe@2.0.0, json-schema-traverse@1.0.0, path-key@3.1.1, pkce-challenge@5.0.1, re2-wasm@1.0.2, shebang-command@2.0.0, shebang-regex@3.0.0, which@2.0.2, zod@4.6.7, zod-to-json-schema@3.25.2
+build: 27 files in build/ (main.cjs, preload.cjs, ui/, gateway/)

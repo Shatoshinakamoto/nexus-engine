@@ -1,0 +1,28 @@
+Warning: Ignoring extra certs from `/root/.ccr/ca-bundle.crt`, load failed: error:8000000D:system library::Permission denied
+ok 1 - the window shows the shared UI from app://nexus/
+ok 2 - the page has no Node.js and sees only the two transport functions
+ok 3 - the window runs sandboxed with context isolation, no Node integration and no DevTools
+ok 4 - every app:// response carries the strict CSP and eval is blocked
+ok 5 - the app starts nexus-proxy on its own port and reports it running
+ok 6 - the bundled MCP gateway runs in a utility process and answers on loopback
+ok 7 - a proxy call goes through the bridge to the running proxy
+ok 8 - a chat reply streams from the real proxy (mock upstream) as meta, deltas and done
+ok 9 - a sensitive proxy action asks first; Cancel is the default and a decline does nothing
+ok 10 - an allowed sensitive action runs once and both decisions are in the verified audit chain
+ok 11 - unknown and prototype method names are refused
+ok 12 - the main process caps payloads per method and refuses non-JSON data
+ok 13 - catalog search is refused while the privacy switch is off
+ok 14 - the page cannot reach the internet, the local services or files outside the app
+ok 15 - navigation, new windows and frames to other sites are blocked
+ok 16 - permissions are denied (location, notifications, clipboard read, camera)
+ok 17 - no console errors or page errors during normal use
+ok 18 - the data folder and its files are owner-only
+ok 19 - quitting stops the services the app started
+ok 20 - a fresh install opens the setup wizard and starts nothing by itself
+ok 21 - skipping the setup saves only that it is done, then starts the proxy and the gateway
+ok 22 - quitting after the setup stops what it started, with no page errors
+ok 23 - nothing was sent to an outside host or to the environment's HTTP proxy
+1..23
+# tests 23
+# pass 23
+# fail 0

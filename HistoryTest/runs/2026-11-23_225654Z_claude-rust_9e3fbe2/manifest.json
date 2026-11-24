@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10a8d32a95be38a46f237b5e323b6801d55a6e9090e04da8f24af4d6ebf998dd",
+   "size": 2144
+  },
+  "command.txt": {
+   "sha256": "677d76d53b489d8cfce3726721919a324604effbe8f00e8bf8ff1b931530c7e3",
+   "size": 250
+  },
+  "environment.md": {
+   "sha256": "4b4028b4a4621098cf8264588e29648a770d6dd58a25ef68f9e81e094ebd311f",
+   "size": 332
+  },
+  "logs/driver.log": {
+   "sha256": "48326c747c510d357da0b13c5c2ac03de2a9920b8ce1e461282a87816857e451",
+   "size": 1559
+  },
+  "results/results.json": {
+   "sha256": "6bc5f775f642c71de027760f25a01af125c3223a442faeafe5d631b47e9f0f99",
+   "size": 11739
+  },
+  "results/sockets.json": {
+   "sha256": "bac457aaf6c3b7b3d79cb0f156540af94af047988c3aa99be33ea0dd0aab1c5a",
+   "size": 8064
+  },
+  "results/summary.txt": {
+   "sha256": "6deb996612912352be00621f3338ff0b6120f2833644b787433949ea61d8f380",
+   "size": 375
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b4e12d52eaaa32d54ad65598e5ff72a7bf0ed7f19f726fb6f19a7e53a9c5660",
+  "run_id": "2026-11-23_231524Z_claude-rust_7ceaacf"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T23:21:56Z",
+  "commit": "9e3fbe2bb9bf585646c50cd02483d84b31a670ab",
+  "count_unit": "",
+  "date_utc": "2026-11-23T22:56:54Z",
+  "dirty": false,
+  "duration_s": 23.5,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_225654Z_claude-rust_9e3fbe2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 30,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri end-to-end test with a fresh install: development rerun on uncommitted code (30 of 30)",
+  "verdict": "pass",
+  "verdict_reason": "All 30 checks passed on uncommitted code with the fixed check 28; the committed code is verified by 2026-11-23_231524Z_claude-rust_7ceaacf."
+ },
+ "schema": 1
+}

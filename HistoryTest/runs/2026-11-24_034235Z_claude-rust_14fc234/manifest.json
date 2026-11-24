@@ -1,0 +1,347 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab92849dda80bf3655b9aaef344e0e670466d28c5fbd3b0076536202ef91743c",
+   "size": 3762
+  },
+  "command.txt": {
+   "sha256": "7c30892c9effe61f940f0787e371ec643c8b456943203005b2be832bf44a9e96",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "5a9da8b9a30bd876f5c9a80965f6d857b1e57134cc542e769d41b96eaa2e2248",
+   "size": 137
+  },
+  "logs/rust-clippy.log": {
+   "sha256": "722a4e4172ce86426697160dd5246e7126d229fd1ade5de4448e12d11177f4f5",
+   "size": 232
+  },
+  "logs/rust-core-1.log": {
+   "sha256": "17e378260d0a5b390460f8f1fcd1ee3b4a29a3bd662a7ce66749fd324ee23cac",
+   "size": 9117
+  },
+  "logs/rust-core-10.log": {
+   "sha256": "45904d254f008800e98e3c591d8ea9cc6a0e4d13bf9feac9f37c37e571bba0d5",
+   "size": 9037
+  },
+  "logs/rust-core-11.log": {
+   "sha256": "1162b0029217597bfea178cd8a16aa7939bf21cb261e4c1dc77b735b4d5e93a4",
+   "size": 9037
+  },
+  "logs/rust-core-12.log": {
+   "sha256": "8053f7decd8df756b9ae60256d7cf15170767dbfe0871e107ccdb1677ace8653",
+   "size": 9037
+  },
+  "logs/rust-core-13.log": {
+   "sha256": "b70cb354b6749d1c282c69773124bdd2fd755469af8e1036b0747532cd8bb381",
+   "size": 9037
+  },
+  "logs/rust-core-14.log": {
+   "sha256": "9193f53caf154cad2b7e555eddf62c4ac0657be80f56343b49217be56620356c",
+   "size": 9037
+  },
+  "logs/rust-core-15.log": {
+   "sha256": "458a83ce25fadaf62cc9825daa29daa74a33f6f8770d4e3611ae9b0347d1b3d4",
+   "size": 9037
+  },
+  "logs/rust-core-16.log": {
+   "sha256": "3ddf45fd766de97bf08f06f565fbd5815f128c5d4958022f093c03c077a03d98",
+   "size": 9037
+  },
+  "logs/rust-core-17.log": {
+   "sha256": "50bb8d2f016f71a9fbd5bab281191d62d02953bac55a31fdc5132edeee481090",
+   "size": 9037
+  },
+  "logs/rust-core-18.log": {
+   "sha256": "224deb5bd88391a749750ab7f5ead00ba1cbba63aa15ea7ba3d4de72a18cf2a7",
+   "size": 9037
+  },
+  "logs/rust-core-19.log": {
+   "sha256": "123a4828f01be5f44a0856771110c5fea3680e311093282b0ec537ea67f9f8dc",
+   "size": 9037
+  },
+  "logs/rust-core-2.log": {
+   "sha256": "1e8746379702c66757410a24834a786cee21822be82d54f13704a4dd54081257",
+   "size": 9037
+  },
+  "logs/rust-core-20.log": {
+   "sha256": "0cd34fb3313f43a374d10170d75c8365042f9c0f6e81151b45a4642e42184888",
+   "size": 9037
+  },
+  "logs/rust-core-21.log": {
+   "sha256": "9729502c27db65c54c6a01ff54106e12afaf14bc970304cdfadc92eb47b2fcf4",
+   "size": 9037
+  },
+  "logs/rust-core-22.log": {
+   "sha256": "594bbc928dea16d692f04c3db2bfc5682d61837b695301d94d64b5fa311174cf",
+   "size": 9037
+  },
+  "logs/rust-core-23.log": {
+   "sha256": "a813257989ea87d2b9e5e8f1b5d7a29fe5978f080fc49628b7b6b189bdd2f260",
+   "size": 9037
+  },
+  "logs/rust-core-24.log": {
+   "sha256": "5e28bff32041b0d2f3c603e444632edf2590f97392117871a9c515090fb9bfbd",
+   "size": 9037
+  },
+  "logs/rust-core-25.log": {
+   "sha256": "dc8c3b7bc41667bc1093e92618918942c4af4fc59d6a7dee7ba6c99e72ffd728",
+   "size": 9037
+  },
+  "logs/rust-core-26.log": {
+   "sha256": "5f9c071de5b57c0888fbe8355daa5719831ab731009e1406b2b2fa036e0da475",
+   "size": 9037
+  },
+  "logs/rust-core-27.log": {
+   "sha256": "1d89b039aade238914e098630f33bac3dae98c60b45bf85d37e72956c7cf9ad4",
+   "size": 9037
+  },
+  "logs/rust-core-28.log": {
+   "sha256": "f3f5205d7717d5ebbc4783749ab19fc3369a0cf1c9b13cf4e423ee19125ddad4",
+   "size": 9037
+  },
+  "logs/rust-core-29.log": {
+   "sha256": "d396300866aefeeab057f661ca9263216b79583424dd7ed5dc69a36a3e0bdd89",
+   "size": 9037
+  },
+  "logs/rust-core-3.log": {
+   "sha256": "944049c0c7ef90ce4e5c4af700f8407db49d34f646d7f169e2ea841c339cbc92",
+   "size": 9037
+  },
+  "logs/rust-core-30.log": {
+   "sha256": "b149ed99feef25f06ec3667a261093496e9123ccc97c41808d5bb598986c53c4",
+   "size": 9037
+  },
+  "logs/rust-core-31.log": {
+   "sha256": "9ba6201cc806fd25c7ae128eebfd5b570a035afa10a802910cf1c9babab3c174",
+   "size": 9037
+  },
+  "logs/rust-core-32.log": {
+   "sha256": "df6019e165209da1e704ae7c92f8029599122d52a1fc6d18c97b573ced05f09d",
+   "size": 9037
+  },
+  "logs/rust-core-33.log": {
+   "sha256": "cf20633fe060b71a080cf063e3edb7dfd697c2367716163cbc5a037a6042dfcb",
+   "size": 9037
+  },
+  "logs/rust-core-34.log": {
+   "sha256": "1dbca73776cb6f592ce76765492d7d3a01469206fb31edff323ff62d31d2547b",
+   "size": 9037
+  },
+  "logs/rust-core-35.log": {
+   "sha256": "2796e7101c98ce69f2b83ab746c926c9234e7e152d1176a262b87d0c39f5b7d5",
+   "size": 9037
+  },
+  "logs/rust-core-36.log": {
+   "sha256": "93346e7913c8a55011c9470106aa97bb5aa3cab4dc5198963ca3ff548293e178",
+   "size": 9037
+  },
+  "logs/rust-core-37.log": {
+   "sha256": "c41ecf87747e83e6fe0edf6f45ec6acc337a24d9ac282b9f287a08d5086e9882",
+   "size": 9037
+  },
+  "logs/rust-core-38.log": {
+   "sha256": "e7511062ea9498b6fb97f9f72a0ae2c9dda66ef4756897a8afdea2915f933f1d",
+   "size": 9037
+  },
+  "logs/rust-core-39.log": {
+   "sha256": "cf5d63da6abeaa93eccbe2485761e47a7b3403a9cb8af1a1bb611c88653d115d",
+   "size": 9037
+  },
+  "logs/rust-core-4.log": {
+   "sha256": "b135a2b0e0ee3a9d6862fb10c5b178151f4a9fd1c25a81035db960a576110ad4",
+   "size": 9037
+  },
+  "logs/rust-core-40.log": {
+   "sha256": "996ae417d06daacff35534939f91d9d05fcc21e71cd8adbf8805eb312d9ed8a4",
+   "size": 9037
+  },
+  "logs/rust-core-5.log": {
+   "sha256": "1e531c456d9a44a7f3d11f3a0d072aa2793bf73cb35303beffa81c3c893a8748",
+   "size": 9037
+  },
+  "logs/rust-core-6.log": {
+   "sha256": "95c9d7d81f65db4ad9947ee6773ab76954466fa1e23f94050957330a6d1848e7",
+   "size": 9037
+  },
+  "logs/rust-core-7.log": {
+   "sha256": "0304fe4eddc9dad81808962703b873a87eba8a5cfc0eda799fb365f84b7bff09",
+   "size": 9037
+  },
+  "logs/rust-core-8.log": {
+   "sha256": "5d42f118e2e64199c90d1cb0b5595e20235c8a02df4742b87c41ff4ca46e0d95",
+   "size": 9037
+  },
+  "logs/rust-core-9.log": {
+   "sha256": "3a82058bc1a08f20db11c329e746db9894b39401928f46d183d1a19da1cb352b",
+   "size": 9037
+  },
+  "logs/rust-fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/status.txt": {
+   "sha256": "fc1407431b2372e8cc334f4955b24c546ac4934b06e4fd39da19f8121fce99f3",
+   "size": 5506
+  },
+  "results/summary.txt": {
+   "sha256": "f4d5201bfc6a1c19a483b96e42df030ced59cb0c97d7355a3b2a388e3148071b",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31d9dff6cc49d215bf939514f70ca76e8afb151d99d7b46b77d716f9174961fd",
+  "run_id": "2026-11-24_034654Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T03:50:11Z",
+  "commit": "14fc2344d6d754d2d192a07226151eb89c543478",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:42:35Z",
+  "dirty": false,
+  "duration_s": 145.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_034235Z_claude-rust_14fc234",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 40,
+  "record": "imported",
+  "redactions": {
+   "logs/rust-core-1.log": {
+    "secret": 1
+   },
+   "logs/rust-core-10.log": {
+    "secret": 1
+   },
+   "logs/rust-core-11.log": {
+    "secret": 1
+   },
+   "logs/rust-core-12.log": {
+    "secret": 1
+   },
+   "logs/rust-core-13.log": {
+    "secret": 1
+   },
+   "logs/rust-core-14.log": {
+    "secret": 1
+   },
+   "logs/rust-core-15.log": {
+    "secret": 1
+   },
+   "logs/rust-core-16.log": {
+    "secret": 1
+   },
+   "logs/rust-core-17.log": {
+    "secret": 1
+   },
+   "logs/rust-core-18.log": {
+    "secret": 1
+   },
+   "logs/rust-core-19.log": {
+    "secret": 1
+   },
+   "logs/rust-core-2.log": {
+    "secret": 1
+   },
+   "logs/rust-core-20.log": {
+    "secret": 1
+   },
+   "logs/rust-core-21.log": {
+    "secret": 1
+   },
+   "logs/rust-core-22.log": {
+    "secret": 1
+   },
+   "logs/rust-core-23.log": {
+    "secret": 1
+   },
+   "logs/rust-core-24.log": {
+    "secret": 1
+   },
+   "logs/rust-core-25.log": {
+    "secret": 1
+   },
+   "logs/rust-core-26.log": {
+    "secret": 1
+   },
+   "logs/rust-core-27.log": {
+    "secret": 1
+   },
+   "logs/rust-core-28.log": {
+    "secret": 1
+   },
+   "logs/rust-core-29.log": {
+    "secret": 1
+   },
+   "logs/rust-core-3.log": {
+    "secret": 1
+   },
+   "logs/rust-core-30.log": {
+    "secret": 1
+   },
+   "logs/rust-core-31.log": {
+    "secret": 1
+   },
+   "logs/rust-core-32.log": {
+    "secret": 1
+   },
+   "logs/rust-core-33.log": {
+    "secret": 1
+   },
+   "logs/rust-core-34.log": {
+    "secret": 1
+   },
+   "logs/rust-core-35.log": {
+    "secret": 1
+   },
+   "logs/rust-core-36.log": {
+    "secret": 1
+   },
+   "logs/rust-core-37.log": {
+    "secret": 1
+   },
+   "logs/rust-core-38.log": {
+    "secret": 1
+   },
+   "logs/rust-core-39.log": {
+    "secret": 1
+   },
+   "logs/rust-core-4.log": {
+    "secret": 1
+   },
+   "logs/rust-core-40.log": {
+    "secret": 1
+   },
+   "logs/rust-core-5.log": {
+    "secret": 1
+   },
+   "logs/rust-core-6.log": {
+    "secret": 1
+   },
+   "logs/rust-core-7.log": {
+    "secret": 1
+   },
+   "logs/rust-core-8.log": {
+    "secret": 1
+   },
+   "logs/rust-core-9.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, development runs of the review fixes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust core unit tests 40 times with both race fixes: development run on uncommitted code",
+  "verdict": "pass",
+  "verdict_reason": "40 runs, no failure. The counts are runs of the suite, not tests."
+ },
+ "schema": 1
+}

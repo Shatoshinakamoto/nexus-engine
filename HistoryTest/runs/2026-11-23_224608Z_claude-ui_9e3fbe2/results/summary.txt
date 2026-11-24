@@ -1,0 +1,11 @@
+id: 2026-11-23_224608Z_claude-ui_9e3fbe2
+verdict: pass
+verdict_reason: All 149 checks passed, with no axe findings, console errors, page errors or CSP violations, on uncommitted code; the committed code is verified by 2026-11-23_231058Z_claude-ui_7ceaacf.
+passed: 149
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 54.0
+commit: 9e3fbe2bb9bf585646c50cd02483d84b31a670ab
+machine: cloud

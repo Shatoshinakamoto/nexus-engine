@@ -1,0 +1,11 @@
+id: 2026-11-23_224406Z_claude-ui_9e3fbe2
+verdict: fail
+verdict_reason: 10 of 147 checks failed: serious axe-core findings in the new wizard (product faults, fixed before the commit; see Failures).
+passed: 137
+failed: 10
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 51.0
+commit: 9e3fbe2bb9bf585646c50cd02483d84b31a670ab
+machine: cloud

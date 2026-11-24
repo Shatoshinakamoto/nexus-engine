@@ -1,0 +1,303 @@
+{
+  "startedAt": "2026-11-23T23:11:59.232Z",
+  "durationMs": 7864,
+  "electron": "45.4.1",
+  "ports": {
+    "proxy": 35979,
+    "runtime": 37603,
+    "gateway": 36011,
+    "ollama": 44111
+  },
+  "passed": 23,
+  "failed": 0,
+  "checks": [
+    {
+      "n": 1,
+      "name": "the window shows the shared UI from app://nexus/",
+      "ok": true,
+      "ms": 198,
+      "detail": {
+        "url": "app://nexus/index.html"
+      }
+    },
+    {
+      "n": 2,
+      "name": "the page has no Node.js and sees only the two transport functions",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "require": "undefined",
+        "process": "undefined",
+        "module": "undefined",
+        "Buffer": "undefined",
+        "electron": "undefined",
+        "ipcRenderer": "undefined",
+        "transport": [
+          "call",
+          "subscribe"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "name": "the window runs sandboxed with context isolation, no Node integration and no DevTools",
+      "ok": true,
+      "ms": 507,
+      "detail": {
+        "windows": 1,
+        "devtools": false,
+        "sandbox": true,
+        "contextIsolation": true,
+        "nodeIntegration": false,
+        "webviewTag": false,
+        "noSandboxSwitch": false,
+        "rendererPid": 16237,
+        "seccomp": "2",
+        "noNewPrivs": "1"
+      }
+    },
+    {
+      "n": 4,
+      "name": "every app:// response carries the strict CSP and eval is blocked",
+      "ok": true,
+      "ms": 8,
+      "detail": {
+        "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'none'",
+        "nosniff": "nosniff",
+        "evalBlocked": true
+      }
+    },
+    {
+      "n": 5,
+      "name": "the app starts nexus-proxy on its own port and reports it running",
+      "ok": true,
+      "ms": 517,
+      "detail": {
+        "port": 35979,
+        "pid": 16278,
+        "version": "0.1.0"
+      }
+    },
+    {
+      "n": 6,
+      "name": "the bundled MCP gateway runs in a utility process and answers on loopback",
+      "ok": true,
+      "ms": 20,
+      "detail": {
+        "port": 36011,
+        "pid": 16254,
+        "unauthenticatedTools": 401
+      }
+    },
+    {
+      "n": 7,
+      "name": "a proxy call goes through the bridge to the running proxy",
+      "ok": true,
+      "ms": 4,
+      "detail": {
+        "data": {
+          "service": "nexus-proxy",
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "n": 8,
+      "name": "a chat reply streams from the real proxy (mock upstream) as meta, deltas and done",
+      "ok": true,
+      "ms": 9,
+      "detail": {
+        "types": [
+          "meta",
+          "delta",
+          "done"
+        ],
+        "deltas": 2,
+        "text": "NEXUS I have processed your query using the NEXUS Engine reverse proxy with prompt packing.",
+        "headers": {
+          "x-nexus-prefix-hash": "0173c209f5825182425ce59e6be7e6f9b1287a2dc1f131e461706c1e69467b96",
+          "x-nexus-original-tokens": "5",
+          "x-nexus-packed-tokens": "319",
+          "x-nexus-tokens-saved": "0",
+          "x-nexus-vision-images-deduped": "0",
+          "x-nexus-execution-mode": "mock"
+        }
+      }
+    },
+    {
+      "n": 9,
+      "name": "a sensitive proxy action asks first; Cancel is the default and a decline does nothing",
+      "ok": true,
+      "ms": 8,
+      "detail": {
+        "message": "Remove expired artifacts from the engine's store?",
+        "buttons": [
+          "Cancel",
+          "Remove"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "name": "an allowed sensitive action runs once and both decisions are in the verified audit chain",
+      "ok": true,
+      "ms": 24,
+      "detail": {
+        "decisions": [
+          "allowed",
+          "declined"
+        ],
+        "proxyOk": true,
+        "entries": 5
+      }
+    },
+    {
+      "n": 11,
+      "name": "unknown and prototype method names are refused",
+      "ok": true,
+      "ms": 8,
+      "detail": null
+    },
+    {
+      "n": 12,
+      "name": "the main process caps payloads per method and refuses non-JSON data",
+      "ok": true,
+      "ms": 13,
+      "detail": null
+    },
+    {
+      "n": 13,
+      "name": "catalog search is refused while the privacy switch is off",
+      "ok": true,
+      "ms": 3,
+      "detail": null
+    },
+    {
+      "n": 14,
+      "name": "the page cannot reach the internet, the local services or files outside the app",
+      "ok": true,
+      "ms": 15,
+      "detail": {
+        "https": "blocked",
+        "proxy": "blocked",
+        "img": "blocked",
+        "ws": "blocked",
+        "outside": 404,
+        "missing": 404
+      }
+    },
+    {
+      "n": 15,
+      "name": "navigation, new windows and frames to other sites are blocked",
+      "ok": true,
+      "ms": 1523,
+      "detail": {
+        "frames": [
+          "app://nexus/index.html",
+          "chrome-error://chromewebdata/"
+        ]
+      }
+    },
+    {
+      "n": 16,
+      "name": "permissions are denied (location, notifications, clipboard read, camera)",
+      "ok": true,
+      "ms": 49,
+      "detail": {
+        "geolocation": "denied",
+        "notifications": "denied",
+        "notification": "denied",
+        "clip": "refused:NotAllowedError",
+        "cam": "refused:NotFoundError"
+      }
+    },
+    {
+      "n": 17,
+      "name": "no console errors or page errors during normal use",
+      "ok": true,
+      "ms": 1,
+      "detail": {
+        "afterHostileChecks": 18
+      }
+    },
+    {
+      "n": 18,
+      "name": "the data folder and its files are owner-only",
+      "ok": true,
+      "ms": 0,
+      "detail": {
+        ".": "700",
+        "audit.jsonl": "600",
+        "claude-desktop.json": "600",
+        "services": "700",
+        "services/pids.json": "600",
+        "services/nexus_state.db": "600",
+        "services/gateway_state.db": "600",
+        "logs": "700",
+        "logs/proxy.log": "600",
+        "logs/gateway.log": "600",
+        "vault": "700",
+        "config-history": "700",
+        "Partitions": "700"
+      }
+    },
+    {
+      "n": 19,
+      "name": "quitting stops the services the app started",
+      "ok": true,
+      "ms": 77,
+      "detail": {
+        "pid": 16278,
+        "gatewayPid": 16254,
+        "exitCode": 0
+      }
+    },
+    {
+      "n": 20,
+      "name": "a fresh install opens the setup wizard and starts nothing by itself",
+      "ok": true,
+      "ms": 3168,
+      "detail": {
+        "proxy": "stopped",
+        "gateway": "stopped"
+      }
+    },
+    {
+      "n": 21,
+      "name": "skipping the setup saves only that it is done, then starts the proxy and the gateway",
+      "ok": true,
+      "ms": 1164,
+      "detail": {
+        "proxyPid": 16457,
+        "gatewayPid": 16433
+      }
+    },
+    {
+      "n": 22,
+      "name": "quitting after the setup stops what it started, with no page errors",
+      "ok": true,
+      "ms": 75,
+      "detail": {
+        "stopped": [
+          16457,
+          16433
+        ],
+        "exitCode": 0
+      }
+    },
+    {
+      "n": 23,
+      "name": "nothing was sent to an outside host or to the environment's HTTP proxy",
+      "ok": true,
+      "ms": 1,
+      "detail": {
+        "netlogBytes": 123790,
+        "distinctUrls": 1,
+        "sample": [
+          "file:///nonexistent-nexus-dictionaries/en-us-10-2.bdic"
+        ]
+      }
+    }
+  ],
+  "canaryHits": []
+}

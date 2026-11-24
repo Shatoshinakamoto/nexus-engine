@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da977a96c05e5a0871c2e05f0324c1ba4e0cd91ab17ffe60cee56fd3d5418f67",
+   "size": 2145
+  },
+  "command.txt": {
+   "sha256": "348adc2a5ca863cf36c63e42aca9a29f7455b8fe50e712aef9d2639dcddd786b",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "8f428deef6378bbd5cb6449ea6e2011e7de491872331aeb04da4833239528f53",
+   "size": 348
+  },
+  "logs/output.log": {
+   "sha256": "e108c9e85487d74196b6137cb3fbb4a957ed3d61977f237c79de8989320c79c3",
+   "size": 28110
+  },
+  "results/summary.txt": {
+   "sha256": "27e581fb404d9a7e3e629cc42c700ed47aefbdce8148616cb50fc83b4de0038a",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83e6fcdf3d9953139ab1fd4508d96b39c2e2e89c024767c94785277428758737",
+  "run_id": "2026-11-24_033644Z_claude-electron_14fc234"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "14fc2344d6d754d2d192a07226151eb89c543478",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T03:36:44Z",
+  "dirty": false,
+  "duration_s": 5.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_033644Z_claude-electron_14fc234-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 126,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, review fixes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron main-process unit tests (126 tests) with the folder walk for the engine state file",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

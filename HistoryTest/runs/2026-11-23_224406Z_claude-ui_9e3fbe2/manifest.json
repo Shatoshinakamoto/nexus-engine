@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5d200cf8bc06b9e2c0d2bf8c502ec037dede7bffec000b271926a6f2580d4aa9",
+   "size": 3064
+  },
+  "command.txt": {
+   "sha256": "42415e5f128657a025568de4b561141055e4219c1a164794fffd45545a5e093e",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "93ab459b26ac3b3a7b68273f27311c14392297c7d8ba4d50dbdeb780fbb65c2c",
+   "size": 225
+  },
+  "results/report.json": {
+   "sha256": "adfeb04925220d602bf45ee1b5924e8979f26b361da63646c8f4fa159332c8e7",
+   "size": 19883
+  },
+  "results/summary.txt": {
+   "sha256": "cf796846c5df9b5f201b7fcb10cc27201772ae0807c41956f2a482a89931318f",
+   "size": 361
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b4e12d52eaaa32d54ad65598e5ff72a7bf0ed7f19f726fb6f19a7e53a9c5660",
+  "run_id": "2026-11-23_231524Z_claude-rust_7ceaacf"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-23T23:21:55Z",
+  "commit": "9e3fbe2bb9bf585646c50cd02483d84b31a670ab",
+  "count_unit": "",
+  "date_utc": "2026-11-23T22:44:06Z",
+  "dirty": false,
+  "duration_s": 51.0,
+  "exit_code": null,
+  "failed": 10,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_224406Z_claude-ui_9e3fbe2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 137,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared UI smoke test with the setup wizard: development run on uncommitted code (10 axe failures)",
+  "verdict": "fail",
+  "verdict_reason": "10 of 147 checks failed: serious axe-core findings in the new wizard (product faults, fixed before the commit; see Failures)."
+ },
+ "schema": 1
+}

@@ -1,0 +1,1 @@
+su claude -s /bin/bash -c "cd /home/user/nexus-engine/claude-electron && env -u NODE_OPTIONS xvfb-run -a node test/electron-smoke.mjs --out '<folder>'" (after npm run build)

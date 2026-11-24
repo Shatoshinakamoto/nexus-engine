@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c546a988c63f11a8cb84668267517bcb7d7cb0087a74d726e002f39044a9b847",
+   "size": 3063
+  },
+  "command.txt": {
+   "sha256": "336e3686c57417a444835d3f5c6d590cbbb4ba94ecc339da9de3788158ae3ec5",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "0b8180a712ef8b38a2db4beead6c759b59e4c5eb5d31e319e8734413571792ed",
+   "size": 439
+  },
+  "logs/output.log": {
+   "sha256": "57874a12277110fa63b3f3d9019d00ea32eee8d272759969aed830055ca8c837",
+   "size": 1877
+  },
+  "results/nexus-smoke-out.VClAiW/claude-desktop.json": {
+   "sha256": "7a839fe3c946ab54b96dd1cfe3902b012f4ce1ae7332c2bbd9c663cba47597b4",
+   "size": 1311
+  },
+  "results/nexus-smoke-out.VClAiW/main-process.log": {
+   "sha256": "60823530eac3fbbfefc59fd98103b88044c0543e7ce4665324d6271cc4f1f680",
+   "size": 457
+  },
+  "results/nexus-smoke-out.VClAiW/netlog-first-run.json": {
+   "sha256": "d8d23d9df39051299521861eb60108aa78a2f17fa81ea9e4f48d45be9341350d",
+   "size": 61882
+  },
+  "results/nexus-smoke-out.VClAiW/netlog.json": {
+   "sha256": "4109f96a99d0e75d42557e317ebd9017eb762df4a810e9551684e12c2efc5683",
+   "size": 61908
+  },
+  "results/nexus-smoke-out.VClAiW/results.json": {
+   "sha256": "216df043ad6fd15fde9de9a3acbc3303428b8e7e1f34824b9362b6f3b9d56a82",
+   "size": 7509
+  },
+  "results/nexus-smoke-out.VClAiW/summary.txt": {
+   "sha256": "9a9a7044bd66b2b5c3227a38e7acd340718bb6574986853ea93c59015946783e",
+   "size": 1811
+  },
+  "results/summary.txt": {
+   "sha256": "e24c02cb2aaa2c0396762aeb65337bce5e179aedb41a04f13aae52896b36e4ac",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17f2761c7296cc4a5378bea5f3af8237d5856f7087721bb098029cc38a382780",
+  "run_id": "2026-11-23_231158Z_claude-electron_7ceaacf"
+ },
+ "run": {
+  "area": "claude-electron",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T23:11:58Z",
+  "dirty": false,
+  "duration_s": 8.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_231158Z_claude-electron_7ceaacf-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, first-run setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Electron smoke test with a fresh install and the bundled MCP gateway (23 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

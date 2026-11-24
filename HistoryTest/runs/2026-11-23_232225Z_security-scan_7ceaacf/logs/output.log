@@ -1,0 +1,20 @@
+bundled packages: 18
+Starting filesystem walk for root: /
+Scanned /home/user/nexus-engine/package-lock.json file and found 130 packages
+Scanned /home/user/nexus-engine/claude-rust/Cargo.lock file and found 566 packages
+Scanned /home/user/nexus-engine/claude-ui/package-lock.json file and found 105 packages
+Scanned /home/user/nexus-engine/claude-electron/package-lock.json file and found 63 packages
+End status: 0 dirs visited, 4 inodes visited, 4 Extract calls, 23.162575ms elapsed, 23.162857ms wall time
+osv-scanner exit code: 1
+claude-rust/Cargo.lock             chrono                       0.4.45       accepted               RUSTSEC-2026-0543
+claude-rust/Cargo.lock             glib                         0.18.5       accepted               RUSTSEC-2024-0429, GHSA-wrw7-89jp-8q8g
+claude-rust/Cargo.lock             glib                         0.18.5       accepted               GHSA-wrw7-89jp-8q8g, RUSTSEC-2024-0429
+claude-rust/Cargo.lock             proc-macro-error             1.0.4        accepted               RUSTSEC-2024-0370
+claude-rust/Cargo.lock             zbus_names                   4.3.5        accepted               RUSTSEC-2026-0371
+claude-rust/Cargo.lock             zvariant                     5.15.1       accepted               RUSTSEC-2026-0370
+claude-rust/Cargo.lock             zvariant_derive              5.15.1       accepted               RUSTSEC-2026-0372
+lockfile package-lock.json                  packages with findings or scanned: none reported
+lockfile claude-rust/Cargo.lock             packages with findings or scanned: 6
+lockfile claude-ui/package-lock.json        packages with findings or scanned: none reported
+lockfile claude-electron/package-lock.json  packages with findings or scanned: none reported
+PASS: no advisory on a bundled package; desktop lockfiles hold only the accepted advisories

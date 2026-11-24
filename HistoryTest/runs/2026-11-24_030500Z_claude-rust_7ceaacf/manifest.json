@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0bb359e610d1ebdd8c15b2408890f11a7fb06e0ccb89f6579e1f120c8b1a013c",
+   "size": 2648
+  },
+  "command.txt": {
+   "sha256": "c0ed47c512de019024d37a4095ad6f7f6497614052a31427f7fa254869fd3a2f",
+   "size": 214
+  },
+  "environment.md": {
+   "sha256": "6737e98a64c83ef80f8534fc511fea0263b05b275029a7b2d6199740ce86bbed",
+   "size": 130
+  },
+  "results/summary.txt": {
+   "sha256": "b8c35e454c32aa0e41ec7cf0f985bd979e5903490f9da7f4da87a640b1947fa4",
+   "size": 355
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31d9dff6cc49d215bf939514f70ca76e8afb151d99d7b46b77d716f9174961fd",
+  "run_id": "2026-11-24_034654Z_claude-rust_582c3d0"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "2026-11-24T03:50:12Z",
+  "commit": "7ceaacf82c058027ddd306a4db4d7e9cc4eadd6c",
+  "count_unit": "",
+  "date_utc": "2026-11-24T03:05:00Z",
+  "dirty": false,
+  "duration_s": 2400.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_030500Z_claude-rust_7ceaacf",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: PR 4b, development runs of the review fixes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Development runs of the review fixes whose output was not kept (invalid as evidence)",
+  "verdict": "invalid",
+  "verdict_reason": "No output was kept, so these runs cannot be checked; listed for completeness only."
+ },
+ "schema": 1
+}

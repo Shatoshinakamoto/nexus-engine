@@ -1,0 +1,11 @@
+id: 2026-11-23_225520Z_claude-rust_9e3fbe2
+verdict: fail
+verdict_reason: Check 28 failed; the cause was in the test's timing, and the test was fixed (see Failures).
+passed: 29
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 36.8
+commit: 9e3fbe2bb9bf585646c50cd02483d84b31a670ab
+machine: cloud

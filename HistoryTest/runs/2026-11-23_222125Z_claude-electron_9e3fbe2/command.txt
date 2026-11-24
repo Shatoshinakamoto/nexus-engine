@@ -1,0 +1,1 @@
+cd claude-electron && npm test > electron-test-bN.log, five times in a row (N = 1..5)
