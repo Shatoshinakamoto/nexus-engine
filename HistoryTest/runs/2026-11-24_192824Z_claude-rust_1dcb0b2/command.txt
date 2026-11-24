@@ -1,0 +1,1 @@
+npm --prefix claude-rust test; cargo build --release --locked -p nexus-proxy -p nexus-runtime; cargo test -p nexus-proxy --test windows_version_resource; node claude-rust/scripts/package.mjs --out %TEMP%\nexus-msi-1dcb0b2 --bundles msi --services target\release; node claude-rust/scripts/external-signing.mjs inspect --msi <msi>

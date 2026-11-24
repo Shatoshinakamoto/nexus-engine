@@ -405,3 +405,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_110500Z_claude-rust_a48444b,2026-11-24T11:05:00Z,claude-rust,a48444b,,user PC (Windows),partial,4,1,1,"PC: FIDO-locked signing key enroll, check and sign"
 2026-11-24_112104Z_claude-rust_f2ed766,2026-11-24T11:21:04Z,claude-rust,f2ed766,,cloud container,pass,11,0,0,FIDO signing-key tool unit tests (fake authenticator)
 2026-11-24_112111Z_claude-rust_f2ed766,2026-11-24T11:21:11Z,claude-rust,f2ed766,,cloud container,pass,14,0,0,Packaging and signing script tests
+2026-11-24_192646Z_claude-rust_1dcb0b2,2026-11-24T19:26:46Z,claude-rust,1dcb0b2,,cloud container,pass,27,0,0,Packaging and signing script tests incl. external-signing
+2026-11-24_192646Z_proxy_1dcb0b2,2026-11-24T19:26:46Z,proxy,1dcb0b2,,cloud container,pass,3,0,0,Windows version resource build-script tests
+2026-11-24_192715Z_security-scan_1dcb0b2,2026-11-24T19:27:15Z,security-scan,1dcb0b2,claude/project-thread-4nhwej,cloud container,pass,,,,"Hidden and bidirectional characters SignPath signing job, with controls"
+2026-11-24_192715Z_security-scan_1dcb0b2-2,2026-11-24T19:27:15Z,security-scan,1dcb0b2,claude/project-thread-4nhwej,cloud container,pass,,,,gitleaks over the branch's commits SignPath signing job
+2026-11-24_192716Z_security-scan_1dcb0b2,2026-11-24T19:27:16Z,security-scan,1dcb0b2,claude/project-thread-4nhwej,cloud container,pass,,,,"The secret-scan ignore list hides only the reviewed finding, SignPath signing job"
+2026-11-24_192731Z_history-test_1dcb0b2,2026-11-24T19:27:31Z,history-test,1dcb0b2,claude/project-thread-4nhwej,cloud container,pass,,,,Test archive integrity and append-only check SignPath signing job
+2026-11-24_192745Z_security-scan_1dcb0b2,2026-11-24T19:27:45Z,security-scan,1dcb0b2,,cloud container,pass,,,,OSV lookup of the SignPath GitHub action
+2026-11-24_192824Z_claude-rust_1dcb0b2,2026-11-24T19:28:24Z,claude-rust,1dcb0b2,,user PC (Windows),partial,6,1,0,"PC: version resource, unsigned MSI and MSI inspection for SignPath"
+2026-11-24_193846Z_claude-rust_5ed70c8,2026-11-24T19:38:46Z,claude-rust,5ed70c8,,cloud container,pass,27,0,0,Packaging and signing script tests after the Windows path fix

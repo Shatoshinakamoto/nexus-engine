@@ -196,6 +196,11 @@ standard library.
 
 ## 8. Test evidence
 
-- Unit tests of `external-signing.mjs` (rules, publisher parsing, manifest) and of the version-resource code: see the
-  HistoryTest runs linked from [`claude-desktop.md`](./claude-desktop.md) section 8, "SignPath signing".
-- Not yet run: the job itself (needs the owner's SignPath setup) and a Windows build of the version resource.
+- Cloud, unit tests: packaging scripts with `external-signing.mjs` 27 of 27 ([`2026-11-24_192646Z_claude-rust_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192646Z_claude-rust_1dcb0b2/RUN.md), again after the PC fix
+  [`2026-11-24_193846Z_claude-rust_5ed70c8`](../../HistoryTest/runs/2026-11-24_193846Z_claude-rust_5ed70c8/RUN.md)); version-resource code 3 of 3 ([`2026-11-24_192646Z_proxy_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192646Z_proxy_1dcb0b2/RUN.md)).
+- Owner's PC, partial ([`2026-11-24_192824Z_claude-rust_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192824Z_claude-rust_1dcb0b2/RUN.md)): version resources correct on both service programs, unsigned MSI built,
+  `inspect` read its layout and summary information, the database export is repeatable; one test expected POSIX
+  paths (fixed in 5ed70c8).
+- Scans: OSV for the SignPath action [`2026-11-24_192745Z_security-scan_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192745Z_security-scan_1dcb0b2/RUN.md); hidden characters, gitleaks, ignore list, archive check
+  [`2026-11-24_192715Z_security-scan_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2/RUN.md), [`2026-11-24_192715Z_security-scan_1dcb0b2-2`](../../HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2-2/RUN.md), [`2026-11-24_192716Z_security-scan_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192716Z_security-scan_1dcb0b2/RUN.md), [`2026-11-24_192731Z_history-test_1dcb0b2`](../../HistoryTest/runs/2026-11-24_192731Z_history-test_1dcb0b2/RUN.md).
+- Not yet run: the job itself and `verify` on a really signed MSI (both need the owner's SignPath setup).
