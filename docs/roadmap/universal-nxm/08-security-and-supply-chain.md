@@ -110,7 +110,7 @@ The same mistake, a digest used as a path, was reported in the same product in 2
 | CVE-2026-115922 | onnx | Denial of service through unchecked expansion of packed tensors | `CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` | not fetched | `UNX-SR-03` |
 | CVE-2026-63632 | onnx | Heap over-read in a version converter | `CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L` | not fetched | `UNX-SR-03` |
 
-A data-only format is only as safe as its parser. GGUF and ONNX cannot carry code by design, and their parsers were still exploited.
+A data-only format is only as safe as its parser. GGUF, ONNX and `.npy` cannot carry code by design, and their parsers still had memory-safety and path flaws that an attacker could use; none of these ids is in the known-exploited catalogue **[L]**. Row: "| CVE-2025-62608 | MLX before 0.29.4 | Out-of-bounds heap read of 13 bytes in its NumPy `.npy` loader | (vector unchanged) | 0.006 | `UNX-SR-03` |"
 
 ### 4.3 Code-carrying formats and their guards
 
@@ -168,9 +168,9 @@ Every task on page 09 must satisfy the rules that apply to it. A rule can only b
 | `UNX-SR-07` | **Foreign engines are isolated.** Separate process, least privilege, no network by default, read-only model access, resource limits, no listening port, binary checked against a pinned digest before start. No object deserialisation between runtime and backend. | CWE-250, CWE-502, CWE-668 |
 | `UNX-SR-08` | **The local API is closed by default.** Loopback only unless the user changes it. Management actions (import, delete, compose, convert, install) always need authorisation when the API is reachable beyond loopback, and never accept cross-origin browser requests. No wildcard origins. | CWE-306, CWE-284, CWE-942, CWE-352 |
 | `UNX-SR-09` | **Structure outranks claims.** Declared metadata never overrides structural evidence. Every tag shows its trust level. Only a conformance run produces "verified". | CWE-345 |
-| `UNX-SR-10` | **Model-supplied text is data.** Names, descriptions, cards and metadata are length-limited, stripped of control and direction-changing characters, encoded for the display context, and never placed where an AI agent would read them as instructions. | CWE-79, CWE-116, CWE-117 |
+| `UNX-SR-10` | **Model-supplied text is data.** Names, descriptions, cards and metadata are length-limited, stripped of control and direction-changing characters, encoded for the display context, and never placed where an AI agent would read them as instructions. | CWE-79, CWE-116, CWE-451, CWE-1427 |
 | `UNX-SR-11` | **No local details leak.** Tag Records, composites, exports and logs contain no absolute paths, user names or host names. Trainer metadata is not shown or logged raw. | CWE-200, CWE-532 |
-| `UNX-SR-12` | **Network only on request.** No background lookups. Allow-listed hosts. TLS verification always on. Downloads are verified against a digest before use. No telemetry by default. | CWE-918, CWE-494, CWE-295 |
+| `UNX-SR-12` | **Network only on request.** No background lookups. Allow-listed hosts. TLS verification always on. Downloads are verified against a digest before use, and the record states where that digest came from **[P]**: `publisher-signed` (a signed composite or signed manifest), `user-supplied` (pasted or from a file the user already trusts), or `same-origin` (reported by the host that served the bytes; this proves an intact transfer and nothing else, and is shown as such). A partial download is kept outside the store, is never opened by a parser or backend, and enters the store only after the whole-file digest matches. Piece-by-piece verification applies only when a trusted chunk-tree root is known beforehand, for example from a signed composite. No telemetry by default. | CWE-918, CWE-494, CWE-295 |
 | `UNX-SR-13` | **Inputs to and outputs from media pipelines are validated.** Uploaded images, audio and video are decoded only by bounded decoders for an allow-list of formats; no hand-off to external renderers. Outputs are checked for type and size and carry a generation record. Safeguards apply before output is returned. | CWE-20, CWE-434, CWE-400 |
 | `UNX-SR-14` | **Writers are atomic and never harm sources.** Temporary file, flush, atomic rename for whole-file writes; the commit protocol of page 05 for appends; input and output may not be the same file. | CWE-367, CWE-362 |
 | `UNX-SR-15` | **Dependencies are few, pinned and watched.** Exact versions and lockfiles with hashes. A bill of materials per backend. Advisory scans in continuous integration and on a schedule. A known-exploited match is treated as critical. | CWE-1104, CWE-1395 |
@@ -230,7 +230,7 @@ Where a deployment requires validated cryptography, the library that verifies si
 
 **This change adds no dependency.** It adds documentation only.
 
-**Existing dependency checked because the plan relies on memory mapping:** `memmap2` is pinned at 0.9.12 in `Cargo.lock` **[R]**. Advisory RUSTSEC-2026-0186 (unchecked pointer offset) is fixed in 0.9.11 **[L]**, so the pinned version is not affected.
+**Existing dependency checked because the plan relies on memory mapping:** `memmap2` is pinned at 0.9.12 in `Cargo.lock` **[R]**. Advisory RUSTSEC-2026-0186 (unchecked pointer offset in the advise-range and flush-range calls) is fixed in 0.9.11 **[L]** (OSV, re-checked 2026-11-24), so the pinned version is not affected. The advisory does not cover the separate risk of a mapped file being changed by another process; that is rule `UNX-SR-19`.
 
 **Candidates named in this plan** were looked up by package name in the OSV database on 2026-11-23. Counts are on page 06, section 6.1. "No record" for a package name is not evidence of safety, and every candidate needs a full review, a pinned version and a scanner run when it is actually proposed (task `UNX-SEC-06`).
 

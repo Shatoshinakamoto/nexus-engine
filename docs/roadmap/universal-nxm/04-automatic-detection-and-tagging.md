@@ -58,7 +58,7 @@ Stages 0 to 5 and 7 need no backend and no GPU. They are the whole of phase `UNX
 | Control | Proposed rule | Why |
 |---|---|---|
 | Roots | Only folders the user approved, plus an explicit single file | Least privilege |
-| Links | A symbolic link or junction is followed only when its resolved target stays inside the same approved root. Otherwise it is skipped and reported. | The Hub download cache stores files as links into a sibling `blobs` folder **[K]**, so "never follow" would miss them, and "always follow" would escape the root. The Electron and Rust desktop scanners never follow links; the web Studio scan already follows a link only when its resolved target stays inside the models folder **[R]**, which is the rule proposed here. |
+| Links | A symbolic link or junction is followed only when its resolved target stays inside the same approved root. Otherwise it is skipped and reported. | The Hub download cache stores files in `snapshots/<revision>/` as relative links (`../../blobs/<hash>`) **[L]** (huggingface_hub cache guide, 2026-11-24), so "never follow" would miss them, and "always follow" would escape the root. Where links are unavailable (common on Windows) the snapshot holds real files and no `blobs` entry **[L]**; with Xet storage a `blobs/<etag>` entry may itself be a link to `<cache>/blobs/<prefix>/<hash>`, outside the `models--org--name` folder **[L]**. So the approved root for a Hub cache is the cache folder itself, never a single snapshot folder, and a chain of links is followed only while every hop stays inside that root **[P]**. The Electron and Rust desktop scanners never follow links; the web Studio scan already follows a link only when its resolved target stays inside the models folder **[R]**, which is the rule proposed here. |
 | External references | A reference inside a model file (ONNX external data, shard lists, sidecars) must resolve inside the model's own folder | Path traversal through such references has been exploited **[L]** (page 08) |
 | Size before read | The length of every header, table and string is checked against a cap before memory is allocated | Resource exhaustion |
 | Metadata cap | 64 MiB per file, the cap `.nexus` v1 already uses for its manifest **[R]** | Consistency |
@@ -80,7 +80,7 @@ Format signatures are on page 02, section 2. After sniffing, files are grouped s
 
 | Group kind | How it is recognised |
 |---|---|
-| GGUF shard set | The shard suffix in the file name **[L]**, confirmed by matching split keys inside the files |
+| GGUF shard set | The shard suffix `-NNNNN-of-NNNNN.gguf` in the file name (five digits, first shard 00001) **[L]**, confirmed by the keys `split.no` (uint16, zero-based), `split.count` (uint16) and `split.tensors.count` (int32) inside every shard **[L]** (llama.cpp sources, 2026-11-24). All shards must agree on `split.count` and `split.tensors.count`, every index must be present exactly once, and the summed tensor counts must equal `split.tensors.count` **[P]**. |
 | Model plus projector | A file whose name or metadata marks it as a projector sidecar, next to a model of a matching family |
 | Model plus adapter | Adapter metadata naming a base, next to that base |
 | Transformers repository | `config.json` next to weight files |
@@ -94,7 +94,7 @@ Format signatures are on page 02, section 2. After sniffing, files are grouped s
 | Source | Fields used | Trust |
 |---|---|---|
 | GGUF key-values | `general.*`, architecture keys, tokenizer keys (page 02, section 6) **[L]** | declared, except counts and sizes that the tensor table confirms |
-| safetensors `__metadata__` | Free-form strings; some trainers write a model specification, a base-model version and a network module name **[K]** | declared |
+| safetensors `__metadata__` | String-to-string map. Known key families **[L]** (ModelSpec README, kohya sd-scripts source and a real file, 2026-11-24): `modelspec.*` (`architecture`, `implementation`, `title`, `resolution`, `prediction_type`, `license`, `merged_from`, `hash_sha256`; `thumbnail` is an embedded image and is never decoded during tagging) and `ss_*` from kohya trainers (`ss_base_model_version`, `ss_network_module`, `ss_network_dim`, `ss_network_alpha`, `ss_v2`). `ss_dataset_dirs`, `ss_datasets`, `ss_tag_frequency`, `ss_sd_model_name` and similar hold local paths and captions and are never shown raw (page 08). Many files carry only `format`. | declared |
 | `config.json`, `tokenizer_config.json`, `preprocessor_config.json`, `processor_config.json` | `architectures`, `model_type`, sizes, label maps, quantisation config; an `auto_map` key in **any** of these files marks custom code **[L]** (transformers auto classes, 2026-11-24); any `.py` file in the repository is reported | declared; `auto_map` in any of them raises the safety class of the repository to S2 |
 | `model_index.json` | Pipeline class and component classes | declared, confirmed structurally per component |
 | `modules.json`, pooling config | Embedding model layout | declared |
@@ -102,7 +102,7 @@ Format signatures are on page 02, section 2. After sniffing, files are grouped s
 | `preprocessor_config.json`, `processor_config.json` | Image size, normalisation, audio sample rate | declared |
 | Tokenizer files | Vocabulary size, special tokens, chat template text | declared; vocabulary size is cross-checked against the embedding table |
 | ONNX model properties | Producer, operator-set versions, metadata properties, typed inputs and outputs | declared for properties, derived for inputs and outputs |
-| Ollama manifest | Layer media types: model, projector, template, system, params, licence **[R]** | declared |
+| Ollama manifest | Layer media types read today: model, projector, template, system, params, licence **[R]**. Upstream also defines adapter, embed, prompt, messages, tensor, json and draft layers, and a second manifest folder `manifests-v2` **[L]** (ollama sources, 2026-11-24). An unknown media type is listed as an unknown layer, never guessed. An `adapter` layer feeds the model-plus-adapter group. | declared |
 | Model card front matter | `pipeline_tag`, `library_name`, `license`, `language`, `base_model`, `tags`, `datasets` | declared |
 | Folder the user placed the file in | For example a `loras` or `vae` folder | guessed |
 | File name | Size labels, quantisation labels, family names | guessed |
@@ -121,7 +121,7 @@ Fingerprints look only at the tensor table: names, shapes and types. They are wh
 
 | Evidence | Suggests |
 |---|---|
-| GGUF tensors named like `token_embd.weight`, `blk.N.attn_q.weight`, `output.weight` | Decoder language model, role `llm` |
+| GGUF tensors named `token_embd.weight` and `blk.N.attn_q.weight` **[L]** (llama.cpp constants.py, 2026-11-24) | A transformer text model. It is a decoder language model, role `llm`, only when an output head (`output.weight`, or a tied embedding stated by the architecture) is present and `general.architecture` is not an encoder family; encoder architectures such as `bert` use the same two names **[L]**. `enc.blk.N.*` together with `dec.blk.N.*` means an encoder-decoder model. |
 | Transformers-style names like `model.layers.N.self_attn.q_proj.weight` with a language-model head | Decoder language model |
 | Per-layer expert gates and stacked expert matrices | Mixture of experts, the detection `arch.rs` already performs **[R]** |
 | State-space names (input projection, 1-D convolution, time-step projection, state matrices) | State-space model **[R]** |
@@ -150,7 +150,7 @@ Fingerprints look only at the tensor table: names, shapes and types. They are wh
 | Text-encoder key groups inside the same file: one encoder, an encoder of a different family, or two | First, second or extra-large generation |
 | Paired "double" and "single" transformer block groups, or "joint" block groups | `denoiser-dit` of the newer transformer families |
 | A guidance-embedding input present or absent | Guidance-distilled or few-step variant |
-| Encoder and decoder convolution stacks with quantisation convolutions | `vae`; the decoder's input channels give the latent size |
+| `encoder.*` and `decoder.*` convolution stacks with `decoder.conv_in.weight` present (alone, or under `first_stage_model.` or `vae.`); `quant_conv` and `post_quant_conv` are present in older autoencoders and absent in newer ones, so they are supporting evidence only **[L]** (real file, Diffusers and ComfyUI sources, 2026-11-24) | `vae`; dimension 1 of `decoder.conv_in.weight` gives the latent channel count |
 | Names ending in paired down and up matrices with an optional alpha, with a trainer prefix naming denoiser or text-encoder modules | `lora`; the module names and widths give the `base:` group |
 | Factorised weight pairs with other suffixes | Other low-rank adapter variants |
 | Hint-block and zero-convolution key groups | `controlnet` |
@@ -165,7 +165,7 @@ For a Diffusers folder none of this guessing is needed: `model_index.json` and e
 | Evidence | Suggests |
 |---|---|
 | Encoder starting with two 1-D convolutions over mel bins, plus a text decoder with token embeddings | `asr`, Whisper-style |
-| Mel-bin count of the first convolution, encoder width and vocabulary size | Size class, generation, and multilingual versus English-only |
+| Second dimension of the first convolution (mel bins), its first dimension (encoder width) and the row count of the decoder token embedding (vocabulary size) **[L]** (a real file, the reference implementation and whisper.cpp, 2026-11-24) | Size class from the width; multilingual when the vocabulary is 51865 or more, English-only at 51864, third large generation at 51866 **[L]** |
 | Text encoder, flow and waveform decoder groups in one model, or an ONNX graph with phoneme-id and scale inputs | Single-stage `tts-acoustic` with built-in vocoder |
 | Upsampling stacks from mel to waveform | `vocoder` |
 | Encoder, residual vector quantiser and decoder | `audio-codec` |
@@ -360,7 +360,7 @@ Speed targets are set after the first measurement, not before. The design constr
 |---|---|---|
 | Metadata lies about the task | Structure outranks claims; disagreement is shown | `UNX-SR-09` |
 | A pickle file renamed to look like safetensors | Signature decides; mismatch reported | `UNX-SR-02` |
-| One file valid as two formats | Polyglot flag, no confident tag | `UNX-SR-02` |
+| One file valid as two formats | The sniffer does not stop at the first match. For every file it tests all start signatures, searches the last 65,557 bytes for a ZIP end record, tests the HDF5 signature at offsets 0, 512, 1024, 2048 and each further doubling up to the file size **[L]** (HDF5 format specification, 2026-11-24), and compares the length the recognised format accounts for with the file length. A second match, or more than one page of bytes the format does not account for, sets the polyglot flag: no tag above `guessed`, safety class S2 until a user decides. **[P]** | `UNX-SR-02` |
 | Header length of several gigabytes | Cap checked before allocation | `UNX-SR-03` |
 | ZIP with path-escaping names or huge expansion | Directory-only read, name checks, nothing extracted | `UNX-SR-03`, `UNX-SR-04` |
 | External-data path pointing outside the folder | Confinement to the model folder | `UNX-SR-04` |

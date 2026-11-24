@@ -50,15 +50,15 @@ Extension is a hint. The table lists what to look at instead. All rows **[K]** u
 | `.nxm` v2 | First 8 bytes `NXM\x00\x02\x00\x00\x00` **[R]** | |
 | GGUF | First 4 bytes `GGUF`, then a 32-bit version | Version 3 is current **[L]** |
 | Legacy GGML family | 4-byte magics `ggml`, `ggmf`, `ggjt`, and `ggla` for adapters, stored little-endian so they appear reversed in a hex dump | Pre-GGUF. Also the container used by whisper.cpp model files |
-| safetensors | No magic. First 8 bytes are a little-endian length N, followed by N bytes of JSON starting with `{` | Reject an N above a fixed cap before allocating |
-| ZIP container | `PK\x03\x04` | Look at member names without extracting: `data.pkl` means a PyTorch checkpoint, `.npy` members mean `.npz`, `config.json` plus `model.weights.h5` means Keras v3 |
+| safetensors | No magic. First 8 bytes are an unsigned 64-bit little-endian length N, followed by N bytes of UTF-8 JSON that must start with `{` (0x7B) and may end with space padding (0x20) **[L]** (safetensors README and tensor.rs, 2026-11-24) | Reject an N above a fixed cap before allocating. The reference parser's cap is 100,000,000 bytes **[L]**; the NEXUS cap of 64 MiB (page 04) is stricter, so a valid file with a larger header is reported as "header over NEXUS limit", not as malformed. `__metadata__` values are strings only. |
+| ZIP container | `PK\x03\x04` at offset 0 **[L]** (the check PyTorch uses, 2026-11-24). The sniffer also looks for an end-of-central-directory record (`PK\x05\x06`) in the last 64 KiB of every file **[P]**: a file that has one but does not start with `PK\x03\x04` is reported as a possible polyglot, because general ZIP readers locate an archive from that record **[L]** (torch/serialization.py comment; ZIP APPNOTE 4.3.1) | Look at member names without extracting **[L]** (PyTorch and Keras sources and a real file, 2026-11-24): a member whose name ends in `/data.pkl` (it sits one folder down, for example `archive/data.pkl`) means a PyTorch pickle archive; if `constants.pkl` or a `code/` folder is also present it is TorchScript; `.npy` members mean `.npz`; `config.json` plus `metadata.json` plus `model.weights.h5` at the root means Keras v3 |
 | Pickle stream | First byte `0x80` followed by the protocol number for protocol 2 and later | Older protocols have no reliable signature |
-| HDF5 | `\x89HDF\r\n\x1a\n` | Legacy Keras `.h5` |
-| NumPy `.npy` | `\x93NUMPY` then a version | Object arrays inside are pickle and make the file S2 |
-| ONNX | No magic. It is a Protocol Buffers message | Identify by a strict, size-limited parse |
+| HDF5 | `\x89HDF\r\n\x1a\n` (hex 89 48 44 46 0d 0a 1a 0a) at offset 0, or at 512, 1024, 2048 and each further doubling when the file has a user block **[L]** (HDF5 file format specification, 2026-11-24) | Legacy Keras `.h5`. The sniffer checks these offsets up to a fixed limit; a signature found at a non-zero offset is reported and the file is flagged as a possible polyglot **[P]**. |
+| NumPy `.npy` | `\x93NUMPY`, then a major and a minor version byte, then a length-prefixed header that is a text dictionary with `descr`, `fortran_order` and `shape` **[L]** (numpy format source, 2026-11-24) | A `descr` that contains an object type (`O`) means the data is a pickle and makes the file S2 **[L]**. The header is parsed as data with a size cap (NumPy's own default is 10000 bytes), never evaluated. |
+| ONNX | No magic. It is a Protocol Buffers `ModelProto`: `ir_version` (field 1), `producer_name` (2), `graph` (7), `opset_import` (8), `metadata_props` (14) **[L]** (onnx.proto, 2026-11-24). Files usually start with byte `0x08`, which is a hint only | Identify by a strict, size-limited parse that requires `ir_version`, at least one `opset_import` and a `graph`. External data is listed per tensor as `location` (relative path), `offset`, `length`, `checksum`; a `location` with `..`, an absolute path or a drive is rejected, not stripped **[L]** (ExternalData.md says such components are disallowed). |
 | TFLite | FlatBuffers file identifier `TFL3` at bytes 4 to 7 | |
 | ONNX Runtime format | FlatBuffers identifier `ORTM` at bytes 4 to 7 | |
-| ExecuTorch `.pte` | FlatBuffers identifier beginning `ET` at bytes 4 to 7 | Verify the exact value upstream |
+| ExecuTorch `.pte` | FlatBuffers identifier `ET` plus two ASCII digits at bytes 4 to 7, currently `ET12`; optional extended header at bytes 8 to 11 with magic `eh` plus two digits **[L]** (executorch program.fbs and pte-file-format.md, 2026-11-24) | The extended header gives the program size and the offset of segment data that follows the FlatBuffer; both are bounds-checked against the file size. |
 | OpenVINO IR | XML file with root element `net` plus a sibling `.bin` | |
 | Core ML | `.mlmodel` is Protocol Buffers; `.mlpackage` is a folder with `Manifest.json` | |
 | TensorFlow SavedModel | Folder with `saved_model.pb` and `variables/` | |
@@ -103,7 +103,7 @@ Column **Carries**: W weights, G computation graph, C executable code, M descrip
 | OpenVINO IR | W G M | S1 | Medium | T3, T2 if an OpenVINO backend is ever added | |
 | Core ML | W G M | S1 | Medium | T3 | Apple only. |
 | ExecuTorch `.pte` | W G | S1 | Poor | T3 | Mobile and embedded. |
-| TensorRT engine | compiled | Opaque | None | T3 by name only | Not portable between machines. |
+| TensorRT engine | compiled, may embed a runtime and plugin libraries | **S2** | None | T3 by name only; never deserialised | NVIDIA states that engine files are executable artefacts and that version-compatible plans contain executable code that runs in the loading process **[L]** (TensorRT engine-compatibility page, 2026-11-24). By default tied to the TensorRT version and GPU it was built for. |
 | Qualcomm, MediaTek and similar device binaries | compiled | Opaque | None | T3 by name only | |
 | MLC-LLM package | W plus a compiled library | S2 | Poor | T4 | The library is native code. |
 | CTranslate2 folder | W M | S0 | Medium: `config.json` | T3 in wave 2, T2 later | faster-whisper, translation models. |
@@ -116,10 +116,10 @@ A "model" on a hub is usually a folder. The folder layout carries more tag signa
 |---|---|---|---|
 | Transformers repository | `config.json` (`architectures`, `model_type`), `generation_config.json`, `preprocessor_config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, weights as safetensors or pickle | Architecture class, hence task; modality from the processor config; chat support from the template | S0 with safetensors weights. S2 if `auto_map` points at custom code or the weights are pickle |
 | Diffusers pipeline | `model_index.json` (`_class_name` and one entry per component), subfolders such as `unet` or `transformer`, `vae`, `text_encoder`, `text_encoder_2`, `scheduler`, `tokenizer` | The complete pipeline, its component classes and scheduler: the richest source for image, video and audio generators. Each component entry is a `[library, class]` pair **[L]** (Diffusers, 2026-11-24) | S0 only when every weight file is safetensors and every `[library, class]` pair names a class on a fixed allow-list of known libraries **[P]**. S2 when `_class_name` or a component names a class outside the allow-list, or when the repository holds `pipeline.py` or other `.py` files, because Diffusers loads such custom code with `trust_remote_code` **[L]** |
-| Sentence-Transformers | `modules.json`, `1_Pooling/config.json`, `config_sentence_transformers.json` | Embedding model, pooling mode, output size, prompts | S0 with safetensors weights |
+| Sentence-Transformers | `modules.json` (list of `idx`, `name`, `path`, `type`), `1_Pooling/config.json` (`word_embedding_dimension`, `pooling_mode_*`), `config_sentence_transformers.json` **[L]** (real repository and library source, 2026-11-24) | Embedding model, pooling mode, output size, prompts | S0 with safetensors weights and only built-in `sentence_transformers.*` module types. S2 when a `type` in `modules.json` names any other class, because that is repository code **[L]** |
 | PEFT adapter | `adapter_config.json` (`peft_type`, `base_model_name_or_path`, `task_type`), `adapter_model.safetensors` | Adapter kind and the base model it fits | S0 |
 | OpenCLIP, timm | `open_clip_config.json`; `config.json` with `pretrained_cfg` | Vision or vision-text encoder, input size, normalisation | S0 with safetensors weights |
-| MLX repository | `config.json` plus safetensors or `.npz` weights in MLX layout | Apple Silicon variant of a Transformers model | S0 |
+| MLX repository | `config.json` plus `model*.safetensors` weights (older repositories: `.npz`); quantised variants carry `quantization: {group_size, bits}` in `config.json` **[L]** (mlx-lm source and a real repository, 2026-11-24) | Apple Silicon variant of a Transformers model | S0. S2 when `config.json` has a `model_file` key or the repository holds `.py` files, because mlx-lm then loads repository code (only with `trust_remote_code`) **[L]** |
 | Transformers.js repository | `onnx/` folder beside the usual config files | Browser or Node variant | S1 |
 | GGUF repository | One or more `.gguf` files, optional split shards, optional `mmproj` sidecar | File naming convention gives size label, fine-tune, version, encoding, type and shard **[L]** | S0 |
 | Ollama store | `manifests/` and `blobs/`; layers typed by media type **[R]** | Model, projector, template, system prompt, parameters, licence | S0 for the layers this repository reads |
@@ -134,7 +134,7 @@ Almost all are safetensors today, with pickle `.ckpt` and `.pt` for older files.
 
 | File kind | Usual container | How it is told apart (page 04) | Role tag (page 03) |
 |---|---|---|---|
-| All-in-one checkpoint (denoiser, autoencoder and text encoders together) | safetensors, `.ckpt` | Key prefixes for all three parts present | `checkpoint-bundle` holding `denoiser-unet` or `denoiser-dit`, `vae`, `text-encoder` |
+| All-in-one checkpoint (denoiser, autoencoder and text encoders together) | safetensors, `.ckpt` | Key prefixes for all three parts present **[L]** (real files, Diffusers and ComfyUI sources, 2026-11-24): denoiser `model.diffusion_model.`; autoencoder `first_stage_model.`; text encoders `cond_stage_model.transformer.` (first generation), `cond_stage_model.model.` (second generation), `conditioner.embedders.0.` and `conditioner.embedders.1.` (extra-large generation), `text_encoders.<name>.` (third generation) | `checkpoint-bundle` holding `denoiser-unet` or `denoiser-dit`, `vae`, `text-encoder` |
 | Denoiser only (UNet or diffusion transformer) | safetensors, GGUF | Only denoiser keys | `denoiser-unet`, `denoiser-dit` |
 | Autoencoder | safetensors | Encoder and decoder keys, latent channel count | `vae` |
 | Tiny preview autoencoder | safetensors | Small size, distinct key layout | `vae-tiny` |
@@ -233,11 +233,11 @@ GGUF matters most: it is already ingested **[R]**, it is the format of Ollama, L
 
 Facts in this section are **[L]** from the specification page in the `ggml-org/ggml` repository, read on 2026-11-23. About two thirds of the page was read word for word; items marked "summary" came from a condensed reading of the rest and should be re-checked.
 
-**File structure.** Magic `GGUF`; 32-bit version, currently 3 (version 2 widened counts to 64 bits, version 3 added big-endian files); 64-bit tensor count and key-value count; key-value metadata; tensor descriptors; padding to `general.alignment` (a multiple of 8, default 32); tensor data. Little-endian by default. Metadata value types run from 8-bit integers through strings and arrays to 64-bit floats.
+**File structure.** Magic `GGUF`; 32-bit version, currently 3 (version 2 widened counts to 64 bits, version 3 added big-endian files); 64-bit tensor count and key-value count; key-value metadata; tensor descriptors; padding to `general.alignment` (default 32; the specification says a multiple of 8, while the llama.cpp reader accepts only a non-zero power of two of type uint32 **[L]**, 2026-11-24; NEXUS uses the stricter reading and also applies an upper cap **[P]**); tensor data. Little-endian by default. Metadata value types run from 8-bit integers through strings and arrays to 64-bit floats.
 
-**File naming convention.** `<BaseName>-<SizeLabel>-<FineTune>-<Version>-<Encoding>-<Type>-<Shard>.gguf`, with an optional sidecar prefix. Type is `LoRA` or `vocab`. Sidecar is `mmproj` or `mtp`. Shard is written like `00001-of-00009`. This lets a scanner group shards and pair sidecars before opening anything.
+**File naming convention.** `<BaseName>-<SizeLabel>-<FineTune>-<Version>-<Encoding>-<Type>-<Shard>.gguf`, with an optional sidecar prefix. Type is `LoRA` or `vocab`. Sidecar is `mmproj` or `mtp`. Shard is written like `00001-of-00009`. This gives a scanner a first guess for grouping shards and pairing sidecars before opening anything. The specification says the convention is "not intended to be perfectly parsable in the field" **[L]**, and published projector files often have names such as `mmproj-model-f16.gguf` with no base name **[L]**; only the shard suffix `-NNNNN-of-NNNNN.gguf` is fixed by llama.cpp code **[L]** (2026-11-24). Every grouping is therefore confirmed from keys inside the files (page 04, section 4.1).
 
-**Required keys.** `general.architecture`, `general.quantization_version`, `general.alignment`.
+**Keys listed as required.** `general.architecture`; `general.quantization_version` (only when a tensor is quantised); `general.alignment` (writers may omit it, the reader then assumes 32). Real files omit `general.alignment`, so the detector must not reject a file for a missing key; a missing `general.architecture` gives the tag unknown **[L]** (GGUF specification, llama.cpp gguf.cpp and a real file, 2026-11-24).
 
 **Descriptive keys useful for tagging.**
 
@@ -252,13 +252,13 @@ Facts in this section are **[L]** from the specification page in the `ggml-org/g
 | `general.base_model.count`, `general.base_model.{n}.name`, `.author`, `.version`, `.organization`, `.url`, `.doi`, `.uuid`, `.repo_url` | Lineage |
 | `general.source.url`, `.doi`, `.uuid`, `.repo_url` | Lineage |
 | `general.url`, `general.doi`, `general.uuid`, `general.repo_url`, `general.description` | Identity and description |
-| `general.file_type` | Encoding tag. Enumerated values include all-F32, mostly-F16, Q4_0, Q4_1, Q8_0, Q5_0, Q5_1, Q2_K, Q3_K small, medium and large, Q4_K small and medium, Q5_K small and medium, Q6_K |
+| `general.file_type` | Encoding tag. Enumerated values on the specification page run from 0 to 18: all-F32, mostly-F16, Q4_0, Q4_1, Q8_0, Q5_0, Q5_1, Q2_K, Q3_K small, medium and large, Q4_K small and medium, Q5_K small and medium, Q6_K. llama.cpp defines further values up to 42 (the IQ family 19 to 31, BF16 32, TQ1_0 36, TQ2_0 37, MXFP4_MOE 38, NVFP4 39, Q1_0 40, Q2_0 41, F8_E4M3 42) and 1024 for "guessed" **[L]** (llama.cpp constants.py, 2026-11-24). The value is a declared label; the real encoding is read per tensor from the tensor table. |
 
 **Architecture keys** (prefix is the architecture name): `context_length`, `embedding_length`, `block_count`, `feed_forward_length`, `expert_count`, `expert_used_count`, `attention.head_count`, `attention.head_count_kv`, `attention.layer_norm_epsilon`, `attention.layer_norm_rms_epsilon`, `attention.key_length`, `attention.value_length`, `rope.dimension_count`. From the summary reading: `rope.freq_base`, `rope.scaling.*` and state-space keys `ssm.conv_kernel`, `ssm.inner_size`, `ssm.state_size`, `ssm.time_step_rank`.
 
-**Architectures named on the page:** llama, mpt, gptneox, gptj, gpt2, bloom, falcon, mamba, rwkv. Whisper encoder and decoder key families are mentioned (summary).
+**Architectures named on the page:** llama, mpt, gptneox, gptj, gpt2, bloom, falcon, mamba, rwkv. The page limits names to `[a-z0-9]+`, but llama.cpp uses well over a hundred names, some with `-` or `_` (`modern-bert`, `nomic-bert-moe`, `hrm_text`), uses `clip` for projector files, and image converters write `flux`, `sd1`, `sdxl`, `sd3`, `wan` and others **[L]** (llama.cpp constants.py, ComfyUI-GGUF convert.py, 2026-11-24). The detector accepts `[a-z0-9_-]` up to a length cap and treats any name outside its own table as unknown. Whisper encoder and decoder key families are mentioned (summary).
 
-**Tokenizer keys** (summary): `tokenizer.ggml.model`, `tokens`, `scores`, `token_type`, `merges`, `added_tokens`, special token ids, `tokenizer.huggingface.json`, `tokenizer.chat_template`.
+**Tokenizer keys [L]** (2026-11-24): `tokenizer.ggml.model`, `tokens`, `scores`, `token_type`, `merges`, `added_tokens`, special token ids (`bos_token_id`, `eos_token_id`, `unknown_token_id`, `separator_token_id`, `padding_token_id`), `tokenizer.huggingface.json`, `tokenizer.chat_template`. Not on the specification page but defined in llama.cpp: `tokenizer.chat_templates` (a list of names) and `tokenizer.chat_template.{name}` (one named template each). Every one of these is untrusted template text (page 08).
 
 **Not confirmed on that page:** `general.type` and `adapter.type`, which current llama.cpp tooling uses to mark adapters and projectors **[K]**. The same goes for the many architecture names newer than the list above. The detector must therefore treat an unknown `general.architecture` as unknown (`UNX-INV-10`) and fall back to tensor-name evidence.
 
@@ -285,7 +285,7 @@ The waves say in which order formats are learned. The tier a format ends up in d
 
 | Tier | Acceptance criteria **[P]** |
 |---|---|
-| T3 | The parser is memory-safe, bounded in time and memory, fuzzed, and never follows a path outside the model folder. The file gets a Tag Record. A test corpus of real public files and deliberately malformed files passes. |
+| T3 | The parser is memory-safe, bounded in time and memory, fuzzed, and never follows a path outside the approved root (page 04, section 3). An external reference inside a model file is checked in two steps: the *written* path must be a plain relative name with no `..`, no absolute path and no drive or scheme, resolved against the folder the model file was listed in; the *resolved* target, after links, must stay inside the approved root. The file gets a Tag Record. A test corpus of real public files and deliberately malformed files passes. |
 | T2 | T3, plus a named backend with a pinned version, a conformance test for each claimed task, an isolation profile, and a recorded advisory check for the backend. |
 | T1 | T2-level tests against the native kernels, plus a fidelity report against a reference implementation and a statement of what is not supported. |
 | T4 | The refusal message names the format, the reason and the safe alternative. Nothing in the file was parsed beyond its signature. |

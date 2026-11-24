@@ -12,7 +12,7 @@ This page defines the vocabulary: what a tag is, which tags exist, how they line
 
 All **[P]**.
 
-1. **Speak Hugging Face where Hugging Face has a word.** Task ids are the Hub's `pipeline_tag` values, unchanged. A model tagged by NEXUS can be searched for on the Hub with the same word, and a Hub tag can be imported without a translation table.
+1. **Speak Hugging Face where Hugging Face has a word.** Task ids are the Hub's `pipeline_tag` values, unchanged. A model tagged by NEXUS can be searched for on the Hub with the same word for the 52 ids the package does not mark `hideInModels`, and a Hub tag can be imported without a translation table. Five ids carry `hideInModels: true` in the package (`tabular-to-text`, `table-to-text`, `multiple-choice`, `text-retrieval`, `other`) **[L]** (pipelines.ts 0.22.26, 2026-11-24). They stay valid tags, but the Hub does not offer them as model task filters; whether Hub search still finds models by them was not tested.
 2. **Extend only where there is a gap**, in a separate namespace (`nx:`), and record the nearest Hub id for each extension so the mapping back is never lost.
 3. **A tag is a claim with evidence.** Every tag records where it came from and how far it can be trusted. No tag is a bare string.
 4. **Tags describe the file; status describes this machine.** "This file can do text to image" and "this computer can run it now" are different facts and are stored apart.
@@ -36,7 +36,7 @@ All **[P]**.
 
 ### Modality values
 
-Inputs and outputs are sets drawn from: `text`, `image`, `audio`, `video`, `3d`, `vector` (an embedding), `score`, `labels`, `boxes`, `mask`, `depth`, `keypoints`, `table`, `timeseries`, `action`. The first four are the user-facing modalities, matching the Hub's groupings. The others describe structured results.
+Inputs and outputs are sets drawn from: `text`, `image`, `audio`, `video`, `3d`, `vector` (an embedding), `score`, `labels`, `boxes`, `mask`, `depth`, `keypoints`, `table`, `timeseries`, `action`. The first four are the user-facing modalities. They are this plan's own input and output vocabulary **[P]** and are not the Hub's seven task groups (multimodal, nlp, cv, audio, tabular, rl, other), which are kept separately as the task's group. The others describe structured results.
 
 ---
 
@@ -171,7 +171,7 @@ The "in to out" column is this plan's reading of each task **[P]**. The "planned
 | `time-series-forecasting` | univariate-time-series-forecasting, multivariate-time-series-forecasting |
 | `robotics` | grasping, task-planning |
 
-Two details worth knowing **[L]**: sequence-to-sequence text models are a subtask of `text-generation` (`text2text-generation`), and the same package lists `image-to-text`, `summarization` and `translation` as pipelines removed in version 5 of the Transformers library. They remain valid Hub task ids, so they remain valid tags here.
+Two details worth knowing **[L]**: sequence-to-sequence text models are a subtask of `text-generation` (`text2text-generation`), and the same package (`src/library-to-tasks.ts`) lists pipelines removed in version 5 of the Transformers library: `image-to-text`, `summarization` and `translation` in 0.21.28, and since 0.21.55 also `image-to-image`, `question-answering` and `visual-question-answering` (six in 0.22.26) **[L]** (checked 2026-11-24). A backend built on Transformers 5 or later cannot be assumed to offer these six as pipelines.. They remain valid Hub task ids, so they remain valid tags here.
 
 ### 4.3 NEXUS extensions
 
@@ -181,9 +181,9 @@ Two details worth knowing **[L]**: sequence-to-sequence text models are a subtas
 |---|---|---|
 | `nx:voice-chat` | Speech in, speech out, through a language model. A pipeline, not a single model. | `audio-to-audio` |
 | `nx:image-outpainting` | Extend an image beyond its borders | `image-to-image` |
-| `nx:speaker-diarization` | Who spoke when | `voice-activity-detection` |
+| `nx:speaker-diarization` | Who spoke when | `voice-activity-detection`; on import, the free Hub tag `speaker-diarization` decides, because Hub diarization pipelines are also found under `automatic-speech-recognition` **[L]** (Hub API, pyannote models, 2026-11-24). A model with that free tag is never tagged `automatic-speech-recognition` from `pipeline_tag` alone. |
 | `nx:frame-interpolation` | Insert frames between frames | `video-to-video` |
-| `nx:ocr` | Read text out of an image or a page | `image-to-text` |
+| `nx:ocr` | Read text out of an image or a page | `image-text-to-text` for prompt-driven OCR models, `image-to-text` for plain recognisers. On import, the free Hub tag `ocr` is a declared signal, but not every OCR model carries it (GOT-OCR2_0 does not) **[L]** (Hub API, 2026-11-24). `nx:ocr` is added next to the Hub task id, never instead of it. |
 | `nx:unknown` | Recognised as a model file, task not determined | `other` |
 
 Everything else that sounds like a task is modelled as a feature (section 5) or as a role (section 6). Examples: tool calling, inpainting-ready denoisers, upscaling by a dedicated upscaler, voice cloning.
@@ -256,9 +256,9 @@ The existing four architecture kinds **[R]** map to `arch:` tags plus a structur
 
 | Tag | Meaning | Source |
 |---|---|---|
-| `license:<id>` | Licence, using the Hub's licence ids where they exist | Declared (GGUF key, model card, Ollama licence layer **[R]**) |
+| `license:<id>` | Licence, as a Hub licence id in lower case where one exists | Declared. Model card: `license`, and for `license: other` also `license_name` and `license_link` **[L]**. GGUF: `general.license` is an SPDX expression that may combine licences with AND or OR, plus `general.license.name` and `general.license.link` **[L]**; the expression is kept whole as evidence, and each licence id in it is mapped to a Hub id through a table, with the AND/OR kept so that licence flags take the most restrictive reading. Ollama licence layer **[R]**: free text, so it yields `license:unknown` with the text kept as evidence unless it matches a known licence text exactly. (Hub documentation and GGUF specification, 2026-11-24.) |
 | `license-flags` | `non-commercial`, `share-alike`, `attribution`, `use-restrictions`, `unknown` | Looked up from a maintained table (task `UNX-SEC-09`) |
-| `gated` | The source requires accepting terms | Declared by the hub |
+| `gated:<auto or manual>` | The source repository requires an access request: granted automatically, or approved by the author | Recorded at download from the Hub API field `gated` (false, "auto" or "manual") **[L]** (Hub API and gated-models documentation, 2026-11-24). It is a repository setting, not a model-card field: for a file found on disk it is unknown, never "not gated". |
 | `content:<rating>` | Content rating where a source provides one | Declared |
 | `safety:S0`, `S1`, `S2` | Safety class of the format (page 02) | Derived |
 | `integrity:<state>` | `digest-verified`, `signature-verified`, `unsigned`, `mismatch` | Derived (page 05, page 08) |
@@ -287,7 +287,7 @@ Only the completeness verdict depends on the file alone (intrinsic): `complete` 
 
 ### 9.2 Example emergence rules
 
-**[P]** Illustrative. The real rule pack is task `UNX-DET-05`.
+**[P]** Illustrative and not complete. The real rule pack is task `UNX-DET-05`; it must contain at least one rule for every task that section 4.1 gives a phase. Still without a rule here: `text-ranking`, `image-to-text`, `nx:ocr`, `visual-question-answering` (alias of `image-text-to-text`), `image-feature-extraction`, `zero-shot-image-classification`, `voice-activity-detection`, `nx:speaker-diarization`, `image-text-to-image`, `depth-estimation`, `keypoint-detection`, `mask-generation`, `video-text-to-text`, `image-text-to-video`, `video-to-video`, `text-to-audio`, `audio-to-audio`, and the image-prompt adapter (text-to-image set plus `ip-adapter` plus a conditioning `vision-encoder`).
 
 | Capability | Required roles | Must match | Notes |
 |---|---|---|---|
@@ -319,7 +319,7 @@ When a component is added, removed or replaced, the capability list is recompute
 
 ### 10.1 Hub library to tasks
 
-**[L]** From `src/library-to-tasks.ts` of `@huggingface/tasks` 0.21.28. Used as *declared* evidence: if a model card names a library and no task, these are the candidates.
+**[L]** From `LIBRARY_TASK_MAPPING` in `src/library-to-tasks.ts` of `@huggingface/tasks` 0.21.28; 28 keys, unchanged in 0.22.26 (checked 2026-11-24). The package describes it as the (library, task) pairs for which its serverless inference service is enabled, not as the full set of tasks a library's models can have. It is used only as a weak hint (`guessed`, never `declared`): a library name alone must not produce a task tag when the list has more than one entry, and a task outside the list is not a contradiction.
 
 | Library | Tasks |
 |---|---|
@@ -374,8 +374,8 @@ The old strings are still returned in `unified_capabilities`, now only when true
 | Source | Their term | Maps to |
 |---|---|---|
 | Model sharing sites for image models | Checkpoint, LoRA and its variants, Textual Inversion, Hypernetwork, ControlNet, VAE, Upscaler, Motion Module | Roles in section 6, with the site's base-model field mapped to `base:` |
-| ComfyUI model folders | `checkpoints`, `diffusion_models`, `vae`, `text_encoders`, `loras`, `controlnet`, `upscale_models`, `embeddings`, `clip_vision` | Declared roles |
-| Ollama | Capabilities `completion`, `tools`, `insert`, `vision`, `embedding`, `thinking` | Features in section 5 |
+| ComfyUI model folders **[L]** (folder_paths.py, master, 2026-11-24) | `checkpoints`, `diffusion_models` (also the older folder `unet`), `vae`, `vae_approx`, `text_encoders` (also the older folder `clip`), `loras`, `controlnet` (the same category also reads the folder `t2i_adapter`), `upscale_models`, `latent_upscale_models`, `embeddings`, `clip_vision`, `hypernetworks`, `style_models`, `gligen`, `photomaker`, `model_patches`, `audio_encoders`, `frame_interpolation`, `detection`, `classifiers`, `background_removal`, `geometry_estimation`, `optical_flow`, `diffusers` (a folder layout) | Roles at trust level `guessed` (a folder name is a weak pattern, section 3). A file under `controlnet` may be a `t2i-adapter`. `configs` and `datasets` hold no weights; `custom_nodes` is code and is never inspected as a model. |
+| Ollama | Capabilities `completion`, `tools`, `insert`, `vision`, `embedding`, `thinking`, `image` (image generation), `audio`, `decision`, `speech` **[L]** (types/model/capability.go and server/images.go, main branch, 2026-11-24) | `completion` to task `text-generation`; `tools`, `insert`, `thinking`, `vision` to the features of the same name; `embedding` to `feature-extraction`; `audio` (set from GGUF `audio.block_count` or an audio projector) to feature `audio-in`; `image` to task `text-to-image`; `decision` (set from GGUF key `decision.type`) and `speech`: kept as declared raw strings until their meaning is examined |
 | GGUF | `general.tags`, `general.languages`, `general.license` and the base-model keys **[L]** | Declared tags of layers 5 and 7 |
 
 ---
