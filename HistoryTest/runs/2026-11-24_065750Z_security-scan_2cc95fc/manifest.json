@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7df107af2cf4c8d1a32e9e7195ae979299f6d1d564a692dfbae8468a73689906",
+   "size": 2102
+  },
+  "artifacts/hidden_scan_controls.py": {
+   "sha256": "cbd84360f3b4dcf0f2838ea871ae8990d0f11d525dc848878e306e622c9428a0",
+   "size": 2496
+  },
+  "artifacts/hidden_unicode_scan.py": {
+   "sha256": "d21853d1b8566e71ef08b75087c10a04f4dec9ea3922cc136b76b94a54d964a7",
+   "size": 4708
+  },
+  "command.txt": {
+   "sha256": "5fc42857e2103a5398385bf1e89cd2e35242ca9954cc8e26051a87844007be19",
+   "size": 765
+  },
+  "environment.md": {
+   "sha256": "14c210258b43800950a585502bb202d2a073f1f7572da5c9316edaec7f395d96",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "e733e279e1a9348b819cabc1ea4551f8a047d5fbc29da8cf0891f4adf8ef9c1c",
+   "size": 1507
+  },
+  "results/summary.txt": {
+   "sha256": "d0fcd897aeabd7b21535601f96b4c80ee4416b0b5f2e34ba8a0ba32b6f0d75b9",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6994ec9fc6f9bdb524a11781e3a638cf67c500ac8d9bbd81d0f0803c0fc64334",
+  "run_id": "2026-11-24_065732Z_history-test_b8a7b95"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "2cc95fc1d1e4c924bdd666e5d50a47e0d0d4401b",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:57:50Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_065750Z_security-scan_2cc95fc",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N1 and the SQLite fix",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hidden and bidirectional characters after the SQLite fix and step N1, records commit, with controls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
