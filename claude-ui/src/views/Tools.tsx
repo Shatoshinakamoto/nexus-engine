@@ -2,7 +2,8 @@
  * File: claude-ui/src/views/Tools.tsx
  * Purpose: Tools: registered ToolCards with risk levels, the "Why these tools?" router explainer, a schema-driven
  *          form to run one tool, the public toolkit registry with one-click "Add toolkit" into the MCP gateway
- *          configuration, and the gateway's allowed tools and policies (plan §5.4 Tools, P18, P37).
+ *          configuration, the gateway's allowed tools and policies (plan §5.4 Tools, P18, P37), and the planned
+ *          tool-share connector (desktop phase 10, P28), shown disabled until the P2P-AI gateway side exists.
  * Inputs: proxy `/nexus/tools`, `/nexus/tools/route`, `/nexus/tools/execute`; bundled `registry/mcp-toolkits.json`.
  * Security:
  *  - Running a tool goes through bridge.proxy.call("toolsExecute"), which the shell confirms in a native dialog
@@ -15,7 +16,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import registry from "../../../registry/mcp-toolkits.json";
-import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, Page, Select, Skeleton, Tabs, TextArea, fmtNumber, TableWrap } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtNumber, TableWrap } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { setState, toast, useApp, useAsync } from "../lib/store";
@@ -530,9 +531,66 @@ function Gateway() {
   );
 }
 
+/**
+ * Tool-share connector (desktop plan P28, phase 10): lets P2P-AI peers call some of this computer's MCP tools
+ * through the gateway. Planned: shown disabled until the P2P-AI gateway side exists.
+ * Security (design, enforced once built): read-only tools only by default; each write or destructive call held
+ * for the owner's approval by the MCP gateway's approval queue (NEXUS_MCP_APPROVAL_TOOLS, approver token kept by
+ * the app; NIST AC-5); nothing is shared while this card is disabled. The preview below only reads the saved policy.
+ */
+function Share() {
+  const config = useApp((s) => s.config);
+  if (!config) return <Skeleton />;
+  const policy = (t: string) => config.mcp.toolPolicies[t] ?? "destructive";
+  const readOnly = config.mcp.allowedTools.filter((t) => policy(t) === "readonly");
+  const held = config.mcp.allowedTools.filter((t) => policy(t) !== "readonly");
+  return (
+    <div className="grid cols-2" style={{ alignItems: "start" }}>
+      <Card title="Share tools with P2P-AI peers" subtitle="Let people on your P2P-AI network use some of your tools through the MCP gateway." actions={<Badge tone="info">Planned</Badge>}>
+        <div className="stack">
+          <Switch label="Share tools with P2P-AI peers" checked={false} disabled onChange={() => undefined} />
+          <Callout tone="info">Planned. This stays off until the P2P-AI gateway side of tool sharing exists; nothing is shared today.</Callout>
+          <ul className="checklist">
+            <li>
+              <span style={{ flex: 1 }}>Read-only tools only, unless you choose otherwise</span>
+              <Badge tone="ok">Default</Badge>
+            </li>
+            <li>
+              <span style={{ flex: 1 }}>Every write or destructive call waits for your approval in this app</span>
+              <Badge tone="warn">Each time</Badge>
+            </li>
+            <li>
+              <span style={{ flex: 1 }}>Peers never see your keys, files or memories</span>
+              <Badge tone="ok">Always</Badge>
+            </li>
+          </ul>
+        </div>
+      </Card>
+      <Card title="What would be shared" subtitle="A preview from your gateway's allowed tools and their risk levels.">
+        {config.mcp.allowedTools.length === 0 ? (
+          <EmptyState icon="wrench" title="No allowed tools">
+            Add a toolkit and allow its tools in the Gateway tab first.
+          </EmptyState>
+        ) : (
+          <div className="stack">
+            <div>
+              <strong>Shared read-only ({readOnly.length})</strong>
+              <div className="small muted">{readOnly.length ? readOnly.join(", ") : "none"}</div>
+            </div>
+            <div>
+              <strong>Held for your approval ({held.length})</strong>
+              <div className="small muted">{held.length ? held.join(", ") : "none"}</div>
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export function ToolsView() {
   const initialRoute = useApp((s) => s.routeQuery);
-  const [tab, setTab] = useState<"registered" | "route" | "toolkits" | "gateway">(initialRoute ? "route" : "registered");
+  const [tab, setTab] = useState<"registered" | "route" | "toolkits" | "gateway" | "share">(initialRoute ? "route" : "registered");
   const [running, setRunning] = useState<ToolCard | null>(null);
   const tools = useTools();
   return (
@@ -546,9 +604,10 @@ export function ToolsView() {
           { value: "route", label: "Why these tools?" },
           { value: "toolkits", label: "Toolkits" },
           { value: "gateway", label: "Gateway" },
+          { value: "share", label: "Share (planned)" },
         ]}
       />
-      {tab === "registered" ? <Registered onRun={setRunning} /> : tab === "route" ? <Route /> : tab === "toolkits" ? <Toolkits /> : <Gateway />}
+      {tab === "registered" ? <Registered onRun={setRunning} /> : tab === "route" ? <Route /> : tab === "toolkits" ? <Toolkits /> : tab === "share" ? <Share /> : <Gateway />}
       <RunTool card={running} onClose={() => setRunning(null)} />
       <div className="small muted">{fmtNumber(tools.data?.count ?? 0)} tools registered · write and destructive tools always ask before they run.</div>
     </Page>

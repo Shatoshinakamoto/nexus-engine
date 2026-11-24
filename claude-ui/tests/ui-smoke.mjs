@@ -156,6 +156,12 @@ async function run(theme) {
   check(`[${theme}] API playground shows a loopback curl command`, await page.getByText(/curl -s 'http:\/\/127\.0\.0\.1:11435\/nexus\/metrics\/tokens/).first().waitFor({ timeout: 2000 }).then(() => true, () => false));
   await axe(page, `[${theme}] API`);
 
+  // Tools › Share: the tool-share connector is shown as planned and cannot be switched on.
+  await openView(page, "Tools");
+  await page.getByRole("tab", { name: "Share (planned)" }).click();
+  check(`[${theme}] tool sharing is planned and off`, (await page.getByText("Planned", { exact: true }).first().isVisible()) && (await page.getByRole("switch", { name: "Share tools with P2P-AI peers" }).isDisabled()));
+  await axe(page, `[${theme}] Tools › Share`);
+
   // Workflows › Missions: save a template workflow, make a mission with a check, run it and see the verdict.
   await openView(page, "Workflows");
   await page.getByRole("tab", { name: /Templates/ }).click();
