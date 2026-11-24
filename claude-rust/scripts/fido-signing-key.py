@@ -319,7 +319,11 @@ PS_REMOVE = (
 
 def powershell(script: str, env_extra: dict, stdin: bytes | None = None) -> subprocess.CompletedProcess:
     """Runs fixed PowerShell text from an argument list, never through a shell (CWE-78)."""
-    env = {**os.environ, **env_extra}
+    # Windows PowerShell 5.1 must load its own modules: a PSModulePath inherited from PowerShell 7 makes it load 7's
+    # Microsoft.PowerShell.Security and fail (CouldNotAutoloadMatchingModule, found on the owner's PC). Without the
+    # variable, 5.1 uses its default module folders.
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    env.update(env_extra)
     return subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script], input=stdin, env=env, capture_output=True, shell=False, check=False)
 
 

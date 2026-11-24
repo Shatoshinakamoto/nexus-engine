@@ -211,7 +211,10 @@ export function signStaged(plan, staging) {
  */
 function authenticode(file) {
   const script = "$s = Get-AuthenticodeSignature -LiteralPath $env:NEXUS_VERIFY_FILE; [pscustomobject]@{status=[string]$s.Status; subject=[string]$s.SignerCertificate.Subject; thumbprint=[string]$s.SignerCertificate.Thumbprint; selfIssued=($null -ne $s.SignerCertificate -and $s.SignerCertificate.Subject -eq $s.SignerCertificate.Issuer); timestamped=($null -ne $s.TimeStamperCertificate)} | ConvertTo-Json -Compress";
-  const r = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { ...process.env, NEXUS_VERIFY_FILE: file });
+  // Windows PowerShell 5.1 with its own modules: a PSModulePath inherited from PowerShell 7 breaks its module
+  // loading (CouldNotAutoloadMatchingModule, seen on the owner's PC), so the variable is left out.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toUpperCase() !== "PSMODULEPATH"));
+  const r = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { ...env, NEXUS_VERIFY_FILE: file });
   if (r.status !== 0) throw new Error(`Get-AuthenticodeSignature failed for ${file}`);
   return JSON.parse(r.stdout.trim());
 }
