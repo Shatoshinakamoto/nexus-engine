@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10b32c3525df1c527488b29704a559b59d690f06c36a041508a9299343dedae2",
+   "size": 1690
+  },
+  "command.txt": {
+   "sha256": "c50f7c68f310fdb9b169daae94bcf6483aac4bd5472084fa89bc865c4aa891d9",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "0809c7b6f43bdff41953c05be36a926ef56d336adb3e25f318525e6baaae436a",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "0201820bd8837bf21c119bd672c011f78fc6fd3990152d59672f2194ec9e2249",
+   "size": 36
+  },
+  "results/summary.txt": {
+   "sha256": "f75eaac3eeb803fba55f478e162e13c8181e700f18c19231f763c8af7e606bc2",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07c16552ccc77aae4bb34184aba08c1f3ce3877bdd4da88373ba9828b903f8e9",
+  "run_id": "2026-11-24_100138Z_claude-ui_d2c04e2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "PR #19",
+  "collected_utc": "",
+  "commit": "d2c04e2dd661f383f42326cc492f46b707541d51",
+  "count_unit": "",
+  "date_utc": "2026-11-24T10:02:45Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_100245Z_claude-rust_d2c04e2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: desktop phase 8: Connections and P2P-AI node helper",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Parity fixtures check, desktop phase 8: Connections and P2P-AI node helper",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

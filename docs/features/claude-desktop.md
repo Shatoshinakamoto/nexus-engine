@@ -75,7 +75,7 @@ flowchart LR
    ([`capabilities/main.json`](../files/claude-rust-capabilities.md): the one command and event listening, for the
    `main` window's own pages only) and refuses every other Tauri or plugin command.
 3. `bridge_call` checks again that the caller is the `main` window showing the app's own origin, then the core's
-   bridge (`core/src/bridge.rs`) checks the method against the same 44 names, caps the payload per method and
+   bridge (`core/src/bridge.rs`) checks the method against the same 49 names, caps the payload per method and
    validates it, as the Electron main process does. Results and errors have the same shape.
 4. Sensitive actions ask through a native dialog (GTK 3 on Linux, NSAlert on macOS, TaskDialog on Windows) whose
    keyboard default is Cancel; the decision is bound to the SHA-256 digest of the request and written to the
@@ -140,6 +140,31 @@ Folders are kept in memory for this run only (at most 8). "Add to message" puts 
 a code fence longer than any backtick run in the file. The proxy's own per-session folder (`proxy.sessionRootSet`,
 backend idea 58) is reachable from the API view; it asks first, and it only matters for the proxy's built-in file
 tools, which run in mock-tool mode.
+
+### Connections and the P2P-AI node helper (desktop phase 8, 2026-11-24)
+
+**Connections** (sidebar, plan P26, `claude-ui/src/views/Connections.tsx`, shell side in
+`claude-rust/core/src/connections.rs` and the five `connections.*` bridge methods) holds up to 16 P2P-AI gateways
+and OpenAI-compatible providers. Each has a name, a kind, an https address and, optionally, the name of a key from
+Settings › Keys. The list is kept by the shell in an encrypted vault slot the window cannot read or write
+(`connections`, crate::vault `SHELL_SLOTS`). Rules:
+
+- The address must be https, without a user name, password, `?` or `#` part, and must not point at this computer
+  (`localhost`, loopback, unspecified) or a link-local address such as a cloud metadata service.
+- Adding a connection, or changing its address or key, asks in a native dialog that names the host and the key;
+  renaming does not ask. Removing does not ask and is recorded.
+- Nothing is contacted until the Connections switch is on, and switching it on asks. A test asks
+  `<address>/v1/models` (or `<address>/models` when the address ends in `/v1`) once, with the key as a bearer
+  token, no redirects, certificate checks on, 10 seconds and 1 MiB at most; only plain model ids come back, and
+  Activity records the host, the outcome and the key's name.
+
+Using a connection as a chat model is not built yet; this phase covers saving and testing.
+
+**P2P-AI node helper** (plan P27, the last card on the same page) shows three commands to copy: make a token file
+with `umask 077`, run `nexus-proxy --profile p2p-ai --p2p-token-file <file>`, and check the handshake. "Check this
+app's proxy" calls `GET /nexus/p2p/profile` through the bridge and says whether the app's own proxy runs the profile
+(by default it does not). The app never changes how its own proxy listens; see
+[`p2p-ai-profile.md`](p2p-ai-profile.md) for the profile itself.
 
 ### First-run setup and import (both shells, plan sections 5.5 and 5.6)
 
@@ -448,6 +473,7 @@ Also noted: chrono 0.4.45 (unmaintained notice; listed in `Cargo.lock` but not b
 
 | What | Run |
 |---|---|
+| Desktop phase 8 at `d2c04e2` (Connections, node helper): UI type check, 128 of 128 unit tests and build; browser smoke of every view in light and dark with the Connections flow, 193 of 193 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 182 of 182 | [`2026-11-24_100133Z_claude-ui_d2c04e2`](../../HistoryTest/runs/2026-11-24_100133Z_claude-ui_d2c04e2/RUN.md), [`2026-11-24_100138Z_claude-ui_d2c04e2`](../../HistoryTest/runs/2026-11-24_100138Z_claude-ui_d2c04e2/RUN.md), [`2026-11-24_100245Z_claude-rust_d2c04e2`](../../HistoryTest/runs/2026-11-24_100245Z_claude-rust_d2c04e2/RUN.md), [`2026-11-24_100245Z_claude-rust_d2c04e2-2`](../../HistoryTest/runs/2026-11-24_100245Z_claude-rust_d2c04e2-2/RUN.md) |
 | Desktop phase 7 at `cde528c` (API playground, chat Workspace): UI type check, 127 of 127 unit tests and build; browser smoke of every view in light and dark with the Workspace and API flows, 183 of 183 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 177 of 177 | [`2026-11-24_095112Z_claude-ui_cde528c`](../../HistoryTest/runs/2026-11-24_095112Z_claude-ui_cde528c/RUN.md), [`2026-11-24_095117Z_claude-ui_cde528c`](../../HistoryTest/runs/2026-11-24_095117Z_claude-ui_cde528c/RUN.md), [`2026-11-24_095220Z_claude-rust_cde528c`](../../HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c/RUN.md), [`2026-11-24_095220Z_claude-rust_cde528c-2`](../../HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c-2/RUN.md) |
 | Step N1, single-executable gateway: rustfmt, clippy, core and parity tests 147 of 147; deb and rpm from a clean tree; installed deb with no Node.js on the app's PATH, 30 of 30 | [`2026-11-24_064852Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_064852Z_claude-rust_fddca9a/RUN.md), [`2026-11-24_064857Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_064857Z_claude-rust_fddca9a/RUN.md), [`2026-11-24_065202Z_claude-rust_fddca9a`](../../HistoryTest/runs/2026-11-24_065202Z_claude-rust_fddca9a/RUN.md) |
 | Step N2, final bundle id `dev.nexusengine.nexus-desktop`: rustfmt, clippy, core, parity and app tests 159 of 159; deb named `nexus-desktop_0.1.0_amd64.deb` from a clean tree; installed `/usr/bin/nexus-desktop` in a real window with the bundled gateway, 30 of 30; scans (one OSV run marked invalid and rerun) | [`2026-11-24_071256Z_claude-rust_0ab305a`](../../HistoryTest/runs/2026-11-24_071256Z_claude-rust_0ab305a/RUN.md), [`2026-11-24_071311Z_claude-rust_0ab305a`](../../HistoryTest/runs/2026-11-24_071311Z_claude-rust_0ab305a/RUN.md), [`2026-11-24_071621Z_claude-rust_0ab305a`](../../HistoryTest/runs/2026-11-24_071621Z_claude-rust_0ab305a/RUN.md), [`2026-11-24_071810Z_security-scan_0ab305a`](../../HistoryTest/runs/2026-11-24_071810Z_security-scan_0ab305a/RUN.md), [`2026-11-24_071853Z_history-test_0de11a8`](../../HistoryTest/runs/2026-11-24_071853Z_history-test_0de11a8/RUN.md) |

@@ -957,7 +957,7 @@ path without a drive letter and any path that is not the file's real path) and a
 | Phase | Content |
 |---|---|
 | **7** | Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30). **Done 2026-11-24** (commit `cde528c`): the API view and the Chat › Workspace drawer, see [`features/claude-desktop.md`](../features/claude-desktop.md) section 2. |
-| **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27) |
+| **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). **Done 2026-11-24** (commit `d2c04e2`): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested. |
 | **9** | Missions with acceptance checks (P24) and sandboxed runs (P23) |
 | **10** | Tool-share connector (P28) once the P2P-AI gateway side lands |
 

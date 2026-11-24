@@ -151,8 +151,8 @@ page can call through the preload script (`window.nexusTransport`) and the main 
 name is refused before the payload is read (CWE-749). The first 27 were added on 2026-11-23 for the redesign
 (plan §4.6); the four `setup.*` methods were added the same day for the first-run wizard (plan §5.5, PR 4b), then
 `services.keep`, `approvals.pending` and `approvals.decline` (PR 4c) and the two `updates.*` methods (2026-11-24, plan
-§10.4), then the eight `workspace.*` methods of the chat Workspace (2026-11-24, desktop phase 7, plan P22/P51), so
-there are 44. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
+§10.4), then the eight `workspace.*` methods of the chat Workspace (2026-11-24, desktop phase 7, plan P22/P51) and the five `connections.*` methods (2026-11-24, desktop phase 8,
+plan P26), so there are 49. The Tauri shell checks the same list (`claude-rust/core/src/methods.rs`, parity-tested).
 
 | Method | Purpose | Payload cap |
 |---|---|---|
@@ -182,6 +182,11 @@ there are 44. The Tauri shell checks the same list (`claude-rust/core/src/method
 | `workspace.detach` | Remove an attached folder by its id (`ws_` and 16 hex characters, made by the shell). | 4 KiB |
 | `workspace.files`, `workspace.read`, `workspace.search` | List (at most 5,000 files, 12 folders deep, links not followed), read (UTF-8 text without NUL, at most 1 MiB) and search (plain text, case-insensitive, at most 200 hits and 64 MiB read) inside an attached folder. Paths are relative, without `..`, `.`, empty parts or a drive, and the canonical file must stay inside the folder; names that usually hold keys are never opened (section 11a) (CWE-22, CWE-59, CWE-200, CWE-400, CWE-1333). Added 2026-11-24, desktop phase 7. | 4 KiB |
 | `workspace.diff` | The line change between a file in an attached folder and new text, with the file's current SHA-256. Reads only. | 2 MiB + 8 KiB |
+| `connections.list` | The switch and the saved connections (id, name, kind, address, key name; never a key). Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.save` | Add or edit one connection. Checked by the shell (section 11b); a new connection, a new address or a different key asks in a native dialog that names the host and the key (CWE-522, CWE-862); at most 16. Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.remove` | Remove one connection by id; recorded in Activity. Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.setEnabled` | The Connections switch (off by default). Switching on asks in a native dialog listing the saved hosts; switching off does not ask and is recorded. Added 2026-11-24, desktop phase 8. | 4 KiB |
+| `connections.test` | Ask one connection's `/v1/models` with its key: refused with E_PRIVACY_LOCK while the switch is off; https only, no redirects, certificate checks on, 10 s, 1 MiB; only allow-listed model ids come back; recorded with the host (CWE-918, CWE-295, CWE-400, NIST AU-2). Added 2026-11-24, desktop phase 8. | 4 KiB |
 | `workspace.apply` | Save new text to a file in an attached folder after a native confirmation that names the file and shows the change; the decision is bound to the new text's SHA-256. The save is refused when the file no longer has the SHA-256 the person reviewed (before and again right before writing), a link at the target is never written through, and the file is written to a temporary file in the same folder and renamed over the target (CWE-347, CWE-367, CWE-59). Added 2026-11-24, desktop phase 7. | 2 MiB + 8 KiB |
 
 Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
@@ -216,7 +221,8 @@ Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pul
 `config.importJson`; `secrets.remove`; `setup.checkProgram` (added 2026-11-23, PR 4b: running a program found on
 the computer, except the copy bundled inside a packaged release build); `updates.install` (added 2026-11-24, plan
 §10.4: installing an update); `workspace.attach` and `workspace.apply` (added 2026-11-24, desktop phase 7: letting
-the chat read a folder, and saving an edit there); and `config.set` when the change is sensitive by `configChanges` in
+the chat read a folder, and saving an edit there); `connections.save` for a new connection, address or key and
+`connections.setEnabled` when switching on (added 2026-11-24, desktop phase 8: a key may go to that host); and `config.set` when the change is sensitive by `configChanges` in
 [`claude-ui/src/shared/config-diff.ts`](../../claude-ui/src/shared/config-diff.ts): a service's `binary` or `args`,
 an added or edited MCP server, a newly allowed tool, a lower risk level for an allowed tool, new engine system
 instructions, a new engine state file (`engineStatePath`, added 2026-11-23, PR 4b), or turning off one of the guards
@@ -251,6 +257,7 @@ expose a service on the network or point it at another database (NIST SC-7, CWE-
 | Environment removed from services | `childEnv` in `claude-electron/src/main/spawn.ts` (Rust: `child_env` in `claude-rust/core/src/netenv.rs`) | `NODE_OPTIONS`, every `ELECTRON_*`, every inherited `NEXUS_*`; on Windows in every spelling (names compared with the full Unicode upper case) | Options from outside the app must not preload code or change a service's address, database or upstream (CWE-15, CWE-454, CWE-178). | 2026-11-23 |
 | Loopback names added to `NO_PROXY` and `no_proxy` | `LOOPBACK_NAMES` in the same file | `127.0.0.1`, `localhost`, `::1` | Traffic between the services (prompts, tool results) must never reach an HTTP proxy from the environment (CWE-668). Existing entries are kept; duplicates are dropped case-insensitively. | 2026-11-23 |
 | Vault slots | `VAULT_NAMES` in `claude-ui/src/bridge/types.ts` | `conversations`, `ledger`, `workflows`, `prompts` | Slot names never come from a path (CWE-22). | 2026-11-23, plan §4.7 |
+| Shell-only vault slots | `SHELL_SLOTS` in `claude-rust/core/src/vault.rs` | `connections` | Read and written only by the shell; `vault.read` / `vault.write` refuse them, so the window cannot point a key at another host behind the person's back (CWE-639, CWE-522). | 2026-11-24, desktop phase 8 |
 | Refused key-store backends (Linux) | `WEAK_BACKENDS` in `claude-electron/src/main/electron-adapters.ts` | `basic_text`, `unknown` | These only obfuscate; keys and the vault key are never stored that way (CWE-312). | 2026-11-23, plan §9.3 |
 
 ### 11a. Workspace deny-list and skipped folders
@@ -270,3 +277,18 @@ added 2026-11-24 (desktop phase 7, chat Workspace P22/P51) by the NEXUS Desktop 
 Names are compared in lower case. The list is defence in depth next to the person's own choice of folder: a key
 saved under another name is not recognised, so attach project folders, not folders that hold keys. Changing the
 list needs review by the app's maintainers; removing an entry lets the chat read that kind of file.
+
+### 11b. Connection addresses
+
+`check_base_url` in [`claude-rust/core/src/connections.rs`](../../claude-rust/core/src/connections.rs), added
+2026-11-24 (desktop phase 8, P26) by the NEXUS Desktop redesign thread.
+
+| Rule | Why |
+|---|---|
+| Scheme `https` only | A key is never sent in the clear (CWE-319, NIST SC-8). |
+| No user name or password in the address | Keys belong in the key store, not in a saved address (CWE-522). |
+| No `?` or `#` part, at most 512 characters | Nothing extra rides along with the test request (CWE-20). |
+| Refused hosts: `localhost`, `*.localhost`, loopback, unspecified, broadcast, IPv4-mapped IPv6, link-local (`169.254.0.0/16`, `fe80::/10`) | A saved connection must not reach this computer's own services or a cloud metadata address with a key attached (CWE-918). |
+
+A host name that resolves to a private or loopback address is not detected (DNS is not checked before the request),
+so only add services you trust. Loosening a rule needs review by the app's maintainers.
