@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "36f73cc0907ffdb7d070fd1c7eebb49c4b4e44fecdf4298db235db0347375145",
+   "size": 1864
+  },
+  "command.txt": {
+   "sha256": "9c1af85161c6134ec779ecc112dfb2adbbbae3f7c234d348d034c476d6e64f79",
+   "size": 295
+  },
+  "environment.md": {
+   "sha256": "8110850a234dc290a5e738fbc1173d89b8d29990578f51139a183355b5d719ea",
+   "size": 245
+  },
+  "logs/output.log": {
+   "sha256": "0d24ba5e317fcc67968bffee1c8d39ad60f34dab59ce0910d6749cf2e341ad9c",
+   "size": 4060
+  },
+  "results/out-r/SHA256SUMS": {
+   "sha256": "ae0021e5ed0b24de05511e9af048b2df5fcc2363d3242b1dc2d763656ca2b452",
+   "size": 279
+  },
+  "results/out-r/nexus-desktop-0.1.0.cdx.json": {
+   "sha256": "e24268b0e8ee07971f0f07416fb3680f3463ada8a6954532de6eecc9cc1c8407",
+   "size": 334046
+  },
+  "results/out-r/package-manifest.json": {
+   "sha256": "ef31b3181fe720dd604edc8391aa47490f348ee098aca7cdbce6c48a8018af14",
+   "size": 2227
+  },
+  "results/summary.txt": {
+   "sha256": "8f683b204c0a574ebf8241cf28dd4fe3f727b179c584d9097b04d743642c6e08",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8944f3f5367741ec13c557ad8d998e996c1dd5d58604f725ca5fca0272783f7",
+  "run_id": "2026-11-24_080700Z_claude-rust_d5ef7d4"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "75f91467294ee9de80326ad5b93c7de1d151727a",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:11:44Z",
+  "dirty": false,
+  "duration_s": 186.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_081144Z_claude-rust_75f9146",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: npm without a shell in package.mjs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri deb from a clean tree with npm run as npm-cli.js (no shell)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

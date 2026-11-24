@@ -1,0 +1,11 @@
+id: 2026-11-24_075427Z_claude-rust_fe2b6a8
+verdict: pass
+verdict_reason: not recorded
+passed: 143
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fe2b6a86a7f22593ee708f9b4e02f1cc98a8d01f
+machine: pc

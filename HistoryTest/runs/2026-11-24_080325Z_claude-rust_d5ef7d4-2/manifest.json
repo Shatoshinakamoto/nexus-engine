@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "399c599fd3a830f60d8e2391cff5cc6f7271fa05010fe49a36438c4f44ed8153",
+   "size": 2096
+  },
+  "command.txt": {
+   "sha256": "723dfb0429b24bb89bedb6b2509835b3cace5d9bfca741a1e238faa38da2858b",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "eabbd678954200731373bcec9abc5b5fe9ba36e38f17194ab33b78835ded5ee7",
+   "size": 321
+  },
+  "logs/output.log": {
+   "sha256": "90aa58ad425a146d0476128222c0834764799568352698d6ddf6480041933a92",
+   "size": 11544
+  },
+  "results/summary.txt": {
+   "sha256": "86b00ae51e46856ad543fa008885b955e40a90af3d464a3918d83e7431f1cca7",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e1d451249a4e2bcc22421a2e2dd89803083a1780bc7c656501c5a6cc42d52f0",
+  "run_id": "2026-11-24_080325Z_claude-rust_d5ef7d4"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "d5ef7d42a8a646c68aed38d3aa32132b789048a5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-24T08:03:25Z",
+  "dirty": false,
+  "duration_s": 20.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_080325Z_claude-rust_d5ef7d4-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 159,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N5, Electron shell removed",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust rustfmt, clippy and core and parity tests after the Electron shell was removed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

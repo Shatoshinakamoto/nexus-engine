@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cc8f4fddd0e8e8b46a27dde41f1c86f7b7d48d6aa752584965eef4f8946caf32",
+   "size": 2031
+  },
+  "command.txt": {
+   "sha256": "daf9b82c057819ea6033d82429a4d0204d4c332faba6c2013f827c1445168f71",
+   "size": 299
+  },
+  "environment.md": {
+   "sha256": "eb9c6842b60664eca7127e61e79e490e554043bf2150d150f18e9923f437be6a",
+   "size": 373
+  },
+  "logs/output.log": {
+   "sha256": "06d3927a3c7717d9d87b243c39466637c25a8b8c5b918667265d589312724ac3",
+   "size": 4552
+  },
+  "results/out-r/SHA256SUMS": {
+   "sha256": "90837781c8d6b7eab88a4f811a2cfeced7edc924dcb95fcd1c0b35e748bc02cb",
+   "size": 378
+  },
+  "results/out-r/nexus-desktop-0.1.0.cdx.json": {
+   "sha256": "4b69c601c5b1366060b02015c9999f4d17fd7d1937ada264f4680df54b98e702",
+   "size": 334046
+  },
+  "results/out-r/package-manifest.json": {
+   "sha256": "cbc7bb82ba60078a1bf6e663a3e926c1e8211412d726caed70d311cbfd05ec58",
+   "size": 2470
+  },
+  "results/summary.txt": {
+   "sha256": "d454d36ae2c192eb743b49e799db9c3104730a61ec5bd953cbb365e027ec98e9",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89fa527904e202ae055622b4666342e84c1503088e606ea15b34134b69fab1af",
+  "run_id": "2026-11-24_080325Z_claude-rust_d5ef7d4-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-4nhwej",
+  "collected_utc": "",
+  "commit": "d5ef7d42a8a646c68aed38d3aa32132b789048a5",
+  "count_unit": "",
+  "date_utc": "2026-11-24T08:03:46Z",
+  "dirty": false,
+  "duration_s": 194.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_080346Z_claude-rust_d5ef7d4",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NEXUS Desktop redesign thread: universal app step N5, Electron shell removed",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri deb and rpm from a clean tree after the Electron shell was removed (SBOM with --shell tauri only)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
