@@ -54,7 +54,7 @@ Adjust the wording to your own voice; nothing here has been sent.
 | Uninstaller | The MSI is removed through Windows' Apps settings (standard MSI uninstall). |
 | No system changes without warning | The app has no autostart or service registration (no such plugin or code in `claude-rust/src-tauri`); the MSI uses Tauri's default WiX layout, whose install folder has not been checked on a real install yet. Check both on the first release. |
 | Upstream binaries not signed with the project's certificate | The gateway (Node.js single executable) is excluded in the artifact configuration and checked to be unchanged. |
-| Metadata restrictions | Product name `NEXUS Desktop` and the build's version on every signed program, enforced in the artifact configuration and checked again after signing. The MSI itself has no restriction yet (SignPath offers subject and author); add it once the values are read from a real build, or ask SignPath whether it is needed. |
+| Metadata restrictions | Product name `NEXUS Desktop` and the build's version on every signed program, enforced in the artifact configuration and checked again after signing. The MSI itself is restricted by subject `NEXUS Desktop` and author `NEXUS Engine`, the values read from a real build. |
 | Every release approved manually | Release-signing policy with the owner as approver; GitHub environment `signpath` with the owner as required reviewer. |
 
 ## 4. Questions to ask SignPath

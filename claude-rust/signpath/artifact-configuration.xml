@@ -17,8 +17,8 @@
    - Each path must match exactly one file (min-matches and max-matches default to 1), so an extra or renamed
      program fails the signing request instead of being signed or skipped silently.
    - SHA-256 is SignPath's default for authenticode-sign and is set explicitly; SignPath adds the timestamp.
-   - TODO(security): the MSI element itself has no metadata restriction yet (SignPath offers subject and author).
-     Read the values Tauri writes with "external-signing.mjs inspect --msi <file>" on a real build, then add them.
+   - The MSI itself is restricted by its summary information, subject "NEXUS Desktop" and author "NEXUS Engine", the
+     values Tauri wrote into a real build (read with "external-signing.mjs inspect" on the owner's PC, 2026-11-24).
 -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <parameters>
@@ -26,7 +26,7 @@
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <msi-file path="nexus-desktop_${version}_x64_en-US.msi">
+    <msi-file path="nexus-desktop_${version}_x64_en-US.msi" subject="NEXUS Desktop" author="NEXUS Engine">
       <pe-file path="**/nexus-desktop.exe" product-name="NEXUS Desktop" product-version="${version}">
         <authenticode-sign hash-algorithm="sha256" />
       </pe-file>

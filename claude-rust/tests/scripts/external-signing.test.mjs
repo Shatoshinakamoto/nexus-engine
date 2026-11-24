@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -62,7 +62,8 @@ test("the app version comes from [workspace.package] and must be plain x.y.z", (
 
 test("verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint", () => {
   const base = ["--unsigned", "/u", "--signed", "/s", "--out", "/o", "--publisher", "SignPath Foundation"];
-  assert.deepEqual(parseVerifyArgs(base), { unsigned: "/u", signed: "/s", out: "/o", publisher: "SignPath Foundation", thumbprint: null, test: false });
+  // resolve(): on Windows "/u" becomes "C:\\u" (found on the owner's PC, 2026-11-24).
+  assert.deepEqual(parseVerifyArgs(base), { unsigned: resolve("/u"), signed: resolve("/s"), out: resolve("/o"), publisher: "SignPath Foundation", thumbprint: null, test: false });
   const t = parseVerifyArgs([...base.slice(0, 6), "--test-signing"]);
   assert.equal(t.test, true);
   assert.equal(t.publisher, null);

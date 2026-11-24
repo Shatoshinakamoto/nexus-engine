@@ -18,7 +18,7 @@ and `max-matches` of 1). `${version}` is a parameter declared in `<parameters>`.
 | Entry | Why | Requested by, date |
 |---|---|---|
 | `<parameter name="version" required="true">` | The app's version; used in the MSI name and the version restrictions. | owner's SignPath choice, 2026-11-24 |
-| `<msi-file path="nexus-desktop_${version}_x64_en-US.msi">` | The installer `package.mjs` builds. | same |
+| `<msi-file path="nexus-desktop_${version}_x64_en-US.msi" subject="NEXUS Desktop" author="NEXUS Engine">` | The installer `package.mjs` builds, restricted by its summary information (values read from a real build on the owner's PC with `external-signing.mjs inspect`, 2026-11-24). Inside it the programs sit under `PFiles/NEXUS Desktop/`. | same |
 | `**/nexus-desktop.exe`, product name `NEXUS Desktop`, product version `${version}` | The app program. | same |
 | `**/bin/nexus-proxy.exe`, same restrictions | NEXUS proxy service, built from this repository. | same |
 | `**/bin/nexus-runtime.exe`, same restrictions | NEXUS runtime service, built from this repository. | same |

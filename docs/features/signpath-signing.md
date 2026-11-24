@@ -161,16 +161,15 @@ standard library.
 - **The gateway program is unsigned** inside the signed MSI. SignPath's terms allow unsigned upstream binaries in a
   signed package today but say this may change. Ask SignPath (see the application draft) whether the Node.js single
   executable may be signed as the project's own program.
-- **Paths inside the MSI** (`**/nexus-desktop.exe` and so on) follow SignPath's documented wildcard rules but have not
-  run against SignPath yet; the first test-signing run confirms them. `external-signing.mjs inspect` shows the layout
-  of a real build.
-- **The MSI itself has no metadata restriction yet.** SignPath offers `subject` and `author` for MSI files; the values
-  Tauri writes are to be read with `inspect` on a real build and then added to the artifact configuration
-  (TODO in the file).
+- **Paths inside the MSI** (`**/nexus-desktop.exe` and so on) follow SignPath's documented wildcard rules. A real build
+  on the owner's PC (2026-11-24, `external-signing.mjs inspect`) has the programs at `PFiles/NEXUS Desktop/...`,
+  each once, with product name `NEXUS Desktop` and version 0.1.0, and summary subject `NEXUS Desktop`, author
+  `NEXUS Engine`; whether SignPath reads the paths the same way is confirmed only by the first test-signing run.
 - **Not compared after signing:** the MSI's summary information and the embedded cabinet as a stream (its files are
   compared one by one).
-- **The version resource of the service programs** has been built and unit-tested on Linux only (where it does
-  nothing); it must be built once on Windows (the owner's PC or the `windows` job) before the first SignPath run.
+- **The version resource of the service programs** was built on the owner's PC (2026-11-24): both programs report
+  product name `NEXUS Desktop`, version 0.1.0 and their own file name. The CI runner's build is first checked by the
+  first SignPath run.
 - **Update packages are refused.** In-app updates (minisign) in CI need the owner's update key and a re-signing step
   after Authenticode; until then a signed build has no update package.
 - **Reputation.** SignPath Foundation may ask for more public references or decline; SmartScreen reputation for a new
