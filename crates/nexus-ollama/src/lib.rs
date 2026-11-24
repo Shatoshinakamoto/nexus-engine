@@ -24,6 +24,7 @@
 
 pub mod arch;
 pub mod compiler;
+pub mod container;
 pub mod error;
 pub mod gguf;
 pub mod nexus_format;
@@ -40,6 +41,10 @@ pub use arch::{
 pub use compiler::{
     compile_auto, compile_gguf, compile_ollama_model, compile_safetensors, CompileOptions,
     QuantPolicy,
+};
+pub use container::{
+    open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,
+    DEFAULT_MAX_NXM_BYTES,
 };
 pub use error::{Error, Result};
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};

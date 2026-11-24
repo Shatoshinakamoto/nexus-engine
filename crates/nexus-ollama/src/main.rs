@@ -23,7 +23,8 @@ use nexus_ollama::{
     build_synthetic_moe_safetensors, build_synthetic_ollama_store,
     build_synthetic_transformer_gguf, classify_gguf, classify_safetensors, compile_auto,
     discover_models_dir, list_ollama_models, resolve_ollama_model, CompileOptions, GgufFile,
-    NexusFile, QuantPolicy, SafetensorsModel,
+    open_container, sniff_container_file, ContainerKind, OpenedContainer, QuantPolicy,
+    SafetensorsModel, DEFAULT_MAX_NXM_BYTES,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -50,7 +51,7 @@ enum Commands {
         models_dir: Option<PathBuf>,
     },
 
-    /// Inspect an Ollama tag/store directory, .gguf file, .safetensors checkpoint, or .nexus container
+    /// Inspect an Ollama tag/store directory, .gguf file, .safetensors checkpoint, or .nexus / .nxm container
     Inspect {
         /// Source path (.gguf, .safetensors, .nexus, Ollama store dir) or Ollama model tag (e.g. llama3:8b)
         source: String,
@@ -254,8 +255,37 @@ fn inspect_source(
     let p = Path::new(source);
     if p.is_file() {
         let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-        if ext.eq_ignore_ascii_case("nexus") {
-            let nf = NexusFile::open(p)?;
+        // `.nexus` v1 and `.nxm` v2 go through the unified loader (`UNX-FMT-02`): the kind
+        // comes from the magic, and a name that disagrees with the content is refused.
+        // SECURITY: unknown magic fails closed and `.nxm` reads are capped (CWE-20, CWE-436, CWE-400).
+        let claims_container = ContainerKind::claimed_by_extension(p).is_some();
+        if claims_container || sniff_container_file(p).is_ok() {
+            let nf = match open_container(p, DEFAULT_MAX_NXM_BYTES)? {
+                OpenedContainer::NexusV1(nf) => nf,
+                OpenedContainer::NxmV2 { file_size, container } => {
+                    let superblock: serde_json::Value =
+                        serde_json::from_str(&container.seg0_superblock_json)
+                            .unwrap_or(serde_json::Value::Null);
+                    return Ok(serde_json::json!({
+                        "kind": "nxm",
+                        "format": "nxm-v2",
+                        "file_size_bytes": file_size,
+                        "encrypted_segments_mask": container.encrypted_segments_mask,
+                        "global_merkle_root": hex::encode(container.global_merkle_root),
+                        "superblock": superblock,
+                        "segments_bytes": [
+                            container.seg0_superblock_json.len(),
+                            container.seg1_execution_dag_json.len(),
+                            container.seg2_tiled_weights.len(),
+                            container.seg3_ssm_state_templates.len(),
+                            container.seg4_spatial_engram_index.len(),
+                            container.seg5_verifier_grammar_contracts.len(),
+                            container.seg6_multimodal_codecs.len(),
+                            container.seg7_cow_episodic_adapter_ring.len(),
+                        ],
+                    }));
+                }
+            };
             return Ok(serde_json::json!({
                 "kind": "nexus",
                 "file_size_bytes": nf.file_size(),
