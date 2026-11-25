@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc2f82fb09669ba0453bba12a78cfa122c00ceba9fd3ca18e3d6953bc0f46c8c",
+   "size": 1510
+  },
+  "command.txt": {
+   "sha256": "e6abcd71ebddf3505d5f9db4db077ea74e6bbef615231136e9672fa6bc54f02b",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "31e83d22c55926e35cc09879168caf1b6726cbccebceffb9b46ce7edda2cff5c",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "f0ea6dd7c1a8e64261e3bf75d0dffc800d01c8abfc7674199439998e80618189",
+   "size": 1642
+  },
+  "results/summary.txt": {
+   "sha256": "5e9c3bd0545c8cb9a5ac41d5c509d44fba0287a1379d944be2a3764175cd89a4",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9dcda738ffd014fdb885ad773190ad2f0013062ff98fc6801345bb9c32baec0b",
+  "run_id": "2026-11-25_010827Z_unx-registries_c552e0f"
+ },
+ "run": {
+  "area": "unx-fixtures",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c552e0fd4614be81cc91e42836daa95ff0b2ebdf",
+  "count_unit": "packages",
+  "date_utc": "2026-11-25T01:08:27Z",
+  "dirty": true,
+  "duration_s": 14.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_010827Z_unx-fixtures_c552e0f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 28,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-DET-05: header fixture fetch, 28 sources",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -4,8 +4,8 @@
   "repo_id": "hf-internal-testing/Mixtral-tiny",
   "revision": "746eaa355d31052d3a20bb1dfaa734454df41568",
   "path": "model.safetensors",
-  "license": "apache-2.0",
-  "purpose": "Mixtral-layout mixture-of-experts decoder, tiny test model"
+  "license": "unknown",
+  "purpose": "Mixtral-layout mixture-of-experts decoder, tiny test model (no licence on the Hub)"
  },
  "format": "safetensors",
  "header_bytes": 7992,

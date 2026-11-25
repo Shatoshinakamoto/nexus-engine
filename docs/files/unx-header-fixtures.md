@@ -1,6 +1,6 @@
 # `tests/fixtures/unx-headers/` - real-file header fixtures (`UNX-DET-03`)
 
-**What it is.** Tensor tables (names, dtypes, shapes) taken from the headers of 16 public model files at pinned revisions, plus `SOURCES.json`, the manifest. `crates/nexus-detect/tests/fingerprints.rs` reads them to confirm each structural fingerprint of page 04 section 5 on real files. Nothing in the product reads them. No weights are stored, and metadata values are dropped (only key names are kept). They were written by [`scripts/unx-fetch-headers.py`](../commands/unx-fetch-headers.md). Total size is about 0.9 MB.
+**What it is.** Tensor tables (names, dtypes, shapes) taken from the headers of 28 public model files at pinned revisions (16 since `UNX-DET-03`, 12 more since `UNX-DET-05`), plus `SOURCES.json`, the manifest. `crates/nexus-detect/tests/fingerprints.rs` reads them to confirm each structural fingerprint of page 04 section 5 on real files, and `crates/nexus-detect/tests/rule_pack_v1.rs` measures the rule pack v1 on them. Nothing in the product reads them. No weights are stored, and metadata values are dropped (only key names are kept). They were written by [`scripts/unx-fetch-headers.py`](../commands/unx-fetch-headers.md). Total size is about 1.6 MB.
 
 **Format.** One JSON file per source, described in the command page. Shapes are outermost first, and GGUF shapes are reversed to match safetensors.
 
@@ -26,14 +26,28 @@ Requested by `UNX-DET-03`. Added by the implementation thread on 2026-11-25. Eac
 | `controlnet-sd15-canny` | `lllyasviel/control_v11p_sd15_canny` | `115a470d5479` | `diffusion_pytorch_model.safetensors` | `openrail` | ControlNet, Diffusers layout | 2026-11-25 |
 | `mamba-130m` | `state-spaces/mamba-130m-hf` | `1e76775f628f` | `model.safetensors` | `apache-2.0` | state-space language model | 2026-11-25 |
 | `bert-base-uncased` | `google-bert/bert-base-uncased` | `86b5e0934494` | `model.safetensors` | `apache-2.0` | encoder with a masked-language head (corpus 12) | 2026-11-25 |
+| `sam-vit-base` | `facebook/sam-vit-base` | `70c1a07f894e` | `model.safetensors` | apache-2.0 | segment-anything mask generator, Transformers layout. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `llava-interleave-qwen-0.5b` | `llava-hf/llava-interleave-qwen-0.5b-hf` | `1090956dd1c7` | `model.safetensors` | other (Hub field) | vision-language model: SigLIP tower, projector, Qwen2 decoder in one file. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `qwen1.5-moe-a2.7b-shard1` | `Qwen/Qwen1.5-MoE-A2.7B` | `1a758c50ecb6` | `model-00001-of-00008.safetensors` | other (Tongyi Qianwen licence) | mixture-of-experts decoder, first shard. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `mixtral-tiny` | `hf-internal-testing/Mixtral-tiny` | `746eaa355d31` | `model.safetensors` | unknown (no licence on the Hub) | Mixtral-layout mixture-of-experts decoder, tiny test model of the Transformers maintainers; only tensor names and shapes are kept. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `wan2.1-t2v-1.3b` | `Wan-AI/Wan2.1-T2V-1.3B` | `37ec512624d6` | `diffusion_pytorch_model.safetensors` | apache-2.0 | video diffusion transformer, original layout. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `ip-adapter-sd15` | `h94/IP-Adapter` | `018e402774ae` | `models/ip-adapter_sd15.safetensors` | apache-2.0 | image-prompt adapter for SD 1.5. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `animatediff-motion-v1-5-2` | `guoyww/animatediff-motion-adapter-v1-5-2` | `6167b88ffe39` | `diffusion_pytorch_model.safetensors` | apache-2.0 | motion module for SD 1.5, Diffusers layout. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `depth-anything-v2-small-hf` | `depth-anything/Depth-Anything-V2-Small-hf` | `5426e4f0f365` | `model.safetensors` | apache-2.0 | depth estimator, Transformers layout. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `flux1-schnell-q2_k-gguf` | `city96/FLUX.1-schnell-gguf` | `f495746ed9c5` | `flux1-schnell-Q2_K.gguf` | apache-2.0 | FLUX.1 diffusion transformer as GGUF, prefix stripped. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `smolvlm-256m-mmproj-gguf` | `ggml-org/SmolVLM-256M-Instruct-GGUF` | `b9e4379657e1` | `mmproj-SmolVLM-256M-Instruct-Q8_0.gguf` | apache-2.0 | vision encoder and projector as a GGUF mmproj file. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `t5-v1_1-xxl-encoder-gguf` | `city96/t5-v1_1-xxl-encoder-gguf` | `005a6ea51a7d` | `t5-v1_1-xxl-encoder-Q3_K_S.gguf` | apache-2.0 | T5 text encoder alone as GGUF (image and video kits). Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
+| `sd3.5-medium-bundle` | `Comfy-Org/stable-diffusion-3.5-fp8` | `934251d1e616` | `sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors` | other (Stability AI community licence) | SD 3.5 medium single file: MMDiT, autoencoder, two CLIP and one T5 encoder. Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
 
-Not included, on purpose: `segmind/tiny-sd` and `openai/clip-vit-base-patch32` (corpus entries 07 and 06) publish only pickle weights, so `stable-diffusion-v1-5` and `clip-vit-large-patch14` stand in for them. FLUX.1 is gated, so the DiT fingerprints (`double_blocks`/`single_blocks`, `guidance_in`) are not confirmed yet.
+The 12 rows added for `UNX-DET-05` cover families that have no fingerprint, so the rule pack v1 has real evidence. Three of them have a licence of `other` on the Hub (`llava-interleave-qwen-0.5b`, `qwen1.5-moe-a2.7b-shard1` and `sd3.5-medium-bundle`), and `mixtral-tiny` has none. Their fixtures hold only tensor names, dtypes and shapes, which are structural facts about the file. They hold no weights and no metadata values. They are kept for the same reason as the `creativeml-openrail-m` rows. If the owner prefers to keep only permissively licensed sources, remove those four rows and the matching expectations together.
+
+Not included, on purpose: `segmind/tiny-sd` and `openai/clip-vit-base-patch32` (corpus entries 07 and 06) publish only pickle weights, so `stable-diffusion-v1-5` and `clip-vit-large-patch14` stand in for them. FLUX.1 itself is gated. Since 2026-11-25 the FLUX transformer is confirmed through the public GGUF conversion `flux1-schnell-q2_k-gguf`, which has the same block names without the `model.diffusion_model.` prefix. `guidance_in` (FLUX.1-dev) is still not confirmed.
 
 ## Changing entries
 
 1. Add a row to `SOURCES` in the script, with a pinned commit SHA and the licence.
 2. Run the script with `--only <id>`, then review the fixture. Make sure there are no paths or personal names in key names.
-3. Add the expectation in `tests/fingerprints.rs` (`expected()`), and a mutation case if it adds a fingerprint.
+3. Add the expectation in `tests/fingerprints.rs` (`expected()`) and in `tests/rule_pack_v1.rs` (`expectations()`: Hub task, roles, modalities, base group), and add a mutation case if the fixture adds a fingerprint or a rule.
 4. Archive the test run in `HistoryTest/`. Changes are reviewed like code. Removing a fixture removes the evidence for a fingerprint, so do it only together with that fingerprint.
 
 ## Risks of misconfiguration

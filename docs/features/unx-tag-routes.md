@@ -42,8 +42,9 @@ The code is in `crates/nexus-runtime/src/tags.rs`. Here is what happens for one 
 2. The file is opened inside the models folder with `ApprovedRoot::open`.
 3. The sniffer decides the format. Headers are parsed only for GGUF and
    safetensors. Every other format keeps only its sniff result.
-4. The structural fingerprints run over the tensor table. Their outcome feeds
-   the Tag Record writer, which validates the record before returning it.
+4. The built-in tagger runs over the tensor table: the structural fingerprints
+   plus rule pack v1 (`nexus_detect::tagger::tag`, `UNX-DET-05`). Its outcome
+   feeds the Tag Record writer, which validates the record before returning it.
 5. The capability checker runs on the file alone and gives a verdict per task.
 6. The subject id is the SHA-256 of the whole file. Hashing reads the file
    once, so this work runs in `tokio::task::spawn_blocking`.

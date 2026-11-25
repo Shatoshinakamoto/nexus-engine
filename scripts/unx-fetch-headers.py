@@ -74,7 +74,7 @@ SOURCES = [
     ("sam-vit-base", "facebook/sam-vit-base", "70c1a07f894ebb5b307fd9eaaee97b9dfc16068f", "model.safetensors", "apache-2.0", "segment-anything mask generator, Transformers layout"),
     ("llava-interleave-qwen-0.5b", "llava-hf/llava-interleave-qwen-0.5b-hf", "1090956dd1c79bc93ae98dcf395590369435ec91", "model.safetensors", "other", "vision-language model: SigLIP tower, projector, Qwen2 decoder in one file"),
     ("qwen1.5-moe-a2.7b-shard1", "Qwen/Qwen1.5-MoE-A2.7B", "1a758c50ecb6350748b9ce0a99d2352fd9fc11c9", "model-00001-of-00008.safetensors", "other", "mixture-of-experts decoder, first shard"),
-    ("mixtral-tiny", "hf-internal-testing/Mixtral-tiny", "746eaa355d31052d3a20bb1dfaa734454df41568", "model.safetensors", "apache-2.0", "Mixtral-layout mixture-of-experts decoder, tiny test model"),
+    ("mixtral-tiny", "hf-internal-testing/Mixtral-tiny", "746eaa355d31052d3a20bb1dfaa734454df41568", "model.safetensors", "unknown", "Mixtral-layout mixture-of-experts decoder, tiny test model (no licence on the Hub)"),
     ("wan2.1-t2v-1.3b", "Wan-AI/Wan2.1-T2V-1.3B", "37ec512624d61f7aa208f7ea8140a131f93afc9a", "diffusion_pytorch_model.safetensors", "apache-2.0", "video diffusion transformer, original layout"),
     ("ip-adapter-sd15", "h94/IP-Adapter", "018e402774aeeddd60609b4ecdb7e298259dc729", "models/ip-adapter_sd15.safetensors", "apache-2.0", "image-prompt adapter for SD 1.5"),
     ("animatediff-motion-v1-5-2", "guoyww/animatediff-motion-adapter-v1-5-2", "6167b88ffe39b4441fdf2113e77b99a6f56b7906", "diffusion_pytorch_model.safetensors", "apache-2.0", "motion module for SD 1.5, Diffusers layout"),

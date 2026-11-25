@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Rule pack v1 keeps declared claims declared and refuses video or image claims it cannot prove (`UNX-DET-05`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-436, CWE-1188, CWE-1333
+- **Severity:** none (new reviewed data, built fail closed)
+- **Affected:** `registry/unx-rules-v1.json`, `registry/unx-capabilities.json` 1.0.0, `crates/nexus-detect/src/{rules,tagger,compat,fingerprint}.rs`, `crates/nexus-runtime/src/tags.rs`
+- **What changed:**
+  - The built-in rule pack is compiled in, so it cannot be swapped on disk. It is validated at load, and a unit test checks every value it emits against the pinned vocabularies.
+  - GGUF architecture rules test metadata only, so the writer stores them as `declared`, never `derived` (UNX-SR-09).
+  - Combining outcomes keeps `guessed` from any input, and flags families that fire together as polyglot.
+  - Capability rules for video, image-to-video, DiT and audio require properties no measurement gives yet, so those kits stay `incomplete` instead of being called complete.
+  - `document-question-answering` and `any-to-any` get no rule, because one would be a confident wrong answer.
+  - Patterns use the linear-time matcher.
+- **Why it is secure now:** trust is never raised by data (UNX-SR-09, OWASP ASVS V5), the system fails closed (CWE-1188, NIST SI-10), and no regular expression can backtrack (CWE-1333).
+- **Verification:** `cargo test --workspace`, 342 passed, 0 failed, 4 skipped, with the accuracy report: `HistoryTest/runs/2026-11-25_010804Z_nexus-detect_c552e0f/`. Registry tests, 9 passed: `HistoryTest/runs/2026-11-25_010827Z_unx-registries_c552e0f/`. Fixture fetch, 28 of 28: `HistoryTest/runs/2026-11-25_010900Z_unx-fixtures_c552e0f/`.
+
 ## 2026-11-25 — Tag routes on the runtime confine paths and hide local details (`UNX-API-01`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-200, CWE-209, CWE-400, CWE-502

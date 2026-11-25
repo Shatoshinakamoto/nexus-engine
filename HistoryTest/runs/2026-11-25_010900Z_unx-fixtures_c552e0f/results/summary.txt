@@ -1,0 +1,11 @@
+id: 2026-11-25_010900Z_unx-fixtures_c552e0f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 28
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 14.3
+commit: c552e0fd4614be81cc91e42836daa95ff0b2ebdf
+machine: cloud
