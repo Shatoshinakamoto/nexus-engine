@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2cde7f8b93d8944e2dbcccf780740ce8cd001c844cd1c5e0024dcae74acb4951",
+   "size": 1721
+  },
+  "command.txt": {
+   "sha256": "c09cf14a9c2f530878fcd1ddaedcf223510f54349c6312cfc6683757f746cc98",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "54fb9b1b23591193c84c75922a0bf9f73934e76a972baa7067fd75df49addf25",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "729fd945043f10f289fc6e3a25e1d52a5670d1358887b2d2e1b492675121a9f4",
+   "size": 27624
+  },
+  "results/summary.txt": {
+   "sha256": "30300a0a900540b08658e0f85dbd5a624ffea995c0960a3d182deaa121690b73",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "54c9fa90fd3b07a9e8cfb56ee388b07fa0aa95507aec9270cca6811bbf8d62a3",
+  "run_id": "2026-11-24_235615Z_nexus-ollama_cd91827"
+ },
+ "run": {
+  "area": "nexus-detect",
+  "branch_or_pr": "claude/project-thread-acop9g",
+  "collected_utc": "",
+  "commit": "8df262f315e57e763cc9651fb69ae1e0b9468349",
+  "count_unit": "tests",
+  "date_utc": "2026-11-25T00:05:16Z",
+  "dirty": false,
+  "duration_s": 6.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_000516Z_nexus-detect_8df262f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 287,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "roadmap thread, UNX-DET-01 and UNX-DET-02",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-DET-01/02 nexus-detect crate: cargo test --workspace",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

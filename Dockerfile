@@ -24,6 +24,8 @@ WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY scripts/build ./scripts/build
+# nexus-detect compiles in the format registry (include_str!, UNX-DOC-09); only that one data file is copied.
+COPY registry/unx-formats.json ./registry/unx-formats.json
 RUN cargo build --release --workspace
 
 FROM node:22-bookworm-slim AS runtime
