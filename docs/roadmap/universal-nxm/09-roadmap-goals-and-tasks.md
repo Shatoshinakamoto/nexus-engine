@@ -147,7 +147,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-DET-01` | Safe acquisition: roots, link rule, caps, timeouts | P1 | | Tests show no read outside an approved root. **Done on 2026-11-25:** `nexus_detect::acquire` ([`docs/features/nexus-detect.md`](../../features/nexus-detect.md)) |
 | `UNX-DET-02` | Sniffer with mismatch and polyglot detection | P1 | `UNX-FMT-01` | Renamed and dual-format files are flagged. **Done on 2026-11-25:** `nexus_detect::sniff` ([`docs/features/nexus-detect.md`](../../features/nexus-detect.md)); folder layouts stay with `UNX-FMT-05` |
 | `UNX-DET-03` | Confirm every structural fingerprint on page 04 on real files and build fixtures | P1 | `UNX-QA-01` | Each fingerprint has passing and failing fixtures |
-| `UNX-DET-04` | Rule engine: declarative conditions, linear-time matching, evidence output | P1 | | A hostile name cannot stall it; rules cannot run code |
+| `UNX-DET-04` | Rule engine: declarative conditions, linear-time matching, evidence output | P1 | | A hostile name cannot stall it; rules cannot run code. **Done on 2026-11-25:** `nexus_detect::rules` ([`docs/features/nexus-detect.md`](../../features/nexus-detect.md)) |
 | `UNX-DET-05` | Rule pack version 1, including emergence rules | P1 | `UNX-DET-03` | Meets the accuracy targets |
 | `UNX-DET-06` | Compatibility checker | P1 | `UNX-TAX-03` | Mismatched parts yield "incomplete" with a readable reason |
 | `UNX-DET-07` | Tag Record writer, cache by digest, local status overlay | P1 | `UNX-DOC-02` | Records validate against the schema and contain no local details |

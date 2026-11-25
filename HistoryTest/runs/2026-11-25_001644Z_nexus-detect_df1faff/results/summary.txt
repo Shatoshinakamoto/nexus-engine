@@ -1,0 +1,11 @@
+id: 2026-11-25_001644Z_nexus-detect_df1faff
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 301
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 8.6
+commit: df1faff54abe58ea0c52b4a589a53785853959af
+machine: cloud
