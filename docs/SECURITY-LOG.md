@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — P2P-AI OS-prefixed tool-name bijection, stateless per-stage ToolCards, and `p2p.stage` validation (`NX-P3`, `NX-P4`, `NX-P6`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-706 (Use of Incorrectly-Resolved Name / cross-OS tool misrouting), CWE-639 (cross-caller tool-schema pollution in SQLite), CWE-20 (malformed `p2p.stage` or `tools` objects), and CWE-400 (multi-copy tool-schema prompt bloat).
+- **Severity:** not scored; new P2P-AI sandbox controls (`ADR-033` `C2`, `ADR-035`). KEV listed: not applicable.
+- **Affected:** `crates/nexus-p2p-profile/src/{lib,tools}.rs`, `crates/nexus-packer/src/lib.rs`, `crates/nexus-proxy/src/{server,p2p_profile}.rs`, `crates/nexus-proxy/src/routes/chat.rs`, `crates/nexus-runtime/src/tokenizer.rs`.
+- **What changed:**
+  - `p2p_tool_to_nexus_id` and `nexus_id_to_p2p_tool` map `<copy>.<toolkit>.<tool>` (`universal`, `linux`, `windows`, `macos`, `gateway`) 1-to-1 with `<copy>.<toolkit>:<tool>` and leave unknown prefixes byte-identical (`CWE-706`).
+  - `parse_p2p_stage` and `compile_and_select_request_tools` validate `p2p.stage` (`id` `1..=64` ASCII `[A-Za-z0-9._-]`, `copies` `1..=16`, `tools` `<= 256`), compile and filter request ToolCards strictly in memory without writing caller tools to SQLite (`CWE-639`), and strip `p2p` before forwarding upstream.
+  - `ContextPacker` preserves caller `system` copy-list messages under Working Memory pressure and keeps the first 256 UTF-8 bytes of every tool description verbatim (`NX-P6`).
+- **Why it is secure now:** prevents cross-OS tool confusion (`CWE-706`), keeps P2P-AI calls stateless (`NIST AC-3`, `AC-4`), and bounds multi-copy prompt growth (`NIST SC-5`, `SI-10`).
+- **Verification:** `cargo test -p nexus-p2p-profile`, `cargo test -p nexus-proxy --test p2p_sandbox_stage_and_tools`, `cargo test -p nexus-runtime`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
 ## 2026-11-25 — Streaming `.nxm` v2 compilation, bounded `16 MiB` metadata reads, and segment Merkle verification (`UNX-CON-13`, `crates/nexus-ollama`, `crates/nexus-runtime`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (interpretation conflict / extension-based format confusion, `UNX-SR-02`), CWE-502 (refusal of pickle/ZIP archives in native loader, `UNX-SR-01`), CWE-400 and CWE-190 (unbounded multi-GB `.nxm` heap reads and 64-bit segment offset overflow, `UNX-SR-03`), CWE-353 / CWE-345 (unverified segment payloads, `UNX-SR-06`), and CWE-367 (TOCTOU re-open between magic sniffing and weight mapping, `UNX-SR-19`).

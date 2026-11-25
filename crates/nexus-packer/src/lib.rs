@@ -304,6 +304,24 @@ pub fn parse_need_capability_intents(text: &str) -> Vec<String> {
     intents
 }
 
+/// Preserves at least the first 256 UTF-8 bytes of a tool description verbatim
+/// (`NX-P6`), truncating only on a clean UTF-8 boundary beyond 256 bytes.
+pub fn preserve_tool_purpose_256(desc: &str) -> String {
+    if desc.len() <= 256 {
+        return desc.to_string();
+    }
+    let mut cut = 256;
+    while cut < desc.len() && !desc.is_char_boundary(cut) {
+        cut += 1;
+    }
+    let mut out = String::with_capacity(cut + 3);
+    out.push_str(&desc[..cut]);
+    if cut < desc.len() {
+        out.push('…');
+    }
+    out
+}
+
 /// Token-budgeted Context Packer, KV-Prefix Stabilizer, Working Memory Scrubber,
 /// and Built-In Virtual Tool Dispatcher (`F-06`, `F-07`, `F-08`, `F-09`, `F-10`).
 #[derive(Debug, Clone)]
@@ -312,6 +330,8 @@ pub struct ContextPacker {
     working_memory: Vec<WorkingMemoryTurn>,
     preserved_signals: Vec<String>,
     mounted_tool_ids: BTreeSet<String>,
+    ephemeral_tool_lines: Vec<String>,
+    stage_allowed_copies: Option<Vec<String>>,
 }
 
 impl Default for ContextPacker {
@@ -331,7 +351,20 @@ impl ContextPacker {
             working_memory: Vec::new(),
             preserved_signals: Vec::new(),
             mounted_tool_ids: BTreeSet::new(),
+            ephemeral_tool_lines: Vec::new(),
+            stage_allowed_copies: None,
         }
+    }
+
+    /// Attaches ephemeral request-scoped ToolCard lines and an optional P2P-AI
+    /// stage copy allow-list (`NX-P4`) without persisting caller tools to SQLite (`CWE-639`).
+    pub fn set_ephemeral_stage_tools(
+        &mut self,
+        engram_lines: Vec<String>,
+        allowed_copies: Option<Vec<String>>,
+    ) {
+        self.ephemeral_tool_lines = engram_lines;
+        self.stage_allowed_copies = allowed_copies;
     }
 
     /// Returns a reference to the active [`PackerConfig`].
@@ -391,10 +424,10 @@ impl ContextPacker {
     /// `working_memory_token_budget` (~650 tokens) over `self.working_memory`.
     ///
     /// When the budget is exceeded, the oldest narrative turns are pruned first
-    /// (never pruning the latest turn or the latest error turn), while extracting
-    /// and preserving exact variable names/identifiers, numbers, file paths,
-    /// inline/fenced code snippets, and error markers in a compact
-    /// `[PRESERVED_SIGNALS]` turn at index `0`.
+    /// (never pruning `system` copy-list turns (`NX-P6`), the latest turn, or the
+    /// latest error turn), while extracting and preserving exact variable
+    /// names/identifiers, numbers, file paths, inline/fenced code snippets, and
+    /// error markers in a compact `[PRESERVED_SIGNALS]` turn at index `0`.
     fn enforce_working_memory_budget(&mut self) {
         let word_budget = self.config.working_memory_word_budget.max(1);
         let token_budget = self.config.working_memory_token_budget.max(1);
@@ -415,11 +448,23 @@ impl ContextPacker {
                 break;
             }
 
-            // Pick the oldest prunable turn (preferring non-error turns and never pruning the last turn).
+            // Pick the oldest prunable non-system turn (`NX-P6`: never rewrite or drop caller
+            // system copy lines such as `linux: Debian 12, /work` or `windows: Windows 11, C:\work`),
+            // preferring non-error turns and never pruning the last turn.
             let last_idx = self.working_memory.len() - 1;
             let candidate_idx = (0..last_idx)
-                .find(|&idx| Some(idx) != latest_error_idx)
-                .unwrap_or(0);
+                .find(|&idx| {
+                    Some(idx) != latest_error_idx
+                        && !self.working_memory[idx].role.eq_ignore_ascii_case("system")
+                })
+                .or_else(|| {
+                    (0..last_idx)
+                        .find(|&idx| !self.working_memory[idx].role.eq_ignore_ascii_case("system"))
+                });
+
+            let Some(candidate_idx) = candidate_idx else {
+                break;
+            };
 
             let removed = self.working_memory.remove(candidate_idx);
             let extracted = extract_high_signal_tokens(&removed.content);
@@ -438,8 +483,10 @@ impl ContextPacker {
             }
         }
 
-        // If a single remaining turn is still oversized, compact its prose while keeping its high-signal tokens.
-        if self.working_memory.len() == 1 {
+        // If a single remaining non-system turn is still oversized, compact its prose while keeping its high-signal tokens.
+        if self.working_memory.len() == 1
+            && !self.working_memory[0].role.eq_ignore_ascii_case("system")
+        {
             let current_words = self.total_words_with_signals();
             let current_tokens = self.total_tokens_with_signals();
             if current_words > word_budget || current_tokens > token_budget {
@@ -500,6 +547,7 @@ impl ContextPacker {
         let turn_words: usize = self
             .working_memory
             .iter()
+            .filter(|t| !t.role.eq_ignore_ascii_case("system"))
             .map(|t| t.content.split_whitespace().count())
             .sum();
         turn_words + self.preserved_signals_word_count()
@@ -509,6 +557,7 @@ impl ContextPacker {
         let turn_tokens: usize = self
             .working_memory
             .iter()
+            .filter(|t| !t.role.eq_ignore_ascii_case("system"))
             .map(|t| estimate_tokens(&t.content))
             .sum();
         let sig_tokens = if self.preserved_signals.is_empty() {
@@ -660,14 +709,23 @@ impl ContextPacker {
         let top_tools =
             store.route_tools(active_query, Some(&query_emb), self.config.top_k_tools)?;
         for t in &top_tools {
+            if let Some(ref copies) = self.stage_allowed_copies {
+                let server_copy = t.card.server_name.split('.').next().unwrap_or("");
+                if !copies.iter().any(|c| c == server_copy) {
+                    continue;
+                }
+            }
             tool_lines.push(format!(
                 "- [ToolCard id={} effect={} tags={}]: {} — {}",
                 t.card.id,
                 t.card.side_effect_level,
                 t.card.capability_tags,
                 t.card.compact_signature,
-                t.card.one_line_purpose
+                preserve_tool_purpose_256(&t.card.one_line_purpose)
             ));
+        }
+        for req_line in &self.ephemeral_tool_lines {
+            tool_lines.push(req_line.clone());
         }
 
         let mut mounted_tool_schemas = Vec::new();
