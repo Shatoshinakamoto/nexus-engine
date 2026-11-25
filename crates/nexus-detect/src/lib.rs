@@ -11,7 +11,8 @@
 //            - `zip`, `tar`: header-only archive readers used by the sniffer;
 //            - `gguf`: bounded GGUF metadata reader (`UNX-FMT-03`);
 //            - `safetensors`: strict safetensors header reader (`UNX-FMT-04`);
-//            - `text`: display-safe text from model metadata (`UNX-SR-10`).
+//            - `text`: display-safe text from model metadata (`UNX-SR-10`);
+//            - `rules`: declarative rule engine, stage 4 (`UNX-DET-04`).
 // Inputs:  Paths chosen by the user or found under an approved folder, and the
 //          bytes of those files. All of it is untrusted.
 // Outputs: Scan reports and sniff reports (plain data, serialisable to JSON).
@@ -22,7 +23,8 @@
 //          caps on sizes, counts and time decided before reading (CWE-400,
 //          CWE-770), checked arithmetic (CWE-190), "bytes decide" (CWE-436,
 //          `UNX-SR-02`), and no local paths in reports (CWE-200, `UNX-SR-11`).
-// Dependencies: serde, serde_json, thiserror (already pinned by the workspace).
+// Dependencies: serde, serde_json, thiserror, regex, sha2 (all already pinned by
+//          the workspace).
 // =============================================================================
 
 //! Read-only model detection: safe acquisition and format sniffing.
@@ -44,6 +46,7 @@
 pub mod acquire;
 pub mod gguf;
 pub mod registry;
+pub mod rules;
 pub mod safetensors;
 pub mod sniff;
 mod tar;
