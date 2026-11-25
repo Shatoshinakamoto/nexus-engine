@@ -508,6 +508,27 @@ impl Vocabulary {
         })
     }
 
+    /// Every allow-listed id, for a taxonomy route or a user interface.
+    pub fn lists(&self) -> TaxonomyLists {
+        TaxonomyLists {
+            nx: NX_TAXONOMY_VERSION.into(),
+            hf_tasks: self.hf_tasks_version.clone(),
+            modalities: MODALITIES.iter().map(|m| m.to_string()).collect(),
+            tasks: self.tasks.iter().cloned().collect(),
+            features: self.features.iter().cloned().collect(),
+            roles: self.roles.iter().cloned().collect(),
+            architectures: self.architectures.iter().cloned().collect(),
+            base_groups: self.base_groups.iter().cloned().collect(),
+            licenses: self
+                .licenses
+                .values()
+                .map(|(id, _)| id.clone())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect(),
+        }
+    }
+
     /// The vocabulary compiled into this build from `registry/`.
     pub fn builtin() -> &'static Vocabulary {
         static V: OnceLock<Vocabulary> = OnceLock::new();
@@ -516,6 +537,29 @@ impl Vocabulary {
                 .expect("built-in registries are validated by the tests")
         })
     }
+}
+
+/// The allow-listed vocabularies, versions first (see [`Vocabulary::lists`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TaxonomyLists {
+    /// NEXUS taxonomy version.
+    pub nx: String,
+    /// Pinned `@huggingface/tasks` version.
+    pub hf_tasks: String,
+    /// Modality tokens.
+    pub modalities: Vec<String>,
+    /// Hub task ids and `nx:` extensions.
+    pub tasks: Vec<String>,
+    /// Intrinsic features.
+    pub features: Vec<String>,
+    /// Component roles.
+    pub roles: Vec<String>,
+    /// `arch:*` ids.
+    pub architectures: Vec<String>,
+    /// `base:*` ids.
+    pub base_groups: Vec<String>,
+    /// Licence ids.
+    pub licenses: Vec<String>,
 }
 
 // ----------------------------------------------------------------------------

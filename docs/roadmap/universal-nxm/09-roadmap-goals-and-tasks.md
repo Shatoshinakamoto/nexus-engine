@@ -245,7 +245,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-API-01` | Additive fields on inspect and list; taxonomy and explain routes | P1 | `UNX-DET-07` | Existing fields unchanged; new ones documented |
+| `UNX-API-01` | Additive fields on inspect and list; taxonomy and explain routes | P1 | `UNX-DET-07` | Existing fields unchanged; new ones documented. **Done on 2026-11-25:** [tag routes](../../features/unx-tag-routes.md), tests in [`2026-11-25_005508Z_runtime-tags_142c80a`](../../../HistoryTest/runs/2026-11-25_005508Z_runtime-tags_142c80a/RUN.md) |
 | `UNX-API-02` | Capability list in the Ollama dialect from derived tags | P1 | | A client of that dialect sees correct capabilities |
 | `UNX-API-03` | Composite routes | P2 | `UNX-CMP-02`, `UNX-API-06` | All compose operations reachable and authorised |
 | `UNX-API-04` | Backend listing and health | P3 | | Shows what each backend unlocks |

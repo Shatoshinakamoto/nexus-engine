@@ -46,6 +46,7 @@ connections, lets in-flight requests finish and exits with status 0 (backend ide
 `tests/graceful_shutdown.rs`).
 HTTP management and configuration endpoints exposed on `nexus-runtime`:
 - `GET /v1/nexus/runtime/config` & `POST /v1/nexus/runtime/config`: Inspect or live-update runtime mode, tier, threads, context window, batch size, RAM budget, GPU offload, lookahead horizon, sampling defaults, speculative decoding, and zero-skipping.
+- `GET /nexus/models/explain?file=<relative path>` and `GET /v1/nexus/taxonomy` (2026-11-25, `UNX-API-01`): why a file got its tags, and the pinned tag vocabularies. Inspect gains `tag_record` and list gains `tag_summary`; see [`unx-tag-routes.md`](./unx-tag-routes.md).
 - `POST /v1/nexus/runtime/config/reset`: Restore default runtime tuning parameters (preserving startup `ram_budget_mb` when configured) and persist Fourth Mode state.
 - `POST /v1/nexus/auto-configure`: Auto-determine optimal settings across all 4 modes × 4 tiers (`Low`, `Medium`, `High`, `Ultra`) from probed RAM, CPU SIMD, WGPU adapter, and Storage type (`NVMe`/`SATA SSD`/`HDD`/`Ramdisk`).
 - `POST /v1/nexus/tune-for-device` (N9/M9): Evaluate 16 candidate `(mode, tier)` combinations against an analytic memory/storage roofline model (`analytic_optimistic_tps_bound`, explicitly labeled theoretical—not measured benchmarks) and return `FEASIBLE` or `NOT_FEASIBLE_ON_THIS_PROFILE` with resource bottlenecks. Responses also emit `x-nexus-runtime-mode`, `x-nexus-quality-tier`, and `x-nexus-context-tokens` headers.

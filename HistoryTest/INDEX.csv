@@ -440,3 +440,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-25_003201Z_unx-registries_b56b842,2026-11-25T00:32:01Z,unx-registries,b56b842,,cloud container,pass,,,,UNX P0 registry and specification tests after adding unx-capabilities.json
 2026-11-25_004338Z_nexus-detect_3b77f16,2026-11-25T00:43:38Z,nexus-detect,3b77f16,,cloud container,pass,330,0,4,Workspace tests with UNX-DET-03 fingerprints on real headers
 2026-11-25_004449Z_unx-fixtures_3b77f16,2026-11-25T00:44:49Z,unx-fixtures,3b77f16,,cloud container,pass,16,0,0,Header-only fetch of the UNX-DET-03 fixtures from pinned Hub revisions
+2026-11-25_005508Z_runtime-tags_142c80a,2026-11-25T00:55:08Z,runtime-tags,142c80a,,cloud container,pass,334,0,4,UNX-API-01 tag routes: workspace tests

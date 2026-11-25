@@ -37,6 +37,7 @@ mod shard_buffer;
 pub mod sharding;
 mod stream;
 pub mod structured_ffn;
+pub mod tags;
 pub mod tensor_shards;
 pub mod tokenizer;
 

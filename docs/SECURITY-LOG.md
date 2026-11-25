@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Tag routes on the runtime confine paths and hide local details (`UNX-API-01`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-200, CWE-209, CWE-400, CWE-502
+- **Severity:** none (new read-only feature, built secure)
+- **Affected:** `crates/nexus-runtime/src/tags.rs`, `crates/nexus-runtime/src/server.rs` (inspect, list, new explain and taxonomy routes)
+- **What changed:** the explain route takes a client path. It is allow-listed (1 to 512 bytes, plain parts only, no NUL, control characters, backslash, absolute, `.` or `..`) and then opened through `ApprovedRoot` on the models folder, which resolves links. A missing file and an escaping link both give the same 404. Only GGUF and safetensors headers are parsed, within the detection byte budgets; formats that can carry code are sniffed only. Errors are fixed messages. The record cache is bounded at 1,024 entries.
+- **Why it is secure now:** input validation and confinement (NIST SI-10, OWASP ASVS V12.3), no information exposure (UNX-SR-10/11, CWE-200, CWE-209), bounded resources (CWE-400), no code from model files (UNX-SR-01), read-only routes on loopback (NIST AC-6, SC-7).
+- **Verification:** `crates/nexus-runtime/tests/tag_routes.rs` sends traversal, absolute, backslash, empty and `./` paths (400) and a link to a file outside the folder (404), and checks that no response contains the local folder path. `cargo test --workspace`, 334 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_005508Z_runtime-tags_142c80a/`.
+
 ## 2026-11-25 — Fingerprints fail closed; header-only fixtures from pinned sources (`UNX-DET-03`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-1188, CWE-400, CWE-770, CWE-190, CWE-436, CWE-200, CWE-918 (no CVE)

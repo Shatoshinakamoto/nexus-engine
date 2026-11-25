@@ -181,6 +181,8 @@ pub struct RuntimeAppState {
     pub p2p_sweep_peers: RwLock<Vec<crate::fourth_mode::P2pSweepPeer>>,
     pub state_file: Option<PathBuf>,
     persist_lock: tokio::sync::Mutex<()>,
+    /// Tag Records built by the inspect and explain routes (UNX-API-01); bounded, in memory only.
+    pub tag_cache: crate::tags::TagCache,
 }
 
 impl RuntimeAppState {
@@ -266,6 +268,7 @@ impl RuntimeAppState {
             p2p_sweep_peers: RwLock::new(p2p_sweep_peers),
             state_file,
             persist_lock: tokio::sync::Mutex::new(()),
+            tag_cache: crate::tags::TagCache::new(),
         }
     }
 
@@ -625,6 +628,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/models/list", get(handle_nexus_models_list))
         .route("/nexus/models/inspect", get(handle_nexus_models_inspect))
         .route("/nexus/models/convert", post(handle_nexus_models_convert))
+        // Universal .nxm tags (UNX-API-01): explain one file; the pinned taxonomy. Read-only.
+        .route("/nexus/models/explain", get(handle_nexus_models_explain))
+        .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/nexus/hardware/profile",
             get(handle_nexus_hardware_profile),
@@ -1421,6 +1427,32 @@ struct NexusModelSummary {
     vocab_size: usize,
     hidden_size: usize,
     active_param_ratio: f64,
+    /// Tag summary from the in-memory cache only; `pending` until inspect or explain
+    /// has built a record (UNX-API-01, additive field).
+    tag_summary: crate::tags::TagSummary,
+}
+
+/// The file name of a discovered model relative to the models folder (it is always
+/// directly inside it, see `discover_models`).
+fn relative_name(path: &Path) -> String {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// Builds the Tag Record parts for `relative` off the async runtime (hashing is
+/// blocking work). Errors become fixed messages (CWE-209).
+async fn explain_blocking(
+    state: &Arc<RuntimeAppState>,
+    relative: String,
+) -> std::result::Result<Arc<crate::tags::Explained>, crate::tags::TagError> {
+    let st = Arc::clone(state);
+    tokio::task::spawn_blocking(move || {
+        crate::tags::explain(&st.tag_cache, &st.models_dir, &relative)
+    })
+    .await
+    .unwrap_or(Err(crate::tags::TagError::Internal))
 }
 
 fn read_bounded_nxm_container(path: &Path) -> Result<(u64, NxmV2Container)> {
@@ -1492,6 +1524,9 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     vocab_size: vocab,
                     hidden_size: hidden,
                     active_param_ratio: 1.0,
+                    tag_summary: state
+                        .tag_cache
+                        .summary(&state.models_dir, &relative_name(&path)),
                 });
             }
         } else if let Ok(nf) = NexusFile::open(&path) {
@@ -1510,6 +1545,9 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                 vocab_size: m.architecture.vocab_size,
                 hidden_size: m.architecture.hidden_size,
                 active_param_ratio: tier.active_param_ratio,
+                tag_summary: state
+                    .tag_cache
+                    .summary(&state.models_dir, &relative_name(&path)),
             });
         }
     }
@@ -1529,6 +1567,12 @@ async fn handle_nexus_models_inspect(
     let path = resolve_model_path(&state.models_dir, &query.model)?;
     // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
     let is_nxm = container_kind(&path)? == ContainerKind::NxmV2;
+    // Additive Tag Record (UNX-API-01). A failure leaves the old fields intact and
+    // reports a fixed message instead of the record.
+    let tag_record = match explain_blocking(&state, relative_name(&path)).await {
+        Ok(e) => serde_json::to_value(&e.record).unwrap_or(serde_json::Value::Null),
+        Err(e) => serde_json::json!({ "error": e.message() }),
+    };
     if is_nxm {
         let (file_size_bytes, c) = read_bounded_nxm_container(&path)?;
         let superblock: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)
@@ -1553,6 +1597,7 @@ async fn handle_nexus_models_inspect(
                 "seg6_multimodal_codecs": c.seg6_multimodal_codecs.len(),
                 "seg7_cow_episodic_adapter_ring": c.seg7_cow_episodic_adapter_ring.len(),
             },
+            "tag_record": tag_record,
         })));
     }
     let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
@@ -1563,7 +1608,47 @@ async fn handle_nexus_models_inspect(
         "file_size_bytes": nf.file_size(),
         "manifest": nf.manifest(),
         "tier_plan": tier_plan,
+        "tag_record": tag_record,
     })))
+}
+
+#[derive(Debug, Deserialize)]
+struct ExplainQuery {
+    file: String,
+}
+
+/// `GET /nexus/models/explain?file=<relative path>`: why a file got its tags (UNX-API-01).
+///
+/// Returns the sniff result, matched fingerprints, the Tag Record, dropped tags and
+/// the capability verdicts. Any file inside the models folder may be named, not only
+/// `.nexus`/`.nxm`.
+///
+/// # Security
+/// `file` is allow-listed and then confined to the models folder with link
+/// resolution (CWE-22, CWE-59). Formats that can carry code are sniffed only
+/// (UNX-SR-01). Errors are fixed messages (CWE-209).
+async fn handle_nexus_models_explain(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(query): Query<ExplainQuery>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    use crate::tags::TagError;
+    match explain_blocking(&state, query.file).await {
+        Ok(e) => Ok(Json(serde_json::to_value(&*e).map_err(RuntimeError::from)?)),
+        Err(e @ TagError::BadPath) => Err(RuntimeError::Security(e.message().into()).into()),
+        Err(e @ TagError::NotFound) => Err(RuntimeError::ModelNotFound(e.message().into()).into()),
+        Err(e @ TagError::Unreadable) => Err(RuntimeError::Format(e.message().into()).into()),
+        // A record that fails validation is a bug in this build, so it is a 500.
+        Err(e @ TagError::Internal) => Err(RuntimeError::from(
+            <serde_json::Error as serde::de::Error>::custom(e.message()),
+        )
+        .into()),
+    }
+}
+
+/// `GET /v1/nexus/taxonomy`: the pinned tag vocabularies, capability rule ids and
+/// format ids (UNX-API-01). Static data compiled into the binary; no input.
+async fn handle_v1_nexus_taxonomy() -> Json<serde_json::Value> {
+    Json(crate::tags::taxonomy())
 }
 
 #[derive(Debug, Deserialize)]
