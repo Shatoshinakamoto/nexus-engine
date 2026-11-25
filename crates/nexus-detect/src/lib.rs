@@ -12,7 +12,9 @@
 //            - `gguf`: bounded GGUF metadata reader (`UNX-FMT-03`);
 //            - `safetensors`: strict safetensors header reader (`UNX-FMT-04`);
 //            - `text`: display-safe text from model metadata (`UNX-SR-10`);
-//            - `rules`: declarative rule engine, stage 4 (`UNX-DET-04`).
+//            - `rules`: declarative rule engine, stage 4 (`UNX-DET-04`);
+//            - `record`: Tag Record writer, record cache and local status
+//              overlay, stage 7 (`UNX-DET-07`).
 // Inputs:  Paths chosen by the user or found under an approved folder, and the
 //          bytes of those files. All of it is untrusted.
 // Outputs: Scan reports and sniff reports (plain data, serialisable to JSON).
@@ -45,6 +47,7 @@
 
 pub mod acquire;
 pub mod gguf;
+pub mod record;
 pub mod registry;
 pub mod rules;
 pub mod safetensors;
@@ -74,6 +77,9 @@ pub enum DetectError {
     /// The format registry is malformed.
     #[error("format registry error: {0}")]
     Registry(String),
+    /// A Tag Record, cache file or overlay is malformed or breaks a rule.
+    #[error("tag record error: {0}")]
+    Record(String),
 }
 
 /// Result alias for this crate.

@@ -187,6 +187,18 @@ pub struct When {
 }
 
 impl When {
+    /// True when the rule tests only the format and declared metadata, never the
+    /// tensor structure. Such a hit is a declared fact, not a derived one
+    /// (page 03 section 3, `UNX-SR-09`).
+    pub fn metadata_only(&self) -> bool {
+        self.key_exists.is_empty()
+            && self.key_matches.is_empty()
+            && self.shape_at.is_empty()
+            && self.rank.is_empty()
+            && self.dtype.is_empty()
+            && self.count.is_empty()
+    }
+
     fn len(&self) -> usize {
         self.format.len().min(1)
             + self.key_exists.len()
@@ -343,6 +355,8 @@ pub struct RuleHit {
     pub emit: Vec<Emit>,
     /// One line per condition that held.
     pub evidence: Vec<String>,
+    /// True when the rule looked only at declared metadata (see [`When::metadata_only`]).
+    pub metadata_only: bool,
 }
 
 /// A tag chosen for a layer.
@@ -467,6 +481,7 @@ pub fn apply(pack: &RulePack, facts: &Facts) -> RuleOutcome {
                 confidence: rule.confidence,
                 emit: rule.emit.clone(),
                 evidence,
+                metadata_only: rule.when.metadata_only(),
             });
         }
     }
