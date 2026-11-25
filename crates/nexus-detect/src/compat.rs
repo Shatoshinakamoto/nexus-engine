@@ -295,7 +295,10 @@ impl CapabilityPack {
 
     /// `(rule id, task)` of every rule, in pack order.
     pub fn rule_ids(&self) -> Vec<(String, String)> {
-        self.rules.iter().map(|r| (r.id.clone(), r.task.clone())).collect()
+        self.rules
+            .iter()
+            .map(|r| (r.id.clone(), r.task.clone()))
+            .collect()
     }
 
     /// Number of rules.
