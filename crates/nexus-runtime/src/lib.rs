@@ -38,6 +38,7 @@ pub mod sharding;
 mod stream;
 pub mod structured_ffn;
 pub mod tags;
+pub mod task_contract;
 pub mod tensor_shards;
 pub mod tokenizer;
 
@@ -99,6 +100,10 @@ pub use sharding::select_top_k_shards;
 pub use structured_ffn::{
     routed_swiglu_ffn, selected_swiglu_ffn, F32ShardRouter, F32SwiGlu, RoutedFfnWork,
     SelectedFfnWork,
+};
+pub use task_contract::{
+    evaluate_task_contract, FlowTargetsContract, GatewayTargetTestReceipt, GatewayTargetTestStatus,
+    OutcomeStatus, TaskCompletionClaim, TaskContractVerdict, ALLOWED_FLOW_TARGETS,
 };
 pub use tensor_shards::{
     matvec_tensor_routed_buffered, matvec_tensor_routed_shards, matvec_tensor_sharded,
