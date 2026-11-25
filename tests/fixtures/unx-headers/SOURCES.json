@@ -1,0 +1,134 @@
+{
+ "schema_version": 1,
+ "task_id": "UNX-DET-03",
+ "sources": [
+  {
+   "id": "tinyllama-1.1b-chat",
+   "repo_id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+   "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "decoder language model, Transformers names (corpus 01)"
+  },
+  {
+   "id": "qwen2.5-0.5b-instruct-q2_k",
+   "repo_id": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+   "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+   "path": "qwen2.5-0.5b-instruct-q2_k.gguf",
+   "license": "apache-2.0",
+   "purpose": "decoder language model, GGUF names, tied embeddings (corpus 02)"
+  },
+  {
+   "id": "all-minilm-l6-v2",
+   "repo_id": "sentence-transformers/all-MiniLM-L6-v2",
+   "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "encoder without a head (corpus 03)"
+  },
+  {
+   "id": "bge-reranker-base",
+   "repo_id": "BAAI/bge-reranker-base",
+   "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+   "path": "model.safetensors",
+   "license": "mit",
+   "purpose": "encoder with a one-output classifier, reranker (corpus 04)"
+  },
+  {
+   "id": "whisper-tiny",
+   "repo_id": "openai/whisper-tiny",
+   "revision": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "speech recogniser, mel front end (corpus 05)"
+  },
+  {
+   "id": "clip-vit-large-patch14",
+   "repo_id": "openai/clip-vit-large-patch14",
+   "revision": "32bd64288804d66eefd0ccbe215aa642df71cc41",
+   "path": "model.safetensors",
+   "license": "mit",
+   "purpose": "contrastive image-text model (corpus 06 has no safetensors; same family)"
+  },
+  {
+   "id": "sd15-unet",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "unet/diffusion_pytorch_model.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "UNet denoiser, Diffusers layout, 768 cross-attention"
+  },
+  {
+   "id": "sd15-vae",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "vae/diffusion_pytorch_model.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "autoencoder, Diffusers layout, 4 latent channels"
+  },
+  {
+   "id": "sd15-text-encoder",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "text_encoder/model.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "CLIP text encoder alone"
+  },
+  {
+   "id": "sd15-single-file",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "v1-5-pruned-emaonly.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "single-file checkpoint, original layout: UNet, autoencoder and text encoder together"
+  },
+  {
+   "id": "sdxl-lightning-4step-unet",
+   "repo_id": "ByteDance/SDXL-Lightning",
+   "revision": "c9a24f48e1c025556787b0c58dd67a091ece2e44",
+   "path": "sdxl_lightning_4step_unet.safetensors",
+   "license": "openrail++",
+   "purpose": "UNet denoiser, Diffusers layout, 2048 cross-attention (corpus 08)"
+  },
+  {
+   "id": "sdxl-lightning-4step-lora",
+   "repo_id": "ByteDance/SDXL-Lightning",
+   "revision": "c9a24f48e1c025556787b0c58dd67a091ece2e44",
+   "path": "sdxl_lightning_4step_lora.safetensors",
+   "license": "openrail++",
+   "purpose": "LoRA, kohya layout (corpus 08)"
+  },
+  {
+   "id": "peft-tiny-bert-lora",
+   "repo_id": "peft-internal-testing/tiny-random-BertModel-lora",
+   "revision": "725b8056ecf78182ad5b8fae7e2e4aa0a614da95",
+   "path": "adapter_model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "LoRA, PEFT layout (corpus 09)"
+  },
+  {
+   "id": "controlnet-sd15-canny",
+   "repo_id": "lllyasviel/control_v11p_sd15_canny",
+   "revision": "115a470d547982438f70198e353a921996e2e819",
+   "path": "diffusion_pytorch_model.safetensors",
+   "license": "openrail",
+   "purpose": "ControlNet, Diffusers layout"
+  },
+  {
+   "id": "mamba-130m",
+   "repo_id": "state-spaces/mamba-130m-hf",
+   "revision": "1e76775f628fbf1350fbe4dbb3d971ba64af25a1",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "state-space language model"
+  },
+  {
+   "id": "bert-base-uncased",
+   "repo_id": "google-bert/bert-base-uncased",
+   "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "encoder with a masked-language head (corpus 12)"
+  }
+ ]
+}

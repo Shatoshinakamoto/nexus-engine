@@ -1,0 +1,11 @@
+id: 2026-11-25_004449Z_unx-fixtures_3b77f16
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 9.4
+commit: 3b77f16c0403cef1de7fc6de7b165a75b608fd3b
+machine: cloud

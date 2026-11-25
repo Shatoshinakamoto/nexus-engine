@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Fingerprints fail closed; header-only fixtures from pinned sources (`UNX-DET-03`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-1188, CWE-400, CWE-770, CWE-190, CWE-436, CWE-200, CWE-918 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/fingerprint.rs`, `crates/nexus-detect/src/gguf.rs` (`read_gguf_tensors`), `scripts/unx-fetch-headers.py`, `tests/fixtures/unx-headers/`
+- **What changed:** Added the structural fingerprints and the GGUF tensor descriptor reader. Fingerprints fire only when every required name has the expected rank, and measure a width only when all layers agree. GGUF descriptors are read inside the metadata byte budget with name, dimension and overflow checks, and duplicates are refused. The fixture script downloads only headers from pinned commit SHAs over verified HTTPS, caps every read, refuses duplicate JSON keys, and drops metadata values.
+- **Why it is secure now:** Wrong identification fails closed (CWE-1188). Memory and work are bounded (CWE-400, CWE-770). Arithmetic is checked (CWE-190). There is no parser disagreement on duplicates (CWE-436). No trainer metadata enters the repository (CWE-200, `UNX-SR-11`). Requests go to a fixed host only (CWE-918). Sources are pinned (SLSA, NIST SP 800-161).
+- **Verification:** `cargo test --workspace` 330 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_004338Z_nexus-detect_3b77f16/`. The fixture re-fetch was byte-identical, 16 of 16: `HistoryTest/runs/2026-11-25_004449Z_unx-fixtures_3b77f16/`.
+
 ## 2026-11-25 — Compatibility checker fails closed and requires lineage (`UNX-DET-06`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-345, CWE-1188, CWE-20, CWE-400, CWE-190 (no CVE)

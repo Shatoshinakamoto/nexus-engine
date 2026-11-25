@@ -2,8 +2,9 @@
 // File: crates/nexus-detect/src/gguf.rs
 // Purpose: Bounded GGUF header reader for tagging (`UNX-FMT-03`): reads the
 //          key-value metadata of a GGUF file through a seekable handle and
-//          exposes every descriptive key (page 02 section 6) without reading
-//          tensor descriptors or tensor data.
+//          exposes every descriptive key (page 02 section 6); `read_gguf_tensors`
+//          then reads the tensor descriptors (names, types, shapes) for the
+//          structural fingerprints (`UNX-DET-03`). Tensor data is never read.
 // Inputs:  A confined file handle (or any `Read + Seek`) and its length.
 // Outputs: `GgufHeader` with all keys (large arrays summarised, long strings
 //          measured, text made display-safe) and `GgufDeclared`, the fields the
@@ -507,6 +508,117 @@ fn declared_fields(m: &BTreeMap<String, GgufMeta>) -> GgufDeclared {
     d
 }
 
+/// Longest tensor name, from the GGUF specification (`GGML_MAX_NAME`).
+pub const MAX_TENSOR_NAME: u64 = 64;
+/// Most dimensions of one tensor (`GGML_MAX_DIMS`).
+pub const MAX_TENSOR_DIMS: u32 = 4;
+
+/// One tensor descriptor. Shape is outermost first, the same order as
+/// safetensors, so rules and fingerprints see one convention (GGUF stores the
+/// fastest-varying dimension first).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GgufTensor {
+    /// Tensor name, display-safe.
+    pub name: String,
+    /// GGML type number.
+    pub ggml_type: u32,
+    /// Shape, outermost first.
+    pub shape: Vec<u64>,
+    /// Offset of the data, relative to the start of the data section.
+    pub offset: u64,
+}
+
+/// A name for a GGML type number, or `GGML_<n>` when it is not one of the
+/// common types.
+pub fn ggml_type_name(t: u32) -> String {
+    match t {
+        0 => "F32".into(),
+        1 => "F16".into(),
+        2 => "Q4_0".into(),
+        3 => "Q4_1".into(),
+        6 => "Q5_0".into(),
+        7 => "Q5_1".into(),
+        8 => "Q8_0".into(),
+        9 => "Q8_1".into(),
+        10 => "Q2_K".into(),
+        11 => "Q3_K".into(),
+        12 => "Q4_K".into(),
+        13 => "Q5_K".into(),
+        14 => "Q6_K".into(),
+        15 => "Q8_K".into(),
+        30 => "BF16".into(),
+        n => format!("GGML_{n}"),
+    }
+}
+
+/// Reads the tensor descriptors that follow the metadata of `header`.
+/// Tensor data is never read.
+///
+/// # Errors
+/// [`DetectError::Limit`] for a name longer than 64 bytes or not UTF-8, more than
+/// four dimensions, an element count that overflows, a duplicate name, an offset
+/// past the end of the file, or descriptors beyond the metadata byte budget.
+///
+/// # Security
+/// Same byte budget and checked arithmetic as the metadata (CWE-400, CWE-190);
+/// duplicate names are refused so two readers cannot disagree (CWE-436).
+pub fn read_gguf_tensors<R: Read + Seek>(
+    r: &mut R,
+    len: u64,
+    header: &GgufHeader,
+    limits: &Limits,
+) -> Result<Vec<GgufTensor>> {
+    r.seek(SeekFrom::Start(header.metadata_end))?;
+    let mut c = Cursor {
+        r,
+        pos: header.metadata_end,
+        len,
+        budget: limits.max_metadata_bytes,
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    // SECURITY: the count was capped when the header was read; each descriptor is
+    // at least 24 bytes, so the byte budget bounds memory as well (CWE-770).
+    let mut out = Vec::new();
+    for _ in 0..header.tensor_count {
+        let nlen = c.u64()?;
+        if nlen == 0 || nlen > MAX_TENSOR_NAME {
+            return Cursor::<R>::fail("GGUF tensor name length out of range");
+        }
+        let name = String::from_utf8(c.take(nlen)?)
+            .map_err(|_| DetectError::Limit("GGUF tensor name is not UTF-8".into()))?;
+        let nd = c.u32()?;
+        if nd == 0 || nd > MAX_TENSOR_DIMS {
+            return Cursor::<R>::fail("GGUF tensor has too many dimensions");
+        }
+        let mut dims = Vec::with_capacity(nd as usize);
+        let mut elems: u64 = 1;
+        for _ in 0..nd {
+            let d = c.u64()?;
+            elems = elems
+                .checked_mul(d)
+                .ok_or_else(|| DetectError::Limit("GGUF tensor element count overflows".into()))?;
+            dims.push(d);
+        }
+        let ggml_type = c.u32()?;
+        let offset = c.u64()?;
+        if offset > len {
+            return Cursor::<R>::fail("GGUF tensor offset past end of file");
+        }
+        let (safe, _) = display_safe(&name);
+        if !seen.insert(safe.clone()) {
+            return Cursor::<R>::fail("duplicate GGUF tensor name");
+        }
+        dims.reverse();
+        out.push(GgufTensor {
+            name: safe,
+            ggml_type,
+            shape: dims,
+            offset,
+        });
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 pub(crate) mod build {
     //! A GGUF metadata writer for tests.
@@ -586,6 +698,61 @@ mod tests {
 
     fn read(b: &[u8]) -> Result<GgufHeader> {
         read_gguf_header(&mut Io::new(b), b.len() as u64, &Limits::default())
+    }
+
+    fn with_tensors(descs: &[(&str, &[u64], u32)]) -> Vec<u8> {
+        let mut b = gguf(
+            &[("general.architecture", V::S("llama"))],
+            descs.len() as u64,
+        );
+        for (name, dims, ty) in descs {
+            b.extend_from_slice(&(name.len() as u64).to_le_bytes());
+            b.extend_from_slice(name.as_bytes());
+            b.extend_from_slice(&(dims.len() as u32).to_le_bytes());
+            for d in *dims {
+                b.extend_from_slice(&d.to_le_bytes());
+            }
+            b.extend_from_slice(&ty.to_le_bytes());
+            b.extend_from_slice(&0u64.to_le_bytes());
+        }
+        b
+    }
+
+    fn tensors(b: &[u8]) -> Result<Vec<GgufTensor>> {
+        let h = read(b)?;
+        read_gguf_tensors(&mut Io::new(b), b.len() as u64, &h, &Limits::default())
+    }
+
+    #[test]
+    fn tensor_descriptors_are_read_outermost_first() {
+        // GGUF writes ne[0] = embedding width first; the reader reverses it.
+        let b = with_tensors(&[
+            ("token_embd.weight", &[896, 151_936], 12),
+            ("blk.0.attn_q.weight", &[896, 896], 1),
+        ]);
+        let t = tensors(&b).unwrap();
+        assert_eq!(t[0].name, "token_embd.weight");
+        assert_eq!(t[0].shape, vec![151_936, 896]);
+        assert_eq!(ggml_type_name(t[0].ggml_type), "Q4_K");
+        assert_eq!(ggml_type_name(99), "GGML_99");
+    }
+
+    #[test]
+    fn hostile_tensor_descriptors_are_refused() {
+        let long = "x".repeat(65);
+        for b in [
+            with_tensors(&[("a", &[1], 0), ("a", &[1], 0)]),
+            with_tensors(&[(long.as_str(), &[1], 0)]),
+            with_tensors(&[("a", &[1, 1, 1, 1, 1], 0)]),
+            with_tensors(&[("a", &[u64::MAX, 2], 0)]),
+            with_tensors(&[("a", &[], 0)]),
+        ] {
+            assert!(tensors(&b).is_err());
+        }
+        // Declared count larger than the descriptors present: runs past the end.
+        let mut b = with_tensors(&[("a", &[1], 0)]);
+        b[8..16].copy_from_slice(&5u64.to_le_bytes());
+        assert!(tensors(&b).is_err());
     }
 
     #[test]

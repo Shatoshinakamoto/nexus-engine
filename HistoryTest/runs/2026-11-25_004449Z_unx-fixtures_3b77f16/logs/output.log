@@ -1,0 +1,17 @@
+ok   tinyllama-1.1b-chat: 201 tensors, header 23088 bytes
+ok   qwen2.5-0.5b-instruct-q2_k: 291 tensors, header 5947741 bytes
+ok   all-minilm-l6-v2: 104 tensors, header 11408 bytes
+ok   bge-reranker-base: 202 tensors, header 24352 bytes
+ok   whisper-tiny: 167 tensors, header 19104 bytes
+ok   clip-vit-large-patch14: 592 tensors, header 71848 bytes
+ok   sd15-unet: 686 tensors, header 83676 bytes
+ok   sd15-vae: 248 tensors, header 27816 bytes
+ok   sd15-text-encoder: 197 tensors, header 23330 bytes
+ok   sd15-single-file: 1145 tensors, header 156444 bytes
+ok   sdxl-lightning-4step-unet: 1680 tensors, header 222360 bytes
+ok   sdxl-lightning-4step-lora: 2364 tensors, header 350288 bytes
+ok   peft-tiny-bert-lora: 20 tensors, header 2712 bytes
+ok   controlnet-sd15-canny: 340 tensors, header 40636 bytes
+ok   mamba-130m: 242 tensors, header 26112 bytes
+ok   bert-base-uncased: 206 tensors, header 24048 bytes
+passed 16, failed 0

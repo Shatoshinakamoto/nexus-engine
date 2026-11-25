@@ -15,7 +15,8 @@
 //            - `rules`: declarative rule engine, stage 4 (`UNX-DET-04`);
 //            - `record`: Tag Record writer, record cache and local status
 //              overlay, stage 7 (`UNX-DET-07`);
-//            - `compat`: compatibility checker, stage 5 (`UNX-DET-06`).
+//            - `compat`: compatibility checker, stage 5 (`UNX-DET-06`);
+//            - `fingerprint`: structural fingerprints, stage 3 (`UNX-DET-03`).
 // Inputs:  Paths chosen by the user or found under an approved folder, and the
 //          bytes of those files. All of it is untrusted.
 // Outputs: Scan reports and sniff reports (plain data, serialisable to JSON).
@@ -48,6 +49,7 @@
 
 pub mod acquire;
 pub mod compat;
+pub mod fingerprint;
 pub mod gguf;
 pub mod record;
 pub mod registry;

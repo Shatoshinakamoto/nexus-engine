@@ -50,7 +50,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::gguf::{GgufHeader, GgufMeta};
+use crate::gguf::{GgufHeader, GgufMeta, GgufTensor};
 use crate::registry::SafetyClass;
 use crate::rules::{Facts, RuleOutcome, TensorFact};
 use crate::safetensors::SafetensorsHeader;
@@ -665,14 +665,38 @@ pub fn facts_from_safetensors(header: &SafetensorsHeader, format: Option<&str>) 
     f
 }
 
-/// Facts from a GGUF header: scalar metadata rendered as text. Arrays, long
-/// strings and templates are not given to rules. GGUF tensor descriptors are not
-/// read yet, so the tensor table is empty.
-pub fn facts_from_gguf(header: &GgufHeader, format: Option<&str>) -> Facts {
+/// Facts from a GGUF header: scalar metadata rendered as text, plus the tensor
+/// table when the descriptors were read with [`crate::gguf::read_gguf_tensors`]
+/// (shapes outermost first). Arrays, long strings and templates are not given to
+/// rules; `tokenizer.ggml.tokens` is given as its element count under
+/// `tokenizer.ggml.tokens.count`.
+pub fn facts_from_gguf(header: &GgufHeader, tensors: &[GgufTensor], format: Option<&str>) -> Facts {
     let mut f = Facts {
         format: format.map(str::to_string),
         ..Facts::default()
     };
+    for t in tensors {
+        f.tensors.insert(
+            t.name.clone(),
+            TensorFact {
+                dtype: crate::gguf::ggml_type_name(t.ggml_type),
+                shape: t.shape.clone(),
+            },
+        );
+    }
+    match header.metadata.get("tokenizer.ggml.tokens") {
+        Some(GgufMeta::ArraySummary { len, .. }) => {
+            f.metadata
+                .insert("tokenizer.ggml.tokens.count".into(), len.to_string());
+        }
+        Some(GgufMeta::Array(items)) => {
+            f.metadata.insert(
+                "tokenizer.ggml.tokens.count".into(),
+                items.len().to_string(),
+            );
+        }
+        _ => {}
+    }
     for (k, v) in &header.metadata {
         let s = match v {
             GgufMeta::Uint(n) => n.to_string(),

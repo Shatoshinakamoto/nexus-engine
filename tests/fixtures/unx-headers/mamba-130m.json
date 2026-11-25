@@ -1,0 +1,1642 @@
+{
+ "source": {
+  "id": "mamba-130m",
+  "repo_id": "state-spaces/mamba-130m-hf",
+  "revision": "1e76775f628fbf1350fbe4dbb3d971ba64af25a1",
+  "path": "model.safetensors",
+  "license": "apache-2.0",
+  "purpose": "state-space language model"
+ },
+ "format": "safetensors",
+ "header_bytes": 26112,
+ "header_sha256": "19f39188ecbba7e7d40e85b3709fa3e760e25981eb37f21a6a81dac87458bd85",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "backbone.embeddings.weight": [
+   "F32",
+   [
+    50280,
+    768
+   ]
+  ],
+  "backbone.layers.0.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.0.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.0.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.0.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.0.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.0.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.0.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.0.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.0.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.0.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.1.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.1.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.1.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.1.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.1.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.1.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.1.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.1.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.1.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.1.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.10.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.10.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.10.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.10.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.10.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.10.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.10.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.10.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.10.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.10.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.11.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.11.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.11.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.11.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.11.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.11.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.11.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.11.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.11.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.11.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.12.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.12.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.12.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.12.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.12.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.12.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.12.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.12.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.12.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.12.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.13.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.13.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.13.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.13.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.13.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.13.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.13.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.13.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.13.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.13.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.14.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.14.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.14.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.14.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.14.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.14.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.14.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.14.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.14.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.14.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.15.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.15.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.15.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.15.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.15.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.15.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.15.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.15.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.15.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.15.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.16.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.16.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.16.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.16.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.16.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.16.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.16.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.16.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.16.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.16.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.17.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.17.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.17.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.17.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.17.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.17.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.17.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.17.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.17.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.17.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.18.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.18.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.18.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.18.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.18.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.18.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.18.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.18.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.18.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.18.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.19.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.19.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.19.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.19.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.19.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.19.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.19.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.19.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.19.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.19.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.2.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.2.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.2.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.2.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.2.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.2.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.2.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.2.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.2.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.2.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.20.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.20.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.20.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.20.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.20.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.20.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.20.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.20.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.20.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.20.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.21.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.21.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.21.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.21.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.21.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.21.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.21.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.21.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.21.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.21.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.22.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.22.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.22.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.22.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.22.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.22.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.22.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.22.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.22.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.22.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.23.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.23.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.23.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.23.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.23.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.23.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.23.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.23.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.23.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.23.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.3.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.3.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.3.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.3.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.3.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.3.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.3.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.3.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.3.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.3.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.4.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.4.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.4.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.4.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.4.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.4.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.4.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.4.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.4.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.4.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.5.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.5.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.5.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.5.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.5.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.5.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.5.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.5.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.5.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.5.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.6.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.6.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.6.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.6.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.6.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.6.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.6.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.6.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.6.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.6.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.7.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.7.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.7.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.7.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.7.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.7.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.7.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.7.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.7.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.7.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.8.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.8.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.8.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.8.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.8.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.8.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.8.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.8.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.8.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.8.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.layers.9.mixer.A_log": [
+   "F32",
+   [
+    1536,
+    16
+   ]
+  ],
+  "backbone.layers.9.mixer.D": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.9.mixer.conv1d.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.9.mixer.conv1d.weight": [
+   "F32",
+   [
+    1536,
+    1,
+    4
+   ]
+  ],
+  "backbone.layers.9.mixer.dt_proj.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.layers.9.mixer.dt_proj.weight": [
+   "F32",
+   [
+    1536,
+    48
+   ]
+  ],
+  "backbone.layers.9.mixer.in_proj.weight": [
+   "F32",
+   [
+    3072,
+    768
+   ]
+  ],
+  "backbone.layers.9.mixer.out_proj.weight": [
+   "F32",
+   [
+    768,
+    1536
+   ]
+  ],
+  "backbone.layers.9.mixer.x_proj.weight": [
+   "F32",
+   [
+    80,
+    1536
+   ]
+  ],
+  "backbone.layers.9.norm.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "backbone.norm_f.weight": [
+   "F32",
+   [
+    768
+   ]
+  ]
+ }
+}
