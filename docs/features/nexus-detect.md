@@ -1,6 +1,6 @@
 # nexus-detect: safe acquisition, format sniffing and header readers
 
-Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader) and `UNX-FMT-04` (strict safetensors header reader) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
+Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) and `UNX-DET-04` (declarative rule engine) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
 
 ## 1. Overview
 
@@ -10,6 +10,7 @@ Before NEXUS can tag a model, it has to find model files without reading anythin
 - **Sniff** (`nexus_detect::sniff`). Identifies a file from its bytes using the format registry [`registry/unx-formats.json`](../../registry/unx-formats.json). It flags two problems: a renamed file (the extension claims one format, the bytes show another) and a polyglot (a file valid as more than one format).
 
 - **Read headers** (`nexus_detect::gguf`, `nexus_detect::safetensors`). Read the declared metadata of the two most common formats without touching tensor data. This is stage 2, "declared metadata", for GGUF and safetensors.
+- **Apply rules** (`nexus_detect::rules`). Stage 4: a declarative rule pack turns facts (format, declared metadata, tensor table) into tags with confidence, trust and the rule that produced each one. Rules are data and cannot run code.
 
 Nothing in this crate executes, imports, unpickles, decompresses or extracts model content. It is a library. The runtime and the desktop will call it in later tasks (`UNX-DET-07`, `UNX-API-01`, `UNX-DSK-01`).
 
@@ -88,6 +89,23 @@ Folder layouts (Transformers, Diffusers, PEFT and others) are not sniffed here. 
 | `extension_mismatch`, `polyglot` | bool | The two flags of `UNX-DET-02` |
 | `findings` | array of `{code, detail}` | `extension-mismatch`, `polyglot`, `trailing-bytes`, `inconsistent-archive`, `zip-archive`, `tar-archive`, `not-byte-verified`, `unknown` |
 
+### Rule engine (`UNX-DET-04`)
+
+A rule pack is a JSON file. Each rule has an `id`, a `family` (for example `text`, `image`), a one-line `explain`, a `when` block, the tags it `emit`s and a `confidence` between 0 and 1. All conditions in `when` must hold. The closed set of conditions is:
+
+| Condition | Holds when |
+|---|---|
+| `format` | The format id is one of the listed ids |
+| `key_exists` | Every listed tensor exists |
+| `key_matches` | For every pattern, at least one tensor name matches (linear-time regex) |
+| `shape_at` | `{key, axis, equals}`: that axis of that tensor has that size |
+| `rank` | `{key, equals}`: that tensor has that many dimensions |
+| `dtype` | `{key, equals}`: that tensor has that element type |
+| `count` | `{pattern?, op: "==" / ">=" / "<=", value}`: the number of matching tensors compares true |
+| `metadata_equals` | `{key, equals}`: that declared metadata key has exactly that value |
+
+`apply(&pack, &facts)` runs the rules in id order and returns a `RuleOutcome`: the pack id, version and SHA-256, every hit, and one chosen tag per layer and value with the losing alternatives kept. The highest confidence wins and ties go to the lower rule id, so the result is the same on every run. Tags from a user pack are always `guessed`. When rules of two or more families fire on one file, the outcome sets `polyglot` and every tag drops to `guessed`.
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short form). The assets are the files outside the approved folder, the process's memory and time, and the user's trust in a label. The attacker controls the folder's contents: names, links, FIFOs, deep or huge trees, and every byte of every file.
@@ -106,6 +124,9 @@ Threat model (STRIDE, short form). The assets are the files outside the approved
 | Template injection through `tokenizer.chat_template` | Templates are measured, never kept or rendered | `UNX-SR-05` |
 | Local paths and captions in kohya trainer metadata | Listed keys are withheld, and the test checks the JSON for the path | CWE-200, `UNX-SR-11` |
 | Look-alike names (bidirectional overrides, zero-width or control characters) | `display_safe` on every displayed key, name and value | `UNX-SR-10` |
+| ReDoS or stalls from hostile tensor names or rule patterns | Rule patterns use the `regex` crate's finite-automaton matcher (linear time, no backtracking), with pattern length (512 bytes) and compiled size (1 MiB) capped. Names longer than 4096 bytes are not matched | CWE-1333, CWE-400 |
+| Code execution or file access through rules | Rules are a closed set of data conditions with unknown fields refused. There is no expression language, include, file or network access | `UNX-SR-01`, CWE-94 |
+| A user rule pack that claims certainty | User-pack tags and tags from mixed families are always `guessed`, and every outcome carries the pack's SHA-256 | CWE-345, NIST SP 800-53 SI-7 |
 | Tampered registry | The registry is validated before use, and unknown methods are refused | CWE-20, NIST SP 800-53 SI-10 |
 
 Known gap: ZIP64 directories are reported as `zip64 directory not read by this version` and the file is treated as an inconsistent archive (S2). This fails closed. The `dduf-archive` format needs ZIP64, so it is not recognised until a later task adds the reader.
@@ -166,8 +187,10 @@ Add a format without code. Add an entry with `"method": "magic-bytes"`, an `offs
 | `serde` | workspace pin (`1.0`) | Report and registry types | Already in the workspace. Not changed by this work, so no new lookup |
 | `serde_json` | workspace pin (`1.0`) | Registry parsing | As above |
 | `thiserror` | workspace pin (`1.0`) | Error type | As above |
+| `regex` | workspace pin (`1.13.2`) | Linear-time patterns in rules | Already in the workspace and used by other crates. Not changed, so no new lookup |
+| `sha2` | workspace pin (`0.10`) | Rule pack digest (SHA-256) | As above |
 
-No new crate was added. `Cargo.lock` only gains the `nexus-detect` package entry.
+No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-detect` package entry and its use of `regex` and `sha2`.
 
 ## 6. Limitations and known risks
 
@@ -177,6 +200,7 @@ No new crate was added. `Cargo.lock` only gains the `nexus-detect` package entry
 - **Header readers stop at the metadata.** GGUF tensor descriptors are not read (structural fingerprints are `UNX-DET-03`), and the declared fields do not yet reach a Tag Record (`UNX-DET-07`).
 - **The withheld-key list** names the kohya keys known on page 04. A trainer that writes local paths under a new key name would show them. Extend `WITHHELD_KEYS` in `safetensors.rs` when one is found.
 - **Polyglot accounting** covers `.nexus` v1 and `.nxm` v2 today. GGUF and safetensors accounting comes with their header readers (`UNX-FMT-03`, `UNX-FMT-04`).
+- **No rule pack ships yet.** The engine is done; the reviewed built-in pack is `UNX-DET-05`. Facts from GGUF tensor descriptors are not gathered yet, so GGUF rules can use metadata only.
 - **Not yet called by the runtime or desktop.** That is `UNX-DET-07` and `UNX-API-01`.
 
 ## 7. Troubleshooting
@@ -191,6 +215,7 @@ No new crate was added. `Cargo.lock` only gains the `nexus-detect` package entry
 | `limit reached: duplicate key in safetensors header` / `duplicate GGUF key` | The file is malformed or crafted. Re-download it from its source |
 | `limit reached: hole in the tensor data buffer` or `file does not end where the tensor data ends` | Bytes in the file that no tensor accounts for. Treat it as suspect |
 | `limit reached: probably a big-endian GGUF file` | Big-endian GGUF is not read. Use the little-endian release |
+| `format registry error: unknown field` or `bad pattern` when loading a rule pack | The pack uses a field or regex feature the engine does not accept. Check the condition table in section 2 |
 | `extension-mismatch` | The file was renamed. Rename it to its real format, or delete it if you did not expect that format |
 
 ## 8. Test evidence
@@ -205,3 +230,5 @@ No new crate was added. `Cargo.lock` only gains the `nexus-detect` package entry
 - Integration test `crates/nexus-detect/tests/scan_and_sniff.rs`: scan, open and sniff a fixture folder, with no escaping link listed and no absolute path in any report.
 - `cargo test --workspace`, 287 passed, 0 failed, 4 skipped (acquisition and sniffer): [`2026-11-25_000516Z_nexus-detect_8df262f`](../../HistoryTest/runs/2026-11-25_000516Z_nexus-detect_8df262f/RUN.md).
 - `cargo test --workspace`, 297 passed, 0 failed, 4 skipped (with the header readers): [`2026-11-25_001214Z_nexus-detect_e822283`](../../HistoryTest/runs/2026-11-25_001214Z_nexus-detect_e822283/RUN.md).
+- Rule engine (5 unit tests in `rules.rs`): tags with evidence and pack digest, user packs and mixed families only guess, the catastrophic-backtracking pattern `^(a+)+$` over 200 hostile 4,000-byte names finishes well under 2 seconds, and malformed packs (unknown field such as `exec`, empty conditions, no tags, bad confidence, bad or over-long pattern, duplicate id) are refused.
+- `cargo test --workspace`, 301 passed, 0 failed, 4 skipped (with the rule engine): [`2026-11-25_001644Z_nexus-detect_df1faff`](../../HistoryTest/runs/2026-11-25_001644Z_nexus-detect_df1faff/RUN.md).

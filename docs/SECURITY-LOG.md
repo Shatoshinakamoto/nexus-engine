@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Declarative rule engine cannot run code or stall (`UNX-DET-04`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-1333, CWE-400, CWE-94, CWE-345 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/rules.rs`, `crates/nexus-detect/Cargo.toml`
+- **What changed:** Added the stage 4 rule engine. Packs are JSON with unknown fields refused and a closed set of data conditions. Patterns compile with the `regex` crate (finite automaton) with caps on pattern length and compiled size; tensor names over 4096 bytes are not matched; caps on rules, conditions and emitted tags. Each pack's SHA-256 is reported with every outcome. User packs and mixed-family hits only produce `guessed` tags.
+- **Why it is secure now:** Linear-time matching removes ReDoS (CWE-1333); bounded inputs and caps prevent resource exhaustion (CWE-400, NIST SP 800-53 SC-5); no expression language means no code injection (CWE-94, `UNX-SR-01`); the digest and trust lowering keep untrusted packs from claiming certainty (CWE-345, NIST SP 800-53 SI-7).
+- **Verification:** `cargo test --workspace` 301 passed, 0 failed, 4 skipped, including the hostile-name and malformed-pack tests: `HistoryTest/runs/2026-11-25_001644Z_nexus-detect_df1faff/`.
+
 ## 2026-11-25 — Bounded GGUF and strict safetensors header readers (`UNX-FMT-03`, `UNX-FMT-04`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Mitigates CWE-400, CWE-770, CWE-190, CWE-125, CWE-436 and CWE-200.
