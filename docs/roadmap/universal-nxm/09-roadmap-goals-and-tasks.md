@@ -266,7 +266,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
-| `UNX-DSK-01` | Hand requirements `DR-01` to `DR-08` and `DR-28` to the desktop redesign | P1 | | Accepted into its backlog or returned with reasons |
+| `UNX-DSK-01` | Hand requirements `DR-01` to `DR-08` and `DR-28` to the desktop redesign | P1 | | Accepted into its backlog or returned with reasons. **Done on 2026-11-25:** all nine accepted into [the redesign plan, section 11.3](../../architecture/claude-desktop-redesign-plan.md) as phase 11; `DR-06` and the signer part of `DR-07` wait on backend work |
 | `UNX-DSK-02` | `DR-09` to `DR-12` and `DR-31` to `DR-33`: composition view, hub search, size choice, conversion wizard | P2 | | Same |
 | `UNX-DSK-03` | `DR-13` to `DR-17` and `DR-34` to `DR-37`: backends, loaded components, images in chat, retrieval settings, exposure settings, adapters and draft models, documents in chat, image search, schema field and API playground | P3 | | Same |
 | `UNX-DSK-04` | `DR-18`, `DR-19`, `DR-38`: voice, and audio or video attached in chat | P4, P6 | | Same |
