@@ -1,0 +1,1217 @@
+{
+ "pack_id": "nexus-builtin-rules",
+ "version": "1.0.0",
+ "rules": [
+  {
+   "id": "declared.gguf.bert",
+   "family": "text",
+   "explain": "GGUF general.architecture is bert (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "bert"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "bert"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.clip",
+   "family": "vision",
+   "explain": "GGUF general.architecture is clip (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "clip"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "clip"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.flux",
+   "family": "image",
+   "explain": "GGUF general.architecture is flux (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "flux"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "flux"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.gemma2",
+   "family": "text",
+   "explain": "GGUF general.architecture is gemma2 (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "gemma2"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "gemma2"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.jamba",
+   "family": "text",
+   "explain": "GGUF general.architecture is jamba (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "jamba"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "jamba"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.llama",
+   "family": "text",
+   "explain": "GGUF general.architecture is llama (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "llama"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "llama"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.mamba",
+   "family": "text",
+   "explain": "GGUF general.architecture is mamba (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "mamba"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "mamba"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.mamba2",
+   "family": "text",
+   "explain": "GGUF general.architecture is mamba2 (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "mamba2"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "mamba2"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.phi3",
+   "family": "text",
+   "explain": "GGUF general.architecture is phi3 (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "phi3"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "phi3"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.qwen2",
+   "family": "text",
+   "explain": "GGUF general.architecture is qwen2 (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "qwen2"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "qwen2"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.qwen3",
+   "family": "text",
+   "explain": "GGUF general.architecture is qwen3 (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "qwen3"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "qwen3"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.sd3",
+   "family": "image",
+   "explain": "GGUF general.architecture is sd3 (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "sd3"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "sd3"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.t5",
+   "family": "text",
+   "explain": "GGUF general.architecture is t5 (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "t5"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "t5"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "declared.gguf.t5encoder",
+   "family": "image",
+   "explain": "GGUF general.architecture is t5encoder (declared, not proven by structure)",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "t5encoder"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "arch",
+     "value": "t5"
+    }
+   ],
+   "confidence": 0.6
+  },
+  {
+   "id": "text.moe.mixtral",
+   "family": "text",
+   "explain": "Mixtral-style sparse experts: block_sparse_moe gate and expert w1 in layer 0",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "model.layers.0.block_sparse_moe.gate.weight",
+     "model.layers.0.block_sparse_moe.experts.0.w1.weight",
+     "model.embed_tokens.weight"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "llm"
+    },
+    {
+     "layer": "task",
+     "value": "text-generation"
+    },
+    {
+     "layer": "arch",
+     "value": "mixtral"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-out",
+     "value": "text"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "text.moe.qwen",
+   "family": "text",
+   "explain": "Qwen-style sparse experts: mlp.gate and mlp.experts.0 in layer 0 (works on the first shard alone)",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "model.layers.0.mlp.gate.weight",
+     "model.layers.0.mlp.experts.0.gate_proj.weight",
+     "model.embed_tokens.weight"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "llm"
+    },
+    {
+     "layer": "task",
+     "value": "text-generation"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-out",
+     "value": "text"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "text.moe.gguf",
+   "family": "text",
+   "explain": "GGUF stacked expert tensors ffn_gate_exps in block 0",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "key_exists": [
+     "blk.0.ffn_gate_exps.weight",
+     "token_embd.weight"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "llm"
+    },
+    {
+     "layer": "task",
+     "value": "text-generation"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-out",
+     "value": "text"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "image.text-encoder.t5",
+   "family": "image",
+   "explain": "T5 encoder blocks (SelfAttention.q in block 0), any prefix: the text encoder of FLUX, SD 3 and Wan kits",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^(.+\\.)?encoder\\.block\\.0\\.layer\\.0\\.SelfAttention\\.q\\.weight$"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "text-encoder"
+    },
+    {
+     "layer": "arch",
+     "value": "t5"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    }
+   ],
+   "confidence": 0.8
+  },
+  {
+   "id": "image.text-encoder.t5.gguf",
+   "family": "image",
+   "explain": "T5 encoder as GGUF: enc.blk.0.attn_q and a t5encoder architecture",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "key_exists": [
+     "enc.blk.0.attn_q.weight",
+     "token_embd.weight"
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "t5encoder"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "text-encoder"
+    },
+    {
+     "layer": "arch",
+     "value": "t5"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "image.denoiser.dit.flux",
+   "family": "image",
+   "explain": "FLUX double-stream and single-stream blocks (original or stripped prefix)",
+   "when": {
+    "format": [
+     "safetensors",
+     "gguf"
+    ],
+    "key_matches": [
+     "^(model\\.diffusion_model\\.)?double_blocks\\.0\\.img_attn\\.qkv\\.weight$",
+     "^(model\\.diffusion_model\\.)?single_blocks\\.0\\.linear1\\.weight$"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "denoiser-dit"
+    },
+    {
+     "layer": "arch",
+     "value": "flux"
+    },
+    {
+     "layer": "task",
+     "value": "text-to-image"
+    },
+    {
+     "layer": "feature",
+     "value": "prediction:flow_matching"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-out",
+     "value": "image"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "image.denoiser.dit.flux-diffusers",
+   "family": "image",
+   "explain": "FLUX in Diffusers layout: joint transformer blocks with added text projections and single blocks",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "transformer_blocks.0.attn.add_q_proj.weight",
+     "single_transformer_blocks.0.attn.to_q.weight"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "denoiser-dit"
+    },
+    {
+     "layer": "arch",
+     "value": "flux"
+    },
+    {
+     "layer": "task",
+     "value": "text-to-image"
+    },
+    {
+     "layer": "feature",
+     "value": "prediction:flow_matching"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-out",
+     "value": "image"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "image.denoiser.dit.sd3",
+   "family": "image",
+   "explain": "SD 3 MMDiT joint blocks (x_block attention) under the original or stripped prefix",
+   "when": {
+    "format": [
+     "safetensors",
+     "gguf"
+    ],
+    "key_matches": [
+     "^(model\\.diffusion_model\\.)?joint_blocks\\.0\\.x_block\\.attn\\.qkv\\.weight$"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "denoiser-dit"
+    },
+    {
+     "layer": "arch",
+     "value": "sd3"
+    },
+    {
+     "layer": "task",
+     "value": "text-to-image"
+    },
+    {
+     "layer": "feature",
+     "value": "prediction:flow_matching"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-out",
+     "value": "image"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "video.denoiser.dit.wan",
+   "family": "video",
+   "explain": "Wan video transformer: rank-5 patch embedding, self and cross attention in block 0",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "blocks.0.self_attn.q.weight",
+     "blocks.0.cross_attn.k.weight",
+     "text_embedding.0.weight"
+    ],
+    "rank": [
+     {
+      "key": "patch_embedding.weight",
+      "equals": 5
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "denoiser-dit"
+    },
+    {
+     "layer": "arch",
+     "value": "wan"
+    },
+    {
+     "layer": "task",
+     "value": "text-to-video"
+    },
+    {
+     "layer": "feature",
+     "value": "prediction:flow_matching"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-out",
+     "value": "video"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "vision.vlm.llava",
+   "family": "vision",
+   "explain": "LLaVA layout: vision tower, multi-modal projector and language model in one file",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "multi_modal_projector.linear_1.weight",
+     "language_model.model.embed_tokens.weight"
+    ],
+    "key_matches": [
+     "^vision_tower\\.vision_model\\.encoder\\.layers\\.0\\."
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "llm"
+    },
+    {
+     "layer": "role",
+     "value": "vision-encoder"
+    },
+    {
+     "layer": "role",
+     "value": "mm-projector"
+    },
+    {
+     "layer": "task",
+     "value": "image-text-to-text"
+    },
+    {
+     "layer": "feature",
+     "value": "vision"
+    },
+    {
+     "layer": "modality-in",
+     "value": "text"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    },
+    {
+     "layer": "modality-out",
+     "value": "text"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "vision.encoder.vision-transformer",
+   "family": "vision",
+   "explain": "CLIP or SigLIP vision transformer at the top level (vision_model.encoder.layers.0 self-attention); a prefixed tower inside a larger model does not count",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^vision_model\\.encoder\\.layers\\.0\\.self_attn\\.q_proj\\.weight$"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "vision-encoder"
+    },
+    {
+     "layer": "task",
+     "value": "image-feature-extraction"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    }
+   ],
+   "confidence": 0.8
+  },
+  {
+   "id": "vision.mmproj.gguf",
+   "family": "vision",
+   "explain": "GGUF mmproj file: vision blocks v.blk.0 and projector tensors mm.*, clip architecture",
+   "when": {
+    "format": [
+     "gguf"
+    ],
+    "key_exists": [
+     "v.blk.0.attn_q.weight"
+    ],
+    "key_matches": [
+     "^mm\\."
+    ],
+    "metadata_equals": [
+     {
+      "key": "general.architecture",
+      "equals": "clip"
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "vision-encoder"
+    },
+    {
+     "layer": "role",
+     "value": "mm-projector"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "vision.segmenter.sam",
+   "family": "vision",
+   "explain": "Segment-anything: image encoder, prompt encoder and mask decoder (Transformers layout)",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^vision_encoder\\.layers\\.0\\.attn\\.qkv\\.weight$",
+     "^prompt_encoder\\.",
+     "^mask_decoder\\."
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "segmenter"
+    },
+    {
+     "layer": "task",
+     "value": "mask-generation"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    },
+    {
+     "layer": "modality-out",
+     "value": "mask"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "vision.segmenter.sam-original",
+   "family": "vision",
+   "explain": "Segment-anything, original layout: image_encoder blocks, prompt_encoder and mask_decoder",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^image_encoder\\.blocks\\.0\\.attn\\.qkv\\.weight$",
+     "^prompt_encoder\\.",
+     "^mask_decoder\\."
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "segmenter"
+    },
+    {
+     "layer": "task",
+     "value": "mask-generation"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    },
+    {
+     "layer": "modality-out",
+     "value": "mask"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "vision.depth.dpt-hf",
+   "family": "vision",
+   "explain": "DPT-style depth estimator in Transformers layout: backbone encoder, neck reassemble stage, convolutional head",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "backbone.embeddings.patch_embeddings.projection.weight",
+     "head.conv1.weight"
+    ],
+    "key_matches": [
+     "^neck\\.reassemble_stage\\.layers\\.0\\."
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "depth-estimator"
+    },
+    {
+     "layer": "task",
+     "value": "depth-estimation"
+    },
+    {
+     "layer": "feature",
+     "value": "control:depth"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    },
+    {
+     "layer": "modality-out",
+     "value": "depth"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "vision.depth.depth-anything-original",
+   "family": "vision",
+   "explain": "Depth Anything, original layout: pretrained DINOv2 blocks and depth_head",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "pretrained.blocks.0.attn.qkv.weight"
+    ],
+    "key_matches": [
+     "^depth_head\\."
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "depth-estimator"
+    },
+    {
+     "layer": "task",
+     "value": "depth-estimation"
+    },
+    {
+     "layer": "feature",
+     "value": "control:depth"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    },
+    {
+     "layer": "modality-out",
+     "value": "depth"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "image.upscaler.esrgan",
+   "family": "image",
+   "explain": "ESRGAN-style upscaler: conv_first and residual-in-residual dense blocks",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "conv_first.weight"
+    ],
+    "key_matches": [
+     "^(RRDB_trunk|body)\\.0\\.(RDB1|rdb1)\\.conv1\\.weight$"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "upscaler"
+    },
+    {
+     "layer": "task",
+     "value": "image-to-image"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    },
+    {
+     "layer": "modality-out",
+     "value": "image"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "adapter.ip-adapter",
+   "family": "adapter",
+   "explain": "IP-Adapter: image_proj and ip_adapter.N.to_k_ip tensors",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^image_proj\\.",
+     "^ip_adapter\\.\\d+\\.to_k_ip\\.weight$"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "ip-adapter"
+    },
+    {
+     "layer": "modality-in",
+     "value": "image"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "adapter.motion-module",
+   "family": "adapter",
+   "explain": "AnimateDiff motion modules inside UNet down blocks",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^(down_blocks|mid_block|up_blocks)\\.(\\d+\\.)?motion_modules\\.0\\."
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "motion-module"
+    },
+    {
+     "layer": "modality-out",
+     "value": "video"
+    }
+   ],
+   "confidence": 0.9
+  },
+  {
+   "id": "adapter.textual-inversion",
+   "family": "adapter",
+   "explain": "Textual-inversion embedding: a single emb_params tensor",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "emb_params"
+    ],
+    "count": [
+     {
+      "op": "<=",
+      "value": 2
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "textual-inversion"
+    }
+   ],
+   "confidence": 0.7
+  },
+  {
+   "id": "adapter.lora.kohya.cross-attention-768",
+   "family": "adapter",
+   "explain": "kohya UNet LoRA whose attn2.to_k down matrix reads 768-wide text features",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "shape_at": [
+     {
+      "key": "lora_unet_down_blocks_1_attentions_0_transformer_blocks_0_attn2_to_k.lora_down.weight",
+      "axis": 1,
+      "equals": 768
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "base",
+     "value": "sd1.5"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "adapter.lora.kohya.cross-attention-1024",
+   "family": "adapter",
+   "explain": "kohya UNet LoRA whose attn2.to_k down matrix reads 1024-wide text features",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "shape_at": [
+     {
+      "key": "lora_unet_down_blocks_1_attentions_0_transformer_blocks_0_attn2_to_k.lora_down.weight",
+      "axis": 1,
+      "equals": 1024
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "base",
+     "value": "sd2.1"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "adapter.lora.kohya.cross-attention-2048",
+   "family": "adapter",
+   "explain": "kohya UNet LoRA whose attn2.to_k down matrix reads 2048-wide text features",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "shape_at": [
+     {
+      "key": "lora_unet_down_blocks_1_attentions_0_transformer_blocks_0_attn2_to_k.lora_down.weight",
+      "axis": 1,
+      "equals": 2048
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "base",
+     "value": "sdxl"
+    }
+   ],
+   "confidence": 0.85
+  },
+  {
+   "id": "adapter.ip-adapter.cross-attention-768",
+   "family": "adapter",
+   "explain": "IP-Adapter key projection reads 768-wide features, the cross-attention width of its base",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "image_proj.proj.weight"
+    ],
+    "shape_at": [
+     {
+      "key": "ip_adapter.1.to_k_ip.weight",
+      "axis": 1,
+      "equals": 768
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "base",
+     "value": "sd1.5"
+    }
+   ],
+   "confidence": 0.8
+  },
+  {
+   "id": "adapter.ip-adapter.cross-attention-1024",
+   "family": "adapter",
+   "explain": "IP-Adapter key projection reads 1024-wide features, the cross-attention width of its base",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "image_proj.proj.weight"
+    ],
+    "shape_at": [
+     {
+      "key": "ip_adapter.1.to_k_ip.weight",
+      "axis": 1,
+      "equals": 1024
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "base",
+     "value": "sd2.1"
+    }
+   ],
+   "confidence": 0.8
+  },
+  {
+   "id": "adapter.ip-adapter.cross-attention-2048",
+   "family": "adapter",
+   "explain": "IP-Adapter key projection reads 2048-wide features, the cross-attention width of its base",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_exists": [
+     "image_proj.proj.weight"
+    ],
+    "shape_at": [
+     {
+      "key": "ip_adapter.1.to_k_ip.weight",
+      "axis": 1,
+      "equals": 2048
+     }
+    ]
+   },
+   "emit": [
+    {
+     "layer": "base",
+     "value": "sdxl"
+    }
+   ],
+   "confidence": 0.8
+  },
+  {
+   "id": "image.bundle.mmdit",
+   "family": "image",
+   "explain": "Single file holding an MMDiT denoiser, an autoencoder and text encoders",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^model\\.diffusion_model\\.joint_blocks\\.0\\.",
+     "^first_stage_model\\.decoder\\.conv_in\\.weight$",
+     "^text_encoders\\."
+    ]
+   },
+   "emit": [
+    {
+     "layer": "role",
+     "value": "checkpoint-bundle"
+    }
+   ],
+   "confidence": 0.9
+  }
+ ]
+}

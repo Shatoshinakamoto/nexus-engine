@@ -70,6 +70,19 @@ SOURCES = [
     ("controlnet-sd15-canny", "lllyasviel/control_v11p_sd15_canny", "115a470d547982438f70198e353a921996e2e819", "diffusion_pytorch_model.safetensors", "openrail", "ControlNet, Diffusers layout"),
     ("mamba-130m", "state-spaces/mamba-130m-hf", "1e76775f628fbf1350fbe4dbb3d971ba64af25a1", "model.safetensors", "apache-2.0", "state-space language model"),
     ("bert-base-uncased", "google-bert/bert-base-uncased", "86b5e0934494bd15c9632b12f734a8a67f723594", "model.safetensors", "apache-2.0", "encoder with a masked-language head (corpus 12)"),
+    # Added 2026-11-25 for the rule pack v1 (UNX-DET-05): families without a fingerprint.
+    ("sam-vit-base", "facebook/sam-vit-base", "70c1a07f894ebb5b307fd9eaaee97b9dfc16068f", "model.safetensors", "apache-2.0", "segment-anything mask generator, Transformers layout"),
+    ("llava-interleave-qwen-0.5b", "llava-hf/llava-interleave-qwen-0.5b-hf", "1090956dd1c79bc93ae98dcf395590369435ec91", "model.safetensors", "other", "vision-language model: SigLIP tower, projector, Qwen2 decoder in one file"),
+    ("qwen1.5-moe-a2.7b-shard1", "Qwen/Qwen1.5-MoE-A2.7B", "1a758c50ecb6350748b9ce0a99d2352fd9fc11c9", "model-00001-of-00008.safetensors", "other", "mixture-of-experts decoder, first shard"),
+    ("mixtral-tiny", "hf-internal-testing/Mixtral-tiny", "746eaa355d31052d3a20bb1dfaa734454df41568", "model.safetensors", "unknown", "Mixtral-layout mixture-of-experts decoder, tiny test model (no licence on the Hub)"),
+    ("wan2.1-t2v-1.3b", "Wan-AI/Wan2.1-T2V-1.3B", "37ec512624d61f7aa208f7ea8140a131f93afc9a", "diffusion_pytorch_model.safetensors", "apache-2.0", "video diffusion transformer, original layout"),
+    ("ip-adapter-sd15", "h94/IP-Adapter", "018e402774aeeddd60609b4ecdb7e298259dc729", "models/ip-adapter_sd15.safetensors", "apache-2.0", "image-prompt adapter for SD 1.5"),
+    ("animatediff-motion-v1-5-2", "guoyww/animatediff-motion-adapter-v1-5-2", "6167b88ffe39b4441fdf2113e77b99a6f56b7906", "diffusion_pytorch_model.safetensors", "apache-2.0", "motion module for SD 1.5, Diffusers layout"),
+    ("depth-anything-v2-small-hf", "depth-anything/Depth-Anything-V2-Small-hf", "5426e4f0f36572d16453bbda7a8389317b1bef99", "model.safetensors", "apache-2.0", "depth estimator, Transformers layout"),
+    ("flux1-schnell-q2_k-gguf", "city96/FLUX.1-schnell-gguf", "f495746ed9c5efcf4661f53ef05401dceadc17d2", "flux1-schnell-Q2_K.gguf", "apache-2.0", "FLUX.1 diffusion transformer as GGUF, prefix stripped"),
+    ("smolvlm-256m-mmproj-gguf", "ggml-org/SmolVLM-256M-Instruct-GGUF", "b9e4379657e1450d04d02eec8e345667265b0a00", "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf", "apache-2.0", "vision encoder and projector as a GGUF mmproj file"),
+    ("t5-v1_1-xxl-encoder-gguf", "city96/t5-v1_1-xxl-encoder-gguf", "005a6ea51a7d0b84d677b3e633bb52a8c85a83d9", "t5-v1_1-xxl-encoder-Q3_K_S.gguf", "apache-2.0", "T5 text encoder alone as GGUF (image and video kits)"),
+    ("sd3.5-medium-bundle", "Comfy-Org/stable-diffusion-3.5-fp8", "934251d1e6168bcb45a069abc5bd5cdd5f8fea00", "sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors", "other", "SD 3.5 medium single file: MMDiT, autoencoder, two CLIP and one T5 encoder"),
 ]
 
 # GGML tensor type numbers (llama.cpp ggml.h) with well-known names.

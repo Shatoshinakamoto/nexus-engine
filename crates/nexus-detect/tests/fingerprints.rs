@@ -2,7 +2,7 @@
 // File: crates/nexus-detect/tests/fingerprints.rs
 // Purpose: Confirms every structural fingerprint of `nexus_detect::fingerprint`
 //          on real file headers (`UNX-DET-03`). The fixtures in
-//          `tests/fixtures/unx-headers/` hold the tensor tables of 16 pinned
+//          `tests/fixtures/unx-headers/` hold the tensor tables of 28 pinned
 //          public model files, fetched header-only by
 //          `scripts/unx-fetch-headers.py`. Each fingerprint must fire on its
 //          passing fixtures and on no other fixture (the other 15 are its
@@ -101,6 +101,24 @@ fn expected() -> BTreeMap<&'static str, Vec<&'static str>> {
         ("controlnet-sd15-canny", vec!["image.controlnet"]),
         ("mamba-130m", vec!["text.ssm.mamba"]),
         ("bert-base-uncased", vec!["text.encoder.masked-lm"]),
+        // Added for the rule pack v1 (UNX-DET-05). Most have no fingerprint: the
+        // rule pack covers them (tests/rule_pack_v1.rs). These rows prove that the
+        // fingerprints stay silent on families they were not written for.
+        ("sam-vit-base", vec![]),
+        ("llava-interleave-qwen-0.5b", vec![]),
+        ("qwen1.5-moe-a2.7b-shard1", vec![]),
+        ("mixtral-tiny", vec!["text.decoder.transformers"]),
+        ("wan2.1-t2v-1.3b", vec![]),
+        ("ip-adapter-sd15", vec![]),
+        ("animatediff-motion-v1-5-2", vec![]),
+        ("depth-anything-v2-small-hf", vec![]),
+        ("flux1-schnell-q2_k-gguf", vec![]),
+        ("smolvlm-256m-mmproj-gguf", vec![]),
+        ("t5-v1_1-xxl-encoder-gguf", vec![]),
+        (
+            "sd3.5-medium-bundle",
+            vec!["text.encoder.clip-text", "image.vae"],
+        ),
     ])
 }
 

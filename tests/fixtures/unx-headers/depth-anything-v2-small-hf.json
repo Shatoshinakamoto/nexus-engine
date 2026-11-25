@@ -1,0 +1,1925 @@
+{
+ "source": {
+  "id": "depth-anything-v2-small-hf",
+  "repo_id": "depth-anything/Depth-Anything-V2-Small-hf",
+  "revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+  "path": "model.safetensors",
+  "license": "apache-2.0",
+  "purpose": "depth estimator, Transformers layout"
+ },
+ "format": "safetensors",
+ "header_bytes": 33296,
+ "header_sha256": "9654319d8085f7804105d9c447e634400a5cd7278cef2128509efa6af0a48f9d",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "backbone.embeddings.cls_token": [
+   "F32",
+   [
+    1,
+    1,
+    384
+   ]
+  ],
+  "backbone.embeddings.mask_token": [
+   "F32",
+   [
+    1,
+    384
+   ]
+  ],
+  "backbone.embeddings.patch_embeddings.projection.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.embeddings.patch_embeddings.projection.weight": [
+   "F32",
+   [
+    384,
+    3,
+    14,
+    14
+   ]
+  ],
+  "backbone.embeddings.position_embeddings": [
+   "F32",
+   [
+    1,
+    1370,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.0.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.0.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.0.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.1.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.1.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.1.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.10.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.10.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.10.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.11.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.11.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.11.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.2.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.2.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.2.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.3.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.3.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.3.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.4.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.4.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.4.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.5.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.5.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.5.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.6.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.6.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.6.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.7.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.7.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.7.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.8.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.8.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.8.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.attention.key.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.attention.key.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.attention.query.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.attention.query.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.attention.value.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.attention.value.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.output.dense.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.attention.output.dense.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.layer_scale1.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.layer_scale2.lambda1": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.mlp.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.9.mlp.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.mlp.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.mlp.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "backbone.encoder.layer.9.norm1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.norm1.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.norm2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.encoder.layer.9.norm2.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.layernorm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "backbone.layernorm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "head.conv1.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "head.conv1.weight": [
+   "F32",
+   [
+    32,
+    64,
+    3,
+    3
+   ]
+  ],
+  "head.conv2.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "head.conv2.weight": [
+   "F32",
+   [
+    32,
+    32,
+    3,
+    3
+   ]
+  ],
+  "head.conv3.bias": [
+   "F32",
+   [
+    1
+   ]
+  ],
+  "head.conv3.weight": [
+   "F32",
+   [
+    1,
+    32,
+    1,
+    1
+   ]
+  ],
+  "neck.convs.0.weight": [
+   "F32",
+   [
+    64,
+    48,
+    3,
+    3
+   ]
+  ],
+  "neck.convs.1.weight": [
+   "F32",
+   [
+    64,
+    96,
+    3,
+    3
+   ]
+  ],
+  "neck.convs.2.weight": [
+   "F32",
+   [
+    64,
+    192,
+    3,
+    3
+   ]
+  ],
+  "neck.convs.3.weight": [
+   "F32",
+   [
+    64,
+    384,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.0.projection.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.0.projection.weight": [
+   "F32",
+   [
+    64,
+    64,
+    1,
+    1
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer1.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer1.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer1.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer1.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer2.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer2.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer2.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.0.residual_layer2.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.1.projection.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.1.projection.weight": [
+   "F32",
+   [
+    64,
+    64,
+    1,
+    1
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer1.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer1.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer1.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer1.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer2.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer2.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer2.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.1.residual_layer2.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.2.projection.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.2.projection.weight": [
+   "F32",
+   [
+    64,
+    64,
+    1,
+    1
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer1.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer1.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer1.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer1.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer2.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer2.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer2.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.2.residual_layer2.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.3.projection.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.3.projection.weight": [
+   "F32",
+   [
+    64,
+    64,
+    1,
+    1
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer1.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer1.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer1.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer1.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer2.convolution1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer2.convolution1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer2.convolution2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "neck.fusion_stage.layers.3.residual_layer2.convolution2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3,
+    3
+   ]
+  ],
+  "neck.reassemble_stage.layers.0.projection.bias": [
+   "F32",
+   [
+    48
+   ]
+  ],
+  "neck.reassemble_stage.layers.0.projection.weight": [
+   "F32",
+   [
+    48,
+    384,
+    1,
+    1
+   ]
+  ],
+  "neck.reassemble_stage.layers.0.resize.bias": [
+   "F32",
+   [
+    48
+   ]
+  ],
+  "neck.reassemble_stage.layers.0.resize.weight": [
+   "F32",
+   [
+    48,
+    48,
+    4,
+    4
+   ]
+  ],
+  "neck.reassemble_stage.layers.1.projection.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "neck.reassemble_stage.layers.1.projection.weight": [
+   "F32",
+   [
+    96,
+    384,
+    1,
+    1
+   ]
+  ],
+  "neck.reassemble_stage.layers.1.resize.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "neck.reassemble_stage.layers.1.resize.weight": [
+   "F32",
+   [
+    96,
+    96,
+    2,
+    2
+   ]
+  ],
+  "neck.reassemble_stage.layers.2.projection.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "neck.reassemble_stage.layers.2.projection.weight": [
+   "F32",
+   [
+    192,
+    384,
+    1,
+    1
+   ]
+  ],
+  "neck.reassemble_stage.layers.3.projection.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "neck.reassemble_stage.layers.3.projection.weight": [
+   "F32",
+   [
+    384,
+    384,
+    1,
+    1
+   ]
+  ],
+  "neck.reassemble_stage.layers.3.resize.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "neck.reassemble_stage.layers.3.resize.weight": [
+   "F32",
+   [
+    384,
+    384,
+    3,
+    3
+   ]
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 # nexus-detect: safe acquisition, format sniffing and header readers
 
-Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) `UNX-DET-04` (declarative rule engine) `UNX-DET-07` (Tag Record writer, record cache and local status overlay) `UNX-DET-06` (compatibility checker) and `UNX-DET-03` (structural fingerprints, confirmed on real file headers) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
+Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) `UNX-DET-04` (declarative rule engine) `UNX-DET-07` (Tag Record writer, record cache and local status overlay) `UNX-DET-06` (compatibility checker), `UNX-DET-03` (structural fingerprints, confirmed on real file headers) and `UNX-DET-05` (rule pack v1 with emergence rules, and the built-in tagger) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
 
 ## 1. Overview
 
@@ -12,10 +12,11 @@ Before NEXUS can tag a model, it has to find model files without reading anythin
 - **Read headers** (`nexus_detect::gguf`, `nexus_detect::safetensors`). Read the declared metadata of the two most common formats without touching tensor data. This is stage 2, "declared metadata", for GGUF and safetensors.
 - **Apply rules** (`nexus_detect::rules`). Stage 4: a declarative rule pack turns facts (format, declared metadata, tensor table) into tags with confidence, trust and the rule that produced each one. Rules are data and cannot run code.
 - **Fingerprint** (`nexus_detect::fingerprint`). Stage 3: recognise a component from its tensor table alone, and measure widths, channels, vocabulary sizes and mel bins. Every fingerprint is confirmed on real headers from pinned public models. GGUF tensor descriptors are now read too (`gguf::read_gguf_tensors`), with shapes outermost first.
+- **Tag with everything built in** (`nexus_detect::tagger`). `tag(&facts)` runs the fingerprints and the reviewed rule pack v1 ([`registry/unx-rules-v1.json`](../../registry/unx-rules-v1.json)) and joins them into one outcome. On 28 real header fixtures it meets every phase `UNX-P1` target of page 04 section 12.
 - **Check compatibility** (`nexus_detect::compat`). Stage 5: for the parts of a group or composite, which capabilities are `complete` and which are `incomplete`, with a reason a person can read ("parts are for different base models") and the missing roles. The rules are data in [`registry/unx-capabilities.json`](../../registry/unx-capabilities.json).
 - **Write Tag Records** (`nexus_detect::record`). Stage 7: everything found so far becomes a Tag Record that validates against [`registry/schemas/unx-tag-record.schema.json`](../../registry/schemas/unx-tag-record.schema.json) ([spec](../specs/unx-tag-record.md)). Records are cached by content digest and rule-pack digest. Machine state (available, no runtime, blocked), successful probes and user labels live in a separate local overlay, never in the record.
 
-Nothing in this crate executes, imports, unpickles, decompresses or extracts model content. It is a library. The runtime and the desktop will call it in later tasks (`UNX-DET-07`, `UNX-API-01`, `UNX-DSK-01`).
+Nothing in this crate executes, imports, unpickles, decompresses or extracts model content. It is a library. The runtime calls it since `UNX-API-01` ([tag routes](unx-tag-routes.md)); the desktop will call it in `UNX-DSK-01`.
 
 ## 2. How it works
 
@@ -156,6 +157,72 @@ Trust: a hit from a built-in pack that tested the tensor structure is `derived`.
 | `bundle.checkpoint` | a denoiser plus an autoencoder or text encoder in one file | | `sd15-single-file` |
 
 Each fixture must give exactly its listed fingerprints and no others, so every other fixture serves as a failing case. Mutation tests remove each required name and check that the fingerprint stops. A kit assembled from the real SD 1.5 headers passes the compatibility checker, and swapping in the SDXL UNet fails with a cross-attention reason.
+
+### Rule pack v1 and the built-in tagger (`UNX-DET-05`)
+
+`nexus_detect::tagger::tag(&facts)` does four things:
+
+1. It runs the fingerprints.
+2. It applies `RulePack::builtin()`, which is `registry/unx-rules-v1.json` compiled in.
+3. It joins both outcomes with `rules::combine`. Per layer, the highest confidence wins. The record's `rule_pack` names both sources: its version is `fingerprints-0.1.0_rules-1.0.0`, and its digest is the SHA-256 over both sources' ids, versions and digests.
+4. It adds the modalities each task implies (the "in to out" column of page 03 section 4.1) to the hit that emitted that task. This way the modalities keep that hit's trust and family.
+
+The pack has 41 rules, all data. They cover families the fingerprints do not:
+
+| Rules | Recognises | Emits | Confirmed on |
+|---|---|---|---|
+| `declared.gguf.*` (14) | `general.architecture` of a GGUF file | `arch` only. These rules test metadata only, so the writer stores the value as `declared` | `qwen2.5-0.5b-instruct-q2_k`, `flux1-schnell-q2_k-gguf`, `smolvlm-256m-mmproj-gguf`, `t5-v1_1-xxl-encoder-gguf` |
+| `text.moe.mixtral`, `text.moe.qwen`, `text.moe.gguf` | Sparse experts in layer 0 | `llm`, `text-generation` (`arch:mixtral` for the Mixtral layout) | `mixtral-tiny`, `qwen1.5-moe-a2.7b-shard1` (first shard alone); GGUF unconfirmed |
+| `image.text-encoder.t5`, `image.text-encoder.t5.gguf` | T5 encoder blocks, any prefix | `text-encoder`, `arch:t5` | `sd3.5-medium-bundle`, `t5-v1_1-xxl-encoder-gguf` |
+| `image.denoiser.dit.flux`, `.flux-diffusers`, `.sd3` | FLUX double/single blocks, SD 3 MMDiT joint blocks | `denoiser-dit`, `text-to-image`, `prediction:flow_matching`, `arch:flux` or `arch:sd3` | `flux1-schnell-q2_k-gguf`, `sd3.5-medium-bundle`; Diffusers FLUX layout unconfirmed |
+| `video.denoiser.dit.wan` | Wan blocks with a **rank-5** patch embedding | `denoiser-dit`, `text-to-video`, `arch:wan` | `wan2.1-t2v-1.3b` |
+| `vision.vlm.llava` | Vision tower, projector and language model in one file | `llm`, `vision-encoder`, `mm-projector`, `image-text-to-text`, `vision` | `llava-interleave-qwen-0.5b` |
+| `vision.encoder.vision-transformer` | Top-level CLIP or SigLIP vision layers | `vision-encoder`, `image-feature-extraction` | `clip-vit-large-patch14` |
+| `vision.mmproj.gguf` | GGUF `mmproj` file (`v.blk.*`, `mm.*`, `clip`) | `vision-encoder`, `mm-projector` | `smolvlm-256m-mmproj-gguf` |
+| `vision.segmenter.sam`, `.sam-original` | Image encoder, prompt encoder, mask decoder | `segmenter`, `mask-generation` | `sam-vit-base`; original layout unconfirmed |
+| `vision.depth.dpt-hf`, `.depth-anything-original` | DPT backbone, neck, head | `depth-estimator`, `depth-estimation`, `control:depth` | `depth-anything-v2-small-hf`; original layout unconfirmed |
+| `image.upscaler.esrgan` | `conv_first` and RRDB blocks | `upscaler`, `image-to-image` | Unconfirmed (public ESRGAN weights are pickle files) |
+| `adapter.ip-adapter`, `adapter.ip-adapter.cross-attention-*` | `image_proj` and `ip_adapter.N.to_k_ip`; base group from the key width | `ip-adapter`, `base:sd1.5`, `base:sd2.1` or `base:sdxl` | `ip-adapter-sd15` |
+| `adapter.lora.kohya.cross-attention-*` | Width read by a kohya UNet LoRA's `attn2_to_k` down matrix | `base:sd1.5`, `base:sd2.1` or `base:sdxl` | `sdxl-lightning-4step-lora` |
+| `adapter.motion-module` | AnimateDiff motion modules | `motion-module` | `animatediff-motion-v1-5-2` |
+| `adapter.textual-inversion` | A lone `emb_params` tensor | `textual-inversion` | Unconfirmed |
+| `image.bundle.mmdit` | MMDiT, autoencoder and text encoders in one file | `checkpoint-bundle` | `sd3.5-medium-bundle` |
+
+The fingerprints also gained two tasks that their structure already proves. An encoder without a head now also gives `sentence-similarity`, and a one-output classifier now also gives `text-classification`. These are the Hub's labels for such models.
+
+**Emergence rules.** `registry/unx-capabilities.json` is now version 1.0.0, with 35 capability rules. It covers every task that page 03 section 4.1 gives a phase, including the additions of section 9.2, which `tests/rule_pack_v1.rs` checks. The additions are:
+
+- `sentence-similarity`, `text-retrieval` (the embedder and reranker must share a language) and `text-classification`
+- `visual-question-answering`, an alias of `image-text-to-text` with the same checks
+- `audio-text-to-text`, which needs the same width and lineage checks as vision
+- `video-text-to-text`, `image-to-text`, `image-feature-extraction` and `zero-shot-image-classification` (the encoders must share lineage)
+- `text-to-image.dit`
+- `image-to-image.unet`
+- `image-text-to-image.ip-adapter`, where the adapter's base must match
+- `depth-estimation`, `keypoint-detection`, `mask-generation` and `nx:ocr`
+- `text-to-video.motion-module` and `text-to-video.dit`, which needs a denoiser proven to be a video model
+- `image-to-video` and `image-text-to-video`, which need a denoiser proven to be built for image conditioning
+- `voice-activity-detection`, `nx:speaker-diarization`, `text-to-audio` and `audio-to-audio`
+
+Three tasks are left out on purpose:
+
+- `document-question-answering`: any vision-language kit would match, which would be a confident wrong answer.
+- `video-to-video`: no layout is pinned yet.
+- `any-to-any`: page 03 says it is never produced from a kit.
+
+Some checks test properties that no fingerprint measures yet: DiT input channels and text width, a denoiser's video and image-conditioning flags, and audio sample rates. These checks fail closed with `cannot check`. Until those properties are measured, such kits stay `incomplete`.
+
+**Accuracy (page 04 section 12).** `tests/rule_pack_v1.rs` runs the tagger on all 28 fixtures and compares the result with values checked by hand:
+
+| Measure | Result | Target |
+|---|---|---|
+| Task: the Hub `pipeline_tag` is among the derived tasks (16 whole-model files) | 16/16, 100% | 97% |
+| Role: exact role set | 28/28, 100% | 98% |
+| Modality: exact input and output sets | 28/28, 100% | 99% |
+| Compatibility group: exact base group where structure decides it | 6/6, 100%, 0 confident wrong | 95%, never confident wrong |
+| Unknown task rate | adapter 4/4, image 4/9 (components), vision 1/5, text 0/8, speech 0/1, video 0/1 | reported |
+
+Read these numbers with care. The rules were written knowing these fixtures, and 28 files is a small corpus, so this is not a blind measurement. The held-out corpus and the accuracy report are `UNX-QA-01` and `UNX-QA-02`. Components such as an autoencoder or a LoRA inherit their repository's Hub tag, which no single file can show, so they count for roles, modalities and base groups but not for tasks.
 
 ### Compatibility checker (`UNX-DET-06`)
 
@@ -340,15 +407,15 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 - **Header readers stop at the metadata.** GGUF tensor descriptors are not read (structural fingerprints are `UNX-DET-03`), and the declared fields do not yet reach a Tag Record (`UNX-DET-07`).
 - **The withheld-key list** names the kohya keys known on page 04. A trainer that writes local paths under a new key name would show them. Extend `WITHHELD_KEYS` in `safetensors.rs` when one is found.
 - **Polyglot accounting** covers `.nexus` v1 and `.nxm` v2 today. GGUF and safetensors accounting comes with their header readers (`UNX-FMT-03`, `UNX-FMT-04`).
-- **No rule pack ships yet.** The engine is done; the reviewed built-in pack is `UNX-DET-05`. Facts from GGUF tensor descriptors are not gathered yet, so GGUF rules can use metadata only.
+- **Rule pack v1 is tuned on its own evidence.** See the accuracy note in section 2. Rules can only test that a tensor exists, not that one is missing. So a few layouts are told apart by a required tensor that the other lacks, such as the rank-5 Wan patch embedding. A file that adds tensors from another family is flagged as a polyglot.
 - **Some properties still come from the caller.** Fingerprints measure widths, channels and vocabulary rows from tensors. Tokenizer sizes, languages, lineage and the chat template's image placeholder live in other files (tokenizer and config files, model cards) and are not read yet.
-- **Unconfirmed fingerprints.** DiT denoisers (Flux, SD3), mixture-of-experts, projector sidecars, audio codecs, vocoders, upscalers, textual inversion and motion modules have no public non-gated fixture yet, so they are not implemented; they stay `[K]` on page 04. Transformers decoders with tied embeddings (no `lm_head.weight`) are not recognised, which fails closed.
-- **The capability pack is a starter.** It covers the rules of [`docs/files/unx-taxonomy-and-format-registries.md`](../files/unx-taxonomy-and-format-registries.md) entry 4 (UNet image kits, vision-language, embeddings, reranking, speech). DiT image kits, video and the rest of page 03 section 9.2 come with rule pack v1 (`UNX-DET-05`).
+- **Still unconfirmed.** Audio codecs, vocoders and voice-activity models have no rule yet. The ESRGAN, textual-inversion, GGUF mixture-of-experts, Diffusers FLUX and original SAM and Depth Anything rules have no public safetensors fixture yet. They are marked unconfirmed in the table in section 2. Transformers decoders with tied embeddings (no `lm_head.weight`) are not recognised, which fails closed.
+- **Some capability checks cannot pass yet.** DiT, video, image-conditioning and audio properties are not measured, so those kits stay `incomplete` (section 2).
 - **Tag Records cover single components.** `group` and `composite` subjects can be written and annotated with completeness; lineage (`derived_from`) is `UNX-DET-17`; `structural_class` comes with the fingerprints (`UNX-DET-03`).
 - **Licence expressions are not split.** An SPDX expression such as `MIT OR Apache-2.0` becomes `unknown` until the licence aggregator (`UNX-SEC-09`) maps each part.
 - **The overlay is a JSON file, not SQLite.** It is rewritten whole on save, so two processes saving at once can lose one update (the file itself stays whole, because of the rename). One writer per overlay file for now.
 - **The GGUF encoding table** names the well-known `general.file_type` values (0 to 3, 7 to 18, 32); others are written as `gguf-ftype-<n>`.
-- **Not yet called by the runtime or desktop.** That is `UNX-DET-07` and `UNX-API-01`.
+- **Not yet called by the desktop.** That is `UNX-DSK-01`. The runtime calls it through its tag routes.
 
 ## 7. Troubleshooting
 
@@ -394,3 +461,11 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 - `cargo test --workspace`, 318 passed, 0 failed, 4 skipped (with the compatibility checker): [`2026-11-25_003151Z_nexus-detect_b56b842`](../../HistoryTest/runs/2026-11-25_003151Z_nexus-detect_b56b842/RUN.md). P0 registry and specification tests after adding `registry/unx-capabilities.json`, 9 passed, 0 failed: [`2026-11-25_003201Z_unx-registries_b56b842`](../../HistoryTest/runs/2026-11-25_003201Z_unx-registries_b56b842/RUN.md).
 - Structural fingerprints (5 unit tests in `fingerprint.rs`, 5 integration tests in `tests/fingerprints.rs`, 2 GGUF descriptor tests in `gguf.rs`). Each of the 16 real header fixtures gives exactly its expected fingerprints. Measured values match the published architectures (Qwen2.5-0.5B: 151,936 tokens, 896 wide, 24 layers; TinyLlama: 2048 wide, 22 layers; Whisper tiny: 80 mel bins, 51,865 tokens; SD 1.5 UNet: 4 channels, 768 cross-attention; SDXL UNet: 2048; ControlNet: 3 hint channels; LoRA ranks 64 and 8). Mutation cases remove required names. A real SD 1.5 kit is complete and an SDXL swap is caught. Hostile descriptors (duplicate, long name, five dimensions, overflow, truncated) are refused.
 - `cargo test --workspace`, 330 passed, 0 failed, 4 skipped (with fingerprints and fixtures): [`2026-11-25_004338Z_nexus-detect_3b77f16`](../../HistoryTest/runs/2026-11-25_004338Z_nexus-detect_3b77f16/RUN.md). The fixture re-fetch was byte-identical to the committed fixtures, 16 of 16: [`2026-11-25_004449Z_unx-fixtures_3b77f16`](../../HistoryTest/runs/2026-11-25_004449Z_unx-fixtures_3b77f16/RUN.md).
+- Rule pack v1 and the built-in tagger (3 unit tests in `tagger.rs`, 5 integration tests in `tests/rule_pack_v1.rs`, the 12 new fixtures added to `tests/fingerprints.rs`):
+  - Every emitted value is in the pinned vocabularies.
+  - The accuracy targets of page 04 section 12 are met on 28 real headers (table in section 2).
+  - Removing a required tensor stops the rule, for six rules.
+  - A 4-dimensional patch embedding does not become a video model.
+  - A declared GGUF architecture alone is metadata-only.
+  - Every phased task has an emergence rule.
+- `cargo test --workspace -- --nocapture`, 342 passed, 0 failed, 4 skipped, with the accuracy report in the log: [`2026-11-25_010804Z_nexus-detect_c552e0f`](../../HistoryTest/runs/2026-11-25_010804Z_nexus-detect_c552e0f/RUN.md). P0 registry and specification tests, 9 passed: [`2026-11-25_010827Z_unx-registries_c552e0f`](../../HistoryTest/runs/2026-11-25_010827Z_unx-registries_c552e0f/RUN.md). Fixture fetch of 28 sources after the licence correction: [`2026-11-25_010900Z_unx-fixtures_c552e0f`](../../HistoryTest/runs/2026-11-25_010900Z_unx-fixtures_c552e0f/RUN.md).

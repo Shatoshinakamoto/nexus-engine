@@ -592,8 +592,9 @@ pub fn check_capabilities(
 }
 
 /// One verdict per task: complete when any rule for it is complete; otherwise the
-/// incomplete rule with the fewest missing roles and reasons, which is the
-/// closest to working and so the most useful to show.
+/// incomplete rule with the fewest missing roles, then the most bound roles, then
+/// the fewest reasons, which is the closest to working and so the most useful to
+/// show.
 pub fn summarise_by_task(results: &[CapabilityResult]) -> Vec<CapabilityResult> {
     let mut by_task: BTreeMap<&str, &CapabilityResult> = BTreeMap::new();
     for r in results {
@@ -604,6 +605,9 @@ pub fn summarise_by_task(results: &[CapabilityResult]) -> Vec<CapabilityResult> 
                     (
                         x.completeness != Completeness::Complete,
                         x.missing_roles.len(),
+                        // Between rules equally close, the one with more parts
+                        // already bound describes what the user has.
+                        std::cmp::Reverse(x.bindings.len()),
                         x.reasons.len(),
                     )
                 };
@@ -798,9 +802,16 @@ mod tests {
         assert_eq!(task(&s4, "text-to-image").missing_roles, vec!["vae"]);
         assert_eq!(
             capability_diff(&s, &s4),
-            vec!["text-to-image is now incomplete: missing vae"]
+            vec![
+                // Image-to-image (rule pack v1) needs the same kit, so it goes too.
+                "image-to-image is now incomplete: missing vae",
+                "text-to-image is now incomplete: missing vae"
+            ]
         );
-        assert_eq!(capability_diff(&s4, &s), vec!["plus text-to-image"]);
+        assert_eq!(
+            capability_diff(&s4, &s),
+            vec!["plus image-to-image", "plus text-to-image"]
+        );
     }
 
     #[test]

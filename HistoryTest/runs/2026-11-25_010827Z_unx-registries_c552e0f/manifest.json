@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0932b4528f923c49abf923fd337b751e7cd873994ce25a15002574730453b280",
+   "size": 1508
+  },
+  "command.txt": {
+   "sha256": "f7c1ad0f55b5187cf4db1a30e84b64602b851e9a95e8ee77d7bb5d7fac780790",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "c6c45014138b0a8eb9c4865841e2bb0e2335d9989d4da8fd6d9e142febd2e567",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "7b3b0d5a921d7788afd5d0591f4f23616773499e68d52f759b0a65c29bc0ff2c",
+   "size": 98
+  },
+  "results/summary.txt": {
+   "sha256": "b4bf71200715c8135fd267a48eccc00b3805839d2a2f2c1b87a0a77d3d2a1b66",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19e6394e894013dc7ea50dff67ac886b6f3cea0306a91e1a5ad7cb4e8a3e1142",
+  "run_id": "2026-11-25_010804Z_nexus-detect_c552e0f"
+ },
+ "run": {
+  "area": "unx-registries",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c552e0fd4614be81cc91e42836daa95ff0b2ebdf",
+  "count_unit": "",
+  "date_utc": "2026-11-25T01:08:27Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_010827Z_unx-registries_c552e0f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-DET-05: P0 registry and specification tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
