@@ -12,24 +12,39 @@ The compiler is intended to inspect and validate source data before conversion, 
 ## How it works
 
 The native compiler resolves the local model, reads container metadata and
-tensors, maps supported architecture roles and writes a `.nexus` file with a
-conversion report. GGUF pre-tokenizer and SentencePiece space-prefix metadata,
-and the supported `qwen3-coder` Ollama config renderer, are preserved in
-optional tokenizer fields. The renderer
-is not inferred from the model name; other renderers are not implemented by this
-path. Existing files need reconversion to acquire the new fields. Tensor fidelity
-metrics are not an inference parity test.
+tensors, maps supported architecture roles and writes either a `.nexus` v1
+container or a 4096-byte page-aligned 8-segment `.nxm` v2 container
+(`--format auto|nexus-v1|nxm-v2`, `compile_auto_format`, `wrap_nexus_v1_into_nxm_v2_streaming`)
+with a conversion report and domain-separated SHA-256 segment Merkle root
+(`NXM_COMPILED_MERKLE_SCHEME`). Native container inspection and loading route
+through a single magic-byte entry point (`UniversalContainer::open` in
+`crates/nexus-ollama/src/universal.rs`, `UNX-FMT-02`), identifying `.nexus` v1,
+`.nxm` v2, and page-aligned `SafeTensors-NX` from header bytes rather than file
+extensions and mapping embedded `SEG 2` payloads from the same open file handle
+(`NexusFile::open_range_from_handle`). GGUF pre-tokenizer and SentencePiece
+space-prefix metadata, and the supported `qwen3-coder` Ollama config renderer,
+are preserved in optional tokenizer fields. The renderer is not inferred from
+the model name; other renderers are not implemented by this path. Existing files
+need reconversion to acquire the new fields. Tensor fidelity metrics are not an
+inference parity test.
 
 ## How it is secure
 
 Model paths and binary sizes are validated at the ingestion boundary to reduce
 CWE-22 and CWE-400 risks, consistent with OWASP ASVS input-validation principles.
-Treat checkpoints as untrusted input and apply resource limits.
+`UniversalContainer::open` enforces magic-over-extension dispatch (`UNX-SR-02`,
+CWE-436), refuses pickle (`0x80`), ZIP (`PK\x03\x04`), GGUF, and unknown magics
+fail-closed in the native container loader (`UNX-SR-01`, `UNX-INV-10`), caps
+`.nxm` v2 `SEG 0`/`SEG 1` metadata reads at 16 MiB (`CWE-400`), verifies the
+segment Merkle root before mapping `SEG 2` (`UNX-SR-06`, FIPS 180-4), and maps
+weights from the same open file handle (`UNX-SR-19`, CWE-367). Treat checkpoints
+as untrusted input and apply resource limits.
 
 ## How to use it
 
-Use `nexus-ollama inspect <model>` to inspect a cached model and
-`nexus-ollama compile --help` for supported conversion arguments. The Windows
+Use `nexus-ollama inspect <model>` to inspect a cached model, `.nexus` v1, or
+`.nxm` v2 container, and `nexus-ollama compile <source> --output <path.nxm> --format nxm-v2`
+(or `--help`) for supported conversion arguments. The Windows
 validation guide explains the default live-model plan, its large-model resource
 requirements, and how to select additional exact cached tags or run Llama only.
 

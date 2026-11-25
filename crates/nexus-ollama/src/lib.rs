@@ -33,14 +33,15 @@ pub mod quant;
 pub mod safetensors;
 pub mod safetensors_nx;
 pub mod synth;
+pub mod universal;
 
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
     ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind,
 };
 pub use compiler::{
-    compile_auto, compile_gguf, compile_ollama_model, compile_safetensors, CompileOptions,
-    QuantPolicy,
+    compile_auto, compile_auto_format, compile_gguf, compile_ollama_model, compile_safetensors,
+    CompileOptions, QuantPolicy,
 };
 pub use container::{
     open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,
@@ -74,4 +75,9 @@ pub use synth::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
     build_synthetic_transformer_gguf,
+};
+pub use universal::{
+    compute_nxm_segments_root, sniff_universal_container_magic,
+    wrap_nexus_v1_into_nxm_v2_streaming, NxmV2Opened, OutputContainerFormat, UniversalContainer,
+    UniversalContainerKind, MAX_NXM_METADATA_SEGMENT_BYTES, NXM_COMPILED_MERKLE_SCHEME,
 };

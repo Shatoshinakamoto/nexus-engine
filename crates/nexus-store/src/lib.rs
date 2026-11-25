@@ -41,10 +41,15 @@
 //   - `thiserror`: Structured error reporting without leaking internal state.
 // =============================================================================
 
+pub mod failure_memory;
+
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::Mutex;
 
+pub use failure_memory::{
+    OsFailureMemory, ALLOWED_FAILURE_OS_TARGETS, MAX_FAILURE_MEMORY_QUERY_LIMIT,
+};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -727,6 +732,19 @@ impl NexusStore {
                 value TEXT NOT NULL,
                 updated_at INTEGER NOT NULL
             );
+
+            -- Owner-held, project- and OS-scoped deletable failure memory (NX-P10; never exposed on p2p-ai).
+            CREATE TABLE IF NOT EXISTS os_failure_memories (
+                id TEXT PRIMARY KEY NOT NULL,
+                project_id TEXT NOT NULL,
+                os_target TEXT NOT NULL CHECK(os_target IN ('universal','linux','windows','macos')),
+                error_signature TEXT NOT NULL,
+                remediation_note TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_os_failure_memories_project_os
+                ON os_failure_memories(project_id, os_target, updated_at DESC);
 
             CREATE VIRTUAL TABLE IF NOT EXISTS tool_cards_fts USING fts5(
                 id UNINDEXED,

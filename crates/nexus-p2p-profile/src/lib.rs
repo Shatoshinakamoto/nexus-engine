@@ -38,6 +38,9 @@ use axum::Json;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+pub mod tools;
+pub use tools::*;
+
 /// Version of this profile's contract; a node refuses a major it does not know (C6).
 pub const PROFILE_VERSION: u32 = 1;
 /// Name of the profile on the command line and in `NEXUS_PROFILE`.
