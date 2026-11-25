@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Streaming `.nxm` v2 compilation, bounded `16 MiB` metadata reads, and segment Merkle verification (`UNX-CON-13`, `crates/nexus-ollama`, `crates/nexus-runtime`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (interpretation conflict / extension-based format confusion, `UNX-SR-02`), CWE-502 (refusal of pickle/ZIP archives in native loader, `UNX-SR-01`), CWE-400 and CWE-190 (unbounded multi-GB `.nxm` heap reads and 64-bit segment offset overflow, `UNX-SR-03`), CWE-353 / CWE-345 (unverified segment payloads, `UNX-SR-06`), and CWE-367 (TOCTOU re-open between magic sniffing and weight mapping, `UNX-SR-19`).
+- **Severity:** not scored; proactive implementation of `UNX-CON-13` controls. KEV listed: not applicable.
+- **Affected:** `crates/nexus-ollama/src/universal.rs`, `crates/nexus-ollama/src/nexus_format.rs`, `crates/nexus-ollama/src/compiler.rs`, `crates/nexus-ollama/src/main.rs`, `crates/nexus-runtime/src/engine.rs`, `crates/nexus-runtime/src/server.rs`.
+- **What changed:**
+  - `UniversalContainer::open` opens a candidate container once, copies the prefix and 4096-byte Page 0 superblock into owned memory, refuses `.nexus`/`.nxm` extension conflicts (`CWE-436`) and pickle (`0x80`), ZIP (`PK\x03\x04`), GGUF, and unknown magics fail-closed, and reads only `SEG 0` and `SEG 1` (each capped at `16 MiB`) with checked 64-bit pairwise non-overlapping bounds instead of `fs::read`-ing multi-GB weight segments into RAM (`UNX-GAP-04`).
+  - Compiled `.nxm` v2 containers (`compile_auto_format`, `wrap_nexus_v1_into_nxm_v2_streaming`) carry a domain-separated SHA-256 segment Merkle root (`nxm-v2-sha256-segments-v1`) verified over all 8 segments before `NexusFile::open_range_from_handle` zero-copy maps `SEG 2` from the same open `File` handle.
+- **Why it is secure now:** enforces NIST SP 800-53 SI-7 (Software and Information Integrity) and SI-10 (Information Input Validation), FIPS 180-4 SHA-256 digest verification, and OWASP ASVS L2 V5.1 / V12.3 controls against container spoofing, memory exhaustion, and TOCTOU file replacement.
+- **Verification:** `cargo test -p nexus-ollama --test universal_container_integration`, `cargo test -p nexus-runtime --test runtime_integration`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
 ## 2026-11-25 — Folder-layout JSON readers reject duplicate top-level keys and strip directional characters (`UNX-FMT-05`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-436, CWE-156, CWE-200, CWE-400

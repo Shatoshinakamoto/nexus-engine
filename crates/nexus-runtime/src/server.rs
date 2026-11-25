@@ -38,11 +38,11 @@ use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use futures_util::stream;
 use nexus_ollama::{
-    build_synthetic_transformer_gguf, compile_auto, compile_ffn_to_cell_major,
+    build_synthetic_transformer_gguf, compile_auto, compile_auto_format, compile_ffn_to_cell_major,
     compute_cells_merkle_root, compute_neural_raid_xor_parity, is_safetensors_nx_page_aligned,
-    recover_corrupted_cell_from_raid_parity, write_safetensors_nx_page_aligned, CompileOptions,
-    open_container, sniff_container_file, ContainerKind, NexusFile, NxmV2Container,
-    OpenedContainer, QuantPolicy, SafetensorsNxEntry,
+    open_container, recover_corrupted_cell_from_raid_parity, sniff_container_file,
+    write_safetensors_nx_page_aligned, CompileOptions, ContainerKind, NexusFile, NxmV2Container,
+    OpenedContainer, OutputContainerFormat, QuantPolicy, SafetensorsNxEntry, UniversalContainer,
 };
 use nexus_ternary_kernels::active_simd_name;
 use serde::{Deserialize, Serialize};
@@ -314,17 +314,16 @@ impl RuntimeAppState {
         }
 
         let path = resolve_model_path(&self.models_dir, model_name)?;
-        // SECURITY: the kind comes from the file's magic, not its name, and a name that
-        // disagrees with the content is refused (`UNX-FMT-02`, CWE-436).
-        if container_kind(&path)? == ContainerKind::NxmV2 {
-            return Err(RuntimeError::InvalidInput(format!(
-                "Model '{clean}' uses .nxm v2 Micro-Cell container format; text generation executes .nexus v1 containers (inspect via /nexus/models/inspect or Fourth Mode APIs)"
-            )));
-        }
+        // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
+        // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
+        let _ = container_kind(&path)?;
         let budget = self.ram_budget_mb;
-        let engine = tokio::task::spawn_blocking(move || NexusEngine::load(&path, budget))
-            .await
-            .map_err(|e| RuntimeError::InvalidInput(format!("engine load task panicked: {e}")))??;
+        let engine =
+            tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
+                .await
+                .map_err(|e| {
+                    RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
+                })??;
 
         let arc = Arc::new(engine);
         let mut guard = self.engines.write().await;
@@ -1144,11 +1143,25 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
         let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
         // Listing label from the magic (`UNX-FMT-02`); opening below still fails closed.
         let is_nxm = listing_kind(&path) == ContainerKind::NxmV2;
-        let (fmt, family, policy, digest, display_name) = if is_nxm {
-            match read_bounded_nxm_container(&path) {
-                Ok((_, c)) => {
-                    let super_val: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)
-                        .unwrap_or_else(|_| serde_json::json!({}));
+        let default_display = if is_nxm {
+            format!("{name}.nxm")
+        } else {
+            name.clone()
+        };
+        let (fmt, family, policy, digest, display_name) = match UniversalContainer::open(&path) {
+            Ok(UniversalContainer::NxmV2(opened)) => {
+                if let Some(ref nf) = opened.embedded_nexus {
+                    (
+                        "nxm-v2",
+                        nf.manifest().architecture.family.clone(),
+                        nf.manifest().source.quant_policy.clone(),
+                        hex::encode(opened.global_merkle_root),
+                        format!("{name}.nxm"),
+                    )
+                } else {
+                    let super_val: serde_json::Value =
+                        serde_json::from_str(&opened.seg0_superblock_json)
+                            .unwrap_or_else(|_| serde_json::json!({}));
                     (
                         "nxm-v2",
                         super_val["family"]
@@ -1156,29 +1169,32 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                             .unwrap_or("nexus-nxm-v2")
                             .to_string(),
                         "ternary-cell-major".to_string(),
-                        hex::encode(c.global_merkle_root),
+                        hex::encode(opened.global_merkle_root),
                         format!("{name}.nxm"),
                     )
                 }
-                Err(_) => (
-                    "nxm-v2",
-                    "unknown".into(),
-                    "unknown".into(),
-                    String::new(),
-                    format!("{name}.nxm"),
-                ),
             }
-        } else {
-            match NexusFile::open(&path) {
-                Ok(nf) => (
-                    "nexus-v1",
-                    nf.manifest().architecture.family.clone(),
-                    nf.manifest().source.quant_policy.clone(),
-                    hex::encode(nf.header().manifest_sha256),
-                    name.clone(),
-                ),
-                Err(_) => ("nexus-v1", "unknown".into(), "unknown".into(), String::new(), name.clone()),
-            }
+            Ok(UniversalContainer::NexusV1 { file: nf, .. }) => (
+                "nexus-v1",
+                nf.manifest().architecture.family.clone(),
+                nf.manifest().source.quant_policy.clone(),
+                hex::encode(nf.header().manifest_sha256),
+                name.clone(),
+            ),
+            Ok(UniversalContainer::SafetensorsNx { .. }) => (
+                "safetensors-nx",
+                "safetensors-nx".to_string(),
+                "safetensors-nx".to_string(),
+                String::new(),
+                default_display,
+            ),
+            Err(_) => (
+                if is_nxm { "nxm-v2" } else { "nexus-v1" },
+                "unknown".into(),
+                "unknown".into(),
+                String::new(),
+                default_display,
+            ),
         };
         models.push(serde_json::json!({
             "name": display_name,
@@ -1501,54 +1517,102 @@ fn listing_kind(path: &Path) -> ContainerKind {
 async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let mut items = Vec::new();
     for (name, path) in state.discover_models() {
-        // Listing label from the magic (`UNX-FMT-02`); opening below still fails closed.
-        let is_nxm = listing_kind(&path) == ContainerKind::NxmV2;
-        if is_nxm {
-            if let Ok((size, c)) = read_bounded_nxm_container(&path) {
-                let super_val: serde_json::Value =
-                    serde_json::from_str(&c.seg0_superblock_json).unwrap_or_else(|_| serde_json::json!({}));
-                let family = super_val["family"].as_str().unwrap_or("nexus-nxm-v2").to_string();
-                let layers = super_val["num_layers"].as_u64().unwrap_or(0) as usize;
-                let vocab = super_val["vocab_size"].as_u64().unwrap_or(0) as usize;
-                let hidden = super_val["hidden_size"].as_u64().unwrap_or(0) as usize;
+        let tag_summary = state
+            .tag_cache
+            .summary(&state.models_dir, &relative_name(&path));
+        match UniversalContainer::open(&path) {
+            Ok(UniversalContainer::NxmV2(opened)) => {
+                if let Some(ref nf) = opened.embedded_nexus {
+                    let m = nf.manifest();
+                    let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
+                    items.push(NexusModelSummary {
+                        name: format!("{name}.nxm"),
+                        format: "nxm-v2".to_string(),
+                        file_size_bytes: opened.file_size_bytes,
+                        architecture_kind: format!("{:?}", m.architecture.kind),
+                        family: m.architecture.family.clone(),
+                        quant_policy: m.source.quant_policy.clone(),
+                        compression_ratio: m.conversion_report.compression_ratio,
+                        mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
+                        num_layers: m.layers.len(),
+                        vocab_size: m.architecture.vocab_size,
+                        hidden_size: m.architecture.hidden_size,
+                        active_param_ratio: tier.active_param_ratio,
+                        tag_summary,
+                    });
+                } else {
+                    let super_val: serde_json::Value =
+                        serde_json::from_str(&opened.seg0_superblock_json)
+                            .unwrap_or_else(|_| serde_json::json!({}));
+                    let family = super_val["family"]
+                        .as_str()
+                        .unwrap_or("nexus-nxm-v2")
+                        .to_string();
+                    let layers = super_val["num_layers"].as_u64().unwrap_or(0) as usize;
+                    let vocab = super_val["vocab_size"].as_u64().unwrap_or(0) as usize;
+                    let hidden = super_val["hidden_size"].as_u64().unwrap_or(0) as usize;
+                    items.push(NexusModelSummary {
+                        name: format!("{name}.nxm"),
+                        format: "nxm-v2".to_string(),
+                        file_size_bytes: opened.file_size_bytes,
+                        architecture_kind: "NxmV2MicroCell".to_string(),
+                        family,
+                        quant_policy: "ternary-cell-major".to_string(),
+                        compression_ratio: 0.0,
+                        mean_cosine_similarity: 1.0,
+                        num_layers: layers,
+                        vocab_size: vocab,
+                        hidden_size: hidden,
+                        active_param_ratio: 1.0,
+                        tag_summary,
+                    });
+                }
+            }
+            Ok(UniversalContainer::NexusV1 {
+                file: nf,
+                file_size_bytes,
+                ..
+            }) => {
+                let m = nf.manifest();
+                let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
                 items.push(NexusModelSummary {
-                    name: format!("{name}.nxm"),
-                    format: "nxm-v2".to_string(),
-                    file_size_bytes: size,
-                    architecture_kind: "NxmV2MicroCell".to_string(),
-                    family,
-                    quant_policy: "ternary-cell-major".to_string(),
-                    compression_ratio: 0.0,
-                    mean_cosine_similarity: 1.0,
-                    num_layers: layers,
-                    vocab_size: vocab,
-                    hidden_size: hidden,
-                    active_param_ratio: 1.0,
-                    tag_summary: state
-                        .tag_cache
-                        .summary(&state.models_dir, &relative_name(&path)),
+                    name,
+                    format: "nexus-v1".to_string(),
+                    file_size_bytes,
+                    architecture_kind: format!("{:?}", m.architecture.kind),
+                    family: m.architecture.family.clone(),
+                    quant_policy: m.source.quant_policy.clone(),
+                    compression_ratio: m.conversion_report.compression_ratio,
+                    mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
+                    num_layers: m.layers.len(),
+                    vocab_size: m.architecture.vocab_size,
+                    hidden_size: m.architecture.hidden_size,
+                    active_param_ratio: tier.active_param_ratio,
+                    tag_summary,
                 });
             }
-        } else if let Ok(nf) = NexusFile::open(&path) {
-            let m = nf.manifest();
-            let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
-            items.push(NexusModelSummary {
-                name,
-                format: "nexus-v1".to_string(),
-                file_size_bytes: nf.file_size(),
-                architecture_kind: format!("{:?}", m.architecture.kind),
-                family: m.architecture.family.clone(),
-                quant_policy: m.source.quant_policy.clone(),
-                compression_ratio: m.conversion_report.compression_ratio,
-                mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
-                num_layers: m.layers.len(),
-                vocab_size: m.architecture.vocab_size,
-                hidden_size: m.architecture.hidden_size,
-                active_param_ratio: tier.active_param_ratio,
-                tag_summary: state
-                    .tag_cache
-                    .summary(&state.models_dir, &relative_name(&path)),
-            });
+            Ok(UniversalContainer::SafetensorsNx {
+                file_size_bytes,
+                model,
+                ..
+            }) => {
+                items.push(NexusModelSummary {
+                    name,
+                    format: "safetensors-nx".to_string(),
+                    file_size_bytes,
+                    architecture_kind: "SafetensorsNx".to_string(),
+                    family: "safetensors-nx".to_string(),
+                    quant_policy: "safetensors-nx".to_string(),
+                    compression_ratio: 1.0,
+                    mean_cosine_similarity: 1.0,
+                    num_layers: model.tensors.len(),
+                    vocab_size: 0,
+                    hidden_size: 0,
+                    active_param_ratio: 1.0,
+                    tag_summary,
+                });
+            }
+            Err(_) => {}
         }
     }
     Json(serde_json::json!({ "models": items }))
@@ -1566,50 +1630,79 @@ async fn handle_nexus_models_inspect(
     let clean = validate_model_name(&query.model)?;
     let path = resolve_model_path(&state.models_dir, &query.model)?;
     // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
-    let is_nxm = container_kind(&path)? == ContainerKind::NxmV2;
+    let _ = container_kind(&path)?;
     // Additive Tag Record (UNX-API-01). A failure leaves the old fields intact and
     // reports a fixed message instead of the record.
     let tag_record = match explain_blocking(&state, relative_name(&path)).await {
         Ok(e) => serde_json::to_value(&e.record).unwrap_or(serde_json::Value::Null),
         Err(e) => serde_json::json!({ "error": e.message() }),
     };
-    if is_nxm {
-        let (file_size_bytes, c) = read_bounded_nxm_container(&path)?;
-        let superblock: serde_json::Value = serde_json::from_str(&c.seg0_superblock_json)
-            .unwrap_or_else(|_| serde_json::json!({ "raw": c.seg0_superblock_json }));
-        let execution_dag: serde_json::Value = serde_json::from_str(&c.seg1_execution_dag_json)
-            .unwrap_or_else(|_| serde_json::json!({ "raw": c.seg1_execution_dag_json }));
-        return Ok(Json(serde_json::json!({
+    match UniversalContainer::open(&path).map_err(map_container_error)? {
+        UniversalContainer::NxmV2(opened) => {
+            let superblock: serde_json::Value = serde_json::from_str(&opened.seg0_superblock_json)
+                .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg0_superblock_json }));
+            let execution_dag: serde_json::Value =
+                serde_json::from_str(&opened.seg1_execution_dag_json).unwrap_or_else(|_| {
+                    serde_json::json!({ "raw": opened.seg1_execution_dag_json })
+                });
+            let mut body = serde_json::json!({
+                "model": clean,
+                "format": "nxm-v2",
+                "file_size_bytes": opened.file_size_bytes,
+                "extension_mismatch": opened.extension_mismatch,
+                "encrypted_segments_mask": opened.encrypted_segments_mask,
+                "global_merkle_root": hex::encode(opened.global_merkle_root),
+                "superblock": superblock,
+                "execution_dag": execution_dag,
+                "segments_bytes": {
+                    "seg0_superblock": opened.segment_extents[0].1,
+                    "seg1_execution_dag": opened.segment_extents[1].1,
+                    "seg2_tiled_weights": opened.segment_extents[2].1,
+                    "seg3_ssm_state_templates": opened.segment_extents[3].1,
+                    "seg4_spatial_engram_index": opened.segment_extents[4].1,
+                    "seg5_verifier_grammar_contracts": opened.segment_extents[5].1,
+                    "seg6_multimodal_codecs": opened.segment_extents[6].1,
+                    "seg7_cow_episodic_adapter_ring": opened.segment_extents[7].1,
+                },
+                "tag_record": tag_record,
+            });
+            if let Some(ref nf) = opened.embedded_nexus {
+                let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
+                body["manifest"] = serde_json::to_value(nf.manifest()).unwrap_or(serde_json::Value::Null);
+                body["tier_plan"] = serde_json::to_value(tier_plan).unwrap_or(serde_json::Value::Null);
+            }
+            Ok(Json(body))
+        }
+        UniversalContainer::NexusV1 {
+            file: nf,
+            file_size_bytes,
+            extension_mismatch,
+        } => {
+            let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
+            Ok(Json(serde_json::json!({
+                "model": clean,
+                "format": "nexus-v1",
+                "file_size_bytes": file_size_bytes,
+                "extension_mismatch": extension_mismatch,
+                "manifest": nf.manifest(),
+                "tier_plan": tier_plan,
+                "tag_record": tag_record,
+            })))
+        }
+        UniversalContainer::SafetensorsNx {
+            file_size_bytes,
+            header_json_len,
+            model,
+            ..
+        } => Ok(Json(serde_json::json!({
             "model": clean,
-            "format": "nxm-v2",
+            "format": "safetensors-nx",
             "file_size_bytes": file_size_bytes,
-            "encrypted_segments_mask": c.encrypted_segments_mask,
-            "global_merkle_root": hex::encode(c.global_merkle_root),
-            "superblock": superblock,
-            "execution_dag": execution_dag,
-            "segments_bytes": {
-                "seg0_superblock": c.seg0_superblock_json.len(),
-                "seg1_execution_dag": c.seg1_execution_dag_json.len(),
-                "seg2_tiled_weights": c.seg2_tiled_weights.len(),
-                "seg3_ssm_state_templates": c.seg3_ssm_state_templates.len(),
-                "seg4_spatial_engram_index": c.seg4_spatial_engram_index.len(),
-                "seg5_verifier_grammar_contracts": c.seg5_verifier_grammar_contracts.len(),
-                "seg6_multimodal_codecs": c.seg6_multimodal_codecs.len(),
-                "seg7_cow_episodic_adapter_ring": c.seg7_cow_episodic_adapter_ring.len(),
-            },
+            "header_json_len": header_json_len,
+            "tensor_count": model.tensors.len(),
             "tag_record": tag_record,
-        })));
+        }))),
     }
-    let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
-    let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
-    Ok(Json(serde_json::json!({
-        "model": clean,
-        "format": "nexus-v1",
-        "file_size_bytes": nf.file_size(),
-        "manifest": nf.manifest(),
-        "tier_plan": tier_plan,
-        "tag_record": tag_record,
-    })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -1661,6 +1754,8 @@ struct ConvertRequest {
     group_size: Option<usize>,
     #[serde(default)]
     verify_digest: bool,
+    #[serde(default)]
+    format: Option<String>,
 }
 
 async fn handle_nexus_models_convert(
@@ -1675,6 +1770,20 @@ async fn handle_nexus_models_convert(
         Some(p) => QuantPolicy::from_str(p).map_err(RuntimeError::from)?,
         None => QuantPolicy::TernaryHybrid,
     };
+    let requested_fmt = match req.format.as_deref() {
+        Some(f) => OutputContainerFormat::from_str(f).map_err(RuntimeError::from)?,
+        None => OutputContainerFormat::Auto,
+    };
+    let resolved_fmt = match requested_fmt {
+        OutputContainerFormat::Auto => {
+            if req.output_name.trim().to_ascii_lowercase().ends_with(".nxm") {
+                OutputContainerFormat::NxmV2
+            } else {
+                OutputContainerFormat::NexusV1
+            }
+        }
+        explicit => explicit,
+    };
     let group_size = req.group_size.unwrap_or(128).clamp(1, 4096);
     let opts = CompileOptions {
         policy,
@@ -1685,14 +1794,19 @@ async fn handle_nexus_models_convert(
     if !state.models_dir.exists() {
         fs::create_dir_all(&state.models_dir).map_err(RuntimeError::from)?;
     }
-    let output_path = state.models_dir.join(format!("{clean_out}.nexus"));
+    let ext = match resolved_fmt {
+        OutputContainerFormat::NxmV2 => "nxm",
+        _ => "nexus",
+    };
+    let output_path = state.models_dir.join(format!("{clean_out}.{ext}"));
     let source = req.source.clone();
 
-    let manifest =
-        tokio::task::spawn_blocking(move || compile_auto(&source, None, &output_path, &opts))
-            .await
-            .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
-            .map_err(RuntimeError::from)?;
+    let manifest = tokio::task::spawn_blocking(move || {
+        compile_auto_format(&source, None, &output_path, &opts, resolved_fmt)
+    })
+    .await
+    .map_err(|e| RuntimeError::InvalidInput(format!("convert task failed: {e}")))?
+    .map_err(RuntimeError::from)?;
 
     // Invalidate any cached engine under the same name so reloads pick up the fresh file.
     state.engines.write().await.remove(&clean_out);
@@ -1700,6 +1814,7 @@ async fn handle_nexus_models_convert(
     Ok(Json(serde_json::json!({
         "status": "ok",
         "model": clean_out,
+        "format": resolved_fmt.to_string(),
         "architecture": manifest.architecture.kind,
         "family": manifest.architecture.family,
         "quant_policy": manifest.source.quant_policy,
