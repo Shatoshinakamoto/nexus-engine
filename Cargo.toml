@@ -23,6 +23,7 @@ members = [
     "crates/nexus-ollama",
     "crates/nexus-runtime",
     "crates/nexus-p2p-profile",
+    "crates/nexus-detect",
 ]
 
 [workspace.package]

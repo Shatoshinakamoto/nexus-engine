@@ -1,0 +1,725 @@
+// =============================================================================
+// File: crates/nexus-detect/src/sniff.rs
+// Purpose: Stage 1 of detection, the byte sniffer (`UNX-DET-02`, page 04
+//          sections 4.1 and 13): identifies a single file from its bytes using the
+//          format registry, and flags renamed files (extension mismatch) and files
+//          valid as more than one format (polyglots).
+// Inputs:  A confined file handle (or any `Read + Seek`), its length and name.
+// Outputs: `SniffReport`: format, trust, safety class, all matches with evidence,
+//          and findings. Plain data; no local paths.
+// Trust boundary: File bytes and names are attacker-controlled.
+// Security controls:
+//   - UNX-SR-02 / CWE-436 "bytes decide": the extension is only a hint; every start
+//     signature is tested (the sniffer does not stop at the first match), the ZIP end
+//     record is searched in the last 65,557 bytes, HDF5 is tested at 0, 512, 1024 and
+//     each doubling, and bytes a container does not account for are measured. A second
+//     structure or more than one page of unaccounted bytes sets `polyglot`, which caps
+//     trust at `guessed` and raises the class to S2.
+//   - UNX-SR-01: no payload is parsed beyond headers; nothing is decompressed,
+//     unpickled or executed.
+//   - CWE-400: header and metadata reads are capped by `Limits`, with a per-file
+//     wall-clock limit checked between steps.
+//   - CWE-190: checked arithmetic for every length read from the file.
+//   - CWE-200: reports never contain the file's absolute path or raw bytes.
+// Dependencies: standard library; this crate's registry, zip and tar readers.
+// =============================================================================
+
+//! Byte sniffer with extension-mismatch and polyglot detection (`UNX-DET-02`).
+
+use std::collections::BTreeSet;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::Path;
+use std::time::Instant;
+
+use serde::Serialize;
+
+use crate::acquire::{ConfinedFile, Limits};
+use crate::registry::{FormatEntry, FormatRegistry, Method, SafetyClass};
+use crate::{tar, zip, DetectError, Result};
+
+/// Bytes read from the start of every file for signature tests (at least).
+const HEAD_BYTES: u64 = 64 * 1024;
+/// Page size used for the "more than one page unaccounted" polyglot rule.
+const PAGE: u64 = 4096;
+/// HDF5 superblock signature (HDF5 format specification, cited on page 04).
+const HDF5_MAGIC: [u8; 8] = [0x89, b'H', b'D', b'F', 0x0d, 0x0a, 0x1a, 0x0a];
+
+/// How far a result can be trusted (page 03 trust levels, the subset stage 1 gives).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Trust {
+    /// Proven by the bytes.
+    Derived,
+    /// Only the name suggests it, or the file is a polyglot.
+    Guessed,
+}
+
+/// One format the bytes match, with what was seen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FormatMatch {
+    /// Registry id.
+    pub id: String,
+    /// The format's safety class.
+    pub safety_class: SafetyClass,
+    /// Short description of the evidence (offsets and signatures, never raw bytes).
+    pub evidence: String,
+}
+
+/// A finding about the file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Finding {
+    /// Stable code: `extension-mismatch`, `polyglot`, `trailing-bytes`,
+    /// `inconsistent-archive`, `zip-archive`, `tar-archive`, `not-byte-verified`,
+    /// `unknown`.
+    pub code: String,
+    /// Plain-language detail.
+    pub detail: String,
+}
+
+/// Result of sniffing one file.
+#[derive(Debug, Clone, Serialize)]
+pub struct SniffReport {
+    /// The format id, or `None` when unknown or when the archive is inconsistent.
+    pub format: Option<String>,
+    /// Trust of `format`.
+    pub trust: Option<Trust>,
+    /// Effective safety class (S2 for polyglots and inconsistent archives).
+    pub safety_class: Option<SafetyClass>,
+    /// Registry `default_action` of `format`.
+    pub default_action: Option<String>,
+    /// Registry guidance of `format`, when it is refused.
+    pub guidance: Option<String>,
+    /// Every byte-level match.
+    pub matches: Vec<FormatMatch>,
+    /// The file's extension, lower-case with the dot.
+    pub extension: Option<String>,
+    /// Formats the extension claims.
+    pub extension_claims: Vec<String>,
+    /// True when the extension claims formats the bytes do not match.
+    pub extension_mismatch: bool,
+    /// True when the file is valid as more than one structure or has more than a
+    /// page of bytes its format does not account for.
+    pub polyglot: bool,
+    /// Findings, in a stable order.
+    pub findings: Vec<Finding>,
+}
+
+/// Sniffs a confined file.
+///
+/// # Errors
+/// I/O errors and [`DetectError::Limit`] when the per-file time limit is reached.
+pub fn sniff_file(
+    file: &mut ConfinedFile,
+    registry: &FormatRegistry,
+    limits: &Limits,
+) -> Result<SniffReport> {
+    let name = file.relative.clone();
+    let len = file.len;
+    sniff_reader(&mut file.file, len, &name, registry, limits)
+}
+
+struct Deadline(Instant, std::time::Duration);
+impl Deadline {
+    fn check(&self) -> Result<()> {
+        if self.0.elapsed() > self.1 {
+            Err(DetectError::Limit("per-file sniff time limit".into()))
+        } else {
+            Ok(())
+        }
+    }
+}
+
+fn read_at<R: Read + Seek>(r: &mut R, at: u64, n: u64) -> std::io::Result<Vec<u8>> {
+    r.seek(SeekFrom::Start(at))?;
+    let mut buf = Vec::with_capacity(usize::try_from(n).unwrap_or(0));
+    r.take(n).read_to_end(&mut buf)?;
+    Ok(buf)
+}
+
+fn push_match(out: &mut Vec<FormatMatch>, f: &FormatEntry, evidence: String) {
+    if !out.iter().any(|m| m.id == f.id) {
+        out.push(FormatMatch {
+            id: f.id.clone(),
+            safety_class: f.safety_class,
+            evidence,
+        });
+    }
+}
+
+/// Sniffs any seekable reader of `len` bytes named `name`.
+///
+/// # Security
+/// See the module header: all signatures tested, ZIP end record searched from the
+/// end, HDF5 doubling offsets tested, caps and a deadline on every read.
+pub fn sniff_reader<R: Read + Seek>(
+    r: &mut R,
+    len: u64,
+    name: &Path,
+    registry: &FormatRegistry,
+    limits: &Limits,
+) -> Result<SniffReport> {
+    let deadline = Deadline(Instant::now(), limits.per_file_timeout);
+    let need = registry
+        .formats()
+        .iter()
+        .map(|f| f.offset.saturating_add(f.magic.len() as u64))
+        .max()
+        .unwrap_or(0)
+        .max(HEAD_BYTES)
+        .max(tar::USTAR_OFFSET + 8);
+    let head = read_at(r, 0, need.min(len))?;
+    let mut matches: Vec<FormatMatch> = Vec::new();
+    let mut findings: Vec<Finding> = Vec::new();
+    let mut structures: BTreeSet<String> = BTreeSet::new();
+    let mut inconsistent_archive = false;
+    let mut accounted: Option<u64> = None;
+
+    // --- Fixed signatures (all of them, not the first one) ---------------------------
+    for f in registry
+        .formats()
+        .iter()
+        .filter(|f| f.method == Method::MagicBytes)
+    {
+        let start = usize::try_from(f.offset).unwrap_or(usize::MAX);
+        let Some(end) = start.checked_add(f.magic.len()) else {
+            continue;
+        };
+        if end > head.len() || head[start..end] != f.magic[..] {
+            continue;
+        }
+        push_match(&mut matches, f, format!("signature at offset {}", f.offset));
+    }
+    // HDF5 superblock may also sit at 512, 1024, 2048, ... (page 04 section 13).
+    if let Some(h5) = registry.formats().iter().find(|f| f.magic == HDF5_MAGIC) {
+        let mut off = 512u64;
+        while off.checked_add(8).is_some_and(|e| e <= len) {
+            deadline.check()?;
+            if read_at(r, off, 8)? == HDF5_MAGIC {
+                push_match(&mut matches, h5, format!("HDF5 superblock at offset {off}"));
+                break;
+            }
+            off = match off.checked_mul(2) {
+                Some(v) => v,
+                None => break,
+            };
+        }
+    }
+    refine_numpy(r, &head, &mut matches)?;
+    refine_pickle(&head, &mut matches);
+
+    // --- Framed JSON header (safetensors family) --------------------------------------
+    if head.len() >= 9 {
+        let n = u64::from_le_bytes(head[0..8].try_into().expect("8 bytes"));
+        let fits = n >= 2
+            && n <= limits.max_metadata_bytes
+            && 8u64.checked_add(n).is_some_and(|e| e <= len);
+        if fits && head[8] == b'{' {
+            deadline.check()?;
+            let header = read_at(r, 8, n)?;
+            let nx_profile = header.windows(17).any(|w| w == b"SafeTensors-NX-v1");
+            let page_aligned = (8 + n) % PAGE == 0;
+            let id = if nx_profile && page_aligned {
+                "safetensors-nx"
+            } else {
+                "safetensors"
+            };
+            if let Some(f) = registry
+                .get(id)
+                .filter(|f| f.method == Method::FramedJsonHeader)
+            {
+                push_match(
+                    &mut matches,
+                    f,
+                    format!("u64 header length {n}, JSON object follows"),
+                );
+            }
+        }
+    }
+
+    // --- Container accounting: bytes a format does not explain ------------------------
+    if matches.iter().any(|m| m.id == "nexus-v1") && head.len() >= 32 {
+        let payload_off = u64::from(u32::from_le_bytes(head[20..24].try_into().expect("4")));
+        let payload_len = u64::from_le_bytes(head[24..32].try_into().expect("8"));
+        accounted = payload_off.checked_add(payload_len);
+    }
+    if matches.iter().any(|m| m.id == "nxm-v2") && head.len() >= 48 + 8 * 16 {
+        let mut end = PAGE;
+        for i in 0..8 {
+            let b = 48 + i * 16;
+            let off = u64::from_le_bytes(head[b..b + 8].try_into().expect("8"));
+            let l = u64::from_le_bytes(head[b + 8..b + 16].try_into().expect("8"));
+            let padded = l.div_ceil(PAGE).saturating_mul(PAGE).max(PAGE);
+            end = end.max(off.saturating_add(padded));
+        }
+        accounted = Some(end);
+    }
+    if let Some(acc) = accounted {
+        if len > acc.saturating_add(PAGE) {
+            findings.push(Finding {
+                code: "trailing-bytes".into(),
+                detail: format!("{} bytes after the end the container declares", len - acc),
+            });
+            structures.insert("trailing-bytes".into());
+        }
+    }
+
+    // --- ZIP: end record from the end of the file -------------------------------------
+    deadline.check()?;
+    let tail_start = len.saturating_sub(zip::EOCD_SEARCH_WINDOW);
+    let tail = read_at(r, tail_start, len - tail_start)?;
+    let eocd = zip::find_eocd(&tail, len);
+    let starts_like_zip = head.starts_with(b"PK\x03\x04");
+    if !eocd.is_empty() || starts_like_zip {
+        let listing = zip::read_listing(r, len, &eocd, limits.max_archive_entries)?;
+        deadline.check()?;
+        let mut zip_matched = false;
+        for f in registry
+            .formats()
+            .iter()
+            .filter(|f| f.method == Method::ZipCentralDirectory)
+        {
+            if zip::has_all_markers(&listing.names, &f.markers) {
+                push_match(
+                    &mut matches,
+                    f,
+                    format!("ZIP members include {}", f.markers.join(", ")),
+                );
+                zip_matched = true;
+            }
+        }
+        if !zip_matched {
+            findings.push(Finding {
+                code: "zip-archive".into(),
+                detail: format!(
+                    "ZIP archive with {} members, no registry format matched",
+                    listing.names.len()
+                ),
+            });
+            structures.insert("zip".into());
+        }
+        if !listing.problems.is_empty() {
+            inconsistent_archive = true;
+            findings.push(Finding {
+                code: "inconsistent-archive".into(),
+                detail: listing.problems.join("; "),
+            });
+        }
+    }
+
+    // --- tar: ustar magic at offset 257 -----------------------------------------------
+    let ustar = tar::USTAR_OFFSET as usize;
+    if head.len() >= ustar + 5 && &head[ustar..ustar + 5] == tar::USTAR_MAGIC {
+        deadline.check()?;
+        let listing = tar::read_listing(r, len, limits.max_archive_entries)?;
+        // The registry's tar formats carry `ustar` as their magic too; drop those
+        // signature-only matches and keep only the ones whose members match.
+        let tar_ids: Vec<&FormatEntry> = registry
+            .formats()
+            .iter()
+            .filter(|f| f.method == Method::TarHeader)
+            .collect();
+        matches.retain(|m| !tar_ids.iter().any(|f| f.id == m.id));
+        let mut tar_matched = false;
+        for f in &tar_ids {
+            if zip::has_all_markers(&listing.names, &f.markers) {
+                push_match(
+                    &mut matches,
+                    f,
+                    format!("tar members include {}", f.markers.join(", ")),
+                );
+                tar_matched = true;
+            }
+        }
+        if !tar_matched {
+            findings.push(Finding {
+                code: "tar-archive".into(),
+                detail: format!(
+                    "tar archive with {} members, no registry format matched",
+                    listing.names.len()
+                ),
+            });
+            structures.insert("tar".into());
+        }
+        if !listing.problems.is_empty() {
+            inconsistent_archive = true;
+            findings.push(Finding {
+                code: "inconsistent-archive".into(),
+                detail: listing.problems.join("; "),
+            });
+        }
+    }
+
+    // --- Decide -----------------------------------------------------------------------
+    for m in &matches {
+        structures.insert(m.id.clone());
+    }
+    let polyglot = structures.len() >= 2;
+    if polyglot {
+        findings.push(Finding {
+            code: "polyglot".into(),
+            detail: format!(
+                "valid as more than one structure: {}",
+                structures.iter().cloned().collect::<Vec<_>>().join(", ")
+            ),
+        });
+    }
+
+    let extension = name
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| format!(".{}", e.to_ascii_lowercase()));
+    let claims: Vec<&FormatEntry> = extension
+        .as_deref()
+        .map(|e| registry.claimed_by_extension(e))
+        .unwrap_or_default();
+    let extension_claims: Vec<String> = claims.iter().map(|f| f.id.clone()).collect();
+
+    // Worst case wins: the highest safety class among the byte matches.
+    let primary: Option<&FormatEntry> = matches
+        .iter()
+        .max_by_key(|m| m.safety_class)
+        .and_then(|m| registry.get(&m.id));
+
+    let mut extension_mismatch = false;
+    let (format, mut trust) = if let Some(p) = primary {
+        if !claims.is_empty() && !matches.iter().any(|m| extension_claims.contains(&m.id)) {
+            extension_mismatch = true;
+        }
+        (
+            Some(p),
+            Some(if polyglot {
+                Trust::Guessed
+            } else {
+                Trust::Derived
+            }),
+        )
+    } else if let Some(c) = claims.iter().find(|c| {
+        matches!(
+            c.method,
+            Method::ExtensionOnlyOpaque | Method::ProtobufBounded | Method::XmlRoot
+        )
+    }) {
+        findings.push(Finding {
+            code: "not-byte-verified".into(),
+            detail: format!(
+                "{} is recognised by its extension only in this version",
+                c.id
+            ),
+        });
+        (Some(*c), Some(Trust::Guessed))
+    } else {
+        if !claims.is_empty() {
+            extension_mismatch = true;
+        }
+        (None, None)
+    };
+    if extension_mismatch {
+        findings.push(Finding {
+            code: "extension-mismatch".into(),
+            detail: format!(
+                "the extension claims {} but the bytes {}",
+                extension_claims.join(" or "),
+                if matches.is_empty() {
+                    "match no known format".to_string()
+                } else {
+                    format!(
+                        "match {}",
+                        matches
+                            .iter()
+                            .map(|m| m.id.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                }
+            ),
+        });
+    }
+
+    let mut safety_class = format.map(|f| f.safety_class);
+    if polyglot || inconsistent_archive {
+        // SECURITY: polyglots and inconsistent archives are treated as able to carry code (UNX-SR-02).
+        safety_class = Some(SafetyClass::S2);
+    }
+    let (mut format_id, mut default_action, mut guidance) = (
+        format.map(|f| f.id.clone()),
+        format.map(|f| f.default_action.clone()),
+        format.and_then(|f| f.guidance.clone()),
+    );
+    if inconsistent_archive {
+        // Page 04 section 3: an inconsistent archive gets no format and no tags.
+        format_id = None;
+        trust = None;
+        default_action = Some("refuse-with-guidance".into());
+        guidance = Some("The archive's directory and headers disagree or name paths outside it; it is not opened.".into());
+    }
+    if format_id.is_none() && !inconsistent_archive {
+        findings.push(Finding {
+            code: "unknown".into(),
+            detail: "no registry format matched; listed for review".into(),
+        });
+    }
+    findings.sort_by(|a, b| a.code.cmp(&b.code));
+    findings.dedup();
+
+    Ok(SniffReport {
+        format: format_id,
+        trust,
+        safety_class,
+        default_action,
+        guidance,
+        matches,
+        extension,
+        extension_claims,
+        extension_mismatch,
+        polyglot,
+        findings,
+    })
+}
+
+/// NumPy: plain and object arrays share the magic; the header's `descr` decides.
+fn refine_numpy<R: Read + Seek>(
+    r: &mut R,
+    head: &[u8],
+    matches: &mut Vec<FormatMatch>,
+) -> Result<()> {
+    let has = |m: &Vec<FormatMatch>, id: &str| m.iter().any(|x| x.id == id);
+    if !(has(matches, "numpy-npy") && has(matches, "numpy-npy-object")) || head.len() < 10 {
+        return Ok(());
+    }
+    let major = head[6];
+    let (hlen, start) = if major == 1 {
+        (u64::from(u16::from_le_bytes([head[8], head[9]])), 10u64)
+    } else if head.len() >= 12 {
+        (
+            u64::from(u32::from_le_bytes(head[8..12].try_into().expect("4"))),
+            12u64,
+        )
+    } else {
+        (0, 10)
+    };
+    // SECURITY: the NumPy header is a short dict literal; cap it at 64 KiB (CWE-400).
+    let header = read_at(r, start, hlen.min(64 * 1024))?;
+    let text = String::from_utf8_lossy(&header);
+    let object = text.contains("|O") || text.contains("'O'") || text.contains("\"O\"");
+    let drop = if object {
+        "numpy-npy"
+    } else {
+        "numpy-npy-object"
+    };
+    matches.retain(|m| m.id != drop);
+    Ok(())
+}
+
+/// Raw pickle: the one-byte 0x80 signature needs a protocol byte 2 to 5 after it.
+fn refine_pickle(head: &[u8], matches: &mut Vec<FormatMatch>) {
+    let ok = head.len() >= 2 && (2..=5).contains(&head[1]);
+    if !ok {
+        matches.retain(|m| m.id != "pickle-raw-or-joblib");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! Abuse-case fixtures from page 04 section 13, built in memory.
+
+    use super::*;
+    use std::io::Cursor;
+
+    fn sniff(bytes: &[u8], name: &str) -> SniffReport {
+        sniff_with(bytes, name, FormatRegistry::builtin())
+    }
+    fn sniff_with(bytes: &[u8], name: &str, reg: &FormatRegistry) -> SniffReport {
+        sniff_reader(
+            &mut Cursor::new(bytes),
+            bytes.len() as u64,
+            Path::new(name),
+            reg,
+            &Limits::default(),
+        )
+        .unwrap()
+    }
+    fn gguf() -> Vec<u8> {
+        let mut v = b"GGUF\x03\x00\x00\x00".to_vec();
+        v.resize(4096, 0);
+        v
+    }
+    fn safetensors(nx: bool) -> Vec<u8> {
+        let mut header = if nx {
+            br#"{"__metadata__":{"format_profile":"SafeTensors-NX-v1"},"w":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}"#.to_vec()
+        } else {
+            br#"{"w":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}"#.to_vec()
+        };
+        if nx {
+            header.resize(4096 - 8, b' ');
+        }
+        let mut v = (header.len() as u64).to_le_bytes().to_vec();
+        v.extend_from_slice(&header);
+        v.extend_from_slice(&[0, 0, 128, 63]);
+        v
+    }
+    fn has(r: &SniffReport, code: &str) -> bool {
+        r.findings.iter().any(|f| f.code == code)
+    }
+
+    #[test]
+    fn plain_files_are_identified_with_derived_trust() {
+        let r = sniff(&gguf(), "m.gguf");
+        assert_eq!(r.format.as_deref(), Some("gguf"));
+        assert_eq!(r.trust, Some(Trust::Derived));
+        assert!(!r.polyglot && !r.extension_mismatch, "{r:?}");
+        assert_eq!(r.safety_class, Some(SafetyClass::S0));
+
+        assert_eq!(
+            sniff(&safetensors(false), "a.safetensors")
+                .format
+                .as_deref(),
+            Some("safetensors")
+        );
+        assert_eq!(
+            sniff(&safetensors(true), "a.safetensors").format.as_deref(),
+            Some("safetensors-nx")
+        );
+        // Unknown extension: judged by bytes, no mismatch.
+        let r = sniff(&gguf(), "download.part");
+        assert_eq!(r.format.as_deref(), Some("gguf"));
+        assert!(!r.extension_mismatch);
+    }
+
+    #[test]
+    fn renamed_pickle_is_flagged_and_classed_s2() {
+        // SECURITY: page 04 abuse case "a pickle file renamed to look like safetensors" (UNX-SR-02).
+        let r = sniff(
+            b"\x80\x04\x95\x10\x00\x00\x00\x00\x00\x00\x00}\x94.",
+            "model.safetensors",
+        );
+        assert_eq!(r.format.as_deref(), Some("pickle-raw-or-joblib"));
+        assert!(r.extension_mismatch);
+        assert!(has(&r, "extension-mismatch"));
+        assert_eq!(r.safety_class, Some(SafetyClass::S2));
+        assert_eq!(r.default_action.as_deref(), Some("refuse-with-guidance"));
+        // A lone 0x80 without a protocol byte is not taken for pickle.
+        assert_eq!(sniff(b"\x80\x00abc", "x.dat").format, None);
+    }
+
+    #[test]
+    fn pytorch_zip_and_nemo_tar_are_recognised_by_members() {
+        let z = zip::build::zip(
+            &[
+                ("archive/data.pkl", b"\x80\x02."),
+                ("archive/version", b"3"),
+            ],
+            None,
+        );
+        let r = sniff(&z, "pytorch_model.bin");
+        assert_eq!(r.format.as_deref(), Some("pytorch-zip-pickle"));
+        assert_eq!(r.safety_class, Some(SafetyClass::S2));
+        assert!(!r.extension_mismatch && !r.polyglot, "{r:?}");
+
+        let t = tar::build::tar(&[
+            ("./model_config.yaml", b"a: 1"),
+            ("./model_weights.ckpt", b"\x80\x02."),
+        ]);
+        let r = sniff(&t, "asr.nemo");
+        assert_eq!(r.format.as_deref(), Some("nemo-archive"), "{r:?}");
+
+        let t = tar::build::tar(&[("readme.txt", b"hi")]);
+        let r = sniff(&t, "x.tar");
+        assert!(has(&r, "tar-archive"));
+    }
+
+    #[test]
+    fn dual_format_files_are_polyglots() {
+        // GGUF with a ZIP appended: valid as two structures.
+        let mut v = gguf();
+        v.extend_from_slice(&zip::build::zip(&[("payload.py", b"print(1)")], None));
+        let r = sniff(&v, "m.gguf");
+        assert!(r.polyglot, "{r:?}");
+        assert_eq!(r.safety_class, Some(SafetyClass::S2));
+        assert!(has(&r, "polyglot"));
+        // The appended ZIP's offsets do not fit the file, so it is also inconsistent
+        // and gets no format at all (page 04 section 3).
+        assert!(has(&r, "inconsistent-archive"));
+        assert_eq!(r.format, None);
+
+        // HDF5 superblock hidden at offset 512 of a GGUF file.
+        let mut v = gguf();
+        v[512..520].copy_from_slice(&HDF5_MAGIC);
+        let r = sniff(&v, "m.gguf");
+        assert!(r.matches.iter().any(|m| m.id == "keras-hdf5-or-v3"));
+        assert!(r.polyglot);
+        assert_eq!(
+            r.format.as_deref(),
+            Some("keras-hdf5-or-v3"),
+            "worst case wins"
+        );
+
+        // .nexus header that declares 128 bytes but the file carries three more pages.
+        let mut v = b"NEXUS\x00\x01\x00".to_vec();
+        v.resize(64, 0);
+        v[20..24].copy_from_slice(&64u32.to_le_bytes());
+        v[24..32].copy_from_slice(&64u64.to_le_bytes());
+        v.resize(128 + 3 * 4096, 0xAB);
+        let r = sniff(&v, "m.nexus");
+        assert!(has(&r, "trailing-bytes") && r.polyglot, "{r:?}");
+    }
+
+    #[test]
+    fn inconsistent_archives_get_no_format() {
+        let z = zip::build::zip(&[("../../outside/data.pkl", b"x")], None);
+        let r = sniff(&z, "evil.pt");
+        assert_eq!(r.format, None);
+        assert!(has(&r, "inconsistent-archive"));
+        assert_eq!(r.safety_class, Some(SafetyClass::S2));
+        let z = zip::build::zip(&[("archive/data.pkl", b"x")], Some(&["archive/readme"]));
+        assert!(has(&sniff(&z, "m.pt"), "inconsistent-archive"));
+    }
+
+    #[test]
+    fn unknown_and_extension_only_files() {
+        let r = sniff(&[0x41u8; 5000], "m.gguf");
+        assert_eq!(r.format, None);
+        assert!(r.extension_mismatch && has(&r, "unknown"));
+        let r = sniff(&[0x08u8, 0x07, 0x12], "m.onnx");
+        assert_eq!(r.format.as_deref(), Some("onnx"));
+        assert_eq!(r.trust, Some(Trust::Guessed));
+        assert!(has(&r, "not-byte-verified"));
+        assert!(sniff(b"", "empty.bin").format.is_none());
+    }
+
+    #[test]
+    fn numpy_object_arrays_are_told_apart() {
+        let npy = |descr: &str| {
+            let h = format!("{{'descr': '{descr}', 'fortran_order': False, 'shape': (1,), }}");
+            let mut v = b"\x93NUMPY\x01\x00".to_vec();
+            v.extend_from_slice(&(h.len() as u16).to_le_bytes());
+            v.extend_from_slice(h.as_bytes());
+            v
+        };
+        let r = sniff(&npy("<f4"), "a.npy");
+        assert_eq!(r.format.as_deref(), Some("numpy-npy"));
+        assert!(!r.polyglot);
+        let r = sniff(&npy("|O"), "a.npy");
+        assert_eq!(r.format.as_deref(), Some("numpy-npy-object"));
+        assert_eq!(r.safety_class, Some(SafetyClass::S2));
+    }
+
+    #[test]
+    fn a_format_is_added_by_data_not_code() {
+        // UNX-DOC-09 "Done when": a new magic in the registry is detected with no code change.
+        let json = r#"{"schema_version":1,"task_id":"UNX-DOC-09","formats":[{"id":"demo-fmt","name":"Demo","kind":"single-file","extensions":[".demo"],"detection":{"method":"magic-bytes","offset":2,"magic_hex":"cafe","rule":"r"},"safety_class":"S1","planned_tier":"T3","default_action":"inspect-only"}]}"#;
+        let reg = FormatRegistry::from_json(json).unwrap();
+        let r = sniff_with(b"\x00\x00\xca\xfe rest", "x.demo", &reg);
+        assert_eq!(r.format.as_deref(), Some("demo-fmt"));
+        assert_eq!(r.safety_class, Some(SafetyClass::S1));
+    }
+
+    #[test]
+    fn huge_declared_header_is_not_allocated() {
+        // SECURITY: a header length of several gigabytes is checked before allocation (UNX-SR-03).
+        let mut v = (8u64 << 30).to_le_bytes().to_vec();
+        v.extend_from_slice(b"{\"a\":1}");
+        let r = sniff(&v, "x.safetensors");
+        assert_eq!(r.format, None);
+        assert!(r.extension_mismatch);
+    }
+}

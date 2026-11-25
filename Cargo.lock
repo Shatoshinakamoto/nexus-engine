@@ -1264,6 +1264,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-detect"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+]
+
+[[package]]
 name = "nexus-ir"
 version = "0.1.0"
 dependencies = [
