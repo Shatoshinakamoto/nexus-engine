@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — `nexus-detect`: confined acquisition and polyglot-aware sniffing (`UNX-DET-01`, `UNX-DET-02`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-22, CWE-59, CWE-367, CWE-400, CWE-409, CWE-436, CWE-434 and CWE-200. The ZIP checks cover the scanner-confusion class of CVE-2025-1944 and CVE-2025-1945, as cited on page 04 of the plan; no new advisory lookup was made for this entry.
+- **Severity:** not scored; new code, no known vulnerability fixed. KEV listed: not applicable.
+- **Affected:** `crates/nexus-detect/` (new), `Cargo.toml` (workspace member), `Dockerfile` (copies `registry/unx-formats.json`).
+- **What changed:** files are listed and opened only inside an approved folder. A link is followed only while it stays inside, and the open handle is checked again. FIFOs and devices are never opened. Caps on count, depth, size and time apply. The sniffer identifies files by bytes from the registry, flags extension mismatches and polyglots, and gives inconsistent archives no format. Polyglots and inconsistent archives are class S2.
+- **Why it is secure now:** meets `UNX-SR-01` (read, never run), `UNX-SR-02` (bytes decide), `UNX-SR-03` (bounded) and `UNX-SR-04` (confinement); NIST SP 800-53 AC-6, SI-10, SC-5.
+- **Accepted risk:** on Windows the handle check compares size and modification time instead of the handle's path (`SECURITY-WARNING` in `acquire.rs`), until a Windows API crate is approved. ZIP64 is not read and fails closed.
+- **Verification:** `cargo test --workspace` 287 passed, 0 failed (`HistoryTest/runs/2026-11-25_000516Z_nexus-detect_8df262f/`).
+
 ## 2026-11-24 — Unified `.nexus` / `.nxm` loader refuses unknown magic and mislabelled containers (`UNX-FMT-02`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (interpretation conflict), CWE-20, CWE-400, CWE-367 and CWE-59.
