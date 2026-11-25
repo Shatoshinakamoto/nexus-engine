@@ -162,7 +162,7 @@ fn records_from_real_headers_match_the_schema_and_round_trip_the_cache() {
                 read_gguf_header(&mut Cursor::new(&bytes), bytes.len() as u64, &limits).unwrap(),
             );
             st = None;
-            facts_from_gguf(gg.as_ref().unwrap(), fmt.as_deref())
+            facts_from_gguf(gg.as_ref().unwrap(), &[], fmt.as_deref())
         };
         let outcome = apply(&pack, &facts);
         let id = content_digest(&mut Cursor::new(&bytes)).unwrap();
