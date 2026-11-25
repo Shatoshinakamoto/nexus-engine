@@ -610,7 +610,49 @@ impl NexusFile {
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path_buf = path.as_ref().to_path_buf();
         let file = File::open(&path_buf)?;
-        let file_len = file.metadata()?.len();
+        Self::open_from_handle(path_buf, &file)
+    }
+
+    /// Opens a `.nexus` v1 container from an already-opened regular file handle (`UNX-SR-19`).
+    pub fn open_from_handle(path_buf: PathBuf, file: &File) -> Result<Self> {
+        let meta = file.metadata()?;
+        if !meta.file_type().is_file() {
+            return fmt_err(format!(
+                ".nexus path '{}' must be a regular file",
+                path_buf.display()
+            ));
+        }
+        let file_len = meta.len();
+        let len_usize = usize::try_from(file_len)
+            .map_err(|_| Error::Format(".nexus file length exceeds address space".into()))?;
+        Self::open_range_from_handle(path_buf, file, 0, len_usize)
+    }
+
+    /// Maps and cryptographically verifies a `.nexus` v1 container slice `[offset .. offset + len]`
+    /// inside an already-opened regular file handle (used for zero-copy `.nxm` v2 `SEG 2` loading).
+    pub fn open_range_from_handle(
+        path_buf: PathBuf,
+        file: &File,
+        offset: u64,
+        len: usize,
+    ) -> Result<Self> {
+        let meta = file.metadata()?;
+        if !meta.file_type().is_file() {
+            return fmt_err(format!(
+                "container path '{}' must be a regular file",
+                path_buf.display()
+            ));
+        }
+        let total_file_len = meta.len();
+        let range_end = offset
+            .checked_add(len as u64)
+            .ok_or_else(|| Error::Format("mapped container range overflow".into()))?;
+        if range_end > total_file_len {
+            return fmt_err(format!(
+                "mapped container range [{offset}..{range_end}] exceeds file length {total_file_len}"
+            ));
+        }
+        let file_len = len as u64;
         if file_len < NEXUS_HEADER_SIZE as u64 {
             return fmt_err(format!(
                 ".nexus file '{}' too short ({file_len} bytes)",
@@ -618,8 +660,13 @@ impl NexusFile {
             ));
         }
 
-        // SAFETY: Read-only memory map of immutable `.nexus` model container.
-        let mmap = unsafe { Mmap::map(&file)? };
+        // SAFETY: Read-only bounded memory map over validated `[offset..offset+len]` of a regular file.
+        let mmap = unsafe {
+            memmap2::MmapOptions::new()
+                .offset(offset)
+                .len(len)
+                .map(file)?
+        };
         let data: &[u8] = &mmap;
 
         let header = NexusHeader::from_bytes(data)?;
@@ -632,7 +679,7 @@ impl NexusFile {
             .checked_add(header.payload_len)
             .ok_or_else(|| Error::Format("payload range overflow".into()))?;
 
-        // SECURITY: Validate manifest and payload reside strictly inside mapped file (CWE-125).
+        // SECURITY: Validate manifest and payload reside strictly inside mapped slice (CWE-125).
         if m_end > data.len() || p_end > file_len {
             return fmt_err(format!(
                 ".nexus sections out of file bounds (file_len={file_len}, m_end={m_end}, p_end={p_end})"
