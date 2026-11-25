@@ -22,3 +22,8 @@ serde.workspace = true
 serde_json.workspace = true
 # Typed errors without stack traces (CWE-209).
 thiserror.workspace = true
+
+[dev-dependencies]
+# Differential tests only: the bounded readers here must agree with the existing
+# nexus-ollama readers on the same synthetic files. Not a runtime dependency.
+nexus-ollama.workspace = true

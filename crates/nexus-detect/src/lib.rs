@@ -8,7 +8,10 @@
 //              (`registry/unx-formats.json`, `UNX-DOC-09`);
 //            - `sniff`: stage 1, byte sniffing with extension-mismatch and
 //              polyglot detection (`UNX-DET-02`);
-//            - `zip`, `tar`: header-only archive readers used by the sniffer.
+//            - `zip`, `tar`: header-only archive readers used by the sniffer;
+//            - `gguf`: bounded GGUF metadata reader (`UNX-FMT-03`);
+//            - `safetensors`: strict safetensors header reader (`UNX-FMT-04`);
+//            - `text`: display-safe text from model metadata (`UNX-SR-10`).
 // Inputs:  Paths chosen by the user or found under an approved folder, and the
 //          bytes of those files. All of it is untrusted.
 // Outputs: Scan reports and sniff reports (plain data, serialisable to JSON).
@@ -39,9 +42,12 @@
 //! ```
 
 pub mod acquire;
+pub mod gguf;
 pub mod registry;
+pub mod safetensors;
 pub mod sniff;
 mod tar;
+pub mod text;
 mod zip;
 
 /// Errors of the detection crate. Messages never contain file bytes or absolute paths.
