@@ -12,6 +12,17 @@ This log records every security control, hardening change, vulnerability check, 
   - Compiled `.nxm` v2 containers (`compile_auto_format`, `wrap_nexus_v1_into_nxm_v2_streaming`) carry a domain-separated SHA-256 segment Merkle root (`nxm-v2-sha256-segments-v1`) verified over all 8 segments before `NexusFile::open_range_from_handle` zero-copy maps `SEG 2` from the same open `File` handle.
 - **Why it is secure now:** enforces NIST SP 800-53 SI-7 (Software and Information Integrity) and SI-10 (Information Input Validation), FIPS 180-4 SHA-256 digest verification, and OWASP ASVS L2 V5.1 / V12.3 controls against container spoofing, memory exhaustion, and TOCTOU file replacement.
 - **Verification:** `cargo test -p nexus-ollama --test universal_container_integration`, `cargo test -p nexus-runtime --test runtime_integration`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+## 2026-11-25 — Folder-layout JSON readers reject duplicate top-level keys and strip directional characters (`UNX-FMT-05`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-436, CWE-156, CWE-200, CWE-400
+- **Severity:** none (new read-only feature, built fail closed)
+- **Affected:** `crates/nexus-detect/src/folders.rs` (new), `crates/nexus-detect/src/lib.rs`, `crates/nexus-detect/src/acquire.rs`
+- **What changed:**
+  - `read_config_json` byte-scans the raw JSON text for duplicate top-level keys before calling `serde_json::from_slice`. serde_json silently keeps the last value, so an adversarial `config.json` could hide a second `architectures` or `auto_map` value under the first. A duplicate now raises `DetectError::Limit("duplicate JSON key")` and no metadata is read.
+  - `read_front_matter` uses a bounded hand-written YAML front-matter parser (no `serde_yaml` dependency was added). All string values are passed through `display_safe` (Unicode bidirectional override stripping, control character removal) and capped to 1 KiB.
+  - `build_report` raises the safety class to S2 when Python source or an `auto_map` key is present, matching `transformers-custom-code` in the format registry. A finding with code `auto-map` or `custom-code` is recorded so the Tag Record can explain why.
+- **Why it is secure now:** no duplicate-key deduplication can hide a value (CWE-436, UNX-SR-01); no local paths or control characters reach the Tag Record (CWE-200, UNX-SR-10/11); allocations are bounded (CWE-400, UNX-SR-03); the decision is a pure string match on file names, so no bytes of the model content are read to decide the layout (UNX-SR-01).
+- **Verification:** `cargo test -p nexus-detect --lib`, 67 passed, 0 failed (16 new folder tests including `read_config_json_duplicate_key_is_refused`, `read_front_matter_strips_untrusted_direction_chars`, `transformers_repo_with_py_is_custom_code_s2`, `auto_map_in_config_json_raises_custom_code`). Four plan checks: `python3 -I scripts/unx-plan-check.py` OK, `python3 -I scripts/docs-tests.py` PASS ×5, `python3 scripts/coverage-audit.py --check` OK, `git diff --check` clean.
 
 ## 2026-11-25 — Rule pack v1 keeps declared claims declared and refuses video or image claims it cannot prove (`UNX-DET-05`)
 - **Type:** hardening

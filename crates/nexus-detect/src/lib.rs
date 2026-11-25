@@ -50,6 +50,7 @@
 pub mod acquire;
 pub mod compat;
 pub mod fingerprint;
+pub mod folders;
 pub mod gguf;
 pub mod record;
 pub mod registry;
