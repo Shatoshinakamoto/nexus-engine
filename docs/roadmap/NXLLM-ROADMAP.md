@@ -394,10 +394,14 @@ multi-GPU inference.
   Studio Graphical Quorum Topology SVG & Role Seat Designer, and synced Electron &
   Tauri editors) allowing users to fork, customize, test-evaluate, and export
   PR-ready multi-slice voting councils.
-- [ ] Planned community ecosystem hardening: add cryptographic PR signing/attestation
-  (Sigstore/SSH signatures), automated CI verification gates for third-party community
-  quorums, and maintainer reputation/trust metadata before auto-enabling community-submitted
-  configs without operator review.
+- [x] Ship deterministic SHA-256 + canonical-JSON registry attestation manifest
+  ([`registry/REGISTRY_MANIFEST.json`](../../registry/REGISTRY_MANIFEST.json)),
+  detached OpenSSH Ed25519 / FIDO2 (`ed25519-sk`) signature verification gate
+  ([`scripts/verify-registry-attestations.py`](../commands/verify-registry-attestations.md)),
+  and strict `community_auto_enable_allowed: false` trust-tier enforcement so
+  third-party community quorums and MCP toolkits never auto-enable without
+  explicit operator review; decentralized maintainer reputation scoring and
+  Sigstore transparency-log integration remain future extensions.
 
 **Delivery slices**
 
@@ -420,6 +424,8 @@ machine, and a deliberately infeasible target is rejected with an evidence-based
 explanation. Real-checkpoint repeated hardware trials remain open on target machines.
 
 ### N10 / M10 — Persistent feasibility research loop (north-star goal)
+
+**Active living notebook:** [`docs/research/n10-feasibility-notebook.md`](../research/n10-feasibility-notebook.md) (Cycle 1 baseline dated `2026-11-25`).
 
 The long-term ambition—making very large, high-quality models usable at
 interactive rates on increasingly modest devices—must remain an active research

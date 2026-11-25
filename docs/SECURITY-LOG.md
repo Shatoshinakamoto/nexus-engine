@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Public MCP & community quorum registry SHA-256 manifest, non-auto-enable policy, and OpenSSH signature gate (`N9`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-345, CWE-427, CWE-436, CWE-451, CWE-798, NIST SP 800-53 CM-5 / SI-7
+- **Severity:** none (supply-chain integrity & trust-tier gate)
+- **Affected:** `scripts/verify-registry-attestations.py`, `registry/REGISTRY_MANIFEST.json`, `tests/test_registry_attestations.py`, `.gitattributes`, `docs/commands/verify-registry-attestations.md`, `docs/files/registry-manifest.md`
+- **What changed:**
+  - Added `registry/REGISTRY_MANIFEST.json` binding `registry/mcp-toolkits.json` (`20` toolkits) and `registry/community-quorums.json` (`8` quorums) to both raw LF-normalized SHA-256 and canonical JSON SHA-256 digests, plus per-entry digests and `auto_enable_allowed: false` trust-tier metadata.
+  - `scripts/verify-registry-attestations.py` rejects duplicate JSON keys (`CWE-436`), Trojan-Source hidden/bidi Unicode (`CWE-451`), embedded credential prefixes (`CWE-798`), shell metacharacters in toolkit commands/args (`CWE-78`), and any `auto_enable: true` entry (`NIST CM-5`), and verifies detached OpenSSH `ed25519` / `ed25519-sk` signatures bound to `-n nexus-registry-v1` (`CWE-345`).
+- **Why it is secure now:** Unreviewed or tampered registry edits fail closed before merge, community quorums/toolkits cannot self-authorize automatic enablement without operator review, and release snapshots can be cryptographically verified against an OpenSSH `allowed_signers` file.
+- **Verification:** `python3 -I scripts/verify-registry-attestations.py --check`, `node scripts/generate-registry.mjs --check`, and `python3 -I tests/test_registry_attestations.py -v` (`3/3` passing, including live Ed25519 sign/verify and tamper/impostor refusal).
+
 ## 2026-11-25 — Rule pack v1 keeps declared claims declared and refuses video or image claims it cannot prove (`UNX-DET-05`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-436, CWE-1188, CWE-1333
