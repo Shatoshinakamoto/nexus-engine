@@ -1,6 +1,6 @@
-# nexus-detect: safe acquisition and format sniffing
+# nexus-detect: safe acquisition, format sniffing and header readers
 
-Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition) and `UNX-DET-02` (sniffer with mismatch and polyglot detection) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
+Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader) and `UNX-FMT-04` (strict safetensors header reader) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
 
 ## 1. Overview
 
@@ -8,6 +8,8 @@ Before NEXUS can tag a model, it has to find model files without reading anythin
 
 - **Acquire** (`nexus_detect::acquire`). Lists and opens files only inside a folder the user approved. It follows a link only when the link's target stays inside that folder, and it applies caps and time limits.
 - **Sniff** (`nexus_detect::sniff`). Identifies a file from its bytes using the format registry [`registry/unx-formats.json`](../../registry/unx-formats.json). It flags two problems: a renamed file (the extension claims one format, the bytes show another) and a polyglot (a file valid as more than one format).
+
+- **Read headers** (`nexus_detect::gguf`, `nexus_detect::safetensors`). Read the declared metadata of the two most common formats without touching tensor data. This is stage 2, "declared metadata", for GGUF and safetensors.
 
 Nothing in this crate executes, imports, unpickles, decompresses or extracts model content. It is a library. The runtime and the desktop will call it in later tasks (`UNX-DET-07`, `UNX-API-01`, `UNX-DSK-01`).
 
@@ -35,6 +37,9 @@ flowchart TD
 | `registry` | `FormatRegistry::builtin()` (compiled in from `registry/unx-formats.json`) and `FormatRegistry::from_json`. Entries are validated: schema version, count, unique ids, hex, magic length, offset |
 | `sniff` | `sniff_file` and `sniff_reader`, returning a `SniffReport` |
 | `zip`, `tar` (private) | Header-only archive readers |
+| `gguf` | `read_gguf_header`, returning `GgufHeader`: version, tensor count, every key and `GgufDeclared` |
+| `safetensors` | `read_safetensors_header`, returning `SafetensorsHeader`: tensors, `__metadata__` and `SafetensorsDeclared` |
+| `text` | `display_safe`: strips control, direction-changing and zero-width characters and caps length at 1,024 characters |
 
 **The decision.**
 
@@ -49,6 +54,24 @@ flowchart TD
 
 - NumPy plain and object arrays share a magic, and the header's `descr` decides between them.
 - Raw pickle's one-byte `0x80` must be followed by a protocol byte from 2 to 5.
+
+**GGUF header reader (`UNX-FMT-03`).**
+
+- Reads the magic, the version, the counts and every key-value pair through the open handle.
+- Stops where the tensor descriptors begin (`metadata_end`), so no tensor descriptor or data is read.
+- Scalars and short strings are kept. Arrays of up to 1,024 scalars or strings are kept. Longer arrays, such as `tokenizer.ggml.tokens` and `scores`, are counted and skipped with seeks.
+- `tokenizer.chat_template*` and `tokenizer.huggingface.json` are only measured.
+- `GgufDeclared` holds the page 02 section 6 keys: `general.architecture`, `general.type`, `adapter.type`, names, size label, author and organization, `quantized_by`, licence and link, tags, languages, datasets, `general.base_model.{n}.*`, `general.file_type` (a label only), `split.*`, whether a chat template is present, and whether `clip.*` keys are present.
+- A missing `general.architecture` and an invalid `general.alignment` are findings, not errors, because real files omit them.
+
+**Safetensors header reader (`UNX-FMT-04`).**
+
+- Reads the 8-byte length and the JSON header only.
+- Duplicate keys are rejected at every depth by a strict visitor (serde_json alone would keep the last one). Unknown fields in a tensor entry are rejected too.
+- Each range must equal dtype size times the shape product, with checked arithmetic. The ranges must tile the data buffer with no overlap and no hole, and the file must end where the buffer ends.
+- A dtype whose size is not in the table (for example `F4`) is kept and reported as a finding, not refused.
+- `__metadata__` must map strings to strings. Trainer keys that hold local paths or captions are replaced by `<withheld: ...>`, and `modelspec.thumbnail` is replaced by its size.
+- `SafetensorsDeclared` holds `format`, `modelspec.architecture`, `title`, `license`, `merged_from`, `ss_base_model_version` and `ss_network_module`.
 
 Folder layouts (Transformers, Diffusers, PEFT and others) are not sniffed here. Grouping them is `UNX-FMT-05`.
 
@@ -78,6 +101,11 @@ Threat model (STRIDE, short form). The assets are the files outside the approved
 | Scanner confusion through ZIP tricks | Central directory against local headers, multiple end records, data before the first header, encrypted or multi-disk flags, traversal names. Headers only, nothing decompressed or extracted | CWE-409, CWE-22, OSV CVE-2025-1944 and CVE-2025-1945 (cited on page 04) |
 | Code execution from model files | Headers only. No unpickling, importing, rendering or running | `UNX-SR-01` |
 | Local paths leaking into reports or logs | Reports carry paths relative to the root only, and errors carry no bytes or absolute paths. The end-to-end test checks this | CWE-200, `UNX-SR-11` |
+| Memory exhaustion in GGUF metadata (huge strings, arrays of millions of entries, deep nesting) | Every allocation is charged to a 64 MiB budget, and counts, key length, string length, array length and nesting are capped. Large arrays are skipped with seeks | CWE-400, CWE-770, `UNX-SR-03` |
+| Parser disagreement in safetensors (duplicate keys, overlapping or hidden ranges, tail bytes) | Strict duplicate rejection at every depth, exact tiling of the buffer, exact end of file | CWE-436, CWE-125 |
+| Template injection through `tokenizer.chat_template` | Templates are measured, never kept or rendered | `UNX-SR-05` |
+| Local paths and captions in kohya trainer metadata | Listed keys are withheld, and the test checks the JSON for the path | CWE-200, `UNX-SR-11` |
+| Look-alike names (bidirectional overrides, zero-width or control characters) | `display_safe` on every displayed key, name and value | `UNX-SR-10` |
 | Tampered registry | The registry is validated before use, and unknown methods are refused | CWE-20, NIST SP 800-53 SI-10 |
 
 Known gap: ZIP64 directories are reported as `zip64 directory not read by this version` and the file is treated as an inconsistent archive (S2). This fails closed. The `dduf-archive` format needs ZIP64, so it is not recognised until a later task adds the reader.
@@ -146,6 +174,8 @@ No new crate was added. `Cargo.lock` only gains the `nexus-detect` package entry
 - **Formats sniffed by name only.** ONNX, Flax msgpack and TensorRT engines have no byte check yet, so they are reported as `guessed`. Bounded protobuf reading comes with the format readers.
 - **ZIP64 is not read.** Such files fail closed as inconsistent archives (S2). Keras v3 `.keras` ZIPs and `.dduf` are affected.
 - **Windows handle check is weaker.** It compares size and modification time instead of the handle's real path (`SECURITY-WARNING` in `acquire.rs`). A swap that keeps both is not caught. A Windows API crate would close this and needs approval.
+- **Header readers stop at the metadata.** GGUF tensor descriptors are not read (structural fingerprints are `UNX-DET-03`), and the declared fields do not yet reach a Tag Record (`UNX-DET-07`).
+- **The withheld-key list** names the kohya keys known on page 04. A trainer that writes local paths under a new key name would show them. Extend `WITHHELD_KEYS` in `safetensors.rs` when one is found.
 - **Polyglot accounting** covers `.nexus` v1 and `.nxm` v2 today. GGUF and safetensors accounting comes with their header readers (`UNX-FMT-03`, `UNX-FMT-04`).
 - **Not yet called by the runtime or desktop.** That is `UNX-DET-07` and `UNX-API-01`.
 
@@ -158,6 +188,9 @@ No new crate was added. `Cargo.lock` only gains the `nexus-detect` package entry
 | `not a regular file` | FIFO, socket, device or folder. Remove it from the models folder |
 | `limit reached: per-file sniff time limit` | Very slow storage. Raise `per_file_timeout` |
 | `format: null` with `inconsistent-archive` | The archive's directory and headers disagree, names escape, or it is ZIP64. It is not opened by design |
+| `limit reached: duplicate key in safetensors header` / `duplicate GGUF key` | The file is malformed or crafted. Re-download it from its source |
+| `limit reached: hole in the tensor data buffer` or `file does not end where the tensor data ends` | Bytes in the file that no tensor accounts for. Treat it as suspect |
+| `limit reached: probably a big-endian GGUF file` | Big-endian GGUF is not read. Use the little-endian release |
 | `extension-mismatch` | The file was renamed. Rename it to its real format, or delete it if you did not expect that format |
 
 ## 8. Test evidence
@@ -167,5 +200,8 @@ No new crate was added. `Cargo.lock` only gains the `nexus-detect` package entry
   - Registry validation.
   - ZIP disagreement, traversal, prepended data and truncation; tar traversal and truncation.
   - The sniffer abuse cases: renamed pickle, GGUF plus ZIP, hidden HDF5, trailing bytes after `.nexus`, NumPy object arrays, a huge declared header, unknown and extension-only files, and a format added by data.
+- Header readers (7 unit tests): descriptive keys reach `GgufDeclared`, vocabulary counted and template measured, and hostile GGUF headers are refused: duplicate key, counts, a gigabyte string, an over-long array, big-endian, v1, a non-ASCII key, an unknown type and the budget. Safetensors: withheld keys, duplicates at two depths, overlap, hole, tail, size mismatch, unknown field, bad offsets, overflow, non-string metadata, a gigabyte header, padding and unknown dtype.
+- Differential tests `crates/nexus-detect/tests/differential.rs`: the GGUF and safetensors readers agree with the `nexus-ollama` readers on synthetic files (same keys, version, tensor counts), and a compiled `.nexus` sniffs as `nexus-v1` with no polyglot flag.
 - Integration test `crates/nexus-detect/tests/scan_and_sniff.rs`: scan, open and sniff a fixture folder, with no escaping link listed and no absolute path in any report.
-- `cargo test --workspace`, 287 passed, 0 failed, 4 skipped: [`2026-11-25_000516Z_nexus-detect_8df262f`](../../HistoryTest/runs/2026-11-25_000516Z_nexus-detect_8df262f/RUN.md).
+- `cargo test --workspace`, 287 passed, 0 failed, 4 skipped (acquisition and sniffer): [`2026-11-25_000516Z_nexus-detect_8df262f`](../../HistoryTest/runs/2026-11-25_000516Z_nexus-detect_8df262f/RUN.md).
+- `cargo test --workspace`, 297 passed, 0 failed, 4 skipped (with the header readers): [`2026-11-25_001214Z_nexus-detect_e822283`](../../HistoryTest/runs/2026-11-25_001214Z_nexus-detect_e822283/RUN.md).

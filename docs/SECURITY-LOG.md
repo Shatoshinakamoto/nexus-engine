@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Bounded GGUF and strict safetensors header readers (`UNX-FMT-03`, `UNX-FMT-04`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-400, CWE-770, CWE-190, CWE-125, CWE-436 and CWE-200.
+- **Severity:** not scored; new code, no known vulnerability fixed. KEV listed: not applicable.
+- **Affected:** `crates/nexus-detect/src/{gguf.rs,safetensors.rs,text.rs}` (new), `crates/nexus-detect/Cargo.toml` (`nexus-ollama` as a dev-dependency for differential tests only).
+- **What changed:** GGUF metadata is read with a 64 MiB byte budget and caps on keys, strings, arrays and nesting. Large arrays are skipped, templates are not kept, and duplicate and non-ASCII keys are refused. Safetensors headers are capped before allocation. Duplicate JSON keys are refused at every depth, every range must match its dtype and shape, and the ranges must tile the buffer to the end of the file. Kohya keys that can hold local paths are withheld, and displayed text is stripped of control and direction characters.
+- **Why it is secure now:** declared metadata can be read without loading or trusting tensor data (`UNX-SR-01`, `UNX-SR-03`, `UNX-SR-05`, `UNX-SR-10`, `UNX-SR-11`); NIST SP 800-53 SI-10, SC-5.
+- **Accepted risk:** the withheld-key list is the known kohya set; a new trainer key holding paths would be shown until it is added.
+- **Verification:** `cargo test --workspace` 297 passed, 0 failed (`HistoryTest/runs/2026-11-25_001214Z_nexus-detect_e822283/`).
+
 ## 2026-11-25 — `nexus-detect`: confined acquisition and polyglot-aware sniffing (`UNX-DET-01`, `UNX-DET-02`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Mitigates CWE-22, CWE-59, CWE-367, CWE-400, CWE-409, CWE-436, CWE-434 and CWE-200. The ZIP checks cover the scanner-confusion class of CVE-2025-1944 and CVE-2025-1945, as cited on page 04 of the plan; no new advisory lookup was made for this entry.

@@ -432,3 +432,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_234843Z_merge-check_bc39015,2026-11-24T23:48:43Z,merge-check,bc39015,main,cloud container,pass,118,0,5,main after merging PRs #25-#27: full check set
 2026-11-24_235615Z_nexus-ollama_cd91827,2026-11-24T23:56:15Z,nexus-ollama,cd91827,claude/project-thread-acop9g,cloud container,pass,267,0,4,UNX-FMT-02 unified loader: cargo test --workspace
 2026-11-25_000516Z_nexus-detect_8df262f,2026-11-25T00:05:16Z,nexus-detect,8df262f,claude/project-thread-acop9g,cloud container,pass,287,0,4,UNX-DET-01/02 nexus-detect crate: cargo test --workspace
+2026-11-25_001214Z_nexus-detect_e822283,2026-11-25T00:12:14Z,nexus-detect,e822283,claude/project-thread-acop9g,cloud container,pass,297,0,4,UNX-FMT-03/04 header readers: cargo test --workspace

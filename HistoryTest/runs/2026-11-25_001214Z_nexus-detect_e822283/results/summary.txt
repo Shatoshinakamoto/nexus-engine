@@ -1,0 +1,11 @@
+id: 2026-11-25_001214Z_nexus-detect_e822283
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 297
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 7.1
+commit: e822283421177f0ed9c217b344d2a4737da16f12
+machine: cloud
