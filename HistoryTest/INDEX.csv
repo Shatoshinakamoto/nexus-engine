@@ -436,3 +436,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-25_001644Z_nexus-detect_df1faff,2026-11-25T00:16:44Z,nexus-detect,df1faff,,cloud container,pass,301,0,4,Workspace tests with the UNX-DET-04 rule engine
 2026-11-25_002532Z_nexus-detect_171ede9,2026-11-25T00:25:32Z,nexus-detect,171ede9,,cloud container,pass,311,0,4,Workspace tests with the UNX-DET-07 Tag Record writer
 2026-11-25_002542Z_nexus-detect_171ede9,2026-11-25T00:25:42Z,nexus-detect,171ede9,,cloud container,pass,2,0,,JSON Schema check of Tag Records written by UNX-DET-07
+2026-11-25_003151Z_nexus-detect_b56b842,2026-11-25T00:31:51Z,nexus-detect,b56b842,,cloud container,pass,318,0,4,Workspace tests with the UNX-DET-06 compatibility checker
+2026-11-25_003201Z_unx-registries_b56b842,2026-11-25T00:32:01Z,unx-registries,b56b842,,cloud container,pass,,,,UNX P0 registry and specification tests after adding unx-capabilities.json

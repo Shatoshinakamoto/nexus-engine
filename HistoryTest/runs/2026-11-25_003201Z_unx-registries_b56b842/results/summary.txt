@@ -1,0 +1,11 @@
+id: 2026-11-25_003201Z_unx-registries_b56b842
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.3
+commit: b56b8420ed4b504c0ced0b4731a24320937d47e2
+machine: cloud

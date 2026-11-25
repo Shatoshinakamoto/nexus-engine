@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Compatibility checker fails closed and requires lineage (`UNX-DET-06`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-1188, CWE-20, CWE-400, CWE-190 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/compat.rs`, `registry/unx-capabilities.json`, `Dockerfile`
+- **What changed:** Added the stage 5 compatibility checker. A capability is `complete` only when every required role is present and every check is proven; an unknown value, base group, language or lineage gives `incomplete` with a readable reason. A projector needs shared lineage with the language model, not only equal widths. Parts and packs are validated (digest ids, registry roles, tasks and features, unknown fields refused, display-safe text, caps, checked sums).
+- **Why it is secure now:** Insecure defaults are avoided by failing closed (CWE-1188, NIST SP 800-53 SI-10); authenticity of pairings is not inferred from shape alone (CWE-345); input validation by allow-list (CWE-20, ASVS V5.1.3); bounded work (CWE-400); no overflow on sums (CWE-190).
+- **Verification:** `cargo test --workspace` 318 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_003151Z_nexus-detect_b56b842/`. P0 registry tests 9 passed: `HistoryTest/runs/2026-11-25_003201Z_unx-registries_b56b842/`.
+
 ## 2026-11-25 — Tag Records without local details or spoofed trust (`UNX-DET-07`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200, CWE-345, CWE-20, CWE-59, CWE-367, CWE-400 (no CVE)
