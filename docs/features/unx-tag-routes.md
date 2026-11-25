@@ -1,0 +1,166 @@
+# Tag routes of the runtime (UNX-API-01)
+
+## 1. Overview
+
+The runtime (`nexus-runtime serve`) now shows the tags that the detection crate
+`nexus-detect` finds for its model files. This is task `UNX-API-01` of the
+[universal `.nxm` plan](../roadmap/universal-nxm/README.md), and it meets
+requirement `BR-04` and parity rows `PAR-A2` and `PAR-J4` of
+[page 07](../roadmap/universal-nxm/07-nexus-parity-map.md).
+
+Every change is additive. No existing field of any response changes.
+
+| Route | Change |
+|---|---|
+| `GET /nexus/models/inspect?model=<name>` | New field `tag_record`: the full, validated Tag Record ([page 03](../roadmap/universal-nxm/03-capability-and-tag-taxonomy.md)) |
+| `GET /nexus/models/list` | New field `tag_summary` per model: `status` (`pending` or `ready`), plus `tasks`, `arch` and `safety_class` when ready |
+| `GET /nexus/models/explain?file=<relative path>` | New route: why a file got its tags |
+| `GET /v1/nexus/taxonomy` | New route: the pinned vocabularies, capability rule ids and format ids |
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  C[Local client] -->|file or model name| V[validate_relative]
+  V --> R[ApprovedRoot = models folder]
+  R --> S[sniff_file]
+  S -->|gguf| G[GGUF header + tensor table]
+  S -->|safetensors| T[safetensors header]
+  G --> F[fingerprint]
+  T --> F
+  F --> O[as_rule_outcome]
+  O --> B[build_record + validate]
+  B --> K[(TagCache, in memory)]
+  K --> I[inspect: tag_record]
+  K --> L[list: tag_summary]
+  K --> E[explain: everything]
+```
+
+The code is in `crates/nexus-runtime/src/tags.rs`. Here is what happens for one file:
+
+1. The relative path is checked by an allow-list (see section 3).
+2. The file is opened inside the models folder with `ApprovedRoot::open`.
+3. The sniffer decides the format. Headers are parsed only for GGUF and
+   safetensors. Every other format keeps only its sniff result.
+4. The structural fingerprints run over the tensor table. Their outcome feeds
+   the Tag Record writer, which validates the record before returning it.
+5. The capability checker runs on the file alone and gives a verdict per task.
+6. The subject id is the SHA-256 of the whole file. Hashing reads the file
+   once, so this work runs in `tokio::task::spawn_blocking`.
+7. The result is cached in memory under the relative path, with the file's
+   size and modification time. A changed file gets a new record. The cache
+   holds at most 1,024 records and is cleared when full.
+
+The list route reads only the cache, never the file's contents. A model shows
+`pending` until inspect or explain has built its record.
+
+The explain response has these fields:
+
+| Field | Contents |
+|---|---|
+| `file` | The relative path as asked |
+| `sniff` | Format, trust, safety class, extension claims, polyglot flag, findings |
+| `fingerprints` | Each match: id, family, roles, tasks, features, measured properties, confidence, evidence |
+| `record` | The Tag Record, same as the inspect field |
+| `dropped_tags` | Tags not stored, with the reason |
+| `capabilities` | One verdict per task: `complete` or `incomplete`, missing roles and reasons |
+
+The taxonomy response has `nx_taxonomy_version`, `lists` (the fields `nx`,
+`hf_tasks`, `modalities`, `tasks`, `features`, `roles`, `architectures`,
+`base_groups`, `licenses`), `capability_rules` (`id` and `task`), and `formats`
+(`id` and `safety_class`).
+
+## 3. How it is secure
+
+Threat model: a local HTTP client sends a hostile path, and a model file is
+hostile. The assets are files outside the models folder and the local layout of
+the machine.
+
+| Control | Threat | Reference |
+|---|---|---|
+| `validate_relative` accepts 1 to 512 bytes of plain path parts. It refuses NUL, control characters, backslashes, absolute paths, and `.` or `..` parts | Path traversal | CWE-22, OWASP ASVS V12.3, NIST SI-10 |
+| `ApprovedRoot::open` resolves every link and refuses a target outside the models folder. A missing file and an escaping link get the same 404 | Link following, probing for files | CWE-59, CWE-367, CWE-200 |
+| Header reads use the `nexus-detect` byte budgets. The cache is bounded | Resource exhaustion | CWE-400 |
+| Formats that can carry code (class S2) are sniffed only, never parsed. Nothing in a file is run | Code execution | UNX-SR-01, CWE-502 |
+| Records hold only display-safe text. The display name is the file name, never the folder. Errors are fixed messages with no path or OS text | Information exposure | CWE-200, CWE-209, CWE-532, UNX-SR-10, UNX-SR-11 |
+| All four routes are read-only and keep the runtime's loopback default | Unwanted change, remote access | NIST AC-6, SC-7 |
+| `subject.id` is SHA-256 | Weak hash | FIPS 180-4, NIST SP 800-131A |
+
+## 4. How to use it
+
+Start the runtime with a models folder, then call the routes:
+
+```bash
+nexus-runtime serve --models-dir ./models
+# The pinned vocabularies, for offline display and validation:
+curl -s http://127.0.0.1:11436/v1/nexus/taxonomy | jq '.lists.tasks | length'
+# Inspect a model; the old fields plus tag_record:
+curl -s 'http://127.0.0.1:11436/nexus/models/inspect?model=tiny' | jq '.tag_record.tasks'
+# Explain any file in the models folder, such as a GGUF or safetensors file:
+curl -s 'http://127.0.0.1:11436/nexus/models/explain?file=llama.safetensors' | jq '.fingerprints[].id'
+# The list now has a summary per model:
+curl -s http://127.0.0.1:11436/nexus/models/list | jq '.models[] | {name, tag_summary}'
+```
+
+Error answers use the runtime's usual shape, `{"error": {"type", "message"}}`:
+
+| Status | `type` | When |
+|---|---|---|
+| 400 | `security_error` | The path failed the allow-list |
+| 404 | `model_not_found` | The file is missing, not a regular file, or outside the models folder |
+| 422 | `model_format_error` | A header could not be read within the limits |
+| 500 | `internal_error` | The record failed validation (a bug in this build) |
+
+On inspect, a failure to build the record does not fail the request. Instead,
+`tag_record` becomes `{"error": "<fixed message>"}`.
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| `nexus-detect` | workspace crate | Detection and Tag Records | Internal crate; adds no third-party crate |
+
+No new third-party dependency was added. `Cargo.lock` gains only the internal
+edge from `nexus-runtime` to `nexus-detect`.
+
+## 6. Limitations and known risks
+
+- `.nexus` v1 and `.nxm` v2 files have no tensor table that the fingerprints
+  read yet. Their records give the format, size and digest, but usually no
+  task. The declared manifest family is not yet mapped to tags. That is follow-up
+  work, together with `UNX-TAX-06`.
+- The first inspect or explain of a large file hashes the whole file, which can
+  take seconds for a multi-gigabyte model. Later calls use the cache until the
+  file changes.
+- The cache is in memory only and is lost on restart. The on-disk
+  `RecordCache` of `nexus-detect` is not wired in yet.
+- Size and modification time decide whether a cached record is still current.
+  A file rewritten with the same size and time would keep its old record until
+  the runtime restarts.
+- Capability verdicts cover one file on its own. Kits made of several files
+  (an image model plus its autoencoder and text encoder) need the group view,
+  which is planned for later work.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `tag_summary.status` stays `pending` | No inspect or explain has run for that file since start. Call inspect once |
+| 400 `security_error` on explain | The path is absolute, has `..`, `.` or a backslash, or is longer than 512 bytes. Send a plain relative path |
+| 404 for a file you can see | The file is a link to somewhere outside the models folder, or not a regular file |
+| 422 on explain | The GGUF or safetensors header is malformed or over the limits; the sniff result alone is in `/nexus/models/inspect` only for `.nexus`/`.nxm` |
+| `tasks` empty for a `.nexus` file | See section 6: native containers are not fingerprinted yet |
+
+## 8. Test evidence
+
+- Unit tests in `crates/nexus-runtime/src/tags.rs` (3): the path allow-list,
+  that error messages carry no detail, and that the taxonomy is complete.
+- Live HTTP test `crates/nexus-runtime/tests/tag_routes.rs`: the taxonomy route;
+  list before and after inspect (`pending`, then `ready`); inspect keeps its old
+  fields and adds a valid record; explain on a Llama-style safetensors file
+  gives `text.decoder.transformers` and `text-generation`; explain on GGUF;
+  traversal, absolute, backslash, empty and `./` paths give 400; a missing file
+  and an escaping link both give 404; no response contains the scratch folder's
+  path.
+- `cargo test --workspace`, 334 passed, 0 failed, 4 skipped:
+  [`2026-11-25_005508Z_runtime-tags_142c80a`](../../HistoryTest/runs/2026-11-25_005508Z_runtime-tags_142c80a/RUN.md).

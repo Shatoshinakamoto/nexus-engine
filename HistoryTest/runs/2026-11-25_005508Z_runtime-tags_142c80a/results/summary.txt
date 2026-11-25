@@ -1,0 +1,11 @@
+id: 2026-11-25_005508Z_runtime-tags_142c80a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 334
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 27.6
+commit: 142c80a6a1dc44620f92ceeb4295d522e1805881
+machine: cloud

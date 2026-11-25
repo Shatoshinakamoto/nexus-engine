@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27b69c90429ee37885817e8bb507b0092146286d961233ece438c0f839f8d079",
+   "size": 1571
+  },
+  "command.txt": {
+   "sha256": "c09cf14a9c2f530878fcd1ddaedcf223510f54349c6312cfc6683757f746cc98",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "0012659c4f2bd7aae1982efcc117b2a63bc7d3d7af0fd82de891e6821028c0ed",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "bf34b64b6a076f2d2b14d21915bb545a8c42ad1b27e89164426b869476e7171e",
+   "size": 31440
+  },
+  "results/summary.txt": {
+   "sha256": "9bcad3c7f75ca4a1063ba9d436e813b73592cc7a201abaa203d921a146864944",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cc8b4691e77841e41ef6dfac8b9f4d24ecf19029332de5d2b0dea0f8d453972",
+  "run_id": "2026-11-25_004449Z_unx-fixtures_3b77f16"
+ },
+ "run": {
+  "area": "runtime-tags",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "142c80a6a1dc44620f92ceeb4295d522e1805881",
+  "count_unit": "tests",
+  "date_utc": "2026-11-25T00:55:08Z",
+  "dirty": false,
+  "duration_s": 27.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_005508Z_runtime-tags_142c80a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 334,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-API-01 tag routes: workspace tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
