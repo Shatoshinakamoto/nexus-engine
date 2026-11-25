@@ -264,6 +264,96 @@ fn strip_proxy_only_fields(forward_obj: &mut serde_json::Map<String, Value>) {
     forward_obj.remove("session_id");
     forward_obj.remove("token_budget");
     forward_obj.remove("top_k_tools");
+    forward_obj.remove("p2p");
+}
+
+#[derive(Debug)]
+struct PreparedStageTools {
+    stage: Option<nexus_p2p_profile::P2pStageHint>,
+    engram_lines: Vec<String>,
+    filtered_tools: Option<Vec<Value>>,
+    raw_tools_tokens: usize,
+    forwarded_tools_tokens: usize,
+}
+
+fn prepare_request_stage_tools(
+    obj: &serde_json::Map<String, Value>,
+    active_query: &str,
+    top_k: usize,
+) -> Result<PreparedStageTools, ProxyError> {
+    let stage = nexus_p2p_profile::parse_p2p_stage(obj)
+        .map_err(|(_, msg)| ProxyError::BadRequest(msg.to_string()))?;
+
+    match obj.get("tools") {
+        None | Some(Value::Null) => Ok(PreparedStageTools {
+            stage,
+            engram_lines: Vec::new(),
+            filtered_tools: None,
+            raw_tools_tokens: 0,
+            forwarded_tools_tokens: 0,
+        }),
+        Some(Value::Array(raw_tools)) => {
+            let raw_tools_tokens = if raw_tools.is_empty() {
+                0
+            } else {
+                estimate_tokens(&Value::Array(raw_tools.clone()).to_string())
+            };
+            let (engram_lines, filtered) = nexus_p2p_profile::compile_and_select_request_tools(
+                raw_tools,
+                stage.as_ref(),
+                active_query,
+                top_k,
+            )
+            .map_err(|(_, msg)| ProxyError::BadRequest(msg.to_string()))?;
+            let forwarded_tools_tokens = if filtered.is_empty() {
+                0
+            } else {
+                estimate_tokens(&Value::Array(filtered.clone()).to_string())
+            };
+            Ok(PreparedStageTools {
+                stage,
+                engram_lines,
+                filtered_tools: Some(filtered),
+                raw_tools_tokens,
+                forwarded_tools_tokens,
+            })
+        }
+        Some(_) => Err(ProxyError::BadRequest(
+            "Field 'tools' must be a JSON array".to_string(),
+        )),
+    }
+}
+
+fn maybe_mock_tool_calls(active_query: &str, filtered_tools: Option<&[Value]>, openai: bool) -> Option<Value> {
+    let rest = active_query.trim().strip_prefix("CALL_TOOL:")?;
+    let target = rest.trim();
+    let tools = filtered_tools?;
+    let chosen_name = tools
+        .iter()
+        .filter_map(|t| {
+            t.get("function")
+                .and_then(|f| f.get("name"))
+                .or_else(|| t.get("name"))
+                .and_then(Value::as_str)
+        })
+        .find(|nm| target.is_empty() || *nm == target || nm.contains(target))?;
+    if openai {
+        Some(json!([{
+            "id": "call_nexus_p2p_0",
+            "type": "function",
+            "function": {
+                "name": chosen_name,
+                "arguments": "{\"path\":\"README.md\"}"
+            }
+        }]))
+    } else {
+        Some(json!([{
+            "function": {
+                "name": chosen_name,
+                "arguments": { "path": "README.md" }
+            }
+        }]))
+    }
 }
 
 async fn normalize_messages_with_vision_airlock(
@@ -654,7 +744,7 @@ pub async fn api_chat_handler(
     let (normalized, vision_images_deduped, pending_vision) =
         normalize_messages_with_vision_airlock(&state, session_id, raw_messages, false).await?;
 
-    let original_tokens: usize = normalized.iter().map(|m| m.original_tokens).sum();
+    let msg_original_tokens: usize = normalized.iter().map(|m| m.original_tokens).sum();
     let active_query = normalized
         .iter()
         .rev()
@@ -663,6 +753,9 @@ pub async fn api_chat_handler(
         .unwrap_or("");
 
     let tuning = state.current_tuning().await;
+    let stage_tools = prepare_request_stage_tools(obj, active_query, tuning.top_k_tools)?;
+    let original_tokens = msg_original_tokens.saturating_add(stage_tools.raw_tools_tokens);
+
     let wm_token_budget = tuning.token_budget.clamp(64, 4096);
     let wm_word_budget = (wm_token_budget * 3 / 4)
         .min(tuning.working_memory_max_words)
@@ -679,6 +772,10 @@ pub async fn api_chat_handler(
         packer_cfg.system_instructions = sys.clone();
     }
     let mut packer = ContextPacker::new(packer_cfg);
+    packer.set_ephemeral_stage_tools(
+        stage_tools.engram_lines,
+        stage_tools.stage.as_ref().map(|s| s.copies.clone()),
+    );
 
     for (i, msg) in normalized.iter().enumerate() {
         packer.push_message(format!("turn_{i}"), &msg.role, &msg.packer_content, None);
@@ -687,13 +784,19 @@ pub async fn api_chat_handler(
     let packed = packer.pack_prompt(session_id, active_query, &state.store)?;
     let (forward_msgs, surviving_image_bytes) =
         upstream_messages_multimodal(&packed, packer.working_memory(), &normalized, false);
-    let telemetry = compute_telemetry(
+    let mut telemetry = compute_telemetry(
         &packed,
         original_tokens,
         surviving_image_bytes,
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    telemetry.packed_tokens = telemetry
+        .packed_tokens
+        .saturating_add(stage_tools.forwarded_tools_tokens);
+    telemetry.tokens_saved = telemetry
+        .original_tokens
+        .saturating_sub(telemetry.packed_tokens);
     // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
     crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
 
@@ -703,6 +806,9 @@ pub async fn api_chat_handler(
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
         forward_obj.insert("messages".to_string(), Value::Array(forward_msgs));
+        if let Some(ref filtered) = stage_tools.filtered_tools {
+            forward_obj.insert("tools".to_string(), Value::Array(filtered.clone()));
+        }
 
         let client_resp = state
             .http_client
@@ -751,6 +857,12 @@ pub async fn api_chat_handler(
     }
 
     commit_vision_airlock(&state, session_id, &pending_vision).await;
+
+    let mock_tc = maybe_mock_tool_calls(
+        active_query,
+        stage_tools.filtered_tools.as_deref(),
+        false,
+    );
 
     // Mock deterministic mode
     let content = if active_query.to_lowercase().contains("airlock") {
@@ -811,14 +923,23 @@ pub async fn api_chat_handler(
         attach_nexus_headers(response.headers_mut(), &telemetry);
         Ok(response)
     } else {
+        let message_val = if let Some(tc) = mock_tc {
+            json!({
+                "role": "assistant",
+                "content": "",
+                "tool_calls": tc
+            })
+        } else {
+            json!({
+                "role": "assistant",
+                "content": content
+            })
+        };
         let resp_json = json!({
             "model": model,
             "nexus_execution_mode": "mock",
             "created_at": now_iso,
-            "message": {
-                "role": "assistant",
-                "content": content
-            },
+            "message": message_val,
             "done": true,
             "total_duration": 1500000,
             "load_duration": 100000,
@@ -866,7 +987,7 @@ pub async fn openai_chat_completions_handler(
     let (normalized, vision_images_deduped, pending_vision) =
         normalize_messages_with_vision_airlock(&state, session_id, raw_messages, false).await?;
 
-    let original_tokens: usize = normalized.iter().map(|m| m.original_tokens).sum();
+    let msg_original_tokens: usize = normalized.iter().map(|m| m.original_tokens).sum();
     let active_query = normalized
         .iter()
         .rev()
@@ -875,6 +996,9 @@ pub async fn openai_chat_completions_handler(
         .unwrap_or("");
 
     let tuning = state.current_tuning().await;
+    let stage_tools = prepare_request_stage_tools(obj, active_query, tuning.top_k_tools)?;
+    let original_tokens = msg_original_tokens.saturating_add(stage_tools.raw_tools_tokens);
+
     let wm_token_budget = tuning.token_budget.clamp(64, 4096);
     let wm_word_budget = (wm_token_budget * 3 / 4)
         .min(tuning.working_memory_max_words)
@@ -891,6 +1015,10 @@ pub async fn openai_chat_completions_handler(
         packer_cfg.system_instructions = sys.clone();
     }
     let mut packer = ContextPacker::new(packer_cfg);
+    packer.set_ephemeral_stage_tools(
+        stage_tools.engram_lines,
+        stage_tools.stage.as_ref().map(|s| s.copies.clone()),
+    );
 
     for (i, msg) in normalized.iter().enumerate() {
         packer.push_message(format!("turn_{i}"), &msg.role, &msg.packer_content, None);
@@ -899,13 +1027,19 @@ pub async fn openai_chat_completions_handler(
     let packed = packer.pack_prompt(session_id, active_query, &state.store)?;
     let (forward_msgs, surviving_image_bytes) =
         upstream_messages_multimodal(&packed, packer.working_memory(), &normalized, true);
-    let telemetry = compute_telemetry(
+    let mut telemetry = compute_telemetry(
         &packed,
         original_tokens,
         surviving_image_bytes,
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    telemetry.packed_tokens = telemetry
+        .packed_tokens
+        .saturating_add(stage_tools.forwarded_tools_tokens);
+    telemetry.tokens_saved = telemetry
+        .original_tokens
+        .saturating_sub(telemetry.packed_tokens);
     // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
     crate::ledger::record(session_id, model, telemetry.original_tokens, telemetry.packed_tokens, telemetry.tokens_saved);
 
@@ -918,6 +1052,9 @@ pub async fn openai_chat_completions_handler(
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
         forward_obj.insert("messages".to_string(), Value::Array(forward_msgs));
+        if let Some(ref filtered) = stage_tools.filtered_tools {
+            forward_obj.insert("tools".to_string(), Value::Array(filtered.clone()));
+        }
 
         let client_resp = state
             .http_client
@@ -970,6 +1107,12 @@ pub async fn openai_chat_completions_handler(
     }
 
     commit_vision_airlock(&state, session_id, &pending_vision).await;
+
+    let mock_tc = maybe_mock_tool_calls(
+        active_query,
+        stage_tools.filtered_tools.as_deref(),
+        true,
+    );
 
     let now_sec = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1045,22 +1188,33 @@ pub async fn openai_chat_completions_handler(
         attach_nexus_headers(response.headers_mut(), &telemetry);
         Ok(response)
     } else {
+        let choice_val = if let Some(tc) = mock_tc {
+            json!({
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": Value::Null,
+                    "tool_calls": tc
+                },
+                "finish_reason": "tool_calls"
+            })
+        } else {
+            json!({
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": content
+                },
+                "finish_reason": "stop"
+            })
+        };
         let resp_json = json!({
             "id": "chatcmpl-nexus-001",
             "nexus_execution_mode": "mock",
             "object": "chat.completion",
             "created": now_sec,
             "model": model,
-            "choices": [
-                {
-                    "index": 0,
-                    "message": {
-                        "role": "assistant",
-                        "content": content
-                    },
-                    "finish_reason": "stop"
-                }
-            ],
+            "choices": [choice_val],
             "usage": {
                 "prompt_tokens": telemetry.packed_tokens,
                 "completion_tokens": 15,
@@ -1254,7 +1408,7 @@ pub async fn packer_preview_handler(
 
     let (normalized, vision_images_deduped, _) =
         normalize_messages_with_vision_airlock(&state, session_id, raw_messages, true).await?;
-    let original_tokens: usize = normalized.iter().map(|m| m.original_tokens).sum();
+    let msg_original_tokens: usize = normalized.iter().map(|m| m.original_tokens).sum();
 
     let active_query = obj
         .get("active_query")
@@ -1285,6 +1439,9 @@ pub async fn packer_preview_handler(
         .map(|n| (n as usize).clamp(1, 50))
         .unwrap_or(tuning.top_k_tools);
 
+    let stage_tools = prepare_request_stage_tools(obj, &active_query, top_k_tools)?;
+    let original_tokens = msg_original_tokens.saturating_add(stage_tools.raw_tools_tokens);
+
     let mut packer_cfg = PackerConfig {
         working_memory_word_budget: wm_word_budget,
         working_memory_token_budget: wm_token_budget,
@@ -1296,6 +1453,10 @@ pub async fn packer_preview_handler(
         packer_cfg.system_instructions = sys.clone();
     }
     let mut packer = ContextPacker::new(packer_cfg);
+    packer.set_ephemeral_stage_tools(
+        stage_tools.engram_lines,
+        stage_tools.stage.as_ref().map(|s| s.copies.clone()),
+    );
     for (i, msg) in normalized.iter().enumerate() {
         packer.push_message(format!("turn_{i}"), &msg.role, &msg.packer_content, None);
     }
@@ -1303,13 +1464,19 @@ pub async fn packer_preview_handler(
     let packed = packer.pack_prompt(session_id, &active_query, &state.store)?;
     let (_, surviving_image_bytes) =
         upstream_messages_multimodal(&packed, packer.working_memory(), &normalized, false);
-    let telemetry = compute_telemetry(
+    let mut telemetry = compute_telemetry(
         &packed,
         original_tokens,
         surviving_image_bytes,
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    telemetry.packed_tokens = telemetry
+        .packed_tokens
+        .saturating_add(stage_tools.forwarded_tools_tokens);
+    telemetry.tokens_saved = telemetry
+        .original_tokens
+        .saturating_sub(telemetry.packed_tokens);
 
     Ok(Json(json!({
         "session_id": session_id,
@@ -1320,6 +1487,8 @@ pub async fn packer_preview_handler(
         "packed_tokens": telemetry.packed_tokens,
         "tokens_saved": telemetry.tokens_saved,
         "vision_images_deduped": telemetry.vision_images_deduped,
+        "p2p_stage": stage_tools.stage,
+        "selected_request_tools": stage_tools.filtered_tools,
         "sections": {
             "system_instructions": packed.system_instructions,
             "goal_and_constraints": packed.goal_and_constraints,

@@ -1118,6 +1118,47 @@ impl RuntimeTokenizer {
         prompt.push_str("Assistant:");
         prompt
     }
+
+    /// Formats chat turns together with P2P-AI / OpenAI tool definitions, preserving
+    /// every OS-prefixed dotted tool name (`universal.`, `linux.`, `windows.`,
+    /// `macos.`, `gateway.`) and unknown prefix byte-identical (`NX-P3`, `CWE-706`).
+    pub fn format_chat_with_tools(
+        &self,
+        messages: &[ChatMessageInput],
+        tools: &[serde_json::Value],
+    ) -> String {
+        if tools.is_empty() {
+            return self.format_chat(messages);
+        }
+        let mut tool_defs = Vec::with_capacity(tools.len());
+        for t in tools {
+            if let Ok(raw) = serde_json::to_string(t) {
+                tool_defs.push(raw);
+            }
+        }
+        let mut augmented = Vec::with_capacity(messages.len() + 1);
+        augmented.push(ChatMessageInput {
+            role: "system".to_string(),
+            content: format!(
+                "Available tools (preserve tool names byte-identical):\n{}",
+                tool_defs.join("\n")
+            ),
+        });
+        augmented.extend_from_slice(messages);
+        self.format_chat(&augmented)
+    }
+
+    /// Renders a tool-call JSON line (`{"name": ..., "parameters": ...}`) matching
+    /// Llama 3.2 / P2P-AI template rules while mapping any internal `<copy>.<toolkit>:<tool>`
+    /// ID back to its exact `<copy>.<toolkit>.<tool>` wire name (`NX-P3`, `CWE-706`).
+    pub fn render_tool_call_json(name: &str, parameters: &serde_json::Value) -> String {
+        let wire_name = nexus_p2p_profile::nexus_id_to_p2p_tool(name);
+        serde_json::json!({
+            "name": wire_name,
+            "parameters": parameters,
+        })
+        .to_string()
+    }
 }
 
 /// Parses a SentencePiece / Llama byte-fallback token of the form `<0xNN>`.
@@ -2053,5 +2094,54 @@ mod tests {
         assert!(prompt.contains("System: Be concise."));
         assert!(prompt.contains("User: hello"));
         assert!(prompt.ends_with("Assistant:"));
+    }
+
+    #[test]
+    fn nx_p3_runtime_templates_preserve_os_prefixed_tool_names() {
+        let spec = NexusTokenizer {
+            kind: "llama".into(),
+            pre_tokenizer: None,
+            add_space_prefix: None,
+            vocab: vec!["<unk>".into(), "<s>".into(), "</s>".into(), "a".into()],
+            scores: vec![0.0; 4],
+            merges: Vec::new(),
+            bos_token_id: Some(1),
+            eos_token_id: Some(2),
+            unk_token_id: Some(0),
+            stop_sequences: Vec::new(),
+            chat_renderer: None,
+            chat_template: None,
+            system_prompt: None,
+        };
+        let tok = RuntimeTokenizer::from_manifest(&spec, 4);
+        let tools = vec![
+            serde_json::json!({"function":{"name":"universal.filesystem.read_file"}}),
+            serde_json::json!({"function":{"name":"windows.filesystem.write_file"}}),
+            serde_json::json!({"function":{"name":"custom.vendor.tool"}}),
+        ];
+        let formatted = tok.format_chat_with_tools(
+            &[ChatMessageInput {
+                role: "user".into(),
+                content: "read file".into(),
+            }],
+            &tools,
+        );
+        assert!(formatted.contains("universal.filesystem.read_file"));
+        assert!(formatted.contains("windows.filesystem.write_file"));
+        assert!(formatted.contains("custom.vendor.tool"));
+
+        let rendered = RuntimeTokenizer::render_tool_call_json(
+            "linux.filesystem:read_file",
+            &serde_json::json!({"path": "Cargo.toml"}),
+        );
+        let val: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+        assert_eq!(val["name"], "linux.filesystem.read_file");
+
+        let unknown = RuntimeTokenizer::render_tool_call_json(
+            "custom.vendor.tool",
+            &serde_json::json!({}),
+        );
+        let unknown_val: serde_json::Value = serde_json::from_str(&unknown).unwrap();
+        assert_eq!(unknown_val["name"], "custom.vendor.tool");
     }
 }
