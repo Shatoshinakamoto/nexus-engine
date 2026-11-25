@@ -21,9 +21,9 @@ use clap::{Parser, Subcommand};
 use nexus_ollama::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_moe_safetensors, build_synthetic_ollama_store,
-    build_synthetic_transformer_gguf, classify_gguf, classify_safetensors, compile_auto,
+    build_synthetic_transformer_gguf, classify_gguf, classify_safetensors, compile_auto_format,
     discover_models_dir, list_ollama_models, resolve_ollama_model, CompileOptions, GgufFile,
-    NexusFile, QuantPolicy, SafetensorsModel,
+    OutputContainerFormat, QuantPolicy, SafetensorsModel, UniversalContainer,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -34,7 +34,7 @@ use std::str::FromStr;
     name = "nexus-ollama",
     author = "NEXUS Engine Contributors",
     version = "0.1.0",
-    about = "Unified Ollama / GGUF / safetensors model inspector and .nexus v1 binary compiler"
+    about = "Unified Ollama / GGUF / safetensors model inspector and .nexus / .nxm binary compiler"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -50,9 +50,9 @@ enum Commands {
         models_dir: Option<PathBuf>,
     },
 
-    /// Inspect an Ollama tag/store directory, .gguf file, .safetensors checkpoint, or .nexus container
+    /// Inspect an Ollama tag/store directory, .gguf file, .safetensors checkpoint, or .nexus/.nxm container
     Inspect {
-        /// Source path (.gguf, .safetensors, .nexus, Ollama store dir) or Ollama model tag (e.g. llama3:8b)
+        /// Source path (.gguf, .safetensors, .nexus, .nxm, Ollama store dir) or Ollama model tag (e.g. llama3:8b)
         source: String,
 
         /// Optional override for Ollama models root directory
@@ -60,12 +60,12 @@ enum Commands {
         models_dir: Option<PathBuf>,
     },
 
-    /// Compile an Ollama model, .gguf file, or .safetensors checkpoint into a unified .nexus v1 binary container
+    /// Compile an Ollama model, .gguf file, or .safetensors checkpoint into a unified .nexus v1 or .nxm v2 container
     Compile {
         /// Source path (.gguf, .safetensors, Ollama store dir) or Ollama model tag
         source: String,
 
-        /// Output path for the compiled .nexus binary file
+        /// Output path for the compiled .nexus or .nxm binary file
         #[arg(short, long)]
         output: PathBuf,
 
@@ -76,6 +76,10 @@ enum Commands {
         /// Quantization policy: ternary-hybrid, ternary-all, q8_0, q4_0, f16
         #[arg(long, default_value = "ternary-hybrid")]
         policy: String,
+
+        /// Output container format: auto (by output extension), nexus-v1, or nxm-v2
+        #[arg(long, default_value = "auto")]
+        format: String,
 
         /// Column group size for 1.58-bit grouped ternary Absmean scaling
         #[arg(long, default_value_t = 128)]
@@ -102,8 +106,12 @@ fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("{e}");
-            return ExitCode::FAILURE;
+            let _ = e.print();
+            return if e.use_stderr() {
+                ExitCode::FAILURE
+            } else {
+                ExitCode::SUCCESS
+            };
         }
     };
 
@@ -143,10 +151,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             output,
             models_dir,
             policy,
+            format,
             group_size,
             verify_digest,
         } => {
             let parsed_policy = QuantPolicy::from_str(&policy)?;
+            let parsed_format = OutputContainerFormat::from_str(&format)?;
+            let effective_format = parsed_format.resolve_for_output(&output);
             if group_size == 0 {
                 return Err(nexus_ollama::Error::Format(
                     "--group-size must be greater than 0".into(),
@@ -157,9 +168,16 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 group_size,
                 verify_digest,
             };
-            let manifest = compile_auto(&source, models_dir.as_deref(), &output, &opts)?;
+            let manifest = compile_auto_format(
+                &source,
+                models_dir.as_deref(),
+                &output,
+                &opts,
+                parsed_format,
+            )?;
             let summary = serde_json::json!({
                 "output": output.display().to_string(),
+                "container_format": effective_format.to_string(),
                 "format_version": manifest.format_version,
                 "source": manifest.source,
                 "architecture": manifest.architecture,
@@ -250,21 +268,65 @@ fn inspect_source(
     let p = Path::new(source);
     if p.is_file() {
         let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-        if ext.eq_ignore_ascii_case("nexus") {
-            let nf = NexusFile::open(p)?;
-            return Ok(serde_json::json!({
-                "kind": "nexus",
-                "file_size_bytes": nf.file_size(),
-                "header": {
-                    "alignment": nf.header().alignment,
-                    "flags": nf.header().flags,
-                    "manifest_len": nf.header().manifest_len,
-                    "payload_offset": nf.header().payload_offset,
-                    "payload_len": nf.header().payload_len,
-                    "manifest_sha256": hex::encode(nf.header().manifest_sha256),
-                },
-                "manifest": nf.manifest(),
-            }));
+        if ext.eq_ignore_ascii_case("nexus")
+            || ext.eq_ignore_ascii_case("nxm")
+            || ext.eq_ignore_ascii_case("nxt")
+        {
+            match UniversalContainer::open(p)? {
+                UniversalContainer::NexusV1 {
+                    file: nf,
+                    file_size_bytes,
+                    extension_mismatch,
+                } => {
+                    return Ok(serde_json::json!({
+                        "kind": "nexus",
+                        "file_size_bytes": file_size_bytes,
+                        "extension_mismatch": extension_mismatch,
+                        "header": {
+                            "alignment": nf.header().alignment,
+                            "flags": nf.header().flags,
+                            "manifest_len": nf.header().manifest_len,
+                            "payload_offset": nf.header().payload_offset,
+                            "payload_len": nf.header().payload_len,
+                            "manifest_sha256": hex::encode(nf.header().manifest_sha256),
+                        },
+                        "manifest": nf.manifest(),
+                    }));
+                }
+                UniversalContainer::NxmV2(nxm) => {
+                    let superblock: serde_json::Value =
+                        serde_json::from_str(&nxm.seg0_superblock_json)
+                            .unwrap_or_else(|_| serde_json::json!({ "raw": nxm.seg0_superblock_json }));
+                    let execution_dag: serde_json::Value =
+                        serde_json::from_str(&nxm.seg1_execution_dag_json)
+                            .unwrap_or_else(|_| serde_json::json!({ "raw": nxm.seg1_execution_dag_json }));
+                    return Ok(serde_json::json!({
+                        "kind": "nxm-v2",
+                        "file_size_bytes": nxm.file_size_bytes,
+                        "extension_mismatch": nxm.extension_mismatch,
+                        "encrypted_segments_mask": nxm.encrypted_segments_mask,
+                        "global_merkle_root": hex::encode(nxm.global_merkle_root),
+                        "has_executable_weights": nxm.embedded_nexus.is_some(),
+                        "superblock": superblock,
+                        "execution_dag": execution_dag,
+                        "manifest": nxm.embedded_nexus.as_ref().map(|nf| nf.manifest()),
+                    }));
+                }
+                UniversalContainer::SafetensorsNx {
+                    file_size_bytes,
+                    header_json_len,
+                    model: st,
+                    ..
+                } => {
+                    return Ok(serde_json::json!({
+                        "kind": "safetensors-nx",
+                        "total_file_bytes": file_size_bytes,
+                        "header_json_len": header_json_len,
+                        "tensor_count": st.tensors.len(),
+                        "tensors": st.tensors,
+                    }));
+                }
+            }
         }
         if ext.eq_ignore_ascii_case("gguf") {
             let gguf = GgufFile::open(p)?;

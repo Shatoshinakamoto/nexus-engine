@@ -48,11 +48,11 @@ Before making unified `.nxm` v2 the sole default on-disk output for text generat
   3. Compiles FFN projections via `compile_ffn_to_cell_major`, verifies every `CellMajorMicroCell::verify_integrity()`, checks Neural RAID parity recovery (`recover_corrupted_cell_from_raid_parity`), writes a 4096-byte page-aligned `SafeTensors-NX` binary (`is_safetensors_nx_page_aligned == true`), and roundtrips `NxmV2Container::to_page_aligned_bytes()` <-> `from_page_aligned_bytes()`.
   4. On-disk verification (`{ "model": "<name>" }`) validates any `.nexus` or `.nxm` file in `models_dir`.
 
-### Stage 2: Streaming Memory-Safe `.nexus` v1 -> `.nxm` v2 Transcoder Debugging
-- **Gap to close next:** Currently `NexusEngine::load` in `crates/nexus-runtime/src/engine.rs` executes `.nexus` v1 directly and returns a clear diagnostic message (`server.rs` line 294) when pointed at a raw `.nxm` v2 micro-cell test artifact.
-- **Concrete tasks:**
-  1. Add a unified loader adapter (`NexusEngine::load_universal`) that inspects magic bytes (`NEXUS\x00\x01\x00` vs `NXM\x00\x02\x00\x00\x00` vs polyglot `SafeTensors-NX`), reading `SEG 0`/`SEG 1` metadata + `SEG 2` FFN/Attention tiles identically.
-  2. Fix `compile_auto` in `crates/nexus-ollama/src/compiler.rs` with `--format nxm-v2` (and `--dual-safetensors-nx`) so real HuggingFace `.safetensors` sharded checkpoints and Ollama GGUF blobs stream layer-by-layer into `.nxm` without holding full FP32 weights in RAM (`<= 256 MiB` staging peak).
+### Stage 2: Streaming Memory-Safe `.nexus` v1 -> `.nxm` v2 Transcoder & Unified Loader
+- **Delivered in Stage 2.1 & 2.2 (`UNX-FMT-02`, `UNX-CON-13`):**
+  1. Unified single-handle magic-byte loader (`UniversalContainer::open` in [universal.rs](../../crates/nexus-ollama/src/universal.rs) and `NexusEngine::load_universal` in [engine.rs](../../crates/nexus-runtime/src/engine.rs)) sniffs `NEXUS\x00\x01\x00`, `NXM\x00\x02\x00\x00\x00`, and 4096-byte page-aligned `SafeTensors-NX`, enforcing `16 MiB` metadata bounds, verifying `global_merkle_root` (`UNX-SR-06`), flagging extension mismatches (`UNX-GAP-18`), and zero-copy mapping `SEG 2` payloads via `NexusFile::open_range_from_handle`.
+  2. Streaming `.nxm` v2 compiler (`compile_auto_format(..., OutputContainerFormat::NxmV2)` and `wrap_nexus_v1_into_nxm_v2_streaming`) packages compiled `.nexus` payloads into 4096-byte page-aligned 8-segment `.nxm` v2 containers with constant `256 KiB` copy buffers across CLI (`nexus-ollama compile --format nxm-v2`) and runtime HTTP (`POST /nexus/models/convert`).
+- **Remaining real-model gate (Stage 2.3):**
   3. Validate real open-weight checkpoints (`Qwen2.5-1.5B/7B`, `Llama-3.2-1B/3B`, `Mamba-2.8B`) across every quantization path (`ternary-hybrid`, `ternary-all`, `q8_0`, `q4_0`, `f16`) comparing greedy/seeded logit perplexity & layerwise cosine similarity (`>= 0.96` on ternary-hybrid, `>= 0.999` on q8_0/f16).
 
 ### Stage 3: Unified Tab 02 UX Rollout
