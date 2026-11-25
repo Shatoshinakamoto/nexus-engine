@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Tag Records without local details or spoofed trust (`UNX-DET-07`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-345, CWE-20, CWE-59, CWE-367, CWE-400 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/record.rs`, `crates/nexus-detect/src/rules.rs`, `Dockerfile`
+- **What changed:** Added the Tag Record writer, record cache and local overlay. Records have no path field; every string is display-safe, capped and checked for local details. Vocabularies are allow-listed from the pinned registries. `verified` cannot be stored in a record; metadata-only rules give at most `declared`. Cache and overlay files are regular files only, size-capped before parsing, parsed with unknown fields refused and validated; writes use `create_new` temporary files with mode 0600 on Unix, synced and renamed.
+- **Why it is secure now:** No local detail can reach a shared record (CWE-200, `UNX-SR-11`); trust cannot be raised by a file or a user pack (CWE-345, `UNX-SR-09`, NIST SP 800-53 SI-7); allow-lists satisfy input validation (CWE-20, ASVS V5.1.3); link and race-safe file handling (CWE-59, CWE-367, NIST SP 800-53 AC-3); bounded sizes (CWE-400).
+- **Verification:** `cargo test --workspace` 311 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_002532Z_nexus-detect_171ede9/`. Sample records validated by Python `jsonschema` against the schema, 2 of 2: `HistoryTest/runs/2026-11-25_002542Z_nexus-detect_171ede9/`.
+
 ## 2026-11-25 — Declarative rule engine cannot run code or stall (`UNX-DET-04`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-1333, CWE-400, CWE-94, CWE-345 (no CVE)

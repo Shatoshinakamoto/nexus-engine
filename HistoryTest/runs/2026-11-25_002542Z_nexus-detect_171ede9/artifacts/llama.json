@@ -1,0 +1,73 @@
+{
+  "tag_record_version": 1,
+  "taxonomy": {
+    "nx": "1.0.0",
+    "hf_tasks": "0.22.27"
+  },
+  "rule_pack": {
+    "version": "0.1.0",
+    "sha256": "95488fe7131df168bff4ecff8946c3f350895d4992161495f61d0ec5c2c7117b"
+  },
+  "subject": {
+    "kind": "component",
+    "id": "sha256:2d992cc6b31367734ed4673aaa175d7344f564363797b9a75c1754564947320b",
+    "display_name": "Tiny Llama"
+  },
+  "modality": {
+    "in": [
+      "text"
+    ],
+    "out": [
+      "text"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "text-generation",
+      "trust": "declared",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "rule": "text.llama.declared",
+          "saw": "general.architecture is llama"
+        }
+      ]
+    }
+  ],
+  "features": [],
+  "roles": [
+    {
+      "component": "sha256:2d992cc6b31367734ed4673aaa175d7344f564363797b9a75c1754564947320b",
+      "role": "llm",
+      "trust": "declared"
+    }
+  ],
+  "architecture": {
+    "arch": "arch:llama",
+    "base_group": "base:unknown",
+    "context": 4096
+  },
+  "format": {
+    "container": "gguf",
+    "encoding": "q4_k_m",
+    "safety_class": "S0"
+  },
+  "governance": {
+    "license": "apache-2.0",
+    "license_flags": [
+      "permissive",
+      "commercial-allowed",
+      "attribution"
+    ],
+    "integrity": "not-covered",
+    "provenance": "imported"
+  },
+  "resources": {
+    "total_bytes": 256
+  },
+  "disagreements": [],
+  "unknowns": [
+    "base"
+  ],
+  "generated_at": "2026-11-18T11:06:40Z"
+}

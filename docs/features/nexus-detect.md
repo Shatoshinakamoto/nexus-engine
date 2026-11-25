@@ -1,6 +1,6 @@
 # nexus-detect: safe acquisition, format sniffing and header readers
 
-Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) and `UNX-DET-04` (declarative rule engine) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
+Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) `UNX-DET-04` (declarative rule engine) and `UNX-DET-07` (Tag Record writer, record cache and local status overlay) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
 
 ## 1. Overview
 
@@ -11,6 +11,7 @@ Before NEXUS can tag a model, it has to find model files without reading anythin
 
 - **Read headers** (`nexus_detect::gguf`, `nexus_detect::safetensors`). Read the declared metadata of the two most common formats without touching tensor data. This is stage 2, "declared metadata", for GGUF and safetensors.
 - **Apply rules** (`nexus_detect::rules`). Stage 4: a declarative rule pack turns facts (format, declared metadata, tensor table) into tags with confidence, trust and the rule that produced each one. Rules are data and cannot run code.
+- **Write Tag Records** (`nexus_detect::record`). Stage 7: everything found so far becomes a Tag Record that validates against [`registry/schemas/unx-tag-record.schema.json`](../../registry/schemas/unx-tag-record.schema.json) ([spec](../specs/unx-tag-record.md)). Records are cached by content digest and rule-pack digest. Machine state (available, no runtime, blocked), successful probes and user labels live in a separate local overlay, never in the record.
 
 Nothing in this crate executes, imports, unpickles, decompresses or extracts model content. It is a library. The runtime and the desktop will call it in later tasks (`UNX-DET-07`, `UNX-API-01`, `UNX-DSK-01`).
 
@@ -105,6 +106,34 @@ A rule pack is a JSON file. Each rule has an `id`, a `family` (for example `text
 | `metadata_equals` | `{key, equals}`: that declared metadata key has exactly that value |
 
 `apply(&pack, &facts)` runs the rules in id order and returns a `RuleOutcome`: the pack id, version and SHA-256, every hit, and one chosen tag per layer and value with the losing alternatives kept. The highest confidence wins and ties go to the lower rule id, so the result is the same on every run. Tags from a user pack are always `guessed`. When rules of two or more families fire on one file, the outcome sets `polyglot` and every tag drops to `guessed`.
+### Tag Record writer (`UNX-DET-07`)
+
+```mermaid
+flowchart LR
+  S[SniffReport] --> B[build_record]
+  H[GGUF or safetensors header] --> F[facts_from_*] --> A[rules::apply] --> B
+  H --> B
+  D[content_digest] --> B
+  B --> V[validate_record] --> C[(RecordCache: subject-pack.json)]
+  O[(LocalOverlay: status, probes, user labels)]
+```
+
+`build_record` takes a `RecordInput` and the pinned `Vocabulary` (`registry/unx-hf-tasks.json`, `unx-features-and-roles.json`, `unx-license-flags.json`, compiled in) and returns the record plus a list of `DroppedTag`s.
+
+| Record field | Filled from |
+|---|---|
+| `subject` | Caller's kind and `content_digest` (`sha256:<hex>`); display name from the caller, else GGUF `general.name` / `general.basename`, else safetensors `modelspec.title`, else `unnamed model` |
+| `modality`, `tasks`, `features`, `roles` | Rule hits in layers `modality-in`, `modality-out`, `task`, `feature`, `role`; every value any rule emitted, best confidence kept. GGUF `general.tags` entries equal to a Hub task id add `declared` tasks |
+| `architecture.arch`, `base_group` | The rule engine's single choice for `arch` and `base`, else the declared architecture; `arch:unknown` / `base:unknown` when nothing is in the registry |
+| `architecture.params` | Sum of safetensors tensor element counts (checked arithmetic) |
+| `architecture.layers`, `width`, `context` | GGUF `<arch>.block_count`, `.embedding_length`, `.context_length` |
+| `format` | Sniffed container; GGUF `general.file_type` name (`q4_k_m`, ...) or the most common safetensors dtype; sniffed safety class, S2 when unidentified |
+| `governance` | Declared licence matched to a registry id or SPDX id, else `unknown`; integrity and provenance from the caller |
+| `disagreements` | Declared architecture against the rule's choice: structural beats declared, declared beats a non-structural rule |
+| `unknowns` | `modality`, `tasks`, `architecture`, `base`, `license`, `format`, `encoding` when undetermined |
+
+Trust: a hit from a built-in pack that tested the tensor structure is `derived`. A hit from a rule that read only declared metadata is at most `declared`. Anything from a user pack, or when unrelated rule families fire together, is `guessed`. `verified` cannot be stored in a record at all; it exists only in the overlay and only for the exact backend version that was probed.
+
 
 ## 3. How it is secure
 
@@ -127,6 +156,11 @@ Threat model (STRIDE, short form). The assets are the files outside the approved
 | ReDoS or stalls from hostile tensor names or rule patterns | Rule patterns use the `regex` crate's finite-automaton matcher (linear time, no backtracking), with pattern length (512 bytes) and compiled size (1 MiB) capped. Names longer than 4096 bytes are not matched | CWE-1333, CWE-400 |
 | Code execution or file access through rules | Rules are a closed set of data conditions with unknown fields refused. There is no expression language, include, file or network access | `UNX-SR-01`, CWE-94 |
 | A user rule pack that claims certainty | User-pack tags and tags from mixed families are always `guessed`, and every outcome carries the pack's SHA-256 | CWE-345, NIST SP 800-53 SI-7 |
+| Local paths, user names or host names in a record (for example a kohya dataset folder or a GGUF name that is a path) | The record has no path field. Every string is made display-safe, capped to the schema's byte limit and checked by `looks_local`; a path-like value is replaced (`unnamed model`, `unknown`) or the record is refused. The end-to-end test checks a kohya file's dataset folder never appears | CWE-200, `UNX-SR-11` |
+| Spoofed certainty: a file or pack claiming `verified`, a metadata rule claiming `derived` | `verified` is not a stored trust level; metadata-only rules give at most `declared`; user packs only `guessed`; losers kept in `disagreements` | CWE-345, `UNX-SR-09`, NIST SP 800-53 SI-7 |
+| Free-form tags smuggled into records | Tasks, features, roles, architectures, base groups and licences must be in the pinned registries; environmental features are refused; anything else is dropped and reported beside the record | ASVS V5.1.3, CWE-20 |
+| A tampered or planted cache or overlay file | Files must be regular (links refused) and size-capped before parsing; unknown fields refused; a cache entry is used only if it validates and names the subject and pack asked for, otherwise it is a miss. Writes use `create_new` temporary files, owner-only on Unix, synced and renamed | CWE-20, CWE-59, CWE-367, NIST SP 800-53 AC-3 |
+| Oversized records | 256 items per array and 256 KiB per record | CWE-400, `UNX-SR-03` |
 | Tampered registry | The registry is validated before use, and unknown methods are refused | CWE-20, NIST SP 800-53 SI-10 |
 
 Known gap: ZIP64 directories are reported as `zip64 directory not read by this version` and the file is treated as an inconsistent archive (S2). This fails closed. The `dduf-archive` format needs ZIP64, so it is not recognised until a later task adds the reader.
@@ -160,6 +194,48 @@ for skip in &scan.skipped {
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+Write a Tag Record and cache it:
+
+```rust
+use nexus_detect::record::*;
+use nexus_detect::rules::{apply, PackOrigin, RulePack};
+use nexus_detect::safetensors::read_safetensors_header;
+
+let pack = RulePack::from_json(&std::fs::read_to_string("pack.json")?, PackOrigin::Builtin)?;
+let header = read_safetensors_header(&mut f, len, &limits)?;
+let outcome = apply(&pack, &facts_from_safetensors(&header, report.format.as_deref()));
+let subject_id = content_digest(&mut root.open(&entry.relative, &limits)?)?;
+let cache = RecordCache::open("/var/cache/nexus/records")?;
+let record = match cache.get(&subject_id, &pack.sha256, Vocabulary::builtin()) {
+    Some(r) => r,
+    None => {
+        let input = RecordInput {
+            kind: SubjectKind::Component, subject_id: &subject_id, display_name: None,
+            sniff: &report, gguf: None, safetensors: Some(&header), rules: Some(&outcome),
+            integrity: Integrity::NotCovered, provenance: Provenance::Imported,
+            total_bytes: Some(len), generated_at: std::time::SystemTime::now(),
+        };
+        let (r, dropped) = build_record(&input, Vocabulary::builtin())?;
+        for d in &dropped { eprintln!("not stored: {} {} ({})", d.layer, d.value, d.reason); }
+        cache.put(&r, Vocabulary::builtin())?;
+        r
+    }
+};
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Keep machine status beside it:
+
+```rust
+let path = std::path::Path::new("/var/cache/nexus/overlay.json");
+let mut overlay = LocalOverlay::load(path)?;
+overlay.set_state(&record.subject.id, LocalState::Available)?;
+overlay.record_verification(&record.subject.id, "text-generation", "llama.cpp", "b5000", std::time::SystemTime::now())?;
+overlay.expire_backend("llama.cpp", "b5100"); // after an update: old probes no longer count
+overlay.save(path)?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
 Tighter limits, for example for an interactive preview:
 
 ```rust
@@ -188,7 +264,7 @@ Add a format without code. Add an entry with `"method": "magic-bytes"`, an `offs
 | `serde_json` | workspace pin (`1.0`) | Registry parsing | As above |
 | `thiserror` | workspace pin (`1.0`) | Error type | As above |
 | `regex` | workspace pin (`1.13.2`) | Linear-time patterns in rules | Already in the workspace and used by other crates. Not changed, so no new lookup |
-| `sha2` | workspace pin (`0.10`) | Rule pack digest (SHA-256) | As above |
+| `sha2` | workspace pin (`0.10`) | Rule pack digest and record subject digest (SHA-256) | As above |
 
 No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-detect` package entry and its use of `regex` and `sha2`.
 
@@ -201,6 +277,10 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 - **The withheld-key list** names the kohya keys known on page 04. A trainer that writes local paths under a new key name would show them. Extend `WITHHELD_KEYS` in `safetensors.rs` when one is found.
 - **Polyglot accounting** covers `.nexus` v1 and `.nxm` v2 today. GGUF and safetensors accounting comes with their header readers (`UNX-FMT-03`, `UNX-FMT-04`).
 - **No rule pack ships yet.** The engine is done; the reviewed built-in pack is `UNX-DET-05`. Facts from GGUF tensor descriptors are not gathered yet, so GGUF rules can use metadata only.
+- **Tag Records cover single components.** `group` and `composite` subjects can be written, but binding roles across files and `completeness` are `UNX-DET-06`; lineage (`derived_from`) is `UNX-DET-17`; `structural_class` comes with the fingerprints (`UNX-DET-03`).
+- **Licence expressions are not split.** An SPDX expression such as `MIT OR Apache-2.0` becomes `unknown` until the licence aggregator (`UNX-SEC-09`) maps each part.
+- **The overlay is a JSON file, not SQLite.** It is rewritten whole on save, so two processes saving at once can lose one update (the file itself stays whole, because of the rename). One writer per overlay file for now.
+- **The GGUF encoding table** names the well-known `general.file_type` values (0 to 3, 7 to 18, 32); others are written as `gguf-ftype-<n>`.
 - **Not yet called by the runtime or desktop.** That is `UNX-DET-07` and `UNX-API-01`.
 
 ## 7. Troubleshooting
@@ -216,6 +296,11 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 | `limit reached: hole in the tensor data buffer` or `file does not end where the tensor data ends` | Bytes in the file that no tensor accounts for. Treat it as suspect |
 | `limit reached: probably a big-endian GGUF file` | Big-endian GGUF is not read. Use the little-endian release |
 | `format registry error: unknown field` or `bad pattern` when loading a rule pack | The pack uses a field or regex feature the engine does not accept. Check the condition table in section 2 |
+| `tag record error: subject id must be sha256:<64 hex>` | Pass the value from `content_digest`, not a path or a bare hex string |
+| `tag record error: rule pack version must be ...` | Rule pack versions must be lower-case letters, digits, `.`, `_` or `-` |
+| A tag you expected is missing from the record | It is in the `DroppedTag` list: the value is not in the pinned registries, or it is an environmental feature. Add it to the registry through review, or fix the rule |
+| `cache.get` always returns `None` | The file is missing, a link, edited by hand, from another rule pack, or invalid. It is rebuilt; nothing needs fixing |
+| `tag record error: overlay: ...` | The overlay file is malformed or has a key that is not a digest. Move it aside; a new one is created on the next save |
 | `extension-mismatch` | The file was renamed. Rename it to its real format, or delete it if you did not expect that format |
 
 ## 8. Test evidence
@@ -232,3 +317,6 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 - `cargo test --workspace`, 297 passed, 0 failed, 4 skipped (with the header readers): [`2026-11-25_001214Z_nexus-detect_e822283`](../../HistoryTest/runs/2026-11-25_001214Z_nexus-detect_e822283/RUN.md).
 - Rule engine (5 unit tests in `rules.rs`): tags with evidence and pack digest, user packs and mixed families only guess, the catastrophic-backtracking pattern `^(a+)+$` over 200 hostile 4,000-byte names finishes well under 2 seconds, and malformed packs (unknown field such as `exec`, empty conditions, no tags, bad confidence, bad or over-long pattern, duplicate id) are refused.
 - `cargo test --workspace`, 301 passed, 0 failed, 4 skipped (with the rule engine): [`2026-11-25_001644Z_nexus-detect_df1faff`](../../HistoryTest/runs/2026-11-25_001644Z_nexus-detect_df1faff/RUN.md).
+- Tag Record writer (7 unit tests in `record.rs`, 3 integration tests in `tests/tag_records.rs`): records from a structural rule, a user pack and no rules; a path-like and bidi-laden title refused; environmental and unregistered tags dropped; declared architecture losing to a structural rule and winning over a guessed one; metadata-only rules capped at `declared`; local paths, bidi characters, bad timestamps, unregistered architectures and malformed ids refused by validation; `verified` not parseable as a stored trust; UTC timestamps including a leap day; SHA-256 known answer. End to end: a kohya LoRA safetensors and a GGUF llama sniffed, read, tagged and written, with no dataset folder in the record; cache round trip, a tampered cache file and an extra field treated as misses, links refused for cache and overlay, probes expiring with the backend version, malformed overlays refused.
+- `cargo test --workspace`, 311 passed, 0 failed, 4 skipped (with the Tag Record writer): [`2026-11-25_002532Z_nexus-detect_171ede9`](../../HistoryTest/runs/2026-11-25_002532Z_nexus-detect_171ede9/RUN.md).
+- Independent JSON Schema check: the two sample records validate against `registry/schemas/unx-tag-record.schema.json` with Python `jsonschema` 4.26.0 (Draft 2020-12), 2 passed, 0 failed: [`2026-11-25_002542Z_nexus-detect_171ede9`](../../HistoryTest/runs/2026-11-25_002542Z_nexus-detect_171ede9/RUN.md).
