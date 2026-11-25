@@ -41,6 +41,15 @@ survive a restart, such as the proxy's live tuning (`proxy.tuning`, backend idea
 runs. The store does not interpret the value: the caller validates it again when reading it back, because anyone
 with write access to the database file can change it.
 
+### Owner-Held OS Failure Memory (`NX-P10`, since 2026-11-25)
+
+`os_failure_memories` (`record_os_failure_memory`, `recall_owner_os_failure_memories`, `list_os_failure_memories`,
+`delete_os_failure_memory`, and `delete_project_os_failure_memories`) stores project- and OS-scoped anti-degradation
+notes (`universal`, `linux`, `windows`, `macos`) strictly on the owner's machine. Every record requires
+`owner_local_only = true`, refuses cross-project ID reassignment, refuses writes under `is_p2p_profile == true`, and
+returns an empty list whenever `recall_owner_os_failure_memories(..., is_p2p_profile = true, ...)` is called so
+owner failure memory never leaves the owner's machine.
+
 ### Task graph consistency
 
 Task-node IDs remain **globally unique** in the current schema, not unique per session. An upsert of an existing ID with a different session or node type fails instead of reassigning or reinterpreting the node. Choose distinct IDs for different sessions. New edges inserted through the Rust store require both endpoints to belong to the same session; scoped Rust and TypeScript graph reads exclude legacy cross-session edges, which remain in the database for operator review. An unscoped TypeScript graph inspection still returns all edges.
@@ -75,7 +84,8 @@ The Rust changes and their integration tests require a Cargo build to validate.
 | Threat / Weakness | Security Control Applied | Governing Standard |
 |---|---|---|
 | **SQL & FTS5 Injection** via malicious tool outputs, prompts, or search queries | 100% of SQL statements use `rusqlite::params!` (`?1, ?2, ...`) bindings. FTS5 `MATCH` queries are sanitized through `sanitize_fts5_query`, stripping operators (`"`, `'`, `;`, `--`, `*`, `:`, `(`, `)`, `^`) and quoting alphanumeric tokens. | `CWE-89`, `OWASP ASVS L2 V5.3.4`, `DISA STIG APSC-DV-002510` |
-| **Improper Input Validation** on node types, statuses, or confidence scores | Enforces strict allow-list validation in Rust (`ALLOWED_ENTRY_TYPES`, `ALLOWED_NODE_TYPES`, `ALLOWED_TASK_STATUSES`, `ALLOWED_EDGE_RELATIONS`, `ALLOWED_SIDE_EFFECT_LEVELS`) and SQLite `CHECK(...)` constraints. | `CWE-20`, `NIST SP 800-53 SI-10`, `DISA STIG APSC-DV-002540` |
+| **Improper Input Validation** on node types, statuses, or confidence scores | Enforces strict allow-list validation in Rust (`ALLOWED_ENTRY_TYPES`, `ALLOWED_NODE_TYPES`, `ALLOWED_TASK_STATUSES`, `ALLOWED_EDGE_RELATIONS`, `ALLOWED_SIDE_EFFECT_LEVELS`, `ALLOWED_FAILURE_OS_TARGETS`) and SQLite `CHECK(...)` constraints. | `CWE-20`, `NIST SP 800-53 SI-10`, `DISA STIG APSC-DV-002540` |
+| **Leakage of Owner OS Failure Memory Across Volunteer Peers (`NX-P10`)** | `record_os_failure_memory_for_profile` refuses writes under `is_p2p_profile == true`, `recall_owner_os_failure_memories` returns empty under `is_p2p_profile == true`, and explicit single/project delete methods erase stored entries on demand. | `CWE-359`, `CWE-639`, `NIST SP 800-53 AC-4` |
 | **Corrupted / Unaligned Vector BLOBs** or `NaN` poisoning | `decode_embedding_blob` validates `bytes.len().is_multiple_of(4)` and rejects non-finite (`NaN`/`Inf`) floats; `cosine_similarity` guards against zero-norm division. | `CWE-125`, `CWE-369` |
 | **Prompt Context Exhaustion** from unbounded memory recall | `recall_memories` strictly enforces `budget_tokens` and `route_tools` enforces `top_k`. | `CWE-400` |
 | **Oversized or crafted settings** | `put_setting` allow-lists the key characters and caps key (64) and value (64 KiB) sizes; the proxy re-validates the tuning it reads back. | `CWE-20`, `CWE-400` |

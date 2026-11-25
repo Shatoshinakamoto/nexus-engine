@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — P2P-AI gateway test receipt authority (`NX-P7`) and owner-only OS failure memory isolation (`NX-P10`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-89, CWE-294, CWE-345, CWE-359, CWE-639, OWASP LLM01, NIST SP 800-53 AC-4 / SI-10
+- **Severity:** none (new capability built fail-closed)
+- **Affected:** `crates/nexus-runtime/src/task_contract.rs`, `crates/nexus-runtime/src/lib.rs`, `crates/nexus-store/src/failure_memory.rs`, `crates/nexus-store/src/lib.rs`, `docs/features/nexus-store.md`, `docs/architecture/p2p-ai-porting-and-orchestration-plan.md`
+- **What changed:**
+  - `evaluate_task_contract` (`NX-P7`) allow-lists flow targets (`universal`, `linux`, `windows`, `macos`), requires valid 64-hex SHA-256 `receipt_digest_sha256` values and zero exit codes on `Passed` receipts, evaluates receipts chronologically per target (`CWE-294`), and classifies any model `"done"` claim without latest passing gateway receipts for every required target as `OutcomeStatus::Unproven` (`CWE-345`).
+  - `os_failure_memories` (`NX-P10`) uses parameterized SQLite bindings (`CWE-89`), enforces `owner_local_only == true`, blocks cross-project ID reassignment, refuses writes and returns empty recalls when `is_p2p_profile == true` (`CWE-359`, `CWE-639`), and supports single-record and project/OS-scoped deletion.
+- **Why it is secure now:** Models cannot self-certify multi-OS task completion without authoritative gateway test proof, and owner-specific OS failure notes never cross into remote volunteer P2P-AI requests.
+- **Verification:** `cargo test -p nexus-runtime -p nexus-store` and `cargo test --workspace`.
+
 ## 2026-11-25 — Rule pack v1 keeps declared claims declared and refuses video or image claims it cannot prove (`UNX-DET-05`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-436, CWE-1188, CWE-1333
