@@ -291,8 +291,62 @@ pub fn compile_safetensors(
 }
 
 /// Automatically detects the source type (`.gguf`, `.safetensors` file/dir, Ollama store
-/// directory, or Ollama `model:tag` reference) and compiles it into `.nexus` v1.
+/// directory, or Ollama `model:tag` reference) and compiles it into `.nexus` v1 or `.nxm` v2
+/// (resolved from `output` extension by default, fixing `UNX-GAP-18`).
 pub fn compile_auto(
+    source: &str,
+    models_dir_override: Option<&Path>,
+    output: &Path,
+    opts: &CompileOptions,
+) -> Result<NexusManifest> {
+    compile_auto_format(
+        source,
+        models_dir_override,
+        output,
+        opts,
+        crate::universal::OutputContainerFormat::Auto,
+    )
+}
+
+/// Compiles any supported source into an explicit [`crate::universal::OutputContainerFormat`]
+/// (`NexusV1` or streaming 4096-byte page-aligned `NxmV2`, `UNX-CON-13`).
+pub fn compile_auto_format(
+    source: &str,
+    models_dir_override: Option<&Path>,
+    output: &Path,
+    opts: &CompileOptions,
+    format: crate::universal::OutputContainerFormat,
+) -> Result<NexusManifest> {
+    let resolved = format.resolve_for_output(output);
+    if resolved == crate::universal::OutputContainerFormat::NxmV2 {
+        if Path::new(source).exists() {
+            reject_input_output_alias(Path::new(source), output)?;
+        }
+        let parent = output.parent().unwrap_or_else(|| Path::new("."));
+        let stem = output
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("model.nxm");
+        let staged_v1 = parent.join(format!(".{stem}.{}.v1stage.nexus", std::process::id()));
+        let _ = std::fs::remove_file(&staged_v1);
+        let manifest_res = compile_auto_v1(source, models_dir_override, &staged_v1, opts);
+        let manifest = match manifest_res {
+            Ok(m) => m,
+            Err(err) => {
+                let _ = std::fs::remove_file(&staged_v1);
+                return Err(err);
+            }
+        };
+        let wrap_res =
+            crate::universal::wrap_nexus_v1_into_nxm_v2_streaming(&staged_v1, &manifest, output);
+        let _ = std::fs::remove_file(&staged_v1);
+        wrap_res?;
+        return Ok(manifest);
+    }
+    compile_auto_v1(source, models_dir_override, output, opts)
+}
+
+fn compile_auto_v1(
     source: &str,
     models_dir_override: Option<&Path>,
     output: &Path,

@@ -27,12 +27,12 @@ rule and the handshake. Each service lists the routes it serves in the profile.
 | Item | What the profile does | Proxy | Runtime |
 |---|---|---|---|
 | C1 Stateless calls | Every `/api/chat`, `/api/generate`, `/api/embed` and `/v1/chat/completions` body gets a fresh 128-bit random `session_id` made by the server; the caller's own `session_id` is replaced. Memories, artifacts, graph, state, failures, config, events and metrics routes answer 404. | yes | not needed (no per-caller chat state); its state, tuner, safeguard and conversion routes answer 404 |
-| C2 Request tools as ToolCards | Tools sent in a chat request are passed to the model unchanged. Compiling them into per-request ToolCards is **not built yet** (see section 6). | partial | partial |
+| C2 Request tools as ToolCards (`NX-P3`, `NX-P4`, `NX-P6`) | Request `tools` are compiled strictly in memory into per-request ToolCards (`compile_and_select_request_tools`), mapped 1-to-1 between `<copy>.<toolkit>.<tool>` and `<copy>.<toolkit>:<tool>` (`universal`, `linux`, `windows`, `macos`, `gateway`, with unknown prefixes kept byte-identical), filtered by optional `p2p.stage` (`{id, copies}`), and injected into `[AVAILABLE_TOOL_ENGRAMS]` with the first 256 UTF-8 bytes of each description preserved verbatim while `p2p` is stripped before upstream forwarding. | yes | tool-call template helpers (`format_chat_with_tools`, `render_tool_call_json`) |
 | C3 Tool calls out, not run | `/nexus/tools/execute` and `/nexus/workflows/execute` answer 404; tool calls in a model answer go back to the caller as the model wrote them. | yes | yes (it has no tool routes) |
 | C4 Ollama routes | `/api/version`, `/api/tags`, `/api/show`, `/api/ps`, `/api/chat`, `/api/generate`, `/api/embed`, `/api/pull`, `/v1/models`, `/v1/chat/completions` | all; `/api/pull` passes through to Ollama (501 `pull_unavailable` in mock mode) | `/api/version`, `/api/tags`, `/api/chat`, `/api/generate`, `/v1/*`; `/api/pull` answers 501 `pull_unavailable` |
 | C5 Bearer token | Required on every route except `/health`, read from a file; a non-loopback `--host` is allowed only with the profile and its token. | yes | yes |
 | C6 Handshake | `GET /nexus/p2p/profile` → `{"profile":"p2p-ai","profile_version":1,"engine_version":"0.1.0","service":"nexus-proxy","features":[...]}`; 404 when the profile is off. | yes | yes |
-| C7 Conformance test | `crates/nexus-proxy/tests/p2p_profile.rs`, `crates/nexus-runtime/tests/p2p_profile.rs` | yes | yes |
+| C7 Conformance test | `crates/nexus-proxy/tests/p2p_profile.rs`, `crates/nexus-proxy/tests/p2p_sandbox_stage_and_tools.rs`, `crates/nexus-runtime/tests/p2p_profile.rs` | yes | yes |
 | C8 Limits | Body cap (413), `max_tokens` / `max_completion_tokens` / `options.num_predict` cap (400), concurrent-request cap (503). | yes | yes |
 
 ## 3. How it is secure
@@ -42,9 +42,10 @@ rule and the handshake. Each service lists the routes it serves in the profile.
 | Anyone on a compose network calls the backend | Bearer token on every route but `/health`, compared in constant time over SHA-256 digests | CWE-306, CWE-208, NIST IA-2 |
 | Token visible in the process list or logs | Read from a file only (a regular file, not a link, at most 4 KiB, at least 32 bytes without spaces); `Debug` output and errors leave it out | CWE-214, CWE-59, CWE-532 |
 | Exposing an unauthenticated proxy beyond the machine | **Changed for everyone:** a non-loopback `--host` is refused unless the profile with its token is on | NIST SC-7, CWE-668 |
-| One caller reads another's memories, artifacts or graph | Deny-by-default route list; caller-chosen session ids replaced by server-made random ones | CWE-639, CWE-330, NIST AC-3 |
+| One caller reads another's memories, artifacts, tools or graph | Deny-by-default route list; caller-chosen session ids replaced by server-made random ones; request `tools` compiled in memory only and never written to SQLite | CWE-639, CWE-330, NIST AC-3 |
+| Rewritten tool name routes a call to the wrong OS copy | Bijective `<copy>.<toolkit>.<tool>` ↔ `<copy>.<toolkit>:<tool>` mapping; unknown prefixes passed through byte-identical; `p2p.stage` validated strictly | CWE-706, CWE-20 |
 | The backend runs tools for a remote caller | Tool and workflow execution routes do not exist in the profile | NIST AC-6 |
-| Resource exhaustion | Body, token and concurrency caps | CWE-400, CWE-770 |
+| Resource exhaustion | Body, token, request-tool (`<= 256`) and concurrency caps | CWE-400, CWE-770 |
 | Pulls without TLS checks | `insecure: true` refused; only a checked model name and `stream` are forwarded | CWE-295 |
 
 ## 4. How to use it
@@ -75,16 +76,15 @@ authentication, not encryption.
 
 ## 5. Dependencies
 
-No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum` 0.7.9, `serde_json`, `sha2` and
+No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum` 0.7.9, `serde`, `serde_json`, `sha2` and
 `hex`; the advisory scan of the workspace lockfile is recorded with this change (see section 8).
 
 ## 6. Limitations and known risks
 
-- **C2 is partial**: request tools are forwarded to the model, not compiled into per-request ToolCards, so the
-  token savings of ToolCard routing do not apply to them yet.
+- **Stage filtering scope (`NX-P4`)**: when `p2p.stage` is supplied on `nexus-proxy`, request `tools` are filtered to the stage's `copies` and ranked into top-k in-memory ToolCard engrams; without `p2p.stage`, all request `tools` are forwarded unchanged so existing OpenAI/Ollama callers keep exact parity.
 - **C1 storage**: anything the proxy stores for a session (for example failure records or task-graph rows) stays
-  under that request's fresh session id in the state file until pruned; no route can read it in the profile, but
-  the file holds it. Use a state file per node and
+  under that request's fresh session id in the state file until pruned; no route can read it in the profile, and request `tools` never touch SQLite, but
+  the file holds session metadata. Use a state file per node and
   prune it, or a temporary file.
 - The conformance cases are written from the design's table; the P2P-AI-Gateways conformance suite itself is not
   in this workspace and has not been run against these servers.

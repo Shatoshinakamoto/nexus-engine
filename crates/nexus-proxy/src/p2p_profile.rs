@@ -42,6 +42,8 @@ pub const PROXY_SESSION_ROUTES: &[&str] = &[
 pub const PROXY_FEATURES: &[&str] = &[
     "stateless",
     "tool-calls-out",
+    "os-prefixed-tools",
+    "stage-toolcards",
     "ollama-routes",
     "pull",
     "bearer-token",

@@ -66,13 +66,22 @@ impl AppState {
     }
 }
 
-/// The qualified ID profile matches the standalone Gateway's static allow-list.
+/// The qualified ID profile matches the standalone Gateway's static allow-list,
+/// plus P2P-AI `<copy>.<toolkit>:<tool>` server names (`NX-P3`, `CWE-706`).
 fn valid_gateway_tool_id(id: &str) -> bool {
     let Some((server, tool)) = id.split_once(':') else { return false; };
-    (1..=64).contains(&server.len())
+    let valid_server = (1..=64).contains(&server.len())
+        && !server.starts_with('.')
+        && !server.ends_with('.')
+        && !server.contains("..")
+        && server
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'));
+    valid_server
         && (1..=128).contains(&tool.len())
-        && server.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-        && tool.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
+        && tool
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
 }
 
 fn validate_gateway_policies(policies: &HashMap<String, String>) -> Result<(), &'static str> {

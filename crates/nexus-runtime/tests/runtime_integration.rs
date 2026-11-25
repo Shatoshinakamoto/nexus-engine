@@ -21,8 +21,9 @@
 use nexus_ollama::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
-    build_synthetic_transformer_gguf, compile_gguf, compile_ollama_model, compile_safetensors,
-    CompileOptions, NexusFile, NexusTensorDtype, QuantPolicy,
+    build_synthetic_transformer_gguf, compile_auto_format, compile_gguf, compile_ollama_model,
+    compile_safetensors, CompileOptions, NexusFile, NexusTensorDtype, OutputContainerFormat,
+    QuantPolicy,
 };
 use nexus_runtime::{
     build_router, embed_lookup, ChatMessageInput, GenParams, LayerResidency, NexusEngine,
@@ -1484,6 +1485,116 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .await
         .unwrap();
     assert_eq!(cap_reject.status(), 400);
+
+    server_handle.abort();
+}
+
+#[tokio::test]
+async fn nxm_v2_universal_loader_and_http_inference_parity() {
+    let dir = ScratchDir::new("nxm_v2_e2e");
+    let models_dir = dir.path().join("models");
+    fs::create_dir_all(&models_dir).unwrap();
+
+    let opts = CompileOptions {
+        policy: QuantPolicy::TernaryHybrid,
+        group_size: 32,
+        verify_digest: false,
+    };
+
+    // Compile identical synthetic hybrid Jamba checkpoint to `.nexus` v1 and `.nxm` v2.
+    let hybrid_src = dir.path().join("hybrid_st");
+    build_synthetic_hybrid_safetensors(&hybrid_src).unwrap();
+
+    let v1_path = models_dir.join("hybrid-v1.nexus");
+    let v2_path = models_dir.join("hybrid-v2.nxm");
+    compile_auto_format(
+        &hybrid_src.to_string_lossy(),
+        None,
+        &v1_path,
+        &opts,
+        OutputContainerFormat::NexusV1,
+    )
+    .unwrap();
+    compile_auto_format(
+        &hybrid_src.to_string_lossy(),
+        None,
+        &v2_path,
+        &opts,
+        OutputContainerFormat::NxmV2,
+    )
+    .unwrap();
+
+    // 1. Verify deterministic token-for-token inference parity between `.nexus` v1 and `.nxm` v2!
+    let eng_v1 = NexusEngine::load_universal(&v1_path, None).unwrap();
+    let eng_v2 = NexusEngine::load_universal(&v2_path, None).unwrap();
+    let params = GenParams {
+        max_tokens: 8,
+        temperature: 0.0,
+        seed: 42,
+        ..GenParams::default()
+    };
+    let res_v1 = eng_v1.generate("hello nexus", &params, |_, _| true).unwrap();
+    let res_v2 = eng_v2.generate("hello nexus", &params, |_, _| true).unwrap();
+    assert_eq!(res_v1.token_ids, res_v2.token_ids);
+    assert_eq!(res_v1.text, res_v2.text);
+    assert!(res_v2.generated_tokens > 0);
+
+    // 2. Verify live HTTP server serves `.nxm` v2 models via `/api/tags`, `/nexus/models/list`,
+    //    `/nexus/models/inspect`, `/nexus/models/convert` (`format: "nxm-v2"`), and `/v1/chat/completions`.
+    let state = Arc::new(RuntimeAppState::new(&models_dir, Some(2048)));
+    let app = build_router(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server_handle = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let base = format!("http://{addr}");
+    let client = reqwest::Client::new();
+
+    let gguf_src = build_synthetic_transformer_gguf(&dir.path().join("tf.gguf")).unwrap();
+    let conv_resp = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": gguf_src.to_string_lossy(),
+            "output_name": "converted-v2",
+            "policy": "ternary-hybrid",
+            "group_size": 32,
+            "format": "nxm-v2"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(conv_resp.status(), 200);
+    let conv_json: serde_json::Value = conv_resp.json().await.unwrap();
+    assert_eq!(conv_json["format"], "nxm-v2");
+    assert!(models_dir.join("converted-v2.nxm").is_file());
+
+    let inspect_json: serde_json::Value = client
+        .get(format!("{base}/nexus/models/inspect?model=converted-v2.nxm"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(inspect_json["format"], "nxm-v2");
+    assert_eq!(inspect_json["extension_mismatch"], false);
+    assert!(inspect_json["manifest"].is_object());
+
+    let chat_resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "converted-v2.nxm",
+            "messages": [{"role": "user", "content": "test nxm v2 chat"}],
+            "max_tokens": 6,
+            "temperature": 0.0
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(chat_resp.status(), 200);
+    let chat_json: serde_json::Value = chat_resp.json().await.unwrap();
+    assert!(chat_json["usage"]["completion_tokens"].as_u64().unwrap() > 0);
 
     server_handle.abort();
 }

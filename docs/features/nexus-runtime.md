@@ -13,8 +13,18 @@ A successful row-slice GPU diagnostic does not establish that the full tensor fi
 
 ## How it works
 
-The runtime loads a `.nexus` manifest and tensors, tokenizes input, executes the
-model and samples generated tokens. The HTTP chat endpoints first format message
+The runtime loads either a `.nexus` v1 container or a compiled `.nxm` v2
+container through `NexusEngine::load_universal` (`UniversalContainer::open`,
+`UNX-FMT-02`), identifying the container from magic bytes, verifying the
+`.nxm` v2 segment Merkle root (`UNX-SR-06`), zero-copy mapping `SEG 2` from the
+same open file handle, tokenizing input, executing the model and sampling
+generated tokens. `GET /api/tags`, `GET /nexus/models/list`, and
+`GET /nexus/models/inspect` inspect `.nexus` v1 and `.nxm` v2 files in bounded
+memory without reading multi-GB weight segments onto the heap, and
+`POST /nexus/models/convert` accepts an optional `"format": "auto" | "nexus-v1" | "nxm-v2"`
+field. Micro-cell `.nxm` v2 fixtures without an embedded `.nexus` weight
+payload still return a structured diagnostic directing callers to sliced
+execution (`POST /v1/nexus/slices/configure`). The HTTP chat endpoints first format message
 turns; CLI `run` sends its prompt directly unless `--chat` is used. The sampler
 applies a non-neutral repetition penalty once per distinct token in the full
 prompt and output history, not an Ollama-compatible `repeat_last_n` window.

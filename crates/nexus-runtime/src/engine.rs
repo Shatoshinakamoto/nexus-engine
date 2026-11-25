@@ -249,7 +249,36 @@ impl NexusEngine {
     /// Delegates header bounds and FIPS 180-4 manifest SHA-256 verification to
     /// [`NexusFile::open`] before inspecting any tensors (`CWE-125`, `NIST SC-13`).
     pub fn load(path: impl AsRef<Path>, ram_budget_mb: Option<u64>) -> Result<Self> {
-        let file = NexusFile::open(path)?;
+        Self::load_universal(path, ram_budget_mb)
+    }
+
+    /// Unified loader (`UNX-FMT-02`, Consolidation Stage 2.1) that sniffs container magic
+    /// bytes (`NEXUS\x00\x01\x00` vs `NXM\x00\x02\x00\x00\x00` vs `SafeTensors-NX`) via a
+    /// single file handle and maps executable model weights zero-copy.
+    pub fn load_universal(path: impl AsRef<Path>, ram_budget_mb: Option<u64>) -> Result<Self> {
+        let path_ref = path.as_ref();
+        let file = match nexus_ollama::UniversalContainer::open(path_ref)? {
+            nexus_ollama::UniversalContainer::NexusV1 { file, .. } => file,
+            nexus_ollama::UniversalContainer::NxmV2(nxm) => match nxm.embedded_nexus {
+                Some(file) => file,
+                None => {
+                    return Err(RuntimeError::InvalidInput(format!(
+                        "Model '{}' uses .nxm v2 Micro-Cell metadata without compiled text-generation weights (inspect via /nexus/models/inspect or compile with `nexus-ollama compile --format nxm-v2`)",
+                        path_ref.display()
+                    )));
+                }
+            },
+            nexus_ollama::UniversalContainer::SafetensorsNx { .. } => {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "Model '{}' is a raw SafeTensors-NX tensor shard without a compiled runtime manifest; compile with `nexus-ollama compile` first",
+                    path_ref.display()
+                )));
+            }
+        };
+        Self::from_nexus_file(file, ram_budget_mb)
+    }
+
+    fn from_nexus_file(file: NexusFile, ram_budget_mb: Option<u64>) -> Result<Self> {
         nexus_ollama::nexus_format::validate_stop_sequences(
             &file.manifest().tokenizer.stop_sequences,
         )

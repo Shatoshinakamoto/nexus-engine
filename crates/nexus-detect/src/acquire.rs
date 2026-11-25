@@ -389,13 +389,15 @@ pub fn scan_root(root: &ApprovedRoot, limits: &Limits) -> Result<ScanReport> {
 }
 
 #[cfg(test)]
-mod tests {
+#[cfg(test)]
+pub(crate) mod tests {
     //! Malicious-layout tests: escaping links, traversal, loops, FIFOs, caps.
 
     use super::*;
     use std::sync::atomic::{AtomicU32, Ordering};
 
-    pub(crate) struct Scratch(pub PathBuf);
+    /// A temp directory that is removed on drop; shared by tests in other modules.
+    pub struct Scratch(pub PathBuf);
     impl Scratch {
         pub(crate) fn new() -> Self {
             static N: AtomicU32 = AtomicU32::new(0);
