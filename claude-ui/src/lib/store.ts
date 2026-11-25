@@ -25,7 +25,10 @@ export type ViewId =
   | "connections"
   | "activity"
   | "help"
-  | "settings";
+  | "settings"
+  | "router"
+  | "swarm"
+  | "fourth";
 
 export interface Toast {
   id: number;

@@ -38,7 +38,7 @@ mkdirSync(out, { recursive: true });
 
 const URL_BASE = "http://127.0.0.1:4173/";
 const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
-const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings"];
+const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings", "Router", "Swarm & Graph", "Fourth mode"];
 
 /** Starts `vite preview` and resolves once it answers. */
 async function startPreview() {

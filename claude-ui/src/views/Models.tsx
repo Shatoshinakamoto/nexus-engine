@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Input, Meter, Page, Skeleton, Tabs, fmtBytes, fmtCompact, fmtRelative, TableWrap } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
+import { ModelWorkshop } from "./ModelWorkshop";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
 import type { CatalogItem, ModelFormat, ScanResult } from "../bridge/types";
 
@@ -327,7 +328,7 @@ function Verify() {
 }
 
 export function ModelsView() {
-  const [tab, setTab] = useState<"installed" | "disk" | "get" | "verify">("installed");
+  const [tab, setTab] = useState<"installed" | "disk" | "get" | "verify" | "workshop">("installed");
   return (
     <Page title="Models" description="What is installed, what is on disk, and how to get more.">
       <Tabs
@@ -339,9 +340,10 @@ export function ModelsView() {
           { value: "disk", label: "On this computer" },
           { value: "get", label: "Get models" },
           { value: "verify", label: "Verify NEXUS files" },
+          { value: "workshop", label: "Convert / Fuse / Compose" },
         ]}
       />
-      {tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : <Verify />}
+      {tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : <ModelWorkshop />}
     </Page>
   );
 }

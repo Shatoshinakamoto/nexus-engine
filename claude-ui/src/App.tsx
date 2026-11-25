@@ -28,8 +28,11 @@ const WorkflowsView = lazy(() => import("./views/Workflows").then((m) => ({ defa
 const MemoryView = lazy(() => import("./views/Memory").then((m) => ({ default: m.MemoryView })));
 const RuntimeView = lazy(() => import("./views/Runtime").then((m) => ({ default: m.RuntimeView })));
 const ApiView = lazy(() => import("./views/Api").then((m) => ({ default: m.ApiView })));
-const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ default: m.ConnectionsView })));
 const ActivityView = lazy(() => import("./views/Activity").then((m) => ({ default: m.ActivityView })));
+const RouterView = lazy(() => import("./views/Router").then((m) => ({ default: m.RouterView })));
+const SwarmView = lazy(() => import("./views/Swarm").then((m) => ({ default: m.SwarmView })));
+const FourthModeView = lazy(() => import("./views/FourthMode").then((m) => ({ default: m.FourthModeView })));
+const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ default: m.ConnectionsView })));
 const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
 const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
 // The first-run wizard is shown once, so it loads only when needed.
@@ -48,6 +51,9 @@ const VIEWS: Record<ViewId, ComponentType> = {
   activity: ActivityView,
   help: HelpView,
   settings: SettingsView,
+  router: RouterView,
+  swarm: SwarmView,
+  fourth: FourthModeView,
 };
 
 function useTheme() {

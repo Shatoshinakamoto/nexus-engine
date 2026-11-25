@@ -1,0 +1,185 @@
+/**
+ * File: claude-ui/src/views/Swarm.tsx
+ * Purpose: Swarm & Graph editor – visual sliced-swarm topology (nodes/edges, cycle check, JSON import/export),
+ *          peers from the runtime, and a sweep-plan launcher. Restores the deprecated UI's graph + network displays.
+ * Security: peers/labels render as text only; imports are shape-checked and size-limited.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useBridge } from "../lib/bridge-context";
+import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Select, Stat, TableWrap, TextArea } from "../components/ui";
+import { addNode, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph } from "../lib/swarmGraph";
+
+interface Peer {
+  peer_id: string;
+  display_name?: string;
+  slice_size_b?: number;
+  concurrency_m?: number;
+  online?: boolean;
+}
+interface Plan {
+  session_id: string;
+  online_peers_count: number;
+  aggregate_wave_capacity_b: number;
+  solo_steps_without_network: number;
+  network_waves_required: number;
+  speedup_factor: number;
+}
+
+const MAX_IMPORT = 256 * 1024;
+const W = 640;
+const H = 360;
+
+function layout(g: SwarmGraph): Record<string, { x: number; y: number }> {
+  const pos: Record<string, { x: number; y: number }> = {};
+  const n = g.nodes.length;
+  g.nodes.forEach((node, i) => {
+    const a = (2 * Math.PI * i) / Math.max(n, 1) - Math.PI / 2;
+    pos[node.id] = { x: W / 2 + Math.cos(a) * (W / 2 - 70), y: H / 2 + Math.sin(a) * (H / 2 - 40) };
+  });
+  return pos;
+}
+
+export function SwarmView() {
+  const bridge = useBridge();
+  const [graph, setGraph] = useState<SwarmGraph>(emptyGraph);
+  const [label, setLabel] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [peers, setPeers] = useState<Peer[] | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [totalB, setTotalB] = useState(600);
+  const [planErr, setPlanErr] = useState("");
+  const [json, setJson] = useState("");
+  const [jsonErr, setJsonErr] = useState("");
+
+  useEffect(() => {
+    void bridge.runtime.call<{ peers: Peer[] }>("sweepPeersList").then((r) => {
+      if (r.ok && Array.isArray((r.data as { peers?: Peer[] })?.peers)) setPeers((r.data as { peers: Peer[] }).peers);
+      else setPeers([]);
+    });
+  }, [bridge]);
+
+  const acyclic = useMemo(() => isAcyclic(graph), [graph]);
+  const pos = useMemo(() => layout(graph), [graph]);
+  const options = graph.nodes.map((n) => ({ value: n.id, label: n.label }));
+
+  const add = (id: string, lbl: string) => setGraph((g) => addNode(g, { id, label: lbl }));
+  const onAdd = () => {
+    const l = label.trim().slice(0, 40);
+    if (!l) return;
+    add(`n${Date.now().toString(36)}`, l);
+    setLabel("");
+  };
+  const importPeers = () => (peers ?? []).forEach((p) => add(p.peer_id, p.display_name ?? p.peer_id));
+  const doImport = () => {
+    if (json.length > MAX_IMPORT) return setJsonErr("Too large.");
+    const g = importJSON(json);
+    if (g.nodes.length === 0) return setJsonErr("Not a valid graph (needs nodes and edges arrays).");
+    setJsonErr("");
+    setGraph({
+      nodes: g.nodes.filter((n) => typeof n?.id === "string" && typeof n?.label === "string").slice(0, 200),
+      edges: g.edges.filter((e) => typeof e?.from === "string" && typeof e?.to === "string").slice(0, 2000),
+    });
+  };
+  const launch = async () => {
+    setPlanErr("");
+    const r = await bridge.runtime.call<Plan>("sweepPlan", { total_model_b: totalB, context_tokens: 1_000_000_000 });
+    if (r.ok) setPlan(r.data as Plan);
+    else setPlanErr("Plan failed – add at least one online peer in Runtime → Peers.");
+  };
+
+  return (
+    <Page title="Swarm & Graph" description="Design the sliced-swarm topology, review peers and plan a distributed sweep.">
+      <Card
+        title="Topology"
+        subtitle={`${graph.nodes.length} nodes · ${graph.edges.length} edges`}
+        actions={acyclic ? <Badge tone="ok">Acyclic</Badge> : <Badge tone="danger">Cycle detected</Badge>}
+      >
+        {!acyclic ? <Callout tone="danger">The graph contains a cycle; a swarm schedule needs a DAG.</Callout> : null}
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Swarm topology graph" width="100%" height={H}>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--text-muted, currentColor)" />
+            </marker>
+          </defs>
+          {graph.edges.map((e) => {
+            const a = pos[e.from];
+            const b = pos[e.to];
+            if (!a || !b) return null;
+            return <line key={`${e.from}>${e.to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--text-muted, currentColor)" strokeWidth={1.5} markerEnd="url(#arrow)" />;
+          })}
+          {graph.nodes.map((n) => (
+            <g key={n.id}>
+              <circle cx={pos[n.id].x} cy={pos[n.id].y} r={22} fill="var(--surface, transparent)" stroke="var(--accent, currentColor)" strokeWidth={2} />
+              <text x={pos[n.id].x} y={pos[n.id].y + 38} textAnchor="middle" fontSize={12} fill="currentColor">
+                {n.label}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Input aria-label="New node label" placeholder="Node label" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <Button variant="primary" icon="plus" onClick={onAdd}>Add node</Button>
+          <Button onClick={importPeers} disabled={!peers || peers.length === 0}>Add runtime peers</Button>
+          <Button variant="danger" onClick={() => setGraph(emptyGraph)} disabled={graph.nodes.length === 0}>Clear</Button>
+        </div>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+          <Select aria-label="From node" value={from} onChange={(e) => setFrom(e.target.value)} options={[{ value: "", label: "From…" }, ...options]} />
+          <Select aria-label="To node" value={to} onChange={(e) => setTo(e.target.value)} options={[{ value: "", label: "To…" }, ...options]} />
+          <Button disabled={!from || !to || from === to} onClick={() => setGraph((g) => connect(g, from, to))}>Connect</Button>
+          <Button disabled={!from || !to} onClick={() => setGraph((g) => disconnect(g, from, to))}>Disconnect</Button>
+          <Button variant="ghost" disabled={!from} onClick={() => { setGraph((g) => removeNode(g, from)); setFrom(""); }}>Remove “from” node</Button>
+        </div>
+      </Card>
+
+      <Card title="Distributed fleet" subtitle="Peers registered with the runtime">
+        <TableWrap label="Swarm peers">
+          <table className="table">
+            <thead>
+              <tr><th>Peer</th><th>Slice (B)</th><th>Concurrency (M)</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {(peers ?? []).map((p) => (
+                <tr key={p.peer_id}>
+                  <td>{p.display_name ?? p.peer_id}</td>
+                  <td>{p.slice_size_b ?? "–"}</td>
+                  <td>{p.concurrency_m ?? "–"}</td>
+                  <td><Badge tone={p.online === false ? "warn" : "ok"}>{p.online === false ? "offline" : "online"}</Badge></td>
+                </tr>
+              ))}
+              {peers && peers.length === 0 ? <tr><td colSpan={4}>No peers yet. Add them under Runtime.</td></tr> : null}
+            </tbody>
+          </table>
+        </TableWrap>
+      </Card>
+
+      <Card title="Launch sliced swarm" subtitle="Compute a sweep plan across online peers">
+        <Field label="Total model size (B parameters)" htmlFor="swarm-total">
+          <Input id="swarm-total" type="number" min={1} max={100000} value={totalB} onChange={(e) => setTotalB(Math.max(1, Number(e.target.value) || 1))} />
+        </Field>
+        <Button variant="primary" onClick={() => void launch()}>Plan sweep</Button>
+        {planErr ? <Callout tone="warn">{planErr}</Callout> : null}
+        {plan ? (
+          <>
+            <div className="grid cols-4" style={{ marginTop: 12 }}>
+              <Stat label="Online peers" value={plan.online_peers_count} icon="graph" />
+              <Stat label="Wave capacity (B)" value={plan.aggregate_wave_capacity_b} icon="layers" />
+              <Stat label="Waves required" value={plan.network_waves_required} icon="cpu" />
+              <Stat label="Speedup" value={`${plan.speedup_factor}×`} icon="zap" />
+            </div>
+            <KeyValues items={[["Session", plan.session_id], ["Solo steps", plan.solo_steps_without_network]]} />
+          </>
+        ) : null}
+      </Card>
+
+      <Card title="Import / export" subtitle="Share the topology as JSON">
+        <Button onClick={() => setJson(exportJSON(graph))}>Export to box</Button>{" "}
+        <Button onClick={doImport} disabled={!json.trim()}>Import from box</Button>
+        <TextArea aria-label="Graph JSON" rows={8} value={json} onChange={(e) => setJson(e.target.value)} />
+        {jsonErr ? <Callout tone="danger">{jsonErr}</Callout> : null}
+      </Card>
+    </Page>
+  );
+}
+
+export default SwarmView;
