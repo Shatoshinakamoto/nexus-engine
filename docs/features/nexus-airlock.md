@@ -33,10 +33,14 @@ flowchart TD
 1. **Token Estimator (`estimate_tokens`)**: Single-pass $O(N)$ estimator combining whitespace tokenization with `char_len.div_ceil(4)` sub-word scaling for dense JSON/code tokens.
 2. **Deterministic SHA-256 Identifiers (`compute_args_hash`, `compute_artifact_id`)**: Computes lowercase 64-character hex SHA-256 digests over normalized tool arguments and domain-separated `(tool_name, args_hash, raw_payload)`.
 3. **Structural Analyzer (`analyze_structure`) & Concept Map (`build_concept_map`)**:
-   - Classifies payloads into `"json"`, `"markdown"`, `"text"`, or `"binary"`.
+   - Classifies payloads into `"json"`, `"markdown"`, `"text"`, `"build_log"`, `"image_data_uri"`, or `"binary"`.
    - Extracts top-level JSON keys or Markdown/log section headings.
    - Emits: `[AIRLOCK artifact_id=<id> bytes=<B> lines=<L> keys=<K> sections=<S>] Use artifact.query(artifact_id, query) to inspect slices.`
-4. **4-Mode Structural Query Engine (`Airlock::query_artifact`)**:
+4. **Build & Test Log Verbatim Error Compressor (`build_logs`, `NX-P5`)**:
+   - Recognizes `MSVC` (`cl.exe` / `LINK`), `gcc`/`clang`, `rustc`/`cargo` (including `--> file:line:col` spans), `go test` (`--- FAIL:` + `.go:line:` + package `FAIL`), and `pytest` (`FAILED`/`ERROR`, `E   ...`, `.py:line:` summary) outputs.
+   - Preserves every matched compiler or test error line **byte-for-byte verbatim** (`file`, `line`, `column`, `error code`), summarizes omitted noise lines with exact counts, and wraps diagnostics inside `[UNTRUSTED_BUILD_LOG trust=untrusted ...]` ... `[/UNTRUSTED_BUILD_LOG]`.
+   - Supports both owner-local stateful interception (`Airlock::intercept`, `full_log=airlock_artifact`) and stateless P2P-AI gateway mode (`Airlock::compress_stateless_log` / `compress_stateless_tool_output`, `full_log=gateway_held`, zero SQLite writes).
+5. **4-Mode Structural Query Engine (`Airlock::query_artifact`)**:
    - `lines:<start>-<end>`: 1-indexed inclusive line slicing with bounds clamping.
    - `jsonpath:<$.path>` or `$.path`: Evaluates nested object keys, array indices (`[0]`), and wildcards (`[*]`), with graceful fallback or descriptive `InvalidQuery` on non-JSON artifacts (`EC-06`).
    - `section:<header>`: Extracts Markdown ATX heading sections (`#`..`######`) or `[SECTION]` / `=== Section ===` blocks up to the next peer heading.
@@ -49,6 +53,8 @@ flowchart TD
 | Threat / Weakness | Security Control Applied | Governing Standard |
 |---|---|---|
 | **Regular Expression Denial of Service (ReDoS)** via evil model-generated `regex:` queries | Compiles patterns using Rust's linear-time `regex::RegexBuilder` with `MAX_REGEX_PATTERN_LEN = 1024`, `size_limit(256 KiB)`, `dfa_size_limit(256 KiB)`, and `nest_limit(32)`. Backtracking is structurally impossible. | `CWE-1333`, `OWASP ASVS L2 V5.1` |
+| **Prompt Injection Inside Build / Test Logs (`NX-P5`)** | Wraps compiler and test diagnostics in explicit `[UNTRUSTED_BUILD_LOG trust=untrusted ...]` ... `[/UNTRUSTED_BUILD_LOG]` markers; stateless P2P-AI mode (`Airlock::compress_stateless_log`) writes zero rows to SQLite (`full_log=gateway_held`). | `OWASP LLM01`, `CWE-639`, `NIST AC-4` |
+| **Loss of Compiler / Test Error Fidelity (`NX-P5`)** | Matched `MSVC`, `gcc`/`clang`, `rustc`, `go test`, and `pytest` diagnostic lines are copied byte-identical without trimming or paraphrasing, capped at `MAX_RETAINED_DIAGNOSTIC_LINES = 128` (`MAX_DIAGNOSTIC_LINE_BYTES = 4096`). | `NIST SP 800-53 AU-9`, `SI-11` |
 | **Weak Cryptographic Hashing / Collision Attacks** | Uses `sha2::Sha256` with null-byte domain separation between `tool_name`, `args_hash`, and `raw_payload`. Prohibits MD5 and SHA-1. | `FIPS 140-3`, `NIST SP 800-53 SC-13`, `NIST SP 800-131A` |
 | **Out-of-Bounds Slicing / Panics on Binary Data** | Validates 1-indexed line numbers (`start >= 1`, `start <= end`), clamps `end` to `lines.len()`, and checks `std::str::from_utf8` + null bytes before text conversion. | `CWE-20`, `CWE-125` |
 | **Context Window Flooding** | Intercepts outputs `> 250` tokens and caps `regex:` query matches to `MAX_REGEX_MATCH_LINES` (`200` lines). | `CWE-400` |

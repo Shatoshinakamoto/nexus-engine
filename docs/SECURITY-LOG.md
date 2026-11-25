@@ -12,6 +12,49 @@ This log records every security control, hardening change, vulnerability check, 
   - `os_failure_memories` (`NX-P10`) uses parameterized SQLite bindings (`CWE-89`), enforces `owner_local_only == true`, blocks cross-project ID reassignment, refuses writes and returns empty recalls when `is_p2p_profile == true` (`CWE-359`, `CWE-639`), and supports single-record and project/OS-scoped deletion.
 - **Why it is secure now:** Models cannot self-certify multi-OS task completion without authoritative gateway test proof, and owner-specific OS failure notes never cross into remote volunteer P2P-AI requests.
 - **Verification:** `cargo test -p nexus-runtime -p nexus-store` and `cargo test --workspace`.
+## 2026-11-25 — Airlock build and test log compressor preserves verbatim diagnostics and marks untrusted output (`NX-P5`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM01, CWE-400, CWE-639, CWE-1333, NIST SP 800-53 AU-9 / SI-11 / AC-4
+- **Severity:** none (new capability built fail-closed)
+- **Affected:** `crates/nexus-airlock/src/build_logs.rs`, `crates/nexus-airlock/src/lib.rs`, `crates/nexus-airlock/tests/build_log_airlock.rs`, `docs/features/nexus-airlock.md`
+- **What changed:**
+  - Added linear-time finite-automaton recognizers (`RegexBuilder` `256 KiB` NFA/DFA limits) for `MSVC`, `gcc`/`clang`, `rustc`, `go test`, and `pytest` build/test outputs.
+  - Preserved every matched compiler/test error line byte-for-byte verbatim (`NIST AU-9`, `SI-11`) while summarizing omitted noise lines with exact counts and capping pathological error floods at `MAX_RETAINED_DIAGNOSTIC_LINES = 128` (`CWE-400`).
+  - Framed all compressed build/test summaries inside explicit `[UNTRUSTED_BUILD_LOG trust=untrusted ...]` ... `[/UNTRUSTED_BUILD_LOG]` delimiters (`OWASP LLM01`) and provided `Airlock::compress_stateless_log` (`full_log=gateway_held`) so P2P-AI stateless requests write zero rows to SQLite (`CWE-639`).
+- **Why it is secure now:** Adversarial prompt-injection strings embedded in source identifiers or failing assertion messages remain explicitly marked untrusted, diagnostic line numbers/codes cannot be hallucinated or lost in lossy summaries, and caller build logs never persist in shared SQLite tables under `p2p-ai`.
+- **Verification:** `cargo test -p nexus-airlock` (`14/14` unit + `7/7` `build_log_airlock` seeded conformance tests passing) and `cargo test --workspace`.
+## 2026-11-25 — P2P-AI OS-prefixed tool-name bijection, stateless per-stage ToolCards, and `p2p.stage` validation (`NX-P3`, `NX-P4`, `NX-P6`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-706 (Use of Incorrectly-Resolved Name / cross-OS tool misrouting), CWE-639 (cross-caller tool-schema pollution in SQLite), CWE-20 (malformed `p2p.stage` or `tools` objects), and CWE-400 (multi-copy tool-schema prompt bloat).
+- **Severity:** not scored; new P2P-AI sandbox controls (`ADR-033` `C2`, `ADR-035`). KEV listed: not applicable.
+- **Affected:** `crates/nexus-p2p-profile/src/{lib,tools}.rs`, `crates/nexus-packer/src/lib.rs`, `crates/nexus-proxy/src/{server,p2p_profile}.rs`, `crates/nexus-proxy/src/routes/chat.rs`, `crates/nexus-runtime/src/tokenizer.rs`.
+- **What changed:**
+  - `p2p_tool_to_nexus_id` and `nexus_id_to_p2p_tool` map `<copy>.<toolkit>.<tool>` (`universal`, `linux`, `windows`, `macos`, `gateway`) 1-to-1 with `<copy>.<toolkit>:<tool>` and leave unknown prefixes byte-identical (`CWE-706`).
+  - `parse_p2p_stage` and `compile_and_select_request_tools` validate `p2p.stage` (`id` `1..=64` ASCII `[A-Za-z0-9._-]`, `copies` `1..=16`, `tools` `<= 256`), compile and filter request ToolCards strictly in memory without writing caller tools to SQLite (`CWE-639`), and strip `p2p` before forwarding upstream.
+  - `ContextPacker` preserves caller `system` copy-list messages under Working Memory pressure and keeps the first 256 UTF-8 bytes of every tool description verbatim (`NX-P6`).
+- **Why it is secure now:** prevents cross-OS tool confusion (`CWE-706`), keeps P2P-AI calls stateless (`NIST AC-3`, `AC-4`), and bounds multi-copy prompt growth (`NIST SC-5`, `SI-10`).
+- **Verification:** `cargo test -p nexus-p2p-profile`, `cargo test -p nexus-proxy --test p2p_sandbox_stage_and_tools`, `cargo test -p nexus-runtime`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+## 2026-11-25 — Streaming `.nxm` v2 compilation, bounded `16 MiB` metadata reads, and segment Merkle verification (`UNX-CON-13`, `crates/nexus-ollama`, `crates/nexus-runtime`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (interpretation conflict / extension-based format confusion, `UNX-SR-02`), CWE-502 (refusal of pickle/ZIP archives in native loader, `UNX-SR-01`), CWE-400 and CWE-190 (unbounded multi-GB `.nxm` heap reads and 64-bit segment offset overflow, `UNX-SR-03`), CWE-353 / CWE-345 (unverified segment payloads, `UNX-SR-06`), and CWE-367 (TOCTOU re-open between magic sniffing and weight mapping, `UNX-SR-19`).
+- **Severity:** not scored; proactive implementation of `UNX-CON-13` controls. KEV listed: not applicable.
+- **Affected:** `crates/nexus-ollama/src/universal.rs`, `crates/nexus-ollama/src/nexus_format.rs`, `crates/nexus-ollama/src/compiler.rs`, `crates/nexus-ollama/src/main.rs`, `crates/nexus-runtime/src/engine.rs`, `crates/nexus-runtime/src/server.rs`.
+- **What changed:**
+  - `UniversalContainer::open` opens a candidate container once, copies the prefix and 4096-byte Page 0 superblock into owned memory, refuses `.nexus`/`.nxm` extension conflicts (`CWE-436`) and pickle (`0x80`), ZIP (`PK\x03\x04`), GGUF, and unknown magics fail-closed, and reads only `SEG 0` and `SEG 1` (each capped at `16 MiB`) with checked 64-bit pairwise non-overlapping bounds instead of `fs::read`-ing multi-GB weight segments into RAM (`UNX-GAP-04`).
+  - Compiled `.nxm` v2 containers (`compile_auto_format`, `wrap_nexus_v1_into_nxm_v2_streaming`) carry a domain-separated SHA-256 segment Merkle root (`nxm-v2-sha256-segments-v1`) verified over all 8 segments before `NexusFile::open_range_from_handle` zero-copy maps `SEG 2` from the same open `File` handle.
+- **Why it is secure now:** enforces NIST SP 800-53 SI-7 (Software and Information Integrity) and SI-10 (Information Input Validation), FIPS 180-4 SHA-256 digest verification, and OWASP ASVS L2 V5.1 / V12.3 controls against container spoofing, memory exhaustion, and TOCTOU file replacement.
+- **Verification:** `cargo test -p nexus-ollama --test universal_container_integration`, `cargo test -p nexus-runtime --test runtime_integration`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+## 2026-11-25 — Folder-layout JSON readers reject duplicate top-level keys and strip directional characters (`UNX-FMT-05`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-436, CWE-156, CWE-200, CWE-400
+- **Severity:** none (new read-only feature, built fail closed)
+- **Affected:** `crates/nexus-detect/src/folders.rs` (new), `crates/nexus-detect/src/lib.rs`, `crates/nexus-detect/src/acquire.rs`
+- **What changed:**
+  - `read_config_json` byte-scans the raw JSON text for duplicate top-level keys before calling `serde_json::from_slice`. serde_json silently keeps the last value, so an adversarial `config.json` could hide a second `architectures` or `auto_map` value under the first. A duplicate now raises `DetectError::Limit("duplicate JSON key")` and no metadata is read.
+  - `read_front_matter` uses a bounded hand-written YAML front-matter parser (no `serde_yaml` dependency was added). All string values are passed through `display_safe` (Unicode bidirectional override stripping, control character removal) and capped to 1 KiB.
+  - `build_report` raises the safety class to S2 when Python source or an `auto_map` key is present, matching `transformers-custom-code` in the format registry. A finding with code `auto-map` or `custom-code` is recorded so the Tag Record can explain why.
+- **Why it is secure now:** no duplicate-key deduplication can hide a value (CWE-436, UNX-SR-01); no local paths or control characters reach the Tag Record (CWE-200, UNX-SR-10/11); allocations are bounded (CWE-400, UNX-SR-03); the decision is a pure string match on file names, so no bytes of the model content are read to decide the layout (UNX-SR-01).
+- **Verification:** `cargo test -p nexus-detect --lib`, 67 passed, 0 failed (16 new folder tests including `read_config_json_duplicate_key_is_refused`, `read_front_matter_strips_untrusted_direction_chars`, `transformers_repo_with_py_is_custom_code_s2`, `auto_map_in_config_json_raises_custom_code`). Four plan checks: `python3 -I scripts/unx-plan-check.py` OK, `python3 -I scripts/docs-tests.py` PASS ×5, `python3 scripts/coverage-audit.py --check` OK, `git diff --check` clean.
 
 ## 2026-11-25 — Rule pack v1 keeps declared claims declared and refuses video or image claims it cannot prove (`UNX-DET-05`)
 - **Type:** hardening

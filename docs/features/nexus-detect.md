@@ -1,6 +1,6 @@
 # nexus-detect: safe acquisition, format sniffing and header readers
 
-Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) `UNX-DET-04` (declarative rule engine) `UNX-DET-07` (Tag Record writer, record cache and local status overlay) `UNX-DET-06` (compatibility checker), `UNX-DET-03` (structural fingerprints, confirmed on real file headers) and `UNX-DET-05` (rule pack v1 with emergence rules, and the built-in tagger) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
+Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) `UNX-FMT-05` (folder-layout recognition and JSON metadata readers), `UNX-DET-04` (declarative rule engine) `UNX-DET-07` (Tag Record writer, record cache and local status overlay) `UNX-DET-06` (compatibility checker), `UNX-DET-03` (structural fingerprints, confirmed on real file headers) and `UNX-DET-05` (rule pack v1 with emergence rules, and the built-in tagger) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
 
 ## 1. Overview
 
@@ -245,6 +245,22 @@ A `Part` is one component: its digest, its roles, measured properties (`hidden_w
 
 `summarise_by_task` keeps one verdict per task: complete when any of its rules is complete, otherwise the closest rule. `capability_diff(before, after)` gives lines such as `plus text-to-image` and `text-to-image is now incomplete: missing vae` (page 03 section 9.3). `annotate_record` writes `completeness` and `missing_roles` into a Tag Record's tasks, and for a group or composite adds complete capabilities as `derived` tasks with their features. It never adds an incomplete one.
 
+### Folder-layout recognition and JSON metadata readers (`UNX-FMT-05`)
+
+`nexus_detect::folders` identifies a model repository by its file layout and reads the declared metadata that lives in the JSON and front-matter files, without opening any file other than the JSON and text files it explicitly reads. The module does the "group" stage of page 04 section 4.1: given the list of relative file names and sizes from a `ScanReport`, it decides which layout the folder matches and what facts to report.
+
+The decision is pure string work over file names; no bytes are read. The `FolderReport` carries the matched `layout` id, the `safety_class` from the registry, a `custom_code` flag and a list of `findings` (one per problem found). The layout decision is:
+
+- For each `folder-layout` entry in the registry, at least one of its markers is present at the folder root. Markers are matched against the file name, not the full path, so `1_Pooling/model.safetensors` in a subdirectory does not count as a `transformers-repo` marker.
+- `transformers-repo` additionally requires that no Python source file is present (custom code is handled separately).
+- When a Python file is present or an `auto_map` key appears in any config JSON, the layout is overridden to `transformers-custom-code` (safety class S2) and a finding is recorded, per page 04 section 4.2.
+
+The module also reads:
+- **`config.json` and other JSON metadata files** — architectures, `model_type`, and whether `auto_map` is present. Duplicate top-level JSON keys are refused (the byte-scan rejects before deserialization), protecting against an adversarial `config.json` that hides a key with a duplicate.
+- **Tokeniser files** (`vocab.txt`, `tokenizer.json`) — vocabulary size is estimated from the line count of `vocab.txt`.
+- **`README.md` front matter** — a bounded hand-written YAML parser (no `serde_yaml` dependency) reads the front-matter block between `---` delimiters and returns the allow-listed keys (`license`, `pipeline_tag`, `tags`, `model_type`, `architectures`). Directional and control characters are stripped (`display_safe`), and values are capped to 1 KiB.
+
+`build_report` combines all of this into one `FolderReport` that the Tag Record writer can ingest.
 
 ## 3. How it is secure
 
@@ -276,6 +292,8 @@ Threat model (STRIDE, short form). The assets are the files outside the approved
 | Hostile part properties or capability packs | Parts: digest ids only, roles from the registry, at most 256 properties, text values display-safe and not path-like. Packs: unknown fields, roles, tasks and features refused; caps on rules, checks and pair comparisons; sums use checked arithmetic | ASVS V5.1.3, CWE-20, CWE-400, CWE-190 |
 | Mis-identification from look-alike tensor names | Fingerprints need every listed name with the expected rank, measure a width only when all layers agree, and keep encoder architectures out of the decoder fingerprint. Plain prefix and suffix matching over at most 200,000 names | CWE-1188, CWE-400 |
 | Tampered registry | The registry is validated before use, and unknown methods are refused | CWE-20, NIST SP 800-53 SI-10 |
+| Duplicate top-level JSON keys hiding an adversarial `auto_map` or architecture value | `folders::read_config_json` scans the raw bytes for duplicate keys before deserializing; a duplicate is refused with `Limit("duplicate JSON key")`, so the last-value-wins deduplication of serde_json cannot hide a malicious second value (CWE-436, UNX-SR-01) | CWE-436, NIST SP 800-53 SI-10 |
+| Directional / control characters in `auto_map` or front-matter values used to render UI | All string values are passed through `display_safe` (Unicode bidirectional override stripping, control character removal, length cap 1 KiB) before storage in `FolderReport` or the Tag Record | `UNX-SR-10`, CWE-156, CWE-1321 |
 
 Known gap: ZIP64 directories are reported as `zip64 directory not read by this version` and the file is treated as an inconsistent archive (S2). This fails closed. The `dduf-archive` format needs ZIP64, so it is not recognised until a later task adds the reader.
 
