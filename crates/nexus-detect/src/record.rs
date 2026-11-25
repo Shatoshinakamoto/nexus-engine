@@ -412,14 +412,14 @@ pub struct DroppedTag {
 /// The allow-lists a record is checked against.
 #[derive(Debug)]
 pub struct Vocabulary {
-    hf_tasks_version: String,
-    tasks: BTreeSet<String>,
-    features: BTreeSet<String>,
-    roles: BTreeSet<String>,
-    architectures: BTreeSet<String>,
-    base_groups: BTreeSet<String>,
+    pub(crate) hf_tasks_version: String,
+    pub(crate) tasks: BTreeSet<String>,
+    pub(crate) features: BTreeSet<String>,
+    pub(crate) roles: BTreeSet<String>,
+    pub(crate) architectures: BTreeSet<String>,
+    pub(crate) base_groups: BTreeSet<String>,
     /// Lower-cased licence id or SPDX id -> (licence id, flags).
-    licenses: BTreeMap<String, (String, Vec<String>)>,
+    pub(crate) licenses: BTreeMap<String, (String, Vec<String>)>,
 }
 
 const MODALITIES: [&str; 15] = [
