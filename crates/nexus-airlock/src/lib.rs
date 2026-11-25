@@ -47,9 +47,15 @@
 //   - `thiserror`: Structured error derivation without leaking stack traces.
 // =============================================================================
 
+pub mod build_logs;
+
 use std::collections::BTreeSet;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub use build_logs::{
+    compress_build_or_test_log, compress_stateless_tool_output, BuildLogCompression,
+    StatelessLogOutcome, MAX_DIAGNOSTIC_LINE_BYTES, MAX_RETAINED_DIAGNOSTIC_LINES,
+};
 use nexus_store::{Artifact, NexusStore, StoreError};
 use regex::RegexBuilder;
 use serde::{Deserialize, Serialize};
@@ -278,6 +284,16 @@ impl Airlock {
         self.threshold_tokens
     }
 
+    /// Compresses a UTF-8 tool output in stateless P2P-AI mode without writing
+    /// any caller state or artifacts to SQLite (`NX-P5`, `ADR-033` `C1`, `CWE-639`).
+    ///
+    /// Preserves `MSVC`, `gcc`/`clang`, `rustc`, `go test`, and `pytest` error
+    /// lines verbatim inside `[UNTRUSTED_BUILD_LOG ...]` markers while keeping
+    /// the full log with the P2P-AI gateway (`full_log=gateway_held`).
+    pub fn compress_stateless_log(&self, tool_name: &str, raw_log: &str) -> StatelessLogOutcome {
+        compress_stateless_tool_output(tool_name, raw_log, self.threshold_tokens)
+    }
+
     /// Intercepts an MCP or virtual tool output payload if its estimated token
     /// count exceeds `self.threshold_tokens` (or if the payload is binary).
     ///
@@ -298,6 +314,7 @@ impl Airlock {
     /// - Hashes arguments and payloads using SHA-256 (`NIST SC-13`).
     /// - Writes `raw_payload` via parameterized SQLite queries in `NexusStore` (`CWE-89`).
     /// - Safely handles malformed/non-UTF-8 binary data without panicking (`CWE-20`).
+    /// - Preserves compiler/test error lines verbatim and marks build logs untrusted (`NX-P5`, `OWASP LLM01`).
     pub fn intercept(
         &self,
         tool_name: &str,
@@ -323,9 +340,22 @@ impl Airlock {
 
             let args_hash = compute_args_hash(normalized_args_json);
             let artifact_id = compute_artifact_id(tool_name, &args_hash, raw_payload);
-            let structure_map = analyze_structure(raw_payload, Some(text));
-            let concept_map = build_concept_map(&artifact_id, &structure_map);
-            let compressed_tokens = estimate_tokens(&concept_map);
+            let (structure_map, concept_map, compressed_tokens) =
+                if let Some(build_comp) = compress_build_or_test_log(tool_name, text, Some(&artifact_id)) {
+                    let sm = StructureMap {
+                        kind: "build_log".to_string(),
+                        line_count: build_comp.total_lines,
+                        byte_size: raw_payload.len(),
+                        json_keys: Vec::new(),
+                        headers: build_comp.detected_toolchains.clone(),
+                    };
+                    (sm, build_comp.summary_text, build_comp.compressed_tokens)
+                } else {
+                    let sm = analyze_structure(raw_payload, Some(text));
+                    let cm = build_concept_map(&artifact_id, &sm);
+                    let ct = estimate_tokens(&cm);
+                    (sm, cm, ct)
+                };
             let created_at = current_unix_ms();
 
             let structure_map_json = serde_json::to_string(&structure_map).unwrap_or_else(|_| {

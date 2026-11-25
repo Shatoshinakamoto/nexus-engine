@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-25 — Airlock build and test log compressor preserves verbatim diagnostics and marks untrusted output (`NX-P5`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; OWASP LLM01, CWE-400, CWE-639, CWE-1333, NIST SP 800-53 AU-9 / SI-11 / AC-4
+- **Severity:** none (new capability built fail-closed)
+- **Affected:** `crates/nexus-airlock/src/build_logs.rs`, `crates/nexus-airlock/src/lib.rs`, `crates/nexus-airlock/tests/build_log_airlock.rs`, `docs/features/nexus-airlock.md`
+- **What changed:**
+  - Added linear-time finite-automaton recognizers (`RegexBuilder` `256 KiB` NFA/DFA limits) for `MSVC`, `gcc`/`clang`, `rustc`, `go test`, and `pytest` build/test outputs.
+  - Preserved every matched compiler/test error line byte-for-byte verbatim (`NIST AU-9`, `SI-11`) while summarizing omitted noise lines with exact counts and capping pathological error floods at `MAX_RETAINED_DIAGNOSTIC_LINES = 128` (`CWE-400`).
+  - Framed all compressed build/test summaries inside explicit `[UNTRUSTED_BUILD_LOG trust=untrusted ...]` ... `[/UNTRUSTED_BUILD_LOG]` delimiters (`OWASP LLM01`) and provided `Airlock::compress_stateless_log` (`full_log=gateway_held`) so P2P-AI stateless requests write zero rows to SQLite (`CWE-639`).
+- **Why it is secure now:** Adversarial prompt-injection strings embedded in source identifiers or failing assertion messages remain explicitly marked untrusted, diagnostic line numbers/codes cannot be hallucinated or lost in lossy summaries, and caller build logs never persist in shared SQLite tables under `p2p-ai`.
+- **Verification:** `cargo test -p nexus-airlock` (`14/14` unit + `7/7` `build_log_airlock` seeded conformance tests passing) and `cargo test --workspace`.
+
 ## 2026-11-25 — Rule pack v1 keeps declared claims declared and refuses video or image claims it cannot prove (`UNX-DET-05`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-436, CWE-1188, CWE-1333
