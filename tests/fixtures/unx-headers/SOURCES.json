@@ -129,6 +129,102 @@
    "path": "model.safetensors",
    "license": "apache-2.0",
    "purpose": "encoder with a masked-language head (corpus 12)"
+  },
+  {
+   "id": "sam-vit-base",
+   "repo_id": "facebook/sam-vit-base",
+   "revision": "70c1a07f894ebb5b307fd9eaaee97b9dfc16068f",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "segment-anything mask generator, Transformers layout"
+  },
+  {
+   "id": "llava-interleave-qwen-0.5b",
+   "repo_id": "llava-hf/llava-interleave-qwen-0.5b-hf",
+   "revision": "1090956dd1c79bc93ae98dcf395590369435ec91",
+   "path": "model.safetensors",
+   "license": "other",
+   "purpose": "vision-language model: SigLIP tower, projector, Qwen2 decoder in one file"
+  },
+  {
+   "id": "qwen1.5-moe-a2.7b-shard1",
+   "repo_id": "Qwen/Qwen1.5-MoE-A2.7B",
+   "revision": "1a758c50ecb6350748b9ce0a99d2352fd9fc11c9",
+   "path": "model-00001-of-00008.safetensors",
+   "license": "other",
+   "purpose": "mixture-of-experts decoder, first shard"
+  },
+  {
+   "id": "mixtral-tiny",
+   "repo_id": "hf-internal-testing/Mixtral-tiny",
+   "revision": "746eaa355d31052d3a20bb1dfaa734454df41568",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "Mixtral-layout mixture-of-experts decoder, tiny test model"
+  },
+  {
+   "id": "wan2.1-t2v-1.3b",
+   "repo_id": "Wan-AI/Wan2.1-T2V-1.3B",
+   "revision": "37ec512624d61f7aa208f7ea8140a131f93afc9a",
+   "path": "diffusion_pytorch_model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "video diffusion transformer, original layout"
+  },
+  {
+   "id": "ip-adapter-sd15",
+   "repo_id": "h94/IP-Adapter",
+   "revision": "018e402774aeeddd60609b4ecdb7e298259dc729",
+   "path": "models/ip-adapter_sd15.safetensors",
+   "license": "apache-2.0",
+   "purpose": "image-prompt adapter for SD 1.5"
+  },
+  {
+   "id": "animatediff-motion-v1-5-2",
+   "repo_id": "guoyww/animatediff-motion-adapter-v1-5-2",
+   "revision": "6167b88ffe39b4441fdf2113e77b99a6f56b7906",
+   "path": "diffusion_pytorch_model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "motion module for SD 1.5, Diffusers layout"
+  },
+  {
+   "id": "depth-anything-v2-small-hf",
+   "repo_id": "depth-anything/Depth-Anything-V2-Small-hf",
+   "revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "depth estimator, Transformers layout"
+  },
+  {
+   "id": "flux1-schnell-q2_k-gguf",
+   "repo_id": "city96/FLUX.1-schnell-gguf",
+   "revision": "f495746ed9c5efcf4661f53ef05401dceadc17d2",
+   "path": "flux1-schnell-Q2_K.gguf",
+   "license": "apache-2.0",
+   "purpose": "FLUX.1 diffusion transformer as GGUF, prefix stripped"
+  },
+  {
+   "id": "smolvlm-256m-mmproj-gguf",
+   "repo_id": "ggml-org/SmolVLM-256M-Instruct-GGUF",
+   "revision": "b9e4379657e1450d04d02eec8e345667265b0a00",
+   "path": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf",
+   "license": "apache-2.0",
+   "purpose": "vision encoder and projector as a GGUF mmproj file"
+  },
+  {
+   "id": "t5-v1_1-xxl-encoder-gguf",
+   "repo_id": "city96/t5-v1_1-xxl-encoder-gguf",
+   "revision": "005a6ea51a7d0b84d677b3e633bb52a8c85a83d9",
+   "path": "t5-v1_1-xxl-encoder-Q3_K_S.gguf",
+   "license": "apache-2.0",
+   "purpose": "T5 text encoder alone as GGUF (image and video kits)"
+  },
+  {
+   "id": "sd3.5-medium-bundle",
+   "repo_id": "Comfy-Org/stable-diffusion-3.5-fp8",
+   "revision": "934251d1e6168bcb45a069abc5bd5cdd5f8fea00",
+   "path": "sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors",
+   "license": "other",
+   "purpose": "SD 3.5 medium single file: MMDiT, autoencoder, two CLIP and one T5 encoder"
   }
  ]
 }

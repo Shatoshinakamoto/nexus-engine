@@ -1,0 +1,3717 @@
+{
+ "source": {
+  "id": "animatediff-motion-v1-5-2",
+  "repo_id": "guoyww/animatediff-motion-adapter-v1-5-2",
+  "revision": "6167b88ffe39b4441fdf2113e77b99a6f56b7906",
+  "path": "diffusion_pytorch_model.safetensors",
+  "license": "apache-2.0",
+  "purpose": "motion module for SD 1.5, Diffusers layout"
+ },
+ "format": "safetensors",
+ "header_bytes": 76048,
+ "header_sha256": "c7e15edf92e6aaa9e2bea5370168652f267233413a7f360fc5281b73282b9ff2",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "down_blocks.0.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    2560
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    2560,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    320,
+    1280
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    2560
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    2560,
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    320,
+    1280
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "down_blocks.0.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    320
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    5120
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    5120,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    640,
+    2560
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    5120
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    5120,
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    640,
+    2560
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "down_blocks.1.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    640
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.2.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "down_blocks.3.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "mid_block.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.0.motion_modules.2.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.norm.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.norm.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.proj_in.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.proj_in.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.proj_out.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.proj_out.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    1280,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    10240
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    10240,
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    1280,
+    5120
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    1280
+   ]
+  ],
+  "up_blocks.1.motion_modules.2.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    1280
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    5120
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    5120,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    640,
+    2560
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    5120
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    5120,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    640,
+    2560
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.norm.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.norm.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.proj_in.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.proj_in.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.proj_out.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.proj_out.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    640,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    5120
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    5120,
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    640,
+    2560
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    640
+   ]
+  ],
+  "up_blocks.2.motion_modules.2.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    640
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.norm.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.norm.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.proj_in.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.proj_in.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.proj_out.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.proj_out.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    2560
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    2560,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    320,
+    1280
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.0.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.norm.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.norm.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.proj_in.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.proj_in.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.proj_out.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.proj_out.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    2560
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    2560,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    320,
+    1280
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.1.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.norm.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.norm.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.proj_in.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.proj_in.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.proj_out.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.proj_out.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn1.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn1.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn1.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn1.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn1.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn2.to_k.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn2.to_out.0.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn2.to_out.0.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn2.to_q.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.attn2.to_v.weight": [
+   "F32",
+   [
+    320,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.ff.net.0.proj.bias": [
+   "F32",
+   [
+    2560
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.ff.net.0.proj.weight": [
+   "F32",
+   [
+    2560,
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.ff.net.2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.ff.net.2.weight": [
+   "F32",
+   [
+    320,
+    1280
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.norm1.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.norm1.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.norm2.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.norm2.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.norm3.bias": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.norm3.weight": [
+   "F32",
+   [
+    320
+   ]
+  ],
+  "up_blocks.3.motion_modules.2.transformer_blocks.0.pos_embed.pe": [
+   "F32",
+   [
+    1,
+    32,
+    320
+   ]
+  ]
+ }
+}

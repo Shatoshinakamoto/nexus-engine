@@ -43,7 +43,7 @@ use nexus_detect::acquire::{ApprovedRoot, Limits};
 use nexus_detect::compat::{
     check_capabilities, summarise_by_task, CapabilityPack, CapabilityResult,
 };
-use nexus_detect::fingerprint::{as_rule_outcome, fingerprint, to_part, FingerprintHit};
+use nexus_detect::fingerprint::{to_part, FingerprintHit};
 use nexus_detect::gguf::{read_gguf_header, read_gguf_tensors};
 use nexus_detect::record::{
     build_record, content_digest, facts_from_gguf, facts_from_safetensors, DroppedTag, Integrity,
@@ -53,6 +53,7 @@ use nexus_detect::registry::FormatRegistry;
 use nexus_detect::rules::Facts;
 use nexus_detect::safetensors::read_safetensors_header;
 use nexus_detect::sniff::{sniff_file, SniffReport};
+use nexus_detect::tagger::tag;
 use serde::Serialize;
 
 /// Most records kept in memory. When the cache is full it is cleared, so it
@@ -298,8 +299,10 @@ pub fn explain(
         _ => {}
     }
 
-    let hits = fingerprint(&facts);
-    let outcome = as_rule_outcome(&hits);
+    // Fingerprints plus the built-in rule pack v1 (UNX-DET-05).
+    let tagged = tag(&facts);
+    let hits = tagged.fingerprints;
+    let outcome = tagged.outcome;
 
     // SECURITY: the subject id is the SHA-256 of the whole file (FIPS 180-4).
     use std::io::{Seek, SeekFrom};

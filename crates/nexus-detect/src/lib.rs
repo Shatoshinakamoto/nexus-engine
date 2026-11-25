@@ -56,6 +56,7 @@ pub mod registry;
 pub mod rules;
 pub mod safetensors;
 pub mod sniff;
+pub mod tagger;
 mod tar;
 pub mod text;
 mod zip;

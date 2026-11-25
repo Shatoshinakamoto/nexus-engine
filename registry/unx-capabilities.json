@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "task_id": "UNX-DET-06",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "capabilities": [
     {
       "id": "text-generation",
@@ -99,6 +99,229 @@
         {"id": "sample-rate", "kind": "equal", "a": {"roles": ["tts-acoustic"], "prop": "sample_rate_hz"}, "b": {"roles": ["vocoder", "audio-codec"], "prop": "sample_rate_hz"}, "explain": "acoustic model and vocoder use different sample rates"},
         {"id": "language", "kind": "share_language", "a": {"roles": ["asr", "llm", "tts-acoustic"]}, "explain": "speech recogniser, language model and speech synthesiser share no language"}
       ]
+    },
+    {
+      "id": "sentence-similarity",
+      "task": "sentence-similarity",
+      "requires": [["embedder"], ["tokenizer"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["embedder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the embedder has embedding rows"}
+      ],
+      "adds_features": ["embedding"]
+    },
+    {
+      "id": "text-retrieval",
+      "task": "text-retrieval",
+      "requires": [["embedder"], ["tokenizer"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["embedder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the embedder has embedding rows"},
+        {"id": "language", "kind": "share_language", "a": {"roles": ["embedder", "reranker"]}, "explain": "embedder and reranker share no language"}
+      ],
+      "adds_features": ["embedding"]
+    },
+    {
+      "id": "text-classification",
+      "task": "text-classification",
+      "requires": [["classifier", "guard"], ["tokenizer"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["classifier", "guard"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the classifier has embedding rows"}
+      ]
+    },
+    {
+      "id": "visual-question-answering",
+      "task": "visual-question-answering",
+      "requires": [["llm"], ["tokenizer"], ["chat-template"], ["vision-encoder"], ["mm-projector"], ["image-processor"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["llm"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the language model has embedding rows"},
+        {"id": "placeholder", "kind": "prop_equals", "a": {"roles": ["chat-template"], "prop": "image_placeholder"}, "value": "true", "explain": "chat template has no image placeholder"},
+        {"id": "encoder-to-projector", "kind": "equal", "a": {"roles": ["vision-encoder"], "prop": "output_width"}, "b": {"roles": ["mm-projector"], "prop": "input_width"}, "explain": "vision encoder output width differs from projector input width"},
+        {"id": "projector-to-llm", "kind": "equal", "a": {"roles": ["mm-projector"], "prop": "output_width"}, "b": {"roles": ["llm"], "prop": "hidden_width"}, "explain": "projector output width differs from the language model's embedding width"},
+        {"id": "projector-lineage", "kind": "lineage", "a": {"roles": ["mm-projector"]}, "b": {"roles": ["llm"]}, "explain": "projector not proven to belong to this language model"}
+      ],
+      "adds_features": ["vision"]
+    },
+    {
+      "id": "audio-text-to-text",
+      "task": "audio-text-to-text",
+      "requires": [["llm"], ["tokenizer"], ["chat-template"], ["audio-encoder"], ["mm-projector"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["llm"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the language model has embedding rows"},
+        {"id": "audio-placeholder", "kind": "prop_equals", "a": {"roles": ["chat-template"], "prop": "audio_placeholder"}, "value": "true", "explain": "chat template has no audio placeholder"},
+        {"id": "encoder-to-projector", "kind": "equal", "a": {"roles": ["audio-encoder"], "prop": "output_width"}, "b": {"roles": ["mm-projector"], "prop": "input_width"}, "explain": "audio encoder output width differs from projector input width"},
+        {"id": "projector-to-llm", "kind": "equal", "a": {"roles": ["mm-projector"], "prop": "output_width"}, "b": {"roles": ["llm"], "prop": "hidden_width"}, "explain": "projector output width differs from the language model's embedding width"},
+        {"id": "lineage", "kind": "lineage", "a": {"roles": ["mm-projector"]}, "b": {"roles": ["llm"]}, "explain": "projector not proven to belong to this language model"}
+      ],
+      "adds_features": ["audio-in"]
+    },
+    {
+      "id": "video-text-to-text",
+      "task": "video-text-to-text",
+      "requires": [["llm"], ["tokenizer"], ["chat-template"], ["vision-encoder"], ["mm-projector"], ["image-processor"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["llm"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the language model has embedding rows"},
+        {"id": "encoder-to-projector", "kind": "equal", "a": {"roles": ["vision-encoder"], "prop": "output_width"}, "b": {"roles": ["mm-projector"], "prop": "input_width"}, "explain": "vision encoder output width differs from projector input width"},
+        {"id": "projector-to-llm", "kind": "equal", "a": {"roles": ["mm-projector"], "prop": "output_width"}, "b": {"roles": ["llm"], "prop": "hidden_width"}, "explain": "projector output width differs from the language model's embedding width"},
+        {"id": "projector-lineage", "kind": "lineage", "a": {"roles": ["mm-projector"]}, "b": {"roles": ["llm"]}, "explain": "projector not proven to belong to this language model"},
+        {"id": "video-placeholder", "kind": "prop_equals", "a": {"roles": ["chat-template"], "prop": "video_placeholder"}, "value": "true", "explain": "chat template has no video placeholder"}
+      ],
+      "adds_features": ["vision", "video-in"]
+    },
+    {
+      "id": "image-to-text",
+      "task": "image-to-text",
+      "requires": [["vision-encoder"], ["llm"], ["tokenizer"], ["image-processor"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["llm"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the language model has embedding rows"},
+        {"id": "lineage", "kind": "lineage", "a": {"roles": ["vision-encoder"]}, "b": {"roles": ["llm"]}, "explain": "vision encoder not proven to belong to this text decoder"}
+      ]
+    },
+    {
+      "id": "image-feature-extraction",
+      "task": "image-feature-extraction",
+      "requires": [["vision-encoder"], ["image-processor"]],
+      "checks": [],
+      "adds_features": ["embedding"]
+    },
+    {
+      "id": "zero-shot-image-classification",
+      "task": "zero-shot-image-classification",
+      "requires": [["vision-encoder"], ["text-encoder"], ["tokenizer"], ["image-processor"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "lineage", "kind": "lineage", "a": {"roles": ["vision-encoder"]}, "b": {"roles": ["text-encoder"]}, "explain": "vision and text encoders not proven to be trained together"}
+      ]
+    },
+    {
+      "id": "text-to-image.dit",
+      "task": "text-to-image",
+      "requires": [["text-encoder"], ["tokenizer"], ["denoiser-dit"], ["vae"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "latent-channels", "kind": "equal", "a": {"roles": ["vae"], "prop": "latent_channels"}, "b": {"roles": ["denoiser-dit"], "prop": "input_channels"}, "explain": "autoencoder latent channels do not match the denoiser's input channels"},
+        {"id": "text-width", "kind": "sum_equal", "a": {"roles": ["text-encoder"], "prop": "output_width"}, "b": {"roles": ["denoiser-dit"], "prop": "text_width"}, "explain": "text encoder width does not match the denoiser's text input width"},
+        {"id": "base-group", "kind": "same_base", "a": {"roles": ["denoiser-dit", "vae", "text-encoder", "lora", "controlnet", "ip-adapter"]}, "explain": "parts are for different base models"}
+      ]
+    },
+    {
+      "id": "image-to-image.unet",
+      "task": "image-to-image",
+      "requires": [["text-encoder"], ["tokenizer"], ["denoiser-unet"], ["vae"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "cross-attention", "kind": "sum_equal", "a": {"roles": ["text-encoder"], "prop": "output_width"}, "b": {"roles": ["denoiser-unet"], "prop": "cross_attention_width"}, "explain": "text encoder width does not match the denoiser's cross-attention width"},
+        {"id": "latent-channels", "kind": "equal_or_extra", "a": {"roles": ["vae"], "prop": "latent_channels"}, "b": {"roles": ["denoiser-unet"], "prop": "input_channels"}, "extra": [5], "explain": "autoencoder latent channels do not match the denoiser's input channels"},
+        {"id": "base-group", "kind": "same_base", "a": {"roles": ["denoiser-unet", "vae", "text-encoder", "lora", "controlnet", "t2i-adapter", "ip-adapter", "textual-inversion"]}, "explain": "parts are for different base models"}
+      ]
+    },
+    {
+      "id": "image-text-to-image.ip-adapter",
+      "task": "image-text-to-image",
+      "requires": [["text-encoder"], ["tokenizer"], ["denoiser-unet"], ["vae"], ["ip-adapter"], ["vision-encoder"], ["image-processor"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "cross-attention", "kind": "sum_equal", "a": {"roles": ["text-encoder"], "prop": "output_width"}, "b": {"roles": ["denoiser-unet"], "prop": "cross_attention_width"}, "explain": "text encoder width does not match the denoiser's cross-attention width"},
+        {"id": "latent-channels", "kind": "equal_or_extra", "a": {"roles": ["vae"], "prop": "latent_channels"}, "b": {"roles": ["denoiser-unet"], "prop": "input_channels"}, "extra": [5], "explain": "autoencoder latent channels do not match the denoiser's input channels"},
+        {"id": "base-group", "kind": "same_base", "a": {"roles": ["denoiser-unet", "vae", "text-encoder", "lora", "controlnet", "t2i-adapter", "ip-adapter", "textual-inversion"]}, "explain": "parts are for different base models"},
+        {"id": "ip-adapter-base", "kind": "same_base", "a": {"roles": ["denoiser-unet", "ip-adapter"]}, "explain": "image-prompt adapter is for a different base model"}
+      ],
+      "adds_features": ["vision"]
+    },
+    {
+      "id": "depth-estimation",
+      "task": "depth-estimation",
+      "requires": [["depth-estimator"]],
+      "checks": [],
+      "adds_features": ["control:depth"]
+    },
+    {
+      "id": "keypoint-detection",
+      "task": "keypoint-detection",
+      "requires": [["pose-estimator"]],
+      "checks": [],
+      "adds_features": ["control:pose"]
+    },
+    {
+      "id": "mask-generation",
+      "task": "mask-generation",
+      "requires": [["segmenter"]],
+      "checks": []
+    },
+    {
+      "id": "nx:ocr",
+      "task": "nx:ocr",
+      "requires": [["ocr-model"]],
+      "checks": []
+    },
+    {
+      "id": "text-to-video.motion-module",
+      "task": "text-to-video",
+      "requires": [["text-encoder"], ["tokenizer"], ["denoiser-unet"], ["vae"], ["motion-module"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "cross-attention", "kind": "sum_equal", "a": {"roles": ["text-encoder"], "prop": "output_width"}, "b": {"roles": ["denoiser-unet"], "prop": "cross_attention_width"}, "explain": "text encoder width does not match the denoiser's cross-attention width"},
+        {"id": "latent-channels", "kind": "equal_or_extra", "a": {"roles": ["vae"], "prop": "latent_channels"}, "b": {"roles": ["denoiser-unet"], "prop": "input_channels"}, "extra": [5], "explain": "autoencoder latent channels do not match the denoiser's input channels"},
+        {"id": "base-group", "kind": "same_base", "a": {"roles": ["denoiser-unet", "vae", "text-encoder", "motion-module"]}, "explain": "parts are for different base models"}
+      ]
+    },
+    {
+      "id": "text-to-video.dit",
+      "task": "text-to-video",
+      "requires": [["text-encoder"], ["tokenizer"], ["denoiser-dit"], ["vae"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "video", "kind": "prop_equals", "a": {"roles": ["denoiser-dit"], "prop": "video"}, "value": "true", "explain": "denoiser not proven to be a video model"},
+        {"id": "latent-channels", "kind": "equal", "a": {"roles": ["vae"], "prop": "latent_channels"}, "b": {"roles": ["denoiser-dit"], "prop": "input_channels"}, "explain": "autoencoder latent channels do not match the denoiser's input channels"},
+        {"id": "base-group", "kind": "same_base", "a": {"roles": ["denoiser-dit", "vae", "text-encoder"]}, "explain": "parts are for different base models"}
+      ]
+    },
+    {
+      "id": "image-to-video",
+      "task": "image-to-video",
+      "requires": [["vision-encoder"], ["image-processor"], ["denoiser-unet", "denoiser-dit"], ["vae"]],
+      "checks": [
+        {"id": "image-conditioning", "kind": "prop_equals", "a": {"roles": ["denoiser-unet", "denoiser-dit"], "prop": "image_conditioning"}, "value": "true", "explain": "denoiser not proven to be built for image conditioning"},
+        {"id": "latent-channels", "kind": "equal", "a": {"roles": ["vae"], "prop": "latent_channels"}, "b": {"roles": ["denoiser-unet", "denoiser-dit"], "prop": "input_channels"}, "explain": "autoencoder latent channels do not match the denoiser's input channels"},
+        {"id": "base-group", "kind": "same_base", "a": {"roles": ["denoiser-unet", "denoiser-dit", "vae"]}, "explain": "parts are for different base models"}
+      ]
+    },
+    {
+      "id": "image-text-to-video",
+      "task": "image-text-to-video",
+      "requires": [["text-encoder"], ["tokenizer"], ["vision-encoder"], ["image-processor"], ["denoiser-dit"], ["vae"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "image-conditioning", "kind": "prop_equals", "a": {"roles": ["denoiser-dit"], "prop": "image_conditioning"}, "value": "true", "explain": "denoiser not proven to be built for image conditioning"},
+        {"id": "latent-channels", "kind": "equal", "a": {"roles": ["vae"], "prop": "latent_channels"}, "b": {"roles": ["denoiser-dit"], "prop": "input_channels"}, "explain": "autoencoder latent channels do not match the denoiser's input channels"},
+        {"id": "base-group", "kind": "same_base", "a": {"roles": ["denoiser-dit", "vae", "text-encoder"]}, "explain": "parts are for different base models"}
+      ]
+    },
+    {
+      "id": "voice-activity-detection",
+      "task": "voice-activity-detection",
+      "requires": [["vad"]],
+      "checks": []
+    },
+    {
+      "id": "nx:speaker-diarization",
+      "task": "nx:speaker-diarization",
+      "requires": [["diarizer"]],
+      "checks": [],
+      "adds_features": ["multi-speaker"]
+    },
+    {
+      "id": "text-to-audio",
+      "task": "text-to-audio",
+      "requires": [["text-encoder"], ["tokenizer"], ["denoiser-dit", "denoiser-unet"], ["audio-codec", "vocoder"]],
+      "checks": [
+        {"id": "vocab", "kind": "at_most", "a": {"roles": ["tokenizer"], "prop": "vocab_size"}, "b": {"roles": ["text-encoder"], "prop": "vocab_size"}, "explain": "tokenizer has more tokens than the text encoder has embedding rows"},
+        {"id": "sample-rate", "kind": "equal", "a": {"roles": ["denoiser-dit", "denoiser-unet"], "prop": "sample_rate_hz"}, "b": {"roles": ["audio-codec", "vocoder"], "prop": "sample_rate_hz"}, "explain": "denoiser and audio decoder use different sample rates"}
+      ]
+    },
+    {
+      "id": "audio-to-audio",
+      "task": "audio-to-audio",
+      "requires": [["voice-converter"]],
+      "checks": []
     }
   ]
 }

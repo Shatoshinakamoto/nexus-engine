@@ -326,6 +326,9 @@ fn encoder(f: &Facts) -> Option<FingerprintHit> {
             h = h
                 .role("reranker")
                 .task("text-ranking")
+                // A one-output sequence classifier is also a text classifier by
+                // structure; the Hub labels such cross-encoders that way.
+                .task("text-classification")
                 .saw("classifier with exactly one output");
             h.features.push("rerank".into());
         } else {
@@ -348,6 +351,8 @@ fn encoder(f: &Facts) -> Option<FingerprintHit> {
         h = h
             .role("embedder")
             .task("feature-extraction")
+            // Embeddings compared by cosine are what sentence similarity is (page 03 9.2).
+            .task("sentence-similarity")
             .saw("no task head");
         h.features.push("embedding".into());
     }

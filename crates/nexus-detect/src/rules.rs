@@ -532,6 +532,120 @@ pub fn apply(pack: &RulePack, facts: &Facts) -> RuleOutcome {
     }
 }
 
+/// The reviewed rule pack shipped with the application (`registry/unx-rules-v1.json`,
+/// `UNX-DET-05`). Compiled in, so it cannot be swapped on disk.
+const BUILTIN_RULES: &str = include_str!("../../../registry/unx-rules-v1.json");
+
+impl RulePack {
+    /// The built-in rule pack v1, parsed once.
+    ///
+    /// # Panics
+    /// Only if the compiled-in pack is malformed, which the unit tests rule out.
+    pub fn builtin() -> &'static RulePack {
+        static P: std::sync::OnceLock<RulePack> = std::sync::OnceLock::new();
+        P.get_or_init(|| {
+            RulePack::from_json(BUILTIN_RULES, PackOrigin::Builtin)
+                .expect("built-in rule pack is valid (checked by tests)")
+        })
+    }
+
+    /// Every `(layer, value)` the pack can emit, for vocabulary checks.
+    pub fn emitted(&self) -> BTreeSet<(String, String)> {
+        self.rules
+            .iter()
+            .flat_map(|(r, _, _)| r.emit.iter().map(|e| (e.layer.clone(), e.value.clone())))
+            .collect()
+    }
+}
+
+/// Joins outcomes of built-in sources (fingerprints and the built-in pack) into
+/// one outcome for the Tag Record writer.
+///
+/// Hits are kept in input order. Per layer the highest confidence wins, ties
+/// broken by rule id. The pack reference names every input: its version is the
+/// inputs' versions joined by `_`, and its digest is the SHA-256 of the lines
+/// `<pack id>@<version>:<sha256>`, so a record still names the exact rules.
+///
+/// # Security
+/// Rules of two or more unrelated families (adapters excepted, as they sit beside
+/// the family they modify) set `polyglot` and cap every tag at `guessed`
+/// (page 04 section 6). Any `guessed` input keeps the result at `guessed`, so a
+/// user pack can never be raised by combining it.
+pub fn combine(outcomes: &[RuleOutcome]) -> RuleOutcome {
+    let mut hits: Vec<RuleHit> = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut any_guessed = false;
+    for o in outcomes {
+        any_guessed |= o.polyglot || o.tags.iter().any(|t| t.trust == Trust::Guessed);
+        for h in &o.hits {
+            // The same rule id from two inputs is kept once.
+            if seen.insert(h.rule_id.clone()) {
+                hits.push(h.clone());
+            }
+        }
+    }
+    let families: BTreeSet<&str> = hits
+        .iter()
+        .map(|h| h.family.as_str())
+        .filter(|f| *f != "adapter")
+        .collect();
+    let polyglot = families.len() >= 2;
+    let trust = if polyglot || any_guessed {
+        Trust::Guessed
+    } else {
+        Trust::Derived
+    };
+    let mut by_layer: BTreeMap<String, Vec<(f64, String, String)>> = BTreeMap::new();
+    for h in &hits {
+        for e in &h.emit {
+            by_layer.entry(e.layer.clone()).or_default().push((
+                h.confidence,
+                h.rule_id.clone(),
+                e.value.clone(),
+            ));
+        }
+    }
+    let mut tags = Vec::new();
+    for (layer, mut cands) in by_layer {
+        cands.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let (confidence, rule_id, value) = cands[0].clone();
+        let alternatives: BTreeSet<String> = cands
+            .iter()
+            .skip(1)
+            .map(|c| c.2.clone())
+            .filter(|v| v != &value)
+            .collect();
+        tags.push(ChosenTag {
+            layer,
+            value,
+            trust,
+            confidence,
+            rule_id,
+            alternatives: alternatives.into_iter().collect(),
+        });
+    }
+    let mut digest = Sha256::new();
+    for o in outcomes {
+        digest.update(format!("{}@{}:{}\n", o.pack_id, o.pack_version, o.pack_sha256).as_bytes());
+    }
+    RuleOutcome {
+        pack_id: "nexus-builtin".into(),
+        pack_version: outcomes
+            .iter()
+            .map(|o| o.pack_version.clone())
+            .collect::<Vec<_>>()
+            .join("_"),
+        pack_sha256: digest
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect(),
+        tags,
+        hits,
+        polyglot,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
