@@ -1,0 +1,260 @@
+{
+  "schema_version": "1.0",
+  "signature_namespace": "nexus-registry-v1",
+  "policy": {
+    "community_auto_enable_allowed": false,
+    "operator_review_required_for_community_entries": true,
+    "allowed_signature_schemes": [
+      "openssh-ed25519",
+      "openssh-ed25519-sk"
+    ]
+  },
+  "catalogs": {
+    "mcp-toolkits.json": {
+      "raw_sha256": "5de0a65d296131241c4fe618872d8771d0f47b7fe3cf9a9d97421046bf97503f",
+      "canonical_sha256": "670613012d290b2f2ceccb5bba7c80c0aba117718f8dd0564f4528f6403b9b42",
+      "entry_count": 20,
+      "entries": [
+        {
+          "id": "filesystem",
+          "runtime": "npx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "9f0ca2dafae2559c3f0ee0f33c6582e2b849815dc9c171227ac616f78eb05538"
+        },
+        {
+          "id": "github",
+          "runtime": "npx",
+          "default_side_effect_level": "write",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "2dd3f985b62b42041845cac408b53720711731ac192bc0c15647bdf4be664c47"
+        },
+        {
+          "id": "memory",
+          "runtime": "npx",
+          "default_side_effect_level": "write",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "276429fa51ab1c6c7ad9d92015656fdf7841e5f1d8936987ce04a9fbef57a3ef"
+        },
+        {
+          "id": "sequential-thinking",
+          "runtime": "npx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "44a69f1dbcbcf2974afc2ed000534df83e88002b069147be3f90d78b627c1ab2"
+        },
+        {
+          "id": "playwright",
+          "runtime": "npx",
+          "default_side_effect_level": "write",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "d5a3104808a98d0bf0e0205573ba2ff2cfafc906b5009bcafe8e4d96da8827fb"
+        },
+        {
+          "id": "context7",
+          "runtime": "npx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "1f86d787ea654eefe476de53f44564d1247ddd205bd99d57f615aac3a403ac8f"
+        },
+        {
+          "id": "postgres",
+          "runtime": "npx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "87284cb3b63c6de047925f448e0609cfc82819d1027fd3090647022b17585bc1"
+        },
+        {
+          "id": "brave-search",
+          "runtime": "npx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "7cc614b42616e5f605cad1b0b15c598d375da9c18af726606e7947db5484fe07"
+        },
+        {
+          "id": "puppeteer",
+          "runtime": "npx",
+          "default_side_effect_level": "write",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "5683490e5f462566bc2a4be65a5b4a200f378757bf30de1c7eb263e8258e901d"
+        },
+        {
+          "id": "chrome-devtools",
+          "runtime": "npx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "c2776fe6ea5e59ccbd20a97d47f002674cb2b3152c2d45a68e6e9e81226fca6b"
+        },
+        {
+          "id": "slack",
+          "runtime": "npx",
+          "default_side_effect_level": "write",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "d6dc05e7f6af0523059f8fc4e27224aa0d51790108fd990d9325cb9473c171c6"
+        },
+        {
+          "id": "npm-global-custom",
+          "runtime": "npm",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "b989d86f9226ae717d03bab7040f90f9c2de35ca65d134fb46cf53625783c71c"
+        },
+        {
+          "id": "fetch-uvx",
+          "runtime": "uvx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "8071cba5584b3825f70e7ef4fa6f49064e99aeba03dcad89f744af869406fcdc"
+        },
+        {
+          "id": "git-uvx",
+          "runtime": "uvx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "0806037f6f9a03e5df9149a48148b48b08587b92bda3e43f7fe4a2daa73d9482"
+        },
+        {
+          "id": "sqlite-uvx",
+          "runtime": "uvx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "a98e798f99fb380b9a9fd74edd64fd630e280f9ec19020778b352e82f184d668"
+        },
+        {
+          "id": "time-uvx",
+          "runtime": "uvx",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "a2915f84a5474632c9a4ad592461ee3628ead5caeabd6e07c4c6cde5fed36042"
+        },
+        {
+          "id": "qdrant-uvx",
+          "runtime": "uvx",
+          "default_side_effect_level": "write",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "63b73ae6cee95b369cc24781b027e365bf7a3708831a3e81fa8a86c23ebce0b6"
+        },
+        {
+          "id": "fastmcp-python",
+          "runtime": "python",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "eeb9495487a19e4f545a946d1660cf945798728d667a2aceba6ea12d218d44ab"
+        },
+        {
+          "id": "github-docker",
+          "runtime": "docker",
+          "default_side_effect_level": "write",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "e976e73f35640a741ec07f8fb4754d0b5502e661275760831b7835c131f48436"
+        },
+        {
+          "id": "native-binary-template",
+          "runtime": "binary",
+          "default_side_effect_level": "readonly",
+          "trust_tier": "curated_catalog_requires_operator_enable",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "50f8fc4b2ce2abed8930cef2fa4ffd70a56bd42e272d3fccfa0ab56d48eb2800"
+        }
+      ]
+    },
+    "community-quorums.json": {
+      "raw_sha256": "58c8e8862b80fa3b194693ac9a80dd49e87fb4d56cdf0c3dd528442300591b14",
+      "canonical_sha256": "67b04ec530f0257f0c9aa65df9a03875f6c8e9ce218f15d23717b87efd88bdbe",
+      "entry_count": 8,
+      "entries": [
+        {
+          "id": "red_blue_verifier_judge",
+          "author": "NEXUS Core",
+          "voting_rule": "arbiter_veto",
+          "member_count": 4,
+          "trust_tier": "core_builtin",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "c1cf1c429e7906e404d6239dddb52f6844070e7b32a40048ab3cfe83ca5dde98"
+        },
+        {
+          "id": "parallel_sweep",
+          "author": "NEXUS Core",
+          "voting_rule": "parallel_sweep",
+          "member_count": 2,
+          "trust_tier": "core_builtin",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "4a7212db1206ce1f25a8d0b4e47425b61a3ab3e554ac63ab73cc10d0a174bee6"
+        },
+        {
+          "id": "epistemic_consensus",
+          "author": "NEXUS Core",
+          "voting_rule": "weighted_consensus",
+          "member_count": 3,
+          "trust_tier": "core_builtin",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "1664c6eb39f18829637a96fc01fa5a601dbc7e6cdd31b673a9b32918a933d315"
+        },
+        {
+          "id": "single_slice",
+          "author": "NEXUS Core",
+          "voting_rule": "majority",
+          "member_count": 1,
+          "trust_tier": "core_builtin",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "c9ae71aeb62df0b773f5e6ded039f917da668f0b5ba7c25eb3ad6c090f69876e"
+        },
+        {
+          "id": "community_appsec_audit_triad",
+          "author": "NEXUS Open-Source Security SIG",
+          "voting_rule": "arbiter_veto",
+          "member_count": 4,
+          "trust_tier": "community_reviewed_opt_in",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "bfec07ce71c3ec3ba95e533d4defa5ed5ed90b290596c74a7c5a70869223c51c"
+        },
+        {
+          "id": "community_scientific_peer_review",
+          "author": "NEXUS Open Science Community",
+          "voting_rule": "supermajority",
+          "member_count": 4,
+          "trust_tier": "community_reviewed_opt_in",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "1bcf7aeaf471b1efad549ac7cc591d31f11a4034be4072a82d08ac0a2db33e28"
+        },
+        {
+          "id": "community_polyglot_migration_council",
+          "author": "NEXUS Systems Contributors",
+          "voting_rule": "weighted_consensus",
+          "member_count": 3,
+          "trust_tier": "community_reviewed_opt_in",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "87b0f95c84e8702ba4c2eddbae7f36bfba0699ac6187706688e41fc825a39225"
+        },
+        {
+          "id": "community_ultralight_edge_duo",
+          "author": "NEXUS Edge Builders",
+          "voting_rule": "unanimous",
+          "member_count": 2,
+          "trust_tier": "community_reviewed_opt_in",
+          "auto_enable_allowed": false,
+          "canonical_sha256": "5210ea32b04d20cb68ff6000abdd272198b68f29f4a2e8a89831a70c4f54bb23"
+        }
+      ]
+    }
+  }
+}

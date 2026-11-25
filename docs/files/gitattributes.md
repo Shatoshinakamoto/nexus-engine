@@ -39,6 +39,7 @@ runs/** -text
 | `HistoryTest/.gitattributes` | `runs/** -text` | 2026-11-23 (5900045, with the archive) | CLAUDE.md Section 9 (integrity of the archive) | A CRLF checkout would change every archived text file, so each SHA-256 in the manifests would differ and `history_test.py verify` would fail. `-text` rather than `eol=lf`: a file archived with CRLF must also keep its bytes, or its hash would not match after a fresh clone. |
 | `.gitattributes` | `claude-rust/parity/fixtures.json text eol=lf` | 2026-11-23 (6845144) | NEXUS Desktop redesign (Rust port), Windows run of 4eeb097 on the owner's PC | The file was checked out with CRLF on all 34 lines, so `claude-rust/parity/generate-fixtures.ts --check` reported it out of date. The generator always writes LF. |
 | `.gitattributes` | `HistoryTest/** -text` | 2026-11-23 (6845144) | added with the fix of that Windows run, as a precaution | Repeats the archive rule for the whole folder, so `INDEX.csv` and `README.md` keep their bytes too. The run folders were already covered by `HistoryTest/.gitattributes`; `verify` reads `INDEX.csv` and the README table with either line ending, so this entry is not needed for the check to pass. Either rule alone protects the run folders. |
+| `.gitattributes` | `registry/{mcp-toolkits,community-quorums,REGISTRY_MANIFEST}.json text eol=lf` | 2026-11-25 | Roadmap `N9` registry attestation gate | `scripts/verify-registry-attestations.py --check` checks `raw_sha256` byte-for-byte across Linux, macOS, and Windows checkouts. |
 
 ## How to change it
 

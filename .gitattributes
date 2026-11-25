@@ -7,6 +7,12 @@
 # every checkout, also with core.autocrlf=true on Windows (found by the Windows run, 2026-11-23).
 claude-rust/parity/fixtures.json text eol=lf
 
+# Public registry catalogs and SHA-256 attestation manifest (`scripts/verify-registry-attestations.py --check`
+# compares exact raw_sha256 bytes across Linux, macOS, and Windows).
+registry/mcp-toolkits.json text eol=lf
+registry/community-quorums.json text eol=lf
+registry/REGISTRY_MANIFEST.json text eol=lf
+
 # Test history archive: manifest.json holds the SHA-256 of every archived file, so git must never change their
 # line endings (`history_test.py verify` would fail on a Windows checkout otherwise).
 HistoryTest/** -text
