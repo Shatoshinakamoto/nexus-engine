@@ -1,0 +1,60 @@
+{
+  "tag_record_version": 1,
+  "taxonomy": {
+    "nx": "1.0.0",
+    "hf_tasks": "0.22.27"
+  },
+  "rule_pack": {
+    "version": "0.1.0",
+    "sha256": "95488fe7131df168bff4ecff8946c3f350895d4992161495f61d0ec5c2c7117b"
+  },
+  "subject": {
+    "kind": "component",
+    "id": "sha256:ca2647847e8f10c178e66e2f55f9b0fbd5ec93b8af2a333922cf031f37c25dd2",
+    "display_name": "Cat LoRA"
+  },
+  "modality": {
+    "in": [],
+    "out": []
+  },
+  "tasks": [],
+  "features": [],
+  "roles": [
+    {
+      "component": "sha256:ca2647847e8f10c178e66e2f55f9b0fbd5ec93b8af2a333922cf031f37c25dd2",
+      "role": "lora",
+      "trust": "derived"
+    }
+  ],
+  "architecture": {
+    "arch": "arch:unknown",
+    "base_group": "base:unknown",
+    "params": 64
+  },
+  "format": {
+    "container": "safetensors",
+    "encoding": "f16",
+    "safety_class": "S0"
+  },
+  "governance": {
+    "license": "mit",
+    "license_flags": [
+      "permissive",
+      "commercial-allowed",
+      "attribution"
+    ],
+    "integrity": "not-covered",
+    "provenance": "imported"
+  },
+  "resources": {
+    "total_bytes": 472
+  },
+  "disagreements": [],
+  "unknowns": [
+    "modality",
+    "tasks",
+    "architecture",
+    "base"
+  ],
+  "generated_at": "2026-11-18T11:06:40Z"
+}

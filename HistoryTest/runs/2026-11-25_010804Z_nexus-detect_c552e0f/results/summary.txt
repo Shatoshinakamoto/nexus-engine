@@ -1,0 +1,11 @@
+id: 2026-11-25_010804Z_nexus-detect_c552e0f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 342
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 22.7
+commit: c552e0fd4614be81cc91e42836daa95ff0b2ebdf
+machine: cloud

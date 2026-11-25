@@ -428,3 +428,20 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_204537Z_desktop-default_e7db958,2026-11-24T20:45:37Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,14,0,0,Deprecated Rust crates tests at the new paths
 2026-11-24_204537Z_desktop-default_e7db958-2,2026-11-24T20:45:37Z,desktop-default,e7db958,claude/project-thread-4nhwej,cloud container,pass,,,,"Coverage audit, workflow YAML, shell syntax and changed-docs link check"
 2026-11-24_204544Z_history-test_e7db958,2026-11-24T20:45:44Z,history-test,e7db958,claude/project-thread-4nhwej,cloud container,pass,428,0,0,Archive integrity check
+2026-11-24_234832Z_merge-check_19d8618,2026-11-24T23:48:32Z,merge-check,19d8618,#25,cloud container,pass,570,0,,"PR #25 pre-merge checks: cargo, npm, desktop"
+2026-11-24_234843Z_merge-check_bc39015,2026-11-24T23:48:43Z,merge-check,bc39015,main,cloud container,pass,118,0,5,main after merging PRs #25-#27: full check set
+2026-11-24_235615Z_nexus-ollama_cd91827,2026-11-24T23:56:15Z,nexus-ollama,cd91827,claude/project-thread-acop9g,cloud container,pass,267,0,4,UNX-FMT-02 unified loader: cargo test --workspace
+2026-11-25_000516Z_nexus-detect_8df262f,2026-11-25T00:05:16Z,nexus-detect,8df262f,claude/project-thread-acop9g,cloud container,pass,287,0,4,UNX-DET-01/02 nexus-detect crate: cargo test --workspace
+2026-11-25_001214Z_nexus-detect_e822283,2026-11-25T00:12:14Z,nexus-detect,e822283,claude/project-thread-acop9g,cloud container,pass,297,0,4,UNX-FMT-03/04 header readers: cargo test --workspace
+2026-11-25_001644Z_nexus-detect_df1faff,2026-11-25T00:16:44Z,nexus-detect,df1faff,,cloud container,pass,301,0,4,Workspace tests with the UNX-DET-04 rule engine
+2026-11-25_002532Z_nexus-detect_171ede9,2026-11-25T00:25:32Z,nexus-detect,171ede9,,cloud container,pass,311,0,4,Workspace tests with the UNX-DET-07 Tag Record writer
+2026-11-25_002542Z_nexus-detect_171ede9,2026-11-25T00:25:42Z,nexus-detect,171ede9,,cloud container,pass,2,0,,JSON Schema check of Tag Records written by UNX-DET-07
+2026-11-25_003151Z_nexus-detect_b56b842,2026-11-25T00:31:51Z,nexus-detect,b56b842,,cloud container,pass,318,0,4,Workspace tests with the UNX-DET-06 compatibility checker
+2026-11-25_003201Z_unx-registries_b56b842,2026-11-25T00:32:01Z,unx-registries,b56b842,,cloud container,pass,,,,UNX P0 registry and specification tests after adding unx-capabilities.json
+2026-11-25_004338Z_nexus-detect_3b77f16,2026-11-25T00:43:38Z,nexus-detect,3b77f16,,cloud container,pass,330,0,4,Workspace tests with UNX-DET-03 fingerprints on real headers
+2026-11-25_004449Z_unx-fixtures_3b77f16,2026-11-25T00:44:49Z,unx-fixtures,3b77f16,,cloud container,pass,16,0,0,Header-only fetch of the UNX-DET-03 fixtures from pinned Hub revisions
+2026-11-25_005508Z_runtime-tags_142c80a,2026-11-25T00:55:08Z,runtime-tags,142c80a,,cloud container,pass,334,0,4,UNX-API-01 tag routes: workspace tests
+2026-11-25_010804Z_nexus-detect_c552e0f,2026-11-25T01:08:04Z,nexus-detect,c552e0f,,cloud container,pass,342,0,4,UNX-DET-05 rule pack v1: workspace tests
+2026-11-25_010827Z_unx-fixtures_c552e0f,2026-11-25T01:08:27Z,unx-fixtures,c552e0f,,cloud container,pass,28,0,0,"UNX-DET-05: header fixture fetch, 28 sources"
+2026-11-25_010827Z_unx-registries_c552e0f,2026-11-25T01:08:27Z,unx-registries,c552e0f,,cloud container,pass,,,,UNX-DET-05: P0 registry and specification tests
+2026-11-25_010900Z_unx-fixtures_c552e0f,2026-11-25T01:09:00Z,unx-fixtures,c552e0f,,cloud container,pass,28,0,0,UNX-DET-05: header fixture fetch after licence correction

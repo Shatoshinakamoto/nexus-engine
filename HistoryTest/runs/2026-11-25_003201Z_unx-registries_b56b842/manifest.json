@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27878dce9cfbea48171665840aaae2b77d67403d12abb0d3afd2a52b8789f165",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "f7c1ad0f55b5187cf4db1a30e84b64602b851e9a95e8ee77d7bb5d7fac780790",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "a3041c244f6680ee09add9e561ab5a7f27e37d84dbafef926a2612eb5b36ebad",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "d69b6f69e04bc0a56bc320b823fe9ffa437ecb7e0a2d05a2ace978766d34d550",
+   "size": 98
+  },
+  "results/summary.txt": {
+   "sha256": "8fff319bf45e96d2ce707087867c0912011f22b5c502f06813d0363627dbc93d",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3c830a0537ada3d4ebcfaf498fd96f0791f58efd889054a89f22febcd403be8",
+  "run_id": "2026-11-25_003151Z_nexus-detect_b56b842"
+ },
+ "run": {
+  "area": "unx-registries",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b56b8420ed4b504c0ced0b4731a24320937d47e2",
+  "count_unit": "",
+  "date_utc": "2026-11-25T00:32:01Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_003201Z_unx-registries_b56b842",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX P0 registry and specification tests after adding unx-capabilities.json",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

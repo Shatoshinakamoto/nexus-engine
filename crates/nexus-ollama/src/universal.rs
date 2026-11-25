@@ -120,7 +120,7 @@ pub enum UniversalContainerKind {
 
 /// Sniffs the first bytes (up to `8192` bytes) of a candidate file to identify its native
 /// NEXUS container kind, refusing unknown or unsafe formats (`UNX-FMT-02`, `UNX-INV-10`).
-pub fn sniff_container_magic(prefix: &[u8]) -> Result<UniversalContainerKind> {
+pub fn sniff_universal_container_magic(prefix: &[u8]) -> Result<UniversalContainerKind> {
     if prefix.len() < 8 {
         return fmt_err(format!(
             "container file too short to sniff magic ({} bytes, minimum 8)",
@@ -229,8 +229,14 @@ impl UniversalContainer {
             .map(|s| s.to_ascii_lowercase())
             .unwrap_or_default();
 
-        match sniff_container_magic(&prefix)? {
+        match sniff_universal_container_magic(&prefix)? {
             UniversalContainerKind::NexusV1 => {
+                if ext_lower == "nxm" {
+                    return Err(Error::Security(
+                        "file extension `.nxm` does not match its `nexus-v1` content; refusing the file"
+                            .into(),
+                    ));
+                }
                 let nf = NexusFile::open_from_handle(path_buf, &file)?;
                 let mismatch = !matches!(ext_lower.as_str(), "" | "nexus" | "nxt");
                 Ok(Self::NexusV1 {
@@ -240,6 +246,12 @@ impl UniversalContainer {
                 })
             }
             UniversalContainerKind::NxmV2 => {
+                if ext_lower == "nexus" {
+                    return Err(Error::Security(
+                        "file extension `.nexus` does not match its `nxm-v2` content; refusing the file"
+                            .into(),
+                    ));
+                }
                 let opened = open_nxm_v2_from_handle(path_buf, &mut file, file_len, &ext_lower)?;
                 Ok(Self::NxmV2(Box::new(opened)))
             }

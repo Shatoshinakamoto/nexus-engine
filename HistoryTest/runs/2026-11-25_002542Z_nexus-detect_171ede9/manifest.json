@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "454ed36aea05c100f0a0e558a9795af951454c4da064d026d6afdb363761cf1c",
+   "size": 1715
+  },
+  "artifacts/llama.json": {
+   "sha256": "d2ad3720624c30165025684d56e5983ec68099d4cddf9c874b227cde9cc0accb",
+   "size": 1463
+  },
+  "artifacts/lora.json": {
+   "sha256": "60a3338f0e18962fad9e441d2b02f1cac2ec8bafbf834a3e74fedbdc1ad378b4",
+   "size": 1234
+  },
+  "command.txt": {
+   "sha256": "8b9a3cb04a9c6e952a045469a26443c870658e41fa892e516e82ed49616e62c3",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "17f62392cf62b0b477f083ffd66e3976acceb365179381ec23360a9312b07ffd",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "6420950847e74e5caee65fc3c2322cb12a208a9962adde048793ad317dca216f",
+   "size": 52
+  },
+  "results/summary.txt": {
+   "sha256": "0e8ce58f3005445cafe2a465dfc1b206114bb19552d9d8d762d1de7d6a561ecb",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dbd578876c3012fe35ae7844d47703c230c06b6b189f6600f179e35fa74d4d11",
+  "run_id": "2026-11-25_002532Z_nexus-detect_171ede9"
+ },
+ "run": {
+  "area": "nexus-detect",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "171ede95cec667e01cf4a0ee4db6e7763554e84b",
+  "count_unit": "",
+  "date_utc": "2026-11-25T00:25:42Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_002542Z_nexus-detect_171ede9",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "JSON Schema check of Tag Records written by UNX-DET-07",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

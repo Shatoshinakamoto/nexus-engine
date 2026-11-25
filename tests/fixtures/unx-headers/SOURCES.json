@@ -1,0 +1,230 @@
+{
+ "schema_version": 1,
+ "task_id": "UNX-DET-03",
+ "sources": [
+  {
+   "id": "tinyllama-1.1b-chat",
+   "repo_id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+   "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "decoder language model, Transformers names (corpus 01)"
+  },
+  {
+   "id": "qwen2.5-0.5b-instruct-q2_k",
+   "repo_id": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+   "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+   "path": "qwen2.5-0.5b-instruct-q2_k.gguf",
+   "license": "apache-2.0",
+   "purpose": "decoder language model, GGUF names, tied embeddings (corpus 02)"
+  },
+  {
+   "id": "all-minilm-l6-v2",
+   "repo_id": "sentence-transformers/all-MiniLM-L6-v2",
+   "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "encoder without a head (corpus 03)"
+  },
+  {
+   "id": "bge-reranker-base",
+   "repo_id": "BAAI/bge-reranker-base",
+   "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+   "path": "model.safetensors",
+   "license": "mit",
+   "purpose": "encoder with a one-output classifier, reranker (corpus 04)"
+  },
+  {
+   "id": "whisper-tiny",
+   "repo_id": "openai/whisper-tiny",
+   "revision": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "speech recogniser, mel front end (corpus 05)"
+  },
+  {
+   "id": "clip-vit-large-patch14",
+   "repo_id": "openai/clip-vit-large-patch14",
+   "revision": "32bd64288804d66eefd0ccbe215aa642df71cc41",
+   "path": "model.safetensors",
+   "license": "mit",
+   "purpose": "contrastive image-text model (corpus 06 has no safetensors; same family)"
+  },
+  {
+   "id": "sd15-unet",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "unet/diffusion_pytorch_model.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "UNet denoiser, Diffusers layout, 768 cross-attention"
+  },
+  {
+   "id": "sd15-vae",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "vae/diffusion_pytorch_model.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "autoencoder, Diffusers layout, 4 latent channels"
+  },
+  {
+   "id": "sd15-text-encoder",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "text_encoder/model.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "CLIP text encoder alone"
+  },
+  {
+   "id": "sd15-single-file",
+   "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+   "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+   "path": "v1-5-pruned-emaonly.safetensors",
+   "license": "creativeml-openrail-m",
+   "purpose": "single-file checkpoint, original layout: UNet, autoencoder and text encoder together"
+  },
+  {
+   "id": "sdxl-lightning-4step-unet",
+   "repo_id": "ByteDance/SDXL-Lightning",
+   "revision": "c9a24f48e1c025556787b0c58dd67a091ece2e44",
+   "path": "sdxl_lightning_4step_unet.safetensors",
+   "license": "openrail++",
+   "purpose": "UNet denoiser, Diffusers layout, 2048 cross-attention (corpus 08)"
+  },
+  {
+   "id": "sdxl-lightning-4step-lora",
+   "repo_id": "ByteDance/SDXL-Lightning",
+   "revision": "c9a24f48e1c025556787b0c58dd67a091ece2e44",
+   "path": "sdxl_lightning_4step_lora.safetensors",
+   "license": "openrail++",
+   "purpose": "LoRA, kohya layout (corpus 08)"
+  },
+  {
+   "id": "peft-tiny-bert-lora",
+   "repo_id": "peft-internal-testing/tiny-random-BertModel-lora",
+   "revision": "725b8056ecf78182ad5b8fae7e2e4aa0a614da95",
+   "path": "adapter_model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "LoRA, PEFT layout (corpus 09)"
+  },
+  {
+   "id": "controlnet-sd15-canny",
+   "repo_id": "lllyasviel/control_v11p_sd15_canny",
+   "revision": "115a470d547982438f70198e353a921996e2e819",
+   "path": "diffusion_pytorch_model.safetensors",
+   "license": "openrail",
+   "purpose": "ControlNet, Diffusers layout"
+  },
+  {
+   "id": "mamba-130m",
+   "repo_id": "state-spaces/mamba-130m-hf",
+   "revision": "1e76775f628fbf1350fbe4dbb3d971ba64af25a1",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "state-space language model"
+  },
+  {
+   "id": "bert-base-uncased",
+   "repo_id": "google-bert/bert-base-uncased",
+   "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "encoder with a masked-language head (corpus 12)"
+  },
+  {
+   "id": "sam-vit-base",
+   "repo_id": "facebook/sam-vit-base",
+   "revision": "70c1a07f894ebb5b307fd9eaaee97b9dfc16068f",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "segment-anything mask generator, Transformers layout"
+  },
+  {
+   "id": "llava-interleave-qwen-0.5b",
+   "repo_id": "llava-hf/llava-interleave-qwen-0.5b-hf",
+   "revision": "1090956dd1c79bc93ae98dcf395590369435ec91",
+   "path": "model.safetensors",
+   "license": "other",
+   "purpose": "vision-language model: SigLIP tower, projector, Qwen2 decoder in one file"
+  },
+  {
+   "id": "qwen1.5-moe-a2.7b-shard1",
+   "repo_id": "Qwen/Qwen1.5-MoE-A2.7B",
+   "revision": "1a758c50ecb6350748b9ce0a99d2352fd9fc11c9",
+   "path": "model-00001-of-00008.safetensors",
+   "license": "other",
+   "purpose": "mixture-of-experts decoder, first shard"
+  },
+  {
+   "id": "mixtral-tiny",
+   "repo_id": "hf-internal-testing/Mixtral-tiny",
+   "revision": "746eaa355d31052d3a20bb1dfaa734454df41568",
+   "path": "model.safetensors",
+   "license": "unknown",
+   "purpose": "Mixtral-layout mixture-of-experts decoder, tiny test model (no licence on the Hub)"
+  },
+  {
+   "id": "wan2.1-t2v-1.3b",
+   "repo_id": "Wan-AI/Wan2.1-T2V-1.3B",
+   "revision": "37ec512624d61f7aa208f7ea8140a131f93afc9a",
+   "path": "diffusion_pytorch_model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "video diffusion transformer, original layout"
+  },
+  {
+   "id": "ip-adapter-sd15",
+   "repo_id": "h94/IP-Adapter",
+   "revision": "018e402774aeeddd60609b4ecdb7e298259dc729",
+   "path": "models/ip-adapter_sd15.safetensors",
+   "license": "apache-2.0",
+   "purpose": "image-prompt adapter for SD 1.5"
+  },
+  {
+   "id": "animatediff-motion-v1-5-2",
+   "repo_id": "guoyww/animatediff-motion-adapter-v1-5-2",
+   "revision": "6167b88ffe39b4441fdf2113e77b99a6f56b7906",
+   "path": "diffusion_pytorch_model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "motion module for SD 1.5, Diffusers layout"
+  },
+  {
+   "id": "depth-anything-v2-small-hf",
+   "repo_id": "depth-anything/Depth-Anything-V2-Small-hf",
+   "revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+   "path": "model.safetensors",
+   "license": "apache-2.0",
+   "purpose": "depth estimator, Transformers layout"
+  },
+  {
+   "id": "flux1-schnell-q2_k-gguf",
+   "repo_id": "city96/FLUX.1-schnell-gguf",
+   "revision": "f495746ed9c5efcf4661f53ef05401dceadc17d2",
+   "path": "flux1-schnell-Q2_K.gguf",
+   "license": "apache-2.0",
+   "purpose": "FLUX.1 diffusion transformer as GGUF, prefix stripped"
+  },
+  {
+   "id": "smolvlm-256m-mmproj-gguf",
+   "repo_id": "ggml-org/SmolVLM-256M-Instruct-GGUF",
+   "revision": "b9e4379657e1450d04d02eec8e345667265b0a00",
+   "path": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf",
+   "license": "apache-2.0",
+   "purpose": "vision encoder and projector as a GGUF mmproj file"
+  },
+  {
+   "id": "t5-v1_1-xxl-encoder-gguf",
+   "repo_id": "city96/t5-v1_1-xxl-encoder-gguf",
+   "revision": "005a6ea51a7d0b84d677b3e633bb52a8c85a83d9",
+   "path": "t5-v1_1-xxl-encoder-Q3_K_S.gguf",
+   "license": "apache-2.0",
+   "purpose": "T5 text encoder alone as GGUF (image and video kits)"
+  },
+  {
+   "id": "sd3.5-medium-bundle",
+   "repo_id": "Comfy-Org/stable-diffusion-3.5-fp8",
+   "revision": "934251d1e6168bcb45a069abc5bd5cdd5f8fea00",
+   "path": "sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors",
+   "license": "other",
+   "purpose": "SD 3.5 medium single file: MMDiT, autoencoder, two CLIP and one T5 encoder"
+  }
+ ]
+}

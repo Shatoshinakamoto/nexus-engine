@@ -40,9 +40,9 @@ use futures_util::stream;
 use nexus_ollama::{
     build_synthetic_transformer_gguf, compile_auto, compile_auto_format, compile_ffn_to_cell_major,
     compute_cells_merkle_root, compute_neural_raid_xor_parity, is_safetensors_nx_page_aligned,
-    recover_corrupted_cell_from_raid_parity, write_safetensors_nx_page_aligned, CompileOptions,
-    NexusFile, NxmV2Container, OutputContainerFormat, QuantPolicy, SafetensorsNxEntry,
-    UniversalContainer,
+    open_container, recover_corrupted_cell_from_raid_parity, sniff_container_file,
+    write_safetensors_nx_page_aligned, CompileOptions, ContainerKind, NexusFile, NxmV2Container,
+    OpenedContainer, OutputContainerFormat, QuantPolicy, SafetensorsNxEntry, UniversalContainer,
 };
 use nexus_ternary_kernels::active_simd_name;
 use serde::{Deserialize, Serialize};
@@ -181,6 +181,8 @@ pub struct RuntimeAppState {
     pub p2p_sweep_peers: RwLock<Vec<crate::fourth_mode::P2pSweepPeer>>,
     pub state_file: Option<PathBuf>,
     persist_lock: tokio::sync::Mutex<()>,
+    /// Tag Records built by the inspect and explain routes (UNX-API-01); bounded, in memory only.
+    pub tag_cache: crate::tags::TagCache,
 }
 
 impl RuntimeAppState {
@@ -266,6 +268,7 @@ impl RuntimeAppState {
             p2p_sweep_peers: RwLock::new(p2p_sweep_peers),
             state_file,
             persist_lock: tokio::sync::Mutex::new(()),
+            tag_cache: crate::tags::TagCache::new(),
         }
     }
 
@@ -311,6 +314,9 @@ impl RuntimeAppState {
         }
 
         let path = resolve_model_path(&self.models_dir, model_name)?;
+        // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
+        // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
+        let _ = container_kind(&path)?;
         let budget = self.ram_budget_mb;
         let engine =
             tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
@@ -621,6 +627,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/models/list", get(handle_nexus_models_list))
         .route("/nexus/models/inspect", get(handle_nexus_models_inspect))
         .route("/nexus/models/convert", post(handle_nexus_models_convert))
+        // Universal .nxm tags (UNX-API-01): explain one file; the pinned taxonomy. Read-only.
+        .route("/nexus/models/explain", get(handle_nexus_models_explain))
+        .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         .route(
             "/nexus/hardware/profile",
             get(handle_nexus_hardware_profile),
@@ -1132,17 +1141,13 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
     let mut models = Vec::new();
     for (name, path) in state.discover_models() {
         let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        let is_nxm_ext = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
-        let default_display = if is_nxm_ext {
+        // Listing label from the magic (`UNX-FMT-02`); opening below still fails closed.
+        let is_nxm = listing_kind(&path) == ContainerKind::NxmV2;
+        let default_display = if is_nxm {
             format!("{name}.nxm")
         } else {
             name.clone()
         };
-        // SECURITY (`UNX-FMT-02`, `UNX-SR-02`): Open through single-handle magic sniffer rather
-        // than dispatching by file extension.
         let (fmt, family, policy, digest, display_name) = match UniversalContainer::open(&path) {
             Ok(UniversalContainer::NxmV2(opened)) => {
                 if let Some(ref nf) = opened.embedded_nexus {
@@ -1151,7 +1156,7 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                         nf.manifest().architecture.family.clone(),
                         nf.manifest().source.quant_policy.clone(),
                         hex::encode(opened.global_merkle_root),
-                        default_display,
+                        format!("{name}.nxm"),
                     )
                 } else {
                     let super_val: serde_json::Value =
@@ -1165,7 +1170,7 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                             .to_string(),
                         "ternary-cell-major".to_string(),
                         hex::encode(opened.global_merkle_root),
-                        default_display,
+                        format!("{name}.nxm"),
                     )
                 }
             }
@@ -1174,7 +1179,7 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                 nf.manifest().architecture.family.clone(),
                 nf.manifest().source.quant_policy.clone(),
                 hex::encode(nf.header().manifest_sha256),
-                default_display,
+                name.clone(),
             ),
             Ok(UniversalContainer::SafetensorsNx { .. }) => (
                 "safetensors-nx",
@@ -1184,7 +1189,7 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                 default_display,
             ),
             Err(_) => (
-                if is_nxm_ext { "nxm-v2" } else { "nexus-v1" },
+                if is_nxm { "nxm-v2" } else { "nexus-v1" },
                 "unknown".into(),
                 "unknown".into(),
                 String::new(),
@@ -1438,39 +1443,90 @@ struct NexusModelSummary {
     vocab_size: usize,
     hidden_size: usize,
     active_param_ratio: f64,
+    /// Tag summary from the in-memory cache only; `pending` until inspect or explain
+    /// has built a record (UNX-API-01, additive field).
+    tag_summary: crate::tags::TagSummary,
+}
+
+/// The file name of a discovered model relative to the models folder (it is always
+/// directly inside it, see `discover_models`).
+fn relative_name(path: &Path) -> String {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// Builds the Tag Record parts for `relative` off the async runtime (hashing is
+/// blocking work). Errors become fixed messages (CWE-209).
+async fn explain_blocking(
+    state: &Arc<RuntimeAppState>,
+    relative: String,
+) -> std::result::Result<Arc<crate::tags::Explained>, crate::tags::TagError> {
+    let st = Arc::clone(state);
+    tokio::task::spawn_blocking(move || {
+        crate::tags::explain(&st.tag_cache, &st.models_dir, &relative)
+    })
+    .await
+    .unwrap_or(Err(crate::tags::TagError::Internal))
 }
 
 fn read_bounded_nxm_container(path: &Path) -> Result<(u64, NxmV2Container)> {
-    let meta = fs::metadata(path)?;
-    if meta.len() > MAX_NXM_INSPECT_BYTES {
-        return Err(RuntimeError::Security(format!(
-            ".nxm file exceeds maximum {MAX_NXM_INSPECT_BYTES}-byte metadata inspect cap"
-        )));
+    match open_model_container(path)? {
+        OpenedContainer::NxmV2 { file_size, container } => Ok((file_size, container)),
+        OpenedContainer::NexusV1(_) => Err(RuntimeError::Format(
+            "expected a `.nxm` v2 container, found `.nexus` v1".into(),
+        )),
     }
-    let bytes = fs::read(path)?;
-    let container = NxmV2Container::from_page_aligned_bytes(&bytes)?;
-    Ok((meta.len(), container))
+}
+
+/// Maps the unified loader's refusals onto the runtime's error kinds, so a size cap or
+/// an extension mismatch stays a `Security` error for callers and HTTP status mapping.
+fn map_container_error(e: nexus_ollama::Error) -> RuntimeError {
+    match e {
+        nexus_ollama::Error::Security(m) => RuntimeError::Security(m),
+        other => RuntimeError::from(other),
+    }
+}
+
+/// Opens a resolved model file through the unified `.nexus` / `.nxm` loader
+/// (`UNX-FMT-02`).
+///
+/// # Security
+/// `path` must already be resolved inside `models_dir` (`resolve_model_path`, CWE-22).
+/// The loader refuses unknown magic and name/content mismatches (CWE-20, CWE-436) and
+/// caps `.nxm` reads at [`MAX_NXM_INSPECT_BYTES`] (CWE-400).
+fn open_model_container(path: &Path) -> Result<OpenedContainer> {
+    open_container(path, MAX_NXM_INSPECT_BYTES).map_err(map_container_error)
+}
+
+/// The container kind of a resolved model file, read from its magic (`UNX-FMT-02`).
+fn container_kind(path: &Path) -> Result<ContainerKind> {
+    sniff_container_file(path).map_err(map_container_error)
+}
+
+/// Kind used only to label a file in a listing: its magic when readable, else what its
+/// extension claims. Opening the file still goes through [`open_model_container`],
+/// which refuses anything the magic does not support.
+fn listing_kind(path: &Path) -> ContainerKind {
+    container_kind(path).unwrap_or_else(|_| {
+        ContainerKind::claimed_by_extension(path).unwrap_or(ContainerKind::NexusV1)
+    })
 }
 
 async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let mut items = Vec::new();
     for (name, path) in state.discover_models() {
-        let is_nxm_ext = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
-        let display_name = if is_nxm_ext {
-            format!("{name}.nxm")
-        } else {
-            name.clone()
-        };
+        let tag_summary = state
+            .tag_cache
+            .summary(&state.models_dir, &relative_name(&path));
         match UniversalContainer::open(&path) {
             Ok(UniversalContainer::NxmV2(opened)) => {
                 if let Some(ref nf) = opened.embedded_nexus {
                     let m = nf.manifest();
                     let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
                     items.push(NexusModelSummary {
-                        name: display_name,
+                        name: format!("{name}.nxm"),
                         format: "nxm-v2".to_string(),
                         file_size_bytes: opened.file_size_bytes,
                         architecture_kind: format!("{:?}", m.architecture.kind),
@@ -1482,6 +1538,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                         vocab_size: m.architecture.vocab_size,
                         hidden_size: m.architecture.hidden_size,
                         active_param_ratio: tier.active_param_ratio,
+                        tag_summary,
                     });
                 } else {
                     let super_val: serde_json::Value =
@@ -1495,7 +1552,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     let vocab = super_val["vocab_size"].as_u64().unwrap_or(0) as usize;
                     let hidden = super_val["hidden_size"].as_u64().unwrap_or(0) as usize;
                     items.push(NexusModelSummary {
-                        name: display_name,
+                        name: format!("{name}.nxm"),
                         format: "nxm-v2".to_string(),
                         file_size_bytes: opened.file_size_bytes,
                         architecture_kind: "NxmV2MicroCell".to_string(),
@@ -1507,6 +1564,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                         vocab_size: vocab,
                         hidden_size: hidden,
                         active_param_ratio: 1.0,
+                        tag_summary,
                     });
                 }
             }
@@ -1518,7 +1576,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                 let m = nf.manifest();
                 let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
                 items.push(NexusModelSummary {
-                    name: display_name,
+                    name,
                     format: "nexus-v1".to_string(),
                     file_size_bytes,
                     architecture_kind: format!("{:?}", m.architecture.kind),
@@ -1530,6 +1588,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     vocab_size: m.architecture.vocab_size,
                     hidden_size: m.architecture.hidden_size,
                     active_param_ratio: tier.active_param_ratio,
+                    tag_summary,
                 });
             }
             Ok(UniversalContainer::SafetensorsNx {
@@ -1538,7 +1597,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                 ..
             }) => {
                 items.push(NexusModelSummary {
-                    name: display_name,
+                    name,
                     format: "safetensors-nx".to_string(),
                     file_size_bytes,
                     architecture_kind: "SafetensorsNx".to_string(),
@@ -1550,6 +1609,7 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     vocab_size: 0,
                     hidden_size: 0,
                     active_param_ratio: 1.0,
+                    tag_summary,
                 });
             }
             Err(_) => {}
@@ -1569,7 +1629,15 @@ async fn handle_nexus_models_inspect(
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let clean = validate_model_name(&query.model)?;
     let path = resolve_model_path(&state.models_dir, &query.model)?;
-    match UniversalContainer::open(&path).map_err(RuntimeError::from)? {
+    // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
+    let _ = container_kind(&path)?;
+    // Additive Tag Record (UNX-API-01). A failure leaves the old fields intact and
+    // reports a fixed message instead of the record.
+    let tag_record = match explain_blocking(&state, relative_name(&path)).await {
+        Ok(e) => serde_json::to_value(&e.record).unwrap_or(serde_json::Value::Null),
+        Err(e) => serde_json::json!({ "error": e.message() }),
+    };
+    match UniversalContainer::open(&path).map_err(map_container_error)? {
         UniversalContainer::NxmV2(opened) => {
             let superblock: serde_json::Value = serde_json::from_str(&opened.seg0_superblock_json)
                 .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg0_superblock_json }));
@@ -1596,6 +1664,7 @@ async fn handle_nexus_models_inspect(
                     "seg6_multimodal_codecs": opened.segment_extents[6].1,
                     "seg7_cow_episodic_adapter_ring": opened.segment_extents[7].1,
                 },
+                "tag_record": tag_record,
             });
             if let Some(ref nf) = opened.embedded_nexus {
                 let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
@@ -1617,6 +1686,7 @@ async fn handle_nexus_models_inspect(
                 "extension_mismatch": extension_mismatch,
                 "manifest": nf.manifest(),
                 "tier_plan": tier_plan,
+                "tag_record": tag_record,
             })))
         }
         UniversalContainer::SafetensorsNx {
@@ -1630,8 +1700,48 @@ async fn handle_nexus_models_inspect(
             "file_size_bytes": file_size_bytes,
             "header_json_len": header_json_len,
             "tensor_count": model.tensors.len(),
+            "tag_record": tag_record,
         }))),
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct ExplainQuery {
+    file: String,
+}
+
+/// `GET /nexus/models/explain?file=<relative path>`: why a file got its tags (UNX-API-01).
+///
+/// Returns the sniff result, matched fingerprints, the Tag Record, dropped tags and
+/// the capability verdicts. Any file inside the models folder may be named, not only
+/// `.nexus`/`.nxm`.
+///
+/// # Security
+/// `file` is allow-listed and then confined to the models folder with link
+/// resolution (CWE-22, CWE-59). Formats that can carry code are sniffed only
+/// (UNX-SR-01). Errors are fixed messages (CWE-209).
+async fn handle_nexus_models_explain(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(query): Query<ExplainQuery>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    use crate::tags::TagError;
+    match explain_blocking(&state, query.file).await {
+        Ok(e) => Ok(Json(serde_json::to_value(&*e).map_err(RuntimeError::from)?)),
+        Err(e @ TagError::BadPath) => Err(RuntimeError::Security(e.message().into()).into()),
+        Err(e @ TagError::NotFound) => Err(RuntimeError::ModelNotFound(e.message().into()).into()),
+        Err(e @ TagError::Unreadable) => Err(RuntimeError::Format(e.message().into()).into()),
+        // A record that fails validation is a bug in this build, so it is a 500.
+        Err(e @ TagError::Internal) => Err(RuntimeError::from(
+            <serde_json::Error as serde::de::Error>::custom(e.message()),
+        )
+        .into()),
+    }
+}
+
+/// `GET /v1/nexus/taxonomy`: the pinned tag vocabularies, capability rule ids and
+/// format ids (UNX-API-01). Static data compiled into the binary; no input.
+async fn handle_v1_nexus_taxonomy() -> Json<serde_json::Value> {
+    Json(crate::tags::taxonomy())
 }
 
 #[derive(Debug, Deserialize)]
@@ -3362,10 +3472,8 @@ async fn handle_v1_nexus_format_verify(
     if let Some(ref model_name) = req.model.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         let clean = validate_model_name(model_name)?;
         let path = resolve_model_path(&state.models_dir, model_name)?;
-        let is_nxm = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map_or(false, |e| e.eq_ignore_ascii_case("nxm"));
+        // SECURITY: kind from the magic; unknown magic or a name/content mismatch is refused (CWE-436).
+        let is_nxm = container_kind(&path)? == ContainerKind::NxmV2;
         if is_nxm {
             let (file_size_bytes, container) = read_bounded_nxm_container(&path)?;
             let roundtrip = container.to_page_aligned_bytes().map_err(RuntimeError::from)?;

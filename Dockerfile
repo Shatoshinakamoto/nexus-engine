@@ -14,14 +14,18 @@ COPY packages/nexus-cli/package.json packages/nexus-cli/
 COPY benchmarks/baseline-runner/package.json benchmarks/baseline-runner/
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json ./
+COPY scripts/make-executable.cjs scripts/
 COPY packages ./packages
 COPY benchmarks ./benchmarks
 RUN npm run build
 
-FROM rust:1.82-bookworm AS rust
+FROM rust:1.90-bookworm AS rust
 WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+COPY scripts/build ./scripts/build
+# nexus-detect compiles in five registries (include_str!, UNX-DOC-09, UNX-DET-06, UNX-DET-07); only those data files are copied.
+COPY registry/unx-formats.json registry/unx-hf-tasks.json registry/unx-features-and-roles.json registry/unx-license-flags.json registry/unx-capabilities.json registry/unx-rules-v1.json ./registry/
 RUN cargo build --release --workspace
 
 FROM node:22-bookworm-slim AS runtime
@@ -68,10 +72,14 @@ RUN useradd --system --uid 10001 --home /app nexus \
     && chmod -R a-w /app /opt/nexus-venv
 USER nexus
 
+# SECURITY: the proxy refuses a non-loopback bind unless the p2p-ai profile is on with a bearer token (NIST SC-7),
+# so the image enables the profile and fails closed when no token file is mounted at NEXUS_P2P_TOKEN_FILE.
 ENV NEXUS_PROXY_HOST=0.0.0.0 \
     NEXUS_PROXY_PORT=11435 \
     NEXUS_OLLAMA_URL=http://127.0.0.1:11434 \
     NEXUS_DB_PATH=/data/nexus_state.db \
+    NEXUS_PROFILE=p2p-ai \
+    NEXUS_P2P_TOKEN_FILE=/run/secrets/nexus_p2p_token \
     NODE_ENV=production \
     PATH=/opt/nexus-venv/bin:$PATH
 

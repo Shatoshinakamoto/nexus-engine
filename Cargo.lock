@@ -1264,6 +1264,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-detect"
+version = "0.1.0"
+dependencies = [
+ "nexus-ollama",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 1.0.69",
+]
+
+[[package]]
 name = "nexus-ir"
 version = "0.1.0"
 dependencies = [
@@ -1343,6 +1355,7 @@ dependencies = [
  "futures-util",
  "hex",
  "memmap2",
+ "nexus-detect",
  "nexus-ollama",
  "nexus-p2p-profile",
  "nexus-ternary-kernels",

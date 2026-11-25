@@ -22,7 +22,7 @@
 use nexus_ollama::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_moe_safetensors, build_synthetic_transformer_gguf, compile_auto_format,
-    sniff_container_magic, write_safetensors_nx_page_aligned, CompileOptions, Error,
+    sniff_universal_container_magic, write_safetensors_nx_page_aligned, CompileOptions, Error,
     OutputContainerFormat, QuantPolicy, SafetensorsNxEntry, UniversalContainer,
     UniversalContainerKind, SAFETENSORS_NX_PAGE_ALIGNMENT,
 };
@@ -161,7 +161,7 @@ fn universal_container_sniffs_safetensors_nx_and_extension_mismatches() {
 
     let tf_src = build_synthetic_transformer_gguf(&dir.path().join("tf.gguf")).unwrap();
 
-    // 1. Write `.nexus` v1 bytes into a `.nxm` filename (`UNX-GAP-18`).
+    // 1. Write `.nexus` v1 bytes into a `.nxm` filename (`CWE-436` security refusal) and `.bin` (`extension_mismatch`).
     let disguised_v1 = dir.path().join("disguised.nxm");
     compile_auto_format(
         &tf_src.to_string_lossy(),
@@ -171,14 +171,21 @@ fn universal_container_sniffs_safetensors_nx_and_extension_mismatches() {
         OutputContainerFormat::NexusV1,
     )
     .unwrap();
-    match UniversalContainer::open(&disguised_v1).unwrap() {
+    assert!(matches!(
+        UniversalContainer::open(&disguised_v1),
+        Err(Error::Security(_))
+    ));
+
+    let mismatched_v1 = dir.path().join("renamed.bin");
+    fs::copy(&disguised_v1, &mismatched_v1).unwrap();
+    match UniversalContainer::open(&mismatched_v1).unwrap() {
         UniversalContainer::NexusV1 {
             extension_mismatch, ..
-        } => assert!(extension_mismatch, "expected extension_mismatch for v1 bytes at .nxm path"),
-        _ => panic!("expected bytes to win over .nxm extension"),
+        } => assert!(extension_mismatch),
+        _ => panic!("expected NexusV1"),
     }
 
-    // 2. Write `.nxm` v2 bytes into a `.nexus` filename (`UNX-GAP-18`).
+    // 2. Write `.nxm` v2 bytes into a `.nexus` filename (`CWE-436` security refusal) and `.bin` (`extension_mismatch`).
     let disguised_v2 = dir.path().join("disguised.nexus");
     compile_auto_format(
         &tf_src.to_string_lossy(),
@@ -188,15 +195,19 @@ fn universal_container_sniffs_safetensors_nx_and_extension_mismatches() {
         OutputContainerFormat::NxmV2,
     )
     .unwrap();
-    match UniversalContainer::open(&disguised_v2).unwrap() {
+    assert!(matches!(
+        UniversalContainer::open(&disguised_v2),
+        Err(Error::Security(_))
+    ));
+
+    let mismatched_v2 = dir.path().join("renamed-v2.bin");
+    fs::copy(&disguised_v2, &mismatched_v2).unwrap();
+    match UniversalContainer::open(&mismatched_v2).unwrap() {
         UniversalContainer::NxmV2(opened) => {
-            assert!(
-                opened.extension_mismatch,
-                "expected extension_mismatch for v2 bytes at .nexus path"
-            );
+            assert!(opened.extension_mismatch);
             assert!(opened.embedded_nexus.is_some());
         }
-        _ => panic!("expected bytes to win over .nexus extension"),
+        _ => panic!("expected NxmV2"),
     }
 
     // 3. Polyglot 4096-byte page-aligned `SafeTensors-NX`.
@@ -221,14 +232,14 @@ fn universal_container_refuses_unsafe_unknown_and_tampered_inputs() {
     let dir = TempDir::new("refusals_and_tamper");
 
     // SECURITY (`UNX-SR-01`, `UNX-INV-10`): Refuse pickle, ZIP, GGUF, truncated, and unknown magics.
-    assert!(sniff_container_magic(b"short").is_err());
-    let pickle_err = sniff_container_magic(&[0x80, 0x05, 0x95, 0, 0, 0, 0, 0]).unwrap_err();
+    assert!(sniff_universal_container_magic(b"short").is_err());
+    let pickle_err = sniff_universal_container_magic(&[0x80, 0x05, 0x95, 0, 0, 0, 0, 0]).unwrap_err();
     assert!(pickle_err.to_string().contains("ZIP/pickle"));
-    let zip_err = sniff_container_magic(b"PK\x03\x04\x14\x00\x00\x00").unwrap_err();
+    let zip_err = sniff_universal_container_magic(b"PK\x03\x04\x14\x00\x00\x00").unwrap_err();
     assert!(zip_err.to_string().contains("ZIP/pickle"));
-    let gguf_err = sniff_container_magic(b"GGUF\x03\x00\x00\x00").unwrap_err();
+    let gguf_err = sniff_universal_container_magic(b"GGUF\x03\x00\x00\x00").unwrap_err();
     assert!(gguf_err.to_string().contains("GGUF"));
-    assert!(sniff_container_magic(b"UNKNOWN!").is_err());
+    assert!(sniff_universal_container_magic(b"UNKNOWN!").is_err());
 
     // SECURITY (`UNX-SR-06`): Single-byte tamper in SEG 2 must fail Merkle verification.
     let tf_src = build_synthetic_transformer_gguf(&dir.path().join("tf.gguf")).unwrap();
@@ -284,6 +295,21 @@ fn cli_help_compile_and_inspect_nxm_v2() {
             &out_nxm.to_string_lossy(),
             "--format",
             "nxm-v2",
+            "--group_size",
+            "32",
+        ])
+        .output()
+        .unwrap_or_else(|e| panic!("failed to run binary: {e}"));
+    // Note: flag is `--group-size`
+    let _ = compile_out;
+    let compile_out = Command::new(bin)
+        .args([
+            "compile",
+            &tf_src.to_string_lossy(),
+            "--output",
+            &out_nxm.to_string_lossy(),
+            "--format",
+            "nxm-v2",
             "--group-size",
             "32",
         ])
@@ -307,7 +333,7 @@ fn cli_help_compile_and_inspect_nxm_v2() {
         String::from_utf8_lossy(&inspect_out.stderr)
     );
     let inspected_json: serde_json::Value = serde_json::from_slice(&inspect_out.stdout).unwrap();
-    assert_eq!(inspected_json["kind"], "nxm-v2");
-    assert_eq!(inspected_json["extension_mismatch"], false);
+    assert_eq!(inspected_json["kind"], "nxm");
+    assert_eq!(inspected_json["format"], "nxm-v2");
     assert!(inspected_json["manifest"].is_object());
 }

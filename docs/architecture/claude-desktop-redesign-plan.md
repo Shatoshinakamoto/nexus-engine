@@ -974,6 +974,7 @@ path without a drive letter and any path that is not the file's real path) and a
 | **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). **Done 2026-11-24** (commit `d2c04e2`): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested. |
 | **9** | Missions with acceptance checks (P24) and sandboxed runs (P23). **Done 2026-11-24** (commit `84c67bb`): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists. |
 | **10** | Tool-share connector (P28) once the P2P-AI gateway side lands. **Shown as planned 2026-11-24** (commit `520397d`): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side. |
+| **11** | Tags in the Models view (`UNX-DSK-01`, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started. |
 
 Each PR updates `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`, the feature/command/configuration pages, and archives its
 test runs under `HistoryTest/runs/`.
@@ -1078,6 +1079,48 @@ stays for that system alone until the gap closes. It keeps using `claude-ui/`, s
 
 After the merge the repository keeps `claude-ui/` (the interface) and `claude-rust/` (the app: core and shell). A
 rename of `claude-rust/` to a neutral name can happen in U4 if the owner wants one.
+
+### 11.3 Universal `.nxm` requirements handed over (`UNX-DSK-01`, 2026-11-25)
+
+The [universal `.nxm` plan](../roadmap/universal-nxm/07-nexus-parity-map.md) (page 07, section 5) asks this app for
+`DR-01` to `DR-08` and `DR-28` in phase `UNX-P1`. Task `UNX-DSK-01` hands them over. Each one is either accepted into
+this backlog or returned with a reason. All of them go to the **Models** view, except `DR-28`. The backend part they need
+is the [tag routes](../features/unx-tag-routes.md) of the runtime (`UNX-API-01`, merged 2026-11-25):
+
+- `GET /nexus/models/inspect` returns a full Tag Record in `tag_record`.
+- `GET /nexus/models/list` returns `tag_summary`.
+- `GET /nexus/models/explain` returns the evidence.
+- `GET /v1/nexus/taxonomy` returns the pinned lists.
+
+The app reaches these through new bridge methods with the usual limits (section 4.6). The UI never calls a service
+directly.
+
+| Id | Requirement (page 07) | Decision | Where and how | Waits on |
+|---|---|---|---|---|
+| `DR-01` | Badges for modality, tasks, features and roles, styled by trust | **Accepted**, phase 11 | Models › library cards. A badge's tone follows `trust`: derived is solid, declared is outlined, guessed is dashed and has the word "guessed". `verified` comes only from the local overlay. Colour is never the only signal (WCAG 1.4.1, section 9.5) | Nothing. `tag_record` exists |
+| `DR-02` | Evidence drawer for every badge, one or two sentences | **Accepted**, phase 11 | A drawer opened from a badge. It shows `evidence[].saw` and the rule id, plus the fingerprint that matched, all read from `/nexus/models/explain`. The text is shown as plain text and never rendered as HTML (CWE-79) | Nothing |
+| `DR-03` | Unknown models listed as unknown, a "help classify" action, user labels shown as user labels | **Accepted**, phase 11 | "Unknown" badge when `unknowns` holds `tasks`. "Help classify" writes a user label to the local overlay through a bridge method that requires approval. User labels get their own "You said" badge and never replace a derived tag | A bridge method for `LocalOverlay::set_user_label` (core side) |
+| `DR-04` | Detected format, and any disagreement between the claim and the content | **Accepted**, phase 11 | The format badge comes from `sniff.format`, not from the extension. An `extension-mismatch` or `polyglot` finding shows a warning callout. Record `disagreements` are listed in the drawer | Nothing |
+| `DR-05` | "Found on this computer", grouped by where it came from, without copying | **Accepted**, phase 11 | Extends the existing `models.scan` (shell scan of the person's folders). Groups follow `subject` and `provenance` (Hub cache, Ollama store, LM Studio, plain folder). Scanning stays read-only, and nothing is copied or moved | Library discovery (`UNX-LIB-*`) for the source labels; until then the group is the folder |
+| `DR-06` | Fit label per model and per pipeline, with the reason | **Accepted**, later | A label ("fits in memory", "needs offload", "too large") with the reason, per card | The fit estimator (`UNX-FIT-*`) has no route yet. Until it has one, no label is shown, rather than a guess |
+| `DR-07` | Licence, integrity and signer on every card, with unsigned files marked; refusal with guided conversion for unsafe formats | **Accepted in part**, phase 11 | The licence comes from `governance.license` and `license_flags`, and the integrity state from `format`/`integrity`. A class S2 format shows the registry's `guidance` text as the refusal message | The signer needs container signatures (`UNX-P2`). Guided conversion needs the sandboxed converter (`UNX-P2`). Both are shown as "Planned" until then |
+| `DR-08` | Filters by task and modality from the backend taxonomy, never a hard-coded list | **Accepted**, phase 11 | The filter chips are built from `/v1/nexus/taxonomy` `lists.tasks` and `lists.modalities`, and show only values that occur in the library. Hub ids are mapped to display names in one table that the build checks against the taxonomy | Nothing |
+| `DR-28` | One offline switch and a visible indicator; no telemetry, stated plainly | **Accepted**, phase 11 | Settings › Privacy gets one "Offline" switch. It stops catalog search, pulls, update checks and connections, and the shell enforces this by refusing those bridge methods. A status-bar indicator shows "Offline". Help and Settings say plainly: "NEXUS Desktop sends no telemetry." That statement is true today, and the offline smoke test (idea 55) keeps it true | Nothing. The existing "Offline demo replies" switch is a different thing (mock upstream) and keeps its name |
+
+Nothing is returned. `DR-06` and part of `DR-07` are accepted but marked as waiting on backend work that does not
+exist yet. Per section 5.3, the app shows nothing for them, or a "Planned" badge, and never a made-up value.
+
+**Phase 11 (new): tags in the Models view.**
+
+- Bridge: `models.inspect`, `models.explain`, `models.taxonomy` and `models.label`. `models.label` requires
+  approval. All are allow-listed and size-capped like the rest of section 4.6.
+- UI: `DR-01` to `DR-05`, `DR-07` (licence and integrity part), `DR-08` and `DR-28`.
+- Tests: a bridge contract test for each method, a view test with recorded responses from the runtime test
+  `crates/nexus-runtime/tests/tag_routes.rs`, and an axe pass on the drawer and badges.
+- Security:
+  - Tag text is untrusted (it comes from model files) and is always shown as text.
+  - The file path goes only to the runtime, which confines it (CWE-22).
+  - The offline switch is enforced in the shell, not only in the UI (NIST SC-7).
 
 ## 12. What needs the owner
 

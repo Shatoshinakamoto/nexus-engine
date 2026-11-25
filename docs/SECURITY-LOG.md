@@ -2,17 +2,140 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
-## 2026-11-24 — Single-handle magic-byte native container loader, bounded `.nxm` v2 metadata reads, and segment Merkle verification (`crates/nexus-ollama`, `crates/nexus-runtime`)
+## 2026-11-25 — Streaming `.nxm` v2 compilation, bounded `16 MiB` metadata reads, and segment Merkle verification (`UNX-CON-13`, `crates/nexus-ollama`, `crates/nexus-runtime`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (interpretation conflict / extension-based format confusion, `UNX-SR-02`), CWE-502 (refusal of pickle/ZIP archives in native loader, `UNX-SR-01`), CWE-400 and CWE-190 (unbounded multi-GB `.nxm` heap reads and 64-bit segment offset overflow, `UNX-SR-03`), CWE-353 / CWE-345 (unverified segment payloads, `UNX-SR-06`), and CWE-367 (TOCTOU re-open between magic sniffing and weight mapping, `UNX-SR-19`).
-- **Severity:** not scored; proactive implementation of `UNX-FMT-02` and `UNX-CON-13` controls. KEV listed: not applicable.
+- **Severity:** not scored; proactive implementation of `UNX-CON-13` controls. KEV listed: not applicable.
 - **Affected:** `crates/nexus-ollama/src/universal.rs`, `crates/nexus-ollama/src/nexus_format.rs`, `crates/nexus-ollama/src/compiler.rs`, `crates/nexus-ollama/src/main.rs`, `crates/nexus-runtime/src/engine.rs`, `crates/nexus-runtime/src/server.rs`.
 - **What changed:**
-  - `UniversalContainer::open` opens a candidate container once, copies the prefix and 4096-byte Page 0 superblock into owned memory, identifies `.nexus` v1, `.nxm` v2, or `SafeTensors-NX` strictly from magic bytes, flags `extension_mismatch`, and refuses pickle (`0x80`), ZIP (`PK\x03\x04`), GGUF, and unknown magics fail-closed.
-  - `.nxm` v2 inspection and runtime loading now read only `SEG 0` and `SEG 1` (each capped at `16 MiB`) with checked 64-bit pairwise non-overlapping bounds instead of `fs::read`-ing the entire file into RAM (`UNX-GAP-04`).
-  - Compiled `.nxm` v2 containers carry a domain-separated SHA-256 segment Merkle root (`nxm-v2-sha256-segments-v1`) verified over all 8 segments before `NexusFile::open_range_from_handle` maps `SEG 2` from the same open `File` handle.
+  - `UniversalContainer::open` opens a candidate container once, copies the prefix and 4096-byte Page 0 superblock into owned memory, refuses `.nexus`/`.nxm` extension conflicts (`CWE-436`) and pickle (`0x80`), ZIP (`PK\x03\x04`), GGUF, and unknown magics fail-closed, and reads only `SEG 0` and `SEG 1` (each capped at `16 MiB`) with checked 64-bit pairwise non-overlapping bounds instead of `fs::read`-ing multi-GB weight segments into RAM (`UNX-GAP-04`).
+  - Compiled `.nxm` v2 containers (`compile_auto_format`, `wrap_nexus_v1_into_nxm_v2_streaming`) carry a domain-separated SHA-256 segment Merkle root (`nxm-v2-sha256-segments-v1`) verified over all 8 segments before `NexusFile::open_range_from_handle` zero-copy maps `SEG 2` from the same open `File` handle.
 - **Why it is secure now:** enforces NIST SP 800-53 SI-7 (Software and Information Integrity) and SI-10 (Information Input Validation), FIPS 180-4 SHA-256 digest verification, and OWASP ASVS L2 V5.1 / V12.3 controls against container spoofing, memory exhaustion, and TOCTOU file replacement.
 - **Verification:** `cargo test -p nexus-ollama --test universal_container_integration`, `cargo test -p nexus-runtime --test runtime_integration`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+
+## 2026-11-25 — Rule pack v1 keeps declared claims declared and refuses video or image claims it cannot prove (`UNX-DET-05`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-436, CWE-1188, CWE-1333
+- **Severity:** none (new reviewed data, built fail closed)
+- **Affected:** `registry/unx-rules-v1.json`, `registry/unx-capabilities.json` 1.0.0, `crates/nexus-detect/src/{rules,tagger,compat,fingerprint}.rs`, `crates/nexus-runtime/src/tags.rs`
+- **What changed:**
+  - The built-in rule pack is compiled in, so it cannot be swapped on disk. It is validated at load, and a unit test checks every value it emits against the pinned vocabularies.
+  - GGUF architecture rules test metadata only, so the writer stores them as `declared`, never `derived` (UNX-SR-09).
+  - Combining outcomes keeps `guessed` from any input, and flags families that fire together as polyglot.
+  - Capability rules for video, image-to-video, DiT and audio require properties no measurement gives yet, so those kits stay `incomplete` instead of being called complete.
+  - `document-question-answering` and `any-to-any` get no rule, because one would be a confident wrong answer.
+  - Patterns use the linear-time matcher.
+- **Why it is secure now:** trust is never raised by data (UNX-SR-09, OWASP ASVS V5), the system fails closed (CWE-1188, NIST SI-10), and no regular expression can backtrack (CWE-1333).
+- **Verification:** `cargo test --workspace`, 342 passed, 0 failed, 4 skipped, with the accuracy report: `HistoryTest/runs/2026-11-25_010804Z_nexus-detect_c552e0f/`. Registry tests, 9 passed: `HistoryTest/runs/2026-11-25_010827Z_unx-registries_c552e0f/`. Fixture fetch, 28 of 28: `HistoryTest/runs/2026-11-25_010900Z_unx-fixtures_c552e0f/`.
+
+## 2026-11-25 — Tag routes on the runtime confine paths and hide local details (`UNX-API-01`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-200, CWE-209, CWE-400, CWE-502
+- **Severity:** none (new read-only feature, built secure)
+- **Affected:** `crates/nexus-runtime/src/tags.rs`, `crates/nexus-runtime/src/server.rs` (inspect, list, new explain and taxonomy routes)
+- **What changed:** the explain route takes a client path. It is allow-listed (1 to 512 bytes, plain parts only, no NUL, control characters, backslash, absolute, `.` or `..`) and then opened through `ApprovedRoot` on the models folder, which resolves links. A missing file and an escaping link both give the same 404. Only GGUF and safetensors headers are parsed, within the detection byte budgets; formats that can carry code are sniffed only. Errors are fixed messages. The record cache is bounded at 1,024 entries.
+- **Why it is secure now:** input validation and confinement (NIST SI-10, OWASP ASVS V12.3), no information exposure (UNX-SR-10/11, CWE-200, CWE-209), bounded resources (CWE-400), no code from model files (UNX-SR-01), read-only routes on loopback (NIST AC-6, SC-7).
+- **Verification:** `crates/nexus-runtime/tests/tag_routes.rs` sends traversal, absolute, backslash, empty and `./` paths (400) and a link to a file outside the folder (404), and checks that no response contains the local folder path. `cargo test --workspace`, 334 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_005508Z_runtime-tags_142c80a/`.
+
+## 2026-11-25 — Fingerprints fail closed; header-only fixtures from pinned sources (`UNX-DET-03`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-1188, CWE-400, CWE-770, CWE-190, CWE-436, CWE-200, CWE-918 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/fingerprint.rs`, `crates/nexus-detect/src/gguf.rs` (`read_gguf_tensors`), `scripts/unx-fetch-headers.py`, `tests/fixtures/unx-headers/`
+- **What changed:** Added the structural fingerprints and the GGUF tensor descriptor reader. Fingerprints fire only when every required name has the expected rank, and measure a width only when all layers agree. GGUF descriptors are read inside the metadata byte budget with name, dimension and overflow checks, and duplicates are refused. The fixture script downloads only headers from pinned commit SHAs over verified HTTPS, caps every read, refuses duplicate JSON keys, and drops metadata values.
+- **Why it is secure now:** Wrong identification fails closed (CWE-1188). Memory and work are bounded (CWE-400, CWE-770). Arithmetic is checked (CWE-190). There is no parser disagreement on duplicates (CWE-436). No trainer metadata enters the repository (CWE-200, `UNX-SR-11`). Requests go to a fixed host only (CWE-918). Sources are pinned (SLSA, NIST SP 800-161).
+- **Verification:** `cargo test --workspace` 330 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_004338Z_nexus-detect_3b77f16/`. The fixture re-fetch was byte-identical, 16 of 16: `HistoryTest/runs/2026-11-25_004449Z_unx-fixtures_3b77f16/`.
+
+## 2026-11-25 — Compatibility checker fails closed and requires lineage (`UNX-DET-06`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-1188, CWE-20, CWE-400, CWE-190 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/compat.rs`, `registry/unx-capabilities.json`, `Dockerfile`
+- **What changed:** Added the stage 5 compatibility checker. A capability is `complete` only when every required role is present and every check is proven; an unknown value, base group, language or lineage gives `incomplete` with a readable reason. A projector needs shared lineage with the language model, not only equal widths. Parts and packs are validated (digest ids, registry roles, tasks and features, unknown fields refused, display-safe text, caps, checked sums).
+- **Why it is secure now:** Insecure defaults are avoided by failing closed (CWE-1188, NIST SP 800-53 SI-10); authenticity of pairings is not inferred from shape alone (CWE-345); input validation by allow-list (CWE-20, ASVS V5.1.3); bounded work (CWE-400); no overflow on sums (CWE-190).
+- **Verification:** `cargo test --workspace` 318 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_003151Z_nexus-detect_b56b842/`. P0 registry tests 9 passed: `HistoryTest/runs/2026-11-25_003201Z_unx-registries_b56b842/`.
+
+## 2026-11-25 — Tag Records without local details or spoofed trust (`UNX-DET-07`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-345, CWE-20, CWE-59, CWE-367, CWE-400 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/record.rs`, `crates/nexus-detect/src/rules.rs`, `Dockerfile`
+- **What changed:** Added the Tag Record writer, record cache and local overlay. Records have no path field; every string is display-safe, capped and checked for local details. Vocabularies are allow-listed from the pinned registries. `verified` cannot be stored in a record; metadata-only rules give at most `declared`. Cache and overlay files are regular files only, size-capped before parsing, parsed with unknown fields refused and validated; writes use `create_new` temporary files with mode 0600 on Unix, synced and renamed.
+- **Why it is secure now:** No local detail can reach a shared record (CWE-200, `UNX-SR-11`); trust cannot be raised by a file or a user pack (CWE-345, `UNX-SR-09`, NIST SP 800-53 SI-7); allow-lists satisfy input validation (CWE-20, ASVS V5.1.3); link and race-safe file handling (CWE-59, CWE-367, NIST SP 800-53 AC-3); bounded sizes (CWE-400).
+- **Verification:** `cargo test --workspace` 311 passed, 0 failed, 4 skipped: `HistoryTest/runs/2026-11-25_002532Z_nexus-detect_171ede9/`. Sample records validated by Python `jsonschema` against the schema, 2 of 2: `HistoryTest/runs/2026-11-25_002542Z_nexus-detect_171ede9/`.
+
+## 2026-11-25 — Declarative rule engine cannot run code or stall (`UNX-DET-04`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-1333, CWE-400, CWE-94, CWE-345 (no CVE)
+- **Severity:** none assigned (new code, no known vulnerability)
+- **Affected:** `crates/nexus-detect/src/rules.rs`, `crates/nexus-detect/Cargo.toml`
+- **What changed:** Added the stage 4 rule engine. Packs are JSON with unknown fields refused and a closed set of data conditions. Patterns compile with the `regex` crate (finite automaton) with caps on pattern length and compiled size; tensor names over 4096 bytes are not matched; caps on rules, conditions and emitted tags. Each pack's SHA-256 is reported with every outcome. User packs and mixed-family hits only produce `guessed` tags.
+- **Why it is secure now:** Linear-time matching removes ReDoS (CWE-1333); bounded inputs and caps prevent resource exhaustion (CWE-400, NIST SP 800-53 SC-5); no expression language means no code injection (CWE-94, `UNX-SR-01`); the digest and trust lowering keep untrusted packs from claiming certainty (CWE-345, NIST SP 800-53 SI-7).
+- **Verification:** `cargo test --workspace` 301 passed, 0 failed, 4 skipped, including the hostile-name and malformed-pack tests: `HistoryTest/runs/2026-11-25_001644Z_nexus-detect_df1faff/`.
+
+## 2026-11-25 — Bounded GGUF and strict safetensors header readers (`UNX-FMT-03`, `UNX-FMT-04`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-400, CWE-770, CWE-190, CWE-125, CWE-436 and CWE-200.
+- **Severity:** not scored; new code, no known vulnerability fixed. KEV listed: not applicable.
+- **Affected:** `crates/nexus-detect/src/{gguf.rs,safetensors.rs,text.rs}` (new), `crates/nexus-detect/Cargo.toml` (`nexus-ollama` as a dev-dependency for differential tests only).
+- **What changed:** GGUF metadata is read with a 64 MiB byte budget and caps on keys, strings, arrays and nesting. Large arrays are skipped, templates are not kept, and duplicate and non-ASCII keys are refused. Safetensors headers are capped before allocation. Duplicate JSON keys are refused at every depth, every range must match its dtype and shape, and the ranges must tile the buffer to the end of the file. Kohya keys that can hold local paths are withheld, and displayed text is stripped of control and direction characters.
+- **Why it is secure now:** declared metadata can be read without loading or trusting tensor data (`UNX-SR-01`, `UNX-SR-03`, `UNX-SR-05`, `UNX-SR-10`, `UNX-SR-11`); NIST SP 800-53 SI-10, SC-5.
+- **Accepted risk:** the withheld-key list is the known kohya set; a new trainer key holding paths would be shown until it is added.
+- **Verification:** `cargo test --workspace` 297 passed, 0 failed (`HistoryTest/runs/2026-11-25_001214Z_nexus-detect_e822283/`).
+
+## 2026-11-25 — `nexus-detect`: confined acquisition and polyglot-aware sniffing (`UNX-DET-01`, `UNX-DET-02`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-22, CWE-59, CWE-367, CWE-400, CWE-409, CWE-436, CWE-434 and CWE-200. The ZIP checks cover the scanner-confusion class of CVE-2025-1944 and CVE-2025-1945, as cited on page 04 of the plan; no new advisory lookup was made for this entry.
+- **Severity:** not scored; new code, no known vulnerability fixed. KEV listed: not applicable.
+- **Affected:** `crates/nexus-detect/` (new), `Cargo.toml` (workspace member), `Dockerfile` (copies `registry/unx-formats.json`).
+- **What changed:** files are listed and opened only inside an approved folder. A link is followed only while it stays inside, and the open handle is checked again. FIFOs and devices are never opened. Caps on count, depth, size and time apply. The sniffer identifies files by bytes from the registry, flags extension mismatches and polyglots, and gives inconsistent archives no format. Polyglots and inconsistent archives are class S2.
+- **Why it is secure now:** meets `UNX-SR-01` (read, never run), `UNX-SR-02` (bytes decide), `UNX-SR-03` (bounded) and `UNX-SR-04` (confinement); NIST SP 800-53 AC-6, SI-10, SC-5.
+- **Accepted risk:** on Windows the handle check compares size and modification time instead of the handle's path (`SECURITY-WARNING` in `acquire.rs`), until a Windows API crate is approved. ZIP64 is not read and fails closed.
+- **Verification:** `cargo test --workspace` 287 passed, 0 failed (`HistoryTest/runs/2026-11-25_000516Z_nexus-detect_8df262f/`).
+
+## 2026-11-24 — Unified `.nexus` / `.nxm` loader refuses unknown magic and mislabelled containers (`UNX-FMT-02`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (interpretation conflict), CWE-20, CWE-400, CWE-367 and CWE-59.
+- **Severity:** not scored; no known vulnerability was fixed. KEV listed: not applicable.
+- **Affected:** `crates/nexus-ollama/src/container.rs` (new), `crates/nexus-ollama/src/main.rs` (`inspect`), `crates/nexus-runtime/src/server.rs` (inspect, verify, listing and generation routes).
+- **What changed:** container kind now comes from the magic bytes, not the file name. Unknown magic and unknown versions are refused. A `.nexus` or `.nxm` name that disagrees with the content is refused (HTTP 400 `security_error`). `.nxm` reads are capped at 64 MiB on the open handle and limited during the read. Only regular files are opened.
+- **Why it is secure now:** one parser decision per file, made from its content and checked against its name, fails closed (`UNX-SR-02`, NIST SP 800-53 SI-10). Memory use for `.nxm` stays bounded (SC-5).
+- **Verification:** `cargo test --workspace` 267 passed, 0 failed (`HistoryTest/runs/2026-11-24_235615Z_nexus-ollama_cd91827/`), including `crates/nexus-runtime/tests/unified_loader.rs` and the loader's unit tests.
+
+## 2026-11-24 — `UNX-P0` specification threat-model reviews (`UNX-SEC-01`) and Linux `seccomp-bpf` isolation spike (`UNX-RUN-21`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-502 (Deserialisation of Untrusted Data), CWE-436 (Interpretation Conflict / ZIP-HDF5 polyglots), CWE-345 / CWE-347 (Signature & Identity Root Verification), CWE-367 (TOCTOU File Access), CWE-250 (Execution with Unnecessary Privileges), and CWE-200 / CWE-359 (Local Path & Private Training Data Exposure).
+- **Severity:** not scored; preventative controls for `UNX-P0` specifications (`UNX-SR-01`–`UNX-SR-25`). KEV listed: not applicable.
+- **Affected:** `docs/specs/unx-tag-record.md`, `docs/specs/unx-composite-container-v2-1.md`, `docs/specs/unx-backend-protocol-and-isolation.md`, `docs/specs/unx-model-production.md`, `docs/files/unx-taxonomy-and-format-registries.md`, `registry/unx-{formats,features-and-roles,license-flags}.json`, `registry/schemas/unx-*.schema.json`, `tests/test_unx_p0_specifications.py`.
+- **What changed:**
+  1. Recorded STRIDE threat-model reviews (`UNX-SEC-01`) for all four `UNX-P0` specifications: Tag Record (`UNX-DOC-02`), `.nxm` v2.1 composite container with identity-vs-location split (`UNX-CON-01`, `UNX-CON-16`), isolated helper backend protocol (`UNX-RUN-01`), and model production / `.nxdataset` intake (`UNX-DOC-11`, `UNX-CON-17`).
+  2. Executed a live Linux `6.18.57` isolation spike (`UNX-RUN-21`), finding `RLIMIT_FSIZE=0` alone still allows 0-byte file creation and Landlock returns `ENOSYS` on kernels without `CONFIG_SECURITY_LANDLOCK`, while `PR_SET_NO_NEW_PRIVS` + architecture-checked `seccomp-bpf` + pre-opened `O_RDONLY` FD (`UNX-SR-19`) deterministically blocks `/etc/passwd` reads, disk writes, and `AF_INET` sockets (`EACCES`) on any `CONFIG_SECCOMP_FILTER` kernel.
+- **Why it is secure now:** Enforces `S2 => T4` non-link refusal in schema-validated format data, keeps ECDSA P-256 signatures intact across relink/compaction without trusting mutable path hints (`NIST SP 800-53 SI-7`, `SC-13`), and validates the Linux parser helper sandbox in automated tests (`NIST SP 800-53 SC-39`, `SA-11`).
+- **Verification:** `python3 -m unittest -v tests/test_unx_p0_specifications.py` (`6/6` pass including live `seccomp-bpf` child process test), `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+
+## 2026-11-24 — `UNX-P0` verified format signatures, pinned task registry, digest-only corpus, and golden container checks
+- **Type:** hardening
+- **CVE / CWE / advisory:** none remediated. Mitigates CWE-436 (Interpretation Conflict / polyglot magic confusion), CWE-502 (Deserialisation of Untrusted Data), CWE-22 (Path Traversal in corpus descriptors), CWE-200 (Local Path Disclosure), and CWE-345 (Insufficient Verification of Data Authenticity).
+- **Severity:** not scored; preventative controls for `UNX-P0` (`UNX-SR-01`, `UNX-SR-02`, `UNX-SR-04`, `UNX-SR-06`, `UNX-SR-11`). KEV listed: not applicable.
+- **Affected:** `docs/roadmap/universal-nxm/02-model-format-landscape.md`, `docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md`, `registry/unx-hf-tasks.json`, `registry/unx-test-corpus.json`, `registry/unx-golden-containers.json`, `crates/nexus-ollama/tests/golden_container_corpus.rs`, `tests/test_unx_p0_registries.py`, `docs/files/unx-registries-and-corpora.md`.
+- **What changed:**
+  1. Verified upstream magic bytes and container structures (`UNX-FMT-01`), including distinguishing `S2` pickle/cloudpickle containers (`pytorch` legacy tar, `ultralytics` `.pt`, `stable-baselines3` `.zip`, `llamafile` APE/ZIP) from `S1` C++ binary tables (`fastText` `.bin` magic `0x2f4f2b1a`).
+  2. Pinned `@huggingface/tasks@0.22.27` (`src/pipelines.ts` SHA-256 `52a8a7f0...`, verified byte-identical to `0.21.28`) in `registry/unx-hf-tasks.json` (`UNX-TAX-01`, `UNX-TAX-02`).
+  3. Committed a digest-only public test corpus (`registry/unx-test-corpus.json`, `UNX-QA-01`) with zero model weights and automated path-traversal/digest validation, plus byte-level golden container SHA-256 tests (`UNX-CON-15`).
+- **Why it is secure now:** Locks `.nexus` v1, `.nxm` v2, and `SafeTensors-NX` wire invariants (`NIST SP 800-53 SI-7`, `SA-11`) before any unified-loader changes, and prevents untrusted weights or path traversal in test corpora (`UNX-SR-01`, `UNX-SR-04`, `UNX-SR-11`).
+- **Verification:** `cargo test -p nexus-ollama --test golden_container_corpus`, `python3 -m unittest tests/test_unx_p0_registries.py`, `python3 -I scripts/unx-plan-check.py`, `python3 -I scripts/docs-tests.py`, and `python3 scripts/coverage-audit.py --check`.
+
+## 2026-11-24 — `cargo audit` and container image validation (Gate 5 / Gate 6)
+- **Type:** verification and hardening
+- **CVE / CWE / advisory:** RUSTSEC-2024-0436 (informational, unmaintained); CWE-798, CWE-306 (container authentication)
+- **Severity:** Low (no vulnerability reported; CVSS N/A, EPSS N/A, KEV listed: no)
+- **Affected:** `Cargo.lock`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, `scripts/gen-container-token.sh`, `docs/commands/gen-container-token.md`
+- **What changed:**
+  1. `cargo audit` 0.23.0 (1566 advisories) scanned 279 crates: **0 vulnerabilities**, 1 allowed warning: `paste 1.0.15` is unmaintained (RUSTSEC-2024-0436), no fixed version exists. Accepted and tracked; remove when upstream dependents drop it.
+  2. Docker build fixes: the `js` stage now copies `scripts/make-executable.cjs`; the Rust stage uses `rust:1.90` (workspace `rust-version = 1.89`, edition-2024 dependency) and copies `scripts/build/` (included by `build.rs`).
+  3. The container bound `0.0.0.0`, which the proxy correctly refuses without the `p2p-ai` profile and a token (C5, NIST SC-7), so it crash-looped. The guard was **not** weakened; the image now enables `p2p-ai` and reads the token from the Docker secret `/run/secrets/nexus_p2p_token` (created by `scripts/gen-container-token.sh`, git- and image-ignored, never overwritten). The port stays published on `127.0.0.1` only.
+- **Why it is secure now:** Non-loopback bind stays gated on authentication; the container fails closed with no token; the token is a file secret, not an environment value or command-line argument (CWE-798, NIST SP 800-53 IA-5, SC-7).
+- **Verification:** `docker build` succeeds; `nexus-runtime/-ollama/-ir/-ternary --help` run in the image; `numpy`/`scipy`/`safetensors` import; `docker compose up --build` reaches `healthy`, `/health` returns 200, `/api/tags` without a token returns 401.
 
 ## 2026-11-24 — Old desktop apps moved to `deprecated/`, NEXUS Desktop tested on every push (`.github/workflows/ci.yml`, `.dockerignore`)
 - **Type:** hardening

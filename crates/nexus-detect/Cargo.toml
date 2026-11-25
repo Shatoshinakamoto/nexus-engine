@@ -1,0 +1,33 @@
+# =============================================================================
+# File: crates/nexus-detect/Cargo.toml
+# Purpose: Manifest of the read-only model detection crate of the universal `.nxm` plan
+#          (phase UNX-P1): safe acquisition (UNX-DET-01) and the byte sniffer with
+#          mismatch and polyglot detection (UNX-DET-02).
+# Security Controls: NIST SP 800-218 PW.4 and NIST SP 800-161: only dependencies the
+#          workspace already pins are used (serde, serde_json, thiserror, regex, sha2); no new crate,
+#          no network, no code execution from model files (UNX-SR-01).
+# =============================================================================
+
+[package]
+name = "nexus-detect"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Read-only model file acquisition and format sniffing for NEXUS (UNX-DET-01, UNX-DET-02)"
+
+[dependencies]
+# Parses the format registry (registry/unx-formats.json) and reports.
+serde.workspace = true
+serde_json.workspace = true
+# Typed errors without stack traces (CWE-209).
+thiserror.workspace = true
+# Rule patterns: finite-automaton matcher, linear time, no backtracking (CWE-1333, UNX-DET-04).
+regex.workspace = true
+# Rule-pack digest: FIPS 180-4 SHA-256 (NIST SP 800-131A approved).
+sha2.workspace = true
+
+[dev-dependencies]
+# Differential tests only: the bounded readers here must agree with the existing
+# nexus-ollama readers on the same synthetic files. Not a runtime dependency.
+nexus-ollama.workspace = true

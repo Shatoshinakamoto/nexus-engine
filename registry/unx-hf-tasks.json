@@ -1,0 +1,860 @@
+{
+  "schema_version": 1,
+  "package": "@huggingface/tasks",
+  "pinned_version": "0.22.27",
+  "baseline_compared_version": "0.21.28",
+  "source_url": "https://cdn.jsdelivr.net/npm/@huggingface/tasks@0.22.27/src/pipelines.ts",
+  "source_sha256": "52a8a7f0be4bd931a597324ed961c516164f87f32d6c623dd6fc0a6661065ba6",
+  "verified_date": "2026-11-24",
+  "modalities": [
+    "multimodal",
+    "nlp",
+    "cv",
+    "audio",
+    "tabular",
+    "rl",
+    "other"
+  ],
+  "modality_labels": {
+    "multimodal": "Multimodal",
+    "nlp": "Natural Language Processing",
+    "audio": "Audio",
+    "cv": "Computer Vision",
+    "rl": "Reinforcement Learning",
+    "tabular": "Tabular",
+    "other": "Other"
+  },
+  "tasks": [
+    {
+      "id": "text-classification",
+      "name": "Text Classification",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "acceptability-classification",
+          "name": "Acceptability Classification"
+        },
+        {
+          "type": "entity-linking-classification",
+          "name": "Entity Linking Classification"
+        },
+        {
+          "type": "fact-checking",
+          "name": "Fact Checking"
+        },
+        {
+          "type": "intent-classification",
+          "name": "Intent Classification"
+        },
+        {
+          "type": "language-identification",
+          "name": "Language Identification"
+        },
+        {
+          "type": "multi-class-classification",
+          "name": "Multi Class Classification"
+        },
+        {
+          "type": "multi-label-classification",
+          "name": "Multi Label Classification"
+        },
+        {
+          "type": "multi-input-text-classification",
+          "name": "Multi-input Text Classification"
+        },
+        {
+          "type": "natural-language-inference",
+          "name": "Natural Language Inference"
+        },
+        {
+          "type": "semantic-similarity-classification",
+          "name": "Semantic Similarity Classification"
+        },
+        {
+          "type": "sentiment-classification",
+          "name": "Sentiment Classification"
+        },
+        {
+          "type": "topic-classification",
+          "name": "Topic Classification"
+        },
+        {
+          "type": "semantic-similarity-scoring",
+          "name": "Semantic Similarity Scoring"
+        },
+        {
+          "type": "sentiment-scoring",
+          "name": "Sentiment Scoring"
+        },
+        {
+          "type": "sentiment-analysis",
+          "name": "Sentiment Analysis"
+        },
+        {
+          "type": "hate-speech-detection",
+          "name": "Hate Speech Detection"
+        },
+        {
+          "type": "text-scoring",
+          "name": "Text Scoring"
+        }
+      ]
+    },
+    {
+      "id": "token-classification",
+      "name": "Token Classification",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "named-entity-recognition",
+          "name": "Named Entity Recognition"
+        },
+        {
+          "type": "part-of-speech",
+          "name": "Part of Speech"
+        },
+        {
+          "type": "parsing",
+          "name": "Parsing"
+        },
+        {
+          "type": "lemmatization",
+          "name": "Lemmatization"
+        },
+        {
+          "type": "word-sense-disambiguation",
+          "name": "Word Sense Disambiguation"
+        },
+        {
+          "type": "coreference-resolution",
+          "name": "Coreference-resolution"
+        }
+      ]
+    },
+    {
+      "id": "table-question-answering",
+      "name": "Table Question Answering",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "question-answering",
+      "name": "Question Answering",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "extractive-qa",
+          "name": "Extractive QA"
+        },
+        {
+          "type": "open-domain-qa",
+          "name": "Open Domain QA"
+        },
+        {
+          "type": "closed-domain-qa",
+          "name": "Closed Domain QA"
+        }
+      ]
+    },
+    {
+      "id": "zero-shot-classification",
+      "name": "Zero-Shot Classification",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "translation",
+      "name": "Translation",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "summarization",
+      "name": "Summarization",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "news-articles-summarization",
+          "name": "News Articles Summarization"
+        },
+        {
+          "type": "news-articles-headline-generation",
+          "name": "News Articles Headline Generation"
+        }
+      ]
+    },
+    {
+      "id": "feature-extraction",
+      "name": "Feature Extraction",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "text-generation",
+      "name": "Text Generation",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "dialogue-modeling",
+          "name": "Dialogue Modeling"
+        },
+        {
+          "type": "dialogue-generation",
+          "name": "Dialogue Generation"
+        },
+        {
+          "type": "conversational",
+          "name": "Conversational"
+        },
+        {
+          "type": "language-modeling",
+          "name": "Language Modeling"
+        },
+        {
+          "type": "text-simplification",
+          "name": "Text simplification"
+        },
+        {
+          "type": "explanation-generation",
+          "name": "Explanation Generation"
+        },
+        {
+          "type": "abstractive-qa",
+          "name": "Abstractive QA"
+        },
+        {
+          "type": "open-domain-abstractive-qa",
+          "name": "Open Domain Abstractive QA"
+        },
+        {
+          "type": "closed-domain-qa",
+          "name": "Closed Domain QA"
+        },
+        {
+          "type": "open-book-qa",
+          "name": "Open Book QA"
+        },
+        {
+          "type": "closed-book-qa",
+          "name": "Closed Book QA"
+        },
+        {
+          "type": "text2text-generation",
+          "name": "Text2Text Generation"
+        }
+      ]
+    },
+    {
+      "id": "fill-mask",
+      "name": "Fill-Mask",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "slot-filling",
+          "name": "Slot Filling"
+        },
+        {
+          "type": "masked-language-modeling",
+          "name": "Masked Language Modeling"
+        }
+      ]
+    },
+    {
+      "id": "sentence-similarity",
+      "name": "Sentence Similarity",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "text-to-speech",
+      "name": "Text-to-Speech",
+      "modality": "audio",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "text-to-audio",
+      "name": "Text-to-Audio",
+      "modality": "audio",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "automatic-speech-recognition",
+      "name": "Automatic Speech Recognition",
+      "modality": "audio",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "audio-to-audio",
+      "name": "Audio-to-Audio",
+      "modality": "audio",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "audio-classification",
+      "name": "Audio Classification",
+      "modality": "audio",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "keyword-spotting",
+          "name": "Keyword Spotting"
+        },
+        {
+          "type": "speaker-identification",
+          "name": "Speaker Identification"
+        },
+        {
+          "type": "audio-intent-classification",
+          "name": "Audio Intent Classification"
+        },
+        {
+          "type": "audio-emotion-recognition",
+          "name": "Audio Emotion Recognition"
+        },
+        {
+          "type": "audio-language-identification",
+          "name": "Audio Language Identification"
+        }
+      ]
+    },
+    {
+      "id": "audio-text-to-text",
+      "name": "Audio-Text-to-Text",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": true,
+      "subtasks": []
+    },
+    {
+      "id": "voice-activity-detection",
+      "name": "Voice Activity Detection",
+      "modality": "audio",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "depth-estimation",
+      "name": "Depth Estimation",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "image-classification",
+      "name": "Image Classification",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "multi-label-image-classification",
+          "name": "Multi Label Image Classification"
+        },
+        {
+          "type": "multi-class-image-classification",
+          "name": "Multi Class Image Classification"
+        }
+      ]
+    },
+    {
+      "id": "object-detection",
+      "name": "Object Detection",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "face-detection",
+          "name": "Face Detection"
+        },
+        {
+          "type": "vehicle-detection",
+          "name": "Vehicle Detection"
+        }
+      ]
+    },
+    {
+      "id": "image-segmentation",
+      "name": "Image Segmentation",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "instance-segmentation",
+          "name": "Instance Segmentation"
+        },
+        {
+          "type": "semantic-segmentation",
+          "name": "Semantic Segmentation"
+        },
+        {
+          "type": "panoptic-segmentation",
+          "name": "Panoptic Segmentation"
+        }
+      ]
+    },
+    {
+      "id": "text-to-image",
+      "name": "Text-to-Image",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "image-to-text",
+      "name": "Image-to-Text",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "image-captioning",
+          "name": "Image Captioning"
+        }
+      ]
+    },
+    {
+      "id": "image-to-image",
+      "name": "Image-to-Image",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "image-inpainting",
+          "name": "Image Inpainting"
+        },
+        {
+          "type": "image-colorization",
+          "name": "Image Colorization"
+        },
+        {
+          "type": "super-resolution",
+          "name": "Super Resolution"
+        }
+      ]
+    },
+    {
+      "id": "image-to-video",
+      "name": "Image-to-Video",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "unconditional-image-generation",
+      "name": "Unconditional Image Generation",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "video-classification",
+      "name": "Video Classification",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "reinforcement-learning",
+      "name": "Reinforcement Learning",
+      "modality": "rl",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "robotics",
+      "name": "Robotics",
+      "modality": "rl",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "grasping",
+          "name": "Grasping"
+        },
+        {
+          "type": "task-planning",
+          "name": "Task Planning"
+        }
+      ]
+    },
+    {
+      "id": "tabular-classification",
+      "name": "Tabular Classification",
+      "modality": "tabular",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "tabular-multi-class-classification",
+          "name": "Tabular Multi Class Classification"
+        },
+        {
+          "type": "tabular-multi-label-classification",
+          "name": "Tabular Multi Label Classification"
+        }
+      ]
+    },
+    {
+      "id": "tabular-regression",
+      "name": "Tabular Regression",
+      "modality": "tabular",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "tabular-single-column-regression",
+          "name": "Tabular Single Column Regression"
+        }
+      ]
+    },
+    {
+      "id": "tabular-to-text",
+      "name": "Tabular to Text",
+      "modality": "tabular",
+      "hide_in_models": true,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "rdf-to-text",
+          "name": "RDF to text"
+        }
+      ]
+    },
+    {
+      "id": "table-to-text",
+      "name": "Table to Text",
+      "modality": "nlp",
+      "hide_in_models": true,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "multiple-choice",
+      "name": "Multiple Choice",
+      "modality": "nlp",
+      "hide_in_models": true,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "multiple-choice-qa",
+          "name": "Multiple Choice QA"
+        },
+        {
+          "type": "multiple-choice-coreference-resolution",
+          "name": "Multiple Choice Coreference Resolution"
+        }
+      ]
+    },
+    {
+      "id": "text-ranking",
+      "name": "Text Ranking",
+      "modality": "nlp",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "text-retrieval",
+      "name": "Text Retrieval",
+      "modality": "nlp",
+      "hide_in_models": true,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "document-retrieval",
+          "name": "Document Retrieval"
+        },
+        {
+          "type": "utterance-retrieval",
+          "name": "Utterance Retrieval"
+        },
+        {
+          "type": "entity-linking-retrieval",
+          "name": "Entity Linking Retrieval"
+        },
+        {
+          "type": "fact-checking-retrieval",
+          "name": "Fact Checking Retrieval"
+        }
+      ]
+    },
+    {
+      "id": "time-series-forecasting",
+      "name": "Time Series Forecasting",
+      "modality": "tabular",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "univariate-time-series-forecasting",
+          "name": "Univariate Time Series Forecasting"
+        },
+        {
+          "type": "multivariate-time-series-forecasting",
+          "name": "Multivariate Time Series Forecasting"
+        }
+      ]
+    },
+    {
+      "id": "text-to-video",
+      "name": "Text-to-Video",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "image-text-to-text",
+      "name": "Image-Text-to-Text",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "image-text-to-image",
+      "name": "Image-Text-to-Image",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "image-text-to-video",
+      "name": "Image-Text-to-Video",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "visual-question-answering",
+      "name": "Visual Question Answering",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": [
+        {
+          "type": "visual-question-answering",
+          "name": "Visual Question Answering"
+        }
+      ]
+    },
+    {
+      "id": "document-question-answering",
+      "name": "Document Question Answering",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": true,
+      "subtasks": [
+        {
+          "type": "document-question-answering",
+          "name": "Document Question Answering"
+        }
+      ]
+    },
+    {
+      "id": "zero-shot-image-classification",
+      "name": "Zero-Shot Image Classification",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "graph-ml",
+      "name": "Graph Machine Learning",
+      "modality": "other",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "mask-generation",
+      "name": "Mask Generation",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "zero-shot-object-detection",
+      "name": "Zero-Shot Object Detection",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "text-to-3d",
+      "name": "Text-to-3D",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "image-to-3d",
+      "name": "Image-to-3D",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "image-feature-extraction",
+      "name": "Image Feature Extraction",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "video-text-to-text",
+      "name": "Video-Text-to-Text",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "keypoint-detection",
+      "name": "Keypoint Detection",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": true,
+      "subtasks": [
+        {
+          "type": "pose-estimation",
+          "name": "Pose Estimation"
+        }
+      ]
+    },
+    {
+      "id": "visual-document-retrieval",
+      "name": "Visual Document Retrieval",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "any-to-any",
+      "name": "Any-to-Any",
+      "modality": "multimodal",
+      "hide_in_models": false,
+      "hide_in_datasets": false,
+      "subtasks": []
+    },
+    {
+      "id": "video-to-video",
+      "name": "Video-to-Video",
+      "modality": "cv",
+      "hide_in_models": false,
+      "hide_in_datasets": true,
+      "subtasks": []
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "modality": "other",
+      "hide_in_models": true,
+      "hide_in_datasets": true,
+      "subtasks": []
+    }
+  ],
+  "nx_extensions": [
+    {
+      "id": "nx:voice-chat",
+      "meaning": "Speech in, speech out, through a language model pipeline",
+      "nearest_hub_ids": [
+        "audio-to-audio"
+      ]
+    },
+    {
+      "id": "nx:image-outpainting",
+      "meaning": "Extend an image beyond its borders",
+      "nearest_hub_ids": [
+        "image-to-image"
+      ]
+    },
+    {
+      "id": "nx:speaker-diarization",
+      "meaning": "Speaker segmentation and attribution over time",
+      "nearest_hub_ids": [
+        "voice-activity-detection"
+      ]
+    },
+    {
+      "id": "nx:frame-interpolation",
+      "meaning": "Synthesize intermediate frames between video frames",
+      "nearest_hub_ids": [
+        "video-to-video"
+      ]
+    },
+    {
+      "id": "nx:ocr",
+      "meaning": "Extract text from an image or document page",
+      "nearest_hub_ids": [
+        "image-text-to-text",
+        "image-to-text"
+      ]
+    },
+    {
+      "id": "nx:unknown",
+      "meaning": "Recognised as a model file; task not determined",
+      "nearest_hub_ids": [
+        "other"
+      ]
+    }
+  ],
+  "transformers_v5_removed_pipelines": [
+    "image-to-text",
+    "summarization",
+    "translation",
+    "image-to-image",
+    "question-answering",
+    "visual-question-answering"
+  ]
+}

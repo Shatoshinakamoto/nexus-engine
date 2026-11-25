@@ -1,0 +1,1094 @@
+{
+ "source": {
+  "id": "whisper-tiny",
+  "repo_id": "openai/whisper-tiny",
+  "revision": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+  "path": "model.safetensors",
+  "license": "apache-2.0",
+  "purpose": "speech recogniser, mel front end (corpus 05)"
+ },
+ "format": "safetensors",
+ "header_bytes": 19104,
+ "header_sha256": "744e61eebf34b84a8833576e85214b702a3225ea7fe8732315a77e3e9d3ce065",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "model.decoder.embed_positions.weight": [
+   "F32",
+   [
+    448,
+    384
+   ]
+  ],
+  "model.decoder.embed_tokens.weight": [
+   "F32",
+   [
+    51865,
+    384
+   ]
+  ],
+  "model.decoder.layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.encoder_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.decoder.layers.0.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.decoder.layers.0.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.0.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.encoder_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.decoder.layers.1.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.decoder.layers.1.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.1.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.encoder_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.decoder.layers.2.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.decoder.layers.2.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.2.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.encoder_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.decoder.layers.3.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.decoder.layers.3.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.decoder.layers.3.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.conv1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.conv1.weight": [
+   "F32",
+   [
+    384,
+    80,
+    3
+   ]
+  ],
+  "model.encoder.conv2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.conv2.weight": [
+   "F32",
+   [
+    384,
+    384,
+    3
+   ]
+  ],
+  "model.encoder.embed_positions.weight": [
+   "F32",
+   [
+    1500,
+    384
+   ]
+  ],
+  "model.encoder.layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.encoder.layers.0.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.encoder.layers.0.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.encoder.layers.0.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.0.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.encoder.layers.1.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.encoder.layers.1.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.encoder.layers.1.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.1.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.encoder.layers.2.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.encoder.layers.2.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.encoder.layers.2.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.2.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.fc1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "model.encoder.layers.3.fc1.weight": [
+   "F32",
+   [
+    1536,
+    384
+   ]
+  ],
+  "model.encoder.layers.3.fc2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.fc2.weight": [
+   "F32",
+   [
+    384,
+    1536
+   ]
+  ],
+  "model.encoder.layers.3.final_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.final_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn.k_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn.out_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn.out_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn.q_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn.q_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn.v_proj.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn.v_proj.weight": [
+   "F32",
+   [
+    384,
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn_layer_norm.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "model.encoder.layers.3.self_attn_layer_norm.weight": [
+   "F32",
+   [
+    384
+   ]
+  ]
+ }
+}

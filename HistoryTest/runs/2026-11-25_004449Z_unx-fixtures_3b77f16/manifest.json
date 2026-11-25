@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d0852ed16f7db828cc653058be8c95df1dbcf8fdcf85881b07873d6a196bcc49",
+   "size": 1590
+  },
+  "command.txt": {
+   "sha256": "e6abcd71ebddf3505d5f9db4db077ea74e6bbef615231136e9672fa6bc54f02b",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e9988e0b23a91b2805e3b4df02d85463665138960f677ce6ba1766842a235f37",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "30a84524bdb248b5bda52e98c3eb895bdd0e7eb248e9f24a1d25faa206c3f1e6",
+   "size": 929
+  },
+  "results/summary.txt": {
+   "sha256": "3dd4686bfbe9ebc7072b0380da0b7ac5655aad50edf998c4c91b95f98fe0f4ca",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "acf8a989638541f26c309ba24b3118e1dc7971294d9ad997de346afc6ca75107",
+  "run_id": "2026-11-25_004338Z_nexus-detect_3b77f16"
+ },
+ "run": {
+  "area": "unx-fixtures",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3b77f16c0403cef1de7fc6de7b165a75b608fd3b",
+  "count_unit": "packages",
+  "date_utc": "2026-11-25T00:44:49Z",
+  "dirty": false,
+  "duration_s": 9.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_004449Z_unx-fixtures_3b77f16",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Header-only fetch of the UNX-DET-03 fixtures from pinned Hub revisions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

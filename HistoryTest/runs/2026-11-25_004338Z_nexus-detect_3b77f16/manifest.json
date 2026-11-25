@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db5a4dbe4374f10578844c69a1ce5279f3ea5f217b662fca9aa40e745914ff1f",
+   "size": 1618
+  },
+  "command.txt": {
+   "sha256": "c09cf14a9c2f530878fcd1ddaedcf223510f54349c6312cfc6683757f746cc98",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "7c1167d52ff2df16b4546183083b8fd23ec11f4f3b091384c80093434c00ed7d",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b5d05e12edfbe6baf51c6e1a56300ffaec899c09626019d016dfaa3ec7312e86",
+   "size": 30940
+  },
+  "results/summary.txt": {
+   "sha256": "d685976829cb61c834cccde491f069d80073ca6904f9d7c676dc799ed5d1ab2d",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d1b4f0b86a5e308494a6073b51da20d4552dbc4b4ea712ecb5005436581316f7",
+  "run_id": "2026-11-25_003201Z_unx-registries_b56b842"
+ },
+ "run": {
+  "area": "nexus-detect",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3b77f16c0403cef1de7fc6de7b165a75b608fd3b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-25T00:43:38Z",
+  "dirty": false,
+  "duration_s": 62.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_004338Z_nexus-detect_3b77f16",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 330,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workspace tests with UNX-DET-03 fingerprints on real headers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

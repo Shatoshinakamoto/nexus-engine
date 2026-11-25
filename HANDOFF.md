@@ -70,7 +70,7 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 
 ## Remaining release-tag actions
 
-1. **Docker & `cargo-audit` in CI/Docker host**: Run `docker build` / `docker compose up --build` and `cargo audit` (record output in `docs/SECURITY-LOG.md`), and verify all GitHub Actions jobs pass on `main`.
+1. **GitHub Actions on `main`**: Local Docker (`docker build`, `docker compose up --build`, `--profile p2p-ai` bearer secret, binary `--help`, Python imports) and `cargo audit` (`0` vulnerabilities across `279` crates, `1` allowed warning `RUSTSEC-2024-0436` on `paste 1.0.15`) passed on 2026-11-24 and are recorded in `docs/SECURITY-LOG.md` and `RELEASE_CHECKLIST.md`. GitHub Actions is currently disabled in repository settings (`enabled: false`); once enabled, verify all CI jobs pass on `main`.
 2. **Native GUI Desktop packaging**: Build the signed NEXUS Desktop installers from `claude-rust/` with `.github/workflows/claude-desktop.yml` (see [`docs/commands/claude-rust.md`](docs/commands/claude-rust.md)). The deprecated apps in `deprecated/` are not shipped, so their packaging steps (`deprecated/desktop-rust/frontend` Vite bundle, `--features native-webview`, `npm --prefix deprecated/desktop-electron run dist`) are no longer release actions.
 3. **Final tag commit**: Promote `[Unreleased]` to `[0.1.0]` in `docs/CHANGELOG.md`, tick final CI/Docker/audit/tag boxes in `RELEASE_CHECKLIST.md`, tag `v0.1.0`, and push to trigger `.github/workflows/release.yml`.
 

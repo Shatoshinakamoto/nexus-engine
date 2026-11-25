@@ -24,6 +24,7 @@
 
 pub mod arch;
 pub mod compiler;
+pub mod container;
 pub mod error;
 pub mod gguf;
 pub mod nexus_format;
@@ -41,6 +42,10 @@ pub use arch::{
 pub use compiler::{
     compile_auto, compile_auto_format, compile_gguf, compile_ollama_model, compile_safetensors,
     CompileOptions, QuantPolicy,
+};
+pub use container::{
+    open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,
+    DEFAULT_MAX_NXM_BYTES,
 };
 pub use error::{Error, Result};
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
@@ -72,7 +77,7 @@ pub use synth::{
     build_synthetic_transformer_gguf,
 };
 pub use universal::{
-    compute_nxm_segments_root, sniff_container_magic, wrap_nexus_v1_into_nxm_v2_streaming,
-    NxmV2Opened, OutputContainerFormat, UniversalContainer, UniversalContainerKind,
-    MAX_NXM_METADATA_SEGMENT_BYTES, NXM_COMPILED_MERKLE_SCHEME,
+    compute_nxm_segments_root, sniff_universal_container_magic,
+    wrap_nexus_v1_into_nxm_v2_streaming, NxmV2Opened, OutputContainerFormat, UniversalContainer,
+    UniversalContainerKind, MAX_NXM_METADATA_SEGMENT_BYTES, NXM_COMPILED_MERKLE_SCHEME,
 };

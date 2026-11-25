@@ -1,0 +1,5343 @@
+{
+ "source": {
+  "id": "wan2.1-t2v-1.3b",
+  "repo_id": "Wan-AI/Wan2.1-T2V-1.3B",
+  "revision": "37ec512624d61f7aa208f7ea8140a131f93afc9a",
+  "path": "diffusion_pytorch_model.safetensors",
+  "license": "apache-2.0",
+  "purpose": "video diffusion transformer, original layout"
+ },
+ "format": "safetensors",
+ "header_bytes": 83216,
+ "header_sha256": "2ec9c33e0081ab18b8faadfc85efb5d370b74778000ac1c2180c9b66613ef0f0",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "blocks.0.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.0.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.0.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.0.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.0.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.0.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.0.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.1.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.1.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.1.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.1.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.1.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.10.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.10.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.10.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.10.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.10.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.11.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.11.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.11.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.11.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.11.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.12.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.12.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.12.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.12.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.12.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.13.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.13.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.13.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.13.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.13.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.14.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.14.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.14.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.14.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.14.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.15.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.15.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.15.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.15.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.15.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.16.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.16.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.16.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.16.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.16.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.17.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.17.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.17.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.17.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.17.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.18.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.18.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.18.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.18.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.18.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.19.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.19.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.19.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.19.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.19.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.2.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.2.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.2.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.2.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.2.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.20.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.20.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.20.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.20.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.20.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.21.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.21.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.21.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.21.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.21.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.22.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.22.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.22.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.22.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.22.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.23.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.23.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.23.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.23.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.23.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.24.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.24.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.24.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.24.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.24.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.25.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.25.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.25.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.25.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.25.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.26.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.26.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.26.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.26.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.26.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.27.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.27.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.27.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.27.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.27.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.28.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.28.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.28.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.28.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.28.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.29.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.29.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.29.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.29.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.29.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.3.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.3.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.3.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.3.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.3.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.4.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.4.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.4.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.4.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.4.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.5.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.5.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.5.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.5.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.5.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.6.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.6.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.6.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.6.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.6.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.7.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.7.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.7.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.7.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.7.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.8.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.8.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.8.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.8.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.8.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.cross_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.ffn.0.bias": [
+   "F32",
+   [
+    8960
+   ]
+  ],
+  "blocks.9.ffn.0.weight": [
+   "F32",
+   [
+    8960,
+    1536
+   ]
+  ],
+  "blocks.9.ffn.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.ffn.2.weight": [
+   "F32",
+   [
+    1536,
+    8960
+   ]
+  ],
+  "blocks.9.modulation": [
+   "F32",
+   [
+    1,
+    6,
+    1536
+   ]
+  ],
+  "blocks.9.norm3.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.norm3.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.k.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.k.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.norm_k.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.norm_q.weight": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.o.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.o.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.q.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.q.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.v.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "blocks.9.self_attn.v.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "head.head.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "head.head.weight": [
+   "F32",
+   [
+    64,
+    1536
+   ]
+  ],
+  "head.modulation": [
+   "F32",
+   [
+    1,
+    2,
+    1536
+   ]
+  ],
+  "patch_embedding.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "patch_embedding.weight": [
+   "F32",
+   [
+    1536,
+    16,
+    1,
+    2,
+    2
+   ]
+  ],
+  "text_embedding.0.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "text_embedding.0.weight": [
+   "F32",
+   [
+    1536,
+    4096
+   ]
+  ],
+  "text_embedding.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "text_embedding.2.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "time_embedding.0.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "time_embedding.0.weight": [
+   "F32",
+   [
+    1536,
+    256
+   ]
+  ],
+  "time_embedding.2.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "time_embedding.2.weight": [
+   "F32",
+   [
+    1536,
+    1536
+   ]
+  ],
+  "time_projection.1.bias": [
+   "F32",
+   [
+    9216
+   ]
+  ],
+  "time_projection.1.weight": [
+   "F32",
+   [
+    9216,
+    1536
+   ]
+  ]
+ }
+}

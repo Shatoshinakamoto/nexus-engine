@@ -22,8 +22,9 @@ use nexus_ollama::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_moe_safetensors, build_synthetic_ollama_store,
     build_synthetic_transformer_gguf, classify_gguf, classify_safetensors, compile_auto_format,
-    discover_models_dir, list_ollama_models, resolve_ollama_model, CompileOptions, GgufFile,
-    OutputContainerFormat, QuantPolicy, SafetensorsModel, UniversalContainer,
+    discover_models_dir, list_ollama_models, resolve_ollama_model, sniff_container_file,
+    CompileOptions, ContainerKind, GgufFile, OutputContainerFormat, QuantPolicy, SafetensorsModel,
+    UniversalContainer,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -50,7 +51,7 @@ enum Commands {
         models_dir: Option<PathBuf>,
     },
 
-    /// Inspect an Ollama tag/store directory, .gguf file, .safetensors checkpoint, or .nexus/.nxm container
+    /// Inspect an Ollama tag/store directory, .gguf file, .safetensors checkpoint, or .nexus / .nxm container
     Inspect {
         /// Source path (.gguf, .safetensors, .nexus, .nxm, Ollama store dir) or Ollama model tag (e.g. llama3:8b)
         source: String,
@@ -268,20 +269,20 @@ fn inspect_source(
     let p = Path::new(source);
     if p.is_file() {
         let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-        if ext.eq_ignore_ascii_case("nexus")
-            || ext.eq_ignore_ascii_case("nxm")
-            || ext.eq_ignore_ascii_case("nxt")
-        {
+        // `.nexus` v1 and `.nxm` v2 go through the unified single-handle loader (`UNX-FMT-02`, `UNX-CON-13`):
+        // the kind comes from the magic, a name that disagrees with the content is refused (`CWE-436`),
+        // and `.nxm` metadata reads are bounded (`16 MiB` cap) without reading multi-GB weight segments onto the heap.
+        let claims_container = ContainerKind::claimed_by_extension(p).is_some();
+        if claims_container || sniff_container_file(p).is_ok() {
             match UniversalContainer::open(p)? {
                 UniversalContainer::NexusV1 {
                     file: nf,
                     file_size_bytes,
-                    extension_mismatch,
+                    ..
                 } => {
                     return Ok(serde_json::json!({
                         "kind": "nexus",
                         "file_size_bytes": file_size_bytes,
-                        "extension_mismatch": extension_mismatch,
                         "header": {
                             "alignment": nf.header().alignment,
                             "flags": nf.header().flags,
@@ -296,19 +297,29 @@ fn inspect_source(
                 UniversalContainer::NxmV2(nxm) => {
                     let superblock: serde_json::Value =
                         serde_json::from_str(&nxm.seg0_superblock_json)
-                            .unwrap_or_else(|_| serde_json::json!({ "raw": nxm.seg0_superblock_json }));
+                            .unwrap_or(serde_json::Value::Null);
                     let execution_dag: serde_json::Value =
                         serde_json::from_str(&nxm.seg1_execution_dag_json)
-                            .unwrap_or_else(|_| serde_json::json!({ "raw": nxm.seg1_execution_dag_json }));
+                            .unwrap_or(serde_json::Value::Null);
                     return Ok(serde_json::json!({
-                        "kind": "nxm-v2",
+                        "kind": "nxm",
+                        "format": "nxm-v2",
                         "file_size_bytes": nxm.file_size_bytes,
-                        "extension_mismatch": nxm.extension_mismatch,
                         "encrypted_segments_mask": nxm.encrypted_segments_mask,
                         "global_merkle_root": hex::encode(nxm.global_merkle_root),
                         "has_executable_weights": nxm.embedded_nexus.is_some(),
                         "superblock": superblock,
                         "execution_dag": execution_dag,
+                        "segments_bytes": [
+                            nxm.segment_extents[0].1,
+                            nxm.segment_extents[1].1,
+                            nxm.segment_extents[2].1,
+                            nxm.segment_extents[3].1,
+                            nxm.segment_extents[4].1,
+                            nxm.segment_extents[5].1,
+                            nxm.segment_extents[6].1,
+                            nxm.segment_extents[7].1,
+                        ],
                         "manifest": nxm.embedded_nexus.as_ref().map(|nf| nf.manifest()),
                     }));
                 }

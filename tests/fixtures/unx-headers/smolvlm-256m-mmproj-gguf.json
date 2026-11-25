@@ -1,0 +1,1327 @@
+{
+ "source": {
+  "id": "smolvlm-256m-mmproj-gguf",
+  "repo_id": "ggml-org/SmolVLM-256M-Instruct-GGUF",
+  "revision": "b9e4379657e1450d04d02eec8e345667265b0a00",
+  "path": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf",
+  "license": "apache-2.0",
+  "purpose": "vision encoder and projector as a GGUF mmproj file"
+ },
+ "format": "gguf",
+ "header_bytes": 13052,
+ "header_sha256": "b75f95e718850bfefb0eb07b8273015545d346efb9d4181a537388c1ee915a94",
+ "metadata_keys": [
+  "clip.has_vision_encoder",
+  "clip.projector_type",
+  "clip.use_gelu",
+  "clip.vision.attention.head_count",
+  "clip.vision.attention.layer_norm_epsilon",
+  "clip.vision.block_count",
+  "clip.vision.embedding_length",
+  "clip.vision.feed_forward_length",
+  "clip.vision.image_mean",
+  "clip.vision.image_size",
+  "clip.vision.image_std",
+  "clip.vision.patch_size",
+  "clip.vision.projection_dim",
+  "clip.vision.projector.scale_factor",
+  "general.architecture",
+  "general.base_model.0.name",
+  "general.base_model.0.organization",
+  "general.base_model.0.repo_url",
+  "general.base_model.1.name",
+  "general.base_model.1.organization",
+  "general.base_model.1.repo_url",
+  "general.base_model.1.version",
+  "general.base_model.count",
+  "general.basename",
+  "general.dataset.0.name",
+  "general.dataset.0.organization",
+  "general.dataset.0.repo_url",
+  "general.dataset.1.name",
+  "general.dataset.1.organization",
+  "general.dataset.1.repo_url",
+  "general.dataset.count",
+  "general.file_type",
+  "general.finetune",
+  "general.languages",
+  "general.license",
+  "general.name",
+  "general.quantization_version",
+  "general.size_label",
+  "general.tags",
+  "general.type"
+ ],
+ "metadata": {
+  "general.architecture": "clip",
+  "general.file_type": 7
+ },
+ "token_count": null,
+ "tensors": {
+  "mm.model.fc.weight": [
+   "Q8_0",
+   [
+    576,
+    12288
+   ]
+  ],
+  "v.blk.0.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.0.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.0.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.0.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.0.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.0.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.0.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.0.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.0.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.1.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.1.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.1.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.1.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.1.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.1.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.1.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.1.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.10.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.10.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.10.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.10.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.10.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.10.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.10.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.10.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.11.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.11.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.11.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.11.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.11.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.11.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.11.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.11.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.2.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.2.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.2.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.2.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.2.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.2.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.2.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.2.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.3.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.3.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.3.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.3.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.3.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.3.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.3.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.3.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.4.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.4.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.4.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.4.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.4.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.4.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.4.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.4.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.5.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.5.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.5.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.5.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.5.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.5.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.5.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.5.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.6.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.6.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.6.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.6.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.6.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.6.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.6.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.6.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.7.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.7.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.7.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.7.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.7.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.7.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.7.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.7.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.8.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.8.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.8.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.8.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.8.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.8.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.8.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.8.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.attn_k.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.attn_k.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.9.attn_out.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.attn_out.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.9.attn_q.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.attn_q.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.9.attn_v.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.attn_v.weight": [
+   "Q8_0",
+   [
+    768,
+    768
+   ]
+  ],
+  "v.blk.9.ffn_down.bias": [
+   "F32",
+   [
+    3072
+   ]
+  ],
+  "v.blk.9.ffn_down.weight": [
+   "Q8_0",
+   [
+    3072,
+    768
+   ]
+  ],
+  "v.blk.9.ffn_up.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.ffn_up.weight": [
+   "Q8_0",
+   [
+    768,
+    3072
+   ]
+  ],
+  "v.blk.9.ln1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.ln1.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.ln2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.blk.9.ln2.weight": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.patch_embd.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.patch_embd.weight": [
+   "F32",
+   [
+    768,
+    3,
+    16,
+    16
+   ]
+  ],
+  "v.position_embd.weight": [
+   "F32",
+   [
+    1024,
+    768
+   ]
+  ],
+  "v.post_ln.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "v.post_ln.weight": [
+   "F32",
+   [
+    768
+   ]
+  ]
+ }
+}

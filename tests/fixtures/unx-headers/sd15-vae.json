@@ -1,0 +1,1709 @@
+{
+ "source": {
+  "id": "sd15-vae",
+  "repo_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+  "path": "vae/diffusion_pytorch_model.safetensors",
+  "license": "creativeml-openrail-m",
+  "purpose": "autoencoder, Diffusers layout, 4 latent channels"
+ },
+ "format": "safetensors",
+ "header_bytes": 27816,
+ "header_sha256": "0ae4cfe9fb8955e682a25767b787bddf0ae404155f5d0c7ab2452d586b8f6daf",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "decoder.conv_in.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.conv_in.weight": [
+   "F32",
+   [
+    512,
+    4,
+    3,
+    3
+   ]
+  ],
+  "decoder.conv_norm_out.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.conv_norm_out.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.conv_out.bias": [
+   "F32",
+   [
+    3
+   ]
+  ],
+  "decoder.conv_out.weight": [
+   "F32",
+   [
+    3,
+    128,
+    3,
+    3
+   ]
+  ],
+  "decoder.mid_block.attentions.0.group_norm.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.group_norm.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.key.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.key.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.proj_attn.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.proj_attn.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.query.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.query.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.value.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.attentions.0.value.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.0.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.0.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.mid_block.resnets.0.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.0.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.mid_block.resnets.0.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.0.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.0.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.0.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.1.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.1.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.mid_block.resnets.1.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.1.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.mid_block.resnets.1.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.1.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.1.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.mid_block.resnets.1.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.0.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.1.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.resnets.2.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.upsamplers.0.conv.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.0.upsamplers.0.conv.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.0.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.1.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.resnets.2.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.upsamplers.0.conv.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.1.upsamplers.0.conv.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.conv1.weight": [
+   "F32",
+   [
+    256,
+    512,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.conv_shortcut.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.conv_shortcut.weight": [
+   "F32",
+   [
+    256,
+    512,
+    1,
+    1
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.norm2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.0.norm2.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.conv1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.norm1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.norm1.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.norm2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.1.norm2.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.conv1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.norm1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.norm1.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.norm2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.resnets.2.norm2.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.upsamplers.0.conv.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.2.upsamplers.0.conv.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.conv1.weight": [
+   "F32",
+   [
+    128,
+    256,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.conv_shortcut.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.conv_shortcut.weight": [
+   "F32",
+   [
+    128,
+    256,
+    1,
+    1
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.norm1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.norm1.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.norm2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.0.norm2.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.conv1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.norm1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.norm1.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.norm2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.1.norm2.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.conv1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.norm1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.norm1.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.norm2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "decoder.up_blocks.3.resnets.2.norm2.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.conv_in.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.conv_in.weight": [
+   "F32",
+   [
+    128,
+    3,
+    3,
+    3
+   ]
+  ],
+  "encoder.conv_norm_out.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.conv_norm_out.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.conv_out.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "encoder.conv_out.weight": [
+   "F32",
+   [
+    8,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.0.downsamplers.0.conv.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.downsamplers.0.conv.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.conv1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.norm1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.norm1.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.norm2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.0.norm2.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.conv1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.norm1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.norm1.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.norm2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.0.resnets.1.norm2.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.1.downsamplers.0.conv.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.downsamplers.0.conv.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.conv1.weight": [
+   "F32",
+   [
+    256,
+    128,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.conv_shortcut.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.conv_shortcut.weight": [
+   "F32",
+   [
+    256,
+    128,
+    1,
+    1
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.norm1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.norm1.weight": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.norm2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.0.norm2.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.conv1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.norm1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.norm1.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.norm2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.1.resnets.1.norm2.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.2.downsamplers.0.conv.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.downsamplers.0.conv.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.conv1.weight": [
+   "F32",
+   [
+    512,
+    256,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.conv_shortcut.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.conv_shortcut.weight": [
+   "F32",
+   [
+    512,
+    256,
+    1,
+    1
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.norm1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.norm1.weight": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.0.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.2.resnets.1.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.0.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.down_blocks.3.resnets.1.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.group_norm.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.group_norm.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.key.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.key.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.proj_attn.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.proj_attn.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.query.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.query.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.value.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.attentions.0.value.weight": [
+   "F32",
+   [
+    512,
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.0.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.0.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.mid_block.resnets.0.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.0.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.mid_block.resnets.0.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.0.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.0.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.0.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.1.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.1.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.mid_block.resnets.1.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.1.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    3,
+    3
+   ]
+  ],
+  "encoder.mid_block.resnets.1.norm1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.1.norm1.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.1.norm2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.mid_block.resnets.1.norm2.weight": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "post_quant_conv.bias": [
+   "F32",
+   [
+    4
+   ]
+  ],
+  "post_quant_conv.weight": [
+   "F32",
+   [
+    4,
+    4,
+    1,
+    1
+   ]
+  ],
+  "quant_conv.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quant_conv.weight": [
+   "F32",
+   [
+    8,
+    8,
+    1,
+    1
+   ]
+  ]
+ }
+}

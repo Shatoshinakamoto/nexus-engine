@@ -29,6 +29,9 @@ nexus-p2p-profile.workspace = true
 # Track 2 crates ONLY — strict decoupling from Track 1 middleware crates
 nexus-ollama.workspace = true
 nexus-ternary-kernels.workspace = true
+# Read-only model detection (universal .nxm plan, UNX-API-01): Tag Records for the
+# inspect, list, taxonomy and explain routes. Workspace crate; no new third-party code.
+nexus-detect.workspace = true
 memmap2.workspace = true
 bytemuck.workspace = true
 axum.workspace = true

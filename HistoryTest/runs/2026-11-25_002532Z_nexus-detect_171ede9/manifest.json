@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6fab49d974af07a4942bbfcd34eed1eb262bf1a5cbcb7ecfb846c8d2666b360b",
+   "size": 1610
+  },
+  "command.txt": {
+   "sha256": "c09cf14a9c2f530878fcd1ddaedcf223510f54349c6312cfc6683757f746cc98",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "5d7d8d9943a65cafe74f2cb5843fa34830a31c42e34828676f4711147837769a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "64eb4225de697e97d9f288ed7353ba03452680a0a09b37b84d0d79cb355c0511",
+   "size": 29567
+  },
+  "results/summary.txt": {
+   "sha256": "a5ca3e088a73740d93a8579b5842f29032e478480cfe67b8518a0b704f0465b4",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6b4abc67c36406aa78b5ddd000541fe24ea7273785b556b67c75e0aecda023c6",
+  "run_id": "2026-11-25_001644Z_nexus-detect_df1faff"
+ },
+ "run": {
+  "area": "nexus-detect",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "171ede95cec667e01cf4a0ee4db6e7763554e84b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-25T00:25:32Z",
+  "dirty": false,
+  "duration_s": 9.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_002532Z_nexus-detect_171ede9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 311,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workspace tests with the UNX-DET-07 Tag Record writer",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

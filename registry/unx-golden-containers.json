@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "task_id": "UNX-CON-15",
+  "invariants": [
+    "UNX-INV-01",
+    "UNX-INV-02",
+    "UNX-INV-08"
+  ],
+  "nexus_v1": [
+    {
+      "id": "golden-nexus-v1-dense-transformer",
+      "source_filename": "golden_dense.gguf",
+      "quant_policy": "ternary-hybrid",
+      "total_bytes": 68032,
+      "flags": 9,
+      "alignment": 64,
+      "manifest_offset": 64,
+      "manifest_len": 10839,
+      "payload_offset": 10944,
+      "payload_len": 57088,
+      "manifest_sha256": "34cbb501c43abc05c3d3180fcf3591ebc52ae40b2086cb4402a339138c0247a5",
+      "file_sha256": "5703c2b1014a2e0b505b2bf749069d76e688f1540ddffe9afa32c74c936ba351"
+    },
+    {
+      "id": "golden-nexus-v1-sparse-moe",
+      "source_filename": "golden_moe",
+      "quant_policy": "ternary-hybrid",
+      "total_bytes": 92736,
+      "flags": 11,
+      "alignment": 64,
+      "manifest_offset": 64,
+      "manifest_len": 19196,
+      "payload_offset": 19264,
+      "payload_len": 73472,
+      "manifest_sha256": "42bc2e4ec51f8d877af539454a9874db3885bd426dbf1b4e74eac612529b805d",
+      "file_sha256": "df0a857932befaee4768ff49958e7f46705684cccbe1d178000fd8dd11273edb"
+    },
+    {
+      "id": "golden-nexus-v1-mamba-ssm",
+      "source_filename": "golden_mamba",
+      "quant_policy": "ternary-hybrid",
+      "total_bytes": 110784,
+      "flags": 13,
+      "alignment": 64,
+      "manifest_offset": 64,
+      "manifest_len": 9568,
+      "payload_offset": 9664,
+      "payload_len": 101120,
+      "manifest_sha256": "29f9c9613b0f96c793add8f980351f7f77ba44061b019e83ddc778b4c9e634df",
+      "file_sha256": "ccee495ba1362cde567e277e47a868488e0e0a27dc4dbb77d6da0f9a5564fde3"
+    },
+    {
+      "id": "golden-nexus-v1-hybrid-attn-ssm",
+      "source_filename": "golden_hybrid",
+      "quant_policy": "ternary-hybrid",
+      "total_bytes": 88960,
+      "flags": 13,
+      "alignment": 64,
+      "manifest_offset": 64,
+      "manifest_len": 9756,
+      "payload_offset": 9856,
+      "payload_len": 79104,
+      "manifest_sha256": "ec4c4f8741df98b8ad756cf49dcc835a25add17c0a03be9a2b87de02b98e360c",
+      "file_sha256": "668c73eeb375bcdc9b36f7e6f56a39b2e81fbf76187ed0ca4357db564ff81e7c"
+    }
+  ],
+  "nxm_v2": [
+    {
+      "id": "golden-nxm-v2-8-segment",
+      "total_bytes": 40960,
+      "encrypted_segments_mask": 0,
+      "global_merkle_root_hex": "d533147f0611f37b10916f821f4b5d26de01c363a0e111455f43767a991a5a75",
+      "segments": [
+        {
+          "index": 0,
+          "offset": 4096,
+          "length": 97,
+          "sha256": "16d4f02f45da2e690d107845c26d4930d6b713b575124dad1a1b7fc02f22f6f8"
+        },
+        {
+          "index": 1,
+          "offset": 8192,
+          "length": 60,
+          "sha256": "1be998bd79f7f6e0d5cdf9252f1c4d051be7f54f5066e3ab784d4dc7cdae2c1c"
+        },
+        {
+          "index": 2,
+          "offset": 12288,
+          "length": 4176,
+          "sha256": "d533147f0611f37b10916f821f4b5d26de01c363a0e111455f43767a991a5a75"
+        },
+        {
+          "index": 3,
+          "offset": 20480,
+          "length": 64,
+          "sha256": "9aed5fce4bb60c40cb8a2983b43540adb4c8ac8aa1ef1f20de57526f9ed86e38"
+        },
+        {
+          "index": 4,
+          "offset": 24576,
+          "length": 128,
+          "sha256": "c469840d919a789e83a62f342e5fb6e9efaa21f3df89dbaae802ce75c21c5c57"
+        },
+        {
+          "index": 5,
+          "offset": 28672,
+          "length": 31,
+          "sha256": "e80f991134e9adcf97cd513e3869ded90c3400546f2dc549b08992d48935510e"
+        },
+        {
+          "index": 6,
+          "offset": 32768,
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "index": 7,
+          "offset": 36864,
+          "length": 32,
+          "sha256": "e29442e61ad354e5cb0831e2e8359e8fb50cf024ad5a8f407c8f9de63bdf7371"
+        }
+      ],
+      "file_sha256": "473029a09fa92e8510c00979a0580a28e2be18d114dd17017e5b6d53e34cc57d"
+    }
+  ],
+  "safetensors_nx": [
+    {
+      "id": "golden-safetensors-nx-polyglot-v1",
+      "total_bytes": 4176,
+      "header_json_len": 4088,
+      "file_sha256": "d533147f0611f37b10916f821f4b5d26de01c363a0e111455f43767a991a5a75"
+    }
+  ]
+}
