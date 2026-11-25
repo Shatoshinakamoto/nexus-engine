@@ -1,6 +1,6 @@
 # nexus-detect: safe acquisition, format sniffing and header readers
 
-Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) `UNX-DET-04` (declarative rule engine) and `UNX-DET-07` (Tag Record writer, record cache and local status overlay) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
+Universal `.nxm` plan, phase `UNX-P1` (read-only inspect and tag). This crate does tasks `UNX-DET-01` (safe acquisition), `UNX-DET-02` (sniffer with mismatch and polyglot detection), `UNX-FMT-03` (bounded GGUF header reader), `UNX-FMT-04` (strict safetensors header reader) `UNX-DET-04` (declarative rule engine) `UNX-DET-07` (Tag Record writer, record cache and local status overlay) and `UNX-DET-06` (compatibility checker) from page 09 of [`docs/roadmap/universal-nxm/`](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md). They are stages 0 and 1 of the detection pipeline on [page 04](../roadmap/universal-nxm/04-automatic-detection-and-tagging.md). Built 2026-11-25.
 
 ## 1. Overview
 
@@ -11,6 +11,7 @@ Before NEXUS can tag a model, it has to find model files without reading anythin
 
 - **Read headers** (`nexus_detect::gguf`, `nexus_detect::safetensors`). Read the declared metadata of the two most common formats without touching tensor data. This is stage 2, "declared metadata", for GGUF and safetensors.
 - **Apply rules** (`nexus_detect::rules`). Stage 4: a declarative rule pack turns facts (format, declared metadata, tensor table) into tags with confidence, trust and the rule that produced each one. Rules are data and cannot run code.
+- **Check compatibility** (`nexus_detect::compat`). Stage 5: for the parts of a group or composite, which capabilities are `complete` and which are `incomplete`, with a reason a person can read ("parts are for different base models") and the missing roles. The rules are data in [`registry/unx-capabilities.json`](../../registry/unx-capabilities.json).
 - **Write Tag Records** (`nexus_detect::record`). Stage 7: everything found so far becomes a Tag Record that validates against [`registry/schemas/unx-tag-record.schema.json`](../../registry/schemas/unx-tag-record.schema.json) ([spec](../specs/unx-tag-record.md)). Records are cached by content digest and rule-pack digest. Machine state (available, no runtime, blocked), successful probes and user labels live in a separate local overlay, never in the record.
 
 Nothing in this crate executes, imports, unpickles, decompresses or extracts model content. It is a library. The runtime and the desktop will call it in later tasks (`UNX-DET-07`, `UNX-API-01`, `UNX-DSK-01`).
@@ -134,6 +135,27 @@ flowchart LR
 
 Trust: a hit from a built-in pack that tested the tensor structure is `derived`. A hit from a rule that read only declared metadata is at most `declared`. Anything from a user pack, or when unrelated rule families fire together, is `guessed`. `verified` cannot be stored in a record at all; it exists only in the overlay and only for the exact backend version that was probed.
 
+### Compatibility checker (`UNX-DET-06`)
+
+A `Part` is one component: its digest, its roles, measured properties (`hidden_width`, `vocab_size`, `latent_channels`, `sample_rate_hz`, ...), its base group, languages and lineage tokens (declared base-model ids, `derived-from` targets, or a pairing id the source declares). `check_capabilities(&parts, CapabilityPack::builtin(), Vocabulary::builtin())` runs every capability rule:
+
+1. Each role slot needs a part with one of its roles; an empty slot is a missing role (`missing vae`).
+2. When no role is missing, every check runs. A check about a role that is not in the set (an optional adapter, or the other choice of a slot) does not apply.
+3. A check whose value is not known gives `cannot check: vae.latent_channels not known`. The capability stays `incomplete`: only proven fits give `complete`.
+
+| Check kind | Holds when |
+|---|---|
+| `equal` | Every `a` part's property equals some `b` part's |
+| `at_most` | Every `a` value is at most some `b` value (tokenizer within the embedding rows) |
+| `sum_equal` | The sum over all `a` parts equals each `b` value (concatenated text encoders) |
+| `equal_or_extra` | Each `b` value equals some `a` value, or that plus one listed extra (inpainting channels) |
+| `prop_equals` | Every `a` part's property is the given text (`image_placeholder` = `true`) |
+| `same_base` | Every `a` part has the same known base group |
+| `share_language` | All `a` parts share at least one language |
+| `lineage` | Every `a` part shares a lineage token with some `b` part |
+
+`summarise_by_task` keeps one verdict per task: complete when any of its rules is complete, otherwise the closest rule. `capability_diff(before, after)` gives lines such as `plus text-to-image` and `text-to-image is now incomplete: missing vae` (page 03 section 9.3). `annotate_record` writes `completeness` and `missing_roles` into a Tag Record's tasks, and for a group or composite adds complete capabilities as `derived` tasks with their features. It never adds an incomplete one.
+
 
 ## 3. How it is secure
 
@@ -161,6 +183,8 @@ Threat model (STRIDE, short form). The assets are the files outside the approved
 | Free-form tags smuggled into records | Tasks, features, roles, architectures, base groups and licences must be in the pinned registries; environmental features are refused; anything else is dropped and reported beside the record | ASVS V5.1.3, CWE-20 |
 | A tampered or planted cache or overlay file | Files must be regular (links refused) and size-capped before parsing; unknown fields refused; a cache entry is used only if it validates and names the subject and pack asked for, otherwise it is a miss. Writes use `create_new` temporary files, owner-only on Unix, synced and renamed | CWE-20, CWE-59, CWE-367, NIST SP 800-53 AC-3 |
 | Oversized records | 256 items per array and 256 KiB per record | CWE-400, `UNX-SR-03` |
+| A wrong part reported as working: a projector from another model of the same width, a LoRA for another base model, a tokenizer bigger than the embedding table | Lineage is required for projectors, one known base group for image parts, and the tokenizer must fit the embedding rows. Unknown values give `incomplete`, never `complete` | CWE-345, CWE-1188, NIST SP 800-53 SI-10 |
+| Hostile part properties or capability packs | Parts: digest ids only, roles from the registry, at most 256 properties, text values display-safe and not path-like. Packs: unknown fields, roles, tasks and features refused; caps on rules, checks and pair comparisons; sums use checked arithmetic | ASVS V5.1.3, CWE-20, CWE-400, CWE-190 |
 | Tampered registry | The registry is validated before use, and unknown methods are refused | CWE-20, NIST SP 800-53 SI-10 |
 
 Known gap: ZIP64 directories are reported as `zip64 directory not read by this version` and the file is treated as an inconsistent archive (S2). This fails closed. The `dduf-archive` format needs ZIP64, so it is not recognised until a later task adds the reader.
@@ -224,6 +248,23 @@ let record = match cache.get(&subject_id, &pack.sha256, Vocabulary::builtin()) {
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+Check a kit and record the verdict:
+
+```rust
+use nexus_detect::compat::*;
+use nexus_detect::record::Vocabulary;
+
+let parts: Vec<Part> = serde_json::from_str(&std::fs::read_to_string("parts.json")?)?;
+let results = check_capabilities(&parts, CapabilityPack::builtin(), Vocabulary::builtin())?;
+for r in summarise_by_task(&results) {
+    println!("{}: {:?} {}", r.task, r.completeness, r.reasons.join("; "));
+}
+annotate_record(&mut record, &summarise_by_task(&results), Vocabulary::builtin())?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+A `parts.json` entry: `{"component": "sha256:<64 hex>", "roles": ["vae"], "props": {"latent_channels": 4}, "base_group": "base:sd1.5"}`.
+
 Keep machine status beside it:
 
 ```rust
@@ -277,7 +318,9 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 - **The withheld-key list** names the kohya keys known on page 04. A trainer that writes local paths under a new key name would show them. Extend `WITHHELD_KEYS` in `safetensors.rs` when one is found.
 - **Polyglot accounting** covers `.nexus` v1 and `.nxm` v2 today. GGUF and safetensors accounting comes with their header readers (`UNX-FMT-03`, `UNX-FMT-04`).
 - **No rule pack ships yet.** The engine is done; the reviewed built-in pack is `UNX-DET-05`. Facts from GGUF tensor descriptors are not gathered yet, so GGUF rules can use metadata only.
-- **Tag Records cover single components.** `group` and `composite` subjects can be written, but binding roles across files and `completeness` are `UNX-DET-06`; lineage (`derived_from`) is `UNX-DET-17`; `structural_class` comes with the fingerprints (`UNX-DET-03`).
+- **Part properties are not measured yet.** The checker needs widths, channels and vocabulary sizes per part; reading them from tensor shapes is `UNX-DET-03` (fingerprints). Until then a caller fills `Part::props`, and anything not filled gives `incomplete` with "cannot check".
+- **The capability pack is a starter.** It covers the rules of [`docs/files/unx-taxonomy-and-format-registries.md`](../files/unx-taxonomy-and-format-registries.md) entry 4 (UNet image kits, vision-language, embeddings, reranking, speech). DiT image kits, video and the rest of page 03 section 9.2 come with rule pack v1 (`UNX-DET-05`).
+- **Tag Records cover single components.** `group` and `composite` subjects can be written and annotated with completeness; lineage (`derived_from`) is `UNX-DET-17`; `structural_class` comes with the fingerprints (`UNX-DET-03`).
 - **Licence expressions are not split.** An SPDX expression such as `MIT OR Apache-2.0` becomes `unknown` until the licence aggregator (`UNX-SEC-09`) maps each part.
 - **The overlay is a JSON file, not SQLite.** It is rewritten whole on save, so two processes saving at once can lose one update (the file itself stays whole, because of the rename). One writer per overlay file for now.
 - **The GGUF encoding table** names the well-known `general.file_type` values (0 to 3, 7 to 18, 32); others are written as `gguf-ftype-<n>`.
@@ -296,6 +339,9 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 | `limit reached: hole in the tensor data buffer` or `file does not end where the tensor data ends` | Bytes in the file that no tensor accounts for. Treat it as suspect |
 | `limit reached: probably a big-endian GGUF file` | Big-endian GGUF is not read. Use the little-endian release |
 | `format registry error: unknown field` or `bad pattern` when loading a rule pack | The pack uses a field or regex feature the engine does not accept. Check the condition table in section 2 |
+| A kit you expect to work is `incomplete` with `cannot check: ... not known` | The checker could not prove the fit. Fill the named property on the part (or wait for `UNX-DET-03` to measure it) |
+| `projector not proven to belong to this language model` | Widths match but nothing ties the projector to this model. Use the projector published with the model; a pairing declared by the source (same repository or manifest) counts |
+| `format registry error: capability ...` when loading a pack | The pack names an unknown role, task or feature, or a check is missing a side, property or value |
 | `tag record error: subject id must be sha256:<64 hex>` | Pass the value from `content_digest`, not a path or a bare hex string |
 | `tag record error: rule pack version must be ...` | Rule pack versions must be lower-case letters, digits, `.`, `_` or `-` |
 | A tag you expected is missing from the record | It is in the `DroppedTag` list: the value is not in the pinned registries, or it is an environmental feature. Add it to the registry through review, or fix the rule |
@@ -320,3 +366,5 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 - Tag Record writer (7 unit tests in `record.rs`, 3 integration tests in `tests/tag_records.rs`): records from a structural rule, a user pack and no rules; a path-like and bidi-laden title refused; environmental and unregistered tags dropped; declared architecture losing to a structural rule and winning over a guessed one; metadata-only rules capped at `declared`; local paths, bidi characters, bad timestamps, unregistered architectures and malformed ids refused by validation; `verified` not parseable as a stored trust; UTC timestamps including a leap day; SHA-256 known answer. End to end: a kohya LoRA safetensors and a GGUF llama sniffed, read, tagged and written, with no dataset folder in the record; cache round trip, a tampered cache file and an extra field treated as misses, links refused for cache and overlay, probes expiring with the backend version, malformed overlays refused.
 - `cargo test --workspace`, 311 passed, 0 failed, 4 skipped (with the Tag Record writer): [`2026-11-25_002532Z_nexus-detect_171ede9`](../../HistoryTest/runs/2026-11-25_002532Z_nexus-detect_171ede9/RUN.md).
 - Independent JSON Schema check: the two sample records validate against `registry/schemas/unx-tag-record.schema.json` with Python `jsonschema` 4.26.0 (Draft 2020-12), 2 passed, 0 failed: [`2026-11-25_002542Z_nexus-detect_171ede9`](../../HistoryTest/runs/2026-11-25_002542Z_nexus-detect_171ede9/RUN.md).
+- Compatibility checker (7 unit tests in `compat.rs`): an SD 1.5 kit complete with bindings; an inpainting UNet with 9 channels accepted; an SDXL LoRA on an SD 1.5 kit refused with "parts are for different base models"; removing the autoencoder gives `missing vae` and the diff `text-to-image is now incomplete: missing vae`; SDXL's two encoders summing to 2048; a projector of the right width refused until lineage is shared; padded embedding rows accepted and a bigger tokenizer refused; unknown channels, base groups and languages failing closed; path-like properties, bad digests, unknown roles and six malformed packs refused; `annotate_record` writing completeness that validates.
+- `cargo test --workspace`, 318 passed, 0 failed, 4 skipped (with the compatibility checker): [`2026-11-25_003151Z_nexus-detect_b56b842`](../../HistoryTest/runs/2026-11-25_003151Z_nexus-detect_b56b842/RUN.md). P0 registry and specification tests after adding `registry/unx-capabilities.json`, 9 passed, 0 failed: [`2026-11-25_003201Z_unx-registries_b56b842`](../../HistoryTest/runs/2026-11-25_003201Z_unx-registries_b56b842/RUN.md).

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6de56d4fdc9521a14eb9526eb865ea5c953f655fc329ac656ed48098b4a3796",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "c09cf14a9c2f530878fcd1ddaedcf223510f54349c6312cfc6683757f746cc98",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "28227cc4ecd60cc2eef20e957d2242cda3daa82d95d2d584cc1bd690a44df3a8",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "317998a5e6b924697a3acfdf47a40c46073f5a7b3e70f12bf607bde7728607f6",
+   "size": 29993
+  },
+  "results/summary.txt": {
+   "sha256": "cf5d4af00492d19aa740735c84858fa73884f049b9c86bf42fbd5ecd8f113d88",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3aa4dede07996f87327b713cc876442319efd9038e80d0ba56f54d5fa92b623",
+  "run_id": "2026-11-25_002542Z_nexus-detect_171ede9"
+ },
+ "run": {
+  "area": "nexus-detect",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b56b8420ed4b504c0ced0b4731a24320937d47e2",
+  "count_unit": "tests",
+  "date_utc": "2026-11-25T00:31:51Z",
+  "dirty": false,
+  "duration_s": 9.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-25_003151Z_nexus-detect_b56b842",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 318,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 22
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workspace tests with the UNX-DET-06 compatibility checker",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
