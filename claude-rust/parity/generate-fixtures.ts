@@ -44,6 +44,7 @@ import { STRICT_CSP } from "../../claude-ui/src/shared/csp.ts";
 import { GOVERNOR_SAMPLE_KEYS, PROXY_ENDPOINTS, resolveEndpoint, RUNTIME_ENDPOINTS } from "../../claude-ui/src/shared/endpoints.ts";
 import { buildLaunchPlan } from "../../claude-ui/src/shared/launch.ts";
 import { EXTERNAL_HOSTS, isAllowedExternal, LINKS } from "../../claude-ui/src/shared/links.ts";
+import { parseP2pJoin, describeP2pJoin } from "../../claude-ui/src/shared/p2p-join.ts";
 import { redact } from "../../claude-ui/src/shared/redact.ts";
 import {
   approxSize,
@@ -920,6 +921,49 @@ for (let i = 0; i < 25; i++) {
 }
 studioOut.mapOtherVariant = otherCases;
 out.studioImport = studioOut;
+
+// `.p2pjoin` join-document validation: the Connections helper (`shared/p2p-join.ts`) and the Rust core
+// (`core/src/p2p_join.rs`) must refuse and accept the same documents with the same codes, mirroring the
+// node parser in crates/nexus-p2p-profile/src/node_core.rs (CWE-436).
+const P2PJOIN_NOW = 1_800_000_100;
+const GID = "fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef";
+const TOKEN = "tok-0123456789abcdefABCDEF-0123456789abcdef";
+const joinValid = `{"version":1,"gateway_id":"${GID}","attach_url":"https://gw.example.net/attach","enrollment_token":"${TOKEN}","ca_sha256":null,"expires_at":${P2PJOIN_NOW + 3600}}`;
+const joinInputs: unknown[] = [
+  joinValid,
+  joinValid.replace("https://gw.example.net", "wss://gw.example.net"),
+  joinValid.replace('"ca_sha256":null', '"ca_sha256":"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4"'),
+  joinValid.replace('"ca_sha256":null', '"ca_sha256":""'),
+  joinValid.replace("https://gw.example.net", "https://127.0.0.1:11435"),
+  joinValid.replace("https://gw.example.net", "https://192.168.1.10"),
+  joinValid.replace("https://gw.example.net", "https://169.254.1.1"),
+  joinValid.replace("https://gw.example.net", "https://[::1]/attach"),
+  joinValid.replace("https://gw.example.net", "http://gw.example.net"),
+  joinValid.replace("https://gw.example.net", "https://user:pass@gw.example.net"),
+  joinValid.replace("https://gw.example.net", "https://localhost:443"),
+  "",
+  "not json",
+  `{"version":1,"gateway_id":"${GID}","gateway_id":"${GID}","attach_url":"https://gw.example.net/attach","enrollment_token":"${TOKEN}","expires_at":${P2PJOIN_NOW + 3600}}`,
+  joinValid.replace('"version":1', '"version":2'),
+  joinValid.replace('"version":1', '"version":1.0'),
+  joinValid.replace('"version":1', '"version":"1"'),
+  joinValid.replace(GID, GID.toUpperCase()),
+  joinValid.replace(GID, GID.slice(0, 39)),
+  joinValid.replace(TOKEN, "short"),
+  joinValid.replace(TOKEN, "tok!".repeat(8)),
+  joinValid.replace('"ca_sha256":null', '"ca_sha256":"abc"'),
+  joinValid.replace(String(P2PJOIN_NOW + 3600), '"soon"'),
+  joinValid.replace(String(P2PJOIN_NOW + 3600), String(P2PJOIN_NOW - 1)),
+  joinValid.replace(String(P2PJOIN_NOW + 3600), String(P2PJOIN_NOW)),
+  "x".repeat(8193),
+];
+out.p2pJoin = joinInputs.map((raw) => {
+  const r = parseP2pJoin(raw as string, P2PJOIN_NOW, false);
+  const result = r.ok
+    ? { ok: true as const, doc: { version: r.doc.version, gateway_id: r.doc.gateway_id, attach_url: r.doc.attach_url, ca_sha256: r.doc.ca_sha256, expires_at: r.doc.expires_at, token_len: r.doc.enrollment_token.length }, display: describeP2pJoin(r.doc, P2PJOIN_NOW) }
+    : { ok: false as const, code: r.code };
+  return { raw, now: P2PJOIN_NOW, allow_loopback_dev: false, result };
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // Write or check.

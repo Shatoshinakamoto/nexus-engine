@@ -14,14 +14,20 @@
  *  - The node helper never changes how the proxy listens: it only shows commands to copy, the proxy keeps its
  *    loopback-only default, and the profile it describes needs a token file (crates/nexus-p2p-profile; NIST SC-7).
  *    Paths typed into it are shell-quoted (CWE-78). No token is generated or shown here.
+ *  - The join file helper (`P27` extension, 2026-11-26) parses a pasted `.p2pjoin` document entirely offline,
+ *    with the same rules as the node's own parser (shared/p2p-join.ts <-> crates/nexus-p2p-profile node_core,
+ *    lockstepped by parity fixtures): no fetch of the attach URL, no network call, and the enrollment token
+ *    is never displayed, only its shape.
  * Dependencies: React; components/ui; shared/playground (shellQuote).
  */
 
-import { useEffect, useState } from "react";
-import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Switch, TableWrap } from "../components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Switch, TableWrap, TextArea } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast, useApp } from "../lib/store";
 import { shellQuote } from "../shared/playground";
+import { describeP2pJoin, parseP2pJoin, p2pJoinErrorText } from "../shared/p2p-join";
+import { t } from "../strings/en";
 import type { ConnectionInfo, SecretMeta } from "../bridge/types";
 
 /** A connection id from a display name: lowercase letters, digits and dashes, 1 to 32 characters. */
@@ -240,6 +246,80 @@ export function ConnectionsView() {
           {profile ? <Badge tone={profile.ok ? "ok" : "neutral"}>{profile.text}</Badge> : null}
         </div>
       </Card>
+
+      <JoinFileHelper />
     </Page>
+  );
+}
+
+/**
+ * Reads a pasted `.p2pjoin` document locally and says what it is. Everything is pure and offline:
+ * the attach URL is validated, never fetched; the enrollment token is never shown, only its shape;
+ * and the refusal texts match the node parser's stable error codes, so a document the app refuses is
+ * one the node would refuse too (shared/p2p-join.ts, lockstepped with the Rust core by parity fixtures).
+ */
+export function JoinFileHelper() {
+  const [joinText, setJoinText] = useState("");
+  const parsed = useMemo(() => parseP2pJoin(joinText, Math.floor(Date.now() / 1000), false), [joinText]);
+  const display = parsed.ok ? describeP2pJoin(parsed.doc, Math.floor(Date.now() / 1000)) : null;
+  return (
+    <Card title={t("connections.joinHelper.title")} subtitle={t("connections.joinHelper.subtitle")}>
+      <Callout tone="info">
+        Everything here happens on this computer: the file is read, not sent, and the attach address it names is checked for shape, never visited.
+      </Callout>
+      <Field label={t("connections.joinHelper.inputLabel")} htmlFor="p2pjoin-text">
+        <TextArea
+          id="p2pjoin-text"
+          rows={7}
+          spellCheck={false}
+          placeholder={'{"version":1,"gateway_id":"…40 hex…","attach_url":"https://…","enrollment_token":"…","expires_at":…}'}
+          value={joinText}
+          onChange={(e) => setJoinText(e.target.value)}
+        />
+      </Field>
+      {joinText.trim().length === 0 ? (
+        <div className="muted small">Paste the contents of a .p2pjoin file to see what it says.</div>
+      ) : !parsed.ok ? (
+        <Callout tone="danger" title={t("connections.joinHelper.invalid")}>
+          {p2pJoinErrorText(parsed.code)}
+        </Callout>
+      ) : (
+        <div className="stack">
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <Badge tone="ok">{t("connections.joinHelper.valid")}</Badge>
+            <Badge tone="neutral">{t("connections.joinHelper.expiry")}: {display?.expires_at}</Badge>
+            <Badge tone={display?.has_ca_pin ? "ok" : "warn"}>{display?.has_ca_pin ? t("connections.joinHelper.caPinned") : t("connections.joinHelper.caMissing")}</Badge>
+          </div>
+          <KeyValuesLike
+            items={[
+              ["gateway_id", display?.gateway_id ?? ""],
+              ["attach_url", display?.attach_url ?? ""],
+              [t("connections.joinHelper.tokenShape"), display?.token_chars ?? ""],
+            ]}
+          />
+          <div className="muted small">{t("connections.joinHelper.whereToPut")}</div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Small label/value list for the join file fields (no component dependency on Settings). */
+function KeyValuesLike({ items }: { items: [string, string][] }) {
+  return (
+    <table className="table">
+      <tbody>
+        {items.map(([k, v]) => (
+          <tr key={k}>
+            <td className="muted" style={{ width: 180 }}>
+              {k}
+            </td>
+            <td>
+              <code className="small">{v}</code>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

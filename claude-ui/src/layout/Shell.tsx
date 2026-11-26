@@ -9,9 +9,10 @@
 import { useEffect, type ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, Dialog, Dot } from "../components/ui";
-import { useBridge } from "../lib/bridge-context";
-import { dismissToast, getState, navigate, setSidebarCollapsed, setState, useApp, useNow, type ViewId } from "../lib/store";
+import { asLoad, useBridge } from "../lib/bridge-context";
+import { dismissToast, getState, navigate, setSidebarCollapsed, setState, useApp, useAsync, useNow, type ViewId } from "../lib/store";
 import { NAV, SHORTCUTS, navItem } from "./nav";
+import { t } from "../strings/en";
 import type { ServiceStatus } from "../bridge/types";
 
 export function serviceTone(s: ServiceStatus["state"]): "ok" | "warn" | "danger" | "neutral" {
@@ -90,22 +91,59 @@ function Sidebar() {
   );
 }
 
+/**
+ * DR-28 status-bar offline indicator: one always-visible pill next to the service pills.
+ * While the runtime cannot be asked, the pill shows the safe default (Offline): the shell
+ * refuses outbound bridge calls itself, so "Offline" is true even without the runtime.
+ * The tooltip states plainly that the desktop sends no telemetry — a claim the offline
+ * smoke test keeps true.
+ */
+function OfflinePill() {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const offline = useAsync(
+    () =>
+      runtimeUp
+        ? asLoad(bridge.runtime.call<{ offline_mode: boolean }>("offlineGet"))
+        : Promise.resolve({ ok: true as const, data: { offline_mode: true } }),
+    [runtimeUp, bridge],
+  );
+  const isOffline = offline.data?.offline_mode ?? true;
+  return (
+    <div className="status-pills" aria-label="Offline Mode status">
+      <button
+        type="button"
+        className="status-pill"
+        onClick={() => navigate("settings")}
+        title={`${isOffline ? t("shell.offlineIndicator") : t("shell.offlineOff")} — ${t("app.noTelemetry")}`}
+      >
+        <Dot tone={isOffline ? "ok" : "warn"} />
+        {isOffline ? t("shell.offlineIndicator") : t("shell.offlineOff")}
+        <span className="sr-only">{t("app.noTelemetry")}</span>
+      </button>
+    </div>
+  );
+}
+
 function ServicePills() {
   const services = useApp((s) => s.services);
   const order = ["proxy", "runtime", "gateway", "ollama"];
   const short: Record<string, string> = { proxy: "Proxy", runtime: "Runtime", gateway: "Gateway", ollama: "Ollama" };
   return (
-    <div className="status-pills" aria-label="Service status">
-      {[...services]
-        .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-        .map((s) => (
-          <button key={s.id} type="button" className="status-pill" onClick={() => navigate("home")} title={`${s.label}: ${STATE_LABEL[s.state]} on port ${s.port}`}>
-            <Dot tone={serviceTone(s.state)} pulse={s.state === "starting"} />
-            {short[s.id]}
-            <span className="sr-only">{STATE_LABEL[s.state]}</span>
-          </button>
-        ))}
-    </div>
+    <>
+      <OfflinePill />
+      <div className="status-pills" aria-label="Service status">
+        {[...services]
+          .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+          .map((s) => (
+            <button key={s.id} type="button" className="status-pill" onClick={() => navigate("home")} title={`${s.label}: ${STATE_LABEL[s.state]} on port ${s.port}`}>
+              <Dot tone={serviceTone(s.state)} pulse={s.state === "starting"} />
+              {short[s.id]}
+              <span className="sr-only">{STATE_LABEL[s.state]}</span>
+            </button>
+          ))}
+      </div>
+    </>
   );
 }
 

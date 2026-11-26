@@ -56,6 +56,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/roadmap/MASTER-UNIFIED-ROADMAP.md`](./roadmap/MASTER-UNIFIED-ROADMAP.md) | The single index of every planning, specification, ledger and reference document in the repository (all `155` non-`HistoryTest/` Markdown files, kept true by `scripts/master-roadmap-check.py`). |
 | [`docs/roadmap/universal-nxm/README.md`](./roadmap/universal-nxm/README.md) | Start here: the plan on one page, the evidence labels, goals `UNX-G1`–`UNX-G11` and the eighteen owner decisions `UNX-D1`–`UNX-D18` (all answered by the owner on 2026-11-24). |
 | [`docs/roadmap/universal-nxm/01-current-state-and-gaps.md`](./roadmap/universal-nxm/01-current-state-and-gaps.md) | What `.nexus` v1 and `.nxm` v2 do today as read from the code, the gaps (`UNX-GAP-01`–`UNX-GAP-18`) and the behaviours that must not break (`UNX-INV-01`–`UNX-INV-10`). |
 | [`docs/roadmap/universal-nxm/02-model-format-landscape.md`](./roadmap/universal-nxm/02-model-format-landscape.md) | Model file formats (GGUF, safetensors, ONNX, Diffusers folders, pickle checkpoints and more), each with a safety class, a way to recognise it and a planned support tier. |

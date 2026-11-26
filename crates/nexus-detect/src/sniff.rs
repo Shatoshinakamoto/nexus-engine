@@ -207,6 +207,7 @@ pub fn sniff_reader<R: Read + Seek>(
     }
     refine_numpy(r, &head, &mut matches)?;
     refine_pickle(&head, &mut matches);
+    refine_umf(&head, &mut matches);
 
     // --- Bounded ONNX ModelProto & OpenVINO XML root (`UNX-FMT-09`, `UNX-FMT-14`) ------
     if crate::onnx::sniff_onnx_prefix(&head) {
@@ -580,6 +581,50 @@ fn refine_pickle(head: &[u8], matches: &mut Vec<FormatMatch>) {
     }
 }
 
+/// `.umf` composite header fields (`.umf` binary specification section 6.1,
+/// `docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md`):
+/// the registry already matches the 8-byte `NEXUSUMF` magic; this refinement reads
+/// the header's own fields (FORMAT_VER at 8, FLAGS at 12, MANIFEST_OFFSET at 24,
+/// MANIFEST_LENGTH at 32) so the evidence names the declared version. A zero
+/// FORMAT_VER (which the specification never produces) or a manifest offset inside
+/// the 64-byte header contradicts the declared rule, so the byte match is dropped
+/// and the file is reported honestly as unrecognised (same pattern as
+/// [`refine_pickle`]). Read-only, bounded to the first 40 bytes.
+fn refine_umf(head: &[u8], matches: &mut Vec<FormatMatch>) {
+    if !matches.iter().any(|m| m.id == "umf-composite") {
+        return;
+    }
+    if head.len() < 12 {
+        return; // magic-only file; nothing more can be read
+    }
+    let ver = u32::from_le_bytes(head[8..12].try_into().expect("4 bytes"));
+    if ver == 0 {
+        matches.retain(|m| m.id != "umf-composite");
+        return;
+    }
+    let mut evidence = format!("signature at offset 0; UMF FORMAT_VER {ver}");
+    if head.len() >= 16 {
+        let flags = u32::from_le_bytes(head[12..16].try_into().expect("4 bytes"));
+        evidence = format!("{evidence} FLAGS {flags:#010x}");
+    }
+    if head.len() >= 40 {
+        let manifest_off = u64::from_le_bytes(head[24..32].try_into().expect("8 bytes"));
+        let manifest_len = u64::from_le_bytes(head[32..40].try_into().expect("8 bytes"));
+        evidence = format!(
+            "{evidence} MANIFEST_OFFSET {manifest_off} MANIFEST_LENGTH {manifest_len}"
+        );
+        if manifest_off > 0 && manifest_off < 64 {
+            // 0x40 is the header end per section 6.1; a manifest placed inside the
+            // header contradicts the specification.
+            matches.retain(|m| m.id != "umf-composite");
+            return;
+        }
+    }
+    for m in matches.iter_mut().filter(|m| m.id == "umf-composite") {
+        m.evidence = evidence.clone();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! Abuse-case fixtures from page 04 section 13, built in memory.
@@ -783,6 +828,51 @@ mod tests {
         let r = sniff(&v, "x.safetensors");
         assert_eq!(r.format, None);
         assert!(r.extension_mismatch);
+    }
+
+    #[test]
+    fn umf_composite_is_detected_from_registry_data() {
+        // The `.umf` entry is registry data (page 02 section 3.9); the 8-byte
+        // `NEXUSUMF` magic plus a sane header is recognised and the header fields
+        // become evidence (UNX-DOC-09 "Done when").
+        let mut v = b"NEXUSUMF".to_vec();
+        v.extend_from_slice(&1u32.to_le_bytes()); // FORMAT_VER
+        v.extend_from_slice(&0x0157u32.to_le_bytes()); // FLAGS
+        v.extend_from_slice(&0x0000_0153u64.to_le_bytes()); // CAPABILITY_BITMASK
+        v.extend_from_slice(&64u64.to_le_bytes()); // MANIFEST_OFFSET
+        v.extend_from_slice(&96u64.to_le_bytes()); // MANIFEST_LENGTH
+        v.resize(4096, 0);
+        let r = sniff(&v, "composite.umf");
+        assert_eq!(r.format.as_deref(), Some("umf-composite"));
+        assert_eq!(r.trust, Some(Trust::Derived));
+        assert_eq!(r.safety_class, Some(SafetyClass::S0));
+        assert_eq!(r.default_action.as_deref(), Some("inspect-only"));
+        let ev = &r.matches.iter().find(|m| m.id == "umf-composite").unwrap().evidence;
+        assert!(ev.contains("FORMAT_VER 1"), "{ev}");
+        assert!(ev.contains("MANIFEST_OFFSET 64"), "{ev}");
+    }
+
+    #[test]
+    fn umf_zero_version_and_header_contradiction_are_refused() {
+        // FORMAT_VER 0 is never produced by the specification: the match is dropped
+        // and the file is honestly reported as unrecognised.
+        let mut v = b"NEXUSUMF".to_vec();
+        v.extend_from_slice(&0u32.to_le_bytes());
+        v.resize(4096, 0);
+        let r = sniff(&v, "fake.umf");
+        assert_eq!(r.format, None);
+        assert!(r.extension_mismatch);
+
+        // A manifest placed inside the 64-byte header also contradicts section 6.1.
+        let mut w = b"NEXUSUMF".to_vec();
+        w.extend_from_slice(&1u32.to_le_bytes());
+        w.extend_from_slice(&0u32.to_le_bytes());
+        w.extend_from_slice(&0u64.to_le_bytes());
+        w.extend_from_slice(&16u64.to_le_bytes()); // MANIFEST_OFFSET < 64
+        w.resize(4096, 0);
+        let r2 = sniff(&w, "broken.umf");
+        assert_eq!(r2.format, None);
+        assert!(r2.extension_mismatch);
     }
 
     #[test]

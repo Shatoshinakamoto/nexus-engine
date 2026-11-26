@@ -226,6 +226,29 @@ flowchart LR
    be opened again from Home and Settings › Advanced ("Run setup again"); **Close setup** there saves nothing and asks
    first when something was changed.
 
+### Join file helper, Help classify, Offline Mode surfacing & string catalog (2026-11-26)
+
+- **Join file helper (Connections view)**: pasting a `.p2pjoin` document into `claude-ui/src/views/Connections.tsx`
+  (`JoinFileHelper`, rules in `claude-ui/src/shared/p2p-join.ts`) reads it entirely locally: the attach address is
+  validated, never visited, and no bridge call is made. The acceptance and refusal rules mirror the node's own
+  parser in `crates/nexus-p2p-profile/src/node_core.rs` — the same 26 cases in `claude-rust/parity/fixtures.json`
+  are replayed against the Rust mirror `claude-rust/core/src/p2p_join.rs` — so a document the interface accepts is a
+  document the node accepts. The display shows the gateway id, attach address, CA-pin presence, expiry and the
+  token's **shape** ("N characters, letters/digits/._- only"); the token value itself is never shown or stored.
+- **Help classify (`DR-03`, Models view)**: when the TagRecord could not derive task tags (`record.unknowns`
+  contains `"tasks"`, from `GET /nexus/models/explain`), the model card shows an **Unknown** badge and a
+  **Help classify** action; the explainer and the local note field go through the existing approval-gated
+  `modelLabelSet` write path, so a person's answer stays a machine-local "You said" label and never becomes a
+  derived tag or a "Verified" mark (`UNX-SR-09`).
+- **Offline Mode surfacing (`DR-28`)**: the shell topbar (next to the service pills) always shows an Offline pill
+  whose state comes from `offlineGet`; Settings › Privacy gains the runtime Offline Mode switch (native-confirmed
+  `offlineSet` in a real shell); Help › About states the no-telemetry sentence. In the browser preview the mock
+  bridge enforces what the shells enforce: `models.pull`, `catalog.search` and `updates.check` refuse while Offline
+  Mode is on, each refusal is audited and counted in `blocked_outbound_attempts` (`claude-ui/src/bridge/mock.ts`).
+- **String catalog (`P36`)**: user-visible text for these features lives in `claude-ui/src/strings/en.ts` and is
+  rendered through `t(key)`; `npm run check:i18n` (`claude-ui/scripts/check-i18n.mjs`, wired into the `desktop` CI
+  job) fails on missing or unused keys and refuses markup-carrying values.
+
 ## 3. How it is secure
 
 Threat model: the renderer shows model output and text from services and catalogs, so it is treated as possibly

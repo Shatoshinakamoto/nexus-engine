@@ -4,7 +4,10 @@
  *          task-grouped filter (`DR-08`), Universal TagRecord inspector (`DR-01` kind, `DR-02` capability chips,
  *          `DR-03` provenance / "You said" badge, `DR-04` S1..S3 safety class, `DR-05` store layout, `DR-06`
  *          "Will it fit?" calculator, `DR-07` plain-English refusal guidance), Offline Mode toggle (`DR-28`),
+ *          `DR-03` "Help classify": an Unknown badge when the TagRecord has no task tags and a user note
+ *          written through the approval-gated `modelLabelSet` bridge method (`UNX-SR-09`),
  *          Hugging Face search + Ollama pull queue, `.nexus`/`.nxm` verifier, and the Workshop.
+ * Strings: user-visible text for the new features comes from src/strings/en.ts via `t()` (`P36`).
  * Security: `offlineSet` and `modelLabelSet` are `SENSITIVE_RUNTIME_ACTIONS` (native shell confirmation + audit);
  *           user labels carry `"You said"` and are never marked `"Verified"` (`UNX-SR-09`).
  */
@@ -15,6 +18,7 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import { ModelWorkshop } from "./ModelWorkshop";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
+import { t } from "../strings/en";
 import {
   fitBadgeTone,
   formatCapabilityChip,
@@ -39,6 +43,8 @@ interface ExplainedModelPayload {
     format?: { primary?: string; trust?: string; safety_class?: string };
     capabilities?: { id: string; status?: string; confidence?: string }[];
     safety?: { class?: string; flags?: string[] };
+    /** Things the TagRecord could not derive (`record.unknowns`, e.g. "tasks"). */
+    unknowns?: string[];
   };
   store?: { kind?: string; badge?: string; member_count?: number };
   fit?: {
@@ -191,6 +197,8 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
   const explain = useAsync(() => asLoad(bridge.runtime.call<ExplainedModelPayload>("modelExplain", { path: targetName })), [targetName]);
   const [customNote, setCustomNote] = useState("");
   const [savingLabel, setSavingLabel] = useState(false);
+  // DR-03: "Help classify" reveals the explainer above the local-note field.
+  const [helpClassifyOpen, setHelpClassifyOpen] = useState(false);
 
   if (explain.loading && !explain.data) return <Skeleton lines={4} />;
   if (explain.error) return <Callout tone="warn" title={`Could not inspect ${targetName}`}>{explain.error}</Callout>;
@@ -201,6 +209,8 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
   const trustBadge = formatSourceTrustBadge(rec.format?.trust, Boolean(ex.user_label));
   const safetyBadge = formatSafetyBadge(rec.safety?.class ?? rec.format?.safety_class);
   const caps = rec.capabilities ?? [];
+  // DR-03: an unknown model is listed as unknown, and the person is offered "Help classify".
+  const tasksUnknown = (rec.unknowns ?? []).includes("tasks");
 
   const saveUserNote = async () => {
     setSavingLabel(true);
@@ -226,11 +236,24 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
           <Badge tone="accent">{formatKindBadge(rec.primary_kind)}</Badge>
           <Badge tone={trustBadge.tone}>{trustBadge.label}</Badge>
           <Badge tone={safetyBadge.tone}>{safetyBadge.label}</Badge>
+          {tasksUnknown ? <Badge tone="warn">{t("models.helpClassify.unknownBadge")}</Badge> : null}
           {ex.store?.badge ? <Badge tone="neutral">{ex.store.badge}</Badge> : null}
           {ex.local_support?.badge ? (
             <Badge tone={ex.local_support.status === "supported_now" ? "ok" : "warn"}>{ex.local_support.badge}</Badge>
           ) : null}
         </div>
+
+        {tasksUnknown ? (
+          <Callout tone="info" title={t("models.helpClassify.unknownBadge")}>
+            <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+              <span className="small">This file has no derived task tags, so it is listed as unknown.</span>
+              <Button size="sm" variant="primary" onClick={() => setHelpClassifyOpen(true)}>
+                {t("models.helpClassify.action")}
+              </Button>
+            </div>
+            {helpClassifyOpen ? <div className="small" style={{ marginTop: 6 }}>{t("models.helpClassify.explainer")}</div> : null}
+          </Callout>
+        ) : null}
 
         {ex.refusal ? (
           <Callout tone="danger" title={ex.refusal.headline ?? "Blocked by safety policy"}>
@@ -261,7 +284,7 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
         ) : null}
 
         <div className="row" style={{ gap: 8 }}>
-          <Field label="Local note ('You said' badge — never marked Verified)" htmlFor="unx-user-note">
+          <Field label={helpClassifyOpen ? t("models.helpClassify.noteLabel") : "Local note ('You said' badge — never marked Verified)"} htmlFor="unx-user-note">
             <Input
               id="unx-user-note"
               placeholder="e.g. Fine-tuned customer support model"
@@ -270,7 +293,7 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
             />
           </Field>
           <Button size="sm" busy={savingLabel} disabled={!customNote.trim()} onClick={() => void saveUserNote()}>
-            Save local label
+            {t("models.helpClassify.save")}
           </Button>
         </div>
       </div>

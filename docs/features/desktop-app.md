@@ -158,7 +158,7 @@ and `shell:openExternal` accepts only `https:` on `ollama.com` /
 | `source` | model reference, format |
 | `router` (MoE) | experts (2–64), top-k (1–16), routing temperature (0–2), capacity factor (0.5–4), load-balancing loss toggle |
 | `cluster` | node count (1–64), partition strategy (tensor/pipeline/data), VRAM per node (1–128 GB), RAM-offload toggle |
-| `convert` | target format, calibration (none/svd/absmean/absmean+svd), keep-original toggle |
+| `convert` | target format, calibration (none/svd/absmean/absmean+svd — label only: no code reads this field or passes it to a compiler call; the converter is Absmean round-to-nearest post-training quantisation with no calibration-data path. Tracked for the desktop redesign beside `UNX-DSK-08`; see `UNX-GAP-21` / `UNX-DOC-12`), keep-original toggle |
 | `runtime` | backend (auto/cpu/simd/wgpu), context tokens (512–131072), KV cache (f16/q8/q4), speculative decoding toggle |
 | `sink` | port, SSE toggle |
 

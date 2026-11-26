@@ -156,6 +156,9 @@ pub fn defaults_for(node_type: NodeType) -> Map<String, Value> {
         }
         NodeType::Convert => {
             m.insert("target".into(), json!("nexus-ternary"));
+            // UNX-GAP-21 / UNX-DOC-12: this default is stored on the node but no
+            // code consumes it — the converter has no calibration-data path. The
+            // label must be wired or removed in the desktop redesign (UNX-DSK-08).
             m.insert("calibration".into(), json!("absmean+svd"));
             m.insert("keepOriginal".into(), json!(true));
         }

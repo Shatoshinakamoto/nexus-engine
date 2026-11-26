@@ -56,10 +56,11 @@ flowchart TD
 - When no bytes match, a registry format that has no byte signature in this version (`onnx`, `flax-msgpack`, `tensorrt-engine`) is reported from the extension with trust `guessed` and the finding `not-byte-verified`. Otherwise the file is `unknown`.
 - `extension_mismatch` is set when the extension claims formats that none of the matches are.
 
-**Refinements in code.** Two registry rules need more than a fixed magic.
+**Refinements in code.** Three registry rules need more than a fixed magic.
 
 - NumPy plain and object arrays share a magic, and the header's `descr` decides between them.
 - Raw pickle's one-byte `0x80` must be followed by a protocol byte from 2 to 5.
+- `.umf` composites (`umf-composite`, added 2026-11-26) match the 8-byte `NEXUSUMF` magic; the header's own fields (`FORMAT_VER` at 8, `FLAGS` at 12, `MANIFEST_OFFSET` at 24, `MANIFEST_LENGTH` at 32) are read into the evidence string, and a zero `FORMAT_VER` or a manifest offset inside the 64-byte header contradicts the specification, so the byte match is dropped and the file is reported as unrecognised. No NEXUS backend reads `.umf` yet: the default action is `inspect-only` (page 02 section 3.9).
 
 **GGUF header reader (`UNX-FMT-03`).**
 
@@ -67,6 +68,7 @@ flowchart TD
 - Stops where the tensor descriptors begin (`metadata_end`), so no tensor descriptor or data is read.
 - Scalars and short strings are kept. Arrays of up to 1,024 scalars or strings are kept. Longer arrays, such as `tokenizer.ggml.tokens` and `scores`, are counted and skipped with seeks.
 - `tokenizer.chat_template*` and `tokenizer.huggingface.json` are only measured.
+- GGML tensor type ids carry their canonical names (`ggml_type_name`): the whole table mirrors `crates/nexus-ollama` (C-verified against `ggml-org/llama.cpp`), including the ternary types `TQ1_0` (34) and `TQ2_0` (35), the IQ family, `I8`/`I16`/`I32`/`I64`/`F64`/`IQ1_M`, and `BF16`. Deprecated ids 31-33 and unknown ids stay unnamed on purpose: an unnamed id makes the file inspect-only (page 02 section 3.8). The lossless ternary bridge for `TQ1_0`/`TQ2_0` lives in `crates/nexus-ollama/src/ggml_ternary_bridge.rs` (`UNX-FMT-13`) and is reproduced by `research/weight-compiler/fidelity_and_bridge_harness.py`.
 - `GgufDeclared` holds the page 02 section 6 keys: `general.architecture`, `general.type`, `adapter.type`, names, size label, author and organization, `quantized_by`, licence and link, tags, languages, datasets, `general.base_model.{n}.*`, `general.file_type` (a label only), `split.*`, whether a chat template is present, and whether `clip.*` keys are present.
 - A missing `general.architecture` and an invalid `general.alignment` are findings, not errors, because real files omit them.
 
@@ -461,6 +463,7 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 
 ## 8. Test evidence
 
+- Added 2026-11-26, awaiting the next `cargo test` run: two sniffer tests (`umf_composite_is_detected_from_registry_data`, `umf_zero_version_and_header_contradiction_are_refused`) and one `gguf.rs` name-table test (`ternary_and_lowbit_type_names_match_the_canonical_table`); the `.umf` entry is exercised without code changes in the sniffer beyond the refinement, as `a_format_is_added_by_data_not_code` requires. The Python bridge study `research/weight-compiler/test_fidelity_and_bridge_harness.py` (19 tests) verifies the same golden blocks and the lossless round-trip independently of cargo.
 - Unit tests (18) in `crates/nexus-detect/src/*.rs` cover:
   - Traversal, escaping file and folder links, Hub-cache relative links, link loops, broken links, FIFOs and the caps.
   - Registry validation.

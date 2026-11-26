@@ -1,10 +1,11 @@
 // =============================================================================
 // File: crates/nexus-ollama/src/quant.rs
-// Purpose: GGML tensor type table (31 formats), exact block geometry, 21-format
-//          block dequantizers (F32/F16/BF16/Q4_0..Q8_1/Q2_K..Q8_K/IQ4_NL/IQ4_XS),
-//          and Q8_0/Q4_0 encoders for `.nexus` compilation.
+// Security: NIST SP 800-53 SI-10, OWASP ASVS L2 V5.1, CWE-125, CWE-190, CWE-369.
+// Purpose: GGML tensor type table (31 formats), exact block geometry, 23-format
+//          block dequantizers (F32/F16/BF16/Q4_0..Q8_1/Q2_K..Q8_K/IQ4_NL/IQ4_XS/
+//          TQ1_0/TQ2_0), and Q8_0/Q4_0/TQ1_0/TQ2_0 encoders for `.nexus` & `.nxm`.
 // Inputs/Outputs: Dequantizes untrusted GGML tensor byte slices to FP32 and
-//                 quantizes FP32 vectors into GGML Q8_0 / Q4_0 blocks.
+//                 quantizes FP32 vectors into GGML Q8_0 / Q4_0 / TQ1_0 / TQ2_0 blocks.
 // Trust Boundaries: Untrusted quantized weight blobs mapped from GGUF files.
 // Security Controls:
 //   - NIST SP 800-53 SI-10 (Information Input Validation).
@@ -304,7 +305,7 @@ impl GgmlType {
         use GgmlType::*;
         !matches!(
             self,
-            IQ2_XXS | IQ2_XS | IQ3_XXS | IQ1_S | IQ3_S | IQ2_S | IQ1_M | TQ1_0 | TQ2_0 | I64
+            IQ2_XXS | IQ2_XS | IQ3_XXS | IQ1_S | IQ3_S | IQ2_S | IQ1_M | I64
         )
     }
 }
@@ -595,10 +596,179 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
                             y[j] = d * (b[4 + j] as i8) as f32;
                         }
                     }
+                    TQ1_0 => {
+                        // Upstream ggml-org/llama.cpp `dequantize_row_tq1_0` (`block_tq1_0`, 54 bytes / 256 elements):
+                        // qs[0..48], qh[48..52], d_f16[52..54].
+                        const POW3: [u8; 5] = [1, 3, 9, 27, 81];
+                        let qs = &b[0..48];
+                        let qh = &b[48..52];
+                        let d = h(b, 52);
+                        let mut out_idx = 0usize;
+                        for n in 0..5 {
+                            for m in 0..32 {
+                                let q = qs[m].wrapping_mul(POW3[n]);
+                                let xi = (((q as u16) * 3) >> 8) as i16;
+                                y[out_idx] = ((xi - 1) as f32) * d;
+                                out_idx += 1;
+                            }
+                        }
+                        for n in 0..5 {
+                            for m in 0..16 {
+                                let q = qs[32 + m].wrapping_mul(POW3[n]);
+                                let xi = (((q as u16) * 3) >> 8) as i16;
+                                y[out_idx] = ((xi - 1) as f32) * d;
+                                out_idx += 1;
+                            }
+                        }
+                        for n in 0..4 {
+                            for j in 0..4 {
+                                let q = qh[j].wrapping_mul(POW3[n]);
+                                let xi = (((q as u16) * 3) >> 8) as i16;
+                                y[out_idx] = ((xi - 1) as f32) * d;
+                                out_idx += 1;
+                            }
+                        }
+                    }
+                    TQ2_0 => {
+                        // Upstream ggml-org/llama.cpp `dequantize_row_tq2_0` (`block_tq2_0`, 66 bytes / 256 elements):
+                        // qs[0..64], d_f16[64..66].
+                        let qs = &b[0..64];
+                        let d = h(b, 64);
+                        let mut out_idx = 0usize;
+                        for half in 0..2 {
+                            let base = half * 32;
+                            for l in 0..4 {
+                                for m in 0..32 {
+                                    let q = ((qs[base + m] >> (l * 2)) & 3) as i8;
+                                    y[out_idx] = ((q - 1) as f32) * d;
+                                    out_idx += 1;
+                                }
+                            }
+                        }
+                    }
                     _ => unreachable!("handled by can_dequantize"),
                 }
             }
         }
+    }
+    Ok(out)
+}
+
+/// Quantizes `f32` values (length multiple of `256`) into GGML `TQ1_0` (`54` bytes / `256` trits) blocks,
+/// matching upstream `ggml-org/llama.cpp` `quantize_row_tq1_0_ref`.
+///
+/// # Security
+/// - CWE-20 / CWE-190: Rejects non-256-aligned inputs and sanitizes non-finite `f32` inputs to `0.0`.
+/// - CWE-369: Zero-amax blocks skip division by zero and emit zero trits (`xi = 1`).
+pub fn quantize_tq1_0(x: &[f32]) -> Result<Vec<u8>> {
+    if x.len() % 256 != 0 {
+        return fmt_err("TQ1_0 needs a multiple of 256 elements");
+    }
+    let mut out = Vec::with_capacity((x.len() / 256) * 54);
+    for blk in x.chunks_exact(256) {
+        let amax = blk.iter().fold(0.0f32, |m, &v| {
+            if v.is_finite() {
+                m.max(v.abs())
+            } else {
+                m
+            }
+        });
+        let id = if amax > 0.0 { 1.0 / amax } else { 0.0 };
+        let d_bits = f32_to_f16(amax);
+
+        // First 160 elements -> 32 bytes (5 trits/byte across stride 32).
+        for m in 0..32 {
+            let mut q = 0u8;
+            for n in 0..5 {
+                let v = blk[m + n * 32];
+                let trit = if v.is_finite() {
+                    (v * id).round().clamp(-1.0, 1.0) as i32
+                } else {
+                    0
+                };
+                let xi = (trit + 1) as u8;
+                q = q.wrapping_mul(3).wrapping_add(xi);
+            }
+            let packed = (((q as u16) * 256 + 242) / 243) as u8;
+            out.push(packed);
+        }
+        // Next 80 elements -> 16 bytes (5 trits/byte across stride 16).
+        for m in 0..16 {
+            let mut q = 0u8;
+            for n in 0..5 {
+                let v = blk[160 + m + n * 16];
+                let trit = if v.is_finite() {
+                    (v * id).round().clamp(-1.0, 1.0) as i32
+                } else {
+                    0
+                };
+                let xi = (trit + 1) as u8;
+                q = q.wrapping_mul(3).wrapping_add(xi);
+            }
+            let packed = (((q as u16) * 256 + 242) / 243) as u8;
+            out.push(packed);
+        }
+        // Final 16 elements -> 4 bytes (4 trits/byte shifted into top 4 trits across stride 4).
+        for j in 0..4 {
+            let mut q = 0u8;
+            for m in 0..4 {
+                let v = blk[240 + j + m * 4];
+                let trit = if v.is_finite() {
+                    (v * id).round().clamp(-1.0, 1.0) as i32
+                } else {
+                    0
+                };
+                let xi = (trit + 1) as u8;
+                q = q.wrapping_mul(3).wrapping_add(xi);
+            }
+            q = q.wrapping_mul(3);
+            let packed = (((q as u16) * 256 + 242) / 243) as u8;
+            out.push(packed);
+        }
+        out.extend_from_slice(&d_bits.to_le_bytes());
+    }
+    Ok(out)
+}
+
+/// Quantizes `f32` values (length multiple of `256`) into GGML `TQ2_0` (`66` bytes / `256` trits) blocks,
+/// matching upstream `ggml-org/llama.cpp` `quantize_row_tq2_0_ref`.
+///
+/// # Security
+/// - CWE-20 / CWE-190: Rejects non-256-aligned inputs and sanitizes non-finite `f32` inputs to `0.0`.
+/// - CWE-369: Zero-amax blocks skip division by zero and emit zero trits (`xi = 1`).
+pub fn quantize_tq2_0(x: &[f32]) -> Result<Vec<u8>> {
+    if x.len() % 256 != 0 {
+        return fmt_err("TQ2_0 needs a multiple of 256 elements");
+    }
+    let mut out = Vec::with_capacity((x.len() / 256) * 66);
+    for blk in x.chunks_exact(256) {
+        let amax = blk.iter().fold(0.0f32, |m, &v| {
+            if v.is_finite() {
+                m.max(v.abs())
+            } else {
+                m
+            }
+        });
+        let id = if amax > 0.0 { 1.0 / amax } else { 0.0 };
+        let d_bits = f32_to_f16(amax);
+        for half in 0..2 {
+            let base = half * 128;
+            for m in 0..32 {
+                let mut q = 0u8;
+                for n in 0..4 {
+                    let v = blk[base + m + n * 32];
+                    let trit = if v.is_finite() {
+                        (v * id).round().clamp(-1.0, 1.0) as i32
+                    } else {
+                        0
+                    };
+                    let xi = ((trit + 1) as u8) & 3;
+                    q |= xi << (2 * n);
+                }
+                out.push(q);
+            }
+        }
+        out.extend_from_slice(&d_bits.to_le_bytes());
     }
     Ok(out)
 }
@@ -801,5 +971,30 @@ mod tests {
     #[test]
     fn short_data_is_rejected() {
         assert!(dequantize(GgmlType::Q8_0, &[0u8; 10], 32).is_err());
+    }
+
+    #[test]
+    fn tq1_0_and_tq2_0_match_llama_cpp_c_reference_vectors() {
+        let mut x = vec![0.0f32; 256];
+        for (i, slot) in x.iter_mut().enumerate() {
+            let trit = ((i * 7 + 3) % 3) as i32 - 1;
+            *slot = (trit as f32) * 0.75;
+        }
+        let b1 = quantize_tq1_0(&x).unwrap();
+        let b2 = quantize_tq2_0(&x).unwrap();
+        assert_eq!(b1.len(), 54);
+        assert_eq!(b2.len(), 66);
+        assert_eq!(
+            hex::encode(&b1),
+            "456ccf456ccf456ccf456ccf456ccf456ccf456ccf456ccf456ccf456ccf456c94bb3194bb3194bb3194bb3194bb31943092bb30003a"
+        );
+        assert_eq!(
+            hex::encode(&b2),
+            "18618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618618003a"
+        );
+        let y1 = dequantize(GgmlType::TQ1_0, &b1, 256).unwrap();
+        let y2 = dequantize(GgmlType::TQ2_0, &b2, 256).unwrap();
+        assert_eq!(y1, x);
+        assert_eq!(y2, x);
     }
 }

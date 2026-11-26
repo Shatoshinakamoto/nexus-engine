@@ -1,6 +1,6 @@
-# `scripts/docs-tests.py` - run the five documentation tests directly
+# `scripts/docs-tests.py` - run the documentation tests directly
 
-**Purpose.** This script runs the repository's documentation tests without building the product, as a quick check after a docs-only change. The tests are `T1-F20-01`, `T1-F20-02`, `T1-F20-03`, `T2-F20-03` and `T2-F20-04` in `tests/e2e/`. They need only the repository root, so the script calls them as plain functions with a small stand-in context. The full suite still runs through `python3 tests/e2e/run_e2e.py`.
+**Purpose.** This script runs the repository's documentation tests without building the product, as a quick check after a docs-only change. The tests are `T1-F20-01`, `T1-F20-02`, `T1-F20-03`, `T2-F20-03` and `T2-F20-04` in `tests/e2e/`, plus the master-roadmap index check from `scripts/master-roadmap-check.py` (run in-process): every non-`HistoryTest/` Markdown file must be linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`, with no broken links, no `HistoryTest/` links and no unregistered `F-NN` ids. They need only the repository root, so the script calls them as plain functions with a small stand-in context. The full suite still runs through `python3 tests/e2e/run_e2e.py`.
 
 **Synopsis.**
 
