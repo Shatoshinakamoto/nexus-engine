@@ -273,7 +273,21 @@ pub struct ScanReport {
 /// Iterative walk (no recursion depth from the input), loop protection by canonical
 /// folder identity, caps on count, depth, folder size and time (CWE-400, CWE-674),
 /// and the link rule on every hop (CWE-59).
-pub fn scan_root(root: &ApprovedRoot, limits: &Limits) -> Result<ScanReport> {
+/// Cooperative progress hook for [`scan_root_with`]: called once per file
+/// listed, with the running file count. Returning `false` stops the walk
+/// early; the report is what was gathered so far and carries `truncated`,
+/// the same shape a cap stop produces. Used by the `UNX-RUN-20` job runner
+/// to report real per-file progress and to cancel a scan between files.
+pub type ScanProgressFn<'a> = &'a (dyn Fn(usize) -> bool + Send + Sync);
+
+/// [`scan_root`] with a cooperative progress/cancel hook. All security
+/// controls of [`scan_root`] are unchanged; the hook can only stop the walk
+/// earlier than the caps would, never widen it.
+pub fn scan_root_with(
+    root: &ApprovedRoot,
+    limits: &Limits,
+    progress: ScanProgressFn<'_>,
+) -> Result<ScanReport> {
     let started = Instant::now();
     let mut report = ScanReport::default();
     let mut visited: HashSet<PathBuf> = HashSet::new();
@@ -376,6 +390,13 @@ pub fn scan_root(root: &ApprovedRoot, limits: &Limits) -> Result<ScanReport> {
                     relative: rel,
                     len: meta.len(),
                 });
+                // Cooperative cancel/progress (`UNX-RUN-20`): the hook runs
+                // after the push, so a false return keeps the report
+                // consistent (truncated, like a cap stop).
+                if !progress(report.files.len()) {
+                    report.truncated = true;
+                    break 'walk;
+                }
             } else {
                 report.skipped.push(SkippedEntry {
                     relative: rel,
@@ -386,6 +407,12 @@ pub fn scan_root(root: &ApprovedRoot, limits: &Limits) -> Result<ScanReport> {
     }
     report.files.sort_by(|a, b| a.relative.cmp(&b.relative));
     Ok(report)
+}
+
+/// Un-hooked scan, exactly as before (`UNX-DET-01`); every existing caller
+/// keeps its signature and behavior.
+pub fn scan_root(root: &ApprovedRoot, limits: &Limits) -> Result<ScanReport> {
+    scan_root_with(root, limits, &|_| true)
 }
 
 #[cfg(test)]
