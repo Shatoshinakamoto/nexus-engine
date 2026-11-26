@@ -52,6 +52,9 @@
     });
   }
 
+  const initiallySelected = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+  if (initiallySelected) activate(initiallySelected);
+
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => activate(tab));
     tab.addEventListener('keydown', (event) => {
