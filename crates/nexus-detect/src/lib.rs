@@ -54,6 +54,7 @@ pub mod fingerprint;
 pub mod folders;
 pub mod gguf;
 pub mod grouping;
+pub mod license_aggregate;
 pub mod lineage_and_fit;
 pub mod ollama_store;
 pub mod onnx;

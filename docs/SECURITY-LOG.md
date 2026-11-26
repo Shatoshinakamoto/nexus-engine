@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Licence aggregator (`UNX-SEC-09`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (malformed expressions, unknown operators-in-disguise and unbalanced parentheses fail closed with `valid: false` and the `unknown` flag, never guessed; unknown ids are listed explicitly), CWE-400 (hard caps: expression 512 bytes, 128 tokens, id 128 chars, 256 components per aggregate), CWE-138 (ids are restricted to ASCII letters, digits, `.`, `-`, `+`; anything else refuses the expression)
+- **Severity:** none (no vulnerability; library slice plus tests)
+- **Affected:** `crates/nexus-detect/src/license_aggregate.rs` (new), `crates/nexus-detect/src/record.rs` (the governance block routes non-single-id licences through the aggregator)
+- **What changed:**
+  1. An SPDX expression is parsed as a bounded recursive-descent subset (`AND`/`OR`/`WITH`, parentheses, `LicenseRef-*`, `+` suffixes); every licence id is mapped through `registry/unx-license-flags.json`; the flags take the most restrictive reading (union) regardless of the operator, per page 03.
+  2. A hostile or oversized expression cannot blow up the parser: caps refuse it, and the record keeps `license` = `unknown` with the `unknown` flag instead of guessing.
+
 ## 2026-11-26 — Paged-attention execution kernel (`PA-02`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-125 (rows are gathered only through the audited `k_row`/`v_page` accessors; an unallocated page is refused, never zero-filled; positions beyond `seq_len` are never read), CWE-20 (lane width and query length validated fail closed with fixed messages), CWE-400 (lane width capped at 64; shapes capped by the reused `PagedAttentionConfig` validation), CWE-706 (the kernel reads only through the sequence's own block table)
