@@ -96,7 +96,7 @@ enum Commands {
     /// executor decodes it) plus a dequantized F16 companion (HF-style readers
     /// decode it today). SEG 0 carries the honest fidelity report.
     CompileNxm {
-        /// Source .gguf file path (only GGUF is supported for .nxm v2)
+        /// Source .gguf file or .safetensors file/directory path
         source: PathBuf,
 
         /// Output .nxm v2 path (MUST end with `.nxm`)
@@ -126,6 +126,16 @@ enum Commands {
         /// Output file (.gguf) or directory path
         #[arg(short, long)]
         output: PathBuf,
+    },
+
+    /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads (`UNX-P2`)
+    CompositeVerify {
+        /// Path to the `.nxm` v2.1 composite container file
+        path: PathBuf,
+
+        /// Also verify external linked payload SHA-256 digests under their parent directory
+        #[arg(long, default_value_t = true)]
+        verify_linked: bool,
     },
 }
 
@@ -242,12 +252,15 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             };
             let cap = max_bytes
                 .unwrap_or(nexus_ollama::DEFAULT_MAX_NXM_V2_BYTES);
-            let report = nexus_ollama::compile_gguf_to_nxm_v2(
-                &source,
-                &output,
-                &opts,
-                cap,
-            )?;
+            let is_gguf = source
+                .extension()
+                .and_then(|e| e.to_str())
+                .map_or(false, |e| e.eq_ignore_ascii_case("gguf"));
+            let report = if is_gguf {
+                nexus_ollama::compile_gguf_to_nxm_v2(&source, &output, &opts, cap)?
+            } else {
+                nexus_ollama::compile_safetensors_to_nxm_v2(&source, &output, &opts, cap)?
+            };
             println!("compiled {} -> {} ({} bytes)", source.display(), output.display(), report.file_size_bytes);
             println!("  file_sha256: {}", report.file_sha256);
             println!("  seg2_sha256: {}", report.seg2_sha256);
@@ -318,6 +331,24 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             println!("{}", serde_json::to_string_pretty(&info)?);
             Ok(())
         }
+
+        Commands::CompositeVerify {
+            path,
+            verify_linked,
+        } => {
+            let store_root = path
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| PathBuf::from("."));
+            let store = nexus_ollama::composite_v21::ComponentStore::new(&store_root)?;
+            let opts = nexus_ollama::composite_v21::VerifyOptions {
+                verify_all_blobs: verify_linked,
+                ..Default::default()
+            };
+            let report = nexus_ollama::composite_v21::verify_composite(&path, &store, &opts)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(())
+        }
     }
 }
 
@@ -360,13 +391,26 @@ fn inspect_source(
                     let execution_dag: serde_json::Value =
                         serde_json::from_str(&nxm.seg1_execution_dag_json)
                             .unwrap_or(serde_json::Value::Null);
+                    let composite_v21 = nexus_ollama::composite_v21::open_composite(p)
+                        .ok()
+                        .map(|c| {
+                            serde_json::json!({
+                                "schema_version": c.directory.schema_version,
+                                "file_uuid": c.directory.profile.file_uuid,
+                                "generation": c.locator.generation,
+                                "active_slot": c.active_slot,
+                                "components": c.directory.components.len(),
+                                "locations": c.directory.locations.len(),
+                            })
+                        });
                     return Ok(serde_json::json!({
                         "kind": "nxm",
-                        "format": "nxm-v2",
+                        "format": if composite_v21.is_some() { "nxm-v2.1" } else { "nxm-v2" },
                         "file_size_bytes": nxm.file_size_bytes,
                         "encrypted_segments_mask": nxm.encrypted_segments_mask,
                         "global_merkle_root": hex::encode(nxm.global_merkle_root),
                         "has_executable_weights": nxm.embedded_nexus.is_some(),
+                        "composite_v21": composite_v21,
                         "superblock": superblock,
                         "execution_dag": execution_dag,
                         "segments_bytes": [

@@ -14,7 +14,12 @@ Every change is additive. No existing field of any response changes.
 |---|---|
 | `GET /nexus/models/inspect?model=<name>` | New field `tag_record`: the full, validated Tag Record ([page 03](../roadmap/universal-nxm/03-capability-and-tag-taxonomy.md)) |
 | `GET /nexus/models/list` | New field `tag_summary` per model: `status` (`pending` or `ready`), plus `tasks`, `arch` and `safety_class` when ready |
-| `GET /nexus/models/explain?file=<relative path>` | New route: why a file got its tags |
+| `GET /nexus/models/explain?file=<relative path>` | New route: why a file got its tags, store layout, hardware fit, refusal guidance, and `"You said"` overlay |
+| `GET /nexus/models/fit?file=<relative path>&context_len=<n>` | New route: `"Will it fit?"` memory estimator across weights, KV cache, activations, and host RAM/VRAM (`DR-06`) |
+| `GET /nexus/models/stores` | New route: read-only discovery of local Ollama, LM Studio, and Hugging Face Hub model stores (`DR-05`) |
+| `POST /nexus/models/label` | New route: persist an owner-local `"You said"` display note/capability label (`UNX-SR-09`, never marked `"Verified"`) |
+| `POST /api/show` (`nexus-runtime` & `nexus-proxy`) | Ollama-compatible model details with derived `capabilities` array (`completion`, `tools`, `vision`, `embedding`, `thinking`, `image`, `audio`, `speech`; `UNX-API-02`) |
+| `POST /v1/nexus/format/verify` | Replaces static segment-count guesses with header/role-derived `unified_capabilities` (`UNX-INV-05`) |
 | `GET /v1/nexus/taxonomy` | New route: the pinned vocabularies, capability rule ids and format ids |
 
 ## 2. How it works

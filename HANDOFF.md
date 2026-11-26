@@ -1,7 +1,7 @@
 # NEXUS Engine — Agent Handoff Notes
 
-**Last updated**: 2026-11-24
-**Current branch**: `main`
+**Last updated**: 2026-11-26
+**Current branch**: `arena/be4b149c-nexus-engine`
 
 ## Current status
 

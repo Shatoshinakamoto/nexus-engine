@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-detect/src/lib.rs
+// Security: NIST SP 800-53 SI-10, OWASP ASVS L2 V5.1, CWE-22, CWE-59, CWE-400.
 // Purpose: Read-only detection of model files for the universal `.nxm` plan,
 //          phase `UNX-P1` (page 04 of docs/roadmap/universal-nxm/):
 //            - `acquire`: stage 0, safe acquisition inside approved roots
@@ -52,6 +53,10 @@ pub mod compat;
 pub mod fingerprint;
 pub mod folders;
 pub mod gguf;
+pub mod grouping;
+pub mod lineage_and_fit;
+pub mod ollama_store;
+pub mod onnx;
 pub mod record;
 pub mod registry;
 pub mod rules;

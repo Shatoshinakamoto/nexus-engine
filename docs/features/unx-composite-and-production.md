@@ -1,0 +1,88 @@
+# Feature Specification: `.nxm` v2.1 Composite Containers, Isolated Helper Backends & Model Production (`UNX-P2`..`UNX-P9`)
+
+- **Document Path**: `docs/features/unx-composite-and-production.md`
+- **Plan Tasks**: `UNX-CON-13`, `UNX-P2` (`.nxm` v2.1 composite container), `UNX-P3`..`UNX-P8` (isolated helper protocol, Offline Mode, multimodal task dispatch), `UNX-P9` (`.nxdataset` v1, `ProductionRecordV1`, speaker consent, EU AI Act Article 53 export)
+- **Governing Standard**: [`CLAUDE.md`](../../CLAUDE.md) §5, [`docs/specs/unx-composite-container-v2-1.md`](../specs/unx-composite-container-v2-1.md), [`docs/specs/unx-backend-protocol-and-isolation.md`](../specs/unx-backend-protocol-and-isolation.md), [`docs/specs/unx-model-production.md`](../specs/unx-model-production.md)
+
+---
+
+## 1. Overview
+
+This feature set extends NEXUS Engine beyond single-file text models into verifiable multi-component `.nxm` v2.1 containers, isolated helper execution contracts, and auditable model production provenance:
+
+1. **Native Dual-Payload `.nxm` v2 Compiler (`UNX-CON-13`)**: `crates/nexus-ollama/src/compile_nxm_v2.rs` compiles GGUF and safetensors models into 8-segment `.nxm` v2 files whose `SEG 2` stores packed `U8` native quantized payloads (`Ternary2Bit`, `Q8_0`, `Q4_0`) alongside F16 companion tensors and a `SEG 0` cosine/MSE fidelity report. `NexusEngine::load_universal` (`crates/nexus-runtime/src/engine.rs`) zero-copy decodes packed `SEG 2` tensors directly at load time.
+2. **Additive `.nxm` v2.1 Composite Container (`UNX-P2`)**: `crates/nexus-ollama/src/composite_v21.rs` and `crypto_p256_jcs.rs` implement 4096-byte page-aligned multi-component bundles (`NXM21LOC` locator in Page 0 bytes `176..272`) with an RFC 8785 JCS canonical JSON directory, packed and linked payloads, SHA-256 payload Merkle roots, ECDSA P-256 identity-vs-location signatures (`FIPS 186-5`), and `create`, `verify`, `add-component`, `remove-component`, `relink`, `compact`, and `rollback` operations.
+3. **Isolated Helper Protocol, Safety Gate & Offline Mode (`UNX-P3`..`UNX-P8`)**: `crates/nexus-runtime/src/backend_protocol.rs` enforces pre-opened `O_RDONLY` file-descriptor hand-off (`fd://<slot>`), refuses `S3` unsafe formats (`pickle`, `torchscript`, `keras-lambda`) and unsigned `S2` custom code (`UNX-SR-01`), defaults to `Offline Mode = true` (`GET/POST /v1/nexus/offline`, `DR-28`), and validates multimodal text, vision, image/video, and speech task contracts.
+4. **Model Production & Provenance (`UNX-P9`)**: `crates/nexus-runtime/src/production.rs` builds deterministic `.nxdataset` v1 canonical archives, emits schema-valid `ProductionRecordV1` lineage records (`registry/schemas/unx-production-record.schema.json`), enforces explicit speaker consent on voice fine-tuning (`UNX-ETH-02`), and generates EU AI Act Article 53 training-data summary exports.
+
+---
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  P[Components: LLM + Vision + LoRA + VAE] --> B[CompositeBuilder: Page 0 NXM21LOC + SEG 0..7]
+  B --> J[RFC 8785 JCS Identity Envelope]
+  J --> K[ECDSA P-256 Identity & Location Signatures]
+  K --> V[CompositeNxmV21::verify + Schema Check]
+  V --> G[Backend Safety Gate S0..S3 + Offline Mode]
+  G --> H[Pre-opened O_RDONLY FD Hand-Off to Helper]
+```
+
+- **Identity vs. Location Signature Split (`UNX-CON-16`)**: Re-linking an external weight path (`POST /v1/nexus/composites/relink`) updates only `payloads[].external_relpath` and `location_signature`, leaving the component SHA-256 digests and cryptographic `identity_signature` untouched.
+- **Derived Capabilities (`UNX-INV-05`)**: Both `.nxm` v2.1 composites and `POST /v1/nexus/format/verify` compute capabilities from structural roles and headers rather than static segment-count guesses.
+- **Desktop Integration**: `ModelsView` (`claude-ui/src/views/Models.tsx`) exposes the `Offline Mode` header switch (`DR-28`), Universal TagRecord Model Cards (`DR-01..DR-08`), and `ModelWorkshop` (`claude-ui/src/views/ModelWorkshop.tsx`) invokes `compositeCreate`, `compositeVerify`, and `productionRecordCreate` through native-confirmed `SENSITIVE_RUNTIME_ACTIONS`.
+
+---
+
+## 3. How it is secure
+
+| Standard / Control | Threat Mitigated | Implementation |
+|---|---|---|
+| **NIST SP 800-53 SI-7 / FIPS 186-5 / CWE-347** | Forged or malleable ECDSA signatures and JSON key-order confusion | `crypto_p256_jcs.rs` enforces RFC 8785 JCS canonicalization, rejects duplicate JSON keys (`CWE-436`), enforces low-S `(r, s)` bounds (`1 <= s <= n/2`), and domain-separates `"nxm-v2.1-identity-sig-v1\0"` from `"nxm-v2.1-location-sig-v1\0"`. |
+| **OWASP ASVS L2 V5.1 / CWE-502 (`UNX-SR-01`)** | Arbitrary code execution via `pickle`, `keras-lambda`, or untrusted `auto_map` Python | `evaluate_safety_gate` (`backend_protocol.rs`) hard-blocks `S3` formats and unsigned `S2` custom code with structured `RefusalCode` guidance (`DR-07`). |
+| **CWE-22 / CWE-59 / CWE-367 (`UNX-SR-19`)** | Path traversal or symlink escape via linked composite payloads or `.nxdataset` TAR entries | `validate_safe_relpath` rejects absolute paths, Windows drive prefixes, and `..` segments; `ApprovedRoot` opens pre-verified `O_RDONLY` file descriptors so helpers never receive ambient filesystem paths. |
+| **NIST SP 800-53 SC-7 (`UNX-SR-07`, `DR-28`)** | Silent outbound network calls during local inference | `OfflinePolicy` defaults `offline_mode = true` and blocks non-loopback egress unless explicitly toggled with native shell confirmation (`offlineSet`). |
+| **CWE-798 / `UNX-ETH-02`** | Secret leakage in training recipes and unconsented voice cloning | `sanitize_hyperparameters` refuses credential-like keys/tokens (`sk-`, `ghp_`, `hf_`, `AKIA`), and `build_production_record` refuses speech fine-tuning without a validated `speaker_consent_id`. |
+
+---
+
+## 4. How to use it
+
+```bash
+# Compile a GGUF or safetensors model into a dual-payload .nxm v2 container (UNX-CON-13)
+nexus-ollama compile-nxm model.gguf --output model.nxm --policy ternary-hybrid
+
+# Verify a .nxm v2.1 composite container's JCS directory, ECDSA P-256 signature & linked payloads
+nexus-ollama composite-verify bundle.nxm --verify-linked
+
+# Runtime HTTP endpoints (loopback 127.0.0.1:11436)
+curl -s http://127.0.0.1:11436/v1/nexus/offline
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/composites/verify -H 'Content-Type: application/json' \
+  -d '{"file":"bundle.nxm","verify_linked":true}'
+curl -s http://127.0.0.1:11436/v1/nexus/production/records
+```
+
+In **NEXUS Desktop**, open **Models -> Convert / Fuse / Compose** to build and verify `.nxm` v2.1 composites or record a `UNX-P9` production lineage manifest.
+
+---
+
+## 5. Dependencies
+
+- Workspace Rust crates: `nexus-ollama`, `nexus-detect`, `nexus-runtime`, `sha2` (`FIPS 180-4`), `serde_json`, `hex` (zero new external crate dependencies added; ECDSA P-256 and RFC 8785 JCS are self-contained in `crypto_p256_jcs.rs`).
+- Schemas: `registry/schemas/unx-container-directory.schema.json` and `registry/schemas/unx-production-record.schema.json`.
+
+---
+
+## 6. Limitations
+
+- Helper process OS sandboxes (`seccomp-bpf` + user namespaces on Linux, Job Objects + AppContainer on Windows) are enforced through `BackendIsolationProfile` contracts and verified by the `UNX-P0` Linux isolation test (`tests/test_unx_p0_specifications.py`), while live third-party `llama.cpp` / `onnxruntime` / `diffusers` binaries are external opt-in helpers rather than bundled inside the repository.
+- Hardware tok/s and diffusion step timings depend on installed GPU drivers and real checkpoints; no synthetic fixture claims empirical model quality or speed.
+
+---
+
+## 7. Troubleshooting
+
+- **`composite-verify` reports `does not carry an NXM21LOC v2.1 composite locator`**: The `.nxm` file is a single-model `.nxm` v2 container (`UNX-CON-13`), not a multi-component `.nxm` v2.1 bundle; use `nexus-ollama inspect <file.nxm>` instead.
+- **`UNX_REFUSE_VOICE_CONSENT_MISSING`**: Speech `fine-tune` production records require a non-empty `speaker_consent_id` matching `[A-Za-z0-9._-]{4,128}`.
+- **`UNX_REFUSE_UNSAFE_PICKLE`**: Convert PyTorch `.pt`/`.ckpt` weights to `.safetensors` in an offline sandboxed environment before importing into NEXUS.

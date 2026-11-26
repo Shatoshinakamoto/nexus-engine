@@ -420,6 +420,113 @@ export function createMockBridge(): Bridge {
         return ok(rt.commits);
       case "runtimeConfigGet":
         return ok(rt.runtimeConfig);
+      case "modelExplain":
+        return ok({
+          record: {
+            schema_version: 1,
+            primary_kind: "llm",
+            format: { primary: "nxm", trust: "verified", safety_class: "S1" },
+            capabilities: [
+              { id: "text-generation", status: "supported", confidence: "verified" },
+              { id: "chat", status: "supported", confidence: "verified" },
+              { id: "tool-use", status: "supported", confidence: "derived" },
+            ],
+            roles: [{ id: "backbone", confidence: "verified" }],
+            features: [{ id: "arch:qwen2", confidence: "verified" }],
+            safety: { class: "S1", flags: [] },
+          },
+          store: { kind: "nxm-composite", badge: ".nxm Bundle", member_count: 2 },
+          fit: {
+            level: "fits_comfortably",
+            badge: "Fits in GPU memory",
+            headline: "Requires ~4.2 GB (24.0 GB VRAM available)",
+            estimated_weights_bytes: 3800000000,
+            estimated_kv_bytes: 400000000,
+            estimated_total_bytes: 4200000000,
+            context_len_used: 8192,
+            warnings: [],
+          },
+          refusal: null,
+          image_hints: null,
+          local_support: {
+            status: "supported_now",
+            badge: "Supported locally",
+            detail: "Runs natively in nexus-runtime.",
+          },
+          derived_legacy_capabilities: ["nxm-v2", "page-aligned-4k", "text-generation", "chat", "tool-use"],
+          ollama_capabilities: ["completion", "tools"],
+          user_label: null,
+        });
+      case "modelFit":
+        return ok({
+          path: (body as { path?: string } | null)?.path ?? "model.nxm",
+          hardware: { gpu_vram_mb: 24576, free_ram_mb: 32768, total_ram_mb: 65536 },
+          fit: {
+            level: "fits_comfortably",
+            badge: "Fits in GPU memory",
+            headline: "Requires ~4.2 GB (24.0 GB VRAM available)",
+            estimated_weights_bytes: 3800000000,
+            estimated_kv_bytes: 400000000,
+            estimated_total_bytes: 4200000000,
+            context_len_used: 8192,
+            warnings: [],
+          },
+          local_support: { status: "supported_now", badge: "Supported locally", detail: "Ready" },
+          refusal: null,
+        });
+      case "modelStores":
+        return ok({
+          models_dir: "(demo)/models",
+          scanned_files: 4,
+          shard_and_sidecar_groups: [],
+          ollama_store_entries: [],
+          variant_families: [],
+        });
+      case "modelLabelSet":
+        return ok({ ok: true, source_badge: "You said", user_label: body ?? {} });
+      case "taxonomyGet":
+        return ok({ formats: ["nxm", "nexus", "safetensors", "gguf", "onnx"], capabilities: ["chat", "tool-use", "vision-qa", "image-generation", "speech-to-text", "text-to-speech"] });
+      case "offlineGet":
+        return ok({ offline_mode: true, allow_loopback_backends: true, allow_lan_p2p: false, blocked_outbound_attempts: 0 });
+      case "offlineSet": {
+        const b = (body ?? {}) as { offline_mode?: boolean; allow_lan_p2p?: boolean };
+        return ok({ offline_mode: b.offline_mode ?? true, allow_loopback_backends: true, allow_lan_p2p: Boolean(b.allow_lan_p2p && !b.offline_mode), blocked_outbound_attempts: 0 });
+      }
+      case "backendsGet":
+        return ok({
+          backends: [
+            { id: "nexus-native-nxm", display_name: "NEXUS Native Runtime", spdx_license: "Apache-2.0", connection_mode: "bundled-permissive-native", status: "ready" },
+            { id: "llama-cpp-isolated", display_name: "llama.cpp Isolated Worker", spdx_license: "MIT", connection_mode: "user-installed-isolated", status: "isolated-protocol-ready" },
+          ],
+        });
+      case "compositeCreate":
+        return ok({ ok: true, output: `${(body as { output_name?: string } | null)?.output_name ?? "bundle"}.nxm`, composite: { active_slot: "A", locator: { generation: 1 } } });
+      case "compositeVerify":
+        return ok({ report: { valid: true, generation: 1, active_slot: "A", signature_verified: false, verified_blobs: 1, license_summary: "Apache-2.0", license_flags: ["commercial-allowed"] } });
+      case "productionRecordsList":
+        return ok({ records: [] });
+      case "productionRecordCreate":
+        return ok({ ok: true, record: body ?? {} });
+      case "p2pFlowValidate":
+        return ok({ valid: true, topological_order: ["edit", "test_linux", "test_win", "verdict"] });
+      case "p2pFlowTraces":
+        return ok({
+          traces: [
+            {
+              trace_id: "trace-cross-platform-1",
+              flow_id: "cross-platform-fix",
+              title: "Edit Universal -> Test Linux/Windows -> Merge",
+              topological_order: ["edit", "test_linux", "test_win", "verdict"],
+              active_copies_union: ["linux", "universal", "windows"],
+              stages: [
+                { stage_id: "edit", role: "editor", copies: ["universal"], peer_node_id: "local-node", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 820, prompt_tokens: 412, completion_tokens: 128, tool_calls_emitted: ["universal.filesystem.write_file"] },
+                { stage_id: "test_linux", role: "tester", copies: ["linux"], peer_node_id: "peer-debian-01", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 1410, prompt_tokens: 380, completion_tokens: 64, tool_calls_emitted: ["linux.build.run"] },
+                { stage_id: "test_win", role: "tester", copies: ["windows"], peer_node_id: "peer-win11-02", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 1690, prompt_tokens: 380, completion_tokens: 70, tool_calls_emitted: ["windows.build.run"] },
+                { stage_id: "verdict", role: "arbiter", copies: ["universal"], peer_node_id: "local-node", model: "qwen2.5-coder:7b", status: "ok", duration_ms: 390, prompt_tokens: 510, completion_tokens: 45, tool_calls_emitted: [] },
+              ],
+            },
+          ],
+        });
       default:
         return err("Not available in demo", "E_NOT_ALLOWED");
     }

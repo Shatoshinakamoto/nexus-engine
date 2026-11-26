@@ -285,6 +285,36 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         }
         "stateCommits" => EndpointCall::get("/v1/nexus/state/commits"),
         "runtimeConfigGet" => EndpointCall::get("/v1/nexus/runtime/config"),
+        "modelExplain" => EndpointCall::get(format!(
+            "/nexus/models/explain?path={}",
+            enc(&param(o.get("path"), "model.nxm"))?
+        )),
+        "modelFit" => EndpointCall::get(format!(
+            "/nexus/models/fit?path={}",
+            enc(&param(o.get("path"), "model.nxm"))?
+        )),
+        "modelStores" => EndpointCall::get("/nexus/models/stores"),
+        "modelLabelSet" => EndpointCall::post("/nexus/models/label", Value::Object(o)),
+        "taxonomyGet" => EndpointCall::get("/v1/nexus/taxonomy"),
+        "offlineGet" => EndpointCall::get("/v1/nexus/offline"),
+        "offlineSet" => {
+            let mut picked = Map::new();
+            for k in ["offline_mode", "allow_lan_p2p"] {
+                if let Some(v) = o.get(k) {
+                    picked.insert(k.to_string(), v.clone());
+                }
+            }
+            EndpointCall::post("/v1/nexus/offline", Value::Object(picked))
+        }
+        "backendsGet" => EndpointCall::get("/v1/nexus/backends"),
+        "compositeCreate" => EndpointCall::post("/v1/nexus/composites/create", Value::Object(o)),
+        "compositeVerify" => EndpointCall::post("/v1/nexus/composites/verify", Value::Object(o)),
+        "productionRecordsList" => EndpointCall::get("/v1/nexus/production/records"),
+        "productionRecordCreate" => {
+            EndpointCall::post("/v1/nexus/production/records", Value::Object(o))
+        }
+        "p2pFlowValidate" => EndpointCall::post("/v1/nexus/p2p/flows/validate", Value::Object(o)),
+        "p2pFlowTraces" => EndpointCall::get("/v1/nexus/p2p/flows/traces"),
         _ => return Err(not_allowed(action)),
     })
 }

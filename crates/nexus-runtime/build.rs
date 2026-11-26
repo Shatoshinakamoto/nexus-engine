@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/build.rs
+// Security: NIST SP 800-53 SI-7, CWE-78 (argument-list rc.exe invocation, no shell).
 // Purpose: Gives nexus-runtime.exe a Windows version resource (product name "NEXUS Desktop", the app's version) so that
 //          SignPath can sign it under its file metadata restrictions and Windows shows the right details. Does
 //          nothing on other targets.

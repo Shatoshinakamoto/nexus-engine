@@ -25,7 +25,9 @@
 pub mod arch;
 pub mod compile_nxm_v2;
 pub mod compiler;
+pub mod composite_v21;
 pub mod container;
+pub mod crypto_p256_jcs;
 pub mod error;
 pub mod gguf;
 pub mod nexus_format;
@@ -83,6 +85,7 @@ pub use universal::{
     UniversalContainerKind, MAX_NXM_METADATA_SEGMENT_BYTES, NXM_COMPILED_MERKLE_SCHEME,
 };
 pub use compile_nxm_v2::{
-    compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2, NxMCompileReport,
-    DEFAULT_MAX_NXM_V2_BYTES, TEST_CONSTANTS,
+    assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
+    reject_input_output_alias, verify_nxm_v2_preimage_sha256, FidelityEntry, NxMCompileReport,
+    NxmTensorSlot, DEFAULT_MAX_NXM_V2_BYTES, TEST_CONSTANTS,
 };

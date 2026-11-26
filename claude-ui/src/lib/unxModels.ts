@@ -1,9 +1,14 @@
 /**
  * File: claude-ui/src/lib/unxModels.ts
- * Purpose: Pure helpers for the Convert / Fuse / Compose workshop: recommend conversion targets for a detected
- *          model format, validate fuse weights, and build copy-ready job specs/commands.
- * Honesty: only `convert` to the ternary `.nexus` manifest maps to a shipped tool (research/weight-compiler);
- *          fuse and compose are emitted as job specs for the upcoming runtime endpoints (marked `planned`).
+ * Purpose: Pure helpers for Universal Multi-Modal `.nxm` model cards (`DR-01..DR-08`,
+ *          `DR-28`), Convert / Fuse / Compose `.nxm` v2.1 bundles (`UNX-P2`), and
+ *          Model Production Provenance & Inherited License checks (`UNX-P9`).
+ * Security & Honesty:
+ *   - `UNX-SR-09` / `DR-03`: User-entered labels always carry `trust === "user_label"`
+ *     and display `"You said"` — never `"Verified"`.
+ *   - `UNX-ETH-02`: Speech/voice fine-tuning or cloning requires an explicit
+ *     `consent-<id>` record before submission.
+ *   - `shellQuote` refuses ASCII control characters (`CWE-78`).
  */
 import type { LocalModel, ModelFormat } from "../bridge/types";
 
@@ -22,13 +27,13 @@ export function conversionTargets(from: ModelFormat): { target: ModelFormat; sta
     case "safetensors":
       return [
         { target: "nexus-ternary", status: "available", note: "SVD + 1.58-bit ternary weight compiler" },
+        { target: "nxm", status: "available", note: "Compose into a .nxm v2.1 bundle" },
         { target: "gguf", status: "planned", note: "Quantised GGUF export" },
-        { target: "nxm", status: "planned", note: "Compose into an .nxm container" },
       ];
     case "gguf":
       return [
+        { target: "nxm", status: "available", note: "Wrap as a linked or packed payload in .nxm v2.1" },
         { target: "safetensors", status: "planned", note: "Dequantise to SafeTensors" },
-        { target: "nxm", status: "planned", note: "Wrap as a linked payload in .nxm" },
       ];
     case "pytorch":
     case "numpy":
@@ -44,7 +49,7 @@ export function sourceHint(m: Pick<LocalModel, "format" | "name">): string {
   return t.length ? `${m.name}: ${t.length} conversion path(s)` : `${m.name}: nothing to convert from ${m.format}`;
 }
 
-/** Double-quotes a path for a POSIX shell, refusing control characters. */
+/** Single-quotes a path for a POSIX shell, refusing control characters (`CWE-78`). */
 export function shellQuote(s: string): string {
   // eslint-disable-next-line no-control-regex
   if (/[\x00-\x1f]/.test(s)) throw new Error("Path contains control characters.");
@@ -65,6 +70,12 @@ export function convertCommand(j: ConvertJob): { status: "available" | "planned"
     return {
       status: "available",
       command: `python3 research/weight-compiler/compile_weights.py --input ${shellQuote(j.input)} --output ${shellQuote(j.outputDir)}${flags ? " " + flags : ""}`,
+    };
+  }
+  if (j.target === "nxm") {
+    return {
+      status: "available",
+      command: `nexus-ollama compile --input ${shellQuote(j.input)} --output ${shellQuote(j.outputDir)}/bundle.nxm --format nxm-v2`,
     };
   }
   return { status: "planned", command: `# planned: convert ${j.input} -> ${j.target} (runtime endpoint not shipped yet)` };
@@ -110,5 +121,156 @@ export function validateCompose(c: ComposeSpec): string | null {
 }
 
 export function composeSpec(c: ComposeSpec): string {
-  return JSON.stringify({ job: "compose", status: "planned", container: `${c.name}.nxm`, mode: c.mode, payloads: c.payloads }, null, 2);
+  return JSON.stringify({ job: "compose", profile: "2.1-composite", container: `${c.name}.nxm`, mode: c.mode, payloads: c.payloads }, null, 2);
+}
+
+// =============================================================================
+// Phase 11 (`DR-01..DR-08`) Universal Model Card & Fit Helpers
+// =============================================================================
+
+export type TaskGroupFilter = "all" | "chat" | "vision" | "media" | "speech" | "embeddings";
+
+/** `DR-01`: Plain-English model kind label. */
+export function formatKindBadge(primaryKind?: string | null): string {
+  switch ((primaryKind ?? "").toLowerCase()) {
+    case "llm":
+      return "Language model";
+    case "vlm":
+      return "Vision-language";
+    case "image-gen":
+      return "Image generator";
+    case "video-gen":
+      return "Video generator";
+    case "asr":
+      return "Speech-to-text";
+    case "tts":
+      return "Text-to-speech";
+    case "embedding":
+      return "Embeddings";
+    case "reranker":
+      return "Reranker";
+    case "adapter":
+      return "Adapter / LoRA";
+    default:
+      return "Model file";
+  }
+}
+
+/** `DR-02`: Plain-English capability chip label. */
+export function formatCapabilityChip(capId: string): string {
+  const map: Record<string, string> = {
+    "text-generation": "Text",
+    chat: "Chat",
+    "tool-use": "Tools",
+    "structured-output": "JSON",
+    reasoning: "Reasoning",
+    code: "Code",
+    "fill-in-middle": "Code completion",
+    "vision-qa": "Vision",
+    "image-generation": "Images",
+    "image-editing": "Image edit",
+    "video-generation": "Video",
+    "speech-to-text": "Transcribe",
+    "text-to-speech": "Speak",
+    "voice-cloning": "Voice clone",
+    embeddings: "Embeddings",
+    reranking: "Rerank",
+  };
+  return map[capId] ?? capId;
+}
+
+/** `DR-03` / `UNX-SR-09`: Honest provenance badge — user labels ALWAYS show `"You said"` and never `"Verified"`. */
+export function formatSourceTrustBadge(trust?: string | null, hasUserOverride = false): {
+  label: string;
+  tone: "ok" | "info" | "warn" | "neutral";
+} {
+  if (hasUserOverride || trust === "user_label") {
+    return { label: "You said", tone: "info" };
+  }
+  switch ((trust ?? "").toLowerCase()) {
+    case "verified":
+      return { label: "Verified from weights", tone: "ok" };
+    case "derived":
+      return { label: "Derived from headers", tone: "info" };
+    case "sidecar":
+      return { label: "From config sidecar", tone: "neutral" };
+    case "guessed":
+      return { label: "Guessed from filename", tone: "warn" };
+    default:
+      return { label: "Unverified", tone: "neutral" };
+  }
+}
+
+/** `DR-04`: Safety class badge (`S1` safe data, `S2` bounded graph, `S3` unsafe executable/pickle). */
+export function formatSafetyBadge(safetyClass?: string | null): {
+  label: string;
+  tone: "ok" | "warn" | "danger" | "neutral";
+} {
+  switch ((safetyClass ?? "").toUpperCase()) {
+    case "S1":
+      return { label: "Safe data-only (S1)", tone: "ok" };
+    case "S2":
+      return { label: "Bounded graph (S2)", tone: "warn" };
+    case "S3":
+      return { label: "Unsafe pickle/code (S3)", tone: "danger" };
+    default:
+      return { label: "Unknown safety", tone: "neutral" };
+  }
+}
+
+/** `DR-06`: Maps `FitEstimate.level` to UI badge tone. */
+export function fitBadgeTone(level?: string | null): "ok" | "info" | "warn" | "danger" | "neutral" {
+  switch (level) {
+    case "fits_comfortably":
+      return "ok";
+    case "fits_tight":
+      return "info";
+    case "hybrid_offload":
+      return "warn";
+    case "wont_fit":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+/** `DR-08`: Infers which task filter bucket a local file or tag belongs to. */
+export function matchesTaskGroup(name: string, format: string, group: TaskGroupFilter): boolean {
+  if (group === "all") return true;
+  const low = `${name} ${format}`.toLowerCase();
+  const isEmbed = low.includes("embed") || low.includes("bge") || low.includes("nomic") || low.includes("rerank");
+  const isSpeech = low.includes("whisper") || low.includes("piper") || low.includes("kokoro") || low.includes("tts") || low.includes("asr");
+  const isMedia = low.includes("sdxl") || low.includes("flux") || low.includes("diffusion") || low.includes("wan") || low.includes("unet");
+  const isVision = low.includes("vl") || low.includes("llava") || low.includes("mmproj") || low.includes("vision") || low.includes("clip");
+
+  switch (group) {
+    case "embeddings":
+      return isEmbed;
+    case "speech":
+      return isSpeech;
+    case "media":
+      return isMedia;
+    case "vision":
+      return isVision;
+    case "chat":
+      return !isEmbed && !isSpeech && !isMedia;
+  }
+}
+
+/** `UNX-P9` / `UNX-ETH-02`: Validates a provenance draft before calling `productionRecordCreate`. */
+export function validateProductionDraft(opts: {
+  modality: string;
+  jobKind: string;
+  consentId: string;
+  parentSha: string;
+}): string | null {
+  if (!/^[0-9a-f]{64}$/.test(opts.parentSha.trim())) {
+    return "Parent SHA-256 must be 64 lowercase hex characters.";
+  }
+  if (opts.modality === "speech" && ["train", "fine-tune", "adapter"].includes(opts.jobKind)) {
+    if (!/^consent-[a-z0-9_-]{8,64}$/.test(opts.consentId.trim())) {
+      return "Speech/voice training requires a speaker consent ID matching consent-<8..64 chars> (UNX-ETH-02).";
+    }
+  }
+  return null;
 }

@@ -50,9 +50,9 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`deprecated/desktop-shells-README.md`](../deprecated/desktop-shells-README.md) | Deprecated: overview of the Electron shell and its Tauri port (was `desktop/README.md`). |
 | [Root README.md](../README.md) | Public project overview, architecture at a glance, and status table. |
 
-### 0.1 Unified multi-modal `.nxm` plan (planning only)
+### 0.1 Unified multi-modal `.nxm` plan
 
-Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and one combined `.nxm` for text, image, voice and video models. These pages describe intended work. Nothing in them is built yet.
+Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` v2.1 containers across text, image, voice, and video models (`UNX-P0` specs and `UNX-P1`..`UNX-P9` implementation pages are indexed in sections 2 and 3 below).
 
 | Document | One-Line Description |
 |---|---|
@@ -109,7 +109,9 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/features/unx-tag-routes.md`](./features/unx-tag-routes.md) | Tags on the runtime routes: `tag_record` on inspect, `tag_summary` on list, and the read-only explain and taxonomy routes (`UNX-API-01`). |
 | [`docs/features/nexus-detect.md`](./features/nexus-detect.md) | Read-only model detection: safe acquisition inside approved folders, a registry-driven byte sniffer that flags renamed and dual-format files, and bounded GGUF and strict safetensors header readers, the declarative rule engine, the Tag Record writer with its cache and local status overlay, and the compatibility checker, structural fingerprints confirmed on real headers, and rule pack v1 with emergence rules for every phased task (`UNX-DET-01` to `UNX-DET-07`, `UNX-FMT-03`, `UNX-FMT-04`). |
 | [`docs/features/unified-container-loader.md`](./features/unified-container-loader.md) | One entry point for `.nexus` v1 and `.nxm` v2 chosen by magic bytes; unknown magic and name/content mismatches refused (`UNX-FMT-02`). |
+| [`docs/features/unx-composite-and-production.md`](./features/unx-composite-and-production.md) | Native dual-payload `.nxm` v2 compiler (`UNX-CON-13`), signed `.nxm` v2.1 composite containers (`UNX-P2`), isolated helper protocol & Offline Mode (`UNX-P3`..`UNX-P8`), and `.nxdataset` v1 / `ProductionRecordV1` provenance (`UNX-P9`). |
 | [`docs/features/p2p-ai-profile.md`](./features/p2p-ai-profile.md) | P2P-AI profile of nexus-proxy and nexus-runtime (`--profile p2p-ai`): bearer token, node routes only, fresh session per request, limits, version handshake (backend idea 13). |
+| [`docs/features/p2p-flows-and-tool-calling.md`](./features/p2p-flows-and-tool-calling.md) | `nexus-runtime` OpenAI tool calling (`NX-P8`), P2P-AI `flow_core` DAG/dialect/`P2PG1` engine (Phase A), read-only multi-copy flow trace viewer (`NX-P9`), and exact speculative draft-verify token verifier (`N3`). |
 | [`docs/features/mcp-gateway.md`](./features/mcp-gateway.md) | TypeScript MCP host pool (`@modelcontextprotocol/sdk`), Zod schema validation, allow-lists, rate-limiting, secret scrubbing, and ToolCard compilation (`F-11`). |
 | [`docs/features/nexus-cli.md`](./features/nexus-cli.md) | Developer CLI for state inspection, MCP tool routing, task graph visualization, airlock queries, and benchmarks (`F-16`). |
 | [`docs/features/baseline-runner.md`](./features/baseline-runner.md) | Comparative benchmark evaluating 20 MCP tools (`F-02`), with the planned adaptive device-performance tuner documented separately from current functionality. |
@@ -139,6 +141,7 @@ Plan dated 2026-11-23 for more model formats, tags and automatic tagging, and on
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |
 | [`docs/commands/unx-plan-check.md`](./commands/unx-plan-check.md) | `scripts/unx-plan-check.py`: consistency check for the unified `.nxm` plan (traceability, table shape, hidden characters). |
+| [`docs/commands/p2p-runtime-parity-gate.md`](./commands/p2p-runtime-parity-gate.md) | `scripts/p2p-runtime-parity-gate.py` & `nexus-ollama compile-nxm` / `composite-verify`: CI parity gate for `NX-P8`, `flow_core`, `NX-P9`, and `UNX-INV-05`, plus `.nxm` v2 / v2.1 CLI subcommands. |
 | [`docs/commands/docs-tests.md`](./commands/docs-tests.md) | `scripts/docs-tests.py`: run the five documentation tests directly after a docs-only change. |
 | [`docs/commands/gen-container-token.md`](./commands/gen-container-token.md) | `scripts/gen-container-token.sh`: generate the local 256-bit bearer token secret required by the `nexus-engine` container image (`--profile p2p-ai`). |
 | [`docs/commands/verify-registry-attestations.md`](./commands/verify-registry-attestations.md) | `scripts/verify-registry-attestations.py`: verify or generate `registry/REGISTRY_MANIFEST.json` SHA-256 digests, trust-tier rules, and detached OpenSSH Ed25519/FIDO2 signatures (`N9`). |

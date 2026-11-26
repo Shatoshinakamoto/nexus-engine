@@ -107,3 +107,13 @@ Re-open and update this notebook ahead of schedule whenever any of the following
 2. A new native `1.58-bit` / `2-bit` pretrained open-weight model family (`>= 7B` or MoE) releases public weights where ternary is native rather than post-training quantized.
 3. Consumer CXL / LPDDR6 / CAMM2 / next-gen unified-memory workstations cross `>= 250 GB/s` mainstream desktop RAM bandwidth or `>= 64 GB` consumer discrete GPU VRAM.
 4. `HistoryTest/` records the first multi-round `benchmark-native.py` / `benchmark-http.py` hardware comparison bundle on the project owner's workstation.
+
+---
+
+## 8. Cycle 2 Implementation Progress (`2026-11-26`)
+
+1. **`EXP-N10-01` Speculative Draft-Verify Token Verifier (`crates/nexus-runtime/src/speculative.rs`)**:
+   - Implemented exact greedy (`temperature == 0.0` argmax token parity) and stochastic rejection sampling (`min(1, p_target(t) / p_draft(t))` with normalized residual recovery `(p_target - p_draft)_+`, Leviathan et al. 2023 / Chen et al. 2023) plus `estimate_speculative_speedup(draft_k, mean_acceptance_rate, draft_to_target_cost_ratio)`.
+   - **Honest verification boundary**: Mathematical distribution soundness, zero greedy token divergence, and NaN/Inf fail-closed checks are implemented in source (`speculative.rs`), while wall-clock `tok/s` speedup on real `30B-A3B` MoE checkpoints remains pending multi-round hardware runs via `scripts/benchmark-native.py`.
+2. **`EXP-N10-03` Native Dual-Payload `.nxm` v2 Fidelity Reports (`crates/nexus-ollama/src/compile_nxm_v2.rs`, `UNX-CON-13`)**:
+   - Compiled `.nxm` v2 containers now record per-tensor cosine similarity and MSE in `SEG 0` (`nxm_compile_fidelity`) alongside packed `U8` native quantized slots (`Ternary2Bit`, `Q8_0`, `Q4_0`) and F16 companions, enabling reproducible fidelity comparison before and after calibration on real checkpoints.

@@ -166,6 +166,7 @@ pub fn sniff_reader<R: Read + Seek>(
         .max()
         .unwrap_or(0)
         .max(HEAD_BYTES)
+        .max(1152)
         .max(tar::USTAR_OFFSET + 8);
     let head = read_at(r, 0, need.min(len))?;
     let mut matches: Vec<FormatMatch> = Vec::new();
@@ -206,6 +207,40 @@ pub fn sniff_reader<R: Read + Seek>(
     }
     refine_numpy(r, &head, &mut matches)?;
     refine_pickle(&head, &mut matches);
+
+    // --- Bounded ONNX ModelProto & OpenVINO XML root (`UNX-FMT-09`, `UNX-FMT-14`) ------
+    if crate::onnx::sniff_onnx_prefix(&head) {
+        if let Some(f) = registry
+            .get("onnx")
+            .filter(|f| f.method == Method::ProtobufBounded)
+        {
+            push_match(
+                &mut matches,
+                f,
+                "ONNX ModelProto wire fields ir_version, opset_import and graph present".into(),
+            );
+        }
+    }
+    if head.len() >= 16 {
+        let trimmed = head
+            .iter()
+            .position(|b| !b.is_ascii_whitespace() && *b != 0xEF && *b != 0xBB && *b != 0xBF)
+            .map(|idx| &head[idx..])
+            .unwrap_or(&[]);
+        let xml_sample = String::from_utf8_lossy(&trimmed[..trimmed.len().min(512)]);
+        if (xml_sample.starts_with("<?xml") || xml_sample.starts_with("<net "))
+            && xml_sample.contains("<net ")
+            && (xml_sample.contains("<layers") || xml_sample.contains("version="))
+        {
+            if let Some(f) = registry
+                .formats()
+                .iter()
+                .find(|f| f.method == Method::XmlRoot)
+            {
+                push_match(&mut matches, f, "OpenVINO <net> XML root element".into());
+            }
+        }
+    }
 
     // --- Framed JSON header (safetensors family) --------------------------------------
     if head.len() >= 9 {
@@ -250,6 +285,33 @@ pub fn sniff_reader<R: Read + Seek>(
             let l = u64::from_le_bytes(head[b + 8..b + 16].try_into().expect("8"));
             let padded = l.div_ceil(PAGE).saturating_mul(PAGE).max(PAGE);
             end = end.max(off.saturating_add(padded));
+        }
+        // Additive `.nxm` v2.1 composite locator slots (`NXM21LOC` at Page 0 offsets
+        // `512..640` and `1024..1152`, `UNX-CON-02`): account for `logical_eof`,
+        // Directory Sector (`+24..40`), and Signature Sector (`+72..88`).
+        for slot_off in [512usize, 1024usize] {
+            if head.len() >= slot_off + 128 && &head[slot_off..slot_off + 8] == b"NXM21LOC" {
+                let logical_eof = u64::from_le_bytes(
+                    head[slot_off + 88..slot_off + 96].try_into().expect("8"),
+                );
+                end = end.max(logical_eof);
+                for (off_rel, len_rel) in [(24usize, 32usize), (72usize, 80usize)] {
+                    let off = u64::from_le_bytes(
+                        head[slot_off + off_rel..slot_off + off_rel + 8]
+                            .try_into()
+                            .expect("8"),
+                    );
+                    let l = u64::from_le_bytes(
+                        head[slot_off + len_rel..slot_off + len_rel + 8]
+                            .try_into()
+                            .expect("8"),
+                    );
+                    if off >= PAGE && l > 0 {
+                        let padded = l.div_ceil(PAGE).saturating_mul(PAGE).max(PAGE);
+                        end = end.max(off.saturating_add(padded));
+                    }
+                }
+            }
         }
         accounted = Some(end);
     }
@@ -721,5 +783,33 @@ mod tests {
         let r = sniff(&v, "x.safetensors");
         assert_eq!(r.format, None);
         assert!(r.extension_mismatch);
+    }
+
+    #[test]
+    fn nxm_v21_composite_sectors_are_accounted_without_false_polyglot() {
+        let mut buf = vec![0u8; 4096 * 12];
+        buf[0..8].copy_from_slice(b"NXM\x00\x02\x00\x00\x00");
+        for i in 0..8u64 {
+            let b = 48 + (i as usize) * 16;
+            buf[b..b + 8].copy_from_slice(&((1 + i) * 4096).to_le_bytes());
+            buf[b + 8..b + 16].copy_from_slice(&16u64.to_le_bytes());
+        }
+        // Page 9 = packed payload, Page 10 = directory, Page 11 = signature (Slot A at 512..640).
+        buf[512..520].copy_from_slice(b"NXM21LOC");
+        buf[512 + 24..512 + 32].copy_from_slice(&(10u64 * 4096).to_le_bytes());
+        buf[512 + 32..512 + 40].copy_from_slice(&128u64.to_le_bytes());
+        buf[512 + 72..512 + 80].copy_from_slice(&(11u64 * 4096).to_le_bytes());
+        buf[512 + 80..512 + 88].copy_from_slice(&64u64.to_le_bytes());
+        buf[512 + 88..512 + 96].copy_from_slice(&(12u64 * 4096).to_le_bytes());
+
+        let r = sniff(&buf, "bundle.nxm");
+        assert_eq!(r.format.as_deref(), Some("nxm-v2"));
+        assert!(!r.polyglot);
+
+        // Appending two extra pages past the signature sector MUST still trigger polyglot.
+        buf.extend_from_slice(&[0xAAu8; 4096 * 2]);
+        let r_extra = sniff(&buf, "bundle.nxm");
+        assert!(r_extra.polyglot);
+        assert!(has(&r_extra, "trailing-bytes"));
     }
 }

@@ -105,7 +105,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 19] = [
+pub const RUNTIME_ACTIONS: [&str; 33] = [
     "health",
     "models",
     "safeguardsGet",
@@ -125,6 +125,20 @@ pub const RUNTIME_ACTIONS: [&str; 19] = [
     "tuneForDeviceApply",
     "stateCommits",
     "runtimeConfigGet",
+    "modelExplain",
+    "modelFit",
+    "modelStores",
+    "modelLabelSet",
+    "taxonomyGet",
+    "offlineGet",
+    "offlineSet",
+    "backendsGet",
+    "compositeCreate",
+    "compositeVerify",
+    "productionRecordsList",
+    "productionRecordCreate",
+    "p2pFlowValidate",
+    "p2pFlowTraces",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -140,13 +154,17 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 6] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 10] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
     "sweepPeersAdd",
     "sweepPeersRemove",
     "tuneForDeviceApply",
+    "modelLabelSet",
+    "offlineSet",
+    "compositeCreate",
+    "productionRecordCreate",
 ];
 
 /// Named slots of the encrypted vault.

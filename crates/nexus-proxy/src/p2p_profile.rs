@@ -1,4 +1,5 @@
 //! File: crates/nexus-proxy/src/p2p_profile.rs
+//! Security: NIST SP 800-53 AC-3 / SC-7, OWASP ASVS L2, CWE-287, CWE-918.
 //!
 //! Purpose: nexus-proxy's side of the P2P-AI profile (backend idea 13). The shared rules (token, deny-by-default
 //! routes, fresh sessions, limits, handshake) are in the `nexus-p2p-profile` crate; this file lists the routes the
