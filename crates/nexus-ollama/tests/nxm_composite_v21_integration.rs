@@ -17,10 +17,11 @@
 use nexus_ollama::composite_v21::{
     add_component, compact_composite, create_composite, open_composite, relink_composite,
     remove_component, rollback_composite, union_component_licenses, verify_composite,
-    ComponentAddInput, ComponentLicense, ComponentSource, ComponentStore, VerifyOptions,
-    SLOT_A_OFFSET, SLOT_BYTE_LEN, SLOT_B_OFFSET,
+    ComponentAddInput, ComponentLicense, ComponentSource, ComponentStore,
+    NxmV21Directory, SignatureEnvelope, VerifyOptions, SLOT_A_OFFSET, SLOT_BYTE_LEN,
+    SLOT_B_OFFSET,
 };
-use nexus_ollama::crypto_p256_jcs::p256_public_key_from_private;
+use nexus_ollama::crypto_p256_jcs::{p256_public_key_from_private, to_jcs_bytes};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{Seek, SeekFrom, Write};
@@ -217,4 +218,176 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
     assert!(lic_flags.contains(&"non-commercial".to_string()));
 
     let _ = fs::remove_dir_all(&root);
+}
+
+/// `UNX-SEC-05`: forged and altered files are refused, and the policy for
+/// unsigned files holds. Each case works on its own copy; the trusted set
+/// names only the owner's key.
+#[test]
+fn forged_and_altered_files_are_refused_unx_sec05() {
+    let root = temp_test_dir("sec05");
+    let store_dir = root.join("store");
+    let mut store = ComponentStore::open(&store_dir).unwrap();
+
+    let blob = root.join("component.bin");
+    fs::write(&blob, vec![0x42u8; 4096]).unwrap();
+
+    let mut owner_key = [0u8; 32];
+    owner_key[31] = 7;
+    let owner_pub = hex::encode(p256_public_key_from_private(&owner_key).unwrap());
+    let mut trusted = BTreeSet::new();
+    trusted.insert(owner_pub.clone());
+
+    let out_nxm = root.join("signed.nxm");
+    let uuid = "01234567-89ab-4cde-8f01-23456789abcd";
+    create_composite(
+        &out_nxm,
+        uuid,
+        vec![ComponentAddInput {
+            id: "component".to_string(),
+            name: "Component".to_string(),
+            role: "backbone".to_string(),
+            format: "gguf".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(blob.clone()),
+        }],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        Some((&owner_key, "local-owner")),
+    )
+    .unwrap();
+
+    let strict = VerifyOptions {
+        verify_all_blobs: true,
+        trusted_pubkeys_hex: Some(trusted.clone()),
+        require_signature: true,
+        allow_explicit_rollback: false,
+    };
+    let rep = verify_composite(&out_nxm, &store, &strict).unwrap();
+    assert!(rep.valid && rep.signature_verified);
+    let opened = open_composite(&out_nxm).unwrap();
+    let sig_len = opened.locator.signature_len as usize;
+    let sig_off = opened.locator.signature_offset;
+    assert!(sig_len > 0);
+
+    // 1. Unsigned file + a signature-required policy: refused.
+    let unsigned = root.join("unsigned.nxm");
+    create_composite(
+        &unsigned,
+        "01234567-89ab-4cde-8f01-23456789abce",
+        vec![ComponentAddInput {
+            id: "component".to_string(),
+            name: "Component".to_string(),
+            role: "backbone".to_string(),
+            format: "gguf".to_string(),
+            required: true,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+            license: None,
+            source: ComponentSource::PackedFile(blob.clone()),
+        }],
+        vec![],
+        vec![],
+        serde_json::json!({"schema_version": 1}),
+        &store,
+        None,
+    )
+    .unwrap();
+    let err = verify_composite(&unsigned, &store, &strict).unwrap_err();
+    assert!(
+        err.to_string().contains("signature required by policy"),
+        "unsigned file must be refused by policy: {err}"
+    );
+
+    // 2. Forged signature: an attacker re-signs the unmodified container with
+    //    their own key and swaps the signature block. The file stays
+    //    self-consistent, but the trust list refuses it.
+    let forged = root.join("forged.nxm");
+    fs::copy(&out_nxm, &forged).unwrap();
+    let id_root = NxmV21Directory::compute_identity_root_bytes(&opened.directory.identity).unwrap();
+    let mut attacker_key = [0u8; 32];
+    attacker_key[31] = 99;
+    let env = SignatureEnvelope::sign_p256(
+        &attacker_key,
+        "local-owner",
+        uuid,
+        opened.locator.generation,
+        &id_root,
+    )
+    .unwrap();
+    let forged_bytes = to_jcs_bytes(&serde_json::to_value(&env).unwrap()).unwrap();
+    let original_len = opened.signature.as_ref().map(|s| {
+        to_jcs_bytes(&serde_json::to_value(s).unwrap()).unwrap().len()
+    });
+    assert_eq!(Some(forged_bytes.len()), original_len, "same-length swap");
+    {
+        let mut f = fs::OpenOptions::new().write(true).open(&forged).unwrap();
+        f.seek(SeekFrom::Start(sig_off)).unwrap();
+        f.write_all(&forged_bytes).unwrap();
+        f.sync_all().unwrap();
+    }
+    let err = verify_composite(&forged, &store, &strict).unwrap_err();
+    assert!(
+        err.to_string().contains("trust") || err.to_string().contains("key") || err.to_string().contains("signature"),
+        "a forged signature must be refused against the owner's trust list: {err}"
+    );
+    // Without a trust list the same file verifies as self-consistent: the
+    // signature is validly signed by *some* key, and the trust list is what
+    // turns that into a refusal.
+    let lenient = VerifyOptions {
+        verify_all_blobs: false,
+        trusted_pubkeys_hex: None,
+        require_signature: false,
+        allow_explicit_rollback: false,
+    };
+    let rep = verify_composite(&forged, &store, &lenient).unwrap();
+    assert!(rep.signature_verified);
+
+    // 3. Altered directory byte: the locator's directory digest no longer
+    //    matches, so the file is refused outright.
+    let altered = root.join("altered_dir.nxm");
+    fs::copy(&out_nxm, &altered).unwrap();
+    {
+        let mut f = fs::OpenOptions::new().write(true).open(&altered).unwrap();
+        f.seek(SeekFrom::Start(opened.locator.directory_offset)).unwrap();
+        f.write_all(&[0x5au8]).unwrap();
+        f.sync_all().unwrap();
+    }
+    assert!(open_composite(&altered).is_err());
+
+    // 4. Altered locator slot: the slot self-check refuses it.
+    let altered = root.join("altered_slot.nxm");
+    fs::copy(&out_nxm, &altered).unwrap();
+    {
+        let mut f = fs::OpenOptions::new().write(true).open(&altered).unwrap();
+        f.seek(SeekFrom::Start((SLOT_A_OFFSET + 24) as u64)).unwrap();
+        f.write_all(&[0x5au8]).unwrap();
+        f.sync_all().unwrap();
+    }
+    assert!(open_composite(&altered).is_err());
+
+    // 5. Altered signature block: the block no longer parses, so the container
+    //    presents as unsigned and a signature-required policy refuses it.
+    let altered = root.join("altered_sig.nxm");
+    fs::copy(&out_nxm, &altered).unwrap();
+    {
+        let mut f = fs::OpenOptions::new().write(true).open(&altered).unwrap();
+        f.seek(SeekFrom::Start(sig_off)).unwrap();
+        f.write_all(&[0x7bu8]).unwrap();
+        f.sync_all().unwrap();
+    }
+    let opened = open_composite(&altered).unwrap();
+    assert!(opened.signature.is_none());
+    let err = verify_composite(&altered, &store, &strict).unwrap_err();
+    assert!(
+        err.to_string().contains("signature required by policy"),
+        "an altered signature block must be refused by policy: {err}"
+    );
 }
