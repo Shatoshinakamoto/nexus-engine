@@ -84,6 +84,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 ---
 
+| [`docs/security/fuzzing.md`](./security/fuzzing.md) | Fuzz targets and the hostile-file corpus for every `nexus-detect` parser (`UNX-SEC-02`): 9 libFuzzer targets, 87 committed seeds, the CI `fuzz` job and how to run and extend the corpus. |
+
 ## 2. Exported Architecture & Roadmap Specifications (`docs/specs/`)
 
 | Document | One-Line Description |

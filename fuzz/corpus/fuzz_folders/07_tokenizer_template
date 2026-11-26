@@ -1,0 +1,1 @@
+{"chat_template": "{% for x in $HOME %}{{ self.__init__ }}{% endfor %}"}

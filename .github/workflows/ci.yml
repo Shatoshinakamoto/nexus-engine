@@ -94,6 +94,62 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------
+  # Fuzz smoke (`UNX-SEC-02`, rule `UNX-SR-18`): every parser in `nexus-detect`
+  # has a libFuzzer target and a committed hostile corpus under fuzz/corpus/.
+  # CI replays the corpus and smoke-fuzzes each target; any crash, hang or
+  # sanitizer failure fails the job and uploads the artifact.
+  # ---------------------------------------------------------------------------
+  fuzz:
+    name: Fuzz smoke (UNX-SEC-02)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # cargo-fuzz builds with sanitizer passes that need the nightly compiler.
+      - name: Install Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: llvm-tools-preview
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            fuzz/target
+          key: ${{ runner.os }}-cargo-fuzz-${{ hashFiles('fuzz/Cargo.toml', 'crates/nexus-detect/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-fuzz-
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+
+      - name: Build fuzz targets (ASan)
+        working-directory: fuzz
+        run: cargo fuzz build -O --debug-assertions -s address
+
+      - name: Replay hostile corpus and smoke-fuzz each parser (20s each)
+        working-directory: fuzz
+        run: |
+          set -euo pipefail
+          for t in $(ls fuzz_targets/fuzz_*.rs | xargs -n1 basename | sed 's/\.rs$//'); do
+            echo "=== $t ==="
+            mkdir -p "artifacts/$t"
+            cargo fuzz run "$t" "corpus/$t" -- -max_total_time=20 -rss_limit_mb=2560 -timeout=10 -max_len=2097152 -artifact_prefix="artifacts/$t/"
+          done
+
+      - name: Upload crash artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crash-artifacts
+          path: fuzz/artifacts
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
   # TypeScript: gateway, CLI, benchmark runner
   # ---------------------------------------------------------------------------
   js:

@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Generates the hostile-file corpus for the fuzz targets (UNX-SEC-02).
+
+Every seed is deliberately malformed: truncations, length lies, overflow
+varints, huge declared counts, deep nesting, duplicate keys, traversal
+shapes. Seeds are tiny (largest well under 1 MiB) so CI replays them in
+seconds before libFuzzer mutation starts.
+
+Run from the repo root:  python3 fuzz/gen_corpus.py
+"""
+
+import json
+import pathlib
+import struct
+
+ROOT = pathlib.Path(__file__).parent / "corpus"
+U32MAX = 0xFFFFFFFF
+U64MAX = (1 << 64) - 1
+
+
+def w(target: str, name: str, data: bytes) -> None:
+    d = ROOT / target
+    d.mkdir(parents=True, exist_ok=True)
+    (d / name).write_bytes(data)
+
+
+def gguf(version=3, kv_count=1, tensor_count=1):
+    # Real GGUF layout: magic (4s), version (u32), tensor_count (u64), kv_count (u64).
+    return struct.pack("<4sIQQ", b"GGUF", version, tensor_count, kv_count)
+
+
+def gguf_header_seeds() -> None:
+    t = "fuzz_gguf_header"
+    w(t, "01_truncated_4b", b"GGUF")
+    w(t, "02_truncated_12b", gguf()[:12])
+    w(t, "03_version_zero", gguf(version=0))
+    w(t, "04_version_max", gguf(version=U32MAX))
+    w(t, "05_kv_count_u64max", gguf(kv_count=U64MAX))
+    w(t, "06_tensor_count_u64max", gguf(tensor_count=U64MAX))
+    kv = struct.pack("<Q", U64MAX) + b"general.architecture"
+    w(t, "07_key_len_lie", gguf() + kv)
+    key = b"general.name"
+    entry = struct.pack("<Q", len(key)) + key + struct.pack("<I", 8)
+    entry += struct.pack("<I", 4) + struct.pack("<I", 10)
+    entry += struct.pack("<Q", U64MAX)
+    w(t, "08_array_count_then_len_lie", gguf() + entry)
+    cur = struct.pack("<I", 4) + struct.pack("<Q", 1) + b"x"
+    for _ in range(24):
+        cur = struct.pack("<I", 8) + struct.pack("<Q", 1) + cur
+    entry = struct.pack("<Q", len(key)) + key + cur
+    w(t, "09_nested_arrays", gguf() + entry)
+    w(t, "10_bad_magic", gguf(version=3)[:3] + b"GGUI" + gguf()[7:])
+    w(t, "11_kv_count_billion", gguf(kv_count=10**9, tensor_count=10**9))
+
+
+def gguf_tensor_seeds() -> None:
+    t = "fuzz_gguf_tensors"
+
+    def tensor(name=b"blk.0.weight", n_dims=2, dims=(4, 4), ttype=0, offset=0):
+        out = struct.pack("<Q", len(name)) + name
+        out += struct.pack("<I", n_dims)
+        for d in dims[:n_dims]:
+            out += struct.pack("<Q", d)
+        out += struct.pack("<I", ttype) + struct.pack("<Q", offset)
+        return out
+
+    w(t, "01_count_lie", struct.pack("<Q", U64MAX))
+    w(t, "02_dim_count_u32max", tensor(n_dims=U32MAX))
+    w(t, "03_dims_gigantic", tensor(n_dims=2, dims=(2**62, 2**62)))
+    w(t, "04_name_len_lie", struct.pack("<Q", 2**60) + b"w")
+    w(t, "05_offset_lie", tensor(offset=2**63))
+    w(t, "06_empty", b"")
+    w(t, "07_dim_count_zero", tensor(n_dims=0))
+    w(t, "08_dims_truncated", tensor(n_dims=6, dims=(1, 2)))
+
+
+def st(header_json: bytes) -> bytes:
+    return struct.pack("<Q", len(header_json)) + header_json
+
+
+def safetensors_seeds() -> None:
+    t = "fuzz_safetensors_header"
+    w(t, "01_len_u64max", struct.pack("<Q", U64MAX))
+    w(t, "02_len_zero", struct.pack("<Q", 0))
+    w(t, "03_len_two_empty", struct.pack("<Q", 2) + b"  ")
+    w(t, "04_len_lies_short_body", struct.pack("<Q", 10**6) + b"{}")
+    valid = json.dumps(
+        {"weight": {"dtype": "F32", "shape": [2, 2], "data_offsets": [0, 16]}}
+    ).encode()
+    w(t, "05_valid_shape", st(valid))
+    w(t, "06_offsets_negative", st(json.dumps({"w": {"dtype": "F32", "shape": [1], "data_offsets": [-1, 4]}}).encode()))
+    w(t, "07_offsets_reversed", st(json.dumps({"w": {"dtype": "F32", "shape": [1], "data_offsets": [8, 0]}}).encode()))
+    w(t, "08_offsets_beyond", st(json.dumps({"w": {"dtype": "F32", "shape": [1], "data_offsets": [0, 2**62]}}).encode()))
+    dup = b'{"w": {"dtype":"F32","shape":[1],"data_offsets":[0,4]}, "w": {"dtype":"F32","shape":[1],"data_offsets":[0,4]}}'
+    w(t, "09_duplicate_keys", st(dup))
+    w(t, "10_shape_gigantic", st(json.dumps({"w": {"dtype": "F32", "shape": [2**60], "data_offsets": [0, 4]}}).encode()))
+    w(t, "11_wrong_types", st(json.dumps({"w": {"dtype": 5, "shape": "big", "data_offsets": None}}).encode()))
+    w(t, "12_truncated_json", st(b'{"w": {"dtype": "F32", '))
+    w(t, "13_len_equals_body", st(b"{}"))
+
+
+def varint(n: int) -> bytes:
+    out = b""
+    while True:
+        b7 = n & 0x7F
+        n >>= 7
+        if n:
+            out += bytes([b7 | 0x80])
+        else:
+            out += bytes([b7])
+            return out
+
+
+def field(num: int, wire: int) -> bytes:
+    return varint((num << 3) | wire)
+
+
+def onnx_seeds() -> None:
+    t = "fuzz_onnx"
+    w(t, "01_valid_min", field(1, 0) + varint(7))
+    w(t, "02_varint_10_byte_overflow", field(1, 0) + b"\xff" * 10 + b"\x00")
+    w(t, "03_wire7_reserved", field(2, 7) + b"\x00" * 8)
+    w(t, "04_len_delim_huge", field(3, 2) + varint(2**62) + b"x")
+    w(t, "05_truncated_varint", field(1, 0) + b"\x80")
+    w(t, "06_field_huge", field(2**28, 0) + varint(1))
+    w(t, "07_group_unbalanced", field(4, 3) + field(5, 3) + field(5, 4))
+    w(t, "08_deep_groups", (field(1, 3) * 64) + b"\x00" * 8)
+    w(t, "09_tag_zero", b"\x00" * 16)
+    w(t, "10_ir_version_max_twice", (field(1, 0) + varint(U64MAX)) * 2)
+
+
+def piper_json_seeds() -> None:
+    t = "fuzz_piper_json"
+    w(t, "01_deep_arrays", (("[" * 20000) + ("]" * 20000)).encode())
+    w(t, "02_huge_string", json.dumps({"audio": {"sample_rate": 22050, "x": "A" * 500000}}).encode())
+    w(t, "03_duplicate_keys", b'{"audio": {"sample_rate": 1}, "audio": {"sample_rate": 2}}')
+    w(t, "04_wrong_types", b'{"audio": {"sample_rate": {"deep": [1, 2, 3]}}}')
+    w(t, "05_numbers_huge", b'{"audio": {"sample_rate": 1e999}, "inference": {"noise_scale": -1e308}}')
+    w(t, "06_invalid_utf8", b'{"audio": {"sample_rate": 22050}, "\xff\xfe": 1}')
+    w(t, "07_empty", b"")
+    w(t, "08_phones_huge", json.dumps({"phoneme_data": {f"p{i}": [1, 2, 3] for i in range(5000)}}).encode())
+
+
+def sniff_seeds() -> None:
+    t = "fuzz_sniff"
+    lfh = (
+        b"PK\x03\x04"
+        + struct.pack("<HHH", 20, 0, 0)
+        + b"\x00" * 12
+        + struct.pack("<HH", 8, 8)
+        + b"test.bin"
+    )
+    body = b"M" * 8
+    eocd = b"PK\x05\x06" + struct.pack("<HHHHIHH", U16FF, U16FF, U16FF, U16FF, 0, 999, 22)
+    w(t, "01_zip_eocd_count_lie", lfh + body + eocd)
+    w(t, "02_zip_truncated_header", b"PK\x03\x04" + b"\x00" * 10)
+    w(t, "03_zip64_marker", b"PK\x06\x06" + b"\x00" * 40)
+    tar = bytearray(b"\x00" * 512)
+    name = b"dir/escape.bin"
+    tar[: len(name)] = name
+    tar[124:135] = ("%011o" % 0o77777777777).encode()
+    w(t, "04_tar_size_overflow", bytes(tar))
+    w(t, "05_tar_truncated", bytes(tar)[:200])
+    w(t, "06_plain_garbage", bytes(range(256)) * 4)
+    w(t, "07_gguf_lie", gguf(kv_count=1, tensor_count=1) + b"\xff" * 64)
+    w(t, "08_safetensors_lie", struct.pack("<Q", 2**40) + b"{}")
+    w(
+        t,
+        "09_zip_filename_huge",
+        b"PK\x03\x04"
+        + struct.pack("<HHH", 20, 0, 0)
+        + b"\x00" * 12
+        + struct.pack("<HH", U16FF, U16FF)
+        + b"A" * 32,
+    )
+    w(t, "10_empty", b"")
+    w(
+        t,
+        "11_diffusers_layout",
+        b"PK\x03\x04"
+        + struct.pack("<HHH", 20, 0, 0)
+        + b"\x00" * 12
+        + struct.pack("<HH", 20, 20)
+        + b"model_index.json"
+        + b"{}",
+    )
+
+
+U16FF = 0xFFFF
+
+
+def registry_json_seeds() -> None:
+    t = "fuzz_registry_json"
+    w(t, "01_empty", b"")
+    w(t, "02_wrong_top_type", b"[1, 2, 3]")
+    w(
+        t,
+        "03_duplicate_ids",
+        b'{"formats": [{"id": "gguf", "magic": "GGUF", "offset": 0, "exts": ["gguf"]}, {"id": "gguf", "magic": "GGUF", "offset": 0, "exts": ["gguf"]}]}',
+    )
+    w(t, "04_huge_numbers", b'{"formats": [{"id": "x", "magic": "M", "offset": 1e999, "exts": ["x"], "max_meta": 1e999}]}')
+    w(t, "05_rules_unknown_fields", b'{"packs": [{"id": "p", "rules": [{"id": "r", "when": {"path_contains": "../../"}, "emit": ["cross"], "confidence": 2.0}]}]}')
+    w(t, "06_rules_confidence_string", b'{"packs": [{"id": "p", "rules": [{"id": "r", "when": {}, "emit": [], "confidence": "high"}]}]}')
+    w(t, "07_deep_nesting", (('{"a":' * 8000) + "1" + ("}" * 8000)).encode())
+    w(t, "08_duplicate_keys", b'{"formats": [], "formats": [{"id": "dup", "magic": "D", "offset": 0, "exts": []}]}')
+
+
+def ecosystem_json_seeds() -> None:
+    t = "fuzz_ecosystem_json"
+    w(t, "01_unknown_role", b'{"tools": [{"tool": "t", "display_name": "T", "folders": [{"folder": "x", "roles": ["not-a-role"]}]}]}')
+    w(t, "02_duplicate_tool", b'{"tools": [{"tool": "t", "display_name": "T"}, {"tool": "t", "display_name": "T2"}]}')
+    w(t, "03_traversal_folder", b'{"tools": [{"tool": "t", "display_name": "T", "folders": [{"folder": "../escape", "roles": []}]}]}')
+    w(t, "04_backslash_folder", b'{"tools": [{"tool": "t", "display_name": "T", "folders": [{"folder": "a\\b", "roles": []}]}]}')
+    w(t, "05_abs_folder", b'{"tools": [{"tool": "t", "display_name": "T", "folders": [{"folder": "/etc", "roles": []}]}]}')
+    w(t, "06_huge_folder_name", json.dumps({"tools": [{"tool": "t", "display_name": "T", "folders": [{"folder": "A" * 10_000, "roles": []}]}]}).encode())
+    w(t, "07_wrong_types", b'{"tools": [{"tool": 5, "display_name": null, "folders": "all"}]}')
+    w(t, "08_empty_tools", b'{"tools": []}')
+
+
+def folders_seeds() -> None:
+    t = "fuzz_folders"
+    w(t, "01_huge_diffusers_keys", json.dumps({"_class_name": "FluxPipeline", "architectures": ["k" * 64] * 4000}).encode())
+    w(t, "02_tokenizer_huge_vocab", json.dumps({"model": {"type": "BPE", "vocab": {f"tok{i}": i for i in range(30000)}}}).encode())
+    w(t, "03_front_matter_hostile", b'---\nlicense: "../../etc/passwd"\nbase_model: [[[1]]]\ntags: ' + b"A" * 200000 + b"\n---\n# card\n")
+    w(t, "04_front_matter_no_end", b"---\nlicense: apache-2.0\ntags: [a, b]\n")
+    w(t, "05_config_wrong_types", b'{"_class_name": 42, "architectures": {"a": 1}, "num_layers": "many"}')
+    w(t, "06_config_null_bytes", b'{"_class_name": "X\x00Y", "architectures": ["A\x00B"]}')
+    w(t, "07_tokenizer_template", json.dumps({"chat_template": "{% for x in $HOME %}{{ self.__init__ }}{% endfor %}"}).encode())
+    w(t, "08_empty", b"")
+    w(t, "09_bom_and_utf16", b"\xff\xfe{" + "{".encode("utf-16-le"))
+    w(t, "10_deep_json", (('{"a":' * 30000) + "1" + ("}" * 30000)).encode())
+
+
+def main() -> None:
+    gguf_header_seeds()
+    gguf_tensor_seeds()
+    safetensors_seeds()
+    onnx_seeds()
+    piper_json_seeds()
+    sniff_seeds()
+    registry_json_seeds()
+    ecosystem_json_seeds()
+    folders_seeds()
+    total = sum(1 for p in ROOT.rglob("*") if p.is_file())
+    print(f"corpus files: {total}")
+    for d in sorted(p for p in ROOT.iterdir() if p.is_dir()):
+        print(f"  {d.name}: {len(list(d.iterdir()))}")
+
+
+if __name__ == "__main__":
+    main()

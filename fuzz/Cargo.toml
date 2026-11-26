@@ -1,0 +1,101 @@
+# =============================================================================
+# File: fuzz/Cargo.toml
+# Purpose: Fuzz targets and the hostile-file corpus for every `nexus-detect`
+#          parser (`UNX-SEC-02`, rule `UNX-SR-18`: no parser without hostile
+#          tests). Built and run with `cargo-fuzz` (libFuzzer + ASan); the CI
+#          workflow replays the committed corpus and smoke-fuzzes every target
+#          (see `.github/workflows/ci.yml`, job `fuzz`).
+# Inputs:  Committed corpus seeds under `corpus/<target>/` plus whatever
+#          libFuzzer mutates. Every target consumes untrusted bytes end to end.
+# Outputs: Crash artifacts under `artifacts/` (never committed). A clean run
+#          proves each parser answers every malformed input with `Err` - never
+#          a panic, a hang or an allocation from an unvalidated length.
+# Trust boundary: This crate is not part of the release workspace; it links
+#          `nexus-detect` and feeds it hostile data only.
+# Security controls:
+#   - `UNX-SR-03` is what the runs assert: bounded parsing survives fuzzing.
+#   - Targets are separate binaries so one slow parser cannot starve another.
+#   - The corpus is deliberately hostile (truncations, length lies, overflow
+#     varints, deep nesting, duplicate keys) and stays tiny so CI replays it
+#     in seconds before mutation starts.
+# Dependencies: `libfuzzer-sys` (dev only) and the workspace's `nexus-detect`.
+# =============================================================================
+
+[package]
+name = "nexus-engine-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+# Standalone crate: it lives inside the root workspace's directory tree but
+# must not join it (its libfuzzer-sys dependency and nightly-only builds are
+# dev-only concerns).
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+nexus-detect = { path = "../crates/nexus-detect" }
+
+# One binary per parser entry point (`UNX-SR-18`). Keep this list in sync with
+# `docs/security/fuzzing.md`; the CI job derives its loop from `fuzz_targets/`.
+
+[[bin]]
+name = "fuzz_gguf_header"
+path = "fuzz_targets/fuzz_gguf_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_gguf_tensors"
+path = "fuzz_targets/fuzz_gguf_tensors.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_safetensors_header"
+path = "fuzz_targets/fuzz_safetensors_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_onnx"
+path = "fuzz_targets/fuzz_onnx.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_piper_json"
+path = "fuzz_targets/fuzz_piper_json.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_sniff"
+path = "fuzz_targets/fuzz_sniff.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_registry_json"
+path = "fuzz_targets/fuzz_registry_json.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_ecosystem_json"
+path = "fuzz_targets/fuzz_ecosystem_json.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_folders"
+path = "fuzz_targets/fuzz_folders.rs"
+test = false
+doc = false
+
+# Keep the fuzz crate's own dependency tree quiet about unused warnings.
+[lints.rust]
+unexpected_cfgs = { level = "allow" }
