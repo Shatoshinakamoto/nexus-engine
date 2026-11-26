@@ -98,6 +98,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 
 - [Command Reference: `nexus-benchmark` (`baseline-runner`)](../commands/baseline-runner.md)
 - [Command Reference: tagger accuracy report over the pinned corpus (`UNX-QA-02`)](../commands/unx-qa02-evaluate.md)
+- [Command Reference: build all binaries and the desktop installers (`build-all`)](../commands/build-all.md)
 - [Command reference: local HTTP inference measurements](../commands/benchmark-http.md)
 - [Command reference: native CPU measurements](../commands/benchmark-native.md)
 - [`build-gateway-bundle` - bundle the MCP gateway for the desktop apps](../commands/build-gateway-bundle.md)

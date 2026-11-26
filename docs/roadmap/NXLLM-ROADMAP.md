@@ -188,9 +188,15 @@ benefits must not be confused with model-generation speedups.
   replay route (`AG-02`). The paged KV cache's block manager has landed as
   `crates/nexus-runtime/src/paged_kv.rs` (2026-11-26): fixed-size pages with fail-closed
   caps, copy-on-write tail sharing, prefix forking, truncate-as-rollback and a deterministic
-  ascending free list - the allocator slice, not yet wired into the decode loop. What remains
-  for this line: wiring the drafter into the decode loop behind the engine, attention over
-  paged page tables, continuous batching on top of the allocator, and the measured
+  ascending free list - the allocator slice, not yet wired into the decode loop. The same day,
+  `crates/nexus-runtime/src/batch.rs` landed the continuous batching scheduler over that
+  allocator (`CB-01`: watermark-gated FIFO admission, per-step decode, recompute preemption
+  with deterministic victims) and `crates/nexus-runtime/src/paged_attention.rs` the reference
+  kernel semantics for attention over page tables (`PA-01`: bounds-checked gather, seq_len
+  masking, stabilized softmax) - both verified against Python differential oracles, both
+  library slices, neither wired into the engine decode loop. What remains for this line:
+  wiring the drafter and the scheduler into the decode loop behind the engine, a SIMD/GPU
+  paged-attention kernel that matches the `PA-01` semantics, and the measured
   tokens/second exit gate on real hardware.
 
 ### N4 — Swarm / cluster execution

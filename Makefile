@@ -11,7 +11,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 .PHONY: help install build release proxy mock-proxy test test-rust test-js \
         desktop desktop-install desktop-test desktop-deprecated-test coverage converter-test weight-compiler-test \
-        validate validate-all run-all e2e e2e-tier1 e2e-tier2 e2e-tier3 e2e-tier4 e2e-report \
+        validate validate-all run-all build-all e2e e2e-tier1 e2e-tier2 e2e-tier3 e2e-tier4 e2e-report \
         release-check fmt lint audit docker-build docker-run clean clean-e2e
 
 help:
@@ -105,6 +105,9 @@ weight-compiler-test:
 
 validate: coverage converter-test weight-compiler-test
 	python3 tests/e2e/run_e2e.py --validate-suite
+
+build-all:
+	python3 scripts/build-all.py
 
 validate-all:
 	python3 scripts/validate-all.py
