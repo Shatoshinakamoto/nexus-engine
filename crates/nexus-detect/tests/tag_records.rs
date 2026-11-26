@@ -177,6 +177,7 @@ fn records_from_real_headers_match_the_schema_and_round_trip_the_cache() {
             integrity: Integrity::NotCovered,
             provenance: Provenance::Imported,
             total_bytes: Some(bytes.len() as u64),
+            location: None,
             generated_at: when(),
         };
         let (record, _dropped) = build_record(&input, vocab).unwrap();

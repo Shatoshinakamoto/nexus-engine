@@ -142,6 +142,12 @@ pub struct Subject {
     pub id: String,
     /// Display-safe name, at most 128 bytes.
     pub display_name: String,
+    /// Where the model lives (`UNX-DET-16`): `local` (this machine),
+    /// `upstream-local` (another store on this machine) or `remote` (a
+    /// registry entry whose bytes are not on disk). Absent means `local`,
+    /// so records written before the field existed stay valid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<String>,
 }
 
 /// `modality`.
@@ -379,6 +385,9 @@ pub struct Disagreement {
     /// Why.
     pub reason: String,
 }
+
+/// The subject locations of `UNX-DET-16`. `remote` is always provider-declared.
+pub const LOCATIONS: [&str; 3] = ["local", "upstream-local", "remote"];
 
 /// A Tag Record, version 1 (`UNX-DOC-02`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -828,6 +837,9 @@ pub struct RecordInput<'a> {
     pub provenance: Provenance,
     /// Size of the subject in bytes.
     pub total_bytes: Option<u64>,
+    /// Where the subject lives (`UNX-DET-16`): `local`, `upstream-local` or
+    /// `remote`. `None` means local.
+    pub location: Option<&'a str>,
     /// Time of writing.
     pub generated_at: SystemTime,
 }
@@ -1316,6 +1328,17 @@ pub fn build_record(
             kind: input.kind,
             id: subject_id,
             display_name,
+            location: match input.location {
+                None => None,
+                Some(l) if LOCATIONS.contains(&l) => Some(l.to_string()),
+                // Fail closed (`CWE-20`): an off-list location is an error,
+                // never a silently local record.
+                Some(_) => {
+                    return Err(DetectError::Record(
+                        "subject.location must be local, upstream-local or remote".into(),
+                    ))
+                }
+            },
         },
         modality,
         tasks,
@@ -1407,6 +1430,22 @@ pub fn validate_record(r: &TagRecord, vocab: &Vocabulary) -> Result<()> {
     }
     if r.subject.display_name.is_empty() || r.subject.display_name.len() > 128 {
         return fail("subject.display_name");
+    }
+    if let Some(loc) = &r.subject.location {
+        if !LOCATIONS.contains(&loc.as_str()) {
+            return fail("subject.location");
+        }
+        if loc == "remote" {
+            // UNX-DET-16: a remote record's facts are provider-declared - no
+            // bytes were inspected, so the engine cannot have proven anything.
+            // Derived trust on such a record would be a fabricated proof.
+            if r.tasks.iter().any(|t| t.trust == Trust::Derived)
+                || r.features.iter().any(|f| f.trust == Trust::Derived)
+                || r.roles.iter().any(|x| x.trust == Trust::Derived)
+            {
+                return fail("a remote record is provider-declared and never derived");
+            }
+        }
     }
     for list in [&r.modality.inputs, &r.modality.outputs] {
         let set: BTreeSet<&String> = list.iter().collect();
@@ -1933,6 +1972,7 @@ mod tests {
             integrity: Integrity::DigestPending,
             provenance: Provenance::Imported,
             total_bytes: Some(1234),
+            location: None,
             generated_at: at(),
         }
     }
@@ -1944,6 +1984,45 @@ mod tests {
         assert!(v.tasks.contains("nx:voice-chat"));
         assert!(v.roles.contains("lora"));
         assert_eq!(v.licenses.get("apache-2.0").unwrap().0, "apache-2.0");
+    }
+
+    #[test]
+    fn det16_location_is_validated_and_remote_is_provider_declared() {
+        let pack = RulePack::from_json(PACK, PackOrigin::Builtin).unwrap();
+        let s = sniff("safetensors");
+        let h = st_header();
+        let facts = facts_from_safetensors(&h, Some("safetensors"));
+        let o = apply(&pack, &facts);
+        let v = Vocabulary::builtin();
+
+        // The three locations build; an off-list one is refused at build time.
+        for good in ["local", "upstream-local", "remote"] {
+            let mut inp = input(&s, &h, Some(&o));
+            inp.location = Some(good);
+            let (r, _) = build_record(&inp, v).unwrap();
+            assert_eq!(r.subject.location.as_deref(), Some(good));
+        }
+        let mut bad = input(&s, &h, Some(&o));
+        bad.location = Some("cloud");
+        assert!(build_record(&bad, v).is_err());
+
+        // A remote record may not carry `derived` trust anywhere: its facts
+        // are provider-declared, never engine-proven (no bytes inspected).
+        let mut inp = input(&s, &h, Some(&o));
+        inp.location = Some("remote");
+        let (mut r, _) = build_record(&inp, v).unwrap();
+        if !r.tasks.is_empty() {
+            // The rule pack emits `declared` for metadata-only rules, so a
+            // record may already validate; force the case the ceiling forbids.
+            r.tasks[0].trust = Trust::Derived;
+            let err = validate_record(&r, v).unwrap_err();
+            assert!(err.to_string().contains("provider-declared"), "{err}");
+        }
+        // The same record at `local` validates.
+        r.subject.location = None;
+        validate_record(&r, v).unwrap_or_else(|e| panic!("local variant must validate: {e}"));
+        r.subject.location = Some("upstream-local".into());
+        validate_record(&r, v).unwrap();
     }
 
     #[test]

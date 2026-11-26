@@ -964,6 +964,7 @@ mod tests {
                 kind: SubjectKind::Component,
                 id: format!("sha256:{}", "a".repeat(64)),
                 display_name: "qwen2.5-7b".into(),
+                location: None,
             },
             modality: Modality {
                 inputs: vec!["text".into()],

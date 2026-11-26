@@ -236,6 +236,7 @@ fn build_record_1k_tensors_is_within_budget() {
         integrity: Integrity::NotCovered,
         provenance: Provenance::Imported,
         total_bytes: Some(bytes.len() as u64),
+        location: None,
         generated_at: when(),
     };
     let start = Instant::now();

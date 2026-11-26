@@ -27,8 +27,9 @@ Validated by [`registry/schemas/unx-tag-record.schema.json`](../../registry/sche
 | `tag_record_version` | integer | Fixed at `1` for this major schema. |
 | `taxonomy` | `{nx, hf_tasks}` | Versions of the NEXUS taxonomy (`1.0.0`) and `@huggingface/tasks` (`0.22.27`). |
 | `rule_pack` | `{version, sha256}` | Version and 64-hex SHA-256 of the declarative rule pack (`UNX-DET-05`). |
-| `subject` | `{kind, id, display_name}` | `kind` $\in$ `{"component","group","composite"}`; `id` = `sha256:<64hex>`; `display_name` stripped of control and bidi characters (`UNX-SR-10`, $\le 128$ chars). |
+| `subject` | `{kind, id, display_name, location?}` | `kind` $\in$ `{"component","group","composite"}`; `id` = `sha256:<64hex>`; `display_name` stripped of control and bidi characters (`UNX-SR-10`, $\le 128$ chars). |
 | `modality` | `{in[], out[]}` | Drawn from the 15 modality tokens (`text`, `image`, `audio`, `video`, `3d`, `vector`, `score`, `labels`, `boxes`, `mask`, `depth`, `keypoints`, `table`, `timeseries`, `action`). |
+| `subject.location` | optional | Where the model lives (`UNX-DET-16`): `local` (this machine), `upstream-local` (another store on this machine) or `remote` (registry entry, bytes not on disk). Absent means `local`. A `remote` record is always provider-declared: validation refuses `derived` trust on it, and a remote model never makes a local composite `available` (the composite store refuses a *required* remote component). |
 | `tasks` | array | Hub `pipeline_tag` id or `nx:` extension (`UNX-TAX-01`), optional `subtask`, `trust` (`derived`/`declared`/`guessed`), optional `confidence` $\in [0, 1]$, optional `completeness` (`complete`/`incomplete`) + `missing_roles[]`, and non-empty `evidence[]`. |
 | `features` | array | Intrinsic capability flags (`tools`, `thinking`, `vision`, `chat`, etc.) from `registry/unx-features-and-roles.json`. Environmental features (`streaming`, `batching`, `lora-hot-swap`) are **excluded** from stored Tag Records. |
 | `roles` | array | `{component: "sha256:...", role, trust}` referencing role contracts in `registry/unx-features-and-roles.json` (`UNX-TAX-03`). |

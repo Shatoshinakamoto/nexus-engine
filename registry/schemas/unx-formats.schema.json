@@ -1,141 +1,142 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nexus-engine.dev/schemas/unx-formats.schema.json",
-  "title": "UNX Format Registry v1",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "task_id",
-    "formats"
-  ],
-  "properties": {
-    "schema_version": {
-      "type": "integer",
-      "const": 1
-    },
-    "task_id": {
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://nexus-engine.dev/schemas/unx-formats.schema.json",
+ "title": "UNX Format Registry v1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "task_id",
+  "formats"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "integer",
+   "const": 1
+  },
+  "task_id": {
+   "type": "string",
+   "const": "UNX-DOC-09"
+  },
+  "formats": {
+   "type": "array",
+   "minItems": 20,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "extensions",
+     "detection",
+     "safety_class",
+     "planned_tier",
+     "default_action"
+    ],
+    "properties": {
+     "id": {
       "type": "string",
-      "const": "UNX-DOC-09"
-    },
-    "formats": {
+      "pattern": "^[a-z0-9._-]+$",
+      "maxLength": 64
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "archive",
+       "composite",
+       "dataset",
+       "folder-layout",
+       "opaque",
+       "sidecar",
+       "single-file"
+      ]
+     },
+     "extensions": {
       "type": "array",
-      "minItems": 20,
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name",
-          "kind",
-          "extensions",
-          "detection",
-          "safety_class",
-          "planned_tier",
-          "default_action"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9._-]+$",
-            "maxLength": 64
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "single-file",
-              "folder-layout",
-              "archive",
-              "sidecar",
-              "dataset",
-              "opaque"
-            ]
-          },
-          "extensions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "detection": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "method",
-              "rule"
-            ],
-            "properties": {
-              "method": {
-                "type": "string",
-                "enum": [
-                  "magic-bytes",
-                  "framed-json-header",
-                  "zip-central-directory",
-                  "tar-header",
-                  "protobuf-bounded",
-                  "xml-root",
-                  "folder-markers",
-                  "extension-only-opaque"
-                ]
-              },
-              "offset": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "magic_hex": {
-                "type": "string",
-                "pattern": "^[0-9a-f]+$"
-              },
-              "markers": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "rule": {
-                "type": "string",
-                "maxLength": 256
-              }
-            }
-          },
-          "safety_class": {
-            "type": "string",
-            "enum": [
-              "S0",
-              "S1",
-              "S2"
-            ]
-          },
-          "planned_tier": {
-            "type": "string",
-            "enum": [
-              "T1",
-              "T2",
-              "T3",
-              "T4"
-            ]
-          },
-          "default_action": {
-            "type": "string",
-            "enum": [
-              "native-or-link",
-              "link-passthrough",
-              "inspect-only",
-              "convert-in-sandbox",
-              "refuse-with-guidance"
-            ]
-          },
-          "guidance": {
-            "type": "string",
-            "maxLength": 256
-          }
-        }
+       "type": "string"
       }
+     },
+     "detection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "method",
+       "rule"
+      ],
+      "properties": {
+       "method": {
+        "type": "string",
+        "enum": [
+         "magic-bytes",
+         "framed-json-header",
+         "zip-central-directory",
+         "tar-header",
+         "protobuf-bounded",
+         "xml-root",
+         "folder-markers",
+         "extension-only-opaque"
+        ]
+       },
+       "offset": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "magic_hex": {
+        "type": "string",
+        "pattern": "^[0-9a-f]+$"
+       },
+       "markers": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "rule": {
+        "type": "string",
+        "maxLength": 256
+       }
+      }
+     },
+     "safety_class": {
+      "type": "string",
+      "enum": [
+       "S0",
+       "S1",
+       "S2"
+      ]
+     },
+     "planned_tier": {
+      "type": "string",
+      "enum": [
+       "T1",
+       "T2",
+       "T3",
+       "T4"
+      ]
+     },
+     "default_action": {
+      "type": "string",
+      "enum": [
+       "native-or-link",
+       "link-passthrough",
+       "inspect-only",
+       "convert-in-sandbox",
+       "refuse-with-guidance"
+      ]
+     },
+     "guidance": {
+      "type": "string",
+      "maxLength": 256
+     }
     }
+   }
   }
+ }
 }

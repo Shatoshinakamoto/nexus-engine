@@ -1220,6 +1220,23 @@ pub fn add_component(
     signing_key: Option<(&[u8; 32], &str)>,
 ) -> Result<OpenedComposite> {
     validate_component_role(&component.role)?;
+    // `UNX-DET-16`: a remote model's bytes were never inspected and its
+    // Tag Record facts are provider-declared, so it can never make a local
+    // composite `available`. A *required* remote component would do exactly
+    // that, so it is refused; add it as optional or download it first.
+    if component.required {
+        let is_remote = component
+            .tag_record
+            .as_ref()
+            .and_then(|tr| tr.get("subject")?.get("location")?.as_str())
+            .is_some_and(|loc| loc == "remote");
+        if is_remote {
+            return fmt_err(format!(
+                "component '{}' carries subject.location=remote and can never make this composite available; download it first or add it as optional (UNX-DET-16)",
+                component.id
+            ));
+        }
+    }
     let opened = open_composite(container_path)?;
     if opened
         .directory

@@ -90,6 +90,14 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 128
+    },
+    "location": {
+     "description": "Where the model lives (UNX-DET-16): local, upstream-local or remote. Absent means local; remote records are provider-declared and never derived.",
+     "enum": [
+      "local",
+      "upstream-local",
+      "remote"
+     ]
     }
    }
   },
