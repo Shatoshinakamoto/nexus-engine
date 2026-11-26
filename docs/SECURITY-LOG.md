@@ -2,6 +2,33 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Licence aggregator (`UNX-SEC-09`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (malformed expressions, unknown operators-in-disguise and unbalanced parentheses fail closed with `valid: false` and the `unknown` flag, never guessed; unknown ids are listed explicitly), CWE-400 (hard caps: expression 512 bytes, 128 tokens, id 128 chars, 256 components per aggregate), CWE-138 (ids are restricted to ASCII letters, digits, `.`, `-`, `+`; anything else refuses the expression)
+- **Severity:** none (no vulnerability; library slice plus tests)
+- **Affected:** `crates/nexus-detect/src/license_aggregate.rs` (new), `crates/nexus-detect/src/record.rs` (the governance block routes non-single-id licences through the aggregator)
+- **What changed:**
+  1. An SPDX expression is parsed as a bounded recursive-descent subset (`AND`/`OR`/`WITH`, parentheses, `LicenseRef-*`, `+` suffixes); every licence id is mapped through `registry/unx-license-flags.json`; the flags take the most restrictive reading (union) regardless of the operator, per page 03.
+  2. A hostile or oversized expression cannot blow up the parser: caps refuse it, and the record keeps `license` = `unknown` with the `unknown` flag instead of guessing.
+
+## 2026-11-26 — Paged-attention execution kernel (`PA-02`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-125 (rows are gathered only through the audited `k_row`/`v_page` accessors; an unallocated page is refused, never zero-filled; positions beyond `seq_len` are never read), CWE-20 (lane width and query length validated fail closed with fixed messages), CWE-400 (lane width capped at 64; shapes capped by the reused `PagedAttentionConfig` validation), CWE-706 (the kernel reads only through the sequence's own block table)
+- **Severity:** none (no vulnerability; no new trust boundary - library slice plus tests)
+- **Affected:** `crates/nexus-runtime/src/paged_attention_kernel.rs` (new); `crates/nexus-runtime/src/decode_loop.rs` (decode switched to the kernel, bit-identical outputs)
+- **What changed:**
+  1. The lane-blocked execution shape is specified with an explicit bit-exactness contract against the `PA-01` reference: vectorization parallelizes independent accumulation chains only, so results are bit-identical for any lane width - asserted by tests and the Python differential oracle.
+  2. Masking is by non-gather: the tail beyond `seq_len` is never touched, proven by a test that rewrites only the masked tail and asserts the output does not move.
+
+## 2026-11-26 — Decode-loop rehearsal (`DL-01`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (fail-closed validation of every id, prompt, token id and configuration value with fixed messages), CWE-400 (hard caps: prompts ≤ 512 tokens, `max_new` ≤ 64, ≤ 32 requests, ≤ 4096 steps per run, 256-token vocabulary; a run past the step cap reports `incomplete` instead of looping), CWE-125 (page ids come only from the audited `PagedKvCache.page_of` mapping and are bounds-checked again by the reference kernel before any index), CWE-706 (the kernel gathers only through the sequence's own block table)
+- **Severity:** none (no vulnerability; no new trust boundary - library slice plus tests)
+- **Affected:** `crates/nexus-runtime/src/decode_loop.rs` (new), `crates/nexus-runtime/src/batch.rs` (`service()`, `retire()`, `cache_mut()`, `preempt_count()`, `ensure_decode_headroom()` accessors for external decoders)
+- **What changed:**
+  1. The rehearsal composes the scheduler, cache and reference kernel with a deterministic synthetic scorer; all resource use is capped and every invalid input is refused with a fixed message, never clamped.
+  2. The scheduler's new accessors keep the pool scheduler-owned: external decoders may only append through the audited cache paths, and `ensure_decode_headroom()` reuses the same preempt-by-recompute logic as `step` (no second victim policy to audit).
+
 ## 2026-11-26 — Build orchestration, batching scheduler and paged-attention reference (`BUILD-01`, `CB-01`, `PA-01`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-78 (child processes get argument lists, never a shell), CWE-15 (no environment overrides passed to children; `package.mjs` refuses `TAURI_CONFIG`/`ESBUILD_BINARY_PATH`), CWE-1357 / SLSA (npm from lock files with lifecycle scripts disabled, cargo `--locked`), CWE-73 (the artifact folder is never deleted from), CWE-20 (fail-closed scheduler and kernel validation with fixed messages), CWE-400 (caps on running set, queue, `max_new`, page size, head dim, page count), CWE-125 (every page id bounds-checked before any index; unallocated pages refused, not zeroed), CWE-190 (no arithmetic on token counts beyond comparisons), NIST SP 800-53 CM-5, SI-10

@@ -25,7 +25,9 @@
 pub mod backend_protocol;
 pub mod batch;
 pub mod cogentic;
+pub mod decode_loop;
 pub mod paged_attention;
+pub mod paged_attention_kernel;
 pub mod paged_kv;
 pub mod engine;
 pub mod error;

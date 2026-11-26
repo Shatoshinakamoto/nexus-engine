@@ -70,9 +70,9 @@ pub const MAX_OVERLAY_BYTES: u64 = 16 * 1024 * 1024;
 pub const NO_RULE_PACK_SHA256: &str =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
-const HF_TASKS_JSON: &str = include_str!("../../../registry/unx-hf-tasks.json");
-const FEATURES_JSON: &str = include_str!("../../../registry/unx-features-and-roles.json");
-const LICENSES_JSON: &str = include_str!("../../../registry/unx-license-flags.json");
+pub(crate) const HF_TASKS_JSON: &str = include_str!("../../../registry/unx-hf-tasks.json");
+pub(crate) const FEATURES_JSON: &str = include_str!("../../../registry/unx-features-and-roles.json");
+pub(crate) const LICENSES_JSON: &str = include_str!("../../../registry/unx-license-flags.json");
 
 // ----------------------------------------------------------------------------
 // Record types: one Rust type per schema object, unknown fields refused.
@@ -1159,10 +1159,37 @@ pub fn build_record(
     let declared_license = gd
         .and_then(|d| d.license.as_deref())
         .or(sd.and_then(|d| d.license.as_deref()));
+    // `UNX-SEC-09`: a declared licence may be a full SPDX expression (`MIT OR
+    // Apache-2.0`). A single known id maps directly; anything else goes
+    // through the licence aggregator, which keeps the expression whole as
+    // evidence, maps every part through the flag table and takes the most
+    // restrictive reading. A single-part expression that maps after
+    // normalization (case, `LicenseRef-` spelling) still yields its id;
+    // multi-part expressions keep `license` = `unknown` (the record schema
+    // carries one id) with the union of the parts' registry flags.
+    let declared_license_str = declared_license.map(str::trim).unwrap_or("");
     let (license, license_flags) =
-        match declared_license.and_then(|l| vocab.licenses.get(&l.trim().to_ascii_lowercase())) {
+        match vocab.licenses.get(&declared_license_str.to_ascii_lowercase()) {
             Some((id, flags)) => (id.clone(), flags.clone()),
-            None => ("unknown".to_string(), vec!["unknown".to_string()]),
+            None if declared_license_str.is_empty() => {
+                ("unknown".to_string(), vec!["unknown".to_string()])
+            }
+            None => {
+                let agg = crate::license_aggregate::aggregate_expression(vocab, declared_license_str);
+                if agg.valid && agg.licenses.len() == 1 && agg.unknown_parts.is_empty() {
+                    let id = agg.licenses[0].clone();
+                    let flags = vocab
+                        .licenses
+                        .get(&id.to_ascii_lowercase())
+                        .map(|(_, f)| f.clone())
+                        .unwrap_or_else(|| vec!["unknown".to_string()]);
+                    (id, flags)
+                } else if agg.valid && !agg.licenses.is_empty() {
+                    ("unknown".to_string(), agg.registry_flags)
+                } else {
+                    ("unknown".to_string(), vec!["unknown".to_string()])
+                }
+            }
         };
 
     // --- unknowns ------------------------------------------------------------

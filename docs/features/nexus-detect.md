@@ -134,7 +134,7 @@ flowchart LR
 | `architecture.params` | Sum of safetensors tensor element counts (checked arithmetic) |
 | `architecture.layers`, `width`, `context` | GGUF `<arch>.block_count`, `.embedding_length`, `.context_length` |
 | `format` | Sniffed container; GGUF `general.file_type` name (`q4_k_m`, ...) or the most common safetensors dtype; sniffed safety class, S2 when unidentified |
-| `governance` | Declared licence matched to a registry id or SPDX id, else `unknown`; integrity and provenance from the caller |
+| `governance` | Declared licence matched to a registry id or SPDX id, else `unknown`; a multi-part SPDX expression goes through the `UNX-SEC-09` aggregator (most-restrictive flag union) with `license` = `unknown`; integrity and provenance from the caller |
 | `disagreements` | Declared architecture against the rule's choice: structural beats declared, declared beats a non-structural rule |
 | `unknowns` | `modality`, `tasks`, `architecture`, `base`, `license`, `format`, `encoding` when undetermined |
 
@@ -435,7 +435,7 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 - **Still unconfirmed.** Audio codecs, vocoders and voice-activity models have no rule yet. The ESRGAN, textual-inversion, GGUF mixture-of-experts, Diffusers FLUX and original SAM and Depth Anything rules have no public safetensors fixture yet. They are marked unconfirmed in the table in section 2. Transformers decoders with tied embeddings (no `lm_head.weight`) are not recognised, which fails closed.
 - **Some capability checks cannot pass yet.** DiT, video, image-conditioning and audio properties are not measured, so those kits stay `incomplete` (section 2).
 - **Tag Records cover single components.** `group` and `composite` subjects can be written and annotated with completeness; lineage (`derived_from`) is `UNX-DET-17`; `structural_class` comes with the fingerprints (`UNX-DET-03`).
-- **Licence expressions are not split.** An SPDX expression such as `MIT OR Apache-2.0` becomes `unknown` until the licence aggregator (`UNX-SEC-09`) maps each part.
+- **Licence expressions are aggregated, most-restrictive.** An SPDX expression such as `MIT OR Apache-2.0` goes through the licence aggregator (`UNX-SEC-09`, `license_aggregate.rs`): every part is mapped through `registry/unx-license-flags.json`, the expression is kept whole as evidence and the flags take the most restrictive reading (the union). A single-part expression that maps after normalization yields its id; a multi-part expression keeps `license` = `unknown` (the record schema carries one id) with the union of the parts' registry flags; an id the table does not know keeps the `unknown` flag and is listed in the aggregate.
 - **The overlay is a JSON file, not SQLite.** It is rewritten whole on save, so two processes saving at once can lose one update (the file itself stays whole, because of the rename). One writer per overlay file for now.
 - **The GGUF encoding table** names the well-known `general.file_type` values (0 to 3, 7 to 18, 32); others are written as `gguf-ftype-<n>`.
 - **Not yet called by the desktop.** That is `UNX-DSK-01`. The runtime calls it through its tag routes.

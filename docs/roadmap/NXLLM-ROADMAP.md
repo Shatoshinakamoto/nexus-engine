@@ -193,10 +193,16 @@ benefits must not be confused with model-generation speedups.
   allocator (`CB-01`: watermark-gated FIFO admission, per-step decode, recompute preemption
   with deterministic victims) and `crates/nexus-runtime/src/paged_attention.rs` the reference
   kernel semantics for attention over page tables (`PA-01`: bounds-checked gather, seq_len
-  masking, stabilized softmax) - both verified against Python differential oracles, both
-  library slices, neither wired into the engine decode loop. What remains for this line:
-  wiring the drafter and the scheduler into the decode loop behind the engine, a SIMD/GPU
-  paged-attention kernel that matches the `PA-01` semantics, and the measured
+  masking, stabilized softmax) - both verified against Python differential oracles - and then
+  composed all three into the decode-loop rehearsal (`DL-01`,
+  `crates/nexus-runtime/src/decode_loop.rs`: prompt rows seeded at the positions admission
+  already holds, per-step decode through the reference kernel, recompute preemption whose
+  tight-pool and roomy-pool token streams are identical, and the decode itself runs through
+  the lane-blocked execution kernel `crates/nexus-runtime/src/paged_attention_kernel.rs`
+  (`PA-02`, bit-identical to the `PA-01` reference for any lane width) - a wiring rehearsal
+  with a synthetic scorer and still no model weights behind it. What remains for this line:
+  wiring the drafter and the scheduler into the real decode path behind the engine, explicit
+  AVX2/NEON implementations behind the `PA-02` lane contract, and the measured
   tokens/second exit gate on real hardware.
 
 ### N4 — Swarm / cluster execution

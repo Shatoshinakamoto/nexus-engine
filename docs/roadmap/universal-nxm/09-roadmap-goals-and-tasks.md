@@ -193,7 +193,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-CMP-03` | Binding and pipeline tables validated against role contracts | P2 | `UNX-TAX-03` | An invalid binding is refused with a reason |
 | `UNX-CMP-04` | One-step import of a Hub repository, a Diffusers folder or an Ollama model as a composite | P2 | `UNX-FMT-05`, `UNX-FMT-06` | The folder layout becomes components and bindings |
 | `UNX-CMP-05` | Detection of changed linked files and a user acceptance step | P2 | | A swapped file blocks its capabilities until accepted |
-| `UNX-CMP-06` | Licence aggregation | P2 | `UNX-SEC-09` | A composite shows every licence and the strictest flags |
+| `UNX-CMP-06` | Licence aggregation | P2 | `UNX-SEC-09` | A composite shows every licence and the strictest flags **Expression and component aggregation done on 2026-11-26 in `nexus_detect::license_aggregate` (most-restrictive union, every licence listed); the composite-store display itself waits on `UNX-CMP-01`/`UNX-CON-03`.** |
 | `UNX-CMP-07` | Verified, resumable downloads into the store | P2 | `UNX-CON-05` | An interrupted download resumes; a wrong byte is caught |
 | `UNX-CMP-08` | Pipelines exported and imported as data | P2 | | A pipeline moves between composites |
 | `UNX-CMP-09` | Router component with the "orchestrated" note, and the strict any-to-any rule | P6 | | `any-to-any` appears only for a jointly trained component as page 03 requires; a router over separate models never produces it |
@@ -288,7 +288,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-SEC-06` | Review of each candidate backend: licence, advisories, build, bill of materials, pin | P3 onward | `UNX-D6` | One recorded review per backend before it is bundled |
 | `UNX-SEC-07` | Media safeguard presets and consent records | P4, P5 | `UNX-D10` | Tests show the locked rules cannot be switched off |
 | `UNX-SEC-08` | Generation record format and choice of provenance marking: the record format and speech in P4 (review F-G33), image and video specifics in P5 | P4, P5 | | Every output carries a record |
-| `UNX-SEC-09` | Licence flag table and its upkeep | P1 | | Documented under `docs/files/` |
+| `UNX-SEC-09` | Licence flag table and its upkeep | P1 | | Documented under `docs/files/` **Aggregator done on 2026-11-26:** `nexus_detect::license_aggregate` parses SPDX expressions (`AND`/`OR`/`WITH`, parentheses, `LicenseRef-*`, `+` suffixes), maps every part through `registry/unx-license-flags.json`, keeps the expression as evidence and takes the most-restrictive flag union (page 03 vocabulary); `aggregate_components` is the `UNX-CMP-06` groundwork; the Tag Record writer routes non-single-id licences through it. The table's ongoing upkeep (new licences added as data) stays a standing task. |
 | `UNX-SEC-10` | Security event logging for the new components | P1 onward | | Refusals and failures are logged without sensitive content |
 | `UNX-SEC-11` | Advisory scan with the known-exploited check, and secret scan, for every new lockfile | P1 | | Fails the build on a match |
 | `UNX-SEC-12` | Display sanitising for model-supplied strings | P1 | | Direction-changing and control characters never reach the screen |

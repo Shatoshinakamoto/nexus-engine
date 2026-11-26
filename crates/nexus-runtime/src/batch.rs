@@ -269,7 +269,7 @@ impl BatchScheduler {
             let Some(idx) = self.victim_index() else {
                 break;
             };
-            let victim = self.running.remove(idx).expect("index below len");
+            let victim = self.running.remove(idx);
             // SECURITY: the pool is scheduler-owned; a failed free here is a
             // bug, so the step refuses loudly instead of continuing with a
             // corrupt pool.
@@ -289,10 +289,11 @@ impl BatchScheduler {
         }
     }
 
-    /// One scheduler tick: preempt if the pool is exhausted, admit from the
-    /// queue, decode one token per running sequence (preempting mid-decode if
-    /// the pool drains), finish sequences that reach `max_new`.
-    pub fn step(&mut self) -> Result<StepReport, String> {
+    /// One scheduler tick without the decode: preemption and admission only.
+    /// For callers that drive token appends themselves (the decode-loop
+    /// rehearsal writes KV rows per generated token, so the scheduler must not
+    /// append blindly); `step` is this plus the internal decode pass.
+    pub fn service(&mut self) -> Result<StepReport, String> {
         let mut report = StepReport::default();
         self.preempt_until_free(&mut report);
 
@@ -329,6 +330,16 @@ impl BatchScheduler {
             report.admitted.push(front.id);
             self.admitted_total += 1;
         }
+        report.running = self.running.len();
+        report.queued = self.queue.len();
+        Ok(report)
+    }
+
+    /// One scheduler tick: preempt if the pool is exhausted, admit from the
+    /// queue, decode one token per running sequence (preempting mid-decode if
+    /// the pool drains), finish sequences that reach `max_new`.
+    pub fn step(&mut self) -> Result<StepReport, String> {
+        let mut report = self.service()?;
 
         // Decode: one token per running sequence, over a snapshot of the ids in
         // arrival order. A sequence preempted earlier in the same loop is
@@ -367,7 +378,7 @@ impl BatchScheduler {
             let Some(pos) = self.running.iter().position(|r| r.id == id) else {
                 continue;
             };
-            let entry = self.running.remove(pos).expect("position above");
+            let entry = self.running.remove(pos);
             if let Err(e) = self.cache.free_sequence(&id) {
                 return Err(format!("failed to free a finished sequence: {e}"));
             }
@@ -407,6 +418,50 @@ impl BatchScheduler {
     /// The queue, in FIFO order (read-only copy for tests and reports).
     pub fn queued_ids(&self) -> Vec<String> {
         self.queue.iter().map(|r| r.id.clone()).collect()
+    }
+
+    /// Mutable access to the owned cache, for callers that write KV rows
+    /// alongside the scheduler's page bookkeeping (the decode-loop rehearsal).
+    /// The scheduler stays authoritative for admission and preemption.
+    pub fn cache_mut(&mut self) -> &mut PagedKvCache {
+        &mut self.cache
+    }
+
+    /// Marks a running request finished from the outside: releases its pages
+    /// and records it in the finished ring with its preemption count. Refused
+    /// when the id is not running (`CWE-20`).
+    pub fn retire(&mut self, id: &str) -> Result<(), String> {
+        let Some(pos) = self.running.iter().position(|r| r.id == id) else {
+            return Err("request is not running".to_string());
+        };
+        let entry = self.running.remove(pos);
+        self.cache.free_sequence(id)?;
+        let record = FinishedRecord {
+            id: id.to_string(),
+            generated: entry.generated,
+            preempted_before: self.preempt_counts.get(id).copied().unwrap_or(0),
+        };
+        while self.finished.len() >= BATCH_FINISHED_RING {
+            self.finished.pop_front();
+        }
+        self.finished.push_back(record);
+        self.finished_total += 1;
+        Ok(())
+    }
+
+    /// How often a request id was preempted so far (0 for unknown ids).
+    pub fn preempt_count(&self, id: &str) -> u32 {
+        self.preempt_counts.get(id).copied().unwrap_or(0)
+    }
+
+    /// Preempts until at least one page is free (or nothing is running), for
+    /// external decoders about to append a token. Returns the preempted ids in
+    /// preemption order; a caller must treat a preempted id it was about to
+    /// decode as skipped this round (recompute re-seeds it on re-admission).
+    pub fn ensure_decode_headroom(&mut self) -> Vec<String> {
+        let mut report = StepReport::default();
+        self.preempt_until_free(&mut report);
+        report.preempted
     }
 
     /// The finished ring, oldest first (read-only copy for tests and reports).
@@ -626,6 +681,21 @@ mod tests {
         assert_eq!(r.admitted, vec!["important", "expendable"]);
         assert_eq!(r.preempted, vec!["expendable"], "largest priority preempted");
         assert_eq!(r.decode_tokens, 1, "the important sequence decoded");
+    }
+
+    #[test]
+    fn service_admits_without_decoding() {
+        let mut s = sched(16, 0, VictimPolicy::Fifo);
+        s.enqueue(req("a", 8, 4)).expect("enqueue");
+        let r = s.service().expect("service");
+        assert_eq!(r.admitted, vec!["a"]);
+        assert_eq!(r.decode_tokens, 0, "service never decodes");
+        let (_, cache) = s.stats();
+        let seq = cache.seqs.iter().find(|q| q.seq_id == "a").expect("sequence");
+        assert_eq!(seq.seq_len, 8, "exactly the prompt, nothing appended");
+        // The decode pass stays available separately.
+        let r2 = s.step().expect("step");
+        assert_eq!(r2.decode_tokens, 1);
     }
 
     #[test]
