@@ -183,6 +183,9 @@ pub struct RuntimeAppState {
     persist_lock: tokio::sync::Mutex<()>,
     /// Tag Records built by the inspect and explain routes (UNX-API-01); bounded, in memory only.
     pub tag_cache: crate::tags::TagCache,
+    /// Provider-declared Tag Records for models whose bytes are not on disk
+    /// (`UNX-DET-16`); bounded, in memory only, hidden in Offline Mode.
+    pub remote_records: crate::remote_records::RemoteRecordStore,
     /// Offline Mode & network egress policy (`DR-28`, `UNX-SEC-13`).
     pub offline_policy: RwLock<crate::backend_protocol::OfflinePolicyState>,
     /// Eviction-aware multi-backend memory arbiter (`UNX-RUN-03`).
@@ -288,6 +291,7 @@ impl RuntimeAppState {
             state_file,
             persist_lock: tokio::sync::Mutex::new(()),
             tag_cache: crate::tags::TagCache::new(),
+            remote_records: crate::remote_records::RemoteRecordStore::new(),
             offline_policy: RwLock::new(crate::backend_protocol::OfflinePolicyState::default()),
             memory_arbiter: RwLock::new(crate::backend_protocol::MemoryArbiter::new(
                 arbiter_ceiling_bytes,
@@ -665,6 +669,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(crate::unx_routes::handle_v1_nexus_offline_get)
                 .post(crate::unx_routes::handle_v1_nexus_offline_post),
         )
+        // Provider-declared remote records + offline hiding (`UNX-DET-16`, `DR-28`).
+        .route(
+            "/v1/nexus/records/remote",
+            get(crate::remote_records::handle_v1_nexus_records_remote_get)
+                .post(crate::remote_records::handle_v1_nexus_records_remote_post),
+        )
         .route("/v1/nexus/backends", get(crate::unx_routes::handle_v1_nexus_backends_get))
         // `.nxm` v2.1 Composite Lifecycle (`UNX-P2`)
         .route("/v1/nexus/composites/create", post(crate::unx_routes::handle_v1_nexus_composites_create))
@@ -965,6 +975,23 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
             })
         })
         .collect();
+    // Provider-declared remote entries (`UNX-DET-16`): visible while online,
+    // absent while Offline Mode is on. The extra keys appear only when they
+    // have something to say, so a vanilla client sees the old shape otherwise.
+    let offline = crate::remote_records::offline_mode(&state).await;
+    let entries = state.remote_records.list();
+    let mut data = data;
+    if !offline {
+        data.extend(entries.iter().map(|e| crate::remote_records::v1_models_item(e, now)));
+    }
+    if offline || !entries.is_empty() {
+        return Json(serde_json::json!({
+            "object": "list",
+            "data": data,
+            "offline": offline,
+            "provider_declared_hidden_offline": if offline { entries.len() } else { 0 },
+        }));
+    }
     Json(serde_json::json!({
         "object": "list",
         "data": data,
@@ -1403,6 +1430,21 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
             }
         }));
     }
+    // Provider-declared remote entries (`UNX-DET-16`): visible while online,
+    // absent while Offline Mode is on. Extra keys appear only when needed, so
+    // an Ollama-shaped client sees the old shape otherwise.
+    let offline = crate::remote_records::offline_mode(&state).await;
+    let entries = state.remote_records.list();
+    if !offline {
+        models.extend(entries.iter().map(crate::remote_records::api_tags_item));
+    }
+    if offline || !entries.is_empty() {
+        return Json(serde_json::json!({
+            "models": models,
+            "offline": offline,
+            "provider_declared_hidden_offline": if offline { entries.len() } else { 0 },
+        }));
+    }
     Json(serde_json::json!({ "models": models }))
 }
 
@@ -1810,7 +1852,22 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
             Err(_) => {}
         }
     }
-    Json(serde_json::json!({ "models": items }))
+    // Provider-declared remote entries (`UNX-DET-16`): shown while online,
+    // hidden while Offline Mode is on. The local items above are bytes on
+    // disk and are never filtered by this.
+    let offline = crate::remote_records::offline_mode(&state).await;
+    let entries = state.remote_records.list();
+    let remote_items = if offline {
+        Vec::new()
+    } else {
+        entries.iter().map(crate::remote_records::list_item).collect()
+    };
+    Json(serde_json::json!({
+        "models": items,
+        "provider_declared_models": remote_items,
+        "offline": offline,
+        "provider_declared_hidden_offline": if offline { entries.len() } else { 0 },
+    }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -4954,6 +5011,288 @@ mod tests {
         );
 
         server_task.abort();
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    // ------------------------------------------------------------------
+    // `UNX-DET-16` remainder: provider-declared remote records exist on the
+    // runtime, and every runtime list route hides them while Offline Mode is
+    // on. The fixture mirrors the record tests in `nexus-detect`: a real
+    // `build_record` run with location `remote` and every tag trust at
+    // `Declared` (what a registry entry is: provider assertions, no bytes).
+    // ------------------------------------------------------------------
+    fn provider_remote_record_json(tail: u64) -> serde_json::Value {
+        let sniff = nexus_detect::sniff::SniffReport {
+            format: Some("safetensors".into()),
+            trust: Some(nexus_detect::record::Trust::Derived),
+            safety_class: Some(nexus_detect::sniff::SafetyClass::S0),
+            default_action: None,
+            guidance: None,
+            matches: Vec::new(),
+            extension: Some(".safetensors".into()),
+            extension_claims: vec!["safetensors".into()],
+            extension_mismatch: false,
+            polyglot: false,
+            findings: Vec::new(),
+        };
+        let header = nexus_detect::safetensors::SafetensorsHeader {
+            header_len: 0,
+            data_len: 0,
+            tensors: vec![nexus_detect::safetensors::TensorDesc {
+                name: "model.weight".into(),
+                dtype: "F16".into(),
+                shape: vec![4, 4],
+                data_offsets: [0, 0],
+            }],
+            metadata: std::collections::BTreeMap::new(),
+            declared: nexus_detect::safetensors::SafetensorsDeclared {
+                title: Some("registry/meta-llama/Test".into()),
+                license: Some("Apache-2.0".into()),
+                architecture: Some("llama".into()),
+                ..nexus_detect::safetensors::SafetensorsDeclared::default()
+            },
+            findings: Vec::new(),
+        };
+        let input = nexus_detect::record::RecordInput {
+            kind: nexus_detect::record::SubjectKind::Component,
+            subject_id: &format!("sha256:{tail:064x}"),
+            display_name: Some("registry/meta-llama/Test".into()),
+            sniff: &sniff,
+            gguf: None,
+            safetensors: Some(&header),
+            rules: None,
+            integrity: nexus_detect::record::Integrity::DigestPending,
+            provenance: nexus_detect::record::Provenance::Imported,
+            total_bytes: None,
+            location: Some("remote"),
+            generated_at: std::time::SystemTime::now(),
+        };
+        let (mut record, _) = nexus_detect::record::build_record(
+            &input,
+            nexus_detect::record::Vocabulary::builtin(),
+        )
+        .expect("fixture builds");
+        for t in record.tasks.iter_mut() {
+            t.trust = nexus_detect::record::Trust::Declared;
+        }
+        for f in record.features.iter_mut() {
+            f.trust = nexus_detect::record::Trust::Declared;
+        }
+        for r in record.roles.iter_mut() {
+            r.trust = nexus_detect::record::Trust::Declared;
+        }
+        serde_json::to_value(&record).unwrap()
+    }
+
+    #[tokio::test]
+    async fn test_remote_records_offline_hiding_http() {
+        let base_dir = std::env::temp_dir().join(format!(
+            "nexus_rt_remote_records_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let state = Arc::new(RuntimeAppState::new(&base_dir, Some(2048)));
+        let app = build_router(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}", listener.local_addr().unwrap());
+        let server_task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+
+        let client = reqwest::Client::new();
+
+        // 1. Registering a valid provider-declared record is accepted.
+        let rec = provider_remote_record_json(0xAB01);
+        let post = client
+            .post(format!("{base_url}/v1/nexus/records/remote"))
+            .json(&serde_json::json!({ "record": rec, "source": "test registry" }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(post.status(), reqwest::StatusCode::OK);
+        let post_json: serde_json::Value = post.json().await.unwrap();
+        assert_eq!(post_json["registered"], true);
+
+        // 2. A record without location=remote is refused (fail closed).
+        let mut local_rec = provider_remote_record_json(0xAB02);
+        local_rec["subject"]["location"] = serde_json::Value::Null;
+        let refused = client
+            .post(format!("{base_url}/v1/nexus/records/remote"))
+            .json(&serde_json::json!({ "record": local_rec }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST);
+
+        // 3. While online, the registry and every list route show the entry.
+        let reg = client
+            .get(format!("{base_url}/v1/nexus/records/remote"))
+            .send()
+            .await
+            .unwrap();
+        let reg_json: serde_json::Value = reg.json().await.unwrap();
+        assert_eq!(reg_json["offline"], false);
+        assert_eq!(reg_json["count"], 1);
+
+        let v1 = client
+            .get(format!("{base_url}/v1/models"))
+            .send()
+            .await
+            .unwrap();
+        let v1_json: serde_json::Value = v1.json().await.unwrap();
+        assert!(
+            v1_json["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|m| m["provider_declared"] == true && m["location"] == "remote"),
+            "remote entry visible on /v1/models while online"
+        );
+
+        let tags = client
+            .get(format!("{base_url}/api/tags"))
+            .send()
+            .await
+            .unwrap();
+        let tags_json: serde_json::Value = tags.json().await.unwrap();
+        assert!(
+            tags_json["models"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|m| m["provider_declared"] == true),
+            "remote entry visible on /api/tags while online"
+        );
+
+        let list = client
+            .get(format!("{base_url}/nexus/models/list"))
+            .send()
+            .await
+            .unwrap();
+        let list_json: serde_json::Value = list.json().await.unwrap();
+        assert_eq!(list_json["offline"], false);
+        assert_eq!(
+            list_json["provider_declared_models"].as_array().unwrap().len(),
+            1,
+            "remote entry visible on /nexus/models/list while online"
+        );
+
+        let stores = client
+            .get(format!("{base_url}/nexus/models/stores"))
+            .send()
+            .await
+            .unwrap();
+        let stores_json: serde_json::Value = stores.json().await.unwrap();
+        assert_eq!(
+            stores_json["provider_declared_records"].as_array().unwrap().len(),
+            1,
+            "remote record visible on /nexus/models/stores while online"
+        );
+
+        // 4. Offline Mode on: every list route hides the entry, fail-safe.
+        let off = client
+            .post(format!("{base_url}/v1/nexus/offline"))
+            .json(&serde_json::json!({ "offline_mode": true, "allow_lan_p2p": false }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(off.status(), reqwest::StatusCode::OK);
+
+        let reg_off: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/records/remote"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(reg_off["offline"], true);
+        assert_eq!(reg_off["count"], 0);
+        assert_eq!(reg_off["hidden_offline"], 1);
+        assert_eq!(reg_off["records"].as_array().unwrap().len(), 0);
+
+        let v1_off: serde_json::Value = client
+            .get(format!("{base_url}/v1/models"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert!(
+            !v1_off["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|m| m["provider_declared"] == true),
+            "remote entry hidden on /v1/models while offline"
+        );
+        assert_eq!(v1_off["provider_declared_hidden_offline"], 1);
+
+        let tags_off: serde_json::Value = client
+            .get(format!("{base_url}/api/tags"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert!(
+            !tags_off["models"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|m| m["provider_declared"] == true),
+            "remote entry hidden on /api/tags while offline"
+        );
+        assert_eq!(tags_off["provider_declared_hidden_offline"], 1);
+
+        let list_off: serde_json::Value = client
+            .get(format!("{base_url}/nexus/models/list"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(list_off["offline"], true);
+        assert_eq!(list_off["provider_declared_models"].as_array().unwrap().len(), 0);
+        assert_eq!(list_off["provider_declared_hidden_offline"], 1);
+
+        let stores_off: serde_json::Value = client
+            .get(format!("{base_url}/nexus/models/stores"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(stores_off["offline"], true);
+        assert_eq!(stores_off["provider_declared_records"].as_array().unwrap().len(), 0);
+        assert_eq!(stores_off["provider_declared_hidden_offline"], 1);
+
+        // 5. Back online: the entry is visible again (it was hidden, not deleted).
+        client
+            .post(format!("{base_url}/v1/nexus/offline"))
+            .json(&serde_json::json!({ "offline_mode": false, "allow_lan_p2p": false }))
+            .send()
+            .await
+            .unwrap();
+        let reg_back: serde_json::Value = client
+            .get(format!("{base_url}/v1/nexus/records/remote"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(reg_back["count"], 1, "hidden offline means hidden, not deleted");
+
+        server_task.abort();
+        let _ = server_task.await;
         let _ = fs::remove_dir_all(&base_dir);
     }
 

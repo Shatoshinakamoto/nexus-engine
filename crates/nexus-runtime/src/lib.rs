@@ -39,6 +39,7 @@ mod gpu_inference;
 pub mod gpu_model_check;
 pub mod hardware;
 pub mod production;
+pub mod remote_records;
 pub mod sampler;
 pub mod security_events;
 pub mod server;

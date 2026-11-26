@@ -21,6 +21,47 @@ Every change is additive. No existing field of any response changes.
 | `POST /api/show` (`nexus-runtime` & `nexus-proxy`) | Ollama-compatible model details with derived `capabilities` array (`completion`, `tools`, `vision`, `embedding`, `thinking`, `image`, `audio`, `speech`; `UNX-API-02`) |
 | `POST /v1/nexus/format/verify` | Replaces static segment-count guesses with header/role-derived `unified_capabilities` (`UNX-INV-05`) |
 | `GET /v1/nexus/taxonomy` | New route: the pinned vocabularies, capability rule ids and format ids |
+| `GET`/`POST /v1/nexus/records/remote` | New routes (`UNX-DET-16`): register and list provider-declared Tag Records for models whose bytes are not on disk; every runtime list route hides them while Offline Mode is on |
+
+## 1.1 Provider-declared remote records and offline hiding (`UNX-DET-16`, 2026-11-26)
+
+A registry entry (a model on the Hub or another remote registry) has no bytes on
+this machine, so the inspect and explain routes can never build a record for it:
+their facts come from bounded header reads of local files. Instead, the runtime
+keeps a bounded in-memory registry of **provider-declared** records -
+`crates/nexus-runtime/src/remote_records.rs`:
+
+- `POST /v1/nexus/records/remote` accepts a full `TagRecord` whose
+  `subject.location` is exactly `remote` (a local or `upstream-local` record is
+  refused here - bytes on disk go through the inspect/explain routes). The
+  record is validated with `validate_record`, which enforces the provider-declared
+  trust ceiling: a remote record may never carry `derived` trust on any task,
+  feature or role, because no bytes were inspected and nothing is engine-proven.
+  An optional `source` note is display-safe, path-free and capped at 128 bytes;
+  the registry holds at most 512 entries and lives for the process lifetime only
+  (`CWE-400`), so re-fetching after a restart stays the honest path.
+- `GET /v1/nexus/records/remote` lists the entries while online. While Offline
+  Mode (`DR-28`) is on, the list is empty and `hidden_offline` reports how many
+  entries are withheld - hiding is fail-safe, not deletion.
+
+The list routes hide remote entries the same way while Offline Mode is on:
+
+| Route | While online | While offline |
+|---|---|---|
+| `GET /nexus/models/list` | `provider_declared_models` array of remote items (each marked `provider_declared: true`, `location: "remote"`) | empty array, `provider_declared_hidden_offline` set, `offline: true` |
+| `GET /nexus/models/stores` | `provider_declared_records` array | empty array + hidden count |
+| `GET /v1/models` | remote entries in `data` (`owned_by: "provider-declared"`) | absent from `data` + hidden count |
+| `GET /api/tags` | remote entries in `models` (`provider_declared: true`) | absent from `models` + hidden count |
+
+The extra response keys appear on `/v1/models` and `/api/tags` only when the
+registry is non-empty or Offline Mode is on, so an Ollama- or OpenAI-shaped
+client that never registered a remote record sees the exact old response shape.
+Local items are never filtered by any of this: they are bytes on disk.
+
+An HTTP test (`test_remote_records_offline_hiding_http`) walks the whole cycle:
+register, see it on all four list routes and the registry route, flip Offline
+Mode on, watch every route hide it and report the hidden count, flip Offline
+Mode off and see the entry again - hidden, not deleted.
 
 ## 2. How it works
 
