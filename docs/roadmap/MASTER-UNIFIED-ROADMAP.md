@@ -63,6 +63,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [NEXUS Engine roadmap status](../ROADMAP_STATUS.md)
 - [NEXUS Engine — Scope Coverage Matrix](../COVERAGE.md)
 - [Security Log (`docs/SECURITY-LOG.md`)](../SECURITY-LOG.md)
+- [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 
