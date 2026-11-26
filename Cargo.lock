@@ -1306,6 +1306,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "hex",
+ "serde",
  "serde_json",
  "sha2",
 ]

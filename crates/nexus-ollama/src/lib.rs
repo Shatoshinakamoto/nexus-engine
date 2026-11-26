@@ -23,6 +23,7 @@
 //! & Hybrid architectures.
 
 pub mod arch;
+pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod container;
 pub mod error;
@@ -80,4 +81,8 @@ pub use universal::{
     compute_nxm_segments_root, sniff_universal_container_magic,
     wrap_nexus_v1_into_nxm_v2_streaming, NxmV2Opened, OutputContainerFormat, UniversalContainer,
     UniversalContainerKind, MAX_NXM_METADATA_SEGMENT_BYTES, NXM_COMPILED_MERKLE_SCHEME,
+};
+pub use compile_nxm_v2::{
+    compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2, NxMCompileReport,
+    DEFAULT_MAX_NXM_V2_BYTES, TEST_CONSTANTS,
 };

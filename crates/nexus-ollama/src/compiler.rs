@@ -547,16 +547,16 @@ fn compile_gguf_loaded(
     )
 }
 
-struct EncodedTensor {
-    dtype: NexusTensorDtype,
-    bytes: Vec<u8>,
-    group_size: Option<usize>,
-    scales_byte_len: Option<u64>,
-    cosine_similarity: f64,
-    mse: f64,
+pub struct EncodedTensor {
+    pub dtype: NexusTensorDtype,
+    pub bytes: Vec<u8>,
+    pub group_size: Option<usize>,
+    pub scales_byte_len: Option<u64>,
+    pub cosine_similarity: f64,
+    pub mse: f64,
 }
 
-fn encode_tensor(
+pub fn encode_tensor(
     canon_name: &str,
     role: Option<&str>,
     shape: &[usize],

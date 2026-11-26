@@ -91,6 +91,32 @@ enum Commands {
         verify_digest: bool,
     },
 
+    /// Compile a text model into the native .nxm v2 8-segment container (UNX-CON-13).
+    /// SEG 2 stores per-tensor dual payloads: the native-quant encoded payload (P2
+    /// executor decodes it) plus a dequantized F16 companion (HF-style readers
+    /// decode it today). SEG 0 carries the honest fidelity report.
+    CompileNxm {
+        /// Source .gguf file path (only GGUF is supported for .nxm v2)
+        source: PathBuf,
+
+        /// Output .nxm v2 path (MUST end with `.nxm`)
+        #[arg(short, long)]
+        output: PathBuf,
+
+        /// Quantization policy: ternary-hybrid, ternary-all, q8_0, q4_0
+        #[arg(long, default_value = "ternary-hybrid")]
+        policy: String,
+
+        /// SEG 2 column group size for 1.58-bit grouped ternary Absmean scaling
+        #[arg(long, default_value_t = 128)]
+        group_size: usize,
+
+        /// Total on-disk file size cap in bytes (default 64 MiB for the reader-cap;
+        /// SEG 2 dual-storage estimated at ~2x so a model must be <~32 MiB weights)
+        #[arg(long)]
+        max_bytes: Option<u64>,
+    },
+
     /// Generate a deterministic synthetic model fixture for end-to-end compilation & runtime testing
     Synth {
         /// Target architecture: transformer, moe, mamba, hybrid
@@ -196,6 +222,39 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 }
             });
             println!("{}", serde_json::to_string_pretty(&summary)?);
+            Ok(())
+        }
+
+        Commands::CompileNxm {
+            source,
+            output,
+            policy,
+            group_size,
+            max_bytes,
+        } => {
+            // SECURITY: UNX-CON-13 enforces that the output ends with .nxm
+            // (CWE-436). The check happens inside compile_gguf_to_nxm_v2.
+            let parsed_policy = QuantPolicy::from_str(&policy)?;
+            let opts = CompileOptions {
+                policy: parsed_policy,
+                group_size,
+                verify_digest: false,
+            };
+            let cap = max_bytes
+                .unwrap_or(nexus_ollama::DEFAULT_MAX_NXM_V2_BYTES);
+            let report = nexus_ollama::compile_gguf_to_nxm_v2(
+                &source,
+                &output,
+                &opts,
+                cap,
+            )?;
+            println!("compiled {} -> {} ({} bytes)", source.display(), output.display(), report.file_size_bytes);
+            println!("  file_sha256: {}", report.file_sha256);
+            println!("  seg2_sha256: {}", report.seg2_sha256);
+            println!("  mean_cosine_similarity: {:.6}", report.mean_cosine_similarity);
+            println!("  mean_mse: {:.8}", report.mean_mse);
+            println!("  fidelity_entries: {}", report.fidelity_report.len());
+            println!("  file_size_bytes <= cap: {}", report.file_size_bytes <= cap);
             Ok(())
         }
 
