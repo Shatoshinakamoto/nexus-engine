@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Decode-loop rehearsal (`DL-01`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (fail-closed validation of every id, prompt, token id and configuration value with fixed messages), CWE-400 (hard caps: prompts ≤ 512 tokens, `max_new` ≤ 64, ≤ 32 requests, ≤ 4096 steps per run, 256-token vocabulary; a run past the step cap reports `incomplete` instead of looping), CWE-125 (page ids come only from the audited `PagedKvCache.page_of` mapping and are bounds-checked again by the reference kernel before any index), CWE-706 (the kernel gathers only through the sequence's own block table)
+- **Severity:** none (no vulnerability; no new trust boundary - library slice plus tests)
+- **Affected:** `crates/nexus-runtime/src/decode_loop.rs` (new), `crates/nexus-runtime/src/batch.rs` (`service()`, `retire()`, `cache_mut()`, `preempt_count()`, `ensure_decode_headroom()` accessors for external decoders)
+- **What changed:**
+  1. The rehearsal composes the scheduler, cache and reference kernel with a deterministic synthetic scorer; all resource use is capped and every invalid input is refused with a fixed message, never clamped.
+  2. The scheduler's new accessors keep the pool scheduler-owned: external decoders may only append through the audited cache paths, and `ensure_decode_headroom()` reuses the same preempt-by-recompute logic as `step` (no second victim policy to audit).
+
 ## 2026-11-26 — Build orchestration, batching scheduler and paged-attention reference (`BUILD-01`, `CB-01`, `PA-01`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-78 (child processes get argument lists, never a shell), CWE-15 (no environment overrides passed to children; `package.mjs` refuses `TAURI_CONFIG`/`ESBUILD_BINARY_PATH`), CWE-1357 / SLSA (npm from lock files with lifecycle scripts disabled, cargo `--locked`), CWE-73 (the artifact folder is never deleted from), CWE-20 (fail-closed scheduler and kernel validation with fixed messages), CWE-400 (caps on running set, queue, `max_new`, page size, head dim, page count), CWE-125 (every page id bounds-checked before any index; unallocated pages refused, not zeroed), CWE-190 (no arithmetic on token counts beyond comparisons), NIST SP 800-53 CM-5, SI-10
