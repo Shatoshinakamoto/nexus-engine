@@ -89,7 +89,7 @@ fn gguf_llama() -> Vec<u8> {
     let mut f = b"GGUF".to_vec();
     f.extend_from_slice(&3u32.to_le_bytes());
     f.extend_from_slice(&0u64.to_le_bytes()); // tensors
-    f.extend_from_slice(&5u64.to_le_bytes()); // kv
+    f.extend_from_slice(&9u64.to_le_bytes()); // kv
     s(&mut f, "general.architecture");
     f.extend_from_slice(&8u32.to_le_bytes());
     s(&mut f, "llama");
@@ -105,6 +105,20 @@ fn gguf_llama() -> Vec<u8> {
     s(&mut f, "llama.context_length");
     f.extend_from_slice(&4u32.to_le_bytes());
     f.extend_from_slice(&4096u32.to_le_bytes());
+    s(&mut f, "general.size_label");
+    f.extend_from_slice(&8u32.to_le_bytes());
+    s(&mut f, "8B");
+    s(&mut f, "general.languages");
+    f.extend_from_slice(&9u32.to_le_bytes()); // array
+    f.extend_from_slice(&8u32.to_le_bytes()); // of strings
+    f.extend_from_slice(&1u64.to_le_bytes()); // one item
+    s(&mut f, "en");
+    s(&mut f, "general.base_model.count");
+    f.extend_from_slice(&4u32.to_le_bytes());
+    f.extend_from_slice(&1u32.to_le_bytes());
+    s(&mut f, "general.base_model.0.name");
+    f.extend_from_slice(&8u32.to_le_bytes());
+    s(&mut f, "Tiny Base");
     f.resize(f.len().div_ceil(32) * 32, 0);
     f
 }
@@ -205,6 +219,10 @@ fn records_from_real_headers_match_the_schema_and_round_trip_the_cache() {
         } else {
             assert_eq!(record.architecture.arch, "arch:llama");
             assert_eq!(record.architecture.context, Some(4096));
+            let d = record.declared.as_ref().expect("declared block");
+            assert_eq!(d.languages, vec!["en"]);
+            assert_eq!(d.base_models, vec!["Tiny Base"]);
+            assert_eq!(d.size_label.as_deref(), Some("8B"));
             assert_eq!(record.format.encoding, "q4_k_m");
             assert_eq!(record.subject.display_name, "Tiny Llama");
             assert_eq!(record.tasks[0].id, "text-generation");
