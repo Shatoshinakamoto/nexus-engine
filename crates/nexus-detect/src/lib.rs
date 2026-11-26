@@ -49,12 +49,14 @@
 //! ```
 
 pub mod acquire;
+pub mod capability_status;
 pub mod compat;
 pub mod fingerprint;
 pub mod folders;
 pub mod gguf;
 pub mod grouping;
 pub mod hub_tags;
+pub mod image_ecosystem;
 pub mod license_aggregate;
 pub mod lineage_and_fit;
 pub mod ollama_store;
@@ -66,6 +68,7 @@ pub mod safetensors;
 pub mod sniff;
 pub mod tagger;
 mod tar;
+pub mod task_roles;
 pub mod text;
 mod zip;
 

@@ -95,6 +95,10 @@ pub async fn api_pull_handler(
     }
     let stream = body.get("stream").and_then(Value::as_bool).unwrap_or(true);
     let url = format!("{}/api/pull", state.config.ollama_url.trim_end_matches('/'));
+    if let Err(e) = state.gate_upstream(&url).await {
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "error": e.to_string(), "code": "offline_blocked" })))
+            .into_response();
+    }
     let upstream = state
         .http_client
         .post(url)

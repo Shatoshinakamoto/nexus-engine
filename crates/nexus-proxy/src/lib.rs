@@ -18,6 +18,7 @@ pub mod executor;
 pub mod failure_memory;
 pub mod p2p_profile;
 pub mod ledger;
+pub mod offline;
 pub mod routes;
 pub mod server;
 pub mod session_roots;

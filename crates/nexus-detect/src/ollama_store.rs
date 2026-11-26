@@ -343,6 +343,7 @@ fn inspect_single_ollama_manifest(
             integrity: Integrity::DigestPending,
             provenance: Provenance::HubDownload,
             total_bytes: Some(total_bytes.max(primary_cf.len)),
+            location: None,
             generated_at: SystemTime::now(),
         },
         vocab,

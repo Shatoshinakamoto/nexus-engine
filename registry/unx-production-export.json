@@ -1,0 +1,26 @@
+{
+ "task_id": "UNX-TAX-12",
+ "schema_version": 1,
+ "source": "page 03, section 7 (layer 5 lineage) and section 8 (provenance). The Hub's `base_model_relation` carries exactly four values - adapter, merge, quantized, finetune (Hub model-cards documentation, 2026-11-24). Every NEXUS production entry maps to one of the four on export, or to none when the Hub has no place for it.",
+ "hub_relations": ["adapter", "merge", "quantized", "finetune"],
+ "entries": [
+  {"entry": "finetune", "kind": "relation", "hub_relation": "finetune", "note": "a fine-tune of the target"},
+  {"entry": "adapter", "kind": "relation", "hub_relation": "adapter", "note": "any low-rank adapter on the target"},
+  {"entry": "quantized", "kind": "relation", "hub_relation": "quantized", "note": "a quantisation of the target"},
+  {"entry": "merge", "kind": "relation", "hub_relation": "merge", "note": "a merge of several parents"},
+  {"entry": "extracted", "kind": "relation", "hub_relation": "adapter", "note": "an adapter extracted from the difference between a fine-tune and its base (mergekit-extract-lora); the page states the export"},
+  {"entry": "distilled", "kind": "relation", "hub_relation": "finetune", "note": "NEXUS-only; the page states the export"},
+  {"entry": "converted", "kind": "relation", "hub_relation": "quantized", "note": "exports as quantized only when the conversion changed the number encoding; otherwise the relation is left out on export"},
+  {"entry": "pruned", "kind": "relation", "hub_relation": "none", "note": "no Hub relation value for a pruned model; the edge is dropped on export and kept in NEXUS"},
+  {"entry": "calibrated-on", "kind": "annotation", "hub_relation": "quantized", "note": "the calibration-data digest of a quantisation; it rides the quantized edge (llama.cpp quantize.imatrix.dataset) and exports as part of it, not as its own entry"},
+  {"entry": "adapter-kind", "kind": "tag", "hub_relation": "adapter", "note": "values lora, loha, lokr, oft, boft, dora or full; every kind exports as the relation adapter"},
+  {"entry": "adapter-layout", "kind": "tag", "hub_relation": "adapter", "note": "values kohya, peft or comfy; the layout is not expressible on a Hub card and the edge keeps the adapter relation"},
+  {"entry": "local-production", "kind": "provenance", "hub_relation": "none", "note": "provenance is orthogonal to lineage; the file's edges keep their own relations and the provenance stays NEXUS-side"},
+  {"entry": "training-set", "kind": "role", "hub_relation": "none", "note": "a role, not a lineage edge; no Hub relation"},
+  {"entry": "calibration-set", "kind": "role", "hub_relation": "none", "note": "a role, not a lineage edge; no Hub relation"},
+  {"entry": "importance-matrix", "kind": "role", "hub_relation": "none", "note": "a role, not a lineage edge; no Hub relation"},
+  {"entry": "production-recipe", "kind": "role", "hub_relation": "none", "note": "a role, not a lineage edge; no Hub relation"},
+  {"entry": "optimizer-state", "kind": "role", "hub_relation": "none", "note": "a role, not a lineage edge; no Hub relation"}
+ ],
+ "export_rule": "On export to a Hub model card, a NEXUS derived-from edge with relation R becomes base_model_relation hub_relation(R); entries with none are dropped from the exported card and kept in the NEXUS record. Trust never rises on export (declared stays declared; derived never becomes verified)."
+}

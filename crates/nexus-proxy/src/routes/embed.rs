@@ -88,6 +88,7 @@ pub async fn embed_handler(
             "input": input_texts,
         });
 
+        state.gate_upstream(&upstream_url).await?;
         let resp = state
             .http_client
             .post(&upstream_url)

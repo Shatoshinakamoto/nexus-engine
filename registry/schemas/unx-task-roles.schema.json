@@ -1,0 +1,47 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "unx-task-roles.schema.json",
+ "title": "UNX-TAX-11 task-to-roles table",
+ "description": "Per-capability role requirements from page 03 section 9.2, so a record whose roles do not satisfy a capability is 'incomplete' with the missing parts named. Validation is done by tests/test_unx_task_roles.py (standard library only).",
+ "type": "object",
+ "required": ["schema_version", "task_id", "source", "capabilities"],
+ "additionalProperties": false,
+ "properties": {
+  "schema_version": {"type": "integer", "const": 1},
+  "task_id": {"type": "string", "const": "UNX-TAX-11"},
+  "source": {"type": "string"},
+  "capabilities": {
+   "type": "array",
+   "minItems": 19,
+   "items": {
+    "type": "object",
+    "required": ["capability", "required", "required_one_of", "required_alternative_groups", "optional", "requires_capability", "must_match", "notes"],
+    "additionalProperties": false,
+    "properties": {
+     "capability": {"type": "string", "minLength": 1, "maxLength": 64},
+     "required": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 64}},
+     "required_one_of": {
+      "type": "array",
+      "items": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+     },
+     "required_alternative_groups": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "minItems": 2,
+       "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {"type": "string"}
+       }
+      }
+     },
+     "optional": {"type": "array", "items": {"type": "string"}},
+     "requires_capability": {"type": "array", "items": {"type": "string"}},
+     "must_match": {"type": "array", "items": {"type": "string", "maxLength": 160}},
+     "notes": {"type": "string", "maxLength": 400}
+    }
+   }
+  }
+ }
+}

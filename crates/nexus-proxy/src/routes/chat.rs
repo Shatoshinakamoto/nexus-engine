@@ -803,6 +803,7 @@ pub async fn api_chat_handler(
     // Live upstream forwarding (fail-closed HTTP 502 on error; defer Vision Airlock commit until upstream succeeds)
     if !state.config.mock_ollama {
         let upstream_url = format!("{}/api/chat", state.config.ollama_url.trim_end_matches('/'));
+        state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
         forward_obj.insert("messages".to_string(), Value::Array(forward_msgs));
@@ -1049,6 +1050,7 @@ pub async fn openai_chat_completions_handler(
             "{}/v1/chat/completions",
             state.config.ollama_url.trim_end_matches('/')
         );
+        state.gate_upstream(&upstream_url).await?;
         let mut forward_obj = obj.clone();
         strip_proxy_only_fields(&mut forward_obj);
         forward_obj.insert("messages".to_string(), Value::Array(forward_msgs));
@@ -1300,6 +1302,7 @@ pub async fn api_generate_handler(
                 prompt
             )),
         );
+        state.gate_upstream(&upstream_url).await?;
         let client_resp = state
             .http_client
             .post(&upstream_url)

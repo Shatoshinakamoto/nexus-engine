@@ -94,6 +94,22 @@ pub struct Part {
     pub lineage: Vec<String>,
 }
 
+/// `UNX-DET-16`: the component ids of composite parts whose records carry
+/// `subject.location == "remote"`. A remote model's bytes were never
+/// inspected and its facts are provider-declared, so it never makes a local
+/// composite `available`: the caller removes these parts from the capability
+/// verdict (or refuses them at the composite store).
+pub fn remote_part_ids<'a, I>(records: I) -> Vec<&'a str>
+where
+    I: IntoIterator<Item = &'a TagRecord>,
+{
+    records
+        .into_iter()
+        .filter(|r| r.subject.location.as_deref() == Some("remote"))
+        .map(|r| r.subject.id.as_str())
+        .collect()
+}
+
 /// A side of a check: parts having any of these roles, and optionally one property.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -708,6 +724,7 @@ pub fn annotate_record(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::{Duration, UNIX_EPOCH};
 
     fn d(c: char) -> String {
         format!("sha256:{}", c.to_string().repeat(64))
@@ -957,6 +974,46 @@ mod tests {
     }
 
     #[test]
+    fn remote_parts_are_named_by_the_det16_gate() {
+        use crate::record::*;
+        let v = Vocabulary::builtin();
+        let mut local = {
+            let bytes = vec![0u8; 64];
+            let (r, _) = build_record(
+                &RecordInput {
+                    kind: SubjectKind::Component,
+                    subject_id: &format!("sha256:{}", "a".repeat(64)),
+                    display_name: None,
+                    sniff: &crate::sniff::sniff_reader(
+                        &mut std::io::Cursor::new(&bytes),
+                        bytes.len() as u64,
+                        std::path::Path::new("x.bin"),
+                        crate::registry::FormatRegistry::builtin(),
+                        &crate::acquire::Limits::default(),
+                    )
+                    .unwrap(),
+                    gguf: None,
+                    safetensors: None,
+                    rules: None,
+                    integrity: Integrity::NotCovered,
+                    provenance: Provenance::Unknown,
+                    total_bytes: Some(bytes.len() as u64),
+                    location: None,
+                    generated_at: UNIX_EPOCH + Duration::from_secs(1),
+                },
+                v,
+            )
+            .unwrap();
+            r
+        };
+        assert!(remote_part_ids([&local]).is_empty(), "location None means local");
+        local.subject.location = Some("remote".into());
+        assert_eq!(remote_part_ids([&local]), [local.subject.id.as_str()]);
+        local.subject.location = Some("upstream-local".into());
+        assert!(remote_part_ids([&local]).is_empty(), "upstream-local is on this machine");
+    }
+
+    #[test]
     fn annotate_writes_completeness_and_validates() {
         use crate::record::*;
         use crate::registry::SafetyClass;
@@ -975,6 +1032,7 @@ mod tests {
                 kind: SubjectKind::Composite,
                 id: d('9'),
                 display_name: "kit".into(),
+                location: None,
             },
             modality: Modality::default(),
             tasks: Vec::new(),
@@ -1003,6 +1061,7 @@ mod tests {
                 sensitive: Vec::new(),
             },
             resources: None,
+            usage: None,
             disagreements: Vec::new(),
             unknowns: vec!["tasks".into()],
             generated_at: "2026-11-25T00:00:00Z".into(),

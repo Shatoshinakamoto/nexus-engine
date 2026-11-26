@@ -964,6 +964,7 @@ mod tests {
                 kind: SubjectKind::Component,
                 id: format!("sha256:{}", "a".repeat(64)),
                 display_name: "qwen2.5-7b".into(),
+                location: None,
             },
             modality: Modality {
                 inputs: vec!["text".into()],
@@ -1019,6 +1020,7 @@ mod tests {
                 native_resolution: None,
                 sample_rate_hz: None,
             }),
+            usage: None,
             disagreements: Vec::new(),
             unknowns: Vec::new(),
             generated_at: "2026-11-26T00:00:00Z".into(),

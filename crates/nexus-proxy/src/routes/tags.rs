@@ -17,6 +17,7 @@ use crate::server::AppState;
 pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResponse, ProxyError> {
     if !state.config.mock_ollama {
         let upstream_url = format!("{}/api/tags", state.config.ollama_url.trim_end_matches('/'));
+        state.gate_upstream(&upstream_url).await?;
         let resp = state.http_client.get(&upstream_url).send().await.map_err(|_| {
             ProxyError::Upstream("Ollama model catalog service unavailable".to_string())
         })?;
@@ -102,6 +103,7 @@ pub async fn openai_models_handler(
 
     let base = state.config.ollama_url.trim_end_matches('/');
     let openai_url = format!("{base}/v1/models");
+    state.gate_upstream(&openai_url).await?;
     if let Ok(resp) = state.http_client.get(&openai_url).send().await {
         if resp.status().is_success() {
             if let Ok(val) = resp.json::<Value>().await {
@@ -114,6 +116,7 @@ pub async fn openai_models_handler(
 
     // Fallback cleanly to Ollama `/api/tags` when targeting an Ollama server without `/v1/models`.
     let tags_url = format!("{base}/api/tags");
+    state.gate_upstream(&tags_url).await?;
     let resp = state
         .http_client
         .get(&tags_url)
@@ -204,6 +207,7 @@ pub async fn api_show_handler(
     }
 
     let upstream_url = format!("{}/api/show", state.config.ollama_url.trim_end_matches('/'));
+    state.gate_upstream(&upstream_url).await?;
     let resp = state
         .http_client
         .post(&upstream_url)
@@ -261,6 +265,7 @@ pub async fn api_ps_handler(
         })));
     }
     let upstream_url = format!("{}/api/ps", state.config.ollama_url.trim_end_matches('/'));
+    state.gate_upstream(&upstream_url).await?;
     let resp = state
         .http_client
         .get(&upstream_url)

@@ -1,0 +1,52 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://nexus.invalid/registry/schemas/unx-image-ecosystems.schema.json",
+ "title": "Image-ecosystem mapping tables (UNX-TAX-09)",
+ "description": "Sharing-site model type to role, Civitai base-model name to base: group, ComfyUI folder to role at guessed trust, and the ModelSpec/kohya key to Tag Record field mapping. Validated against the role and base-group registries at load time.",
+ "type": "object",
+ "required": ["task_id", "schema_version", "civitai_model_types", "civitai_base_models", "comfyui_folders", "modelspec_keys"],
+ "additionalProperties": true,
+ "properties": {
+  "task_id": {"const": "UNX-TAX-09"},
+  "schema_version": {"const": 1},
+  "civitai_model_types": {"type": "array", "minItems": 23, "items": {
+   "type": "object",
+   "required": ["site_type", "roles", "weights", "status"],
+   "additionalProperties": false,
+   "properties": {
+    "site_type": {"type": "string", "minLength": 1, "maxLength": 64},
+    "roles": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 1, "maxLength": 64}},
+    "weights": {"type": "boolean"},
+    "status": {"enum": ["selectable", "retired"]},
+    "note": {"type": "string", "maxLength": 256}
+   }
+  }},
+  "civitai_base_models": {"type": "object", "required": ["fallback", "names"], "additionalProperties": false, "properties": {
+   "fallback": {"type": "string", "maxLength": 64},
+   "note": {"type": "string"},
+   "names": {"type": "object", "minItems": 6, "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 64}}
+  }},
+  "comfyui_folders": {"type": "array", "minItems": 27, "items": {
+   "type": "object",
+   "required": ["folder", "roles", "weights"],
+   "additionalProperties": false,
+   "properties": {
+    "folder": {"type": "string", "minLength": 1, "maxLength": 64},
+    "roles": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 1, "maxLength": 64}},
+    "weights": {"type": "boolean"},
+    "note": {"type": "string", "maxLength": 256}
+   }
+  }},
+  "modelspec_keys": {"type": "array", "minItems": 20, "items": {
+   "type": "object",
+   "required": ["key", "field", "trust"],
+   "additionalProperties": false,
+   "properties": {
+    "key": {"type": "string", "minLength": 1, "maxLength": 64},
+    "field": {"type": "string", "minLength": 1, "maxLength": 96},
+    "trust": {"enum": ["declared", "none"]},
+    "note": {"type": "string", "maxLength": 256}
+   }
+  }}
+ }
+}

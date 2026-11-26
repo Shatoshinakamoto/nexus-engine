@@ -464,6 +464,7 @@ pub fn explain_with_budget(
         integrity: Integrity::NotCovered,
         provenance: store.kind.to_provenance(),
         total_bytes: Some(len),
+        location: None,
         generated_at: SystemTime::now(),
     };
     let (mut record, dropped) = build_record(&input, vocab).map_err(|_| TagError::Internal)?;

@@ -142,6 +142,12 @@ pub struct Subject {
     pub id: String,
     /// Display-safe name, at most 128 bytes.
     pub display_name: String,
+    /// Where the model lives (`UNX-DET-16`): `local` (this machine),
+    /// `upstream-local` (another store on this machine) or `remote` (a
+    /// registry entry whose bytes are not on disk). Absent means `local`,
+    /// so records written before the field existed stay valid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<String>,
 }
 
 /// `modality`.
@@ -342,6 +348,30 @@ pub struct Resources {
     pub sample_rate_hz: Option<u64>,
 }
 
+/// `usage` - the hints a caller needs to run the component (`UNX-TAX-09`).
+/// Everything here is declared: a sharing-site record, a producer's
+/// metadata key or a naming convention named in `source`. Nothing is
+/// inferred from weights.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Usage {
+    /// Trigger words for textual inversions and adapters.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trigger_words: Vec<String>,
+    /// Native resolution declared by the producer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native_resolution: Option<String>,
+    /// Noise prediction type declared by the producer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prediction_type: Option<String>,
+    /// Recommended settings, each `key: value`, display-safe.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recommended: Vec<String>,
+    /// The metadata key or convention that supplied each hint.
+    #[serde(default)]
+    pub source: Vec<String>,
+}
+
 /// One disagreement between trust levels.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -355,6 +385,9 @@ pub struct Disagreement {
     /// Why.
     pub reason: String,
 }
+
+/// The subject locations of `UNX-DET-16`. `remote` is always provider-declared.
+pub const LOCATIONS: [&str; 3] = ["local", "upstream-local", "remote"];
 
 /// A Tag Record, version 1 (`UNX-DOC-02`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -385,6 +418,9 @@ pub struct TagRecord {
     /// Resources.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resources: Option<Resources>,
+    /// Usage hints, when the metadata carries any (`UNX-TAX-09`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage: Option<Usage>,
     /// Disagreements.
     pub disagreements: Vec<Disagreement>,
     /// Dimensions that could not be determined.
@@ -506,6 +542,11 @@ impl Vocabulary {
             base_groups: ids(&lf, "base_groups")?,
             licenses: lic,
         })
+    }
+
+    /// Every role id in the registry (`UNX-TAX-03`), for table validation.
+    pub fn roles(&self) -> std::collections::BTreeSet<String> {
+        self.roles.iter().cloned().collect()
     }
 
     /// Every allow-listed id, for a taxonomy route or a user interface.
@@ -631,6 +672,20 @@ fn hex(bytes: &[u8]) -> String {
 
 fn is_hex64(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// The file-name stem of a display name, lower-cased and token-safe, for
+/// the "the file name is the trigger" convention of textual inversions
+/// (ComfyUI `load_embed` matches the prompt name against the embeddings
+/// directory). `None` when nothing usable remains.
+pub(crate) fn file_stem_of(name: &str) -> Option<String> {
+    let stem = name.rsplit_once('.').map_or(name, |(a, _)| a);
+    let lowered = stem.chars().map(|c| c.to_ascii_lowercase()).collect::<String>();
+    if is_token(&lowered, 64) {
+        Some(lowered)
+    } else {
+        None
+    }
 }
 
 fn is_token(s: &str, max: usize) -> bool {
@@ -782,6 +837,9 @@ pub struct RecordInput<'a> {
     pub provenance: Provenance,
     /// Size of the subject in bytes.
     pub total_bytes: Option<u64>,
+    /// Where the subject lives (`UNX-DET-16`): `local`, `upstream-local` or
+    /// `remote`. `None` means local.
+    pub location: Option<&'a str>,
     /// Time of writing.
     pub generated_at: SystemTime,
 }
@@ -1038,6 +1096,22 @@ pub fn build_record(
         }
     }
 
+    // Declared roles from sharing-site sidecar keys (`UNX-TAX-09`): the
+    // site said it, the file did not prove it, so trust stays `declared`.
+    // The tables are validated against the role registry at load time, so a
+    // mapped role cannot be off-list.
+    let eco = crate::image_ecosystem::ImageEcosystem::builtin(vocab).ok();
+    if let Some(st) = input.safetensors {
+        if let Some(e) = eco.as_ref() {
+            let (site_roles, _) = e.declared_site_tags(&st.metadata);
+            for r in site_roles {
+                if !roles.contains_key(&r) {
+                    roles.insert(r, Trust::Declared);
+                }
+            }
+        }
+    }
+
     // --- architecture --------------------------------------------------------
     let mut disagreements = Vec::new();
     let chosen = |layer: &str| {
@@ -1095,7 +1169,7 @@ pub fn build_record(
         (None, Some(d)) => d.clone(),
         (None, None) => "arch:unknown".into(),
     };
-    let base_group = chosen("base")
+    let mut base_group = chosen("base")
         .map(|v| prefixed("base:", &v))
         .filter(|v| {
             let ok = vocab.base_groups.contains(v);
@@ -1105,6 +1179,18 @@ pub fn build_record(
             ok
         })
         .unwrap_or_else(|| "base:unknown".into());
+    // A seeded site base-model name refines an unknown base group
+    // (`UNX-TAX-09`; the fallback is never returned as a suggestion).
+    if let Some(st) = input.safetensors {
+        if let Some(e) = eco.as_ref() {
+            let (_, site_base) = e.declared_site_tags(&st.metadata);
+            if let Some(bg) = site_base {
+                if base_group == "base:unknown" {
+                    base_group = bg;
+                }
+            }
+        }
+    }
 
     let mut params = None;
     if let Some(h) = input.safetensors {
@@ -1242,6 +1328,17 @@ pub fn build_record(
             kind: input.kind,
             id: subject_id,
             display_name,
+            location: match input.location {
+                None => None,
+                Some(l) if LOCATIONS.contains(&l) => Some(l.to_string()),
+                // Fail closed (`CWE-20`): an off-list location is an error,
+                // never a silently local record.
+                Some(_) => {
+                    return Err(DetectError::Record(
+                        "subject.location must be local, upstream-local or remote".into(),
+                    ))
+                }
+            },
         },
         modality,
         tasks,
@@ -1272,6 +1369,11 @@ pub fn build_record(
         resources: input.total_bytes.map(|n| Resources {
             total_bytes: Some(n),
             ..Resources::default()
+        }),
+        usage: eco.as_ref().and_then(|e| {
+            input
+                .safetensors
+                .and_then(|h| e.usage_from_metadata(&h.metadata, Some(display_name.as_str())))
         }),
         disagreements,
         unknowns,
@@ -1329,6 +1431,22 @@ pub fn validate_record(r: &TagRecord, vocab: &Vocabulary) -> Result<()> {
     if r.subject.display_name.is_empty() || r.subject.display_name.len() > 128 {
         return fail("subject.display_name");
     }
+    if let Some(loc) = &r.subject.location {
+        if !LOCATIONS.contains(&loc.as_str()) {
+            return fail("subject.location");
+        }
+        if loc == "remote" {
+            // UNX-DET-16: a remote record's facts are provider-declared - no
+            // bytes were inspected, so the engine cannot have proven anything.
+            // Derived trust on such a record would be a fabricated proof.
+            if r.tasks.iter().any(|t| t.trust == Trust::Derived)
+                || r.features.iter().any(|f| f.trust == Trust::Derived)
+                || r.roles.iter().any(|x| x.trust == Trust::Derived)
+            {
+                return fail("a remote record is provider-declared and never derived");
+            }
+        }
+    }
     for list in [&r.modality.inputs, &r.modality.outputs] {
         let set: BTreeSet<&String> = list.iter().collect();
         if set.len() != list.len() || list.iter().any(|m| !MODALITIES.contains(&m.as_str())) {
@@ -1342,6 +1460,23 @@ pub fn validate_record(r: &TagRecord, vocab: &Vocabulary) -> Result<()> {
         || r.unknowns.len() > MAX_ITEMS
     {
         return fail("too many items");
+    }
+    if let Some(u) = &r.usage {
+        if u.trigger_words.len() > 16
+            || u.recommended.len() > 16
+            || u.source.len() > 16
+            || u.trigger_words.iter().any(|w| w.is_empty() || w.len() > 64)
+            || u.recommended.iter().any(|w| w.is_empty() || w.len() > 128)
+            || u.source.iter().any(|w| w.is_empty() || w.len() > 128)
+            || u.native_resolution
+                .as_ref()
+                .is_some_and(|x| x.is_empty() || x.len() > 64)
+            || u.prediction_type
+                .as_ref()
+                .is_some_and(|x| x.is_empty() || x.len() > 64)
+        {
+            return fail("usage");
+        }
     }
     for t in &r.tasks {
         if !vocab.tasks.contains(&t.id) || t.id.len() > 96 || t.evidence.is_empty() {
@@ -1837,6 +1972,7 @@ mod tests {
             integrity: Integrity::DigestPending,
             provenance: Provenance::Imported,
             total_bytes: Some(1234),
+            location: None,
             generated_at: at(),
         }
     }
@@ -1848,6 +1984,45 @@ mod tests {
         assert!(v.tasks.contains("nx:voice-chat"));
         assert!(v.roles.contains("lora"));
         assert_eq!(v.licenses.get("apache-2.0").unwrap().0, "apache-2.0");
+    }
+
+    #[test]
+    fn det16_location_is_validated_and_remote_is_provider_declared() {
+        let pack = RulePack::from_json(PACK, PackOrigin::Builtin).unwrap();
+        let s = sniff("safetensors");
+        let h = st_header();
+        let facts = facts_from_safetensors(&h, Some("safetensors"));
+        let o = apply(&pack, &facts);
+        let v = Vocabulary::builtin();
+
+        // The three locations build; an off-list one is refused at build time.
+        for good in ["local", "upstream-local", "remote"] {
+            let mut inp = input(&s, &h, Some(&o));
+            inp.location = Some(good);
+            let (r, _) = build_record(&inp, v).unwrap();
+            assert_eq!(r.subject.location.as_deref(), Some(good));
+        }
+        let mut bad = input(&s, &h, Some(&o));
+        bad.location = Some("cloud");
+        assert!(build_record(&bad, v).is_err());
+
+        // A remote record may not carry `derived` trust anywhere: its facts
+        // are provider-declared, never engine-proven (no bytes inspected).
+        let mut inp = input(&s, &h, Some(&o));
+        inp.location = Some("remote");
+        let (mut r, _) = build_record(&inp, v).unwrap();
+        if !r.tasks.is_empty() {
+            // The rule pack emits `declared` for metadata-only rules, so a
+            // record may already validate; force the case the ceiling forbids.
+            r.tasks[0].trust = Trust::Derived;
+            let err = validate_record(&r, v).unwrap_err();
+            assert!(err.to_string().contains("provider-declared"), "{err}");
+        }
+        // The same record at `local` validates.
+        r.subject.location = None;
+        validate_record(&r, v).unwrap_or_else(|e| panic!("local variant must validate: {e}"));
+        r.subject.location = Some("upstream-local".into());
+        validate_record(&r, v).unwrap();
     }
 
     #[test]

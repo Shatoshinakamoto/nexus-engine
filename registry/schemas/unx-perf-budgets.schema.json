@@ -1,0 +1,25 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://nexus.invalid/registry/schemas/unx-perf-budgets.schema.json",
+ "title": "Detection performance budgets (UNX-QA-07)",
+ "description": "Wall-clock budgets for scan and inspect operations. Provisional (measured_at null) until the harness runs on a machine with a Rust toolchain.",
+ "type": "object",
+ "required": ["task_id", "schema_version", "operations"],
+ "additionalProperties": true,
+ "properties": {
+  "task_id": {"const": "UNX-QA-07"},
+  "schema_version": {"const": 1},
+  "operations": {"type": "array", "minItems": 8, "items": {
+   "type": "object",
+   "required": ["id", "op", "input", "budget_ms", "measured_at"],
+   "additionalProperties": false,
+   "properties": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 64},
+    "op": {"type": "string", "minLength": 1, "maxLength": 96},
+    "input": {"type": "string", "minLength": 1, "maxLength": 128},
+    "budget_ms": {"type": "integer", "minimum": 1},
+    "measured_at": {"type": ["string", "null"]}
+   }
+  }}
+ }
+}

@@ -2,6 +2,33 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Lockfile advisory, KEV and secret scan (`UNX-SEC-11`)
+- **Type:** hardening (new tooling; first live scan)
+- **CVE / CWE / advisory:** tooling for advisory triage; the run found GHSA-wrw7-89jp-8q8g (`glib 0.18.5`, RUSTSEC-2024-0429, already an accepted and documented risk for the Tauri pin — the unsound `VariantStrIter` function is not called in this build) and GHSA-fc5q-39xc-vjpf (`picomatch 4.0.7`, CVE-2026-112366) which is a WITHDRAWN advisory — retracted upstream, no action
+- **Severity:** none new (both findings triaged to existing dispositions)
+- **Affected:** `scripts/advisory-scan.py` (new), `scripts/data/advisory-cache.json` (new, generated), `docs/qa/advisory-scan-log.md` (new, run log), `docs/commands/advisory-scan.md` (new), `tests/test_advisory_scan.py` (new)
+- **What changed:**
+  1. Every lockfile is scanned against the GitHub Advisory Database, the KEV snapshot and secret patterns, and every run is logged with date, targets and verdicts; `--strict` fails the build on a match.
+  2. The scanner's parsers accept only strict id shapes, so lockfile content can never reach an API argument as anything but a package id (CWE-20); secret reports carry locations, never matched text (CWE-200).
+
+## 2026-11-26 — Task-to-roles table (`UNX-TAX-11`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (unknown capability ids are errors, never a silent complete; every referenced role id is validated against the role registry at load time; duplicate capabilities, one-of groups smaller than two and dangling cross-references refuse the table), CWE-400 (id lengths capped; the table is a fixed reviewed data file compiled into the binary)
+- **Severity:** none (no vulnerability; data plus a pure evaluation module)
+- **Affected:** `registry/unx-task-roles.json` (new), `registry/schemas/unx-task-roles.schema.json` (new), `crates/nexus-detect/src/task_roles.rs` (new), `tests/test_unx_task_roles.py` (new)
+- **What changed:**
+  1. Capability completeness is now data-driven from the page 03 section 9.2 table, with the missing parts named rather than a bare `incomplete`.
+  2. A capability that is not in the table fails closed: callers cannot accidentally declare an unknown capability complete.
+
+## 2026-11-26 — Proxy offline enforcement (`UNX-SEC-13`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-918 / SSRF class (the offline gate is checked on the URL string before any outbound request is built), CWE-20 (the POST body carries exactly two booleans; refusals carry a fixed host-only message - no paths, no query strings), CWE-138 (loopback detection uses strict IP parsing, so lookalike domains and non-canonical encodings never pass), CWE-400 (the blocked counter saturates), CWE-200/532 (event payloads carry booleans and the sanitised reason only), NIST SP 800-53 SC-7
+- **Severity:** none (no vulnerability; enforcement added to an existing trust boundary)
+- **Affected:** `crates/nexus-proxy/src/offline.rs` (new), `crates/nexus-proxy/src/routes/offline.rs` (new), `crates/nexus-proxy/src/server.rs` (state field, gate helper, routes, startup discovery gate), `crates/nexus-proxy/src/error.rs` (`OfflineBlocked` -> 503), `crates/nexus-proxy/src/events.rs` (two event helpers), gates at the ten outbound sites in `routes/{tags,chat,embed,tools}.rs` and `p2p_profile.rs`
+- **What changed:**
+  1. With the switch on, the proxy makes no non-loopback outbound connection: every upstream request is gated before construction, refused with HTTP 503, counted and announced on the event stream.
+  2. The policy is readable and flippable through `GET`/`POST /nexus/offline` with the runtime's field names, so one owner configuration drives runtime, proxy and desktop supervisor.
+
 ## 2026-11-26 — Hub tag mapping and registry conformance (`UNX-TAX-08`, `UNX-TAX-04`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (the `other` split is exact-match; unknown tag types are stored as source tags, never promoted into a layer), CWE-138 (derived ids reduced to `[a-z0-9._-]` before they become `lib:`/`lang:`/`trained-on:` values; hostile values capped, control and bidi characters dropped)

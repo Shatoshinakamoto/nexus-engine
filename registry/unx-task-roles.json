@@ -1,0 +1,227 @@
+{
+ "schema_version": 1,
+ "task_id": "UNX-TAX-11",
+ "source": "docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md section 9.2 (emergence rules), pinned 2026-11-26",
+ "capabilities": [
+  {
+   "capability": "text-generation",
+   "required": ["llm", "tokenizer"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": ["vocabulary size"],
+   "notes": ""
+  },
+  {
+   "capability": "image-text-to-text",
+   "required": ["llm", "tokenizer", "chat-template", "vision-encoder", "mm-projector", "image-processor"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": [
+    "vision-encoder output width equals mm-projector input width",
+    "mm-projector output width equals llm embedding width",
+    "projector tied to this llm by lineage or a source-declared pairing"
+   ],
+   "notes": "chat-template must carry an image placeholder; width equality alone gives incomplete with the reason 'projector not proven to belong to this language model'; a forced try becomes available only after a conformance run; adds feature vision"
+  },
+  {
+   "capability": "audio-text-to-text",
+   "required": ["llm", "tokenizer", "chat-template", "audio-encoder", "mm-projector"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": ["widths and lineage as for image-text-to-text"],
+   "notes": "chat-template must carry an audio placeholder"
+  },
+  {
+   "capability": "feature-extraction",
+   "required": ["embedder", "tokenizer"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": [],
+   "notes": ""
+  },
+  {
+   "capability": "sentence-similarity",
+   "required": ["embedder", "tokenizer"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": [],
+   "notes": ""
+  },
+  {
+   "capability": "text-retrieval",
+   "required": ["embedder"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": ["reranker"],
+   "requires_capability": [],
+   "must_match": ["same language coverage"],
+   "notes": "the index is user data, outside the model file"
+  },
+  {
+   "capability": "text-to-image",
+   "required": ["text-encoder", "tokenizer", "vae"],
+   "required_one_of": [["denoiser-unet", "denoiser-dit"]],
+   "required_alternative_groups": [],
+   "optional": ["scheduler-config"],
+   "requires_capability": [],
+   "must_match": [
+    "each tokenizer vocabulary matches its text encoder",
+    "text-encoder output width equals denoiser cross-attention width",
+    "latent channels equal",
+    "same base group"
+   ],
+   "notes": "one tokenizer per text encoder (one in SD 1.5, two in SDXL); a defaulted scheduler is recorded as defaulted"
+  },
+  {
+   "capability": "image-to-image",
+   "required": ["text-encoder", "tokenizer", "vae"],
+   "required_one_of": [["denoiser-unet", "denoiser-dit"]],
+   "required_alternative_groups": [],
+   "optional": ["scheduler-config"],
+   "requires_capability": [],
+   "must_match": [
+    "as for text-to-image",
+    "the autoencoder must include its encoder half"
+   ],
+   "notes": ""
+  },
+  {
+   "capability": "image-to-image/image-inpainting",
+   "required": ["text-encoder", "tokenizer", "vae"],
+   "required_one_of": [["denoiser-unet", "denoiser-dit"]],
+   "required_alternative_groups": [],
+   "optional": ["scheduler-config"],
+   "requires_capability": [],
+   "must_match": [
+    "as for text-to-image",
+    "either an inpaint-native variant or a mask-capable sampler"
+   ],
+   "notes": ""
+  },
+  {
+   "capability": "control-features",
+   "required": ["controlnet"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": ["text-to-image"],
+   "must_match": ["same base group as the text-to-image set"],
+   "notes": "modifier row of section 9.2: adds control:<kind>"
+  },
+  {
+   "capability": "style-and-subject-adapters",
+   "required": ["lora"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": ["text-to-image"],
+   "must_match": ["same base group as the text-to-image set", "target modules exist"],
+   "notes": "modifier row of section 9.2: adds no task; listed as an applied modifier"
+  },
+  {
+   "capability": "image-to-image/super-resolution",
+   "required": ["upscaler"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": [],
+   "notes": ""
+  },
+  {
+   "capability": "automatic-speech-recognition",
+   "required": ["asr"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": [],
+   "notes": ""
+  },
+  {
+   "capability": "text-ranking",
+   "required": ["reranker", "tokenizer"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": ["vocabulary size"],
+   "notes": "adds feature rerank"
+  },
+  {
+   "capability": "text-to-speech",
+   "required": [],
+   "required_one_of": [],
+   "required_alternative_groups": [
+    [["tokenizer"], ["phonemizer"]],
+    [["tts-end-to-end"], ["tts-acoustic", "vocoder"], ["tts-acoustic", "audio-codec"]]
+   ],
+   "optional": ["voice-pack"],
+   "requires_capability": [],
+   "must_match": [
+    "symbol table of the front end equals the model's",
+    "sample rate",
+    "feature dimensions"
+   ],
+   "notes": "speaker-encoder is required for voice-cloning; a phonemizer that is an external program (espeak for Piper voices) gives no-runtime until a backend provides it"
+  },
+  {
+   "capability": "nx:voice-chat",
+   "required": ["asr", "llm"],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": ["vad"],
+   "requires_capability": ["text-to-speech"],
+   "must_match": ["shared language"],
+   "notes": "marked as a cascade pipeline"
+  },
+  {
+   "capability": "text-to-video",
+   "required": ["text-encoder", "tokenizer", "vae"],
+   "required_one_of": [["denoiser-unet", "denoiser-dit"]],
+   "required_alternative_groups": [],
+   "optional": ["scheduler-config"],
+   "requires_capability": [],
+   "must_match": ["as for image kits"],
+   "notes": "denoiser must be a video denoiser"
+  },
+  {
+   "capability": "image-to-video",
+   "required": ["vae"],
+   "required_one_of": [["denoiser-unet", "denoiser-dit"]],
+   "required_alternative_groups": [
+    [["vision-encoder", "image-processor"], ["text-encoder", "tokenizer", "vision-encoder", "image-processor"]]
+   ],
+   "optional": ["scheduler-config"],
+   "requires_capability": [],
+   "must_match": [
+    "image-encoder output width equals the denoiser's image-conditioning width",
+    "latent channels equal",
+    "same base group"
+   ],
+   "notes": "a text-to-video kit does not gain image-to-video unless its denoiser was built for image conditioning (Stable Video Diffusion has no text encoder; Wan 2.1 image-to-video carries both)"
+  },
+  {
+   "capability": "any-to-any",
+   "required": [],
+   "required_one_of": [],
+   "required_alternative_groups": [],
+   "optional": [],
+   "requires_capability": [],
+   "must_match": [
+    "declared or derived any-to-any task on a single component (or jointly trained component set) with its encoders and decoders bound"
+   ],
+   "notes": "never produced from a cascade; a router over separate models yields the individual capabilities plus the composition note 'orchestrated', not the Hub id any-to-any"
+  }
+ ]
+}

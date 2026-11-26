@@ -1,0 +1,17 @@
+{
+ "task_id": "UNX-QA-07",
+ "schema_version": 1,
+ "note": "Time budgets for the detection pipeline's scan and inspect operations (page 09, UNX-QA-07). Every budget is provisional until the first measurement runs on a machine with a Rust toolchain: `measured_at` is null and `measured_ms` is absent. The harness in `crates/nexus-detect/tests/perf_budgets.rs` reads this file, measures each operation and fails when a budget is exceeded; run it with `cargo test --test perf_budgets -- --ignored`. On the first run the budgets are replaced by the measured values (with 3x headroom) and `measured_at` is set. Budgets are wall-clock milliseconds on the measurement machine, per operation.",
+ "operations": [
+  {"id": "sniff_16mb", "op": "sniff", "input": "16 MiB mixed magic bytes", "budget_ms": 200, "measured_at": null},
+  {"id": "safetensors_header_1k_tensors", "op": "safetensors header read", "input": "1000 tensor descriptors, 64 metadata entries", "budget_ms": 50, "measured_at": null},
+  {"id": "gguf_header_1k_kv", "op": "gguf header read", "input": "1000 metadata key-value pairs, 500 tensor descriptors", "budget_ms": 50, "measured_at": null},
+  {"id": "rule_pack_10k_facts", "op": "tag (rule pack + fingerprints)", "input": "Facts with 1000 tensors and 64 metadata entries against rule pack v1", "budget_ms": 500, "measured_at": null},
+  {"id": "build_record_1k_tensors", "op": "build_record", "input": "safetensors header with 1000 tensors, 64 metadata entries, rule outcome attached", "budget_ms": 100, "measured_at": null},
+  {"id": "validate_record", "op": "validate_record", "input": "one full Tag Record with 100 tasks, 100 features, 100 roles", "budget_ms": 20, "measured_at": null},
+  {"id": "classify_names_10k", "op": "folder classify_names", "input": "10000 file names", "budget_ms": 200, "measured_at": null},
+  {"id": "overlay_roundtrip_1k", "op": "overlay save + load", "input": "overlay with 1000 entries", "budget_ms": 200, "measured_at": null},
+  {"id": "license_aggregate_1k", "op": "licence aggregate", "input": "1000 records with SPDX expressions", "budget_ms": 200, "measured_at": null},
+  {"id": "capability_ledger_1k", "op": "capability status ledger", "input": "1000 declare/probe transitions", "budget_ms": 50, "measured_at": null}
+ ]
+}
