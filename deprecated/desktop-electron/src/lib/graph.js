@@ -62,7 +62,10 @@ const NODE_TYPES = {
     outputs: 1,
     fields: {
       target: { type: 'select', label: 'Target', options: ['nexus-ternary', 'nexus-gguf'], default: 'nexus-ternary' },
-      calibration: { type: 'select', label: 'Calibration', options: ['none', 'svd', 'absmean', 'absmean+svd'], default: 'absmean+svd' },
+      // NOT WIRED (UNX-GAP-21 / UNX-DOC-12): no desktop code passes this field to
+      // any compiler call, and the converter has no calibration data path. The
+      // label must be either removed or wired in the desktop redesign (UNX-DSK-08).
+      calibration: { type: 'select', label: 'Calibration (planned, not wired)', options: ['none', 'svd', 'absmean', 'absmean+svd'], default: 'absmean+svd' },
       keepOriginal: { type: 'checkbox', label: 'Keep the source file', default: true },
     },
   },

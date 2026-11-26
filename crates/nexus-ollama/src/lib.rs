@@ -29,6 +29,7 @@ pub mod composite_v21;
 pub mod container;
 pub mod crypto_p256_jcs;
 pub mod error;
+pub mod ggml_ternary_bridge;
 pub mod gguf;
 pub mod nexus_format;
 pub mod ollama;
@@ -62,7 +63,14 @@ pub use ollama::{
     resolve_ollama_model, validate_sha256_digest, verify_file_sha256, OciLayer, OciManifest,
     OllamaModelEntry,
 };
-pub use quant::{dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0, GgmlType};
+pub use quant::{
+    dequantize, f16_to_f32, f32_to_f16, quantize_q4_0, quantize_q8_0, quantize_tq1_0,
+    quantize_tq2_0, GgmlType,
+};
+pub use ggml_ternary_bridge::{
+    describe_encoding, transcode_ggml_ternary_to_nexus, transcode_nexus_to_ggml_ternary,
+    BridgeFidelityReport, EncodingDescriptor, EncodingSizeClass,
+};
 pub use safetensors::{SafetensorsModel, SafetensorsTensorInfo};
 pub use safetensors_nx::{
     carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root,

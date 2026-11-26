@@ -175,6 +175,7 @@ jobs:
           set -euo pipefail
           npm --prefix claude-ui run typecheck
           npm --prefix claude-ui test
+          npm --prefix claude-ui run check:i18n
 
       - name: Packaging and signing script tests (claude-rust)
         run: npm --prefix claude-rust test

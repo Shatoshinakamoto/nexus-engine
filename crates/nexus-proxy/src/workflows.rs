@@ -9,6 +9,7 @@
 //   - CWE-345 (Provenance Chain Recording in SQLite Task Graph)
 // =============================================================================
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use nexus_airlock::Airlock;
@@ -20,6 +21,19 @@ use crate::cache::{compute_canonical_args_hash, ToolCache};
 use crate::executor::{ToolExecuteRequest, ToolExecuteResponse};
 use crate::failure_memory::FailureMemory;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant, Verifier};
+
+static WORKFLOW_RUN_SEQ: AtomicU64 = AtomicU64::new(1);
+
+/// Generates a collision-free `workflow_run_id` combining nanosecond wall-clock
+/// time with a process-wide monotonic sequence (`D4`, `CWE-345`).
+pub fn next_workflow_run_id() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seq = WORKFLOW_RUN_SEQ.fetch_add(1, Ordering::Relaxed);
+    format!("wf-run-{nanos:x}-{seq:x}")
+}
 
 /// A single step in a declarative workflow request.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,6 +64,7 @@ pub struct WorkflowRequest {
 /// Response returned by `POST /nexus/workflows/execute`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkflowResponse {
+    pub workflow_run_id: String,
     pub status: String,
     pub completed_steps: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -57,6 +72,8 @@ pub struct WorkflowResponse {
     pub results: Vec<ToolExecuteResponse>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub persistence_warnings: Vec<String>,
 }
 
 /// Executes a declarative multi-step workflow using default tuning.
@@ -89,6 +106,8 @@ pub fn execute_workflow_pipeline_tuned(
     verifier: &Arc<Verifier>,
     tuning: &crate::ProxyRuntimeTuning,
 ) -> WorkflowResponse {
+    let workflow_run_id = next_workflow_run_id();
+    let mut persistence_warnings: Vec<String> = Vec::new();
     let session_id = req
         .session_id
         .clone()
@@ -96,11 +115,13 @@ pub fn execute_workflow_pipeline_tuned(
 
     if req.steps.is_empty() {
         return WorkflowResponse {
+            workflow_run_id,
             status: "completed".to_string(),
             completed_steps: 0,
             paused_at_step: None,
             results: vec![],
             error: None,
+            persistence_warnings,
         };
     }
 
@@ -113,11 +134,13 @@ pub fn execute_workflow_pipeline_tuned(
 
         if is_ambiguous {
             return WorkflowResponse {
+                workflow_run_id,
                 status: "paused".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
                 results,
                 error: Some(format!("Workflow paused on ambiguous step {idx}")),
+                persistence_warnings,
             };
         }
 
@@ -128,6 +151,7 @@ pub fn execute_workflow_pipeline_tuned(
             && side_effect_level != "readonly"
         {
             return WorkflowResponse {
+                workflow_run_id,
                 status: "paused".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
@@ -136,6 +160,7 @@ pub fn execute_workflow_pipeline_tuned(
                     "Workflow paused: server policy has not granted {} execution for {}",
                     side_effect_level, step.tool_name
                 )),
+                persistence_warnings,
             };
         }
 
@@ -145,11 +170,13 @@ pub fn execute_workflow_pipeline_tuned(
                 verifier.validate_args_against_schema(&step.args, &card.full_schema_json)
             {
                 return WorkflowResponse {
+                    workflow_run_id,
                     status: "failed".to_string(),
                     completed_steps: idx,
                     paused_at_step: Some(idx),
                     results,
                     error: Some(format!("Schema validation failed at step {idx}: {e}")),
+                    persistence_warnings,
                 };
             }
         }
@@ -158,6 +185,7 @@ pub fn execute_workflow_pipeline_tuned(
         let args_hash = compute_canonical_args_hash(&step.args);
         if tuning.failure_loop_guard && failure_memory.is_blocked(&session_id, &step.tool_name, &args_hash) {
             return WorkflowResponse {
+                workflow_run_id,
                 status: "failed".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
@@ -166,12 +194,13 @@ pub fn execute_workflow_pipeline_tuned(
                     "Step {idx} blocked by Failure Memory for tool '{}'",
                     step.tool_name
                 )),
+                persistence_warnings,
             };
         }
 
         // 5. Execute Step Pipeline
         let tool_req = ToolExecuteRequest {
-            tool_call_id: Some(format!("wf-step-{}-{idx}", session_id)),
+            tool_call_id: Some(format!("wf-step-{workflow_run_id}-{idx}")),
             session_id: Some(session_id.clone()),
             tool_name: step.tool_name.clone(),
             args: step.args.clone(),
@@ -197,18 +226,14 @@ pub fn execute_workflow_pipeline_tuned(
             tuning,
         );
 
-        // Record execution node into task_nodes
-        let run_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        let node_id = format!("wf-node-{}-{}-{idx}", session_id, run_ms);
+        // Record execution node into task_nodes with collision-free workflow_run_id (`D4`).
+        let node_id = format!("wf-node-{workflow_run_id}-{idx}");
         let status_str = if step_resp.success {
             "completed"
         } else {
             "failed"
         };
-        let _ = store.upsert_task_node(&TaskNode {
+        if let Err(store_err) = store.upsert_task_node(&TaskNode {
             id: node_id,
             session_id: session_id.clone(),
             node_type: "ToolCall".to_string(),
@@ -218,16 +243,22 @@ pub fn execute_workflow_pipeline_tuned(
                 step.tool_name, step_resp.summary
             ),
             provenance_id: step_resp.raw_artifact_id.clone(),
-        });
+        }) {
+            persistence_warnings.push(format!(
+                "step {idx} task_node persistence warning: {store_err}"
+            ));
+        }
 
         if !step_resp.success {
             results.push(step_resp);
             return WorkflowResponse {
+                workflow_run_id,
                 status: "failed".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
                 results,
                 error: Some(format!("Workflow step {idx} execution failed")),
+                persistence_warnings,
             };
         }
 
@@ -235,10 +266,12 @@ pub fn execute_workflow_pipeline_tuned(
     }
 
     WorkflowResponse {
+        workflow_run_id,
         status: "completed".to_string(),
         completed_steps: req.steps.len(),
         paused_at_step: None,
         results,
         error: None,
+        persistence_warnings,
     }
 }

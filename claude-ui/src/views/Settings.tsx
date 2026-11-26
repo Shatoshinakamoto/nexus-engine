@@ -28,6 +28,7 @@ import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { getState, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
+import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
@@ -403,11 +404,40 @@ function Tuning({ config, update }: SectionProps) {
 
 /* ------------------------------------------------------------------ Privacy */
 
+/** One switch for the whole runtime (`DR-28`): refused outbound bridge calls, confirmed natively. */
+function RuntimeOfflineSwitch() {
+  const bridge = useBridge();
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const offline = useAsync(
+    () =>
+      runtimeUp
+        ? asLoad(bridge.runtime.call<{ offline_mode: boolean }>("offlineGet"))
+        : Promise.resolve({ ok: true as const, data: { offline_mode: true } }),
+    [runtimeUp, bridge],
+  );
+  const isOffline = offline.data?.offline_mode ?? true;
+  const toggle = async (next: boolean) => {
+    const r = await bridge.runtime.call<{ offline_mode: boolean }>("offlineSet", { offline_mode: next, allow_lan_p2p: false });
+    if (r.ok) {
+      offline.refresh();
+      toast("info", next ? "Offline Mode enabled" : "Offline Mode relaxed");
+    } else {
+      toast("danger", "Could not change Offline Mode", r.error);
+    }
+  };
+  return (
+    <SettingRow title={t("settings.privacy.offlineTitle")} description={t("settings.privacy.offlineDescription")} help="offlineSet is confirmed in a native dialog and written to the audit log.">
+      <Switch label={t("settings.privacy.offlineTitle")} checked={isOffline} onChange={(v) => void toggle(v)} />
+    </SettingRow>
+  );
+}
+
 function Privacy({ config, update }: SectionProps) {
   const set = (patch: Partial<DesktopConfig["privacy"]>) => update((c) => ({ ...c, privacy: { ...c.privacy, ...patch } }));
   return (
     <div className="stack">
       <Card title="What may leave this computer">
+        <RuntimeOfflineSwitch />
         <SettingRow title="Search model catalogs" description="Sends the words you type in Models › Get models to ollama.com or huggingface.co. Nothing else is sent.">
           <Switch label="Search model catalogs" checked={config.privacy.allowCatalogSearch} onChange={(v) => set({ allowCatalogSearch: v })} />
         </SettingRow>
@@ -417,6 +447,9 @@ function Privacy({ config, update }: SectionProps) {
         <UpdateCheck />
       </Card>
       <Card title="Never sent">
+        <p className="small">
+          <strong>{t("app.noTelemetry")}</strong> There is no telemetry switch because there is no telemetry.
+        </p>
         <ul className="small checklist-plain">
           <li>Your chats, prompts, memories and tool output stay on this computer, unless you point a chat at a model that runs elsewhere.</li>
           <li>Keys stay in the system keychain. They are only handed to the services that need them when those services start.</li>

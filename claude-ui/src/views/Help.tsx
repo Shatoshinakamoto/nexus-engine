@@ -21,6 +21,7 @@ import { useBridge } from "../lib/bridge-context";
 import { githubUrl, resolveDocLink } from "../lib/doclinks";
 import { Markdown } from "../lib/markdown";
 import { toast, useApp, useAsync } from "../lib/store";
+import { t } from "../strings/en";
 import { SHORTCUTS } from "../layout/nav";
 import { STATE_LABEL } from "../layout/Shell";
 import { LINKS } from "../shared/links";
@@ -339,6 +340,10 @@ function About() {
         ) : (
           <div className="muted">Loading…</div>
         )}
+        {/* DR-28: the plain no-telemetry statement, stated where the person looks for it. */}
+        <div className="small" style={{ marginTop: 10 }}>
+          <strong>{t("app.noTelemetry")}</strong> There is no telemetry switch because there is no telemetry.
+        </div>
         <div className="row" style={{ marginTop: 12 }}>
           {link(LINKS.repo, "Source code")}
           <span aria-hidden="true">·</span>

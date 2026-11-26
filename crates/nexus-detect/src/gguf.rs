@@ -531,6 +531,10 @@ pub struct GgufTensor {
 /// A name for a GGML type number, or `GGML_<n>` when it is not one of the
 /// common types.
 pub fn ggml_type_name(t: u32) -> String {
+    // Mirrors the canonical table in `crates/nexus-ollama/src/quant.rs` (C-verified
+    // against `ggml-org/llama.cpp` `constants.py` / `ggml-common.h`). Types 31-33
+    // (deprecated `Q4_0_4_4`/`Q4_0_4_8`/`Q4_0_8_8`) and 36-38 are intentionally not
+    // named here: per page 02 section 3.8 they make a GGUF file inspect-only.
     match t {
         0 => "F32".into(),
         1 => "F16".into(),
@@ -546,7 +550,25 @@ pub fn ggml_type_name(t: u32) -> String {
         13 => "Q5_K".into(),
         14 => "Q6_K".into(),
         15 => "Q8_K".into(),
+        16 => "IQ2_XXS".into(),
+        17 => "IQ2_XS".into(),
+        18 => "IQ3_XXS".into(),
+        19 => "IQ1_S".into(),
+        20 => "IQ4_NL".into(),
+        21 => "IQ3_S".into(),
+        22 => "IQ2_S".into(),
+        23 => "IQ4_XS".into(),
+        24 => "I8".into(),
+        25 => "I16".into(),
+        26 => "I32".into(),
+        27 => "I64".into(),
+        28 => "F64".into(),
+        29 => "IQ1_M".into(),
         30 => "BF16".into(),
+        // GGML ternary types (BitNet 1.58-bit family); the NEXUS bridge for these
+        // is `nexus_ollama::ggml_ternary_bridge` (`UNX-FMT-13`).
+        34 => "TQ1_0".into(),
+        35 => "TQ2_0".into(),
         n => format!("GGML_{n}"),
     }
 }
@@ -735,6 +757,20 @@ mod tests {
         assert_eq!(t[0].shape, vec![151_936, 896]);
         assert_eq!(ggml_type_name(t[0].ggml_type), "Q4_K");
         assert_eq!(ggml_type_name(99), "GGML_99");
+    }
+
+    #[test]
+    fn ternary_and_lowbit_type_names_match_the_canonical_table() {
+        // `UNX-FMT-13` / page 02 section 3.9: the GGML ternary types and the
+        // newer low-bit family carry their canonical names, not `GGML_<n>`.
+        assert_eq!(ggml_type_name(34), "TQ1_0");
+        assert_eq!(ggml_type_name(35), "TQ2_0");
+        assert_eq!(ggml_type_name(16), "IQ2_XXS");
+        assert_eq!(ggml_type_name(22), "IQ2_S");
+        assert_eq!(ggml_type_name(29), "IQ1_M");
+        // Deprecated block formats (31-33) and unknown ids stay unnamed on purpose.
+        assert_eq!(ggml_type_name(31), "GGML_31");
+        assert_eq!(ggml_type_name(36), "GGML_36");
     }
 
     #[test]

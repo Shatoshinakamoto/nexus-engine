@@ -143,6 +143,16 @@ export function createMockBridge(): Bridge {
   // waiting in the approvals inbox, as the shells would (UI tests and screenshots of PR 4c).
   const leftRunning = query.has("left-running");
   let config: DesktopConfig = { ...defaultConfig(), setupDone: !firstRun, chat: { ...defaultConfig().chat, defaultModel: firstRun ? "" : "llama3.2:latest" } };
+
+  /**
+   * DR-28: the mock runtime's Offline Mode (mirrors `/v1/nexus/offline`, whose default is
+   * `offline_mode: true`). While it is on, the outbound bridge calls (`models.pull`,
+   * `catalog.search`, `updates.check`) refuse here exactly as the shell and the runtime
+   * refuse them in a real build, and every refusal counts as a blocked outbound attempt
+   * so the Connections page can show that the block is real.
+   */
+  let offlineMode = true;
+  let blockedOutboundAttempts = 0;
   const services: Record<ServiceId, ServiceStatus> = {
     // Before the first-run setup nothing starts by itself (plan section 5.5), so a fresh install shows it stopped.
     proxy: svc("proxy", firstRun ? "stopped" : "running", 11435),
@@ -434,6 +444,7 @@ export function createMockBridge(): Bridge {
             roles: [{ id: "backbone", confidence: "verified" }],
             features: [{ id: "arch:qwen2", confidence: "verified" }],
             safety: { class: "S1", flags: [] },
+            unknowns: [],
           },
           store: { kind: "nxm-composite", badge: ".nxm Bundle", member_count: 2 },
           fit: {
@@ -487,10 +498,11 @@ export function createMockBridge(): Bridge {
       case "taxonomyGet":
         return ok({ formats: ["nxm", "nexus", "safetensors", "gguf", "onnx"], capabilities: ["chat", "tool-use", "vision-qa", "image-generation", "speech-to-text", "text-to-speech"] });
       case "offlineGet":
-        return ok({ offline_mode: true, allow_loopback_backends: true, allow_lan_p2p: false, blocked_outbound_attempts: 0 });
+        return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: false, blocked_outbound_attempts: blockedOutboundAttempts });
       case "offlineSet": {
         const b = (body ?? {}) as { offline_mode?: boolean; allow_lan_p2p?: boolean };
-        return ok({ offline_mode: b.offline_mode ?? true, allow_loopback_backends: true, allow_lan_p2p: Boolean(b.allow_lan_p2p && !b.offline_mode), blocked_outbound_attempts: 0 });
+        offlineMode = b.offline_mode ?? true;
+        return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: Boolean(b.allow_lan_p2p && !offlineMode), blocked_outbound_attempts: blockedOutboundAttempts });
       }
       case "backendsGet":
         return ok({
@@ -612,6 +624,12 @@ export function createMockBridge(): Bridge {
     models: {
       scan: () => delay({ roots: [{ path: "~/models", exists: true, error: null }, { path: "~/.cache/nexus/models", exists: true, error: null }, { path: "~/.cache/huggingface/hub", exists: true, error: null }, { path: "~/.ollama/models", exists: true, error: null }, { path: "~/.lmstudio/models", exists: false, error: null }], models: MODELS, truncated: false }, 300),
       async pull(model) {
+        // DR-28: a pull downloads from ollama.com, so it is refused while Offline Mode is on.
+        if (offlineMode) {
+          blockedOutboundAttempts += 1;
+          addAudit("models.pull", model.slice(0, 120), "declined", "Blocked by Offline Mode (DR-28)");
+          return { ok: false, error: "Offline Mode is on in Settings › Privacy; model downloads are refused until it is turned off." };
+        }
         const pullId = `pull_${hex(4)}`;
         addAudit("models.pull", model, "allowed", "Approved in dialog (demo)");
         let completed = 0;
@@ -629,6 +647,12 @@ export function createMockBridge(): Bridge {
     },
     catalog: {
       async search(source, query) {
+        // DR-28: a search sends the typed words to huggingface.co, so it is refused while Offline Mode is on.
+        if (offlineMode) {
+          blockedOutboundAttempts += 1;
+          addAudit("catalog.search", `${source} ${query}`.slice(0, 120), "declined", "Blocked by Offline Mode (DR-28)");
+          return { ok: false, items: [], error: "Offline Mode is on in Settings › Privacy; catalog search is refused until it is turned off." };
+        }
         if (source === "ollama") return { ok: false, items: [], error: "Ollama has no public search API; enter a model name to pull it" };
         const q = query.trim() || "llama";
         return delay({ ok: true, items: [`meta-llama/${q}-3.2-3B-Instruct`, `Qwen/${q}2.5-Coder-7B-Instruct`, `mistralai/${q}-7B-v0.3`].map((id, i) => ({ source, id, title: id, description: "text-generation · safetensors · conversational", downloads: [433087, 210554, 98012][i], updatedAt: "2026-10-02", url: `https://huggingface.co/${id}` })) }, 400);
@@ -637,6 +661,12 @@ export function createMockBridge(): Bridge {
     updates: {
       // Demo: like the app, nothing happens while the privacy switch is off; the demo build has no update feed.
       async check() {
+        // DR-28: an update check contacts the update feed, so it is refused while Offline Mode is on.
+        if (offlineMode) {
+          blockedOutboundAttempts += 1;
+          addAudit("updates.check", "update feed", "declined", "Blocked by Offline Mode (DR-28)");
+          return { ok: false, error: "Offline Mode is on in Settings › Privacy; update checks are refused until it is turned off.", code: "E_NOT_ALLOWED" };
+        }
         if (!config.privacy.allowUpdateChecks) return { ok: false, error: "Update checks are turned off in Settings › Privacy.", code: "E_PRIVACY_LOCK" };
         return delay({ ok: true, available: false, current: "0.1.0" }, 300);
       },

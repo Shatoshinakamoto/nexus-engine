@@ -37,7 +37,8 @@ catalogs 560 individually specified capabilities (`CAP-001`–`CAP-560`) across 
             ▼
   ┌──────────────────────────┐
   │ research/weight-compiler │   Absmean quantization + 2-bit packing
-  │ compile_weights.py       │   optional SVD calibration and sparsity profile
+  │ compile_weights.py       │   optional SVD analysis (report-only, changes no
+  │                          │   weight) and sparsity profile
   └──────────────────────────┘
             │  manifest.json / compilation_report.json
             ▼

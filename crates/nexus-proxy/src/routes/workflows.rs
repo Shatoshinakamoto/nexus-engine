@@ -16,7 +16,9 @@ use crate::error::ProxyError;
 use crate::executor::{execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse};
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
-use crate::workflows::{execute_workflow_pipeline_tuned, WorkflowRequest, WorkflowResponse};
+use crate::workflows::{
+    execute_workflow_pipeline_tuned, next_workflow_run_id, WorkflowRequest, WorkflowResponse,
+};
 
 /// `POST /nexus/workflows/execute` handler.
 pub async fn workflows_execute_handler(
@@ -41,6 +43,8 @@ pub async fn workflows_execute_handler(
 }
 
 async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> WorkflowResponse {
+    let workflow_run_id = next_workflow_run_id();
+    let mut persistence_warnings: Vec<String> = Vec::new();
     let tuning = state.current_tuning().await;
     let session_id = req.session_id.unwrap_or_else(|| "wf-session".to_string());
     let steps = req.steps;
@@ -50,11 +54,13 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
         let tool_name = step.tool_name.trim();
         if step.ambiguous.unwrap_or(false) || step.args.to_string().contains("<AMBIGUOUS>") {
             return WorkflowResponse {
+                workflow_run_id,
                 status: "paused".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
                 results,
                 error: Some(format!("Workflow paused on ambiguous step {idx}")),
+                persistence_warnings,
             };
         }
 
@@ -68,6 +74,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             && !matches!(card.as_ref(), Some(registered) if registered.id.as_str() == tool_name)
         {
             return WorkflowResponse {
+                workflow_run_id,
                 status: "failed".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
@@ -75,6 +82,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 error: Some(format!(
                     "Step {idx} is not an exact registered Gateway tool ID"
                 )),
+                persistence_warnings,
             };
         }
 
@@ -85,6 +93,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
         let side_effect_level = trusted_side_effect_level(policy_name, &state.store);
         if !trusted_tool_grant(policy_name, &side_effect_level) && side_effect_level != "readonly" {
             return WorkflowResponse {
+                workflow_run_id,
                 status: "paused".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
@@ -93,11 +102,12 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                     "Workflow paused: server policy has not granted {} execution for {}",
                     side_effect_level, policy_name
                 )),
+                persistence_warnings,
             };
         }
 
         let tool_req = ToolExecuteRequest {
-            tool_call_id: Some(format!("wf-step-{session_id}-{idx}")),
+            tool_call_id: Some(format!("wf-step-{workflow_run_id}-{idx}")),
             session_id: Some(session_id.clone()),
             tool_name: tool_name.to_string(),
             args: step.args.clone(),
@@ -131,7 +141,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 Err(error) => {
                     let message = error.to_string();
                     ToolExecuteResponse {
-                        tool_call_id: format!("wf-step-{session_id}-{idx}"),
+                        tool_call_id: format!("wf-step-{workflow_run_id}-{idx}"),
                         success: false,
                         summary: message.clone(),
                         extracted_facts: vec![],
@@ -150,18 +160,18 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
         } else {
             "failed"
         };
-        let run_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        let _ = state.store.upsert_task_node(&TaskNode {
-            id: format!("wf-node-{session_id}-{run_ms}-{idx}"),
+        if let Err(store_err) = state.store.upsert_task_node(&TaskNode {
+            id: format!("wf-node-{workflow_run_id}-{idx}"),
             session_id: session_id.clone(),
             node_type: "ToolCall".to_string(),
             status: status.to_string(),
             summary: format!("Workflow step {idx}: {} ({})", tool_name, step_resp.summary),
             provenance_id: step_resp.raw_artifact_id.clone(),
-        });
+        }) {
+            persistence_warnings.push(format!(
+                "step {idx} task_node persistence warning: {store_err}"
+            ));
+        }
 
         if !step_resp.success {
             let error = step_resp
@@ -170,21 +180,25 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 .unwrap_or_else(|| format!("Workflow step {idx} failed"));
             results.push(step_resp);
             return WorkflowResponse {
+                workflow_run_id,
                 status: "failed".to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
                 results,
                 error: Some(error),
+                persistence_warnings,
             };
         }
         results.push(step_resp);
     }
 
     WorkflowResponse {
+        workflow_run_id,
         status: "completed".to_string(),
         completed_steps: steps.len(),
         paused_at_step: None,
         results,
         error: None,
+        persistence_warnings,
     }
 }

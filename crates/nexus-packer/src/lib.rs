@@ -46,6 +46,9 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
+pub mod rtk;
+pub use rtk::*;
+
 /// Default embedding dimensionality matching `nexus-store`.
 pub const DEFAULT_EMBEDDING_DIMS: usize = 64;
 

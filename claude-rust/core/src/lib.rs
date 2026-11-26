@@ -42,6 +42,7 @@ pub mod limits;
 pub mod links;
 pub mod methods;
 pub mod netenv;
+pub mod p2p_join;
 pub mod redact;
 pub mod setup;
 pub mod stream;

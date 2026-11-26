@@ -732,8 +732,16 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_datasets_ledger),
         )
         .route(
+            "/v1/nexus/datasets/unlearn",
+            post(handle_v1_nexus_datasets_unlearn),
+        )
+        // DEPRECATED NAME (UNX-GAP-22 / UNX-DOC-12): this path removes `.nxdataset`
+        // ledger rows only — it never unlearns weights. Kept for compatibility with
+        // clients that used the misleading "growth" name; prefer
+        // `/v1/nexus/datasets/unlearn`.
+        .route(
             "/v1/nexus/growth/unlearn",
-            post(handle_v1_nexus_growth_unlearn),
+            post(handle_v1_nexus_datasets_unlearn),
         )
         .route(
             "/v1/nexus/grow/determined-size",
@@ -2443,7 +2451,14 @@ struct UnlearnRequest {
     lineage_or_peer: String,
 }
 
-async fn handle_v1_nexus_growth_unlearn(
+/// Removes `.nxdataset` ledger rows matching a lineage hash or origin peer key.
+///
+/// LABEL HONESTY (UNX-GAP-22 / UNX-DOC-12): this route removes **dataset-ledger
+/// rows only** — it never modifies model weights. It was previously named
+/// `/v1/nexus/growth/unlearn`, which suggested weight unlearning that does not
+/// exist; the honest primary path is `/v1/nexus/datasets/unlearn` and the old
+/// path remains as a deprecated alias. The response states the scope explicitly.
+async fn handle_v1_nexus_datasets_unlearn(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<UnlearnRequest>,
 ) -> impl IntoResponse {
@@ -2457,6 +2472,8 @@ async fn handle_v1_nexus_growth_unlearn(
     Json(serde_json::json!({
         "removed_rows": removed,
         "merkle_root": merkle_root,
+        "scope": "dataset-ledger-rows-only",
+        "removes_weights": false,
     }))
 }
 

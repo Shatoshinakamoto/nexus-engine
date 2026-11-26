@@ -31,7 +31,7 @@ flowchart LR
 
 - **Identity vs. Location Signature Split (`UNX-CON-16`)**: Re-linking an external weight path (`POST /v1/nexus/composites/relink`) updates only `payloads[].external_relpath` and `location_signature`, leaving the component SHA-256 digests and cryptographic `identity_signature` untouched.
 - **Derived Capabilities (`UNX-INV-05`)**: Both `.nxm` v2.1 composites and `POST /v1/nexus/format/verify` compute capabilities from structural roles and headers rather than static segment-count guesses.
-- **Desktop Integration**: `ModelsView` (`claude-ui/src/views/Models.tsx`) exposes the `Offline Mode` header switch (`DR-28`), Universal TagRecord Model Cards (`DR-01..DR-08`), and `ModelWorkshop` (`claude-ui/src/views/ModelWorkshop.tsx`) invokes `compositeCreate`, `compositeVerify`, and `productionRecordCreate` through native-confirmed `SENSITIVE_RUNTIME_ACTIONS`.
+- **Desktop Integration**: `ModelsView` (`claude-ui/src/views/Models.tsx`) exposes the `Offline Mode` header switch (`DR-28`), Universal TagRecord Model Cards (`DR-01..DR-08`) with the `DR-03` **Unknown** badge & **Help classify** action (a `record.unknowns` containing `"tasks"` routes a person's note through `modelLabelSet`, staying "You said", never "Verified"), `ModelWorkshop` (`claude-ui/src/views/ModelWorkshop.tsx`) invokes `compositeCreate`, `compositeVerify`, and `productionRecordCreate` through native-confirmed `SENSITIVE_RUNTIME_ACTIONS`, the shell topbar keeps an always-visible Offline pill (`offlineGet`) beside the service pills, and the Connections view reads pasted `.p2pjoin` documents locally with the node parser's rules (`claude-ui/src/shared/p2p-join.ts` mirrored by `claude-rust/core/src/p2p_join.rs` through 26 parity fixture cases).
 
 ---
 

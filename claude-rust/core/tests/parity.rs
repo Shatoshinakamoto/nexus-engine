@@ -791,6 +791,46 @@ fn service_environment() {
 }
 
 #[test]
+fn p2p_join_documents() {
+    // Connections' "Join file helper" (shared/p2p-join.ts <-> core/src/p2p_join.rs): both sides
+    // must accept and refuse the same `.p2pjoin` documents with the same codes, mirroring the
+    // node parser in crates/nexus-p2p-profile (CWE-436).
+    let mut r = Report::new("p2pJoin");
+    for c in section("p2pJoin") {
+        let raw = s(&c["raw"]);
+        let now = c["now"].as_i64().expect("p2pJoin case without now");
+        let allow = c["allow_loopback_dev"].as_bool().unwrap_or(false);
+        let got = match claude_rust_core::p2p_join::parse_p2p_join(raw, now, allow) {
+            Ok(doc) => {
+                let d = claude_rust_core::p2p_join::describe_p2p_join(&doc, now);
+                json!({
+                    "ok": true,
+                    "doc": {
+                        "version": doc.version,
+                        "gateway_id": doc.gateway_id,
+                        "attach_url": doc.attach_url,
+                        "ca_sha256": doc.ca_sha256,
+                        "expires_at": doc.expires_at,
+                        "token_len": doc.enrollment_token.len(),
+                    },
+                    "display": {
+                        "gateway_id": d.gateway_id,
+                        "attach_url": d.attach_url,
+                        "has_ca_pin": d.has_ca_pin,
+                        "expires_at": d.expires_at,
+                        "expired": d.expired,
+                        "token_chars": d.token_chars,
+                    },
+                })
+            }
+            Err(e) => json!({ "ok": false, "code": e.code() }),
+        };
+        r.eq(raw, got, c["result"].clone());
+    }
+    r.finish();
+}
+
+#[test]
 fn activity_log_chain() {
     let a = &FIXTURES["audit"];
     let entries: Vec<AuditEntry> = a["entries"]

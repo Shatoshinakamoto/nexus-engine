@@ -599,6 +599,24 @@
       "planned_tier": "T4",
       "default_action": "refuse-with-guidance",
       "guidance": "Refused: executable polyglot bundle (UNX-SR-01). Download the standalone .gguf weights instead."
+    },
+    {
+      "id": "umf-composite",
+      "name": "NEXUS .umf Universal Model Format composite (spec only; no runtime support yet)",
+      "kind": "composite",
+      "extensions": [
+        ".umf"
+      ],
+      "detection": {
+        "method": "magic-bytes",
+        "offset": 0,
+        "magic_hex": "4e45585553554d46",
+        "rule": "Exact 8-byte magic NEXUSUMF followed by u32 LE FORMAT_VER, u32 FLAGS, u64 LE CAPABILITY_BITMASK and u64 LE MANIFEST_OFFSET/LENGTH fields per the 64-byte-aligned header in docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md section 6.1"
+      },
+      "safety_class": "S0",
+      "planned_tier": "T3",
+      "default_action": "inspect-only",
+      "guidance": "Container is S0 plain data and is tagged by its bytes; every payload component keeps the safety class of its own format. No NEXUS backend reads .umf yet (page 02 section 3.9, planned tier T3), so the honest default is inspect-only."
     }
   ]
 }

@@ -1,0 +1,269 @@
+# NEXUS Master Unified Roadmap
+
+
+*Generated 2026-11-26. This page is the single index of every planning, specification, ledger and
+reference document in the repository: all 155 Markdown files outside `HistoryTest/` are linked from
+the sections below, and `scripts/master-roadmap-check.py` (run in CI's docs job) fails the build if
+a file is missing from this index, a link is broken, an unregistered feature id appears, or a link
+points into `HistoryTest/` (whose historical content is deliberately not part of this roadmap).*
+
+**How to read this page.** The engineering register and the documentation handbook say what is true
+today. The universal-NXM roadmap says what should be true next, with task ids. The superseded root
+specs and the Track 2 frontier pages are inputs and history — honest about their status, never
+silent. Nothing on this page links into `HistoryTest/`.
+
+
+## Implementation status (2026-11-26)
+
+| Stream | Scope (sources) | State |
+| --- | --- | --- |
+| 1 | GGML ternary `TQ1_0`/`TQ2_0` quantization & the lossless `.umf`/GGUF bridge (page 02 §3.9, tasks `UNX-FMT-12`/`UNX-FMT-13`) | Shipped in `crates/nexus-ollama` (C-verified against upstream llama.cpp vectors) |
+| 2 | P2P-AI node core: Ed25519 advert/probe verifiers, `.p2pjoin` parsing, argv builder, GPU-plan codec (architecture plans, page 07 rows) | Shipped in `crates/nexus-p2p-profile` (pure-Rust RFC 8032, pinned deps only) |
+| 3 | RTK middleware & `.umf` slicing guard; workflow run-id collision remediation (`D4`) | Shipped in `crates/nexus-packer` & `crates/nexus-proxy` |
+| 4 | UNX format detection registry, label honesty (`UNX-DOC-12`), weight-compiler fidelity harness (`UNX-RSH-01`), honest unlearn routes | Shipped in `crates/nexus-detect`, `crates/nexus-runtime`, `research/weight-compiler/` |
+| 5 | Desktop Phase 11: `.p2pjoin` join-file helper, `DR-03` Help classify, `DR-28` Offline Mode surfacing & refusals, `P36` string catalog | Shipped in `claude-ui/` & `claude-rust/core` with parity fixtures |
+
+The ledger sentences in [docs/ROADMAP_STATUS.md](../ROADMAP_STATUS.md) and
+[docs/CHANGELOG.md](../CHANGELOG.md) carry the same status with dates; this table is the map-level view.
+
+
+## Engineering register (repository root)
+
+Start here: the project ledger, the handoff notes, the security policy and the ground rules for working in this repository.
+
+- [NEXUS Engine](../../README.md)
+- [Project: NEXUS Engine (`nexus-engine`)](../../PROJECT.md)
+- [NEXUS Engine — Agent Handoff Notes](../../HANDOFF.md)
+- [CLAUDE.md — Secure Development Standards](../../CLAUDE.md)
+- [Security Policy](../../SECURITY.md)
+- [Contributing to NEXUS Engine](../../CONTRIBUTING.md)
+- [Contributor Covenant Code of Conduct](../../CODE_OF_CONDUCT.md)
+- [NEXUS Engine — Public Release Checklist (v0.1.0)](../../RELEASE_CHECKLIST.md)
+- [NEXUS Engine — E2E Test Infrastructure (`TEST_INFRA.md`)](../../TEST_INFRA.md)
+- [NEXUS Engine — E2E Test Suite Readiness Report (`TEST_READY.md`)](../../TEST_READY.md)
+- [Brainstormed feature & research notes (historical input)](../../Brainstormed.md)
+- [Raw chat log (historical input, kept verbatim)](../../chatlogs.md)
+- [Pull request template](../../.github/PULL_REQUEST_TEMPLATE.md)
+- [CI workflows guide](../../.github/workflows/README.md)
+
+## Superseded root specs (history, not claims)
+
+The original planning documents, kept verbatim for history. Their roadmap numbers and labels are historical inputs, not statements about the shipped code; the live specs live in `docs/specs/`.
+
+- [Old (deprecated) NEXUS Master Context & Handoff Guide — superseded by docs/specs/00](../../OldDeprecated_NEXUS_Master_Context_and_Handoff_Guide.md)
+- [Old (deprecated) NEXUS Architecture & Tech Stack Spec — superseded by docs/specs/01](../../OldDeprecated_NEXUS_Architecture_and_Tech_Stack_Spec.md)
+- [Old (deprecated) NEXUS Roadmap & Task Backlog — superseded by docs/specs/02](../../OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md)
+
+## Documentation handbook
+
+The documentation's own README, the change/coverage/security ledgers updated with every stream, release validation and the MCP gateway page.
+
+- [NEXUS Engine Documentation Index (`docs/README.md`)](../README.md)
+- [Changelog](../CHANGELOG.md)
+- [NEXUS Engine roadmap status](../ROADMAP_STATUS.md)
+- [NEXUS Engine — Scope Coverage Matrix](../COVERAGE.md)
+- [Security Log (`docs/SECURITY-LOG.md`)](../SECURITY-LOG.md)
+- [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
+- [MCP gateway](../MCP-GATEWAY.md)
+
+## Feature guides
+
+One page per shipped feature: what it does, how to run it, and which guarantees are enforced in code.
+
+- [Feature Specification: Comparative Benchmark Runner (`benchmarks/baseline-runner`)](../features/baseline-runner.md)
+- [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
+- [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)
+- [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)
+- [Feature Documentation: Data Airlock Interceptor & Query Engine (`crates/nexus-airlock`)](../features/nexus-airlock.md)
+- [Feature Specification: Developer CLI (`packages/nexus-cli`)](../features/nexus-cli.md)
+- [nexus-detect: safe acquisition, format sniffing and header readers](../features/nexus-detect.md)
+- [Feature Specification: Zero-Copy Universal IR Inspector (`crates/nexus-ir`)](../features/nexus-ir.md)
+- [Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)](../features/nexus-ollama.md)
+- [Feature Documentation: Context Packer, KV-Prefix Stabilizer & Working Memory Scrubber (`crates/nexus-packer`)](../features/nexus-packer.md)
+- [Feature Specification: Ollama HTTP/SSE Reverse Proxy & Verifier (`crates/nexus-proxy`)](../features/nexus-proxy.md)
+- [Native `.nexus` Inference Runtime (F-23)](../features/nexus-runtime.md)
+- [Feature Documentation: Unified State & Hybrid Retrieval Store (`crates/nexus-store`)](../features/nexus-store.md)
+- [Feature Specification: Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`)](../features/nexus-ternary-kernels.md)
+- [P2P-AI profile of nexus-proxy and nexus-runtime](../features/p2p-ai-profile.md)
+- [Feature Specification: P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling & Speculative Decoding (`NX-P8`, `NX-P9`, Phase A, `N3`)](../features/p2p-flows-and-tool-calling.md)
+- [SignPath signing of the Windows installer](../features/signpath-signing.md)
+- [Unified container loader (`.nexus` v1 and `.nxm` v2)](../features/unified-container-loader.md)
+- [Feature Specification: `.nxm` v2.1 Composite Containers, Isolated Helper Backends & Model Production (`UNX-P2`..`UNX-P9`)](../features/unx-composite-and-production.md)
+- [Tag routes of the runtime (UNX-API-01)](../features/unx-tag-routes.md)
+
+## Command reference
+
+One page per user-facing command or script: usage, inputs, outputs and the security notes that go with it.
+
+- [Command Reference: `nexus-benchmark` (`baseline-runner`)](../commands/baseline-runner.md)
+- [Command reference: local HTTP inference measurements](../commands/benchmark-http.md)
+- [Command reference: native CPU measurements](../commands/benchmark-native.md)
+- [`build-gateway-bundle` - bundle the MCP gateway for the desktop apps](../commands/build-gateway-bundle.md)
+- [`claude-rust/scripts/package.mjs` - make the Tauri variant's installers](../commands/claude-rust-package.md)
+- [`claude-rust` - build, test and start NEXUS Desktop (Rust and Tauri 2 variant)](../commands/claude-rust.md)
+- [`claude-ui` - build and test the shared NEXUS Desktop interface](../commands/claude-ui.md)
+- [`scripts/desktop-sbom.mjs` - SBOM for a NEXUS Desktop installer](../commands/desktop-sbom.md)
+- [Root desktop commands - `npm run desktop:test`, `make desktop` and the other desktop targets](../commands/desktop-scripts.md)
+- [`scripts/docs-tests.py` - run the five documentation tests directly](../commands/docs-tests.md)
+- [`external-signing.mjs` - check installers signed by SignPath](../commands/external-signing.md)
+- [`claude-rust/scripts/fido-signing-key.py`: a signing key only your FIDO2 security key can unlock](../commands/fido-signing-key.md)
+- [`scripts/gen-container-token.sh` — generate the container bearer token secret](../commands/gen-container-token.md)
+- [`scripts/history_test.py` - record and check test runs in `HistoryTest/`](../commands/history-test.md)
+- [Command Reference: `nexus-cli`](../commands/nexus-cli.md)
+- [Command Reference: `nexus-ir`](../commands/nexus-ir.md)
+- [Command Reference: `nexus-proxy`](../commands/nexus-proxy.md)
+- [Command Reference: `nexus-ternary`](../commands/nexus-ternary.md)
+- [Command Reference: `scripts/p2p-runtime-parity-gate.py` & `nexus-ollama` Container Subcommands](../commands/p2p-runtime-parity-gate.md)
+- [`scripts/unx-fetch-headers.py` - header-only fixtures for the structural fingerprints](../commands/unx-fetch-headers.md)
+- [`scripts/unx-plan-check.py` - consistency check for the unified `.nxm` plan](../commands/unx-plan-check.md)
+- [`scripts/verify-registry-attestations.py` - cryptographic attestation & policy gate for public registries](../commands/verify-registry-attestations.md)
+
+## Configuration reference
+
+CI workflows, desktop configuration files, Tauri configuration, MCP servers and every environment variable.
+
+- [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
+- [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
+- [`.github/workflows/claude-desktop.yml` - installer builds of the redesigned NEXUS Desktop](../configuration/claude-desktop-workflow.md)
+- [`tauri.conf.json`: claude-rust window and security settings](../configuration/claude-rust-tauri-conf.md)
+- [Configuration Reference: Environment Variables](../configuration/environment-variables.md)
+- [Configuration Reference: MCP Servers Allow-Lists & Rate Limits](../configuration/mcp-servers.md)
+
+## Files & formats reference
+
+Per-file references for the registry manifests, header fixtures, schemas, allowlists and signing configurations the build depends on.
+
+- [NEXUS Desktop (redesign): allow-lists and deny-lists](../files/claude-desktop-allowlists.md)
+- [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
+- [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)
+- [claude-rust window capability (`capabilities/main.json`)](../files/claude-rust-capabilities.md)
+- [Line-ending rules (`.gitattributes`)](../files/gitattributes.md)
+- [Secret-scan ignore list (`.gitleaksignore`)](../files/gitleaks-ignore.md)
+- [Supporting File Specification: `.nexus-ir` Manifest Schema](../files/nexus-ir-manifest.md)
+- [Public Registry Attestation Manifest (`registry/REGISTRY_MANIFEST.json`)](../files/registry-manifest.md)
+- [SignPath artifact configuration (`claude-rust/signpath/artifact-configuration.xml`)](../files/signpath-artifact-configuration.md)
+- [Supporting File Specification: SQLite State Schema (`nexus_state.db`)](../files/sqlite-schema.md)
+- [Supporting File Specification: ToolCard Schema](../files/tool-card-schema.md)
+- [`tests/fixtures/unx-headers/` - real-file header fixtures (`UNX-DET-03`)](../files/unx-header-fixtures.md)
+- [`registry/unx-*.json` — pinned Hugging Face tasks, public digest corpus, and golden container expectations (`UNX-P0`)](../files/unx-registries-and-corpora.md)
+- [`registry/unx-*.json` & `registry/schemas/*.schema.json` — UNX Taxonomy, Format, Licence, and Schema Registries (`UNX-DOC-03`, `UNX-DOC-09`, `UNX-TAX-03`)](../files/unx-taxonomy-and-format-registries.md)
+
+## Release & signing
+
+The SignPath application signing setup and the release process README.
+
+- [Release Evidence](../release/README.md)
+- [SignPath Foundation application: draft and checklist](../release/signpath-application.md)
+
+## User guide
+
+Getting started, using NEXUS from chat clients, and the deployment/security walkthrough.
+
+- [Deployment and Security Guide](../user-guide/deployment-and-security.md)
+- [Getting Started with NEXUS Engine](../user-guide/getting-started.md)
+- [Using NEXUS Engine with Popular Clients](../user-guide/using-with-clients.md)
+
+## Architecture & porting plans
+
+The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orchestration and universal sandbox & flows plans.
+
+- [NEXUS Desktop redesign plan: `claude-electron/` and `claude-rust/`](../architecture/claude-desktop-redesign-plan.md)
+- [P2P-AI Porting, Bundling & Unified Desktop Orchestration Plan](../architecture/p2p-ai-porting-and-orchestration-plan.md)
+- [NEXUS Engine and the P2P-AI universal sandbox, per-OS copies and flow files](../architecture/p2p-ai-universal-sandbox-and-flows.md)
+
+## Research reports & notebooks
+
+The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10 feasibility notebook. Findings feed the universal-NXM pages; each report is a dated snapshot.
+
+- [Comprehensive remediation plan and further source review](../reports/20261120-comprehensive-remediation-plan.md)
+- [Deep source follow-up: additional reliability, privacy and compatibility findings](../reports/20261120-deep-source-followup.md)
+- [Full validation, failure, GPU and model-format review](../reports/20261120-full-log-gpu-format-review.md)
+- [GPU eligibility and timing evidence addendum](../reports/20261120-gpu-timing-source-addendum.md)
+- [Nexus remediation brainstorm and next-build plan](../reports/20261120-remediation-brainstorm-and-build-plan.md)
+- [Validation addendum: tool execution, persistence and evidence gaps](../reports/20261120-tool-path-evidence-addendum.md)
+- [Validation and source audit: 20261120-154538](../reports/20261120-validation-audit.md)
+- [Windows validation follow-up: 20261121-050658](../reports/20261121-050658-validation-followup.md)
+- [N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware](../research/n10-feasibility-notebook.md)
+
+## Universal NXM roadmap (this roadmap's backbone)
+
+The ten-page universal model format roadmap with its README, the UNX-CON-13 container addendum, the independent review pages and the review data register. Task ids `UNX-*` used across the repository are defined here.
+
+- [NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap](NXLLM-ROADMAP.md)
+- [Unified multi-modal `.nxm`: plan, taxonomy and reference catalog](universal-nxm/README.md)
+- [01. Current state and gaps](universal-nxm/01-current-state-and-gaps.md)
+- [02. Model format landscape and support plan](universal-nxm/02-model-format-landscape.md)
+- [03. Capability and tag taxonomy](universal-nxm/03-capability-and-tag-taxonomy.md)
+- [04. Automatic detection and tagging](universal-nxm/04-automatic-detection-and-tagging.md)
+- [05. The composite `.nxm`: many models in one container](universal-nxm/05-composite-nxm-container.md)
+- [06. Reference catalog of popular AI software](universal-nxm/06-ecosystem-software-catalog.md)
+- [07. Parity map: what NEXUS needs to match the field](universal-nxm/07-nexus-parity-map.md)
+- [08. Security and supply chain](universal-nxm/08-security-and-supply-chain.md)
+- [09. Roadmap: goals, phases, tasks and decisions](universal-nxm/09-roadmap-goals-and-tasks.md)
+- [UNX-CON-13 — Compile a real text model into the native `.nxm` v2 segments](universal-nxm/09_UNX-CON-13.md)
+- [10. Handoff: where the plan stands and what to do next](universal-nxm/10-handoff-and-next-steps.md)
+- [Independent review of the unified `.nxm` plan (2026-11-24)](universal-nxm/review/2026-11-24-independent-review.md)
+- [Sources read for the second software pass (`UNX-DOC-08`)](universal-nxm/review/2026-11-24-doc08-sources.md)
+- [Raw research records for the unified `.nxm` plan](universal-nxm/review/data/README.md)
+
+## Live specifications
+
+The current architecture/handoff specs (the successors of the superseded root specs), the NEXUS format spec, the tag-record spec, the UNX model-production spec, the composite container v2.1 spec and the backend protocol & isolation spec.
+
+- [**NEXUS Engine: Master Context & AI Handoff Guide**](../specs/00_NEXUS_Master_Context_and_Handoff_Guide.md)
+- [**NEXUS Engine: Technical Architecture & Multi-OS Tech Stack Specification**](../specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md)
+- [**NEXUS Engine: Master Roadmap & Actionable Task Backlog**](../specs/02_NEXUS_Roadmap_and_Task_Backlog.md)
+- [`.nexus` v1 Binary Model Container Specification](../specs/nexus-format.md)
+- [UNX Isolated Backend Protocol & Platform Isolation Spike (`UNX-RUN-01`, `UNX-RUN-21`, `UNX-SEC-01`)](../specs/unx-backend-protocol-and-isolation.md)
+- [UNX Composite `.nxm` v2.1 Container Specification (`UNX-CON-01`, `UNX-CON-16`, `UNX-SEC-01`)](../specs/unx-composite-container-v2-1.md)
+- [UNX Model Production, Canonical Dataset & Modification Record Specification (`UNX-DOC-11`, `UNX-CON-17`, `UNX-SEC-01`)](../specs/unx-model-production.md)
+- [UNX Tag Record & Taxonomy Versioning Specification (`UNX-DOC-02`, `UNX-TAX-07`, `UNX-SEC-01`)](../specs/unx-tag-record.md)
+
+## Track 2 frontier research
+
+The fourth-mode capability encyclopedia and checklist, the universal-model and weight-compiler research, and the frontier brainstorms (anti-degradation, brain/continuous learning, evidence mode, intent-to-outcome, native model, relational reasoning, desktop studio next-gen). These pages are research input: shipped slices are called out in the parity map, not assumed here.
+
+- [Fourth Model Mode (`nexus-evidence` / `.nxm` v2): 16,860-Capability Master Implementation Checklist](../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md)
+- [Track 2 — 1.58-Bit Ternary Model Pipeline](../track2/README.md)
+- [Nexus capable model package and agent: architecture, research and roadmap](../track2/agent-capability-roadmap.md)
+- [NexusEngineLLM Desktop Application: Next-Gen Display Capabilities, Built-In Dual-Mode Wiki, Tutorials & Embedded Developer API Studio](../track2/desktop-studio-nextgen-capabilities-brainstorm.md)
+- [Fourth Model Mode & Next-Gen Framework: The 16,860-Capability Architecture Encyclopedia (`CAP-001` to `CAP-16860`)](../track2/fourth-mode-500-plus-capabilities-encyclopedia.md)
+- [Fourth Model Mode & Next-Generation Container Format: Deep Architecture Brainstorm](../track2/fourth-mode-and-nextgen-format-brainstorm.md)
+- [Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema & Toggleable Context Architecture](../track2/fourth-mode-safeguards-architecture.md)
+- [Nexus Evidence: anti-degradation, failure memory and controlled repair](../track2/nexus-anti-degradation-and-repair.md)
+- [The Nexus: brain-inspired execution, desktop agency and continuous learning](../track2/nexus-brain-desktop-continuous-learning.md)
+- [Fourth package mode: Nexus Evidence — a proposed adaptive intelligence system](../track2/nexus-evidence-mode.md)
+- [Nexus Evidence: research frontier and overlooked design opportunities](../track2/nexus-evidence-research-frontier.md)
+- [Nexus fourth mode: from user intent to a verified outcome](../track2/nexus-intent-to-outcome-frontier.md)
+- [Nexus-native frontier: a model that can track, adapt and stream](../track2/nexus-native-frontier-architecture.md)
+- [The Nexus: native model capability and unified execution research](../track2/nexus-native-model-research.md)
+- [Nexus fourth mode: relational reasoning and model-native working state](../track2/nexus-relational-reasoning-frontier.md)
+- [Nexus Universal Model Architecture (`.umf`) & Polyglot Runtime Specification](../track2/nexus_universal_model_architecture_umf_middleware_specification.md)
+- [Unified `.nxm` / `.nexus` Model Format Consolidation, Debugging & Verification Plan](../track2/unified-nxm-format-consolidation-plan.md)
+- [Universal model package: design proposal and implementation plan](../track2/universal-model-design.md)
+- [Track 2 — Weight Compiler (`research/weight-compiler/compile_weights.py`)](../track2/weight-compiler.md)
+
+## Components, tooling & infrastructure registers
+
+Per-area READMEs for the deprecated desktop shells, the format registry, the Windows script set, the site stub and the E2E test suite.
+
+- [Deprecated desktop apps](../../deprecated/README.md)
+- [`deprecated/desktop-electron` — NEXUS Command Center (Electron)](../../deprecated/desktop-electron/README.md)
+- [`deprecated/desktop-rust` — Tauri 2 shell (Rust + React/TypeScript)](../../deprecated/desktop-rust/README.md)
+- [Deprecated desktop shells overview](../../deprecated/desktop-shells-README.md)
+- [NexusEngineLLM Native Desktop Shell (Tauri v2 Scaffold)](../../deprecated/nexus-desktop/src-tauri/README.md)
+- [NEXUS Public Registry (MCP Toolkits & Community Quorums)](../../registry/README.md)
+- [NEXUS Engine Windows 11 validation bundles](../../scripts/windows/README.md)
+- [NEXUS Engine — landing site](../../site/README.md)
+- [NEXUS Engine E2E Test Suite](../../tests/e2e/README.md)
+
+## How this index is kept true
+
+- `scripts/master-roadmap-check.py` (also wired into CI's docs job through `scripts/docs-tests.py`)
+  fails when: a non-`HistoryTest/` Markdown file is not linked here; a link on this page does not
+  resolve; a link here points into `HistoryTest/`; or a feature id `F-NN` appears that the ledger in
+  [PROJECT.md](../../PROJECT.md) does not register.
+- New documents must be added to the matching section above in the same change that adds the file.
+- Research pages are linked as research: a claim becomes "shipped" only when the parity map row and
+  the ledger say so, with the code path named.
+

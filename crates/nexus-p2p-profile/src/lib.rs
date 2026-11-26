@@ -39,8 +39,10 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 pub mod flow_core;
+pub mod node_core;
 pub mod tools;
 pub use flow_core::*;
+pub use node_core::*;
 pub use tools::*;
 
 /// Version of this profile's contract; a node refuses a major it does not know (C6).

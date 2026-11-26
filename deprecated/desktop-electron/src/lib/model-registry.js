@@ -31,10 +31,14 @@ const FORMAT_BY_EXT = {
   '.npz': 'numpy',
 };
 
-/** Formats the NEXUS converter can consume, and what it produces. */
+/** Formats the NEXUS converter can consume, and what it produces.
+ *  Label honesty (UNX-DOC-12 / UNX-GAP-21): the converter is Absmean
+ *  round-to-nearest post-training quantisation; there is no calibration data,
+ *  no distillation and no training behind these notes, and the SVD pass is a
+ *  report-only analysis in research/weight-compiler. */
 const CONVERTIBLE = {
-  gguf: { produces: ['nexus-ternary', 'nexus-gguf'], note: 'GGUF tensors → 1.58-bit ternary (Absmean + SVD calibration)' },
-  safetensors: { produces: ['nexus-ternary'], note: 'Dense transformer → ternary distillation' },
+  gguf: { produces: ['nexus-ternary', 'nexus-gguf'], note: 'GGUF tensors → 1.58-bit ternary (Absmean round-to-nearest; SVD analysis is report-only)' },
+  safetensors: { produces: ['nexus-ternary'], note: 'Dense transformer → 1.58-bit ternary (Absmean post-training quantisation, no training)' },
   pytorch: { produces: ['nexus-ternary'], note: 'Requires a safetensors export first' },
   onnx: { produces: ['nexus-ternary'], note: 'Graph-level import (experimental)' },
   raw: { produces: ['nexus-ternary'], note: 'Needs a tensor manifest' },

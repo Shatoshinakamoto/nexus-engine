@@ -55,7 +55,7 @@ Every single feature discovered in Step 0 Survey and defined in `PROJECT.md § F
 | **F-15** | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | 5 | 5 | 1 | 1 | **12** |
 | **F-16** | Developer CLI (`packages/nexus-cli`) | M4 | 5 | 5 | 6 | 5 | **21** |
 | **F-17** | Track 2 Zero-Copy Universal IR Inspector & Paged Streamer (`crates/nexus-ir`) | M3 | 5 | 5 | 2 | 4 | **16** |
-| **F-18** | Track 2 SVD & 1.58-Bit Ternary Weight Distillation Pipeline (`weight-compiler`) | M3 | 5 | 5 | 2 | 2 | **14** |
+| **F-18** | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`weight-compiler`) | M3 | 5 | 5 | 2 | 2 | **14** |
 | **F-19** | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`nexus-ternary-kernels`) | M3 | 5 | 5 | 2 | 3 | **15** |
 | **F-20** | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | 5 | 5 | 3 | 2 | **15** |
 

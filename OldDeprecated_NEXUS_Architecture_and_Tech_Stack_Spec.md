@@ -1,5 +1,14 @@
 # **NEXUS Engine: Technical Architecture & Multi-OS Tech Stack Specification**
 
+> **Deprecated — kept verbatim for history (`UNX-DOC-12`).** This document is superseded by
+> [`docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md`](docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md).
+> Its table row "Track 2: Ternary Distillation & Calibration" is a mislabel that was corrected there:
+> the weight compiler does SVD **analysis (report-only)** and **post-training** Absmean ternary
+> quantization — there is no distillation, no calibration-data pipeline and no training loop in this
+> repository. The row's library list is likewise historical: the shipped compiler is the
+> stdlib/numpy-only `research/weight-compiler/` pipeline, not a `torch` training stack. Do not cite
+> this file for current behaviour; the live spec and `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` are the sources.
+
 # **1\. Why the Hybrid Rust \+ TypeScript \+ Python/WGPU Stack Wins**
 
 To meet the requirements of extreme speed, minimal RAM footprint, full cross-OS portability (Windows, Linux, macOS), and low-level binary manipulation, NEXUS employs a tiered architecture leveraging each language where it exhibits maximum mechanical sympathy.
