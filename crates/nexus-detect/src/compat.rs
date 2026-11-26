@@ -1003,6 +1003,7 @@ mod tests {
                 sensitive: Vec::new(),
             },
             resources: None,
+            usage: None,
             disagreements: Vec::new(),
             unknowns: vec!["tasks".into()],
             generated_at: "2026-11-25T00:00:00Z".into(),

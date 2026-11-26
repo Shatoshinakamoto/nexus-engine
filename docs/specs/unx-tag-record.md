@@ -36,6 +36,7 @@ Validated by [`registry/schemas/unx-tag-record.schema.json`](../../registry/sche
 | `format` | `{container, encoding, safety_class}` | `container` from `registry/unx-formats.json`, `encoding`, and `safety_class` $\in$ `{"S0","S1","S2"}`. |
 | `governance` | object | `license`, `license_flags[]`, `integrity` (`not-covered`, `digest-pending`, `digest-verified`, `signature-verified`, `unsigned`, `mismatch`), `provenance`, and optional `sensitive[]`. |
 | `resources` | object | Optional header-derived `total_bytes`, `estimated_ram_bytes`, `native_resolution`, `sample_rate_hz` (always labelled as estimates in UI, `UNX-DET-13`). |
+| `usage` | object | Optional usage hints, all declared (`UNX-TAX-09`): `trigger_words`, `native_resolution`, `prediction_type`, `recommended` settings, and `source` naming the metadata key or convention that supplied each hint (e.g. `modelspec.resolution`, `comfyui filename convention`). Never inferred from weights. |
 | `disagreements` | array | `{layer, winner, loser, reason}` whenever structural derivation overrides declared metadata. |
 | `unknowns` | array | Explicit list of undetermined dimensions (for example `["languages", "prediction_type"]`, `UNX-INV-10`). |
 | `generated_at` | RFC 3339 UTC | Timestamp `YYYY-MM-DDTHH:MM:SSZ`. |

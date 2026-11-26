@@ -1019,6 +1019,7 @@ mod tests {
                 native_resolution: None,
                 sample_rate_hz: None,
             }),
+            usage: None,
             disagreements: Vec::new(),
             unknowns: Vec::new(),
             generated_at: "2026-11-26T00:00:00Z".into(),

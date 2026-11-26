@@ -342,6 +342,30 @@ pub struct Resources {
     pub sample_rate_hz: Option<u64>,
 }
 
+/// `usage` - the hints a caller needs to run the component (`UNX-TAX-09`).
+/// Everything here is declared: a sharing-site record, a producer's
+/// metadata key or a naming convention named in `source`. Nothing is
+/// inferred from weights.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Usage {
+    /// Trigger words for textual inversions and adapters.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trigger_words: Vec<String>,
+    /// Native resolution declared by the producer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native_resolution: Option<String>,
+    /// Noise prediction type declared by the producer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prediction_type: Option<String>,
+    /// Recommended settings, each `key: value`, display-safe.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recommended: Vec<String>,
+    /// The metadata key or convention that supplied each hint.
+    #[serde(default)]
+    pub source: Vec<String>,
+}
+
 /// One disagreement between trust levels.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -385,6 +409,9 @@ pub struct TagRecord {
     /// Resources.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resources: Option<Resources>,
+    /// Usage hints, when the metadata carries any (`UNX-TAX-09`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage: Option<Usage>,
     /// Disagreements.
     pub disagreements: Vec<Disagreement>,
     /// Dimensions that could not be determined.
@@ -636,6 +663,20 @@ fn hex(bytes: &[u8]) -> String {
 
 fn is_hex64(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// The file-name stem of a display name, lower-cased and token-safe, for
+/// the "the file name is the trigger" convention of textual inversions
+/// (ComfyUI `load_embed` matches the prompt name against the embeddings
+/// directory). `None` when nothing usable remains.
+pub(crate) fn file_stem_of(name: &str) -> Option<String> {
+    let stem = name.rsplit_once('.').map_or(name, |(a, _)| a);
+    let lowered = stem.chars().map(|c| c.to_ascii_lowercase()).collect::<String>();
+    if is_token(&lowered, 64) {
+        Some(lowered)
+    } else {
+        None
+    }
 }
 
 fn is_token(s: &str, max: usize) -> bool {
@@ -1043,6 +1084,22 @@ pub fn build_record(
         }
     }
 
+    // Declared roles from sharing-site sidecar keys (`UNX-TAX-09`): the
+    // site said it, the file did not prove it, so trust stays `declared`.
+    // The tables are validated against the role registry at load time, so a
+    // mapped role cannot be off-list.
+    let eco = crate::image_ecosystem::ImageEcosystem::builtin(vocab).ok();
+    if let Some(st) = input.safetensors {
+        if let Some(e) = eco.as_ref() {
+            let (site_roles, _) = e.declared_site_tags(&st.metadata);
+            for r in site_roles {
+                if !roles.contains_key(&r) {
+                    roles.insert(r, Trust::Declared);
+                }
+            }
+        }
+    }
+
     // --- architecture --------------------------------------------------------
     let mut disagreements = Vec::new();
     let chosen = |layer: &str| {
@@ -1100,7 +1157,7 @@ pub fn build_record(
         (None, Some(d)) => d.clone(),
         (None, None) => "arch:unknown".into(),
     };
-    let base_group = chosen("base")
+    let mut base_group = chosen("base")
         .map(|v| prefixed("base:", &v))
         .filter(|v| {
             let ok = vocab.base_groups.contains(v);
@@ -1110,6 +1167,18 @@ pub fn build_record(
             ok
         })
         .unwrap_or_else(|| "base:unknown".into());
+    // A seeded site base-model name refines an unknown base group
+    // (`UNX-TAX-09`; the fallback is never returned as a suggestion).
+    if let Some(st) = input.safetensors {
+        if let Some(e) = eco.as_ref() {
+            let (_, site_base) = e.declared_site_tags(&st.metadata);
+            if let Some(bg) = site_base {
+                if base_group == "base:unknown" {
+                    base_group = bg;
+                }
+            }
+        }
+    }
 
     let mut params = None;
     if let Some(h) = input.safetensors {
@@ -1278,6 +1347,11 @@ pub fn build_record(
             total_bytes: Some(n),
             ..Resources::default()
         }),
+        usage: eco.as_ref().and_then(|e| {
+            input
+                .safetensors
+                .and_then(|h| e.usage_from_metadata(&h.metadata, Some(display_name.as_str())))
+        }),
         disagreements,
         unknowns,
         generated_at: utc_timestamp(input.generated_at),
@@ -1347,6 +1421,23 @@ pub fn validate_record(r: &TagRecord, vocab: &Vocabulary) -> Result<()> {
         || r.unknowns.len() > MAX_ITEMS
     {
         return fail("too many items");
+    }
+    if let Some(u) = &r.usage {
+        if u.trigger_words.len() > 16
+            || u.recommended.len() > 16
+            || u.source.len() > 16
+            || u.trigger_words.iter().any(|w| w.is_empty() || w.len() > 64)
+            || u.recommended.iter().any(|w| w.is_empty() || w.len() > 128)
+            || u.source.iter().any(|w| w.is_empty() || w.len() > 128)
+            || u.native_resolution
+                .as_ref()
+                .is_some_and(|x| x.is_empty() || x.len() > 64)
+            || u.prediction_type
+                .as_ref()
+                .is_some_and(|x| x.is_empty() || x.len() > 64)
+        {
+            return fail("usage");
+        }
     }
     for t in &r.tasks {
         if !vocab.tasks.contains(&t.id) || t.id.len() > 96 || t.evidence.is_empty() {
