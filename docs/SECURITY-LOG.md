@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Paged KV cache allocator and tagger accuracy cross-check (`PKV-01`, `UNX-QA-02`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (fail-closed configuration and allocation refusals), CWE-400 (hard ceilings on pages, sequences and append size), CWE-190 (no arithmetic on sizes beyond comparisons; page math checked against caps before use), CWE-1188 (insecure default avoided: invalid configs are refused, not clamped), NIST SP 800-53 SC-7
+- **Severity:** none (no vulnerability; new data-structure surface built fail-closed)
+- **Affected:** `crates/nexus-runtime/src/paged_kv.rs` (new), `crates/nexus-runtime/src/lib.rs` (module registration), `scripts/unx-qa02-evaluate.py` (new), `docs/qa/unx-tagger-accuracy.md` (generated report)
+- **What changed:**
+  1. `PagedKvConfig::validate()` refuses every out-of-range value (`page_size` 1..=256, `max_pages` 1..=16384, `max_sequences` 1..=4096) and every sequence id longer than 64 characters with fixed messages; construction never clamps silently.
+  2. Allocation is refusal-based: an append that exceeds the cache ceiling or a pool with no free pages fails with a fixed error naming the limit; the free list is ascending so allocation is deterministic first-fit, and `pages_used = total - free.len()` keeps reference-counted shared pages counted exactly once in statistics.
+  3. Copy-on-write tail sharing releases the parent's page only after the fresh page is owned by the child, so a failed allocation cannot lose a page or leak a reference count; `truncate` releases whole pages only.
+  4. The accuracy cross-check script is read-only over repository files, standard library only, no network, no subprocess; its optional `--markdown` write goes to a repository-local path it is given.
+- **Why it is secure now:** the allocator cannot be driven into unbounded memory growth (`CWE-400`), cannot be configured into an inconsistent state (`CWE-20`, `CWE-1188`), and computes page positions only after bound checks (`CWE-190`); the statistics invariant is enforced by a unit test so a regression that double-counts shared pages is caught.
+- **Verification:** `cargo test -p nexus-runtime` on the next Rust host (7 `#[test]` declarations in `paged_kv.rs`, syntax-checked by tree-sitter); `python3 -I scripts/unx-qa02-evaluate.py` runs green in this environment (task 16/16, roles 28/28, modalities 28/28, base 6/6, 0 confident wrong).
+
+---
+
 ## 2026-11-26 — Cogentic session route hardening (`CG-01`: bounded sessions, dual-verifier consensus, receipted ledger)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (id/character-set validation, fail-closed config), CWE-400 (session/round/attempt/statement/fragment/ledger/record caps), CWE-209 (fixed error messages), CWE-345 (acceptance requires two independent adversarial verdicts; ledger entries traceable to their source attempt), NIST SP 800-53 SC-7 (offline by construction), SI-10

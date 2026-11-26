@@ -34,6 +34,8 @@ and reuses it across heads, without changing the rotation equations. This is a
 kernel-level optimization, not a measured end-to-end speedup. Matching these
 settings alone does not establish output parity.
 
+Paged attention bookkeeping (`N3`): `crates/nexus-runtime/src/paged_kv.rs` provides `PagedKvCache`, the block-table allocator the paged KV cache is built on. Fixed-size pages (1..=256 tokens) are owned by sequences; a forked sequence references its parent's whole pages through reference counts and copy-on-writes only the shared tail on its next append; `fork_prefix` shares complete prefix pages; `truncate` releases whole pages as a rejected-draft rollback; the free list is ascending and allocation is deterministic first-fit. Configuration is validated fail closed (`page_size` 1..=256, `max_pages` 1..=16384, `max_sequences` 1..=4096, sequence ids of at most 64 characters) and an append that does not fit is refused with a fixed message, never clamped or served partially (`CWE-20`, `CWE-400`, `CWE-190`). Seven unit tests cover append and page mapping, fork and copy-on-write, truncate, capacity refusal, sequence caps, the free-list statistics invariant and utilization. This is the allocator slice only: it is not yet wired into the decode loop, performs no continuous batching and makes no speed claim (the `N3` exit gate stays open).
+
 ## How it is secure
 
 Model and request inputs are bounded and the server defaults to loopback,
