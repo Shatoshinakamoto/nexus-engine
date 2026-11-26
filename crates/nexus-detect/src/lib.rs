@@ -49,6 +49,7 @@
 //! ```
 
 pub mod acquire;
+pub mod capability_status;
 pub mod compat;
 pub mod fingerprint;
 pub mod folders;
