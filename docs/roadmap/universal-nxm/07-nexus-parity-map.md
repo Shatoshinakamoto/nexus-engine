@@ -374,7 +374,29 @@ Parity is not the whole goal. These exist today **[R]** and none of the reviewed
 
 ---
 
-## 9. Sources
+## 9. Verdicts for survey capabilities without a parity row (`UNX-DOC-10`)
+
+The survey (page 06) records capabilities the reviewed tools advertise. Every
+capability that has neither a row in the parity tables of section 3 nor a
+non-goal entry in the plan's README gets one verdict here: **planned** with the
+phase that owns it, **existing** with the modules that provide it, or **out of
+scope** with the reason. Nothing is silently missing.
+
+| Capability | Verdict | Basis **[L]** for code, survey pages for tools |
+|---|---|---|
+| Distributed or peer-to-peer inference | Existing in part; cluster serving out of scope with a reason | `nexus_runtime::fourth_mode::DistributedSwarmCoordinator` coordinates swarm allocation across slices and the P2P sweep peers join distributed sweeps (page 09, `UNX-P6` sweep tasks); phase `UNX-P8` is titled "Workflows, distribution, parity pass". Multi-node model *serving* in the Xinference/Triton sense (page 06, sections 7.1) is out of scope: the loopback-only posture (`DR-28`, `UNX-SEC-13`) leaves no cluster trust model, no task owns it, and it is revisited after the P8 parity pass. |
+| 3D generation | Out of scope with a reason | No 3D modality exists in the Tag Record taxonomy (page 03), no detection rules or capability rows cover it, and no phase task owns it. The survey lists ComfyUI and LocalAI (page 06, section 7.2). Fingerprinting 3D asset formats can join the format registry later without a phase commitment; generation is not planned. |
+| Cloud providers | Out of scope with a reason | The loopback-first posture is a design decision: `DR-28` defaults Offline Mode on and `UNX-SEC-13` answers HTTP 503 for non-loopback egress at the proxy. Jan, Cherry Studio, Atomic Chat and Open WebUI call cloud providers (page 06); NEXUS deliberately does not. |
+| Metrics | Existing in part; a scrape endpoint out of scope for now | `/nexus/metrics/tokens` counts tokens at the proxy (`nexus_proxy::ledger::tokens_handler`), and the `UNX-QA-07` budget harness measures scan and inspect operations. A Prometheus-style exposition endpoint has no owning task; health reaches the operator through the desktop supervisor's views (page 07, section 5). Metrics parity can be judged at the P8 pass. |
+| Client libraries | Out of scope with a reason (strategy, not omission) | The API plan speaks the dialects clients already use (page 06, section 8.1 item 1; page 07, section 7; optional dialect adapters are `UNX-API-10`, phases P3/P8). A first-party SDK would add a release surface without serving the local-first goal. |
+| Workflow templates | Planned with a phase (`UNX-P8`) | `/nexus/workflows/execute` exists at the proxy today. `UNX-RUN-18` (P8) owns the capability-graph executor with optional importers for a documented subset of another tool's workflow files - "nothing imported is executed as code". Curated templates ride the same phase once the executor exists. |
+| Personas | Out of scope with a reason | Character cards, personas and lorebooks (page 02, section 3.9; page 06 survey of SillyTavern-class tools) are a chat front-end concern over an OpenAI-compatible endpoint. NEXUS ships no persona layer; the detect pipeline treats card files as inert artifacts it may fingerprint, and a registry entry for card formats needs no phase task. |
+| Code execution | Out of scope with a reason | Arbitrary code execution (mistral.rs' agent runtime, Open WebUI's terminal, AnythingLLM's tools - page 06) contradicts the S2/S3 refusal rules (`UNX-SR-01`) and the helper-isolation contracts. The sanctioned path is the MCP gateway: operator-policy-gated tools, never arbitrary code. A code-execution backend would have to be an isolated helper under the P3..P8 backend protocol with its own task. |
+| Model comparison | Existing in part; chat side-by-side belongs to the desktop | Progressive sweeps compare configurations across a model's slices with certificates (`/v1/nexus/sweeps/*`), quorum evaluation arbitrates across members, and the HTTP and native benchmark harnesses measure serving paths. A chat-style side-by-side comparison UI is a desktop concern (page 07, section 5) with no phase task of its own. |
+| Keep-alive and unload | Existing in part; a TTL knob out of scope for now | The eviction-aware memory arbiter (`UNX-RUN-03`, `nexus_runtime::backend_protocol::MemoryArbiter`) and explicit engine invalidation on conversion or replace already bound memory; idle unload for *helper processes* is `UNX-RUN-24` (P3). A llama.cpp-style `keep_alive` TTL on loaded engines has no owning task - it is a scheduling policy better designed together with the `UNX-RUN-08` queue. |
+| Token counting | Existing | `nexus_runtime::tokenizer` (byte-level tokenizer with a stateful UTF-8 decoder), the packer's token budgets (`nexus-packer`), and `/nexus/metrics/tokens` at the proxy. |
+
+## 10. Sources
 
 - Page 06 for every "Seen in" entry.
 - Repository, commit `9143454`: `crates/nexus-runtime/src/server.rs`, `crates/nexus-proxy/src/server.rs`, `desktop/electron/src/lib/{model-registry.js,catalog.js}`, [`../NXLLM-ROADMAP.md`](../NXLLM-ROADMAP.md), [`../../ROADMAP_STATUS.md`](../../ROADMAP_STATUS.md), [`../../CHANGELOG.md`](../../CHANGELOG.md), [`../../features/nexus-proxy.md`](../../features/nexus-proxy.md).
