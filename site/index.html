@@ -60,7 +60,8 @@
           model format. The source already includes native model tooling, a runtime and fourth-mode
           components; the long-term vision includes compatible model composition and selective loading.
           A unified <code>.nxm</code> roadmap now correlates every workstream — inspect-and-tag,
-          signed composites, capability status, production provenance — on one task register.</p>
+          signed composites, capability status, job records, store discovery and production
+          provenance — on one task register.</p>
         <div class="cta-row">
           <a class="btn primary" href="#quickstart">Get started</a>
           <a class="btn" href="#screenshots">Explore the desktop</a>
@@ -222,6 +223,15 @@ python research/weight-compiler/compile_weights.py \
             <code>POST /v1/nexus/runtime/config/reset</code>
             <code>GET /api/version</code>
             <code>POST /api/pull</code>
+            <code>GET /nexus/models/stores</code>
+            <code>GET/POST /v1/nexus/records/remote</code>
+            <code>GET /v1/nexus/jobs</code>
+            <code>GET /v1/nexus/jobs/events</code>
+            <code>POST /v1/nexus/jobs/scan</code>
+            <code>POST /v1/nexus/jobs/convert</code>
+            <code>GET /v1/nexus/jobs/:id</code>
+            <code>POST /v1/nexus/jobs/:id/cancel</code>
+            <code>POST /v1/nexus/jobs/:id/resume</code>
           </div>
         </div>
       </div>
@@ -238,7 +248,7 @@ python research/weight-compiler/compile_weights.py \
           <div class="feature"><span class="num">04 / EXPERIENCE</span><h4>Desktop &amp; measurement</h4><p>Studio, Electron/Tauri surfaces, CLI and opt-in HTTP and native benchmarks.</p></div>
         </div>
         <div class="tests"><div><h3>Test coverage is not the same as model validation</h3>
-          <p>The repository includes unit, security, HTTP integration and end-to-end suites, including synthetic fixtures. The E2E registration check counts tests; running the suite requires the relevant binaries and services.</p>
+          <p>The repository includes unit, security, HTTP integration and end-to-end suites, including synthetic fixtures. Nine libFuzzer targets replay an 87-seed hostile corpus against every parser in CI (<code>UNX-SEC-02</code>). The E2E registration check counts tests; running the suite requires the relevant binaries and services.</p>
           <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/RELEASE-VALIDATION.md">Validation runbook →</a></div>
           <div class="tiers" role="list"><div class="tier" role="listitem"><b>Unit</b><span>Component behavior</span><em>code</em></div><div class="tier" role="listitem"><b>Integration</b><span>Service boundaries</span><em>fixtures</em></div><div class="tier" role="listitem"><b>Real model</b><span>Identity, output &amp; hardware</span><em>measure</em></div></div>
         </div>
@@ -282,7 +292,7 @@ python research/weight-compiler/compile_weights.py \
 
     <section id="inventory" class="section">
       <div class="wrap"><div class="section-head"><p class="eyebrow">PROJECT INVENTORY</p><h2>What’s in the current tree</h2>
-        <p>A public, high-level map of the codebase, current to the unified-roadmap register at <code>aaf562c</code>. Each item describes a source path or interface, not a blanket production-readiness claim.</p></div>
+        <p>A public, high-level map of the codebase, current to the unified-roadmap register at <code>ad45855</code>. Each item describes a source path or interface, not a blanket production-readiness claim.</p></div>
         <div class="grid two">
           <div class="inventory-card"><h3>01 · Agent middleware</h3><ul><li><strong>Proxy:</strong> Ollama-shaped routes, mock upstream, context packing, cache, failure memory, verifier and workflow paths.</li><li><strong>Airlock:</strong> archive large outputs and query structural excerpts.</li><li><strong>Store &amp; packer:</strong> SQLite, FTS and vector retrieval, ToolCards, task graph, working memory and virtual tools.</li><li><strong>MCP Gateway &amp; CLI:</strong> stdio/SSE host pool, bounded schemas and operator policy; tools and state inspection commands.</li></ul></div>
           <div class="inventory-card"><h3>02 · Model tooling &amp; execution</h3><ul><li><strong>Readers &amp; compiler:</strong> Ollama manifest/blob, GGUF and SafeTensors tooling, <code>.nexus</code> and SafeTensors-NX primitives.</li><li><strong>IR &amp; quantization:</strong> metadata inspection, illustrative routing, research compiler, ternary packing and fidelity analysis.</li><li><strong>Kernels &amp; runtime:</strong> CPU/SIMD and WGPU experiments, generation engine, model APIs, hardware profiles and runtime configuration.</li><li><strong>Fourth mode:</strong> cell/container, slice/sweep, coordination, state, safeguards and domain primitives described above.</li></ul></div>
@@ -314,10 +324,34 @@ python research/weight-compiler/compile_weights.py \
       <div class="wrap">
         <div class="section-head"><p class="eyebrow">UNIVERSAL NXM · ONE PLAN, EVERY WORKSTREAM</p>
           <h2>The unified roadmap drives the build</h2>
-          <p>The Universal NXM plan — 12 pages, goals G1–G11, phases UNX-P0–P9, 191 tasks, all 18 owner
+          <p>The Universal NXM plan — 12 pages, goals G1–G11, phases UNX-P0–P9, 230 task rows, all 18 owner
           decisions answered — is the register every side roadmap hands requirements to. The master
-          unified roadmap indexes all 155 planning documents and CI fails if one goes missing. On the
-          page-09 register, every implemented task carries a source-done marker naming its modules.</p></div>
+          unified roadmap indexes all 163 planning documents and CI fails if one goes missing. On the
+          page-09 register, every implemented task carries a source-done marker naming its modules,
+          routes and tests.</p></div>
+
+        <div class="flow" role="img" aria-label="How the master unified roadmap correlates every side roadmap into one register and one governance loop">
+          <div class="flow-row">
+            <div class="node client"><strong>NXLLM roadmap</strong><span>N1–N10 phases</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node client"><strong>UNX pages 01–08</strong><span>specs · formats · security rules</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node proxy"><strong>MASTER-UNIFIED-ROADMAP</strong><span>indexes 163 documents</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node done"><strong>page-09 register</strong><span>230 rows · evidence markers</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node next"><strong>CI governance</strong><span>plan check · coverage · fuzz</span></div>
+          </div>
+          <div class="flow-stages">
+            <div class="stage"><b>1</b><span>Side roadmaps hand requirements to the register as rows with phase, dependencies and a done-when test.</span></div>
+            <div class="stage"><b>2</b><span>Implemented rows gain a source-done marker naming the modules, routes and tests that satisfy it.</span></div>
+            <div class="stage"><b>3</b><span>Governance scripts fail the change if a row, marker, route or document link goes missing.</span></div>
+            <div class="stage"><b>4</b><span>New streams enter the same loop — the fuzz program landed end to end as UNX-SEC-02.</span></div>
+          </div>
+          <p class="flow-caption">One register, many streams: research roadmaps, format specs, security rules and desktop
+          requirements all land as page-09 rows, and the master unified roadmap is the CI-checked index that
+          keeps every planning document reachable from one place.</p>
+        </div>
 
         <div class="flow" role="img" aria-label="Phase flow from UNX-P0 specifications through inspect-and-tag, composites and backends to model production">
           <div class="flow-row">
@@ -369,6 +403,29 @@ python research/weight-compiler/compile_weights.py \
           never carries derived trust and never makes a composite <code>available</code>.</p>
         </div>
 
+        <div class="flow" role="img" aria-label="From an approved scan to the local discovery surface: tag records, store layouts, job records">
+          <div class="flow-row">
+            <div class="node client"><strong>Approved root</strong><span>bounded scan</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node proxy"><strong>nexus-detect</strong><span>sniff · fingerprint · tag</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node done"><strong>store readers</strong><span>Ollama · LM Studio · Hub · image tools</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node done"><strong>job records</strong><span>scan · convert · cancel · resume</span></div>
+            <div class="arrow" aria-hidden="true">→</div>
+            <div class="node upstream"><strong>read-only routes</strong><span>/nexus/models/stores · /v1/nexus/jobs</span></div>
+          </div>
+          <div class="flow-stages">
+            <div class="stage"><b>1</b><span>Store readers list Ollama, LM Studio, Hugging Face Hub and image-tool layouts from the scan they already ran — roles at <em>guessed</em>, no file moved.</span></div>
+            <div class="stage"><b>2</b><span>Image tools covered: ComfyUI/Desktop, AUTOMATIC1111/Forge, SwarmUI, Stability Matrix; InvokeAI listed by marker (its v4 store is database-backed).</span></div>
+            <div class="stage"><b>3</b><span>Jobs run as records: 202 on create, a bounded event ring, cooperative cancel, resume under the same id, restart reports <em>interrupted</em> — never lost silently.</span></div>
+            <div class="stage"><b>4</b><span>Offline Mode hides provider-declared records on every list route; local scan results are never filtered.</span></div>
+          </div>
+          <p class="flow-caption">Every reader is read-only over an approved root: the folder-to-role tables are
+          primary-source-verified registry data, and ComfyUI's <code>extra_model_paths.yaml</code> is reported as
+          data without ever following the paths it declares outside the scanned root.</p>
+        </div>
+
         <div class="flow" role="img" aria-label="The native inference line: paged KV allocator, continuous batching, attention over page tables, decode-loop rehearsal">
           <div class="flow-row">
             <div class="node done"><strong>PKV-01</strong><span>paged KV allocator</span></div>
@@ -389,12 +446,12 @@ python research/weight-compiler/compile_weights.py \
         </div>
 
         <div class="grid four small-gap">
-          <div class="mini"><h4>UNX-TAX-11</h4><p>Task-to-roles table: all 19 capability rows; <em>incomplete</em> names the missing part.</p></div>
+          <div class="mini"><h4>UNX-RUN-20</h4><p>Job records on <code>/v1/nexus/jobs</code>: progress events, cooperative cancel, resume after restart — interrupted, never lost.</p></div>
+          <div class="mini"><h4>UNX-DOC-10</h4><p>Survey verdicts on page 07 §9: every survey capability is planned, existing (module named) or out of scope (reason given).</p></div>
+          <div class="mini"><h4>UNX-DSK-08</h4><p>Desktop approval requirements DR-48–52: six gated actions as allow-once dialogs, plain-words storage view, read-only first run.</p></div>
+          <div class="mini"><h4>UNX-DET-14</h4><p>Image-tool store readers: ComfyUI, AUTOMATIC1111/Forge, SwarmUI, Stability Matrix, InvokeAI — folder-to-role tables as verified registry data.</p></div>
+          <div class="mini"><h4>UNX-SEC-02</h4><p>Fuzz program: nine libFuzzer targets over every parser, an 87-seed hostile corpus, CI replays it on every push.</p></div>
           <div class="mini"><h4>UNX-TAX-09</h4><p>Image-ecosystem tables and a usage block: trigger words, native resolution, prediction type — each hint names its source.</p></div>
-          <div class="mini"><h4>UNX-TAX-10</h4><p>Capability status ledger: declared vs verified as separate fields; a failed probe moves a capability out of <em>available</em>.</p></div>
-          <div class="mini"><h4>UNX-TAX-12</h4><p>Production export mapping to the Hub's four relation values; trust never rises on export.</p></div>
-          <div class="mini"><h4>UNX-SEC-13</h4><p>Proxy-side offline enforcement: loopback-only outbound gate, 503 refusals, <code>GET/POST /nexus/offline</code>.</p></div>
-          <div class="mini"><h4>UNX-DET-16</h4><p>Remote-model records: provider-declared trust ceiling; composite store refuses required remote components.</p></div>
           <div class="mini"><h4>UNX-SEC-11</h4><p>Advisory (795 packages), known-exploited and secret scans over every lockfile, with a run log.</p></div>
           <div class="mini"><h4>UNX-QA-07</h4><p>Performance budgets recorded for ten scan and inspect operations, with the harness that measures them.</p></div>
         </div>
@@ -402,16 +459,17 @@ python research/weight-compiler/compile_weights.py \
         <div class="grid two small-gap">
           <div class="card accent-teal"><h3>Up next on the register</h3>
             <ul class="checks">
-              <li>UNX-RUN-20: job records, progress events, cancel and resume after restart</li>
-              <li>UNX-DOC-10 survey verdicts and UNX-DSK-08 desktop approval requirements</li>
-              <li>Hide remote-model records in offline mode on the runtime list routes</li>
-              <li>UNX-DET-14 read-only store readers; UNX-CMP-* waits on the container contracts</li>
+              <li>UNX-FMT-03: languages, base model and size label reach the Tag Record schema</li>
+              <li>UNX-DET-03: public fixtures for the remaining fingerprints (DiT, MoE, codecs, vocoders, upscalers)</li>
+              <li>UNX-CON-02/03: memory-bounded inspection and crash-safe page 0 — the gate UNX-CMP-* waits on</li>
+              <li>UNX-SEC-03/04/05: archive escape review, advisory design review, forged-signature refusals</li>
             </ul></div>
           <div class="card accent-violet"><h3>How the plan stays honest</h3>
             <p>Every page-09 task row carries its own evidence marker naming the modules and tests that satisfy
             it, and the <code>[K]</code> "not re-checked" facts are verified from primary sources before any
             parser relies on them. Governance scripts — plan check, coverage audit, parity gate, the 16,860-entry
-            checklist — run on every change.</p>
+            checklist — run on every change, and the CI fuzz job replays the hostile corpus against
+            every parser.</p>
             <div class="card-actions"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md">Task register →</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/ROADMAP_STATUS.md">Status ledger →</a></div></div>
         </div>
       </div>
@@ -421,7 +479,7 @@ python research/weight-compiler/compile_weights.py \
       <div class="wrap"><div class="section-head"><p class="eyebrow">DESKTOP</p><h2>Your local command center</h2>
         <p>NEXUS Desktop is the default desktop app: the React interface in <code>claude-ui/</code> and the Tauri&nbsp;2 app in <code>claude-rust/</code>. The older Studio and Electron shells moved to <code>deprecated/</code> and get no new features.</p></div>
         <div class="grid two"><div class="card accent-teal"><h3>NEXUS Desktop</h3>
-          <ul class="checks"><li>Tauri 2 app with a Rust core and a React interface</li><li>Starts and watches <code>nexus-proxy</code>, <code>nexus-runtime</code> and the MCP gateway, each loopback-only</li><li>First-run setup, chat, models, tools and an approvals inbox</li><li>Installers for Linux (deb, rpm) and Windows (NSIS, MSI), each with an SBOM and SHA256SUMS</li></ul>
+          <ul class="checks"><li>Tauri 2 app with a Rust core and a React interface</li><li>Starts and watches <code>nexus-proxy</code>, <code>nexus-runtime</code> and the MCP gateway, each loopback-only</li><li>First-run setup, chat, models, tools and an approvals inbox — the six gated actions are specified as native allow-once dialogs (<code>DR-48</code>–<code>DR-52</code>)</li><li>Installers for Linux (deb, rpm) and Windows (NSIS, MSI), each with an SBOM and SHA256SUMS</li></ul>
           <p>Signing waits for the owner's certificate; native-window and target-hardware validation remain gates.</p>
           <a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/claude-desktop.md">Architecture and security model →</a></div>
           <div class="card accent-violet"><h3>Deprecated surfaces (not shipped)</h3>
@@ -474,8 +532,8 @@ python research/weight-compiler/compile_weights.py \
 
     <section id="status" class="section">
       <div class="wrap"><div class="section-head"><p class="eyebrow">EVIDENCE &amp; ROADMAP</p><h2>Ambition, with the evidence attached</h2>
-        <p>Site content reviewed against repository snapshot <code>aaf562c</code> (the unified-roadmap register round). Check the linked project records for later changes and the precise scope of any reported run.</p></div>
-        <div class="grid two"><div class="card"><h3>What exists in source</h3><ul class="checks"><li>Proxy, state store, MCP Gateway and CLI paths</li><li>Model tooling, native runtime, fourth-mode components and NEXUS Desktop</li><li>Inspect-and-tag pipeline, signed <code>.nxm</code> composites and production-provenance records</li><li>Offline enforcement, capability status ledger, remote-model records, advisory scanning</li><li>Fixture, security and E2E suites; repository records report prior Linux runs</li></ul><p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p><a class="link" href="#inventory">Explore the public inventory →</a></div>
+        <p>Site content reviewed against repository snapshot <code>ad45855</code> (2026-11-26: the fuzz-program round). Check the linked project records for later changes and the precise scope of any reported run.</p></div>
+        <div class="grid two"><div class="card"><h3>What exists in source</h3><ul class="checks"><li>Proxy, state store, MCP Gateway and CLI paths</li><li>Model tooling, native runtime, fourth-mode components and NEXUS Desktop</li><li>Inspect-and-tag pipeline, signed <code>.nxm</code> composites and production-provenance records</li><li>Offline enforcement, capability status ledger, remote-model records, advisory scanning</li><li>Read-only store readers for Ollama, LM Studio, the Hub and five image-tool layouts</li><li>Job records API with progress events, cancel and resume after restart</li><li>Nine libFuzzer targets with an 87-seed hostile corpus, replayed in CI; fixture, security and E2E suites</li></ul><p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p><a class="link" href="#inventory">Explore the public inventory →</a></div>
         <div class="card"><h3>What still needs proof</h3><ul class="checks"><li>Real-model quality and matching model/workload identity</li><li>Production GPU inference and independently measured speedups</li><li>Measured tokens/second for the native inference line on real hardware</li><li>Practical chunked execution and compatible model composition</li><li>Target-hardware, installer and multi-host validation</li><li>Authenticated tenant isolation and durable side-effect handling</li></ul><p>Actual feasibility depends on architecture, memory, storage, software and workload; no arbitrary model-size or tokens-per-second claim follows from planning screens.</p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NXLLM-ROADMAP.md">Read the roadmap →</a></div></div>
         <div class="callout"><div><h3>Inspect the evidence</h3><p>See the validation runbook and the recorded model/GPU review; captured tests are not a current performance guarantee.</p></div><div class="card-actions"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/RELEASE-VALIDATION.md">Release validation →</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261121-050658-validation-followup.md">Model review →</a></div></div>
       </div>

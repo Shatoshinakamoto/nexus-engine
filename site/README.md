@@ -5,10 +5,12 @@ documentation. The screenshot gallery contains copies of the repository-tracked
 `docs/screenshots/` captures. Those captures include demo/mock environments and
 experimental planning views, not independently verified inference results.
 
-The `#unx` section carries the Universal NXM plan's phase flow, the shipped
-inspect-and-tag pipeline and the native inference line (N3) as CSS diagrams, plus
+The `#unx` section carries the Universal NXM plan's roadmap-correlation flow (how
+side roadmaps land on the page-09 register through the master index), the phase
+flow, the shipped inspect-and-tag pipeline, the local discovery surface (store
+readers and job records) and the native inference line (N3) as CSS diagrams, plus
 the page-09 register's just-shipped and up-next lists. Content is reviewed against
-a named repository snapshot (`aaf562c`, the unified-roadmap register round) in the
+a named repository snapshot (`ad45855`, the fuzz-program round, 2026-11-26) in the
 status section.
 
 ## Local preview
