@@ -1,0 +1,84 @@
+{
+  "task_id": "UNX-DET-14",
+  "schema_version": 1,
+  "source": "verified from the primary sources on 2026-11-26: AUTOMATIC1111/stable-diffusion-webui @ master 82a973c (modules/sd_models.py, modules/sd_vae.py, modules/cmd_args.py, extensions-builtin/Lora/preload.py, extensions-builtin/Lora/ui_extra_networks_lora.py); lllyasviel/stable-diffusion-webui-forge @ master modules/cmd_args.py (same folder defaults, files compared byte-for-byte for paths_internal.py); mcmonkeyprojects/SwarmUI @ master src/Core/Settings.cs PathsData; LykosAI/StabilityMatrix @ main docs/getting-started/data-directory.md; invoke-ai/InvokeAI @ main invokeai/app/services/config/config_default.py and docs/src/content/docs/troubleshooting/faq.mdx; ComfyUI folder table is the one verified for UNX-TAX-09 (ComfyUI folder_paths.py, registry/unx-image-ecosystems.json)",
+  "note": "Every folder-to-role row is at trust level guessed (UNX-DET-14 done-when): a folder name suggests a role, no bytes are read to prove it, and no file is ever moved. Detection matches folder names exactly as each tool creates them. When the scan root is the tool's models folder itself, the root-segment prefix is also tried, so pointing NEXUS at either the install root or the models folder detects the same layout.",
+  "tools": [
+    {
+      "tool": "comfyui",
+      "display_name": "ComfyUI / ComfyUI Desktop",
+      "folders": [
+        { "folder": "checkpoints", "roles": ["checkpoint-bundle"], "weights": true },
+        { "folder": "diffusion_models", "roles": ["denoiser-unet", "denoiser-dit"], "weights": true, "note": "also the older folder unet" },
+        { "folder": "vae", "roles": ["vae"], "weights": true },
+        { "folder": "text_encoders", "roles": ["text-encoder"], "weights": true, "note": "also the older folder clip" },
+        { "folder": "loras", "roles": ["lora"], "weights": true },
+        { "folder": "controlnet", "roles": ["controlnet", "t2i-adapter"], "weights": true },
+        { "folder": "upscale_models", "roles": ["upscaler"], "weights": true },
+        { "folder": "embeddings", "roles": ["textual-inversion"], "weights": true },
+        { "folder": "clip_vision", "roles": ["vision-encoder"], "weights": true },
+        { "folder": "hypernetworks", "roles": ["hypernetwork"], "weights": true }
+      ],
+      "marker_files": ["extra_model_paths.yaml"],
+      "note": "The full 27-folder ComfyUI table lives in unx-image-ecosystems.json (comfyui_folders), verified from folder_paths.py for UNX-TAX-09; the rows here are the subset this reader reports first. ComfyUI Desktop writes the same layout. extra_model_paths.yaml declares additional folders: the reader reports the file's existence only and never follows the paths it declares outside the scanned root (CWE-22)."
+    },
+    {
+      "tool": "automatic1111-forge",
+      "display_name": "AUTOMATIC1111 / Forge",
+      "folders": [
+        { "folder": "models/Stable-diffusion", "roles": ["checkpoint-bundle"], "weights": true },
+        { "folder": "models/VAE", "roles": ["vae"], "weights": true },
+        { "folder": "models/Lora", "roles": ["lora"], "weights": true },
+        { "folder": "models/LyCORIS", "roles": ["lora"], "weights": true, "note": "LyCORIS backcompat folder" },
+        { "folder": "models/hypernetworks", "roles": ["hypernetwork"], "weights": true, "note": "lowercase on current master (cmd_args.py --hypernetwork-dir default)" },
+        { "folder": "embeddings", "roles": ["textual-inversion"], "weights": true, "note": "under the data dir, not the models dir (cmd_args.py --embeddings-dir default)" },
+        { "folder": "models/Codeformer", "roles": ["upscaler"], "weights": true, "note": "face restoration" },
+        { "folder": "models/GFPGAN", "roles": ["upscaler"], "weights": true, "note": "face restoration" },
+        { "folder": "models/ESRGAN", "roles": ["upscaler"], "weights": true },
+        { "folder": "models/BSRGAN", "roles": ["upscaler"], "weights": true },
+        { "folder": "models/RealESRGAN", "roles": ["upscaler"], "weights": true },
+        { "folder": "models/DAT", "roles": ["upscaler"], "weights": true }
+      ],
+      "marker_files": [],
+      "note": "Forge is an AUTOMATIC1111 fork with the same paths family: modules/cmd_args.py carries the same defaults and modules/paths_internal.py is byte-identical. The ControlNet and Adapters folders belong to the ControlNet extension, not the core, so they are not rows here. When the scan root is the models folder itself, the 'models/' segment is dropped and the bare folder names match."
+    },
+    {
+      "tool": "swarmui",
+      "display_name": "SwarmUI",
+      "folders": [
+        { "folder": "Models/Stable-Diffusion", "roles": ["checkpoint-bundle"], "weights": true },
+        { "folder": "Models/Lora", "roles": ["lora"], "weights": true },
+        { "folder": "Models/VAE", "roles": ["vae"], "weights": true },
+        { "folder": "Models/Embeddings", "roles": ["textual-inversion"], "weights": true },
+        { "folder": "Models/controlnet", "roles": ["controlnet"], "weights": true },
+        { "folder": "Models/model_patches", "roles": [], "weights": true, "note": "declared alongside controlnet in Settings.cs; no NEXUS role" },
+        { "folder": "Models/text_encoders", "roles": ["text-encoder"], "weights": true },
+        { "folder": "Models/clip", "roles": ["text-encoder"], "weights": true },
+        { "folder": "Models/clip_vision", "roles": ["vision-encoder"], "weights": true }
+      ],
+      "marker_files": [],
+      "note": "Folder defaults from src/Core/Settings.cs PathsData: ModelRoot 'Models' with SDModelFolder 'Stable-Diffusion', SDLoraFolder 'Lora', SDVAEFolder 'VAE', SDEmbeddingFolder 'Embeddings', SDControlNetsFolder 'controlnet;model_patches', SDClipFolder 'text_encoders;clip', SDClipVisionFolder 'clip_vision'. Every folder is a settings key the operator can rename, so the mapping is guessed trust by construction."
+    },
+    {
+      "tool": "stability-matrix",
+      "display_name": "Stability Matrix",
+      "folders": [
+        { "folder": "Models/StableDiffusion", "roles": ["checkpoint-bundle"], "weights": true },
+        { "folder": "Models/Lora", "roles": ["lora"], "weights": true },
+        { "folder": "Models/VAE", "roles": ["vae"], "weights": true },
+        { "folder": "Models/ControlNet", "roles": ["controlnet"], "weights": true },
+        { "folder": "Models/ESRGAN", "roles": ["upscaler"], "weights": true },
+        { "folder": "Models/Embeddings", "roles": ["textual-inversion"], "weights": true }
+      ],
+      "marker_files": ["settings.json"],
+      "note": "From the project's data-directory documentation: the shared model library sits in Models/ organized into type-based subfolders such as StableDiffusion (checkpoints), Lora, VAE, ControlNet, ESRGAN (upscalers) and Embeddings, and the Models folder can be moved with a settings override. settings.json at the data-directory root is the marker file."
+    },
+    {
+      "tool": "invokeai",
+      "display_name": "InvokeAI",
+      "folders": [],
+      "marker_files": ["invokeai.yaml"],
+      "note": "The InvokeAI v4 model store is database-backed (config_default.py: models_dir 'models', models/.download_cache, models/.convert_cache): roles come from its own record store, not from folder names, so no folder-to-role table applies and this reader lists the store only. The legacy 'autoimport' folder predates it (see the project's FAQ)."
+    }
+  ]
+}

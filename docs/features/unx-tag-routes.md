@@ -17,6 +17,7 @@ Every change is additive. No existing field of any response changes.
 | `GET /nexus/models/explain?file=<relative path>` | New route: why a file got its tags, store layout, hardware fit, refusal guidance, and `"You said"` overlay |
 | `GET /nexus/models/fit?file=<relative path>&context_len=<n>` | New route: `"Will it fit?"` memory estimator across weights, KV cache, activations, and host RAM/VRAM (`DR-06`) |
 | `GET /nexus/models/stores` | New route: read-only discovery of local Ollama, LM Studio, and Hugging Face Hub model stores (`DR-05`) |
+| `GET /nexus/models/stores` (image tools, 2026-11-26, `UNX-DET-14`) | New field `image_tool_layouts`: read-only image-store readers for ComfyUI/ComfyUI Desktop, AUTOMATIC1111/Forge, SwarmUI, Stability Matrix and InvokeAI - each store listed with roles at trust `guessed`; no file is moved |
 | `POST /nexus/models/label` | New route: persist an owner-local `"You said"` display note/capability label (`UNX-SR-09`, never marked `"Verified"`) |
 | `POST /api/show` (`nexus-runtime` & `nexus-proxy`) | Ollama-compatible model details with derived `capabilities` array (`completion`, `tools`, `vision`, `embedding`, `thinking`, `image`, `audio`, `speech`; `UNX-API-02`) |
 | `POST /v1/nexus/format/verify` | Replaces static segment-count guesses with header/role-derived `unified_capabilities` (`UNX-INV-05`) |
@@ -62,6 +63,26 @@ An HTTP test (`test_remote_records_offline_hiding_http`) walks the whole cycle:
 register, see it on all four list routes and the registry route, flip Offline
 Mode on, watch every route hide it and report the hidden count, flip Offline
 Mode off and see the entry again - hidden, not deleted.
+
+## 1.2 Image-tool store readers (`UNX-DET-14`, 2026-11-26)
+
+`GET /nexus/models/stores` reports the image-generation stores it can recognise
+from the same bounded scan it already runs - no new path input, no file is
+moved, opened or renamed. `registry/unx-image-store-folders.json` carries the
+folder tables verified from the primary sources (AUTOMATIC1111 and Forge
+`modules/cmd_args.py`/`sd_models.py`/`sd_vae.py`/Lora `preload.py`, SwarmUI
+`src/Core/Settings.cs` `PathsData`, Stability Matrix's data-directory
+documentation, InvokeAI's `config_default.py`, and the ComfyUI table verified
+for `UNX-TAX-09`). `nexus_detect::image_stores` validates every role against
+the role registry at load time (`CWE-20`) and matches folder names exactly as
+each tool creates them; when the scan root is the tool's models folder itself,
+the root segment is dropped so either root choice detects the same layout.
+
+Every role on a hit is `guessed` - a folder name suggests a role, never proves
+one - and InvokeAI is listed without roles because its v4 store is
+database-backed: roles live in its own record store, not in folder names.
+ComfyUI's `extra_model_paths.yaml` is reported as data only; the paths it
+declares are never followed outside the scanned root (`CWE-22`).
 
 ## 2. How it works
 

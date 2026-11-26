@@ -57,6 +57,7 @@ pub mod gguf;
 pub mod grouping;
 pub mod hub_tags;
 pub mod image_ecosystem;
+pub mod image_stores;
 pub mod license_aggregate;
 pub mod lineage_and_fit;
 pub mod ollama_store;

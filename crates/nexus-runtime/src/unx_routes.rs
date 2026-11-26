@@ -324,6 +324,10 @@ pub async fn handle_nexus_models_stores(
     }
     let variant_families = group_variant_family(&variant_inputs);
 
+    // Image-tool store layouts (`UNX-DET-14`): read-only folder-to-role
+    // detection at trust `guessed`; no file is moved or opened.
+    let image_tool_layouts = nexus_detect::image_stores::ImageStoreRegistry::builtin().detect(&scan);
+
     // Provider-declared remote records (`UNX-DET-16`): listed while online,
     // hidden while Offline Mode is on. Local scan results are never filtered.
     let offline = crate::remote_records::offline_mode(&state).await;
@@ -339,6 +343,7 @@ pub async fn handle_nexus_models_stores(
         "shard_and_sidecar_groups": shard_groups,
         "ollama_store_entries": ollama_entries,
         "variant_families": variant_families,
+        "image_tool_layouts": image_tool_layouts,
         "provider_declared_records": remote_records,
         "offline": offline,
         "provider_declared_hidden_offline": if offline { remote_entries.len() } else { 0 },
