@@ -250,7 +250,7 @@ Consolidated from section 3, with the tasks on page 09 that deliver each require
 
 ## 5. Desktop requirements
 
-Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-07` and `UNX-DSK-09` on page 09 hand these over.
+Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-09` on page 09 hand these over; `UNX-DSK-08` (`DR-48`..`DR-52`) adds the approval, storage, link-handler and first-run requirements with a contract test per group, checked by `scripts/verify-dsk08-requirements.py`.
 
 | Id | Requirement | Section | From rows | Phase |
 |---|---|---|---|---|
@@ -301,6 +301,11 @@ Requirements, not designs. Sections named in the second column are those of the 
 | `DR-45` | The size choice of `DR-32` extended with "calibrate on my data", showing the calibration set and the fidelity report | Models | L6 | `UNX-P9` |
 | `DR-46` | Each produced model shows its production record (base, data, recipe, tool, consent) and a comparison with its base from the evaluation report, and is marked "produced here, not verified" until a conformance run | Models | L8 | `UNX-P9` |
 | `DR-47` | Production jobs in the activity view with progress, resource use (disk, memory, GPU, temperature), sample previews where the tool provides them, and stop and resume | Activity | L9 | `UNX-P9` |
+| `DR-48` | Every one of these actions asks for a native, allow-once approval before it starts, and the dialog names the action, the target and the tool involved: a model download, a conversion, a backend install, a capability probe, a microphone recording, and any exposure of the local API beyond loopback; a timeout declines, and every decision lands in the audit log | Activity (approvals inbox), Settings | J2, K3, K6 | `UNX-P2` to `UNX-P6`, one action at a time; the inbox itself is `UNX-DSK-09` |
+| `DR-49` | A storage view in plain words: what is on disk per store (models, outputs, datasets, caches) with sizes, linked versus packed, and delete actions that warn which pipelines lose a capability before anything is removed | New: Storage | A8 | `UNX-P2`, `UNX-P3` |
+| `DR-50` | An optional link handler: opening a `nexus://`-style link proposes one action (fetch metadata, download a model, or open a local file), the proposal is shown read-only before anything runs, and the handler stays off in Settings until it is enabled on purpose | Settings; Models | A4, K3 | `UNX-P2` |
+| `DR-51` | A first-run hardware check that states what the machine has (RAM, VRAM, CPU, disk) and what that means for the installed models - read-only, re-run from Settings, and never a benchmark without consent | Home; Settings | A5, A6 | `UNX-P1` |
+| `DR-52` | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change | all | all | each phase |
 
 **Rows of section 3 with no requirement here.** `PAR-B1` to `PAR-B4`, `PAR-D1` and `PAR-D5` need no new interface. `PAR-C4` relies on the Memory section that the redesign already plans. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan. Every other row is cited above.
 
@@ -374,7 +379,29 @@ Parity is not the whole goal. These exist today **[R]** and none of the reviewed
 
 ---
 
-## 9. Sources
+## 9. Verdicts for survey capabilities without a parity row (`UNX-DOC-10`)
+
+The survey (page 06) records capabilities the reviewed tools advertise. Every
+capability that has neither a row in the parity tables of section 3 nor a
+non-goal entry in the plan's README gets one verdict here: **planned** with the
+phase that owns it, **existing** with the modules that provide it, or **out of
+scope** with the reason. Nothing is silently missing.
+
+| Capability | Verdict | Basis **[L]** for code, survey pages for tools |
+|---|---|---|
+| Distributed or peer-to-peer inference | Existing in part; cluster serving out of scope with a reason | `nexus_runtime::fourth_mode::DistributedSwarmCoordinator` coordinates swarm allocation across slices and the P2P sweep peers join distributed sweeps (page 09, `UNX-P6` sweep tasks); phase `UNX-P8` is titled "Workflows, distribution, parity pass". Multi-node model *serving* in the Xinference/Triton sense (page 06, sections 7.1) is out of scope: the loopback-only posture (`DR-28`, `UNX-SEC-13`) leaves no cluster trust model, no task owns it, and it is revisited after the P8 parity pass. |
+| 3D generation | Out of scope with a reason | No 3D modality exists in the Tag Record taxonomy (page 03), no detection rules or capability rows cover it, and no phase task owns it. The survey lists ComfyUI and LocalAI (page 06, section 7.2). Fingerprinting 3D asset formats can join the format registry later without a phase commitment; generation is not planned. |
+| Cloud providers | Out of scope with a reason | The loopback-first posture is a design decision: `DR-28` defaults Offline Mode on and `UNX-SEC-13` answers HTTP 503 for non-loopback egress at the proxy. Jan, Cherry Studio, Atomic Chat and Open WebUI call cloud providers (page 06); NEXUS deliberately does not. |
+| Metrics | Existing in part; a scrape endpoint out of scope for now | `/nexus/metrics/tokens` counts tokens at the proxy (`nexus_proxy::ledger::tokens_handler`), and the `UNX-QA-07` budget harness measures scan and inspect operations. A Prometheus-style exposition endpoint has no owning task; health reaches the operator through the desktop supervisor's views (page 07, section 5). Metrics parity can be judged at the P8 pass. |
+| Client libraries | Out of scope with a reason (strategy, not omission) | The API plan speaks the dialects clients already use (page 06, section 8.1 item 1; page 07, section 7; optional dialect adapters are `UNX-API-10`, phases P3/P8). A first-party SDK would add a release surface without serving the local-first goal. |
+| Workflow templates | Planned with a phase (`UNX-P8`) | `/nexus/workflows/execute` exists at the proxy today. `UNX-RUN-18` (P8) owns the capability-graph executor with optional importers for a documented subset of another tool's workflow files - "nothing imported is executed as code". Curated templates ride the same phase once the executor exists. |
+| Personas | Out of scope with a reason | Character cards, personas and lorebooks (page 02, section 3.9; page 06 survey of SillyTavern-class tools) are a chat front-end concern over an OpenAI-compatible endpoint. NEXUS ships no persona layer; the detect pipeline treats card files as inert artifacts it may fingerprint, and a registry entry for card formats needs no phase task. |
+| Code execution | Out of scope with a reason | Arbitrary code execution (mistral.rs' agent runtime, Open WebUI's terminal, AnythingLLM's tools - page 06) contradicts the S2/S3 refusal rules (`UNX-SR-01`) and the helper-isolation contracts. The sanctioned path is the MCP gateway: operator-policy-gated tools, never arbitrary code. A code-execution backend would have to be an isolated helper under the P3..P8 backend protocol with its own task. |
+| Model comparison | Existing in part; chat side-by-side belongs to the desktop | Progressive sweeps compare configurations across a model's slices with certificates (`/v1/nexus/sweeps/*`), quorum evaluation arbitrates across members, and the HTTP and native benchmark harnesses measure serving paths. A chat-style side-by-side comparison UI is a desktop concern (page 07, section 5) with no phase task of its own. |
+| Keep-alive and unload | Existing in part; a TTL knob out of scope for now | The eviction-aware memory arbiter (`UNX-RUN-03`, `nexus_runtime::backend_protocol::MemoryArbiter`) and explicit engine invalidation on conversion or replace already bound memory; idle unload for *helper processes* is `UNX-RUN-24` (P3). A llama.cpp-style `keep_alive` TTL on loaded engines has no owning task - it is a scheduling policy better designed together with the `UNX-RUN-08` queue. |
+| Token counting | Existing | `nexus_runtime::tokenizer` (byte-level tokenizer with a stateful UTF-8 decoder), the packer's token budgets (`nexus-packer`), and `/nexus/metrics/tokens` at the proxy. |
+
+## 10. Sources
 
 - Page 06 for every "Seen in" entry.
 - Repository, commit `9143454`: `crates/nexus-runtime/src/server.rs`, `crates/nexus-proxy/src/server.rs`, `desktop/electron/src/lib/{model-registry.js,catalog.js}`, [`../NXLLM-ROADMAP.md`](../NXLLM-ROADMAP.md), [`../../ROADMAP_STATUS.md`](../../ROADMAP_STATUS.md), [`../../CHANGELOG.md`](../../CHANGELOG.md), [`../../features/nexus-proxy.md`](../../features/nexus-proxy.md).

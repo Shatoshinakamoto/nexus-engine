@@ -17,10 +17,72 @@ Every change is additive. No existing field of any response changes.
 | `GET /nexus/models/explain?file=<relative path>` | New route: why a file got its tags, store layout, hardware fit, refusal guidance, and `"You said"` overlay |
 | `GET /nexus/models/fit?file=<relative path>&context_len=<n>` | New route: `"Will it fit?"` memory estimator across weights, KV cache, activations, and host RAM/VRAM (`DR-06`) |
 | `GET /nexus/models/stores` | New route: read-only discovery of local Ollama, LM Studio, and Hugging Face Hub model stores (`DR-05`) |
+| `GET /nexus/models/stores` (image tools, 2026-11-26, `UNX-DET-14`) | New field `image_tool_layouts`: read-only image-store readers for ComfyUI/ComfyUI Desktop, AUTOMATIC1111/Forge, SwarmUI, Stability Matrix and InvokeAI - each store listed with roles at trust `guessed`; no file is moved |
 | `POST /nexus/models/label` | New route: persist an owner-local `"You said"` display note/capability label (`UNX-SR-09`, never marked `"Verified"`) |
 | `POST /api/show` (`nexus-runtime` & `nexus-proxy`) | Ollama-compatible model details with derived `capabilities` array (`completion`, `tools`, `vision`, `embedding`, `thinking`, `image`, `audio`, `speech`; `UNX-API-02`) |
 | `POST /v1/nexus/format/verify` | Replaces static segment-count guesses with header/role-derived `unified_capabilities` (`UNX-INV-05`) |
 | `GET /v1/nexus/taxonomy` | New route: the pinned vocabularies, capability rule ids and format ids |
+| `GET`/`POST /v1/nexus/records/remote` | New routes (`UNX-DET-16`): register and list provider-declared Tag Records for models whose bytes are not on disk; every runtime list route hides them while Offline Mode is on |
+
+## 1.1 Provider-declared remote records and offline hiding (`UNX-DET-16`, 2026-11-26)
+
+A registry entry (a model on the Hub or another remote registry) has no bytes on
+this machine, so the inspect and explain routes can never build a record for it:
+their facts come from bounded header reads of local files. Instead, the runtime
+keeps a bounded in-memory registry of **provider-declared** records -
+`crates/nexus-runtime/src/remote_records.rs`:
+
+- `POST /v1/nexus/records/remote` accepts a full `TagRecord` whose
+  `subject.location` is exactly `remote` (a local or `upstream-local` record is
+  refused here - bytes on disk go through the inspect/explain routes). The
+  record is validated with `validate_record`, which enforces the provider-declared
+  trust ceiling: a remote record may never carry `derived` trust on any task,
+  feature or role, because no bytes were inspected and nothing is engine-proven.
+  An optional `source` note is display-safe, path-free and capped at 128 bytes;
+  the registry holds at most 512 entries and lives for the process lifetime only
+  (`CWE-400`), so re-fetching after a restart stays the honest path.
+- `GET /v1/nexus/records/remote` lists the entries while online. While Offline
+  Mode (`DR-28`) is on, the list is empty and `hidden_offline` reports how many
+  entries are withheld - hiding is fail-safe, not deletion.
+
+The list routes hide remote entries the same way while Offline Mode is on:
+
+| Route | While online | While offline |
+|---|---|---|
+| `GET /nexus/models/list` | `provider_declared_models` array of remote items (each marked `provider_declared: true`, `location: "remote"`) | empty array, `provider_declared_hidden_offline` set, `offline: true` |
+| `GET /nexus/models/stores` | `provider_declared_records` array | empty array + hidden count |
+| `GET /v1/models` | remote entries in `data` (`owned_by: "provider-declared"`) | absent from `data` + hidden count |
+| `GET /api/tags` | remote entries in `models` (`provider_declared: true`) | absent from `models` + hidden count |
+
+The extra response keys appear on `/v1/models` and `/api/tags` only when the
+registry is non-empty or Offline Mode is on, so an Ollama- or OpenAI-shaped
+client that never registered a remote record sees the exact old response shape.
+Local items are never filtered by any of this: they are bytes on disk.
+
+An HTTP test (`test_remote_records_offline_hiding_http`) walks the whole cycle:
+register, see it on all four list routes and the registry route, flip Offline
+Mode on, watch every route hide it and report the hidden count, flip Offline
+Mode off and see the entry again - hidden, not deleted.
+
+## 1.2 Image-tool store readers (`UNX-DET-14`, 2026-11-26)
+
+`GET /nexus/models/stores` reports the image-generation stores it can recognise
+from the same bounded scan it already runs - no new path input, no file is
+moved, opened or renamed. `registry/unx-image-store-folders.json` carries the
+folder tables verified from the primary sources (AUTOMATIC1111 and Forge
+`modules/cmd_args.py`/`sd_models.py`/`sd_vae.py`/Lora `preload.py`, SwarmUI
+`src/Core/Settings.cs` `PathsData`, Stability Matrix's data-directory
+documentation, InvokeAI's `config_default.py`, and the ComfyUI table verified
+for `UNX-TAX-09`). `nexus_detect::image_stores` validates every role against
+the role registry at load time (`CWE-20`) and matches folder names exactly as
+each tool creates them; when the scan root is the tool's models folder itself,
+the root segment is dropped so either root choice detects the same layout.
+
+Every role on a hit is `guessed` - a folder name suggests a role, never proves
+one - and InvokeAI is listed without roles because its v4 store is
+database-backed: roles live in its own record store, not in folder names.
+ComfyUI's `extra_model_paths.yaml` is reported as data only; the paths it
+declares are never followed outside the scanned root (`CWE-22`).
 
 ## 2. How it works
 
