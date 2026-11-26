@@ -28,7 +28,8 @@ export type ViewId =
   | "settings"
   | "router"
   | "swarm"
-  | "fourth";
+  | "fourth"
+  | "research";
 
 export interface Toast {
   id: number;

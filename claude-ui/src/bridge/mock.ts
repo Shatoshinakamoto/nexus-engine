@@ -153,6 +153,53 @@ export function createMockBridge(): Bridge {
    */
   let offlineMode = true;
   let blockedOutboundAttempts = 0;
+
+  /**
+   * CG-01: the browser preview's Cogentic-style proof-discovery kernel, mirroring
+   * crates/nexus-runtime/src/cogentic.rs (the rules, not the full cap table):
+   * bounded sessions, dual verdict consensus (a draft is accepted only when the
+   * individual verdict passes AND the cross-draft verdict accepts it), auditor
+   * promotion of isolated-verified fragments into a deduplicated ledger with
+   * content receipts, and recorded exclusions. Pure token bookkeeping: no
+   * model calls, works while Offline Mode is on.
+   */
+  interface CgAttempt {
+    id: string;
+    direction_id: string;
+    method: string;
+    summary: string;
+    proof_ref: string;
+    claimed_fragments: { statement: string }[];
+  }
+  interface CgFragmentVerdict {
+    statement: string;
+    accepted: boolean;
+    excludes?: string | null;
+  }
+  interface CgVerdict {
+    attempt_id: string;
+    individual_pass: boolean;
+    objections: { verifier: string; step?: number; text: string }[];
+    fragment_verdicts: CgFragmentVerdict[];
+  }
+  interface CgSession {
+    session_id: string;
+    problem: { statement: string; max_rounds: number; max_attempts_per_round: number };
+    directions: { id: string; claim: string }[];
+    status: "open" | "draft_accepted" | "budget_exhausted";
+    round: number;
+    record: { round: number; attempt_id: string; direction_id: string; method: string; failed_on?: string | null; accepted: boolean }[];
+    ledger: { kind: "Lemma" | "Exclusion"; statement: string; source_attempt_id: string; verified_in_round: number; receipt: string; excludes?: string | null }[];
+    advisor_notes: { round: number; kind: string; text: string }[];
+    accepted_attempt_id: string | null;
+    pending_attempts: CgAttempt[];
+    pending_verdicts: CgVerdict[];
+    cross_verdict: { accepted_attempt_ids: string[]; shared_blind_spots: string[] } | null;
+  }
+  const cgSessions = new Map<string, CgSession>();
+  const cgNormalize = (s: string) => s.trim().toLowerCase().split(/\s+/).join(" ");
+  const cgBad = (msg: string) => err(msg, "E_BAD_REQUEST");
+  const cgUnknownSession = () => err("unknown session", "E_UNAVAILABLE");
   const services: Record<ServiceId, ServiceStatus> = {
     // Before the first-run setup nothing starts by itself (plan section 5.5), so a fresh install shows it stopped.
     proxy: svc("proxy", firstRun ? "stopped" : "running", 11435),
@@ -503,6 +550,164 @@ export function createMockBridge(): Bridge {
         const b = (body ?? {}) as { offline_mode?: boolean; allow_lan_p2p?: boolean };
         offlineMode = b.offline_mode ?? true;
         return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: Boolean(b.allow_lan_p2p && !offlineMode), blocked_outbound_attempts: blockedOutboundAttempts });
+      }
+      case "cogenticAct": {
+        const req = (body ?? {}) as {
+          action?: string;
+          session_id?: string;
+          session?: { session_id?: string; problem?: { statement?: string; max_rounds?: number; max_attempts_per_round?: number }; directions?: { id?: string; claim?: string }[] };
+          attempt?: CgAttempt;
+          individual?: CgVerdict[];
+          cross?: { accepted_attempt_ids?: string[]; shared_blind_spots?: string[] };
+        };
+        const limitText = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+        if (req.action === "create") {
+          // Parity with the Rust kernel: ids outside [A-Za-z0-9._:-] are refused, not sanitized.
+          const sidRaw = limitText(req.session?.session_id, 64);
+          if (!/^[A-Za-z0-9._:-]{1,64}$/.test(sidRaw)) return cgBad("session_id must be 1..=64 characters of [A-Za-z0-9._:-]");
+          const sid = sidRaw;
+          const stmt = limitText(req.session?.problem?.statement, 4000);
+          if (!stmt.trim()) return cgBad("problem statement is empty");
+          const dirs = (req.session?.directions ?? [])
+            .map((d) => ({ id: limitText(d.id, 64), claim: limitText(d.claim, 4000) }))
+            .filter((d) => d.id && d.claim);
+          if (dirs.length === 0 || dirs.length > 16) return cgBad("at least one direction (max 16) is required");
+          if (cgSessions.has(sid)) return cgBad("session id already exists");
+          if (cgSessions.size >= 8) {
+            const first = [...cgSessions.keys()][0];
+            cgSessions.delete(first);
+          }
+          cgSessions.set(sid, {
+            session_id: sid,
+            problem: {
+              statement: stmt,
+              max_rounds: Math.min(64, Math.max(1, Number(req.session?.problem?.max_rounds) || 8)),
+              max_attempts_per_round: Math.min(16, Math.max(1, Number(req.session?.problem?.max_attempts_per_round) || 4)),
+            },
+            directions: dirs,
+            status: "open",
+            round: 0,
+            record: [],
+            ledger: [],
+            advisor_notes: [],
+            accepted_attempt_id: null,
+            pending_attempts: [],
+            pending_verdicts: [],
+            cross_verdict: null,
+          });
+          return ok({ ok: true, action: "create", session_id: sid });
+        }
+        const sid2 = limitText(req.session_id, 64);
+        const sess = cgSessions.get(sid2);
+        if (!sess) return cgUnknownSession();
+        if (req.action === "inspect") return ok(structuredClone(sess));
+        if (sess.status !== "open") return cgBad("session is closed");
+        if (req.action === "plan") {
+          if (sess.round >= sess.problem.max_rounds) {
+            sess.status = "budget_exhausted";
+            return cgBad("round budget exhausted");
+          }
+          sess.round += 1;
+          sess.pending_attempts = [];
+          sess.pending_verdicts = [];
+          sess.cross_verdict = null;
+          return ok({
+            round: sess.round,
+            slots: Array.from({ length: sess.problem.max_attempts_per_round }, (_, i) => [i, sess.directions[i % sess.directions.length].id]),
+            briefings: Array.from({ length: sess.problem.max_attempts_per_round }, (_, i) => {
+              const dir = sess.directions[i % sess.directions.length].id;
+              return {
+                prover_slot: i,
+                direction_id: dir,
+                prior_failures: sess.record.filter((r) => r.direction_id === dir && !r.accepted).slice(-4).reverse().map((r) => `round ${r.round}: ${r.method}${r.failed_on ? ` — failed on: ${r.failed_on}` : ""}`),
+                ledger_available: sess.ledger.filter((e) => e.kind === "Lemma").length,
+                exclusions: sess.ledger.filter((e) => e.kind === "Exclusion").map((e) => (e.excludes ? `${e.statement} (excludes: ${e.excludes})` : e.statement)),
+              };
+            }),
+          });
+        }
+        if (req.action === "attempt") {
+          const a = req.attempt;
+          if (!a || !a.id) return cgBad("attempt requires an attempt payload");
+          if (sess.round === 0) return cgBad("plan the round before submitting attempts");
+          if (sess.pending_attempts.some((x) => x.id === a.id) || sess.record.some((r) => r.attempt_id === a.id)) return cgBad(`duplicate attempt id '${a.id}'`);
+          if (!sess.directions.some((d) => d.id === a.direction_id)) return cgBad(`unknown direction '${a.direction_id}'`);
+          if ((a.claimed_fragments?.length ?? 0) > 8) return cgBad("claimed_fragments exceed 8");
+          sess.pending_attempts.push({
+            id: limitText(a.id, 64),
+            direction_id: limitText(a.direction_id, 64),
+            method: limitText(a.method, 500),
+            summary: limitText(a.summary, 4000),
+            proof_ref: limitText(a.proof_ref, 4000),
+            claimed_fragments: (a.claimed_fragments ?? []).slice(0, 8).map((f) => ({ statement: limitText(f.statement, 500) })),
+          });
+          return ok({ ok: true, action: "attempt" });
+        }
+        if (req.action === "verdicts") {
+          const individual = req.individual ?? [];
+          const crossIds = req.cross?.accepted_attempt_ids ?? [];
+          if (individual.length !== sess.pending_attempts.length) return cgBad(`expected ${sess.pending_attempts.length} individual verdicts, got ${individual.length}`);
+          let accepted: string | null = null;
+          const roundRecord = sess.pending_attempts.map((a) => {
+            const v = individual.find((x) => x.attempt_id === a.id);
+            const crossOk = crossIds.includes(a.id);
+            const okBoth = Boolean(v?.individual_pass) && crossOk;
+            if (okBoth) accepted = a.id;
+            return { round: sess.round, attempt_id: a.id, direction_id: a.direction_id, method: a.method, failed_on: okBoth ? null : v?.objections?.[0]?.text ?? null, accepted: okBoth };
+          });
+          sess.record.push(...roundRecord);
+          sess.pending_verdicts = individual;
+          sess.cross_verdict = { accepted_attempt_ids: crossIds, shared_blind_spots: req.cross?.shared_blind_spots ?? [] };
+          if (accepted) {
+            sess.status = "draft_accepted";
+            sess.accepted_attempt_id = accepted;
+          }
+          return ok({ accepted_attempt_id: accepted, rejected: roundRecord.filter((r) => !r.accepted).length, fragments_accepted: individual.reduce((n, v) => n + (v.fragment_verdicts?.filter((f) => f.accepted).length ?? 0), 0) });
+        }
+        if (req.action === "advance") {
+          if (!sess.pending_verdicts.length && !sess.cross_verdict) return cgBad("submit verdicts before closing the round");
+          let promoted = 0;
+          let exclusions = 0;
+          for (const v of sess.pending_verdicts) {
+            for (const f of v.fragment_verdicts ?? []) {
+              if (!f.accepted) continue;
+              const norm = cgNormalize(f.statement);
+              if (!norm || sess.ledger.some((e) => cgNormalize(e.statement) === norm)) continue;
+              const isExclusion = Boolean(f.excludes);
+              if (isExclusion) exclusions += 1;
+              else promoted += 1;
+              sess.ledger.push({
+                kind: isExclusion ? "Exclusion" : "Lemma",
+                statement: f.statement.trim(),
+                source_attempt_id: v.attempt_id,
+                verified_in_round: sess.round,
+                receipt: `cgl_demo_${Math.abs([...`${sess.session_id}:${v.attempt_id}:${norm}:${sess.round}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(16).padStart(8, "0")}`,
+                excludes: f.excludes ?? null,
+              });
+            }
+          }
+          const notes: { round: number; kind: string; text: string }[] = [];
+          const byText = new Map<string, Set<number>>();
+          for (const r of sess.record) {
+            if (r.failed_on) {
+              const k = cgNormalize(r.failed_on);
+              if (!byText.has(k)) byText.set(k, new Set());
+              byText.get(k)!.add(r.round);
+            }
+          }
+          for (const [text, rounds] of byText) {
+            if (rounds.size >= 2) notes.push({ round: sess.round, kind: "RepeatedMistake", text: `the objection "${text}" recurred in ${rounds.size} rounds; add a standing instruction against it` });
+          }
+          for (const bs of sess.cross_verdict?.shared_blind_spots ?? []) {
+            if (bs.trim()) notes.push({ round: sess.round, kind: "BlindSpot", text: `shared blind spot this round: ${bs}` });
+          }
+          sess.advisor_notes.push(...notes);
+          sess.pending_attempts = [];
+          const nextOpen = !sess.accepted_attempt_id && sess.round + 1 <= sess.problem.max_rounds;
+          if (!nextOpen && sess.status === "open") sess.status = "budget_exhausted";
+          return ok({ closed_round: sess.round, accepted_attempt_id: sess.accepted_attempt_id, ledger_promoted: promoted, exclusions_recorded: exclusions, advisor_notes: notes.length, next_round_open: nextOpen });
+        }
+        return cgBad(`unknown cogentic action '${limitText(req.action, 32)}'`);
       }
       case "backendsGet":
         return ok({

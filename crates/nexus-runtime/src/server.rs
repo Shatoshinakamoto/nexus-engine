@@ -191,6 +191,8 @@ pub struct RuntimeAppState {
     pub production_records: RwLock<Vec<crate::production::ProductionRecordV1>>,
     /// Bounded ring of read-only P2P flow execution traces (`NX-P9`).
     pub p2p_flow_traces: RwLock<Vec<nexus_p2p_profile::FlowExecutionTrace>>,
+    /// Cogentic-style proof-discovery sessions (`CG-01`); bounded, in memory only.
+    pub cogentic_sessions: RwLock<std::collections::BTreeMap<String, crate::cogentic::CogenticSession>>,
 }
 
 impl RuntimeAppState {
@@ -286,6 +288,7 @@ impl RuntimeAppState {
             )),
             production_records: RwLock::new(Vec::new()),
             p2p_flow_traces: RwLock::new(Vec::new()),
+            cogentic_sessions: RwLock::new(std::collections::BTreeMap::new()),
         }
     }
 
@@ -802,6 +805,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/speculative/preview",
             post(handle_v1_nexus_speculative_preview),
         )
+        .route("/v1/nexus/cogentic", post(handle_v1_nexus_cogentic))
         .route(
             "/v1/nexus/runtime/config",
             get(handle_v1_nexus_runtime_config_get).post(handle_v1_nexus_runtime_config_post),
@@ -2609,6 +2613,190 @@ async fn handle_v1_nexus_dispatch(
         req.dry_run,
     )?;
     Ok(Json(res))
+}
+
+// =============================================================================
+// Cogentic-style proof-discovery sessions (`CG-01`, 2026-11-26) — see
+// `crate::cogentic` for the kernel and its honesty contract. One route with an
+// `action` switch (the composites pattern): create, plan, attempt, verdicts,
+// advance, inspect. No model calls are made here; provers and verifiers are
+// the operator's agents, so the loop works while Offline Mode is on.
+// =============================================================================
+
+/// Most live sessions the route keeps (bounded memory; oldest evicted).
+const COGENTIC_MAX_SESSIONS: usize = 8;
+
+#[derive(Debug, Deserialize)]
+struct CogenticRouteRequest {
+    action: String,
+    /// Session id; required by every action except `create` (which takes it
+    /// from the session payload).
+    #[serde(default)]
+    session_id: Option<String>,
+    /// `create`: the full session spec.
+    #[serde(default)]
+    session: Option<serde_json::Value>,
+    /// `attempt`: a prover attempt.
+    #[serde(default)]
+    attempt: Option<serde_json::Value>,
+    /// `verdicts`: individual verdicts + the cross-draft verdict.
+    #[serde(default)]
+    individual: Option<serde_json::Value>,
+    #[serde(default)]
+    cross: Option<serde_json::Value>,
+}
+
+/// `POST /v1/nexus/cogentic` (`CG-01`): drive a Cogentic-style prove/verify
+/// session (arXiv:2609.40324). Deterministic orchestration only — the kernel
+/// stores what was tried, what the verifiers said, what was promoted to the
+/// verified ledger, and what the process advisor recommends.
+///
+/// # Security
+/// Bounded memory (`CWE-400`): at most `COGENTIC_MAX_SESSIONS` sessions, and
+/// every session enforces the kernel's caps on rounds, attempts, statements,
+/// fragments, ledger and record sizes. Ids are validated and content-derived
+/// receipts make every promoted lemma traceable. Error messages are fixed
+/// (`CWE-209`).
+async fn handle_v1_nexus_cogentic(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CogenticRouteRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let ok = |v: serde_json::Value| Json(v);
+    match req.action.as_str() {
+        "create" => {
+            let spec = req.session.ok_or_else(|| {
+                RuntimeError::InvalidInput("create requires a session payload".to_string())
+            })?;
+            let parsed: CogenticCreatePayload = serde_json::from_value(spec)
+                .map_err(|e| RuntimeError::InvalidInput(fixed_create_error(&e)))?;
+            let mut sessions = state.cogentic_sessions.write().await;
+            if sessions.contains_key(&parsed.session_id) {
+                return Err(RuntimeError::InvalidInput(
+                    "session id already exists".to_string(),
+                )
+                .into());
+            }
+            if sessions.len() >= COGENTIC_MAX_SESSIONS {
+                // Bounded memory: evict the lexicographically-first session id
+                // (deterministic; the response says nothing about the evicted
+                // session's content).
+                sessions.pop_first();
+            }
+            let sess = crate::cogentic::CogenticSession::new(
+                &parsed.session_id,
+                parsed.problem,
+                parsed.directions,
+            )
+            .map_err(RuntimeError::InvalidInput)?;
+            sessions.insert(parsed.session_id.clone(), sess);
+            return Ok(ok(serde_json::json!({
+                "ok": true,
+                "action": "create",
+                "session_id": parsed.session_id,
+            })));
+        }
+        "inspect" => {
+            let id = req
+                .session_id
+                .as_deref()
+                .ok_or_else(|| RuntimeError::InvalidInput("inspect requires session_id".to_string()))?;
+            let sessions = state.cogentic_sessions.read().await;
+            let sess = sessions
+                .get(id)
+                .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
+            return Ok(ok(serde_json::to_value(sess).map_err(RuntimeError::from)?));
+        }
+        "plan" => {
+            let id = session_id_of(&req)?;
+            let mut sessions = state.cogentic_sessions.write().await;
+            let sess = sessions
+                .get_mut(&id)
+                .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
+            let plan = sess.plan_round().map_err(RuntimeError::InvalidInput)?;
+            return Ok(ok(serde_json::to_value(&plan).map_err(RuntimeError::from)?));
+        }
+        "attempt" => {
+            let id = session_id_of(&req)?;
+            let raw = req
+                .attempt
+                .ok_or_else(|| RuntimeError::InvalidInput("attempt requires an attempt payload".to_string()))?;
+            let attempt: crate::cogentic::CogenticAttempt = serde_json::from_value(raw)
+                .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "attempt")))?;
+            let mut sessions = state.cogentic_sessions.write().await;
+            let sess = sessions
+                .get_mut(&id)
+                .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
+            sess.submit_attempt(attempt).map_err(RuntimeError::InvalidInput)?;
+            return Ok(ok(serde_json::json!({ "ok": true, "action": "attempt" })));
+        }
+        "verdicts" => {
+            let id = session_id_of(&req)?;
+            let raw_i = req
+                .individual
+                .ok_or_else(|| RuntimeError::InvalidInput("verdicts requires individual verdicts".to_string()))?;
+            let raw_c = req
+                .cross
+                .ok_or_else(|| RuntimeError::InvalidInput("verdicts requires the cross-draft verdict".to_string()))?;
+            let individual: Vec<crate::cogentic::CogenticVerdict> = serde_json::from_value(raw_i)
+                .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "individual")))?;
+            let cross: crate::cogentic::CogenticCrossDraftVerdict = serde_json::from_value(raw_c)
+                .map_err(|e| RuntimeError::InvalidInput(fixed_field_error(&e, "cross")))?;
+            let mut sessions = state.cogentic_sessions.write().await;
+            let sess = sessions
+                .get_mut(&id)
+                .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
+            let out = sess
+                .submit_verdicts(individual, cross)
+                .map_err(RuntimeError::InvalidInput)?;
+            return Ok(ok(serde_json::to_value(&out).map_err(RuntimeError::from)?));
+        }
+        "advance" => {
+            let id = session_id_of(&req)?;
+            let mut sessions = state.cogentic_sessions.write().await;
+            let sess = sessions
+                .get_mut(&id)
+                .ok_or_else(|| RuntimeError::ModelNotFound("unknown session".to_string()))?;
+            let summary = sess.advance_round().map_err(RuntimeError::InvalidInput)?;
+            return Ok(ok(serde_json::to_value(&summary).map_err(RuntimeError::from)?));
+        }
+        other => {
+            return Err(RuntimeError::InvalidInput(format!(
+                "unknown cogentic action '{other}'"
+            ))
+            .into());
+        }
+    }
+}
+
+fn session_id_of(req: &CogenticRouteRequest) -> Result<String, ApiError> {
+    req.session_id
+        .clone()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| RuntimeError::InvalidInput("this action requires session_id".to_string()).into())
+}
+
+#[derive(Debug, Deserialize)]
+struct CogenticCreatePayload {
+    session_id: String,
+    problem: crate::cogentic::CogenticProblem,
+    directions: Vec<crate::cogentic::CogenticDirection>,
+}
+
+/// Maps a serde error on the create payload to a fixed message (`CWE-209`):
+/// only the missing/invalid field name is surfaced, never the payload.
+fn fixed_create_error(e: &serde_json::Error) -> String {
+    match e {
+        serde_json::Error::Io(_) => "create payload is not a JSON object".to_string(),
+        _ => e
+            .get_ref()
+            .map(|_| format!("create payload rejected at line {}", e.line()))
+            .unwrap_or_else(|| "create payload rejected".to_string()),
+    }
+}
+
+/// Same fixed-message rule for attempt/verdict payloads (`CWE-209`).
+fn fixed_field_error(e: &serde_json::Error, field: &str) -> String {
+    format!("{field} payload rejected at line {}", e.line())
 }
 
 #[derive(Debug, Deserialize)]

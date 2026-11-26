@@ -246,6 +246,7 @@ flowchart LR
   bridge enforces what the shells enforce: `models.pull`, `catalog.search` and `updates.check` refuse while Offline
   Mode is on, each refusal is audited and counted in `blocked_outbound_attempts` (`claude-ui/src/bridge/mock.ts`).
 - **Assisted generation (`AG-04`)**: when detection recognises a Medusa-style draft head (registry feature `draft-head`, structural rule on `medusa*` tensor names), the Models card shows a **Draft head** badge and explains how to pair it with its base model; every card also states that the runtime's model-free prompt-lookup drafter (`AG-01`, `POST /v1/nexus/speculative/preview`) needs no companion at all.
+- **Research view (`CG-01`)**: a Cogentic-style proof-discovery driver (Engine group) that creates bounded prove/verify sessions, plans rounds with briefings, records prover attempts and adversarial verdicts, and closes rounds so isolated-verified fragments are promoted into the receipted verified ledger; orchestration only, no model calls, offline-safe (see [`nexus-cogentic.md`](./nexus-cogentic.md)).
 - **String catalog (`P36`)**: user-visible text for these features lives in `claude-ui/src/strings/en.ts` and is
   rendered through `t(key)`; `npm run check:i18n` (`claude-ui/scripts/check-i18n.mjs`, wired into the `desktop` CI
   job) fails on missing or unused keys and refuses markup-carrying values.

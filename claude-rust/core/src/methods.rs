@@ -139,6 +139,7 @@ pub const RUNTIME_ACTIONS: [&str; 33] = [
     "productionRecordCreate",
     "p2pFlowValidate",
     "p2pFlowTraces",
+    "cogenticAct",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.

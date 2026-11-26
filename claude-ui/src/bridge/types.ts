@@ -122,6 +122,7 @@ export const RUNTIME_ACTIONS = [
   "productionRecordCreate",
   "p2pFlowValidate",
   "p2pFlowTraces",
+  "cogenticAct",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 

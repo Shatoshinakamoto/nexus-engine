@@ -314,6 +314,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             EndpointCall::post("/v1/nexus/production/records", Value::Object(o))
         }
         "p2pFlowValidate" => EndpointCall::post("/v1/nexus/p2p/flows/validate", Value::Object(o)),
+        "cogenticAct" => EndpointCall::post("/v1/nexus/cogentic", Value::Object(o)),
         "p2pFlowTraces" => EndpointCall::get("/v1/nexus/p2p/flows/traces"),
         _ => return Err(not_allowed(action)),
     })

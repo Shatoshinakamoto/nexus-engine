@@ -33,6 +33,7 @@ export const NAV: NavItem[] = [
   { id: "router", label: "Router", icon: "graph", group: "Engine", description: "9router‑style local runtime routing", badge: "Experimental" },
   { id: "swarm", label: "Swarm & Graph", icon: "layers", group: "Engine", description: "Visual slicing‑swarm editor", badge: "Experimental" },
   { id: "fourth", label: "Fourth mode", icon: "zap", group: "Engine", description: "Dynamic slicing & auto‑slice control", badge: "Experimental" },
+  { id: "research", label: "Research", icon: "sparkles", group: "Engine", description: "Cogentic-style prove/verify proof-discovery sessions", badge: "Experimental" },
 ];
 
 export function navItem(id: ViewId): NavItem {
