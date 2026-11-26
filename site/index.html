@@ -292,7 +292,7 @@ python research/weight-compiler/compile_weights.py \
 
     <section id="inventory" class="section">
       <div class="wrap"><div class="section-head"><p class="eyebrow">PROJECT INVENTORY</p><h2>What’s in the current tree</h2>
-        <p>A public, high-level map of the codebase, current to the unified-roadmap register at <code>6755544</code>. Each item describes a source path or interface, not a blanket production-readiness claim.</p></div>
+        <p>A public, high-level map of the codebase, current to the unified-roadmap register at <code>e668b37</code>. Each item describes a source path or interface, not a blanket production-readiness claim.</p></div>
         <div class="grid two">
           <div class="inventory-card"><h3>01 · Agent middleware</h3><ul><li><strong>Proxy:</strong> Ollama-shaped routes, mock upstream, context packing, cache, failure memory, verifier and workflow paths.</li><li><strong>Airlock:</strong> archive large outputs and query structural excerpts.</li><li><strong>Store &amp; packer:</strong> SQLite, FTS and vector retrieval, ToolCards, task graph, working memory and virtual tools.</li><li><strong>MCP Gateway &amp; CLI:</strong> stdio/SSE host pool, bounded schemas and operator policy; tools and state inspection commands.</li></ul></div>
           <div class="inventory-card"><h3>02 · Model tooling &amp; execution</h3><ul><li><strong>Readers &amp; compiler:</strong> Ollama manifest/blob, GGUF and SafeTensors tooling, <code>.nexus</code> and SafeTensors-NX primitives.</li><li><strong>IR &amp; quantization:</strong> metadata inspection, illustrative routing, research compiler, ternary packing and fidelity analysis.</li><li><strong>Kernels &amp; runtime:</strong> CPU/SIMD and WGPU experiments, generation engine, model APIs, hardware profiles and runtime configuration.</li><li><strong>Fourth mode:</strong> cell/container, slice/sweep, coordination, state, safeguards and domain primitives described above.</li></ul></div>
@@ -446,9 +446,9 @@ python research/weight-compiler/compile_weights.py \
         </div>
 
         <div class="grid four small-gap">
-          <div class="mini"><h4>UNX-RUN-20</h4><p>Job records on <code>/v1/nexus/jobs</code>: progress events, cooperative cancel, resume after restart — interrupted, never lost.</p></div>
-          <div class="mini"><h4>UNX-DOC-10</h4><p>Survey verdicts on page 07 §9: every survey capability is planned, existing (module named) or out of scope (reason given).</p></div>
-          <div class="mini"><h4>UNX-DSK-08</h4><p>Desktop approval requirements DR-48–52: six gated actions as allow-once dialogs, plain-words storage view, read-only first run.</p></div>
+          <div class="mini"><h4>UNX-CON-08</h4><p>The page 05 §9 backward-compatibility matrix is automated: 14 checks pin every claim to the source that makes it true — the 64 MiB cap, above-cap listing, the verify route, the no-rewrite rule and SEG 0 old-writer detection.</p></div>
+          <div class="mini"><h4>UNX-CON-02/03</h4><p>Bounded inspection and crash-safe page 0: inspection reads page 0 and the directory within a fixed 16 MiB bound; a torn active locator slot falls back to the previous generation; a torn page 0 is refused.</p></div>
+          <div class="mini"><h4>UNX-SEC-04/05</h4><p>Signatures without external crypto crates: attacker-signed, unsigned, altered-directory and altered-slot files are refused in tests; the library advisory check is recorded.</p></div>
           <div class="mini"><h4>UNX-DET-14</h4><p>Image-tool store readers: ComfyUI, AUTOMATIC1111/Forge, SwarmUI, Stability Matrix, InvokeAI — folder-to-role tables as verified registry data.</p></div>
           <div class="mini"><h4>UNX-SEC-02</h4><p>Fuzz program: nine libFuzzer targets over every parser, an 87-seed hostile corpus, CI replays it on every push.</p></div>
           <div class="mini"><h4>UNX-FMT-03</h4><p>Languages, base models and the declared size label now reach the Tag Record as display-safe claims in an optional <code>declared</code> block.</p></div>
@@ -459,10 +459,10 @@ python research/weight-compiler/compile_weights.py \
         <div class="grid two small-gap">
           <div class="card accent-teal"><h3>Up next on the register</h3>
             <ul class="checks">
-              <li>UNX-CON-08: automate page 05 §9 — the format-encoding study matrix</li>
-              <li>UNX-DET-03: public fixtures for the remaining fingerprints (DiT, MoE, codecs, vocoders, upscalers)</li>
-              <li>UNX-CON-02/03: memory-bounded inspection and crash-safe page 0 — the gate UNX-CMP-* waits on</li>
-              <li>UNX-SEC-03/04/05: archive escape review, advisory design review, forged-signature refusals</li>
+              <li>UNX-DET-03 remainder: real-file fixtures for textual inversion, upscalers, vocoders and audio codecs (fingerprints implemented; huggingface.co unreachable from the build sandbox)</li>
+              <li>UNX-SEC-03 remainder: build the sandboxed S2 converter process under the reviewed isolation profile (escape review done)</li>
+              <li>UNX-CMP-*: composite capabilities — unblocked now that UNX-CON-02/03 are proven</li>
+              <li>next register rows: tagged-record routes, quality gates and parity pass</li>
             </ul></div>
           <div class="card accent-violet"><h3>How the plan stays honest</h3>
             <p>Every page-09 task row carries its own evidence marker naming the modules and tests that satisfy
@@ -532,7 +532,7 @@ python research/weight-compiler/compile_weights.py \
 
     <section id="status" class="section">
       <div class="wrap"><div class="section-head"><p class="eyebrow">EVIDENCE &amp; ROADMAP</p><h2>Ambition, with the evidence attached</h2>
-        <p>Site content reviewed against repository snapshot <code>6755544</code> (2026-11-26: fuzz program, declared metadata, template sandbox and probe-ledger rounds). Check the linked project records for later changes and the precise scope of any reported run.</p></div>
+        <p>Site content reviewed against repository snapshot <code>e668b37</code> (2026-11-26: fuzz program, declared metadata, template sandbox, probe-ledger, container compatibility/crash-safety and security rounds). Check the linked project records for later changes and the precise scope of any reported run.</p></div>
         <div class="grid two"><div class="card"><h3>What exists in source</h3><ul class="checks"><li>Proxy, state store, MCP Gateway and CLI paths</li><li>Model tooling, native runtime, fourth-mode components and NEXUS Desktop</li><li>Inspect-and-tag pipeline, signed <code>.nxm</code> composites and production-provenance records</li><li>Offline enforcement, capability status ledger, remote-model records, advisory scanning</li><li>Read-only store readers for Ollama, LM Studio, the Hub and five image-tool layouts</li><li>Job records API with progress events, cancel and resume after restart</li><li>Nine libFuzzer targets with an 87-seed hostile corpus, replayed in CI; fixture, security and E2E suites</li><li>Declared metadata in Tag Records (languages, base models, size label), the probe ledger with backend-version expiry and inert chat-template handling</li></ul><p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p><a class="link" href="#inventory">Explore the public inventory →</a></div>
         <div class="card"><h3>What still needs proof</h3><ul class="checks"><li>Real-model quality and matching model/workload identity</li><li>Production GPU inference and independently measured speedups</li><li>Measured tokens/second for the native inference line on real hardware</li><li>Practical chunked execution and compatible model composition</li><li>Target-hardware, installer and multi-host validation</li><li>Authenticated tenant isolation and durable side-effect handling</li></ul><p>Actual feasibility depends on architecture, memory, storage, software and workload; no arbitrary model-size or tokens-per-second claim follows from planning screens.</p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NXLLM-ROADMAP.md">Read the roadmap →</a></div></div>
         <div class="callout"><div><h3>Inspect the evidence</h3><p>See the validation runbook and the recorded model/GPU review; captured tests are not a current performance guarantee.</p></div><div class="card-actions"><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/RELEASE-VALIDATION.md">Release validation →</a><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261121-050658-validation-followup.md">Model review →</a></div></div>
