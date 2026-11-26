@@ -10,8 +10,8 @@ side roadmaps land on the page-09 register through the master index), the phase
 flow, the shipped inspect-and-tag pipeline, the local discovery surface (store
 readers and job records) and the native inference line (N3) as CSS diagrams, plus
 the page-09 register's just-shipped and up-next lists. Content is reviewed against
-a named repository snapshot (`ad45855`, the fuzz-program round, 2026-11-26) in the
-status section.
+a named repository snapshot (`6755544`, 2026-11-26: fuzz program, declared
+metadata, template sandbox and probe-ledger rounds) in the status section.
 
 ## Local preview
 
