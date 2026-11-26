@@ -24,6 +24,7 @@
 
 pub mod backend_protocol;
 pub mod cogentic;
+pub mod paged_kv;
 pub mod engine;
 pub mod error;
 pub mod fourth_mode;

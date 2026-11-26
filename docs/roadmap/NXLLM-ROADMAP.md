@@ -185,8 +185,12 @@ benefits must not be confused with model-generation speedups.
   controller have shipped in `crates/nexus-runtime/src/speculative.rs`, together with the
   model-free **prompt-lookup drafter** (`AG-01`, Saxena 2023 n-gram lookup — no companion
   model, no extra VRAM, works offline) and the analytic `POST /v1/nexus/speculative/preview`
-  replay route (`AG-02`). What remains for this line: wiring the drafter into the decode
-  loop behind the engine, paged KV cache, continuous batching, and the measured
+  replay route (`AG-02`). The paged KV cache's block manager has landed as
+  `crates/nexus-runtime/src/paged_kv.rs` (2026-11-26): fixed-size pages with fail-closed
+  caps, copy-on-write tail sharing, prefix forking, truncate-as-rollback and a deterministic
+  ascending free list - the allocator slice, not yet wired into the decode loop. What remains
+  for this line: wiring the drafter into the decode loop behind the engine, attention over
+  paged page tables, continuous batching on top of the allocator, and the measured
   tokens/second exit gate on real hardware.
 
 ### N4 — Swarm / cluster execution

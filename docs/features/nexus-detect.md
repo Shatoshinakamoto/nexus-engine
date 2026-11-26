@@ -227,6 +227,8 @@ Some checks test properties that no fingerprint measures yet: DiT input channels
 
 Read these numbers with care. The rules were written knowing these fixtures, and 28 files is a small corpus, so this is not a blind measurement. The held-out corpus and the accuracy report are `UNX-QA-01` and `UNX-QA-02`. Components such as an autoencoder or a LoRA inherit their repository's Hub tag, which no single file can show, so they count for roles, modalities and base groups but not for tasks.
 
+The measurement is reproducible without a Rust toolchain: `python3 -I scripts/unx-qa02-evaluate.py` ([command page](../commands/unx-qa02-evaluate.md)) is a line-by-line Python mirror of this decision path (fingerprints, rule pack, `combine`, per-task modalities) that re-derives the same numbers over the same pinned expectations and writes the standing report [`docs/qa/unx-tagger-accuracy.md`](../qa/unx-tagger-accuracy.md). The authoritative measurement remains the in-engine test `crates/nexus-detect/tests/rule_pack_v1.rs`, which CI runs on every build; the mirror predicts its verdicts and states its evidence level in its own output.
+
 ### Compatibility checker (`UNX-DET-06`)
 
 A `Part` is one component: its digest, its roles, measured properties (`hidden_width`, `vocab_size`, `latent_channels`, `sample_rate_hz`, ...), its base group, languages and lineage tokens (declared base-model ids, `derived-from` targets, or a pairing id the source declares). `check_capabilities(&parts, CapabilityPack::builtin(), Vocabulary::builtin())` runs every capability rule:
