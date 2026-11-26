@@ -250,7 +250,7 @@ Consolidated from section 3, with the tasks on page 09 that deliver each require
 
 ## 5. Desktop requirements
 
-Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-07` and `UNX-DSK-09` on page 09 hand these over.
+Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks `UNX-DSK-01` to `UNX-DSK-09` on page 09 hand these over; `UNX-DSK-08` (`DR-48`..`DR-52`) adds the approval, storage, link-handler and first-run requirements with a contract test per group, checked by `scripts/verify-dsk08-requirements.py`.
 
 | Id | Requirement | Section | From rows | Phase |
 |---|---|---|---|---|
@@ -301,6 +301,11 @@ Requirements, not designs. Sections named in the second column are those of the 
 | `DR-45` | The size choice of `DR-32` extended with "calibrate on my data", showing the calibration set and the fidelity report | Models | L6 | `UNX-P9` |
 | `DR-46` | Each produced model shows its production record (base, data, recipe, tool, consent) and a comparison with its base from the evaluation report, and is marked "produced here, not verified" until a conformance run | Models | L8 | `UNX-P9` |
 | `DR-47` | Production jobs in the activity view with progress, resource use (disk, memory, GPU, temperature), sample previews where the tool provides them, and stop and resume | Activity | L9 | `UNX-P9` |
+| `DR-48` | Every one of these actions asks for a native, allow-once approval before it starts, and the dialog names the action, the target and the tool involved: a model download, a conversion, a backend install, a capability probe, a microphone recording, and any exposure of the local API beyond loopback; a timeout declines, and every decision lands in the audit log | Activity (approvals inbox), Settings | J2, K3, K6 | `UNX-P2` to `UNX-P6`, one action at a time; the inbox itself is `UNX-DSK-09` |
+| `DR-49` | A storage view in plain words: what is on disk per store (models, outputs, datasets, caches) with sizes, linked versus packed, and delete actions that warn which pipelines lose a capability before anything is removed | New: Storage | A8 | `UNX-P2`, `UNX-P3` |
+| `DR-50` | An optional link handler: opening a `nexus://`-style link proposes one action (fetch metadata, download a model, or open a local file), the proposal is shown read-only before anything runs, and the handler stays off in Settings until it is enabled on purpose | Settings; Models | A4, K3 | `UNX-P2` |
+| `DR-51` | A first-run hardware check that states what the machine has (RAM, VRAM, CPU, disk) and what that means for the installed models - read-only, re-run from Settings, and never a benchmark without consent | Home; Settings | A5, A6 | `UNX-P1` |
+| `DR-52` | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change | all | all | each phase |
 
 **Rows of section 3 with no requirement here.** `PAR-B1` to `PAR-B4`, `PAR-D1` and `PAR-D5` need no new interface. `PAR-C4` relies on the Memory section that the redesign already plans. `PAR-C5`, `PAR-D4` and `PAR-K5` are later work or outside this plan. Every other row is cited above.
 

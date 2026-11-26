@@ -143,6 +143,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |
 | [`docs/commands/unx-plan-check.md`](./commands/unx-plan-check.md) | `scripts/unx-plan-check.py`: consistency check for the unified `.nxm` plan (traceability, table shape, hidden characters). |
+| [`docs/commands/verify-dsk08-requirements.md`](./commands/verify-dsk08-requirements.md) | `scripts/verify-dsk08-requirements.py`: contract check for the `UNX-DSK-08` desktop requirements (`DR-48` to `DR-52`) and their hand-over. |
 | [`docs/commands/p2p-runtime-parity-gate.md`](./commands/p2p-runtime-parity-gate.md) | `scripts/p2p-runtime-parity-gate.py` & `nexus-ollama compile-nxm` / `composite-verify`: CI parity gate for `NX-P8`, `flow_core`, `NX-P9`, and `UNX-INV-05`, plus `.nxm` v2 / v2.1 CLI subcommands. |
 | [`docs/commands/docs-tests.md`](./commands/docs-tests.md) | `scripts/docs-tests.py`: run the five documentation tests directly after a docs-only change. |
 | [`docs/commands/unx-qa02-evaluate.md`](./commands/unx-qa02-evaluate.md) | `scripts/unx-qa02-evaluate.py`: tagger accuracy report over the pinned corpus (page 04 section 12, `UNX-QA-02`), static mirror of the in-engine test. |
