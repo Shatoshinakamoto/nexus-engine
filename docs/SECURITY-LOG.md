@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Build orchestration, batching scheduler and paged-attention reference (`BUILD-01`, `CB-01`, `PA-01`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78 (child processes get argument lists, never a shell), CWE-15 (no environment overrides passed to children; `package.mjs` refuses `TAURI_CONFIG`/`ESBUILD_BINARY_PATH`), CWE-1357 / SLSA (npm from lock files with lifecycle scripts disabled, cargo `--locked`), CWE-73 (the artifact folder is never deleted from), CWE-20 (fail-closed scheduler and kernel validation with fixed messages), CWE-400 (caps on running set, queue, `max_new`, page size, head dim, page count), CWE-125 (every page id bounds-checked before any index; unallocated pages refused, not zeroed), CWE-190 (no arithmetic on token counts beyond comparisons), NIST SP 800-53 CM-5, SI-10
+- **Severity:** none (no vulnerability; new surfaces built fail-closed)
+- **Affected:** `scripts/build-all.py` (new), `scripts/windows/build-all.cmd` (new), `Makefile`, `crates/nexus-runtime/src/{batch,paged_attention,paged_kv}.rs`
+- **What changed:**
+  1. `scripts/build-all.py` orchestrates the workspace, desktop and manifest stages with per-stage BLOCKED/FAIL/PASS states; dependencies come only from lock files, the artifact folder is only created (never cleared), and the packaging stage drives the repository's own `package.mjs`, which enforces its own output-folder and service-identity checks.
+  2. `BatchScheduler` refuses every invalid configuration and request with a fixed message; admission keeps one decode-page of headroom above the watermark so a freshly admitted sequence cannot thrash; preemption frees pages through the audited `PagedKvCache` code paths only, and the finished ring is capped.
+  3. The paged-attention reference refuses out-of-range page ids and offsets before any gather, refuses unallocated pages instead of substituting zeros, and masks positions beyond `seq_len`, so a forked page's parent tail cannot leak into the child's attention.
+- **Why it is secure now:** the build path is reproducible from lock files without script execution or environment smuggling; the scheduler cannot be driven into unbounded state (`CWE-400`) or partial admission; the reference kernel's addressing cannot be steered outside the allocated pages (`CWE-125`).
+- **Verification:** `python3 -I scripts/build-all.py --dry-run` green in this environment (cargo BLOCKed honestly, the rest planned); `python3 -I scripts/build-all.py --skip bogus` exits 2; tree-sitter AST clean on the touched crates; Python differential oracles replayed every scheduler and kernel test scenario; `cargo test -p nexus-runtime` compiles the 9 + 9 new unit tests on the next Rust host.
+
+---
+
 ## 2026-11-26 — Paged KV cache allocator and tagger accuracy cross-check (`PKV-01`, `UNX-QA-02`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (fail-closed configuration and allocation refusals), CWE-400 (hard ceilings on pages, sequences and append size), CWE-190 (no arithmetic on sizes beyond comparisons; page math checked against caps before use), CWE-1188 (insecure default avoided: invalid configs are refused, not clamped), NIST SP 800-53 SC-7

@@ -77,6 +77,11 @@ impl PagedKvConfig {
         Ok(())
     }
 
+    /// Page size in tokens, for callers that plan page needs (CB-01).
+    pub fn page_size(&self) -> u32 {
+        self.page_size
+    }
+
     /// Longest sequence (in tokens) the cache can ever hold.
     pub fn max_sequence_tokens(&self) -> u64 {
         u64::from(self.max_pages) * u64::from(self.page_size)
