@@ -1212,6 +1212,26 @@
     }
    ],
    "confidence": 0.9
+  },
+  {
+   "id": "text.draft-head.medusa",
+   "family": "text",
+   "explain": "Medusa-style draft head: safetensors tensor names start with medusa (structure-proven; the heads are the extra decoding heads verified by the speculative path)",
+   "when": {
+    "format": [
+     "safetensors"
+    ],
+    "key_matches": [
+     "^medusa(_|head|\\.)"
+    ]
+   },
+   "emit": [
+    {
+     "layer": "feature",
+     "value": "draft-head"
+    }
+   ],
+   "confidence": 0.8
   }
  ]
 }

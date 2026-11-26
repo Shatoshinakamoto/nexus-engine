@@ -461,6 +461,17 @@ No new crate was added to the workspace. `Cargo.lock` only gains the `nexus-dete
 | `tag record error: overlay: ...` | The overlay file is malformed or has a key that is not a digest. Move it aside; a new one is created on the next save |
 | `extension-mismatch` | The file was renamed. Rename it to its real format, or delete it if you did not expect that format |
 
+## 7.5 Assisted-generation companion detection (`AG-04`, 2026-11-26)
+
+The rule pack recognises **Medusa-style draft heads** by structure, not by name: a `safetensors`
+file whose tensor names start with `medusa` (the extra decoding-head weights) emits the new
+registry feature `draft-head` (`registry/unx-features-and-roles.json`) at `Derived` trust via rule
+`text.draft-head.medusa` (`registry/unx-rules-v1.json`). The Models view shows a **Draft head**
+badge and explains how to pair the head with its base model; the runtime's model-free
+prompt-lookup drafter needs no companion at all (see
+[`nexus-runtime.md`](./nexus-runtime.md)). EAGLE-style feature-space drafters have no reliable
+local marker yet and are deliberately **not** claimed to be detected.
+
 ## 8. Test evidence
 
 - Added 2026-11-26, awaiting the next `cargo test` run: two sniffer tests (`umf_composite_is_detected_from_registry_data`, `umf_zero_version_and_header_contradiction_are_refused`) and one `gguf.rs` name-table test (`ternary_and_lowbit_type_names_match_the_canonical_table`); the `.umf` entry is exercised without code changes in the sniffer beyond the refinement, as `a_format_is_added_by_data_not_code` requires. The Python bridge study `research/weight-compiler/test_fidelity_and_bridge_harness.py` (19 tests) verifies the same golden blocks and the lossless round-trip independently of cargo.

@@ -776,6 +776,38 @@ pub struct CompositeVerifyReport {
     pub license_flags: Vec<String>,
 }
 
+/// Closed vocabulary of component roles a `.nxm` v2.1 composite may declare on
+/// **write** (`AG-03`, 2026-11-26). `draft` is an assisted-generation companion
+/// (a Medusa-style head or a small drafter model shipped beside the backbone);
+/// the other roles name the parts the composite pipelines already bind.
+/// Unknown roles on **read** do not fail verification (containers written before
+/// this vocabulary must keep verifying); they surface as an
+/// `unknown-component-role` finding in the verify report instead, so nothing is
+/// silently trusted and nothing old silently breaks.
+pub const COMPONENT_ROLES: [&str; 6] = ["backbone", "draft", "adapter", "mm-projector", "tokenizer", "data"];
+
+/// Fails closed on a role outside [`COMPONENT_ROLES`] when writing a component.
+pub fn validate_component_role(role: &str) -> Result<()> {
+    if COMPONENT_ROLES.contains(&role) {
+        Ok(())
+    } else {
+        fmt_err(format!(
+            "unsupported component role '{role}' (allowed: {})",
+            COMPONENT_ROLES.join(", ")
+        ))
+    }
+}
+
+/// Informational findings for roles outside the vocabulary, used by the
+/// verifier so older containers verify honestly instead of failing.
+pub fn component_role_findings(components: &[CompositeComponent]) -> Vec<String> {
+    components
+        .iter()
+        .filter(|c| !COMPONENT_ROLES.contains(&c.role.as_str()))
+        .map(|c| format!("unknown-component-role:{}:{}", c.id, c.role))
+        .collect()
+}
+
 /// Creates a brand-new `.nxm` v2.1 composite container (`generation = 1`, `Slot A`).
 pub fn create_composite(
     output_path: &Path,
@@ -820,6 +852,7 @@ pub fn create_composite(
     let mut licenses: Vec<ComponentLicense> = Vec::new();
 
     for item in components {
+        validate_component_role(&item.role)?;
         let (blob_id, blob_loc) = resolve_component_source(&item.source, store, &mut packed_sources)?;
         if !blobs.iter().any(|b| b.sha256 == blob_id.sha256) {
             blobs.push(blob_id.clone());
@@ -1156,8 +1189,11 @@ pub fn verify_composite(
         }
     }
 
-    let (license_summary, license_flags) =
+    let (license_summary, mut license_flags) =
         union_component_licenses(&opened.directory.identity.licenses);
+    // Roles outside the vocabulary are informational findings, not failures
+    // (`AG-03`): old containers keep verifying, nothing is silently trusted.
+    license_flags.extend(component_role_findings(&opened.directory.identity.components));
 
     Ok(CompositeVerifyReport {
         valid: true,
@@ -1183,6 +1219,7 @@ pub fn add_component(
     store: &ComponentStore,
     signing_key: Option<(&[u8; 32], &str)>,
 ) -> Result<OpenedComposite> {
+    validate_component_role(&component.role)?;
     let opened = open_composite(container_path)?;
     if opened
         .directory
@@ -2028,4 +2065,43 @@ fn validate_uuid(u: &str) -> Result<()> {
         return fmt_err(format!("invalid lowercase UUID '{u}'"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn component_role_write_validation_accepts_only_the_vocabulary() {
+        for role in COMPONENT_ROLES {
+            assert!(validate_component_role(role).is_ok(), "role '{role}' must be accepted");
+        }
+        // Assisted-generation companions are first-class (`AG-03`).
+        assert!(COMPONENT_ROLES.contains(&"draft"));
+        for bad in ["spaceship", "Backbone", "", "draft-head", "training-set"] {
+            let e = validate_component_role(bad).unwrap_err().to_string();
+            assert!(e.contains("unsupported component role"), "'{bad}' -> {e}");
+            assert!(e.contains("backbone"), "error must name the allowed roles");
+        }
+    }
+
+    #[test]
+    fn component_role_findings_name_every_unknown_role_without_failing() {
+        let mk = |id: &str, role: &str| CompositeComponent {
+            id: id.to_string(),
+            name: id.to_string(),
+            role: role.to_string(),
+            format: "gguf".to_string(),
+            blob_sha256: "0".repeat(64),
+            required: false,
+            view: None,
+            props: BTreeMap::new(),
+            tag_record: None,
+        };
+        let comps = vec![mk("base", "backbone"), mk("md1", "medusa-head"), mk("d", "draft")];
+        let findings = component_role_findings(&comps);
+        assert_eq!(findings, vec!["unknown-component-role:md1:medusa-head".to_string()]);
+        // A container written entirely with known roles has no findings.
+        assert!(component_role_findings(&comps[..1]).is_empty());
+    }
 }

@@ -180,6 +180,15 @@ benefits must not be confused with model-generation speedups.
 - SIMD path measured against a llama.cpp baseline at identical quantisation.
 - **Exit gate:** tokens/second within a stated factor of llama.cpp on CPU.
 
+  *Progress note (2026-11-26):* the lossless speculative **verifier** (`N3`, exact
+  Leviathan/Chen rejection sampling, greedy and stochastic) and the adaptive `k`
+  controller have shipped in `crates/nexus-runtime/src/speculative.rs`, together with the
+  model-free **prompt-lookup drafter** (`AG-01`, Saxena 2023 n-gram lookup — no companion
+  model, no extra VRAM, works offline) and the analytic `POST /v1/nexus/speculative/preview`
+  replay route (`AG-02`). What remains for this line: wiring the drafter into the decode
+  loop behind the engine, paged KV cache, continuous batching, and the measured
+  tokens/second exit gate on real hardware.
+
 ### N4 — Swarm / cluster execution
 
 - Cluster node → tensor/pipeline/data partition planner with VRAM budget checks.

@@ -1116,8 +1116,8 @@ const ENGINEERING_DIMENSIONS: [&str; 25] = [
     "Self-Healing Canary Regression & Auto-Revert Trigger",
 ];
 
-/// All 81 built-in `/v1/nexus/*` Developer API endpoints covered by Domain XIV (`CAP-521`..`CAP-600`, `CAP-14861`..`CAP-16860`).
-pub const V1_NEXUS_API_ENDPOINTS: [&str; 81] = [
+/// All 82 built-in `/v1/nexus/*` Developer API endpoints covered by Domain XIV (`CAP-521`..`CAP-600`, `CAP-14861`..`CAP-16860`).
+pub const V1_NEXUS_API_ENDPOINTS: [&str; 82] = [
     "POST /v1/nexus/slices/configure",
     "GET /v1/nexus/slices/status",
     "POST /v1/nexus/slices/carve",
@@ -1142,6 +1142,8 @@ pub const V1_NEXUS_API_ENDPOINTS: [&str; 81] = [
     "POST /v1/nexus/grow/unlearn",
     // The registered axum route (`DR` remediation, 2026-11-26): primary dataset-ledger unlearn endpoint.
     "POST /v1/nexus/datasets/unlearn",
+    // The registered axum route (`AG-02`, 2026-11-26): analytic prompt-lookup preview.
+    "POST /v1/nexus/speculative/preview",
     "POST /v1/nexus/grow/rollback",
     "GET /v1/nexus/grow/cat-status",
     "POST /v1/nexus/grow/canary-eval",
@@ -1288,7 +1290,7 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         10 => verify_speculative_self_draft(&[10, 20, 30], &[10, 20, 99]).1 == 2,
         11 => dissect_binary_executable_headers(b"\x7FELF\x02") == "ELF",
         12 => detect_lock_order_deadlock(&[("L1".into(), "L2".into()), ("L2".into(), "L1".into())]).is_some(),
-        13 => V1_NEXUS_API_ENDPOINTS.len() == 81,
+        13 => V1_NEXUS_API_ENDPOINTS.len() == 82,
         _ => false,
     };
 

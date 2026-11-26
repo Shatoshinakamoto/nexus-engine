@@ -191,16 +191,36 @@ class Rsh01MeasureTests(unittest.TestCase):
     def test_measures_exist_per_modality(self) -> None:
         declared = self.report["measures_per_modality"]
         for mod, keys in declared.items():
-            got = self.report["measures"][{"image": "image_64x64", "video": "video_2x64x64", "speech": "speech_24x16"}[mod]]
+            got = self.report["measures"][
+                {
+                    "image": "image_64x64",
+                    "video": "video_2x64x64",
+                    "speech": "speech_24x16",
+                    "recurrent_state": "recurrent_state_d8_t48",
+                }[mod]
+            ]
             for k in keys:
                 self.assertIn(k, got)
 
     def test_8bit_passes_and_ternary_fails_the_honest_gate(self) -> None:
-        for mod in ("image_64x64", "video_2x64x64", "speech_24x16"):
+        for mod in ("image_64x64", "video_2x64x64", "speech_24x16", "recurrent_state_d8_t48"):
             self.assertEqual(self.report["measures"][mod]["verdict_8bit"], "PASS", mod)
             # Page 05 section 11: aggressive quantisation on non-text decoders
-            # shows visible or audible damage; the harness must say so.
+            # shows visible or audible damage (and recurrent state drifts);
+            # the harness must say so.
             self.assertEqual(self.report["measures"][mod]["verdict_ternary"], "FAIL", mod)
+
+    def test_recurrent_state_study_is_deterministic_and_honest(self) -> None:
+        # Same seeds must give the same trajectory metrics twice.
+        a = H.run_recurrent_state_study()
+        b = H.run_recurrent_state_study()
+        self.assertEqual(a, b)
+        # The 8-bit state stays inside the gate; ternary drift is recorded,
+        # not hidden ("does not meet the budget" is a valid P7 outcome).
+        self.assertLessEqual(a["final_state_relative_error_8bit"], 0.01)
+        self.assertGreaterEqual(a["final_state_cosine_8bit"], 0.9999)
+        self.assertGreater(a["final_state_relative_error_ternary"], 0.01)
+        self.assertTrue(math.isfinite(a["final_state_relative_error_ternary"]))
 
     def test_reference_results_are_reproducible(self) -> None:
         # "Done when": the harness reproduces a reference result.

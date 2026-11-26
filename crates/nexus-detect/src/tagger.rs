@@ -140,4 +140,43 @@ mod tests {
         assert!(t.outcome.hits.is_empty());
         assert!(!t.outcome.polyglot);
     }
+
+    #[test]
+    fn medusa_head_tensors_emit_the_draft_head_feature() {
+        // A Medusa-style companion head ships as a safetensors adapter whose
+        // tensor names start with `medusa` (`AG-04`): the rule fires on the
+        // tensor names alone (structure-proven, no config needed).
+        let mut f = Facts::default();
+        f.format = Some("safetensors".to_string());
+        f.tensors.insert(
+            "medusa_1.0.weight".to_string(),
+            crate::rules::TensorFact { shape: vec![4096, 4096], dtype: "F32".to_string() },
+        );
+        f.tensors.insert(
+            "medusa_heads.2.weight".to_string(),
+            crate::rules::TensorFact { shape: vec![4096, 4096], dtype: "F32".to_string() },
+        );
+        let out = tag(&f);
+        let feature = out
+            .outcome
+            .tags
+            .iter()
+            .find(|t| t.layer == "feature" && t.value == "draft-head")
+            .expect("medusa tensors must emit the draft-head feature");
+        assert_eq!(feature.trust, crate::sniff::Trust::Derived, "structural hits are derived, not declared");
+
+        // A plain base model has no medusa tensors: no feature.
+        let mut plain = Facts::default();
+        plain.format = Some("safetensors".to_string());
+        plain.tensors.insert(
+            "model.layers.0.weight".to_string(),
+            crate::rules::TensorFact { shape: vec![4096, 4096], dtype: "F32".to_string() },
+        );
+        let out2 = tag(&plain);
+        assert!(!out2
+            .outcome
+            .tags
+            .iter()
+            .any(|t| t.layer == "feature" && t.value == "draft-head"));
+    }
 }

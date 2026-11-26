@@ -105,6 +105,10 @@
     {
       "id": "prediction:flow_matching",
       "meaning": "Rectified flow / velocity prediction"
+    },
+    {
+      "id": "draft-head",
+      "meaning": "Trained draft/companion head for assisted generation (Medusa-style extra decoding heads)"
     }
   ],
   "environmental_features": [

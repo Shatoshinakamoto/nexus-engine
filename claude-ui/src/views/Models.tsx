@@ -42,6 +42,7 @@ interface ExplainedModelPayload {
     primary_kind?: string;
     format?: { primary?: string; trust?: string; safety_class?: string };
     capabilities?: { id: string; status?: string; confidence?: string }[];
+    features?: { id: string; status?: string; confidence?: string }[];
     safety?: { class?: string; flags?: string[] };
     /** Things the TagRecord could not derive (`record.unknowns`, e.g. "tasks"). */
     unknowns?: string[];
@@ -211,6 +212,9 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
   const caps = rec.capabilities ?? [];
   // DR-03: an unknown model is listed as unknown, and the person is offered "Help classify".
   const tasksUnknown = (rec.unknowns ?? []).includes("tasks");
+  // AG-04: a detected Medusa-style companion head (registry feature `draft-head`) is shown
+  // beside the always-available model-free prompt-lookup drafter (`AG-01` in nexus-runtime).
+  const hasDraftHead = (rec.features ?? []).some((f) => f.id === "draft-head");
 
   const saveUserNote = async () => {
     setSavingLabel(true);
@@ -237,6 +241,7 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
           <Badge tone={trustBadge.tone}>{trustBadge.label}</Badge>
           <Badge tone={safetyBadge.tone}>{safetyBadge.label}</Badge>
           {tasksUnknown ? <Badge tone="warn">{t("models.helpClassify.unknownBadge")}</Badge> : null}
+          {hasDraftHead ? <Badge tone="accent">{t("models.assisted.draftHeadBadge")}</Badge> : null}
           {ex.store?.badge ? <Badge tone="neutral">{ex.store.badge}</Badge> : null}
           {ex.local_support?.badge ? (
             <Badge tone={ex.local_support.status === "supported_now" ? "ok" : "warn"}>{ex.local_support.badge}</Badge>
@@ -252,6 +257,13 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
               </Button>
             </div>
             {helpClassifyOpen ? <div className="small" style={{ marginTop: 6 }}>{t("models.helpClassify.explainer")}</div> : null}
+          </Callout>
+        ) : null}
+
+        {hasDraftHead ? (
+          <Callout tone="info" title={t("models.assisted.title")}>
+            <div className="small">{t("models.assisted.draftHeadExplainer")}</div>
+            <div className="small" style={{ marginTop: 4 }}>{t("models.assisted.ready")}</div>
           </Callout>
         ) : null}
 

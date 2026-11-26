@@ -799,6 +799,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/dispatch", post(handle_v1_nexus_dispatch))
         .route(
+            "/v1/nexus/speculative/preview",
+            post(handle_v1_nexus_speculative_preview),
+        )
+        .route(
             "/v1/nexus/runtime/config",
             get(handle_v1_nexus_runtime_config_get).post(handle_v1_nexus_runtime_config_post),
         )
@@ -2605,6 +2609,82 @@ async fn handle_v1_nexus_dispatch(
         req.dry_run,
     )?;
     Ok(Json(res))
+}
+
+#[derive(Debug, Deserialize)]
+struct SpeculativePreviewRequest {
+    /// Token ids of the prompt (the context the drafter looks back over).
+    prompt_token_ids: Vec<u32>,
+    /// Reference continuation the drafter is replayed against.
+    #[serde(default)]
+    continuation_token_ids: Vec<u32>,
+    /// Lookup-key length; defaults to the drafter's default.
+    #[serde(default)]
+    ngram_n: Option<usize>,
+    /// Longest proposal per step; defaults to the drafter's default.
+    #[serde(default)]
+    draft_m: Option<usize>,
+}
+
+/// `POST /v1/nexus/speculative/preview` (`AG-02`, 2026-11-26): analytic replay of
+/// the model-free prompt-lookup drafter (`AG-01`) against a supplied reference
+/// continuation.
+///
+/// Answers "how much of THIS continuation would the n-gram drafter have covered"
+/// without loading any weights, so it works while Offline Mode is on and makes no
+/// latency claim — the acceptance numbers are exact for the supplied ids only.
+///
+/// # Security
+/// Bounded input (`CWE-400`): token-id vectors are capped, and ids themselves are
+/// range-checked so an absurd value cannot inflate downstream buffers. Config
+/// validation fails closed with fixed messages (`CWE-209`).
+async fn handle_v1_nexus_speculative_preview(
+    Json(req): Json<SpeculativePreviewRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    const MAX_PROMPT_TOKENS: usize = 8192;
+    const MAX_CONTINUATION_TOKENS: usize = 512;
+    const MAX_TOKEN_ID: u32 = 500_000;
+
+    if req.prompt_token_ids.len() > MAX_PROMPT_TOKENS {
+        return Err(RuntimeError::InvalidInput(format!(
+            "prompt_token_ids exceeds {MAX_PROMPT_TOKENS} tokens"
+        ))
+        .into());
+    }
+    if req.continuation_token_ids.len() > MAX_CONTINUATION_TOKENS {
+        return Err(RuntimeError::InvalidInput(format!(
+            "continuation_token_ids exceeds {MAX_CONTINUATION_TOKENS} tokens"
+        ))
+        .into());
+    }
+    if let Some((i, id)) = req
+        .prompt_token_ids
+        .iter()
+        .chain(req.continuation_token_ids.iter())
+        .enumerate()
+        .find(|(_, id)| **id > MAX_TOKEN_ID)
+    {
+        let _ = i;
+        return Err(RuntimeError::InvalidInput(format!(
+            "token id {id} is out of range (max {MAX_TOKEN_ID})"
+        ))
+        .into());
+    }
+    // Fail closed on out-of-range config values rather than silently clamping.
+    let cfg = crate::speculative::PromptLookupConfig {
+        ngram_n: req.ngram_n.unwrap_or(crate::speculative::PromptLookupConfig::default().ngram_n),
+        draft_m: req.draft_m.unwrap_or(crate::speculative::PromptLookupConfig::default().draft_m),
+    };
+    if let Err(msg) = cfg.validate() {
+        return Err(RuntimeError::InvalidInput(msg).into());
+    }
+    let report = crate::speculative::replay_prompt_lookup(
+        &req.prompt_token_ids,
+        &req.continuation_token_ids,
+        &cfg,
+    )
+    .map_err(RuntimeError::InvalidInput)?;
+    Ok(Json(serde_json::to_value(&report).map_err(RuntimeError::from)?))
 }
 
 #[derive(Debug, Deserialize)]
