@@ -313,6 +313,24 @@ pub enum Provenance {
     Unknown,
 }
 
+/// Declared descriptive metadata that reached the record (`UNX-FMT-03`):
+/// languages, base models and the declared size label, exactly as the file
+/// states them. Every string is display-safe at build time; the block is a
+/// claim and never carries derived trust.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeclaredMeta {
+    /// `general.languages`, display-safe, at most 32 entries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub languages: Vec<String>,
+    /// `general.base_model.*.name`, display-safe, at most 32 entries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub base_models: Vec<String>,
+    /// `general.size_label`, display-safe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_label: Option<String>,
+}
+
 /// `governance`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -413,6 +431,10 @@ pub struct TagRecord {
     pub architecture: Architecture,
     /// Format and encoding.
     pub format: FormatInfo,
+    /// Declared descriptive metadata (`UNX-FMT-03`): languages, base models,
+    /// size label — omitted when the source declares none of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub declared: Option<DeclaredMeta>,
     /// Governance.
     pub governance: Governance,
     /// Resources.
@@ -1317,6 +1339,30 @@ pub fn build_record(
     features.truncate(MAX_ITEMS);
     roles.truncate(MAX_ITEMS);
 
+    // `UNX-FMT-03`: languages, base models and the declared size label reach
+    // the record as claims — display-safe, capped, never derived trust. The
+    // block is omitted entirely when the file declares none of them, so older
+    // records stay byte-compatible.
+    let declared = gd.and_then(|d| {
+        let languages: Vec<String> =
+            d.languages.iter().filter_map(|s| clean(s, 64)).take(32).collect();
+        let base_models: Vec<String> = d
+            .base_models
+            .iter()
+            .filter_map(|b| b.name.as_deref().and_then(|n| clean(n, 128)))
+            .take(32)
+            .collect();
+        let size_label = d.size_label.as_deref().and_then(|s| clean(s, 64));
+        if languages.is_empty() && base_models.is_empty() && size_label.is_none() {
+            None
+        } else {
+            Some(DeclaredMeta {
+                languages,
+                base_models,
+                size_label,
+            })
+        }
+    });
     let record = TagRecord {
         tag_record_version: 1,
         taxonomy: Taxonomy {
@@ -1359,6 +1405,7 @@ pub fn build_record(
             encoding,
             safety_class,
         },
+        declared,
         governance: Governance {
             license,
             license_flags,
@@ -1518,6 +1565,18 @@ pub fn validate_record(r: &TagRecord, vocab: &Vocabulary) -> Result<()> {
     }
     if r.format.container.len() > 64 || r.format.encoding.len() > 64 {
         return fail("format");
+    }
+    if let Some(d) = &r.declared {
+        if d.languages.len() > 32
+            || d.base_models.len() > 32
+            || d.languages.iter().any(|s| s.is_empty() || s.len() > 64)
+            || d.base_models.iter().any(|s| s.is_empty() || s.len() > 128)
+            || d.size_label
+                .as_ref()
+                .is_some_and(|s| s.is_empty() || s.len() > 64)
+        {
+            return fail("declared");
+        }
     }
     if r.governance.license.len() > 128 {
         return fail("governance.license");

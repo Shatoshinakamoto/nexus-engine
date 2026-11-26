@@ -38,6 +38,7 @@ Validated by [`registry/schemas/unx-tag-record.schema.json`](../../registry/sche
 | `governance` | object | `license`, `license_flags[]`, `integrity` (`not-covered`, `digest-pending`, `digest-verified`, `signature-verified`, `unsigned`, `mismatch`), `provenance`, and optional `sensitive[]`. |
 | `resources` | object | Optional header-derived `total_bytes`, `estimated_ram_bytes`, `native_resolution`, `sample_rate_hz` (always labelled as estimates in UI, `UNX-DET-13`). |
 | `usage` | object | Optional usage hints, all declared (`UNX-TAX-09`): `trigger_words`, `native_resolution`, `prediction_type`, `recommended` settings, and `source` naming the metadata key or convention that supplied each hint (e.g. `modelspec.resolution`, `comfyui filename convention`). Never inferred from weights. |
+| `declared` | object | Optional declared descriptive metadata (`UNX-FMT-03`): `languages` (`general.languages`), `base_models` (`general.base_model.*.name`) and `size_label` (`general.size_label`), display-safe, at most 32 entries per list. A claim exactly as the file states it — never derived trust — and omitted when the file declares none. |
 | `disagreements` | array | `{layer, winner, loser, reason}` whenever structural derivation overrides declared metadata. |
 | `unknowns` | array | Explicit list of undetermined dimensions (for example `["languages", "prediction_type"]`, `UNX-INV-10`). |
 | `generated_at` | RFC 3339 UTC | Timestamp `YYYY-MM-DDTHH:MM:SSZ`. |

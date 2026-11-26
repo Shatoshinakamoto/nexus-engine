@@ -496,7 +496,25 @@
     }
    }
   },
-  "disagreements": {
+    "declared": {
+   "description": "Declared descriptive metadata that reached the record (UNX-FMT-03): languages, base models and the declared size label, display-safe, exactly as the file states them. A claim, never derived trust; omitted when the file declares none.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "languages": {
+     "type": "array",
+     "maxItems": 32,
+     "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+    },
+    "base_models": {
+     "type": "array",
+     "maxItems": 32,
+     "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+    },
+    "size_label": { "type": "string", "minLength": 1, "maxLength": 64 }
+   }
+  },
+"disagreements": {
    "type": "array",
    "items": {
     "type": "object",
