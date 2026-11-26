@@ -173,7 +173,9 @@
     "arch:unet-ldm",
     "arch:dit",
     "arch:flux",
+    "arch:sd1",
     "arch:sd3",
+    "arch:sdxl",
     "arch:wan",
     "arch:unknown"
   ],

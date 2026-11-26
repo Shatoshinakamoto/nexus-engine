@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-11-26 — Hub tag mapping and registry conformance (`UNX-TAX-08`, `UNX-TAX-04`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (the `other` split is exact-match; unknown tag types are stored as source tags, never promoted into a layer), CWE-138 (derived ids reduced to `[a-z0-9._-]` before they become `lib:`/`lang:`/`trained-on:` values; hostile values capped, control and bidi characters dropped)
+- **Severity:** none (no vulnerability; data plus a pure mapping module)
+- **Affected:** `crates/nexus-detect/src/hub_tags.rs` (new), `registry/unx-license-flags.json` (`arch:sd1`, `arch:sdxl` added), `crates/nexus-detect/src/lib.rs`
+- **What changed:**
+  1. Every Hub tag type has an explicit, tested decision per page 03 section 10.4; only `custom_code` can change a safety class, and it does so explicitly.
+  2. The architecture registry was brought into conformance with the pinned corpus (registry-vs-corpus coverage check passes with no gaps).
+
 ## 2026-11-26 — Security event log and page-09 register reconciliation (`UNX-SEC-10`, `UNX-SEC-12`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-117 (component/cause reduced to a strict `[a-z0-9._-]` id charset, detail through the audited `display_safe` - no forged lines, no direction overrides, no terminal escapes in the log), CWE-138 (non-conforming ids collapse to `unknown`), CWE-150 (control characters removed), CWE-400 (512-event ring, 16 MiB sink cap, 200-char detail), CWE-778 (events carry time and cause without sensitive content; the sink stops at the cap instead of growing unbounded), NIST AU-12
