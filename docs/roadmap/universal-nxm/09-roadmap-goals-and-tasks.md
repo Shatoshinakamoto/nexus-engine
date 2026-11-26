@@ -89,7 +89,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | `UNX-DOC-01` | Record owner decisions `UNX-D1` to `UNX-D18` | P0 | | Each decision has a dated entry here and, where it sets or relaxes a security rule, in the security log |
 | `UNX-DOC-02` | Tag Record specification with a JSON Schema | P0 | | Specification under `docs/specs/`; schema validates the examples **Done on 2026-11-24 in [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `docs/specs/unx-tag-record.md`. |
 | `UNX-DOC-03` | Specification of the registry files (tasks, features, roles, architecture, base groups, licence flags) | P0 | | Documented under `docs/files/` with the entry-by-entry rules the project requires **Done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26) and [PR #27](https://github.com/Shatoshinakamoto/nexus-engine/pull/27):** `docs/files/unx-registries-and-corpora.md`, `docs/files/unx-taxonomy-and-format-registries.md`. |
-| `UNX-DOC-04` | Register planned feature rows in `PROJECT.md` and regenerate the coverage matrix | P1 | `UNX-D9` | Coverage audit passes with the new rows |
+| `UNX-DOC-04` | Register planned feature rows in `PROJECT.md` and regenerate the coverage matrix | P1 | `UNX-D9` | Coverage audit passes with the new rows **Done on 2026-11-26 (reconciliation):** `PROJECT.md` carries the feature rows and `scripts/coverage-audit.py` regenerates the matrix on every governance run - currently `OK   31 features, 34 routes, 13 CLI commands covered`. |
 | `UNX-DOC-05` | Feature page for each shipped phase | each | | Page has the required sections and links its test evidence |
 | `UNX-DOC-06` | Refresh the catalog and the advisory tables | each | | Dates on pages 06 and 08 updated; changes noted |
 | `UNX-DOC-07` | Release notes for each visible behaviour change in section 6 | P1, P2 | | Changelog entries exist before release |
@@ -307,7 +307,7 @@ All tasks are **todo**. "Done when" is the definition of done. Dependencies name
 | Id | Task | Phase | Depends on | Done when |
 |---|---|---|---|---|
 | `UNX-QA-01` | Test corpus: public models with digests, expected tags and header descriptors; licence review | P0, P1 | | List merged; no weights in the repository **P0 part done on 2026-11-24 in [PR #26](https://github.com/Shatoshinakamoto/nexus-engine/pull/26):** `registry/unx-test-corpus.json` (digests only); the P1 part stays open. |
-| `UNX-QA-02` | Tagger accuracy report | P1 | `UNX-DET-05` | Report meets or misses each target, stated plainly |
+| `UNX-QA-02` | Tagger accuracy report | P1 | `UNX-DET-05` | Report meets or misses each target, stated plainly **Done on 2026-11-26 (reconciliation):** the report is [`docs/qa/unx-tagger-accuracy.md`](../../qa/unx-tagger-accuracy.md), produced by `scripts/unx-qa02-evaluate.py` - a static Python mirror of the engine path (fingerprints, rule pack v1, combine, modality completion) over the pinned corpus of `tests/fixtures/unx-headers/`, with the expectation table copied from `crates/nexus-detect/tests/rule_pack_v1.rs` and its evidence level stated up front. |
 | `UNX-QA-03` | Conformance suites per task | P3 onward | | One suite per claimed task |
 | `UNX-QA-04` | Speech measures on a public sample set | P4 | | Published with hardware and settings |
 | `UNX-QA-05` | Image reproducibility against a reference engine with fixed seeds | P5 | | Tolerance stated and met |
